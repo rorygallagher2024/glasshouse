@@ -4060,6 +4060,21 @@ step('lines from entities chosen on the dashboard are read through Home Assistan
   });
 });
 
+step('the order beside the clock: weather, lines and board unless chosen, each once', function (done) {
+  start();
+  assert.deepEqual(home.layout().topOrder, ['weather', 'info', 'board'], 'as before unless chosen');
+  assert.deepEqual(home.normalise({ topOrder: ['info', 'weather'] }).topOrder, ['info', 'weather', 'board'],
+    'one left out goes after those saved');
+  assert.deepEqual(home.normalise({ topOrder: ['board', 'board', 'clock', 7] }).topOrder, ['board', 'weather', 'info'],
+    'nothing twice, and nothing unknown');
+  assert.deepEqual(home.normalise({ topOrder: 'info' }).topOrder, ['weather', 'info', 'board']);
+  home.setLayout({ topOrder: ['info', 'weather', 'board'] }, function (r) {
+    assert.ok(r.ok, 'saved');
+    assert.deepEqual(home.layout().topOrder, ['info', 'weather', 'board'], 'kept as chosen');
+    done();
+  });
+});
+
 step('the board: off unless chosen, or a board Home Assistant pushes while MQTT is set up', function (done) {
   var clock = Date.now();
   var mqtt = true;

@@ -3838,6 +3838,8 @@
  "home.board": {"text": "Home Assistant: tábla", "from": "Home Assistant: board"},
  "home.board.fromHa": {"text": "Automatizálás küldi", "from": "Sent by an automation"},
  "home.boardDesc": {"text": "Home Assistant-felhasználóknak: egy automatizálás által küldött, címmel ellátott lista, például a mai meccsek egy sport-integrációból, a Glasshouse Home órája mellett, egyszerre négy sorral.", "from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "Sorrend az óra mellett"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "Balról jobbra az óra mellett: az időjárás, a Home Assistant értékei egy pillantásra és a táblája. Az Alternatív nézet megtartja a saját elrendezését."},
  "home.news": {"from": "News strip", "text": "Hírszalag"},
  "home.newsDesc": {"from": "Along the bottom: the headlines of up to three news feeds (RSS or Atom), one at a time or running, each after its source.", "text": "Alul: legfeljebb három hírcsatorna (RSS vagy Atom) címei egyenként vagy futva, mindegyik a forrása után."},
  "home.news.feeds": {"from": "News feeds", "text": "Hírcsatornák"},

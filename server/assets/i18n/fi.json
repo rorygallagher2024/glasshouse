@@ -826,6 +826,8 @@
  "home.board.place.strip": {"from": "Running along the bottom", "text": "Juoksevana alareunassa"},
  "home.board.placeDesc2": {"from": "Along the bottom, the board's lines open every run of the strip the news uses, with the next headlines after them.", "text": "Alareunassa taulun rivit aloittavat jokaisen uutisnauhan kierroksen, ja seuraavat otsikot tulevat niiden jälkeen."},
  "home.boardDesc": {"from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time.", "text": "Home Assistantin käyttäjille: automaation lähettämä otsikoitu luettelo, kuten urheiluintegraation päivän ottelut, näytetään Glasshouse Homessa kellon vieressä neljä riviä kerrallaan."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "Järjestys kellon vieressä"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "Vasemmalta oikealle kellon vieressä: sää, Home Assistantin arvot yhdellä silmäyksellä ja sen taulu. Vaihtoehtoinen näkymä pitää oman asettelunsa."},
  "home.cardFade": {"from": "Card transparency", "text": "Korttien läpinäkyvyys"},
  "home.cardFade.solid": {"from": "Solid", "text": "Peittävä"},
  "home.cardFadeDesc": {"from": "How see-through the cards not in focus are. Solid shows them all at full strength.", "text": "Kuinka läpinäkyviä kortit ovat, kun ne eivät ole valittuina. Peittävä näyttää ne kaikki täydellä voimakkuudella."},

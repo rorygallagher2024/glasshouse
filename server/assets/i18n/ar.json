@@ -3824,6 +3824,8 @@
  "home.board": {"text": "Home Assistant: لوحة", "from": "Home Assistant: board"},
  "home.board.fromHa": {"text": "ترسلها أتمتة", "from": "Sent by an automation"},
  "home.boardDesc": {"text": "لمستخدمي Home Assistant: قائمة لها عنوان ترسلها أتمتة، مثل مباريات اليوم من تكامل رياضي، تظهر بجانب الساعة في Glasshouse Home أربعة أسطر في كل مرة.", "from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "الترتيب بجانب الساعة"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "من اليسار إلى اليمين بجانب الساعة: الطقس، وقيم Home Assistant في لمحة، ولوحته. يحتفظ العرض البديل بتخطيطه الخاص."},
  "home.news": {"from": "News strip", "text": "شريط الأخبار"},
  "home.newsDesc": {"from": "Along the bottom: the headlines of up to three news feeds (RSS or Atom), one at a time or running, each after its source.", "text": "في الأسفل: عناوين ما يصل إلى ثلاث خلاصات أخبار (RSS أو Atom)، واحدًا تلو الآخر أو متحركة، كل منها بعد مصدره."},
  "home.news.feeds": {"from": "News feeds", "text": "خلاصات الأخبار"},

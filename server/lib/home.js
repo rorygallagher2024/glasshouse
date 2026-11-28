@@ -67,6 +67,18 @@ var WEATHER_SOURCES = ['off', 'ha', 'internet'];
 var INFO_SOURCES = ['off', 'entities', 'ha'];
 // Whether the board beside them shows: off, or a board Home Assistant sends.
 var BOARD_SOURCES = ['off', 'ha'];
+// What follows the clock along the top, in the order the view shows it.
+var TOP_ITEMS = ['weather', 'info', 'board'];
+
+// Each of TOP_ITEMS once: those saved in their order, any missing after them.
+function topOrderOf(raw) {
+  var out = [];
+  (isArray(raw) ? raw : []).forEach(function (id) {
+    if (TOP_ITEMS.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id);
+  });
+  TOP_ITEMS.forEach(function (id) { if (out.indexOf(id) === -1) out.push(id); });
+  return out;
+}
 var newsLib = require('./news');
 /** @type {typeof import('./news')} */
 var newsModule = null;
@@ -550,6 +562,7 @@ function defaults() {
     info: 'entities',
     infoLines: [],
     board: 'off',
+    topOrder: TOP_ITEMS.slice(),
     // The news strip along the bottom, and the feeds it and the News screen
     // saver read.
     news: false,
@@ -713,6 +726,7 @@ function normalise(raw) {
   d.info = INFO_SOURCES.indexOf(raw.info) !== -1 ? raw.info : 'entities';
   d.infoLines = infoLinesOf(raw.infoLines);
   d.board = BOARD_SOURCES.indexOf(raw.board) !== -1 ? raw.board : 'off';
+  d.topOrder = topOrderOf(raw.topOrder);
   d.news = raw.news === true;
   d.boardStrip = raw.boardStrip === true;
   d.newsFeeds = newsLib.feedsOf(raw.newsFeeds);
@@ -969,6 +983,7 @@ function setLayout(body, cb) {
     info: body.info !== undefined ? body.info : c.info,
     infoLines: body.infoLines !== undefined ? body.infoLines : c.infoLines,
     board: body.board !== undefined ? body.board : c.board,
+    topOrder: body.topOrder !== undefined ? body.topOrder : c.topOrder,
     news: typeof body.news === 'boolean' ? body.news : c.news,
     boardStrip: typeof body.boardStrip === 'boolean' ? body.boardStrip : c.boardStrip,
     newsFeeds: body.newsFeeds !== undefined ? body.newsFeeds : c.newsFeeds,
@@ -1128,7 +1143,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true,
     fade: c.fade, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, reopenAfterWake: c.reopenAfterWake, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, reopenAfterWake: c.reopenAfterWake, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,

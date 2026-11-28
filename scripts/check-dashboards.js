@@ -1105,6 +1105,95 @@ async function visitHomeWeather(browser, base, problems) {
   await page.close();
 }
 
+// The order beside the clock: the lines before the weather once chosen, and
+// the Alternative View's own order kept whatever is chosen.
+async function visitHomeTopOrder(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('Home top order: ' + e.message));
+  const fail = what => problems.push('Home top order: ' + what);
+  const layout = { rows: ['app'], order: { app: [] }, hidden: { app: [] }, channels: [], hintSeen: true, searchHintSeen: true,
+    topOrder: ['info', 'weather', 'board'] };
+  const weather = { condition: 'sunny', temp: 6, city: 'Conflans' };
+  const info = [{ icon: 'trash-can', label: 'Bin', value: 'Tuesday' }];
+  await page.route('**/api/home/**', route => {
+    const url = new URL(route.request().url());
+    const reply = body => route.fulfill({ json: body });
+    if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layout, layoutVersion: 1,
+      apps: [{ id: 'app', title: 'App' }], devices: [], channels: [], sources: { channels: 0 }, order: { app: ['app', 'lg-home'] } });
+    if (url.pathname.endsWith('/weather')) return reply(Object.assign({ ok: true }, weather));
+    if (url.pathname.endsWith('/guide')) return reply({ ok: true, guide: {} });
+    return reply({ ok: true, build: 'order', layoutVersion: 1, weather, info });
+  });
+  const lefts = () => page.evaluate(() => ({
+    weather: document.getElementById('weather').getBoundingClientRect().left,
+    info: document.getElementById('info').getBoundingClientRect().left }));
+  try {
+    await page.clock.install();
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.tile');
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => document.getElementById('info').className !== 'none' && document.getElementById('weather').className !== 'none');
+    const chosen = await lefts();
+    if (!(chosen.info < chosen.weather)) fail('the lines were not before the weather as chosen: ' + JSON.stringify(chosen));
+    layout.view = 'alternative';
+    await page.reload();
+    await page.waitForSelector('.tile');
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => document.getElementById('weather').className !== 'none');
+    const alt = await page.evaluate(() => ({ inline: document.getElementById('weather').style.order,
+      shown: getComputedStyle(document.getElementById('weather')).order }));
+    if (alt.inline !== '' || alt.shown !== '4') fail('the Alternative View did not keep its own order: ' + JSON.stringify(alt));
+  } catch (e) {
+    fail(e.message);
+  }
+  await page.close();
+}
+
+// The Home tab's Order beside the clock: the saved order listed, a move saved
+// as the whole order, and the row left out in the Alternative View.
+async function visitHomeTopOrderSetting(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('Home top order setting: ' + e.message));
+  const fail = what => problems.push('Home top order setting: ' + what);
+  const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [],
+    hintSeen: true, searchHintSeen: true, topOrder: ['weather', 'info', 'board'], view: 'standard' };
+  const saves = [];
+  await page.route('**/api/home**', async route => {
+    const url = new URL(route.request().url());
+    let body;
+    if (url.pathname === '/api/home') body = { ok: true, supported: { ok: true }, installed: true, enabled: true, active: true, writable: true, layout, history: true };
+    else if (url.pathname.endsWith('/catalogue')) body = { ok: true, apps: [], channels: [], devices: [], layout, order: { app: ['lg-home'] } };
+    else if (url.pathname.endsWith('/layout')) {
+      const patch = route.request().postDataJSON();
+      saves.push(patch);
+      if (patch.topOrder) layout.topOrder = patch.topOrder;
+      body = { ok: true, layout: JSON.parse(JSON.stringify(layout)) };
+    } else body = { ok: true };
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  const names = () => page.locator('#home-top-order .ss-li-name').allTextContents();
+  try {
+    await page.goto(base + '/?tab=home');
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    await page.waitForFunction(() => { const r = document.getElementById('home-top-order-row'); return r && r.offsetParent && r.querySelector('.ss-li-name'); });
+    const before = await names();
+    if (before[0] !== 'Weather' || before.length !== 3) fail('listed as ' + JSON.stringify(before));
+    const saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+    await page.locator('#home-top-order .ss-li-item').nth(1).getByRole('button', { name: 'Move up' }).click();
+    await saved;
+    if (JSON.stringify(saves[saves.length - 1]) !== JSON.stringify({ topOrder: ['info', 'weather', 'board'] })) fail('a move saved ' + JSON.stringify(saves));
+    await page.waitForFunction(() => document.querySelector('#home-top-order .ss-li-name').textContent !== 'Weather');
+    layout.view = 'alternative';
+    await page.reload();
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    await page.waitForFunction(() => { const s = document.getElementById('home-weather-sel'); return s && s.offsetParent; });
+    if (await page.locator('#home-top-order-row').isVisible()) fail('offered in the Alternative View');
+  } catch (e) {
+    fail(e.message);
+  }
+  await page.close();
+}
+
 // The Home tab's Weather setting: the source, and a place found by name for
 // Open-Meteo. The search is answered here, so the check never reaches Open-Meteo.
 // The remote's battery after the date: a percentage, or a step remote's word,
@@ -5552,7 +5641,7 @@ function groups(web, tv) {
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
-    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
+    { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },

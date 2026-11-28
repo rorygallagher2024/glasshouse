@@ -415,6 +415,7 @@ function renderHome() {
   renderHomeWeather(st);
   renderHomeInfo(st);
   renderHomeBoard(st);
+  renderHomeTopOrder(st);
   renderHomeNews(st);
   const countAlt = q('home-show-count-alt');
   if (countAlt) countAlt.hidden = !altView;
@@ -1535,6 +1536,51 @@ function renderHomeBoard(st) {
   const place = q('home-board-place');
   place.value = st.layout && st.layout.boardStrip ? 'strip' : 'beside';
   place.disabled = !homeWritable();
+}
+
+/*
+ * The order of the weather, the values at a glance and the board beside the
+ * clock on Glasshouse Home. Not offered in the Alternative View, which lays
+ * them out its own way.
+ */
+const HOME_TOP_ITEMS = ['weather', 'info', 'board'];
+
+function homeTopOrderName(id) {
+  if (id === 'weather') return t('home.weather', 'Weather');
+  if (id === 'info') return t('home.info', 'Home Assistant: values at a glance');
+  return t('home.board', 'Home Assistant: board');
+}
+
+function renderHomeTopOrder(st) {
+  const row = q('home-top-order-row');
+  if (!row) return;
+  const lay = st.layout || {};
+  row.hidden = !st.supported.ok || lay.view === 'alternative';
+  if (row.hidden) return;
+  const order = Array.isArray(lay.topOrder) && lay.topOrder.length ? lay.topOrder : HOME_TOP_ITEMS;
+  const locked = !homeWritable();
+  const up = esc(t('ss.entityList.moveUp', 'Move up')), down = esc(t('ss.entityList.moveDown', 'Move down'));
+  q('home-top-order').innerHTML = '<div class="ss-li-scroll">' + order.map((id, i) => `
+    <div class="ss-li-item">
+      <div class="ss-li-top">
+        <span class="ss-li-num num">${i + 1}</span>
+        <div class="ss-li-info"><div class="ss-li-name">${esc(homeTopOrderName(id))}</div></div>
+        <div class="ss-li-acts">
+          <button type="button" title="${up}" aria-label="${up}" ${(locked || i === 0) ? 'disabled' : ''} onclick="homeTopOrderMove(${i}, -1)">&#8593;</button>
+          <button type="button" title="${down}" aria-label="${down}" ${(locked || i === order.length - 1) ? 'disabled' : ''} onclick="homeTopOrderMove(${i}, 1)">&#8595;</button>
+        </div>
+      </div>
+    </div>`).join('') + '</div>';
+}
+
+function homeTopOrderMove(i, d) {
+  if (!homeWritable() || !homeStatus) return;
+  const lay = homeStatus.layout || {};
+  const order = (Array.isArray(lay.topOrder) && lay.topOrder.length ? lay.topOrder : HOME_TOP_ITEMS).slice();
+  const j = i + d;
+  if (j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  homeSaveLayout({ topOrder: order });
 }
 
 /*

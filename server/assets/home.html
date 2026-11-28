@@ -3078,7 +3078,25 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return ' shaped shape-' + shape;
   }
 
+  /*
+   * The weather, the lines and the board beside the clock, in the order chosen
+   * on the Home tab. Alternative View has a layout of its own (its CSS orders),
+   * so there the inline order is taken off.
+   */
+  var TOP_ITEMS = ['weather', 'info', 'board'];
+  function applyTopOrder() {
+    var alt = !!layout && layout.view === 'alternative';
+    var order = layout && layout.topOrder && layout.topOrder.length ? layout.topOrder : TOP_ITEMS;
+    for (var i = 0; i < TOP_ITEMS.length; i++) {
+      var el = $(TOP_ITEMS[i]), at = order.indexOf(TOP_ITEMS[i]);
+      var value = alt || at === -1 ? '' : String(at + 1);
+      el.style.webkitOrder = value;
+      el.style.order = value;
+    }
+  }
+
   function stageClass() {
+    applyTopOrder();
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
