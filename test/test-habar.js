@@ -15,6 +15,20 @@ var waitFor = require('./wait-for').waitFor;
 
 console.log('Running test-habar.js ...');
 
+// The Home Assistant bar loads no translation file: its words come from the
+// server in the TV's menu language, English where there is no translation.
+(function () {
+  var say = require('../server/lib/say');
+  say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
+  var en = haBar.barText('');
+  assert.strictEqual(Object.keys(en).length, 15);
+  assert.strictEqual(en['habar.hint.close'], 'Back close');
+  assert.strictEqual(haBar.barText('en-GB')['habar.empty'], 'No entities on bar yet');
+  var ru = haBar.barText('ru-RU');
+  assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back close', 'Russian: ' + ru['habar.hint.close']);
+  console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
+})();
+
 var dir = path.join(os.tmpdir(), 'habar-' + process.pid);
 fs.mkdirSync(dir);
 
@@ -243,6 +257,10 @@ server.listen(0, '127.0.0.1', function () {
         assert.strictEqual(st.showHints, true);
         assert.strictEqual(st.refreshMs, 5000, 'every ask reaches Home Assistant without a cache, so the bar keeps to 5 s');
         assert.strictEqual(st.cached, false, 'Glasshouse Home\'s row keeps its own pace without a cache');
+        var served = require('crypto').createHash('sha1')
+          .update(fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'habar.html'))).digest('hex').slice(0, 12);
+        assert.strictEqual(st.page, served, 'the state names the page served, for an older copy to notice');
+        assert.strictEqual(haBar.pageVersion(), served);
         assert.strictEqual(st.tiles.length, 9);
         assert.strictEqual(st.tiles[0].label, 'Desk');
         assert.strictEqual(st.tiles[0].pct, 50);

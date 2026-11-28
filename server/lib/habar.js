@@ -14,12 +14,14 @@
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
+var crypto = require('crypto');
 var path = require('path');
 var luna = require('./luna');
 var runningApps = require('./running');
 var barPress = require('./barpress');
 var util = require('./util');
-var msg = require('./say').msg;
+var say = require('./say');
+var msg = say.msg;
 
 var APP = 'com.tvweb.habar';
 var MAX_ENTITIES = 16;
@@ -52,6 +54,22 @@ var Subscription = luna.Subscription;
 var sub = null, running = null, timer = null, failures = 0;
 
 function stateFile() { return path.join(stateDir, 'habar.json'); }
+
+/*
+ * The page the bar's app shows, as this server serves it, by a hash of its
+ * text. The app loads it once and a preloaded copy outlives a server
+ * restart, so the page compares this with what it first saw and loads
+ * itself again, out of sight, where they differ: after an update, and not
+ * after a watchdog restart, which serves the same page.
+ */
+var pageFile = path.join(__dirname, '..', 'assets', 'habar.html');
+var pageHash = null;
+function pageVersion() {
+  if (pageHash === null) {
+    try { pageHash = crypto.createHash('sha1').update(fs.readFileSync(pageFile)).digest('hex').slice(0, 12); } catch (e) { pageHash = ''; }
+  }
+  return pageHash;
+}
 
 function listConfig() {
   var j = util.readJson(stateFile(), null);
@@ -185,6 +203,7 @@ function init(opts) {
   if (typeof opts.hour12 === 'function') hour12Fn = opts.hour12;
   if (opts.Subscription) Subscription = opts.Subscription;
   if (opts.delaysMs) afterCloseMs = afterStartMs = afterSwitchOnMs = confirmRetryMs = opts.delaysMs;
+  if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
 }
 
 function lightSupportsBrightness(attrs) {
@@ -238,7 +257,7 @@ function tileFor(item, ent, err) {
     error: err || '',
     active: false,
     adjustable: false,
-    valueText: err ? 'Unavailable' : (rawState || 'Unknown'),
+    valueText: err ? msg('srv.habar.unavailable', 'Unavailable') : (rawState || msg('srv.habar.unknown', 'Unknown')),
     subText: err ? err : '',
     pct: null,
     currentTemp: null,
@@ -263,13 +282,13 @@ function tileFor(item, ent, err) {
     tile.pct = typeof attrs.brightness === 'number'
       ? Math.max(0, Math.min(100, Math.round(attrs.brightness * 100 / 255)))
       : (tile.active ? 100 : 0);
-    tile.valueText = tile.active ? (hasBri ? tile.pct + '%' : 'On') : 'Off';
+    tile.valueText = tile.active ? (hasBri ? tile.pct + '%' : msg('srv.habar.on', 'On')) : msg('srv.habar.off', 'Off');
     return tile;
   }
 
   if (domain === 'switch' || domain === 'input_boolean') {
     tile.active = rawState === 'on';
-    tile.valueText = tile.active ? 'On' : 'Off';
+    tile.valueText = tile.active ? msg('srv.habar.on', 'On') : msg('srv.habar.off', 'Off');
     return tile;
   }
 
@@ -277,7 +296,7 @@ function tileFor(item, ent, err) {
     tile.active = rawState === 'on';
     tile.adjustable = typeof attrs.percentage === 'number' || (typeof attrs.percentage_step === 'number' && attrs.percentage_step > 0);
     tile.pct = typeof attrs.percentage === 'number' ? Math.max(0, Math.min(100, Math.round(attrs.percentage))) : (tile.active ? 100 : 0);
-    tile.valueText = tile.active ? (typeof attrs.percentage === 'number' ? tile.pct + '%' : 'On') : 'Off';
+    tile.valueText = tile.active ? (typeof attrs.percentage === 'number' ? tile.pct + '%' : msg('srv.habar.on', 'On')) : msg('srv.habar.off', 'Off');
     return tile;
   }
 
@@ -292,7 +311,7 @@ function tileFor(item, ent, err) {
     if (tempText && rawState) tile.valueText = tempText + ' · ' + rawState;
     else tile.valueText = tempText || rawState;
     if (tile.targetTemp !== null && tile.currentTemp !== null) {
-      tile.subText = 'Now ' + formatTemp(tile.currentTemp, tile.tempUnit);
+      tile.subText = msg('srv.habar.now', 'Now {temp}', { temp: formatTemp(tile.currentTemp, tile.tempUnit) });
     }
     return tile;
   }
@@ -307,17 +326,17 @@ function tileFor(item, ent, err) {
 
   if (domain === 'lock') {
     tile.active = rawState === 'locked';
-    tile.valueText = rawState === 'locked' ? 'Locked' : rawState === 'unlocked' ? 'Unlocked' : rawState;
+    tile.valueText = rawState === 'locked' ? msg('srv.habar.locked', 'Locked') : rawState === 'unlocked' ? msg('srv.habar.unlocked', 'Unlocked') : rawState;
     return tile;
   }
 
   if (domain === 'scene') {
-    tile.valueText = 'Activate';
+    tile.valueText = msg('srv.habar.activate', 'Activate');
     return tile;
   }
 
   if (domain === 'script' || domain === 'button' || domain === 'input_button') {
-    tile.valueText = 'Run';
+    tile.valueText = msg('srv.habar.run', 'Run');
     return tile;
   }
 
@@ -348,13 +367,37 @@ function refreshMs() {
   return cached() ? CACHED_REFRESH_MS : REFRESH_MS;
 }
 
+/*
+ * The Home Assistant bar's own words in a locale's language, for
+ * assets/habar.html, which loads no translation file of its own.
+ */
+function barText(locale) {
+  return {
+    'habar.hint.run': say.textForLocale('habar.hint.run', 'OK run', locale),
+    'habar.hint.toggle': say.textForLocale('habar.hint.toggle', 'OK toggle', locale),
+    'habar.hint.temp': say.textForLocale('habar.hint.temp', 'Up/Down temp', locale),
+    'habar.hint.adjust': say.textForLocale('habar.hint.adjust', 'Up/Down adjust', locale),
+    'habar.hint.close': say.textForLocale('habar.hint.close', 'Back close', locale),
+    'home.ha.increase': say.textForLocale('home.ha.increase', 'Increase', locale),
+    'home.ha.decrease': say.textForLocale('home.ha.decrease', 'Decrease', locale),
+    'habar.unavailable': say.textForLocale('habar.unavailable', 'Home Assistant unavailable', locale),
+    'habar.unavailableHint': say.textForLocale('habar.unavailableHint', 'Check the Glasshouse dashboard', locale),
+    'srv.habar.notConfigured': say.textForLocale('srv.habar.notConfigured', 'Home Assistant is not configured', locale),
+    'habar.setUp': say.textForLocale('habar.setUp', 'Set it up on the HA & MQTT tab', locale),
+    'habar.empty': say.textForLocale('habar.empty', 'No entities on bar yet', locale),
+    'habar.emptyHint': say.textForLocale('habar.emptyHint', 'Add entities on the HA & MQTT tab', locale),
+    'home.ha.activated': say.textForLocale('home.ha.activated', 'Activated', locale),
+    'home.ha.ran': say.textForLocale('home.ha.ran', 'Ran', locale)
+  };
+}
+
 function state(cb) {
   cb = cb || function () {};
   var cfg = listConfig();
   var list = cfg.entities;
   var configured = !!(haEntityFn && haEntityFn.configured());
   if (!configured || !list.length) {
-    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showHints: cfg.showHints, refreshMs: REFRESH_MS, tiles: [] });
+    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
   }
   var ids = list.map(function (it) { return it.id; });
   haEntityFn.readMany(ids, function (r) {
@@ -363,7 +406,7 @@ function state(cb) {
     var tiles = list.map(function (it) {
       return formatTile(it, ents[it.id] || null, errs[it.id] || '');
     });
-    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), tiles: tiles });
+    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
   });
 }
 
@@ -546,6 +589,7 @@ function sync() {
 }
 
 module.exports = {
+  barText: barText,
   formatTile: formatTile,
   init: init,
   start: start,
@@ -560,5 +604,6 @@ module.exports = {
   act: act,
   open: open,
   runningChanged: runningChanged,
+  pageVersion: pageVersion,
   APP: APP
 };
