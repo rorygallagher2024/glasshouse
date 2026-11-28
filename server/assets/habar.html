@@ -101,6 +101,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var closeTimer = null;
   var clockTimer = null;
   var refreshTimer = null;
+  // How often the open bar asks this server again: the server's answer says,
+  // shorter where it serves a cache kept by Home Assistant's push or its own
+  // background refresh, so asking costs Home Assistant nothing.
+  var refreshMs = 5000;
   var seq = 0;
   var keyToken = (/[?&]k=([^&]+)/.exec(location.search) || [])[1] || '';
 
@@ -286,15 +290,20 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(clockTimer);
     tick();
     clockTimer = setInterval(tick, 15000);
+    armRefresh();
+    document.body.className = 'on';
+  }
+  function armRefresh() {
     clearInterval(refreshTimer);
     refreshTimer = setInterval(function () {
       if (!busyId && !closing && document.body.className === 'on') loadState(true);
-    }, 5000);
-    document.body.className = 'on';
+    }, refreshMs);
   }
   function close() {
     if (closing) return;
     closing = true;
+    // Closed here, not by the TV, which the server opens again (lib/barpress.js).
+    tellClosed();
     visibleSince = 0;
     clearInterval(clockTimer);
     clearInterval(refreshTimer);
@@ -318,6 +327,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       useHour12 = !!j.hour12;
       showHints = j.showHints !== false;
+      var nextRefresh = j.refreshMs >= 500 ? j.refreshMs : 5000;
+      if (nextRefresh !== refreshMs) {
+        refreshMs = nextRefresh;
+        if (refreshTimer) armRefresh();
+      }
       tick();
       if (!j.configured) {
         if (!silent) showFallback(t('srv.habar.notConfigured', 'Home Assistant is not configured'), t('habar.setUp', 'Set it up on the HA & MQTT tab'));
@@ -354,9 +368,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (busyId === cur.id) return;
     var targetId = cur.id;
     var targetDomain = cur.domain;
+    var targetState = cur.state;
     busyId = targetId;
     render(true);
-    request('POST', '/api/ha/bar/act', { id: targetId, action: action, value: value }, function (r) {
+    request('POST', '/api/ha/bar/act', { id: targetId, action: action, value: value, prevState: targetState }, function (r) {
       if (busyId === targetId) busyId = '';
       if (r && r.ok && r.tile) {
         for (var i = 0; i < tiles.length; i++) {
@@ -375,10 +390,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function hidden() { return document.hidden === true || document.webkitHidden === true; }
   var initial = launchInfo();
   var seenPress = initial.press || 0;
+  // Each press, for the server, once the window is up for it: it launches a
+  // lost one again, with the same number, until it hears (lib/barpress.js).
+  // tellPress is one taken while hidden, told once the window shows.
+  var tellPress = 0;
+  function tell(press) { request('GET', '/api/bar/seen?app=com.tvweb.habar&press=' + press, null, function () {}); }
+  function tellClosed() { request('GET', '/api/bar/closed?app=com.tvweb.habar&press=' + seenPress, null, function () {}); }
+  function took(press) {
+    if (hidden()) { tellPress = press; return; }
+    tellPress = 0;
+    tell(press);
+  }
+  if (seenPress) took(seenPress);
   var idleUntilOpened = !!(initial.preload || /[?&]preload=1/.test(location.search) || (!seenPress && hidden()));
   var SECOND_PRESS_MS = 250;
   var visibleSince = hidden() ? 0 : Date.now();
-  function visibilityChanged() { visibleSince = hidden() ? 0 : (visibleSince || Date.now()); }
+  function visibilityChanged() {
+    visibleSince = hidden() ? 0 : (visibleSince || Date.now());
+    if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
+  }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
   var SAME_PRESS_MS = 200;
@@ -393,8 +423,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (detail.preload) return;
     var at = Date.now();
     if (detail.press) {
-      if (detail.press === seenPress) return;
-      seenPress = detail.press;
+      if (detail.press === seenPress) {
+        // The same press sent again by the server: taken only where it never
+        // brought the bar up, the page hidden with nothing drawn. A repeat of
+        // one that opened or closed it is dropped.
+        if (closing || !hidden() || document.body.className === 'on') return;
+      } else {
+        seenPress = detail.press;
+      }
+      took(seenPress);
     } else {
       if (at - lastRelaunch < SAME_PRESS_MS) return;
       var shownFor = visibleSince ? at - visibleSince : 0;
