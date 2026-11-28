@@ -426,7 +426,7 @@ Up to four lines of your own after the weather, or before the clock in the Alter
 
   Under each line, **Shows as** gives how it reads beside the clock.
 
-  A date shows as today, tomorrow, a weekday within the week, or a day and month after that, in the page's language. A number shows with its own decimals, two at most, and its unit. Anything else shows as Home Assistant has it. The icon is the entity's own, or one for what it measures.
+  A date shows as today, tomorrow, a weekday within the week, or a day and month after that, in the page's language. A number shows with its own decimals, two at most, and its unit. Anything else shows as Home Assistant has it. The icon is the entity's own, or one for what it measures, drawn as a bin, mail, chart, car, bolt, battery, calendar, thermometer, house, parcel or flag, and a dot for any other.
 
   Some examples, with entity names as the integrations usually make them:
 
