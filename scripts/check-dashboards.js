@@ -561,12 +561,13 @@ async function visitHomeBarScroll(browser, base, problems) {
     window.close = function () {};
   });
   const apps = Array.from({ length: 16 }, (_, i) => ({ id: 'app' + i, title: 'App ' + i }));
+  let devices = [];
   let layout = {};
   await page.route('http://localhost:8080/**', route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
     if (url.pathname === '/api/home/now') return route.fulfill({ json: {} });
-    if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout, order: { app: apps.map(a => a.id), dev: [] }, apps, devices: [] } });
+    if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout, order: { app: apps.map(a => a.id), dev: devices.map(d => d.id) }, apps, devices } });
     return route.fulfill({ json: {} });
   });
   const shift = () => page.evaluate(() => {
@@ -616,6 +617,16 @@ async function visitHomeBarScroll(browser, base, problems) {
       return el ? el.getAttribute('data-i') : null;
     });
     if (wrappedStart !== '0' || await shift() !== 0) fail('Right from end did not wrap to start (focus ' + wrappedStart + ', shift ' + await shift() + ')');
+    // With app labels hidden, input tiles match the reduced app tile height.
+    devices = [{ id: 'hdmi1', name: 'HDMI 1', port: 1 }];
+    layout = { smoothScroll: false, showAppLabels: false };
+    await page.goto(base + '/assets/homebar-app/index.html');
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 17 && document.getElementById('bar').className === 'no-app-labels');
+    const heights = await page.evaluate(() => ({
+      app: document.querySelector('#row .tile:not(.input)').offsetHeight,
+      input: document.querySelector('#row .tile.input').offsetHeight
+    }));
+    if (heights.app !== 156 || heights.input !== 156) fail('hidden-label heights differed: ' + JSON.stringify(heights));
   } finally {
     await page.close();
   }
