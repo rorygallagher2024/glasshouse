@@ -1444,8 +1444,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var devIcon = window.glasshouseDevIcon;
 
   // The server names the All Inputs and Screen Share tiles in English; they
-  // are the names here that are not the TV's own or the user's.
+  // are the names here that are not the TV's own or the user's. One the owner
+  // renamed on the Inputs tab carries defaultName, and keeps its name.
   function itemName(it) {
+    if (it.defaultName) return it.title || it.name;
     return it.kind === 'allinputs' ? t('inputs.kind.allinputs', 'All inputs')
       : it.kind === 'screenshare' ? t('inputs.kind.screenshare', 'Screen Share') : (it.title || it.name);
   }

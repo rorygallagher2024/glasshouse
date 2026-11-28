@@ -327,7 +327,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // at once on the next open, before the server has answered.
   // words: the catalogue's text, in the TV's language (lib/home.js catalogueText).
   function entry(d, words) {
-    var name = d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare || d.name;
+    var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
     var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
       : d.kind === 'component' ? words.component || 'Component' : '';
     return { id: d.id, name: name, kindText: kindText, tuner: !!d.tuner, port: d.port, input: d.input, uniqueId: d.uniqueId,

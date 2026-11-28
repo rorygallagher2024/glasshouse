@@ -228,7 +228,7 @@ img.ico{background:none;object-fit:contain}
       if (d.unused && layout.hideUnused === true) return;
       var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
         : d.kind === 'component' ? words.component || 'Component' : '';
-      var name = d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare || d.name;
+      var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
       out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, kindText: kindText, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });

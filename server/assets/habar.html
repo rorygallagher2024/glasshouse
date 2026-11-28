@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>Home Assistant Bar</title>
-<script src="/assets/i18n.js"></script>
 <style>
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype');font-weight:400}
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600}
@@ -114,7 +113,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
+  /*
+   * The bar's words, in the TV's menu language, come with each state answer
+   * (lib/habar.js barText): it is opened often from the remote, so it loads
+   * no translation file, as Glasshouse Bar and the input bar load none. Until
+   * the first answer, and where the server has none, the English stands.
+   */
+  var words = {};
+  function t(key, english) {
+    return Object.prototype.hasOwnProperty.call(words, key) && words[key] ? words[key] : english;
+  }
   function apiUrl(p) {
+    // bar=1: the server answers in the TV's menu language.
+    p += (p.indexOf('?') === -1 ? '?' : '&') + 'bar=1';
     if (!keyToken) return p;
     return p + (p.indexOf('?') === -1 ? '?' : '&') + 'k=' + keyToken;
   }
@@ -320,6 +331,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function loadState(silent) {
     var mySeq = ++seq;
     request('GET', '/api/ha/bar/state?t=' + Date.now(), null, function (j) {
+      if (j && j.text && typeof j.text === 'object') words = j.text;
       if (mySeq !== seq || closing) return;
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
