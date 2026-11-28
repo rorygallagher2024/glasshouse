@@ -344,7 +344,7 @@ img.ico{background:none;object-fit:contain}
   // tile beneath it and move the focus on again.
   function setFocus(i, byPointer) {
     if (!list.length) return;
-    var next = Math.max(0, Math.min(list.length - 1, i));
+    var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
     var row = $('row');
     var was = row.querySelector('[data-i="' + focus + '"]');

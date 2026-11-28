@@ -603,6 +603,19 @@ async function visitHomeBarScroll(browser, base, problems) {
     await page.goto(base + '/assets/homebar-app/index.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16 && document.body.className.indexOf('on') !== -1);
     if (await page.evaluate(() => document.getElementById('row').style.transition) !== 'none') fail('the row still glides with Smooth scrolling off');
+    // Focus wraps from the first tile to the last and from the last back to the first.
+    await page.keyboard.press('ArrowLeft');
+    const wrappedEnd = await page.evaluate(() => {
+      const el = document.querySelector('#row .tile.focus');
+      return el ? el.getAttribute('data-i') : null;
+    });
+    if (wrappedEnd !== '15' || !(await shift() > 0)) fail('Left from start did not wrap to end (focus ' + wrappedEnd + ', shift ' + await shift() + ')');
+    await page.keyboard.press('ArrowRight');
+    const wrappedStart = await page.evaluate(() => {
+      const el = document.querySelector('#row .tile.focus');
+      return el ? el.getAttribute('data-i') : null;
+    });
+    if (wrappedStart !== '0' || await shift() !== 0) fail('Right from end did not wrap to start (focus ' + wrappedStart + ', shift ' + await shift() + ')');
   } finally {
     await page.close();
   }
