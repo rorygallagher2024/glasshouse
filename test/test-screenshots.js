@@ -1,4 +1,4 @@
-/* Screenshot retention and file boundaries. ES5. */
+/* Screenshot capture and retention. ES5. */
 var assert = require('assert');
 var fs = require('fs');
 var os = require('os');
@@ -63,8 +63,53 @@ function checkCleanup() {
         screenshots.cleanup(function () { assert.strictEqual(fs.existsSync(file('capture_a.png')), false); next(); });
       });
     },
+    function afterCapture(next) {
+      reset();
+      var now = 100000, captures = [], scans = [];
+      screenshots.init({ directory: directory, now: function () { return now++; }, enabled: true, webos: '10.3.1',
+        luna: function (uri, payload, cb) { captures.push({ path: payload.path, reply: cb }); }
+      });
+      var originalRead = fs.readdir;
+      fs.readdir = function (dir, cb) {
+        var names = fs.readdirSync(dir);
+        scans.push(function () { cb(null, names); });
+      };
+      function capture(modified) {
+        screenshots.take('capture:DISPLAY:1920x1080');
+        var request = captures.shift();
+        make(path.basename(request.path), 20, modified);
+        return request;
+      }
+      var first = capture(99000);
+      first.reply({ returnValue: true });
+      assert.strictEqual(scans.length, 1, 'successful capture starts cleanup');
+      var second = capture(99500);
+      second.reply({ returnValue: true });
+      var writing = capture(1);
+      assert.strictEqual(scans.length, 1, 'captures share one cleanup pass at a time');
+      scans.shift()();
+      assert.strictEqual(scans.length, 1, 'a capture completed during the scan prompts a fresh scan');
+      fs.readdir = originalRead;
+      var originalStat = fs.lstat;
+      fs.lstat = function (name, cb) { cb(null, fs.lstatSync(name)); };
+      fs.unlink = function (name, cb) { fs.unlinkSync(name); cb(null); };
+      try {
+        scans.shift()();
+        assert.strictEqual(fs.existsSync(first.path), false, 'a confirmed recent capture can be trimmed immediately');
+        assert.ok(fs.existsSync(second.path), 'the newest completed capture fits the budget');
+        assert.ok(fs.existsSync(writing.path), 'in-flight files do not count toward retention or get deleted');
+      } finally {
+        fs.lstat = originalStat;
+        fs.unlink = originalUnlink;
+      }
+      writing.reply(null);
+      next();
+    },
     function oversizedNewest(next) {
-      reset(); make('capture_old.png', 16, 1); make('capture_large.png', 40, 2);
+      reset();
+      // Legacy Node reports modification times to the second.
+      make('capture_old.png', 16, 1000);
+      make('capture_large.png', 40, 2000);
       screenshots.cleanup(function () {
         assert.strictEqual(fs.existsSync(file('capture_old.png')), false);
         assert.ok(fs.existsSync(file('capture_large.png')), 'the newest capture survives even above the budget');
@@ -170,6 +215,42 @@ function checkCleanup() {
     assert.strictEqual(saved, false);
     screenshots.setEnabled(false, function (overlap) { assert.strictEqual(overlap.ok, false); });
     filterDone({ ok: false, error: 'filter refused' });
+  });
+  steps.push(function (next) {
+    reset();
+    var calls = [], notices = [], finished = false;
+    screenshots.init({ directory: directory, enabled: true, webos: '10.3.1',
+      now: function () { return 123; },
+      luna: function (uri, payload, cb) { calls.push({ uri: uri, payload: payload, reply: cb }); },
+      toast: function (message) { notices.push(message); },
+      writeSettings: function (patch, cb) { cb(null); }
+    });
+    screenshots.take('capture:GRAPHIC:3840x2160');
+    var image = file('capture_1970-01-01T00-00-00-123Z.png');
+    assert.strictEqual(calls[0].uri, 'com.webos.service.capture/executeOneShot');
+    assert.deepEqual(calls[0].payload, { path: image, method: 'GRAPHIC', format: 'PNG', width: 3840, height: 2160 });
+    calls[0].reply({ returnValue: false, errorText: 'Service does not exist' });
+    assert.strictEqual(calls[1].uri, 'com.webos.service.tv.capture/executeOneShot');
+    assert.deepEqual(calls[1].payload, calls[0].payload);
+    calls[1].reply({ returnValue: true });
+    assert.ok(/^Screenshot saved\./.test(notices[0]));
+    screenshots.take('capture:VIDEO:960x540');
+    assert.strictEqual(calls[2].uri, calls[1].uri, 'remember the legacy service');
+    calls[2].reply({ returnValue: false, errorText: 'REFUSED_PERMISSION_DENIED' });
+    assert.strictEqual(notices[1], 'Screenshot failed: REFUSED_PERMISSION_DENIED');
+    screenshots.take('capture:DISPLAY:1920x1080');
+    screenshots.setEnabled(false, function (result) {
+      finished = true;
+      assert.deepEqual(result, { ok: true, enabled: false });
+      assert.strictEqual(fs.existsSync(image), false);
+      console.log('  \u2713 captures use the saved options and switch-off waits to clear an image in flight');
+      next();
+    });
+    screenshots.take('capture:DISPLAY:1920x1080');
+    assert.strictEqual(calls.length, 4, 'disabled capture cannot start');
+    assert.strictEqual(finished, false);
+    fs.writeFileSync(image, 'late capture');
+    calls[3].reply({ returnValue: true });
   });
   (function next() {
     if (!steps.length) return console.log('test-screenshots.js passed');

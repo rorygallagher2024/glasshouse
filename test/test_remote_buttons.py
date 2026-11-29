@@ -58,7 +58,7 @@ class WorkerTests(unittest.TestCase):
              patch.object(worker.os, "open", side_effect=[10, 11]) as op:
             worker.open_devices(devs)
         self.assertEqual([c.args[0] for c in op.call_args_list], ["/dev/input/event0", "/dev/input/event2"])
-        self.assertEqual(devs, {10: "/dev/input/event0", 11: "/dev/input/event2"})
+        self.assertEqual(devs, {10: ("/dev/input/event0", ""), 11: ("/dev/input/event2", "")})
 
     def test_every_node_is_tried_where_sysfs_is_missing(self):
         present = {"/dev/input/event0", "/dev/input/event8"}
@@ -83,7 +83,8 @@ class WorkerTests(unittest.TestCase):
             worker.running = False
             return [11], [], []
 
-        with patch.object(worker.os.path, "exists", side_effect=lambda p: p == "/dev/input/event0"), \
+        with patch.object(worker.fcntl, "ioctl", return_value=b"LGE RCU\0"), \
+             patch.object(worker.os.path, "exists", side_effect=lambda p: p == "/dev/input/event0"), \
              patch.object(worker.os, "open", side_effect=[10, 11]) as op, \
              patch.object(worker.os, "close") as close, \
              patch.object(worker.os, "read", side_effect=[OSError(errno.ENODEV, "disconnected"), struct.pack("IIHHi", 0, 0, 1, 398, 1)]), \
@@ -92,7 +93,7 @@ class WorkerTests(unittest.TestCase):
              patch.object(worker.select, "select", side_effect=select), \
              patch.object(worker.time, "time", side_effect=lambda: now[0]):
             worker.main()
-            self.assertEqual(output.getvalue(), "red 398\n")
+            self.assertEqual(output.getvalue(), 'evdev 398 "LGE RCU"\nred 398\n')
         self.assertEqual(watches, [[10, 20], [20], [11, 20]])
         self.assertEqual(op.call_count, 2)
         self.assertEqual([c.args[0] for c in close.call_args_list], [10, 11])

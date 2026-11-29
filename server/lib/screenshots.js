@@ -1,4 +1,4 @@
-/* Screenshot files and retention. Strict ES5 for Node 0.10 and 0.12. */
+/* Screenshot capture, files and retention. Strict ES5 for Node 0.10 and 0.12. */
 var fs = require('fs');
 var path = require('path');
 var constants = require('constants');
@@ -6,29 +6,29 @@ var msg = require('./say').msg;
 var FILE_RE = /^capture_[A-Za-z0-9][A-Za-z0-9_.-]*\.png$/;
 var DEFAULT_MAX_BYTES = 32 * 1024 * 1024;
 var maxBytes = DEFAULT_MAX_BYTES;
-// Leave time for the compositor's captures to finish writing.
+// Leave time for captures to finish writing.
 var WRITE_GRACE_MS = 15000;
 var directory = '/tmp';
 var cleaning = false;
+var cleanupPending = false;
 var nowFn = Date.now;
 /*
- * Off until switched on on the Tools tab (screenshots.enabled): while off, no
- * key is offered to take one, the remote-key filter carries none of their
- * code, and nothing here runs. Switching off deletes the saved images, and
- * the remote keys put screenshot keys back as LG has them (onChange).
+ * Switching off stops captures, puts the keys back as LG has them and deletes
+ * the saved images after any capture in progress returns.
  */
 var enabled = false;
 var changing = false;
 var disablePending = false;
-/*
- * Only where the compositor says which device a key came from, without which
- * the filter takes no screenshot: webOS 10, as a webOS 10.3.1 TV does. An
- * OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2) give the key
- * filter no device id and have no getDeviceType, so nothing could ever be
- * taken; webOS 11 handles keys natively, where screenshots are not offered.
- */
 var supported = false;
 var writeSettings = null;
+/** @type {typeof import('./luna').call} */
+var luna = null;
+var toast = null;
+var captureService = 'com.webos.service.capture/executeOneShot';
+var capturesInFlight = 0;
+// Skip writes in progress and let confirmed captures bypass the write grace.
+var captureFiles = {};
+var purgeAfterWrites = null;
 function unchanged(on, cb) { cb({ ok: true }); }
 var onChange = unchanged;
 
@@ -40,6 +40,10 @@ function init(opts) {
   supported = parseInt(String(opts.webos || ''), 10) === 10;
   enabled = opts.enabled === true && supported;
   writeSettings = opts.writeSettings || null;
+  luna = opts.luna || null;
+  toast = opts.toast || null;
+  captureService = 'com.webos.service.capture/executeOneShot';
+  captureFiles = {};
   onChange = opts.onChange || unchanged;
 }
 
@@ -49,7 +53,7 @@ function isDisablePending() { return disablePending; }
 
 function setEnabled(on, cb) {
   on = on === true;
-  if (on && !supported) return cb({ ok: false, error: msg('srv.screenshots.unsupported', 'Screenshots need webOS 10: on this TV a key does not say which remote it came from') });
+  if (on && !supported) return cb({ ok: false, error: msg('srv.screenshots.unsupported', 'Screenshots are available on webOS 10') });
   if (changing) return cb({ ok: false, error: msg('srv.screenshots.switchBusy', 'A screenshot setting change is still in progress') });
   if (on && disablePending) return cb({ ok: false, error: msg('srv.screenshots.finishOff', 'Finish switching screenshots off before turning them back on') });
   if (!writeSettings) return cb({ ok: false, error: 'no writeSettings handler configured' });
@@ -66,14 +70,63 @@ function setEnabled(on, cb) {
     if (was !== on) console.log('screenshots: switched ' + (on ? 'on' : 'off'));
     onChange(on, function (applied) {
       if (on) return finish(applied.ok ? { ok: true, enabled: true } : applied);
-      clear(function (cleared) {
-        if (!applied.ok) return finish(applied);
-        if (!cleared.ok) return finish(cleared);
-        disablePending = false;
-        finish({ ok: true, enabled: false });
-      });
+      function purge() {
+        clear(function (cleared) {
+          if (!applied.ok) return finish(applied);
+          if (!cleared.ok) return finish(cleared);
+          disablePending = false;
+          finish({ ok: true, enabled: false });
+        });
+      }
+      purgeAfterWrites = purge;
+      finishSwitchOff();
     });
   });
+}
+
+function finishSwitchOff() {
+  if (capturesInFlight || cleaning || !purgeAfterWrites) return;
+  var purge = purgeAfterWrites;
+  purgeAfterWrites = null;
+  purge();
+}
+
+// Called by the physical evdev key listener with a saved assignment.
+function take(id) {
+  if (!enabled || !luna) return;
+  var match = /^capture:(DISPLAY|VIDEO|GRAPHIC):(3840x2160|1920x1080|960x540)$/.exec(String(id || ''));
+  if (!match) return;
+  var size = match[2].split('x');
+  var imageId = 'capture_' + new Date(nowFn()).toISOString().replace(/[:.]/g, '-') + '.png';
+  var payload = { path: filePath(imageId), method: match[1], format: 'PNG', width: Number(size[0]), height: Number(size[1]) };
+  captureFiles[imageId] = null;
+  capturesInFlight++;
+  function capture() {
+    var uri = captureService;
+    luna(uri, payload, function (reply) {
+      if (enabled && uri === 'com.webos.service.capture/executeOneShot' && reply && reply.returnValue === false &&
+          typeof reply.errorText === 'string' && reply.errorText.indexOf('Service does not exist') !== -1) {
+        captureService = 'com.webos.service.tv.capture/executeOneShot';
+        return capture();
+      }
+      capturesInFlight--;
+      var saved = reply && reply.returnValue === true;
+      if (enabled && saved) {
+        captureFiles[imageId] = nowFn();
+        if (cleaning) cleanupPending = true;
+        else cleanup();
+      } else {
+        delete captureFiles[imageId];
+      }
+      finishSwitchOff();
+      if (enabled && toast) toast(saved
+        ? msg('srv.remoteKeys.screenshotSavedTools', 'Screenshot saved. Open Screenshots in the Glasshouse TV app, or Tools in the web dashboard.')
+        : msg('srv.remoteKeys.screenshotFailed', 'Screenshot failed: {error}', {
+          error: (reply && reply.errorText) || msg('srv.remoteKeys.noCaptureResult', 'No capture result')
+        }));
+    });
+  }
+  capture();
 }
 
 function filePath(id) {
@@ -149,17 +202,25 @@ function cleanup(cb) {
   function finish(result) {
     cleaning = false;
     if (!result.ok) console.warn('screenshots: cleanup failed: ' + result.error);
+    var again = cleanupPending;
+    cleanupPending = false;
+    finishSwitchOff();
     cb(result);
+    if (again) cleanup();
   }
   list(function (result) {
     if (!result.ok) return finish(result);
-    var total = result.screenshots.reduce(function (sum, image) { return sum + image.size; }, 0);
     var cutoff = nowFn() - WRITE_GRACE_MS;
+    Object.keys(captureFiles).forEach(function (id) {
+      if (captureFiles[id] !== null && captureFiles[id] <= cutoff) delete captureFiles[id];
+    });
+    var images = result.screenshots.filter(function (image) { return captureFiles[image.id] !== null; });
+    var total = images.reduce(function (sum, image) { return sum + image.size; }, 0);
     function next() {
       // Keep the newest capture, even if it alone exceeds the budget.
-      if (total <= maxBytes || result.screenshots.length < 2) return finish({ ok: true });
-      var image = result.screenshots.pop();
-      if (new Date(image.modified).getTime() > cutoff) return finish({ ok: true });
+      if (!enabled || total <= maxBytes || images.length < 2) return finish({ ok: true });
+      var image = images.pop();
+      if (captureFiles[image.id] === undefined && new Date(image.modified).getTime() > cutoff) return finish({ ok: true });
       remove(image.id, function (removed) {
         if (!removed.ok) return finish(removed);
         total -= image.size;
@@ -170,4 +231,4 @@ function cleanup(cb) {
   });
 }
 
-module.exports = { init: init, isEnabled: isEnabled, isSupported: isSupported, isDisablePending: isDisablePending, setEnabled: setEnabled, list: list, openImage: openImage, remove: remove, clear: clear, cleanup: cleanup };
+module.exports = { init: init, isEnabled: isEnabled, isSupported: isSupported, isDisablePending: isDisablePending, setEnabled: setEnabled, take: take, list: list, openImage: openImage, remove: remove, clear: clear, cleanup: cleanup };

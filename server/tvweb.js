@@ -720,17 +720,22 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
-// Screenshots are off until switched on on the Tools tab; set up before the
-// remote keys, whose filter carries their code only while they are on.
+// Set up screenshot settings before the remote keys start following them.
 screenshots.init({
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
   webos: telemetry.detectWebosVersion(),
+  luna: luna,
+  toast: function (message) {
+    doControl('toast', say.forLocale(message, clockFormat.qtLocale()), function () {});
+  },
   writeSettings: routes.writeSettings,
   onChange: remoteKeys.screenshotsChanged
 });
 remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   port: CONFIG.port,
+  takeScreenshot: screenshots.take,
+  watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
@@ -956,6 +961,7 @@ var onRemoteButton = function (button, code) {
 };
 
 remotebuttons.init({
+  onPhysicalKey: remoteKeys.handleScreenshotKey,
   onButton: function (button, code) {
     remoteKeys.handleColorButton(button, code);
     remoteKeys.handleChannelButton(button, code);

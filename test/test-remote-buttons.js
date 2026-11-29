@@ -93,8 +93,9 @@ test('handleParsedEvent calls onButton for each color and debounces rapid duplic
 });
 
 test('every key press reaches onAnyKey, through both local events and the worker stream', function () {
-  var keys = [], home = [], colours = [], pointer = 0;
+  var keys = [], home = [], colours = [], physical = [], pointer = 0;
   remotebuttons.init({
+    onPhysicalKey: function (code, device) { physical.push([code, device]); },
     onPointer: function () { pointer++; },
     onAnyKey: function (code) { keys.push(code); },
     onHomeKey: function (down) { home.push(down); },
@@ -106,6 +107,8 @@ test('every key press reaches onAnyKey, through both local events and the worker
     remotebuttons.handleParsedEvent(1, code, 2);
   });
   remotebuttons.handleParsedEvent(2, 103, 1);
+  remotebuttons.handleParsedEvent(1, 401, 2, 'LGE RCU');
+  remotebuttons.handleParsedEvent(1, 401, 0, 'LGE RCU');
   assert.deepEqual(keys, [773, 398, 399, 400, 401, 103]);
   assert.deepEqual(home, [true, false]);
 
@@ -126,11 +129,14 @@ test('every key press reaches onAnyKey, through both local events and the worker
     worker.stdout.emit('data', 'home 1\nhome 0\nred 398\ngre');
     worker.stdout.emit('data', 'en 399\nyellow 400\nblue 401\nkey 10');
     worker.stdout.emit('data', '3\npointer\npoint');
-    worker.stdout.emit('data', 'er\n');
+    worker.stdout.emit('data', 'er\nevdev 401 "Smart Remote RCU Input"\nevdev 401 "LGE M-RCU - Builtin [0]"\n');
+    worker.stdout.emit('data', 'evdev 401 "LGE RCU"\nevdev 401 "Unknown"\nevdev 401 invalid\n');
     assert.deepEqual(keys, [773, 398, 399, 400, 401, 103]);
     assert.strictEqual(pointer, 2, 'pointer reports reach onPointer');
     assert.deepEqual(home, [true, false], 'Home hold/release handling is preserved');
     assert.deepEqual(colours, ['red', 'green', 'yellow', 'blue'], 'MQTT colour handling is preserved');
+    assert.deepEqual(physical, [[401, 'LGE M-RCU - Builtin [0]'], [401, 'LGE RCU']],
+      'paired network, unknown devices, releases and repeats cannot reach the physical callback');
   } finally {
     remotebuttons.stop();
     fs.existsSync = originalExists;

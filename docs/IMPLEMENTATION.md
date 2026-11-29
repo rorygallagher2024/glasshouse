@@ -2474,36 +2474,37 @@ complete categories and shortcuts.
 
 ## One-shot screenshots
 
-The remote-key filter takes PNG captures through
+The server takes PNG captures through
 `com.webos.service.capture/executeOneShot`. Methods are `DISPLAY` (video and
 graphics), `VIDEO` or `GRAPHIC`; sizes are 3840x2160, 1920x1080 (default),
 or 960x540. Glasshouse always passes `width` and `height`; LG's service defaults
-to 960x540 when they are omitted. The filter writes
+to 960x540 when they are omitted. The server writes
 `/tmp/capture_<timestamp>.png`, using a UTC ISO timestamp with milliseconds
 and colons and dots replaced by hyphens.
 Files are lost on restart. Only non-empty regular files appear in the gallery.
 
 Screenshots are available on webOS 10 and off by default. The switch in the
 TV app or web dashboard writes `screenshots.enabled`. Switching off removes
-screenshot mappings, reapplies the key filter and clears saved images. If either
-step fails, the gallery stays hidden and the dashboard offers to retry.
+screenshot mappings, reapplies the key filter and clears saved images after
+pending captures and cleanup finish. If either step fails, the gallery stays
+hidden and the dashboard offers to retry.
 
 Cleanup targets `screenshots.maxMiB` in `config.json` (32 MiB by default).
 The value must be a positive finite number; missing or invalid values use the
 default. Changes take effect after a server restart. Cleanup deletes the oldest
-through the same file checks as manual deletion. It runs at startup and on the
-existing 20-second heartbeat. Overlapping cleanup and files modified within
-15 seconds are skipped. The newest capture is kept even if it alone exceeds
-the budget. Failures are logged and retried on later passes. Cleanup pauses
-while the server is stopped or screenshots are off.
+through the same file checks as manual deletion. It runs after successful
+captures, at startup and on the existing 20-second heartbeat. It skips writes
+in progress and gives unconfirmed files 15 seconds from their last change.
+The newest completed capture is kept even if it alone exceeds the budget.
+Failures are logged and retried on later passes.
 
 Remote-key assignments hold `capture:<method>:<resolution>` in the existing
-mapping. The compositor filter calls the capture service directly, once on
-key-down only when its fourth `deviceId` argument is a nonnegative number and
-`global.getDeviceType(deviceId)` returns `RCU` or `MRCU`. Missing device reporting,
-unknown types and network input cannot capture. Screenshots work without the
-server. The filter remembers the legacy service after a missing-service reply
-and shows a toast with the gallery location or capture error afterward.
+mapping. The compositor filter consumes the assigned key. The server captures
+once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
+controllers report Blue with the same code on `Smart Remote RCU Input`, so the
+evdev device name is checked before the worker's general button events. LG's
+XKB key table supplements the worker's key-code map. The server remembers the
+legacy capture service after a missing-service reply and shows a localized toast.
 
 `GET /api/screenshots` returns switch state and access flags. When the gallery
 is available it also returns `maxBytes` (the effective budget in bytes) and

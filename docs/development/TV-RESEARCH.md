@@ -1894,6 +1894,16 @@ app in front. Remote Keys puts its own filter first.
   type, device ID `10`) reached the TV's button listener but produced no
   screenshots. Device IDs are observations, not constants to match. Older
   compositor versions remain untested.
+- **Evdev distinguishes the three Blue inputs on webOS 10.** Two presses each
+  from the IR remote, Magic Remote and a paired WebSocket controller all sent
+  code `401`. The devices were `LGE RCU`, `LGE M-RCU - Builtin [0]` and
+  `Smart Remote RCU Input`, respectively. All three appeared under the virtual
+  input tree in sysfs. The paired controller's events appeared only on its own
+  device.
+- **The second 4K capture sampled a later frame.** On webOS 10.3.1, two
+  `executeOneShot` requests for 3840×2160 `DISPLAY` PNGs started 53 ms apart.
+  The clock drawn on the second captured frame was 96 ms later than the first
+  request's successful reply. Both PNGs were complete.
 - **A filter can send keys over the network.** On a C3 (webOS 10.2.2) the
   filter's own `lunaCall.send` to `networkinput/test/sendKeyCode` with play
   207, pause 119, stop 128, rewind 168, fast forward 208, volume up 115, volume
