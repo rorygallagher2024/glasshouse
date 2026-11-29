@@ -370,6 +370,8 @@ var escaped = false;
 var foreground = '';
 // When something other than the view last came to the front, for the open watch.
 var otherOpenedAt = 0;
+// When the view last opened a tile: the owner's own choice, which a wake's own opening of Home must not undo.
+var viewOpenedAt = 0;
 /*
  * An app opened from the view, and when. Hidden for it, the view stops beating
  * while the app has no window in front yet: Nuvio on a 55NANO756PR (webOS
@@ -2614,6 +2616,14 @@ function open(body, cb) {
   console.log('home: open ' + kind + ' ' + id);
   // Only the view opens tiles: asked to, it is up, whether or not it beat first.
   beats++;
+  /*
+   * Picked on the view just after a wake, a C6 (webOS 11.1) went to HDMI 1 and
+   * was then taken back to Home: the input coming to the front was taken for
+   * the one bootd opens, and the reopening after the wake closed Home under
+   * the launch. The owner's choice ends both.
+   */
+  viewOpenedAt = nowMs();
+  cancelWake();
   if (kind === 'lg' || (kind === 'app' && id === LG_HOME_TILE)) {
     /*
      * The page's escape when its first load fails. Not on webOS 4, where LG's
@@ -4143,7 +4153,7 @@ function reopenAfterWake11() {
   wake11Timer = setTimeout(function () {
     wake11Timer = null;
     if (!powerActive || escaped || switchBusy || recovering || !readConfig().enabled || !takeover.mounted()) return;
-    if (foreground !== LG_HOME || otherOpenedAt > since) return;
+    if (foreground !== LG_HOME || otherOpenedAt > since || viewOpenedAt > since) return;
     console.log('home: opening Glasshouse Home again after the wake, as webOS 11 leaves it without the remote; ' +
                 'the view last said ' + describeViewFocus());
     luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {

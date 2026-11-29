@@ -3759,6 +3759,38 @@ step('on webOS 11, an app opened after the wake, or a switch-off, cancels it; ot
   });
 });
 
+step('an input picked on the view just after a wake is kept: Home is neither reopened under it nor opened over it', function (done) {
+  start(null, webos11());
+  tv.settings.homeAutoLaunch = 'on';
+  tv.devices = [{ id: 'HDMI_4', label: 'HDMI 4', hdmiPlugIn: true, subList: [] }];
+  home.enable(function () {
+    foreground(LG_HOME);
+    home.beat({ focused: true, visible: 'visible' });
+    powerState('Active');
+    powerState('Active Standby');
+    power(false);
+    wait(20, function () {
+      powerState('Active');
+      power(true);
+      tv.launched = [];
+      // As on a C6 (webOS 11.1): picked 4 s after the wake, while LG's Home is still in front.
+      wait(3900, function () {
+        home.open({ kind: 'dev', id: 'hdmi4' }, function (r) {
+          assert.ok(r.ok, r.error);
+          wait(300, function () {
+            foreground('com.webos.app.hdmi4');
+            wait(3000, function () {
+              assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'not closed under the launch');
+              assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'not opened over the input');
+              home.disable(function () { done(); });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('a view that stops beating in standby is left alone', function (done) {
   start(null);
   home.enable(function () {
