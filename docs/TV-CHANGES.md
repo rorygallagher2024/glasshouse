@@ -307,7 +307,7 @@ write permissions. Both dashboards hide the Ambient Light tab when neither
 integration is available; saved links then open Control on the web or Metrics
 in the TV app.
 
-Screenshots are offered on webOS 10 only, and are off until switched on on the Tools tab
+Screenshots are offered on webOS 10 only, and are off until switched on in the TV app or on the Tools tab
 (`screenshots.enabled`); until then the key
 filter carries none of their code and no cleanup runs. Switching them off puts screenshot keys back
 as LG has them and deletes the saved images. If either step fails, the gallery stays
@@ -337,7 +337,7 @@ A failed deletion reports the error and refreshes the remaining images.
 A remote key assigned to screenshots stores its capture method and size in
 the existing remote-key mapping. Each press calls the capture service from the
 compositor filter only when LG identifies the source as `RCU` or `MRCU`, and
-shows a saved-path or error notice afterward; holding the key does not repeat.
+shows a notice pointing to the gallery or reporting an error; holding the key does not repeat.
 Network and unknown sources cannot capture; the dashboard/API only manages
 saved images. The assignment works without the server and is
 removed with **As LG has it** or `tvwebctl restore-keys`. Screenshot assignments

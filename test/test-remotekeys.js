@@ -631,7 +631,7 @@ step(function (next) {
       assert.strictEqual(payload.height, +size[1]);
       assert.ok(/^\/tmp\/capture_\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.png$/.test(payload.path));
       assert.strictEqual(f.sent[1].payload.sourceId, 'com.webos.surfacemanager');
-      assert.strictEqual(f.sent[1].payload.message, 'Screenshot saved. It can be seen on the Tools tab of Glasshouse\u2019s dashboard.');
+      assert.strictEqual(f.sent[1].payload.message, 'Screenshot saved. Open Screenshots in the Glasshouse TV app, or Tools in the web dashboard.');
       f.handle(1004, true, false, 2);
       assert.strictEqual(f.sent.length, 4, 'a second press captures again');
       check();

@@ -998,7 +998,7 @@ function filterSource() {
     '                return take();',
     '            }',
     '            var message = r && r.returnValue === true',
-    '                ? ' + JSON.stringify(msg('srv.remoteKeys.screenshotSavedTools', 'Screenshot saved. It can be seen on the Tools tab of Glasshouse\u2019s dashboard.')) + '',
+    '                ? ' + JSON.stringify(msg('srv.remoteKeys.screenshotSavedTools', 'Screenshot saved. Open Screenshots in the Glasshouse TV app, or Tools in the web dashboard.')) + '',
     '                : ' + JSON.stringify(msg('srv.remoteKeys.screenshotFailed', 'Screenshot failed: {error}')) + '.replace("{error}", (r && r.errorText) || ' + JSON.stringify(msg('srv.remoteKeys.noCaptureResult', 'No capture result')) + ');',
     '            try {',
     '                lunaCall.send("com.webos.notification", "/createToast", JSON.stringify({ sourceId: lunaCall.appId, message: message }), function () {});',

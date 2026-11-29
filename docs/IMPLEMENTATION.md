@@ -2483,6 +2483,11 @@ to 960x540 when they are omitted. The filter writes
 and colons and dots replaced by hyphens.
 Files are lost on restart. Only non-empty regular files appear in the gallery.
 
+Screenshots are available on webOS 10 and off by default. The switch in the
+TV app or web dashboard writes `screenshots.enabled`. Switching off removes
+screenshot mappings, reapplies the key filter and clears saved images. If either
+step fails, the gallery stays hidden and the dashboard offers to retry.
+
 Cleanup targets `screenshots.maxMiB` in `config.json` (32 MiB by default).
 The value must be a positive finite number; missing or invalid values use the
 default. Changes take effect after a server restart. Cleanup deletes the oldest
@@ -2490,7 +2495,7 @@ through the same file checks as manual deletion. It runs at startup and on the
 existing 20-second heartbeat. Overlapping cleanup and files modified within
 15 seconds are skipped. The newest capture is kept even if it alone exceeds
 the budget. Failures are logged and retried on later passes. Cleanup pauses
-while the server is stopped.
+while the server is stopped or screenshots are off.
 
 Remote-key assignments hold `capture:<method>:<resolution>` in the existing
 mapping. The compositor filter calls the capture service directly, once on
@@ -2498,19 +2503,21 @@ key-down only when its fourth `deviceId` argument is a nonnegative number and
 `global.getDeviceType(deviceId)` returns `RCU` or `MRCU`. Missing device reporting,
 unknown types and network input cannot capture. Screenshots work without the
 server. The filter remembers the legacy service after a missing-service reply
-and shows a saved-path or error toast after capture. webOS 11's native mappings
-do not offer screenshots.
+and shows a toast with the gallery location or capture error afterward.
 
-`GET /api/screenshots` returns `ok`, `writable`, `maxBytes` (the effective budget
-in bytes), and `screenshots` entries with `id`, `size` and `modified`, newest
-first. Only non-empty regular `/tmp/capture_*.png` files are included. `GET` or
+`GET /api/screenshots` returns switch state and access flags. When the gallery
+is available it also returns `maxBytes` (the effective budget in bytes) and
+`screenshots` entries with `id`, `size` and `modified`, newest first. Only
+non-empty regular `/tmp/capture_*.png` files are included. `GET` or
 `HEAD` on
 `/api/screenshots/image?id=<basename>` serves a private, uncached PNG using an
 opened descriptor, so replacing its path cannot redirect the read. Traversal,
 symlinks, directories and empty files are refused; disconnected clients release
-the descriptor. All endpoints use the dashboard's existing authentication.
+the descriptor. The gallery and switch require a local request from the TV or
+authentication with a configured dashboard token.
 
-`POST /api/screenshots` takes `{action: "delete", id}` or `{action: "clear"}`.
+`POST /api/screenshots` takes `{action: "enable", on}`, `{action: "delete", id}`
+or `{action: "clear"}`.
 Capture requests are refused. Clear lists the saved images once and removes
 them through the same checked deletion path, stopping and reporting an error
 if a deletion fails. Writes require controls enabled and the usual JSON and
