@@ -385,6 +385,10 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   background:transparent;border:0;border-radius:var(--r-sm);text-align:left;
   font-family:'Manrope';font-weight:500;font-size:13.5px;letter-spacing:.10em;text-transform:uppercase;
   color:var(--w60);padding:10px 12px;cursor:pointer;white-space:nowrap;position:relative;transition:background .12s ease,color .12s ease}
+/* About 150px for the label: Защита OLED-экрана and OLED-panelkarbantartás
+   run past the sidebar on one line, so a label wraps, hyphenated in the page's
+   language where the browser can, and broken anywhere as a last resort. */
+.tabs button>span{min-width:0;white-space:normal;overflow-wrap:anywhere;hyphens:auto;line-height:1.35}
 .tabs button[hidden]{display:none}
 .tabs button:hover{color:var(--w90);background:var(--w06)}
 .tabs button:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
