@@ -953,16 +953,23 @@ function hdmiSources(status, map) {
  * HDMI view uses. cb({ 1: { powered, locked } }); an input whose driver has
  * no +5V field (the HDMI 2.0 driver of webOS 4) is left out.
  */
+/*
+ * Not held for configd: Glasshouse Home's catalogue waits on this, and the
+ * first ask after a start is a luna-send. Right after a C6 (webOS 11.2.0)
+ * booted it took 237 ms of the catalogue's 253, and a reply up to 3.3 s was
+ * seen at a start. Until the map is known the base table is used, which every
+ * board measured matches, and the map is read for next time.
+ */
 function hdmiSignalByInput(cb) {
-  hdmiReceiverMap(function (map) {
-    var status = readHdmiStatus();
-    var out = {};
-    hdmiSources(status, map).forEach(function (src) {
-      var raw = status[src.receiver] || '';
-      out[src.input] = { powered: src.powered, locked: /PHY\s+Lock\[1\]/i.test(raw) || realtekField(raw, 'phy_lock_status') === '1' };
-    });
-    cb(out);
+  if (hdmiReceivers === undefined) hdmiReceiverMap(function () {});
+  var map = hdmiReceivers || HDMI_BASE_MAP;
+  var status = readHdmiStatus();
+  var out = {};
+  hdmiSources(status, map).forEach(function (src) {
+    var raw = status[src.receiver] || '';
+    out[src.input] = { powered: src.powered, locked: /PHY\s+Lock\[1\]/i.test(raw) || realtekField(raw, 'phy_lock_status') === '1' };
   });
+  cb(out);
 }
 
 /*
