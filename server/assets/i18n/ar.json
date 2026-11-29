@@ -1237,6 +1237,7 @@
  "srv.consent.remoteDiagAllowed": {"text": "رفع تقارير التشخيص عن بُعد", "from": "Remote diagnostics upload"},
  "srv.consent.remoteDiagAllowed.detail": {"text": "يتيح لـ LG جمع ورفع تقارير التشخيص من تلفازك", "from": "Lets LG collect and upload diagnostic reports from your TV"},
  "srv.consent.sameAgreement": {"text": "تمت الموافقة عليها ضمن نفس الاتفاقية الخاصة بـ {names}.", "from": "Accepted under the same agreement as {names}."},
+ "srv.consent.additional3.detail": {"text": "يقرؤه مشغّل تطبيقات LG فقط، الذي يمنع فتح أي تطبيق يطلبه ما دام متوقفًا. لم يُعثر على أي تطبيق يطلبه.", "from": "Read only by LG's app launcher, which holds back an app that asks for it while it is off. No app was found to ask for it."},
  "srv.consent.shoppingOn.detail": {"text": "تقرأه الخدمة التي تعرض إعلانات وعروض تسوق فوق البث التلفزيوني المباشر", "from": "Read by the service that places ads and offers over live TV, alongside personalised advertising"},
  "srv.consent.tak.detail": {"text": "ميزة اكتشاف المحتوى من LG بالتعاون مع TheTake: تتعرف على الأشخاص والأماكن والمنتجات المعروضة على الشاشة باستخدام لقطات منها", "from": "LG's content discovery, run with TheTake: identifies people, places and products in what is on screen, using viewing information that can include captured images of it"},
  "srv.consent.thirdPartySharingAllowed": {"text": "مشاركة بياناتك مع شركات أخرى", "from": "Sharing your data with other companies"},

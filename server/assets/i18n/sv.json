@@ -2344,6 +2344,7 @@
  "srv.consent.remoteDiagAllowed": {"from": "Remote diagnostics upload", "text": "Uppladdning av fjärrdiagnostik"},
  "srv.consent.remoteDiagAllowed.detail": {"from": "Lets LG collect and upload diagnostic reports from your TV", "text": "Låter LG samla in och ladda upp diagnostikrapporter från din TV"},
  "srv.consent.sameAgreement": {"from": "Accepted under the same agreement as {names}.", "text": "Godkänt under samma avtal som {names}."},
+ "srv.consent.additional3.detail": {"text": "Läses bara av LG:s appstartare, som håller tillbaka en app som kräver den medan den är av. Ingen app som kräver den hittades.", "from": "Read only by LG's app launcher, which holds back an app that asks for it while it is off. No app was found to ask for it."},
  "srv.consent.shoppingOn.detail": {"from": "Read by the service that places ads and offers over live TV, alongside personalised advertising", "text": "Läses av tjänsten som placerar annonser och erbjudanden över live-TV, tillsammans med personliga annonser"},
  "srv.consent.tak.detail": {"from": "LG's content discovery, run with TheTake: identifies people, places and products in what is on screen, using viewing information that can include captured images of it", "text": "LG:s innehållsupptäckt, som drivs med TheTake: identifierar personer, platser och produkter i det som visas, med tittarinformation som kan inkludera fångade bilder av det"},
  "srv.consent.thirdPartySharingAllowed": {"from": "Sharing your data with other companies", "text": "Delning av din data med andra företag"},
