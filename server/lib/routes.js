@@ -25,6 +25,7 @@ var fetchLib = require('./fetch');
 var devtools = require('./devtools');
 var names = require('./names');
 var nosignal = require('./nosignal');
+var iptvMultiview = require('./iptv-multiview');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
@@ -1712,6 +1713,24 @@ function pipeIptvFile(req, res, file, type) {
 function handleIptvRoute(req, res, u, pathname) {
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   var qs = u.query || {};
+  if (pathname === '/api/iptv/multiview') {
+    var local = fromTV(req);
+    var writable = !!(config.allowControl || local);
+    if (req.method === 'GET' || req.method === 'HEAD') return reply(iptvMultiview.info(configFilePath, writable));
+    if (req.method === 'POST') {
+      if (!writable) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+      return readJsonBody(req, res, function (body) {
+        if (body.action === 'poll' && !local) return send(res, 403, JSON.stringify({ ok: false, error: 'tv-only' }));
+        iptvMultiview.update(configFilePath, body, local, function () { return iptvModule.lineup().channels; },
+          function (id, done) {
+            if (!homeModule) return done({ ok: false });
+            homeModule.open({ kind: 'app', id: id }, done);
+          }, function (result) {
+            send(res, result.error === 'layout-changed' ? 409 : result.ok ? 200 : 400, JSON.stringify(result));
+          });
+      }, 4096);
+    }
+  }
   if (req.method === 'GET' || req.method === 'HEAD') {
     if (pathname === '/api/iptv/playlists') {
       var st = iptvModule.status();
@@ -1925,6 +1944,7 @@ function handleRequest(req, res) {
   }
 
   if (pathname.indexOf('/assets/') === 0) {
+    if (pathname === '/assets/multiview/tv.html' && !fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'tv-only' }));
     var file = assetPath(pathname.slice('/assets/'.length));
     if (!file) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     var ext = path.extname(file).toLowerCase();

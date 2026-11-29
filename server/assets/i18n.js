@@ -27,7 +27,8 @@
   var NAMES = { en: 'English', es: 'Español', de: 'Deutsch', ru: 'Русский', hu: 'Magyar', it: 'Italiano', ar: 'العربية', pt: 'Português', 'pt-br': 'Português (Brasil)', pl: 'Polski', fr: 'Français', sv: 'Svenska', vi: 'Tiếng Việt', fi: 'Suomi' };
   /*
    * Languages translated only in part, with the pages they cover in full:
-   * 'web' (the dashboard), 'tv' (the TV app) and 'home' (Glasshouse Home).
+   * 'web' (the dashboard), 'tv' (the TV app and IPTV Multiview) and 'home'
+   * (Glasshouse Home).
    * Following the browser's language, one is used only on those pages, so no
    * page mixes it with English; elsewhere it is used only once chosen.
    */
@@ -75,7 +76,7 @@
   // Which of the pages this is, for PARTIAL.
   function page() {
     var p = location.pathname;
-    return /\/home\.html$/.test(p) ? 'home' : /\/dashboard\.html$/.test(p) ? 'tv' : 'web';
+    return /\/home\.html$/.test(p) ? 'home' : /\/(dashboard|multiview\/tv)\.html$/.test(p) ? 'tv' : 'web';
   }
 
   // Whether language code is translated in full on page.

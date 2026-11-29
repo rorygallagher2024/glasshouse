@@ -43,7 +43,8 @@ import html, html.parser, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'server' / 'assets'
-PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html', 'home-minimal.html', 'habar.html']
+PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html', 'home-minimal.html', 'habar.html',
+         'multiview/tv.html']
 I18N_JS = ASSETS / 'i18n.js'
 LANG_DIR = ASSETS / 'i18n'
 
@@ -59,6 +60,7 @@ CONVERTED = {
     'home.html': ['<body>'],
     'home-minimal.html': ['<body>'],
     'habar.html': ['<body>'],
+    'multiview/tv.html': ['<body>'],
 }
 
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$')
@@ -287,6 +289,10 @@ for page in PAGES:
         code += scan_script(page, m.group(1), src.count('\n', 0, m.start(1)) + 1)
     # The scripts a page loads from assets/ui/, which the server puts back inline.
     for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):
+        code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
+    # And those beside it, as the Multiview TV app loads its own.
+    for rel in re.findall(r'<script src="([\w-]+\.js)(?:\?v=\d+)?"></script>', src):
+        rel = str(pathlib.PurePosixPath(page).parent / rel)
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
     for el_id in rewritten_ids(code) & set(parser.keyed_ids):
         problems.append('%s: #%s is tagged data-t but the script rewrites it; key it in the script instead'

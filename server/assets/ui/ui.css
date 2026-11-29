@@ -3237,3 +3237,23 @@ html[lang="vi"] .tvm-tile-logo::before {
 .comm-meta{font-size:12px;color:var(--w55);margin-top:auto}
 .comm-src{color:var(--w75);text-decoration:underline}
 .comm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+
+/* Multiview uses the same reading order as the four TV panes. */
+.home-mv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.home-mv-slot{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:80px;
+  text-align:start;text-transform:none;padding:10px 12px;font:inherit;background:var(--w06);color:inherit;border:1px solid var(--edge);border-radius:var(--r-sm)}
+.home-mv-slot:hover:not(:disabled),#home-mv-options button:hover{border-color:var(--w35)}
+.home-mv-slot .channel{overflow-wrap:anywhere}
+.home-mv-slot .engine,.home-mv-slot .channel-state{font-size:12px}
+.home-mv-slot .channel-state:empty{display:none}
+.home-mv-actions{margin-top:12px}
+#home-mv-native{min-width:0;max-width:100%}
+#home-mv-picker{margin:auto;color:var(--w90);width:min(480px,calc(100% - 32px));padding:16px 20px;overflow:hidden}
+#home-mv-picker::backdrop{background:rgba(0,0,0,.58)}
+#home-mv-filter{width:100%;margin:12px 0}
+#home-mv-options{max-height:min(56vh,440px);overflow-y:auto}
+#home-mv-options button{width:100%;display:block;font:inherit;padding:9px 10px;text-align:start;text-transform:none;color:inherit;
+  background:none;border:1px solid transparent;border-bottom-color:var(--w12);overflow-wrap:anywhere}
+#home-mv-options button[aria-pressed=true]{border-color:var(--w60)}
+#home-mv-audio{flex-wrap:wrap}
+@media(max-width:560px){#home-mv-engine-control{align-items:flex-start;flex-direction:column}}

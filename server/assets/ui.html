@@ -2107,6 +2107,52 @@
     </div>
   </div>
 
+  <details class="pv-d" id="home-mv" data-home-sub="iptv" hidden>
+    <summary><span data-t="home.tv.multiview.title">Multiview</span><span class="cur" id="home-mv-tv-status" role="status"></span></summary>
+    <p class="pv-gn" data-t="home.tv.multiview.detail">Set up four channels and control playback on the TV.</p>
+    <p class="sub" id="home-mv-loading" role="status" data-t="home.tv.multiview.loading">Connecting to the TV…</p>
+    <div id="home-mv-work" hidden>
+      <div class="home-mv-grid" aria-label="Channel layout" data-t-aria-label="home.tv.multiview.layout">
+        <button class="home-mv-slot" type="button" data-mv-slot="0"><span class="prot-desc position" data-t="home.tv.multiview.topLeft">Top left</span><span class="prot-title channel"></span><span class="sub engine" hidden data-t="home.tv.multiview.player">TV player</span><span class="sub channel-state"></span></button>
+        <button class="home-mv-slot" type="button" data-mv-slot="1"><span class="prot-desc position" data-t="home.tv.multiview.topRight">Top right</span><span class="prot-title channel"></span><span class="sub engine" hidden data-t="home.tv.multiview.player">TV player</span><span class="sub channel-state"></span></button>
+        <button class="home-mv-slot" type="button" data-mv-slot="2"><span class="prot-desc position" data-t="home.tv.multiview.bottomLeft">Bottom left</span><span class="prot-title channel"></span><span class="sub engine" hidden data-t="home.tv.multiview.player">TV player</span><span class="sub channel-state"></span></button>
+        <button class="home-mv-slot" type="button" data-mv-slot="3"><span class="prot-desc position" data-t="home.tv.multiview.bottomRight">Bottom right</span><span class="prot-title channel"></span><span class="sub engine" hidden data-t="home.tv.multiview.player">TV player</span><span class="sub channel-state"></span></button>
+      </div>
+      <p class="pv-note warn" id="home-mv-limit" hidden></p>
+      <div class="prot-row" id="home-mv-engine-control" hidden>
+        <div class="prot-main">
+          <label class="prot-title" for="home-mv-native" data-t="home.tv.multiview.player">TV player</label>
+          <div class="prot-desc" id="home-mv-native-help" data-t="home.tv.multiview.playerHelp">Assign LG’s built-in player to one corner, for a UHD or HEVC feed.</div>
+        </div>
+        <select class="pill-sel" id="home-mv-native" aria-describedby="home-mv-native-help"></select>
+      </div>
+      <div class="prot-row" id="home-mv-audio" hidden>
+        <div class="prot-title" id="home-mv-audio-title" data-t="home.tv.multiview.audio">Audio</div>
+        <div class="wall-foot-btns" aria-labelledby="home-mv-audio-title">
+          <button class="pill idle" type="button" data-mv-audio="0" data-t="home.tv.multiview.topLeft">Top left</button>
+          <button class="pill idle" type="button" data-mv-audio="1" data-t="home.tv.multiview.topRight">Top right</button>
+          <button class="pill idle" type="button" data-mv-audio="2" data-t="home.tv.multiview.bottomLeft">Bottom left</button>
+          <button class="pill idle" type="button" data-mv-audio="3" data-t="home.tv.multiview.bottomRight">Bottom right</button>
+        </div>
+      </div>
+      <div class="wall-foot-btns home-mv-actions">
+        <button id="home-mv-watch" class="pill idle" type="button" data-t="home.tv.multiview.watch">Watch on TV</button>
+        <button id="home-mv-stop" class="pill idle" type="button" hidden data-t="ctl.stop">Stop</button>
+        <button id="home-mv-save" class="pill idle" type="button" hidden data-t="home.tv.multiview.save">Save layout</button>
+      </div>
+      <p class="pv-note" id="home-mv-message" role="status" hidden></p>
+    </div>
+    <dialog class="modal-card" id="home-mv-picker" aria-labelledby="home-mv-picker-title">
+      <div class="prot-row">
+        <h2 class="prot-title" id="home-mv-picker-title"></h2>
+        <button class="pill idle" id="home-mv-picker-close" type="button" data-t="remote.close">Close</button>
+      </div>
+      <input class="tvm-input tvm-search" id="home-mv-filter" type="search" placeholder="Search channels" data-t-placeholder="home.tv.multiview.search" aria-label="Search channels" data-t-aria-label="home.tv.multiview.search" autocomplete="off">
+      <p class="sub" id="home-mv-picker-empty" hidden data-t="home.tv.multiview.noResults">No channels match.</p>
+      <div class="prot-table" id="home-mv-options"></div>
+    </dialog>
+  </details>
+
   <div class="pv-g" data-home-sub="appearance" data-t="home.colours.title">Colours</div>
   <div class="sub" data-home-sub="appearance" data-t="home.colours.desc">The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.</div>
   <div class="home-looks" id="home-looks" data-home-sub="appearance"></div>
@@ -3152,6 +3198,7 @@
 <script src="/assets/ui/ha-picker.js"></script>
 <script src="/assets/ui/home.js"></script>
 <script src="/assets/ui/iptv.js"></script>
+<script src="/assets/ui/iptv-multiview.js"></script>
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>
 <script src="/assets/ui/soundbar.js"></script>

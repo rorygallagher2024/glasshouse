@@ -32,8 +32,9 @@ pushed:
 
 The server runs on the TV under node 0.12 (0.10 on webOS 2), so it and the pages the TV's own
 browser shows are strict ES5: `scripts/check-es5.py` lists what it rejects.
-Only `ui.html` and `assets/ui/` run in a phone or computer's browser and may
-use modern JavaScript.
+`ui.html` and `assets/ui/` run in a phone or computer's browser and may use
+modern JavaScript. The experimental Multiview app's ES5 bootstrap checks for
+WebCodecs before loading its modern player.
 
 - `server/tvweb.js` - entry point: config, wiring the lib modules together,
   the MQTT bridge (`setupHomeAssistant`) and the heartbeat.

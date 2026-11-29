@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>IPTV Multiview</title>
+<link rel="stylesheet" href="design.css?v=13">
+</head>
+<body class="tv">
+<canvas id="screen" width="1920" height="1080" aria-hidden="true"></canvas>
+<div id="panes" class="chrome-quiet"></div>
+<div id="view-hint" aria-hidden="true" data-t="multiview.watchingKeys">The arrows choose a corner, OK plays its sound and Back returns to the layout.</div>
+<main id="controls">
+  <header class="heading">
+    <h1 data-t="home.tv.multiview.title">Multiview</h1>
+    <p data-t="multiview.lede">Four Internet TV channels on one screen.</p>
+  </header>
+  <div class="work">
+    <div class="stage">
+      <!-- A miniature of the TV: the corners in the order and shape they play. -->
+      <div id="layout" class="layout" aria-label="Channel layout" data-t-aria-label="home.tv.multiview.layout">
+        <button type="button" class="slot" data-slot="0"><span class="glyph"></span><span class="position" data-t="home.tv.multiview.topLeft">Top left</span><span class="channel"></span><span class="engine" hidden data-t="home.tv.multiview.player">TV player</span></button>
+        <button type="button" class="slot" data-slot="1"><span class="glyph"></span><span class="position" data-t="home.tv.multiview.topRight">Top right</span><span class="channel"></span><span class="engine" hidden data-t="home.tv.multiview.player">TV player</span></button>
+        <button type="button" class="slot" data-slot="2"><span class="glyph"></span><span class="position" data-t="home.tv.multiview.bottomLeft">Bottom left</span><span class="channel"></span><span class="engine" hidden data-t="home.tv.multiview.player">TV player</span></button>
+        <button type="button" class="slot" data-slot="3"><span class="glyph"></span><span class="position" data-t="home.tv.multiview.bottomRight">Bottom right</span><span class="channel"></span><span class="engine" hidden data-t="home.tv.multiview.player">TV player</span></button>
+      </div>
+      <p id="limit" class="notice"></p>
+      <p id="message" class="notice" role="status"></p>
+    </div>
+    <div class="side">
+      <section id="actions">
+        <button type="button" id="watch" class="row primary"><span class="name" data-t="multiview.watch">Watch four channels</span><span class="detail" data-t="multiview.watchDetail">Plays the layout full screen</span></button>
+        <button type="button" id="native-picker" class="row" hidden><span class="name"><span data-t="home.tv.multiview.player">TV player</span> <span class="value" id="native-value"></span></span><span class="detail" data-t="multiview.playerDetail">LG’s built-in player takes one corner, for a UHD or HEVC feed</span></button>
+        <p class="keys" data-t="multiview.keys">OK on a corner changes its channel. While watching, the arrows choose a corner, OK plays its sound and Back returns here.</p>
+      </section>
+      <section id="picker" hidden>
+        <div class="picker-head">
+          <h2 id="picker-title">&mdash;</h2>
+          <button type="button" id="picker-back" class="quiet" data-t="multiview.back">Back</button>
+        </div>
+        <p id="picker-note" class="lede" role="status"></p>
+        <div id="options" class="channel-list" aria-labelledby="picker-title"></div>
+      </section>
+    </div>
+  </div>
+</main>
+<main id="unsupported" hidden>
+  <header class="heading">
+    <h1 data-t="home.tv.multiview.title">Multiview</h1>
+    <p id="unsupported-status" role="status"></p>
+  </header>
+  <button type="button" id="unsupported-back" class="quiet" data-t="multiview.back">Back</button>
+</main>
+<script src="/assets/i18n.js"></script>
+<template id="player-scripts">
+  <script src="/assets/vendor/mux.min.js?v=6"></script>
+  <script src="live.js?v=6"></script>
+  <script src="surface.js?v=7"></script>
+  <script src="demux.js?v=2"></script>
+  <script src="probe.js?v=14"></script>
+  <script src="tv.js?v=11"></script>
+</template>
+<script src="bootstrap.js?v=1"></script>
+</body>
+</html>

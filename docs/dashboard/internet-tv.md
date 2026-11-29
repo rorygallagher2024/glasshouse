@@ -97,6 +97,46 @@ When opening a channel from the Internet TV row or live preview, playback opens 
 
 ![The Internet TV row on a C2 in the Alternative View: BBC One previewing in its tile, then BBC Two, ITV1, STV, BBC Alba, BBC Four and BBC Scotland with their logos, what is on now and next, and the guide at the end](../screenshots/iptv-preview-in-tile.jpg)
 
+## Multiview
+
+With the experimental **IPTV Multiview** app installed, expand **Multiview**
+under **Home → Internet TV** in the browser dashboard. Select a corner and
+search for a channel. **Save layout** updates the TV app. **Watch on TV**
+opens the layout. The browser shows each corner’s status and can change the
+audio or stop playback. Open **IPTV Multiview** from Glasshouse Home’s Apps
+row to edit the same layout with the remote: it shows the four corners as a
+small picture of the screen, and **OK** on a corner lists the channels. While
+watching, use the arrows to choose a corner, **OK** to hear it and **Back** to
+return to the layout. The pictures fill their corners edge to edge, cropping
+feeds with a different aspect ratio. Navigation overlays fade after a few
+seconds.
+
+![Four original demo feeds playing on the G3, with the top-right corner selected for sound](../screenshots/iptv-multiview-tv.jpg)
+
+![The browser dashboard showing the same demo layout and the audio controls](../screenshots/iptv-multiview-dashboard.jpg)
+
+One corner can use the TV’s built-in player. **TV player**, in the browser and
+in the TV app, assigns it to a UHD or HEVC feed. The other corners use the
+TV’s browser and are best with lower-resolution H.264 MPEG-TS HLS feeds.
+Those corners require unencrypted feeds. The provider’s connection limit is
+shown as a warning. The TV fetches the streams directly and each corner
+reconnects on its own when a feed drops, catching up towards live when
+possible.
+When a high-frame-rate H.264 feed has evenly spaced reference pictures,
+Multiview can skip the disposable pictures before decoding to keep the
+other corners moving.
+
+The app has been tried on an office G3 with webOS 9.2.2. To add it to a
+rooted TV running a Glasshouse build with the Multiview assets, run on the TV:
+
+```sh
+sh /var/lib/tvweb/assets/dashboard-app/install-app.sh install /var/lib/tvweb/assets/multiview-app
+```
+
+The TV browser needs WebCodecs video decoding. On a TV that lacks it, opening
+the app shows a compatibility notice and makes Multiview unavailable in the
+browser dashboard for the current Glasshouse server session.
+
 ## Electronic Programme Guide (EPG)
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the Internet TV row (even if no channels are currently starred):

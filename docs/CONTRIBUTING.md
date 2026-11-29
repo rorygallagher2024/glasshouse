@@ -169,10 +169,12 @@ Run `python3 scripts/check-es5.py` to verify compliance.
 
 ### Modern JavaScript in browser dashboards
 
-Modern JavaScript (ES6+) is permitted exclusively in client-side code running in modern desktop/mobile browsers:
+Modern JavaScript (ES6+) is permitted in the desktop and mobile dashboard:
 
 * `server/assets/ui.html`
 * `server/assets/ui/*.js`
+
+The experimental Multiview player also uses modern JavaScript. Its ES5 bootstrap checks for WebCodecs before loading the player.
 
 ### Adding new server assets
 

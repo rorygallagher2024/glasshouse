@@ -73,7 +73,8 @@ TV_CSS_RULES = [
 ]
 # Pages the TV's own browser runs, and the scripts they load.
 TV_PAGES = {'dashboard.html', 'setup.html', 'home.html', 'index.html', 'i18n.js', 'qr.js',
-            'home-iptv.js', 'home-kit.js', 'devicons.js', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
+            'home-iptv.js', 'home-kit.js', 'devicons.js', 'home-web.html', 'home-minimal.html', 'example-launcher.html',
+            'tv.html', 'bootstrap.js'}
 
 
 def blank(src):
@@ -246,6 +247,8 @@ else:
                 assets / 'home-kit.js', assets / 'home-web.html', assets / 'home-minimal.html',
                 assets / 'devicons.js', assets / 'inputbar-app' / 'index.html', assets / 'homebar-app' / 'index.html', assets / 'ask-app' / 'index.html', assets / 'ask.html',
                 assets / 'habar-app' / 'index.html', assets / 'habar.html',
+                assets / 'multiview-app' / 'index.html',
+                assets / 'multiview' / 'tv.html', assets / 'multiview' / 'bootstrap.js',
                 root / 'docs' / 'development' / 'example-launcher.html']
 
 sys.exit(1 if sum(check(t) for t in targets) else 0)

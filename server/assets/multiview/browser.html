@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<title>IPTV Multiview · Glasshouse</title>
+<script>
+var token = new URLSearchParams(location.search).get('k');
+location.replace('/?tab=home&open=multiview' + (token ? '&k=' + encodeURIComponent(token) : ''));
+</script>
+</head>
+<body><a href="/?tab=home&amp;open=multiview">Open Multiview in Glasshouse</a></body>
+</html>

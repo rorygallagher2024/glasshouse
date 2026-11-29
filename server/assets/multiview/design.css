@@ -1,0 +1,160 @@
+/* The Multiview TV app, on Glasshouse Home's terms: the app runs at
+   1920x1080, so sizes are pixels at that resolution, as in home.html. Focus is
+   Home's warm white outline over a dark fill; amber marks a state (the corner
+   being changed, the TV player's corner, the corner with sound). */
+@font-face { font-family: Outfit; src: url('/assets/fonts/Outfit-Light.ttf') format('truetype'); font-weight: 300; font-display: swap; }
+@font-face { font-family: Outfit; src: url('/assets/fonts/Outfit-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Manrope; src: url('/assets/fonts/Manrope-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Manrope; src: url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --text: #ece7df;
+  --muted: #a39d93;
+  --faint: #6b665e;
+  --line: #2a2825;
+  --panel: #141310;
+  --cell: #100f0d;
+  --lift: rgba(20, 19, 16, .86);
+  --amber: #e9ad55;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+body { color: var(--text); font: 400 23px/1.35 Manrope, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, p { margin: 0; font-weight: 400; }
+button { font: inherit; color: inherit; margin: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus { outline: none; }
+
+/* Laid out left to right in every language, as the remote's Left and Right
+   move (docs/STRINGS.md), while each piece of text reads in its own direction:
+   Arabic around a provider's Latin name stays in order. */
+h1, h2, p, .name, .detail, .position, .channel, .engine, .value, .caption, .sound-mark, .quiet, #view-hint {
+  unicode-bidi: plaintext; text-align: left;
+}
+#controls { position: fixed; z-index: 2; inset: 0; padding: 72px 112px 0; background: #000; }
+/* The decoder notice also runs on engines without CSS variables. */
+#unsupported { position: fixed; z-index: 2; top: 0; left: 0; padding: 72px 112px; color: #ece7df; }
+#unsupported-status { color: #a39d93; }
+#unsupported-back { margin-top: 32px; background: #141310; color: #ece7df; }
+#unsupported-back:focus { outline: 2px solid #ece7df; }
+.heading h1 { font-family: Outfit, sans-serif; font-weight: 300; font-size: 72px; line-height: 1; letter-spacing: -1.5px; }
+.heading p { margin-top: 14px; font-size: 25px; color: var(--muted); }
+.work { display: grid; grid-template-columns: 1056px minmax(0, 1fr); column-gap: 56px; margin-top: 44px; align-items: start; }
+
+/* The miniature screen. The gaps are the seams between the pictures. */
+.layout {
+  display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 2px;
+  width: 1056px; height: 594px; padding: 2px; border-radius: 12px; background: var(--line);
+}
+.slot {
+  position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 24px 28px 26px; background: var(--cell); overflow: hidden;
+  outline: 2px solid transparent; outline-offset: -2px;
+  transition: background-color .12s, outline-color .12s;
+}
+.slot[data-slot="0"] { border-top-left-radius: 10px; }
+.slot[data-slot="1"] { border-top-right-radius: 10px; }
+.slot[data-slot="2"] { border-bottom-left-radius: 10px; }
+.slot[data-slot="3"] { border-bottom-right-radius: 10px; }
+.slot:focus { background: #1a1814; outline-color: var(--text); }
+.slot[data-editing="true"] { background: #1a1814; outline-color: var(--amber); }
+.slot .glyph { position: absolute; top: 24px; left: 28px; width: 120px; height: 64px; display: flex; align-items: center; }
+.slot .glyph img { display: block; max-width: 100%; max-height: 100%; }
+.position { font-size: 20px; color: var(--muted); }
+.slot[data-editing="true"] .position { color: var(--amber); }
+.channel {
+  margin-top: 4px; font-family: Outfit, sans-serif; font-size: 34px; line-height: 1.12; letter-spacing: -.3px;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere;
+}
+.slot.missing .channel { color: var(--faint); }
+/* Where the sound mark sits while watching, so every name keeps one baseline. */
+.engine { position: absolute; top: 24px; right: 28px; font-size: 19px; color: var(--amber); }
+.engine::before, .sound-mark::before {
+  content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 9px; border-radius: 50%;
+  background: var(--amber); vertical-align: 2px;
+}
+
+/* Home's banner: a dark strip with an amber edge. */
+.notice {
+  margin-top: 16px; padding: 14px 22px; border-radius: 6px; border-left: 3px solid var(--amber);
+  background: var(--panel); font-size: 20px; color: var(--muted);
+}
+.notice:empty { display: none; }
+.notice + .notice { margin-top: 8px; }
+
+/* The side column: rows that light up as Home's tiles do. */
+.row {
+  display: block; width: 100%; padding: 16px 20px 18px; border-radius: 6px;
+  outline: 2px solid transparent; outline-offset: -2px; opacity: .8;
+  transition: background-color .12s, outline-color .12s;
+}
+.row + .row { margin-top: 6px; }
+.row:focus { background: var(--lift); outline-color: var(--text); opacity: 1; }
+.row:disabled { opacity: .45; }
+.row .name { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-weight: 600; }
+.row .detail { display: block; margin-top: 4px; font-size: 19px; color: var(--muted); }
+.row .value { font-weight: 400; color: var(--amber); white-space: nowrap; }
+.primary .name { font-family: Outfit, sans-serif; font-weight: 400; font-size: 34px; letter-spacing: -.3px; line-height: 1.15; justify-content: flex-start; }
+.primary .name::before {
+  content: ''; flex: none; align-self: center; width: 0; height: 0; margin-right: 16px;
+  border-style: solid; border-width: 11px 0 11px 18px; border-color: transparent transparent transparent currentColor;
+}
+.keys { margin-top: 28px; padding: 0 20px; font-size: 19px; color: var(--faint); }
+
+.picker-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-left: 20px; }
+.picker-head h2 { font-family: Outfit, sans-serif; font-size: 40px; line-height: 1.1; letter-spacing: -.5px; }
+.quiet {
+  flex: none; padding: 8px 18px; border-radius: 5px; font-size: 20px; color: var(--muted); background: var(--panel);
+  outline: 2px solid transparent; outline-offset: -2px;
+}
+.quiet:focus { color: var(--text); outline-color: var(--text); }
+.lede { margin: 8px 0 16px; padding: 0 20px; font-size: 19px; color: var(--muted); }
+.lede:empty { display: none; }
+/* No scrollbar, as on Home: the list fades out at an end with more beyond it,
+   as Home's rows do at theirs (tv.js sets more-up and more-down). */
+.channel-list { max-height: 660px; overflow-y: auto; padding: 2px 0; scroll-padding: 48px 0; }
+.channel-list::-webkit-scrollbar { display: none; }
+.channel-list.more-up { -webkit-mask-image: linear-gradient(transparent, #000 40px); }
+.channel-list.more-down { -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+.channel-list.more-up.more-down { -webkit-mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 56px), transparent); }
+.channel-option { display: flex; align-items: center; gap: 0; padding: 10px 20px 10px 14px; }
+.channel-option + .channel-option { margin-top: 2px; }
+.channel-option .glyph { flex: none; width: 84px; height: 40px; margin-right: 12px; display: flex; align-items: center; justify-content: center; }
+.channel-option .glyph img { display: block; max-width: 72px; max-height: 40px; }
+.channel-option .text { min-width: 0; flex: 1 1 auto; }
+.channel-option .name { display: block; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.channel-option .name em { font-style: normal; font-weight: 400; color: var(--faint); margin-right: 12px; font-variant-numeric: tabular-nums; }
+.channel-option .detail { margin-top: 2px; font-size: 18px; color: var(--faint); }
+/* The current choice: its detail in amber behind Home's state dot. */
+.channel-option[aria-pressed="true"] .detail { color: var(--amber); }
+.channel-option[aria-pressed="true"] .detail::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%;
+  background: var(--amber); vertical-align: 2px;
+}
+
+/* Watching: the pictures fill the screen, the labels fade (probe.js). */
+#screen, #panes { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+#panes { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+.pane { position: relative; overflow: hidden; }
+.pane video, .pane canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pane.focus::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--text); pointer-events: none; }
+.caption, .sound-mark, .pane > .note {
+  position: absolute; margin: 0; padding: 8px 14px; border-radius: 6px; background: var(--lift);
+}
+.caption { top: 28px; left: 32px; max-width: calc(100% - 64px); font-weight: 600; overflow-wrap: anywhere; }
+.pane > .note { left: 32px; bottom: 28px; max-width: calc(100% - 64px); font-size: 20px; color: var(--muted); unicode-bidi: plaintext; }
+.pane-dark > .note { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); text-align: center; }
+.sound-mark { top: 28px; right: 32px; font-size: 19px; color: var(--amber); }
+.pane.focus::after, .caption, .sound-mark, .pane > .note, #view-hint { transition: opacity .2s ease-out; }
+.chrome-quiet .pane.focus::after, .chrome-quiet .pane:not(.pane-waiting) .caption, .chrome-quiet .pane:not(.pane-waiting) > .note,
+.chrome-quiet .sound-mark, .chrome-quiet + #view-hint { opacity: 0; }
+#view-hint {
+  position: fixed; z-index: 1; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 14px 22px; border-radius: 6px;
+  border-left: 3px solid var(--amber); background: var(--panel); font-size: 20px; color: var(--muted);
+  white-space: nowrap; pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot, .row, .pane.focus::after, .caption, .sound-mark, .pane > .note, #view-hint { transition: none; }
+}
