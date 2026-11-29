@@ -2898,11 +2898,12 @@
       <div class="prot-row">
         <div class="prot-main">
           <div class="prot-title" data-t="tools.screenshots.allow">Take screenshots with a remote key</div>
-          <div class="prot-desc" data-t="tools.screenshots.allowDesc">Off by default. Switched on, a key on the Remote tab can be set to save a picture of the screen. Only a press on a remote in the room takes one, and the TV shows a notice each time. The pictures can be seen on the TV itself, or elsewhere once the dashboard has a token. Switching this off deletes them.</div>
+          <div class="prot-desc" data-t="tools.screenshots.allowDesc">Off by default. Assign a key on the Remote tab. A press on a physical remote saves a screenshot and shows a notice. Switching this off deletes the saved images.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="btn_screenshots" onclick="toggleScreenshotsAllowed()" disabled>&mdash;</button></div>
       </div>
     </div>
+    <div class="sub" id="screenshots-switch-message" role="status" aria-live="polite" hidden></div>
     <div class="pv-note" id="screenshots-unsupported" hidden data-t="tools.screenshots.unsupported">Screenshots need webOS 10: on this TV a key does not say which remote it came from, so one could never be taken.</div>
     <div class="pv-note" id="screenshots-nothere" hidden data-t="tools.screenshots.notHere">Screenshots can be seen on the TV itself, or from here once the dashboard has a token.</div>
     <div id="screenshots-body" hidden>

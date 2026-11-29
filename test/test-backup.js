@@ -42,7 +42,7 @@ var CONFIG = {
   history: { enabled: true },
   prometheus: { enabled: true },
   update: { check: false, intervalHours: 24 },
-  screenshots: { maxMiB: 32 }
+  screenshots: { enabled: true, maxMiB: 32 }
 };
 
 // The list of apps to install is kept here, not in /var/lib/tvweb.
@@ -94,7 +94,7 @@ var PENDING = require('path').join(require('os').tmpdir(), 'gh-restore-apps-earl
       prometheus: { enabled: 'yes' },
       token: 'other', port: 9999, allowControl: false, host: '0.0.0.0',
       mqtt: { topicPrefix: 'lgtv' }, allowNetworkDebugger: true,
-      screenshots: { maxMiB: 64 }
+      screenshots: { enabled: false, maxMiB: 64 }
     }
   }, function (r) {
     assert.strictEqual(r.ok, true);

@@ -727,7 +727,7 @@ screenshots.init({
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
   webos: telemetry.detectWebosVersion(),
   writeSettings: routes.writeSettings,
-  onChange: function (on, cb) { remoteKeys.screenshotsChanged(on, function () { cb(); }); }
+  onChange: remoteKeys.screenshotsChanged
 });
 remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   port: CONFIG.port,

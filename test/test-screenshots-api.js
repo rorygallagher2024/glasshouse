@@ -32,9 +32,10 @@ screenshots.init({ directory: directory, maxMiB: 64, webos: '10.3.1',
   writeSettings: function (patch, cb) { savedSettings.push(patch); cb(null); } });
 var config = { allowControl: true, token: 'screenshot-test-token' };
 routes.init({ config: config, screenshots: screenshots });
+var remoteAddress = '192.0.2.1';
 var server = http.createServer(function (req, res) {
   // Keep the real socket lifecycle while exercising the network authentication path.
-  Object.defineProperty(req.connection, 'remoteAddress', { value: '192.0.2.1' });
+  Object.defineProperty(req.connection, 'remoteAddress', { value: remoteAddress, configurable: true });
   routes.handleRequest(req, res);
 });
 function request(method, suffix, body, cb, headers) {
@@ -279,22 +280,36 @@ step(function clearAll(next) {
     });
   });
 });
-// With no dashboard token, screenshots are seen only on the TV itself: from
-// anywhere else nothing is listed or read, though the switch still answers.
+// A tokenless network dashboard may see the switch state but cannot change it.
 step(function notHere(next) {
   var token = config.token;
   config.token = '';
+  var headers = { 'content-type': 'application/json' };
+  fs.writeFileSync(path.join(directory, manualId), png);
   request('GET', '', null, function (res, result) {
     assert.strictEqual(result.enabled, true);
     assert.strictEqual(result.here, false);
+    assert.strictEqual(result.writable, false);
     assert.deepEqual(result.screenshots, []);
     request('GET', '/image?id=' + manualId, null, function (res2) {
       assert.strictEqual(res2.statusCode, 403, 'no image off the TV without a token');
-      config.token = token;
-      console.log('  ✓ without a dashboard token, screenshots are not shown off the TV');
-      next();
-    }, { 'content-type': 'application/json' });
-  }, { 'content-type': 'application/json' });
+      request('POST', '', { action: 'enable', on: false }, function (disabled) {
+        assert.strictEqual(disabled.statusCode, 403, 'the switch cannot bypass the gallery access check');
+        assert.ok(screenshots.isEnabled());
+        assert.ok(fs.existsSync(path.join(directory, manualId)));
+        remoteAddress = '127.0.0.1';
+        request('POST', '', { action: 'enable', on: false }, function (local, changed) {
+          assert.strictEqual(local.statusCode, 200);
+          assert.strictEqual(changed.enabled, false);
+          assert.strictEqual(fs.existsSync(path.join(directory, manualId)), false);
+          remoteAddress = '192.0.2.1';
+          config.token = token;
+          console.log('  ✓ without a dashboard token, only the TV itself can read or switch off screenshots');
+          next();
+        }, headers);
+      }, headers);
+    }, headers);
+  }, headers);
 });
 
 function run() {

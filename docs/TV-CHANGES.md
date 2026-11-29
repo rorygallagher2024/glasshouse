@@ -310,7 +310,8 @@ in the TV app.
 Screenshots are offered on webOS 10 only, and are off until switched on on the Tools tab
 (`screenshots.enabled`); until then the key
 filter carries none of their code and no cleanup runs. Switching them off puts screenshot keys back
-as LG has them and deletes the saved images.
+as LG has them and deletes the saved images. If either step fails, the gallery stays
+hidden and the switch offers a retry while the server runs.
 
 Screenshot assignments write PNGs only under `/tmp/capture_*.png`.
 Captures disappear when the TV restarts.
@@ -322,9 +323,10 @@ same checked deletion as the API.
 Cleanup runs at startup and every 20 seconds; errors are logged
 and retried later. Remote captures can accumulate while the server is stopped.
 
-The screenshot API lists and reads these temporary images behind dashboard
-authentication. Deleting a selected image or clearing all images requires
-controls enabled and the existing JSON and Origin guards. Read access remains
+The screenshot API lists and reads these temporary images on the TV or with a
+dashboard token. Changing the switch, deleting a selected image or clearing
+all images requires the same access, controls enabled and the existing JSON
+and Origin guards. Read access remains
 available with controls disabled. Image reads refuse symlinks and keep the
 opened file descriptor through serving, with private, uncached responses.
 The Tools gallery deletes a selected image or clears all listed screenshots

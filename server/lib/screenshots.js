@@ -18,6 +18,8 @@ var nowFn = Date.now;
  * the remote keys put screenshot keys back as LG has them (onChange).
  */
 var enabled = false;
+var changing = false;
+var disablePending = false;
 /*
  * Only where the compositor says which device a key came from, without which
  * the filter takes no screenshot: webOS 10, as a webOS 10.3.1 TV does. An
@@ -27,7 +29,8 @@ var enabled = false;
  */
 var supported = false;
 var writeSettings = null;
-var onChange = function (on, cb) { cb(); };
+function unchanged(on, cb) { cb({ ok: true }); }
+var onChange = unchanged;
 
 function init(opts) {
   var bytes = typeof opts.maxMiB === 'number' ? opts.maxMiB * 1024 * 1024 : 0;
@@ -37,24 +40,38 @@ function init(opts) {
   supported = parseInt(String(opts.webos || ''), 10) === 10;
   enabled = opts.enabled === true && supported;
   writeSettings = opts.writeSettings || null;
-  if (typeof opts.onChange === 'function') onChange = opts.onChange;
+  onChange = opts.onChange || unchanged;
 }
 
 function isEnabled() { return enabled; }
 function isSupported() { return supported; }
+function isDisablePending() { return disablePending; }
 
 function setEnabled(on, cb) {
   on = on === true;
   if (on && !supported) return cb({ ok: false, error: msg('srv.screenshots.unsupported', 'Screenshots need webOS 10: on this TV a key does not say which remote it came from') });
+  if (changing) return cb({ ok: false, error: msg('srv.screenshots.switchBusy', 'A screenshot setting change is still in progress') });
+  if (on && disablePending) return cb({ ok: false, error: msg('srv.screenshots.finishOff', 'Finish switching screenshots off before turning them back on') });
   if (!writeSettings) return cb({ ok: false, error: 'no writeSettings handler configured' });
+  changing = true;
+  function finish(result) {
+    changing = false;
+    cb(result);
+  }
   writeSettings({ screenshots: { enabled: on } }, function (err) {
-    if (err) return cb({ ok: false, error: msg('srv.saveSettingFailed', 'could not save the setting: {error}', { error: err.message }) });
+    if (err) return finish({ ok: false, error: msg('srv.saveSettingFailed', 'could not save the setting: {error}', { error: err.message }) });
     var was = enabled;
     enabled = on;
+    disablePending = !on;
     if (was !== on) console.log('screenshots: switched ' + (on ? 'on' : 'off'));
-    onChange(on, function () {
-      if (on) return cb({ ok: true, enabled: true });
-      clear(function () { cb({ ok: true, enabled: false }); });
+    onChange(on, function (applied) {
+      if (on) return finish(applied.ok ? { ok: true, enabled: true } : applied);
+      clear(function (cleared) {
+        if (!applied.ok) return finish(applied);
+        if (!cleared.ok) return finish(cleared);
+        disablePending = false;
+        finish({ ok: true, enabled: false });
+      });
     });
   });
 }
@@ -153,4 +170,4 @@ function cleanup(cb) {
   });
 }
 
-module.exports = { init: init, isEnabled: isEnabled, isSupported: isSupported, setEnabled: setEnabled, list: list, openImage: openImage, remove: remove, clear: clear, cleanup: cleanup };
+module.exports = { init: init, isEnabled: isEnabled, isSupported: isSupported, isDisablePending: isDisablePending, setEnabled: setEnabled, list: list, openImage: openImage, remove: remove, clear: clear, cleanup: cleanup };

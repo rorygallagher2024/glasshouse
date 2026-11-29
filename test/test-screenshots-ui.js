@@ -10,6 +10,7 @@ var source = fs.readFileSync(path.join(assets, 'ui/screenshots.js'), 'utf8');
 var markup = fs.readFileSync(path.join(assets, 'ui.html'), 'utf8');
 var viewerClick = markup.match(/id="screenshot-viewer"[^\n]*onclick="([^"]+)"/)[1];
 assert.ok(!/id="screenshots-(take|method|resolution)"/.test(markup), 'the gallery has no capture controls');
+assert.ok(markup.indexOf('id="screenshots-switch-message"') < markup.indexOf('id="screenshots-body"'), 'switch feedback stays outside the gallery');
 var png = { type: 'image/png', size: 1234 };
 var guard = setTimeout(function () { throw new Error('screenshot UI test timed out'); }, 5000);
 function reply(ok, value) {
@@ -91,7 +92,7 @@ function createUI() {
     });
   };
   ui.imageReply = function () { return Promise.resolve(reply(true, png)); };
-  ui.listReply = function () { return Promise.resolve(reply(true, { ok: true, enabled: ui.enabled !== false, here: ui.here !== false, writable: ui.writable, screenshots: ui.listed, maxBytes: ui.maxBytes })); };
+  ui.listReply = function () { return Promise.resolve(reply(true, { ok: true, enabled: ui.enabled !== false, here: ui.here !== false, writable: ui.here !== false && ui.writable, disablePending: ui.disablePending, screenshots: ui.listed, maxBytes: ui.maxBytes })); };
   ui.context = vm.createContext({
     document: document, activeTab: 'tools', q: ui.q, token: '', Date: ClockDate,
     t: function (key, english, vars) { return english.replace(/\{(\w+)\}/g, function (_, name) { return vars[name]; }); },
@@ -372,7 +373,8 @@ function checkDownloads() {
 // Off: no gallery and the switch says Off. On but not viewable from this
 // dashboard: the note shows instead. The switch posts enable.
 function checkSwitch() {
-  var ui = createUI();
+  var ui = createUI(), toggle = ui.context.toggleScreenshotsAllowed;
+  var switchButton = ui.q('btn_screenshots');
   ui.enabled = false;
   return load(ui).then(function () {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
@@ -385,14 +387,62 @@ function checkSwitch() {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
     assert.strictEqual(ui.q('screenshots-nothere').hidden, false);
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'On');
-    var done = ui.context.toggleScreenshotsAllowed();
-    assert.deepEqual(ui.writes[ui.writes.length - 1].body, { action: 'enable', on: false });
+    assert.strictEqual(ui.q('btn_screenshots').disabled, true);
+    ui.context.toggleScreenshotsAllowed();
+    assert.strictEqual(ui.writes.length, 0);
+    ui.here = true;
+    return load(ui);
+  }).then(function () {
+    toggle();
+    assert.strictEqual(ui.writes.length, 0, 'first switch-off press never writes');
+    assert.strictEqual(switchButton.textContent, 'Press again');
+    assert.strictEqual(switchButton['aria-label'], 'Press again to delete all screenshots');
+    ui.tick(5000);
+    assert.strictEqual(switchButton.textContent, 'On');
+    toggle();
+    assert.strictEqual(ui.writes.length, 0, 'switch-off confirmation expires');
+    ui.context.document.hidden = true;
+    ui.listeners.visibilitychange();
+    ui.context.document.hidden = false;
+    return load(ui);
+  }).then(function () {
+    toggle();
+    assert.strictEqual(ui.writes.length, 0, 'hiding cancels switch-off confirmation');
+    ui.context.deleteScreenshot(ui.q('screenshots-clear'));
+    assert.strictEqual(switchButton.textContent, 'On', 'clear all cancels switch-off confirmation');
+    toggle();
+    assert.strictEqual(ui.q('screenshots-clear').textContent, 'Clear all', 'switch-off cancels clear-all confirmation');
+    return load(ui);
+  }).then(function () {
+    assert.strictEqual(switchButton.textContent, 'Press again', 'polling keeps switch-off confirmation');
+    var done = toggle();
+    assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false });
     ui.enabled = false;
     ui.pending.shift().resolve(reply(true, { ok: true, enabled: false }));
     return done.then(flush);
   }).then(function () {
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
-    console.log('  ✓ the gallery shows only while switched on and viewable here, and the switch posts its change');
+    var failed = toggle();
+    assert.deepEqual(ui.writes[1].body, { action: 'enable', on: true });
+    ui.pending.shift().resolve(reply(false, { ok: false, error: 'setting refused' }));
+    return failed.then(flush);
+  }).then(function () {
+    assert.strictEqual(ui.q('screenshots-body').hidden, true);
+    assert.strictEqual(ui.q('screenshots-switch-message').hidden, false);
+    assert.strictEqual(ui.q('screenshots-switch-message').textContent, 'setting refused');
+    ui.disablePending = true;
+    return load(ui);
+  }).then(function () {
+    assert.strictEqual(ui.q('btn_screenshots').textContent, 'Retry');
+    var done = ui.context.toggleScreenshotsAllowed();
+    assert.deepEqual(ui.writes[ui.writes.length - 1].body, { action: 'enable', on: false });
+    ui.disablePending = false;
+    ui.pending.shift().resolve(reply(true, { ok: true, enabled: false }));
+    return done.then(flush);
+  }).then(function () {
+    assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
+    assert.strictEqual(ui.q('screenshots-switch-message').hidden, true);
+    console.log('  ✓ the switch confirms deletion, shows errors and can retry switching off');
   });
 }
 checkSwitch().then(checkGallery).then(checkViewer).then(checkDeletion).then(checkDownloads).then(function () {

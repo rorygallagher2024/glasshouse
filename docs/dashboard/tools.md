@@ -4,11 +4,11 @@ The **Tools** tab, `/?tab=tools`, manages screenshots and provides live system l
 
 ## Screenshots
 
-Screenshots are off until **Take screenshots with a remote key** is switched on here. It is offered on webOS 10, where the TV says which remote a key came from; on webOS 4 and 9 it never does, so the switch stays off, and webOS 11 handles its keys natively, where screenshots aren't offered. While it is off, no remote key can be set to take one, Glasshouse's key filter on the TV carries none of their code, and nothing is cleaned up in the background. Switching it off puts any screenshot key back as LG has it and deletes the saved images.
+Screenshots are off until **Take screenshots with a remote key** is switched on here. It is offered on webOS 10, where the TV says which remote a key came from; on webOS 4 and 9 it never does, so the switch stays off, and webOS 11 handles its keys natively, where screenshots aren't offered. While it is off, no remote key can be set to take one, Glasshouse's key filter on the TV carries none of their code, and nothing is cleaned up in the background. In Tools, press the switch twice within five seconds to turn it off. Switching it off puts any screenshot key back as LG has it and deletes the saved images. If the TV cannot restore the keys or delete the images, the switch reports the error and offers **Retry**.
 
 Switched on, a key set to **Screenshot** in [Remote keys](remote.md#remote-keys) saves a picture of the screen, in the capture mode and resolution chosen there. Only a press on a remote in the room takes one: keys sent over the network, from Glasshouse's Remote tab or a phone app, never do. The TV shows a notice each time, saying where the picture can be seen.
 
-A screenshot shows whatever was on the TV, perhaps someone else's viewing, so the images are listed here only on the TV itself, or on a dashboard elsewhere once Glasshouse has a [token](server.md). Without one, other dashboards say where they can be seen instead.
+A screenshot shows whatever was on the TV, perhaps someone else's viewing. Viewing images or changing the switch from another device requires a Glasshouse [token](server.md).
 
 Open **Screenshots** to view the saved captures, newest first.
 
@@ -18,7 +18,7 @@ While the server runs, old captures are removed oldest first to target 32 MiB of
 
 The gallery refreshes every three seconds while open and visible, pausing during deletion and viewing. **Refresh** clears the previous result, reloads the list and retries failed previews. Already loaded images are reused when refreshing or returning to the gallery. Deleting an image keeps the remaining previews in place. Viewing, downloading and refreshing work with controls disabled.
 
-**Delete** asks for a second press on the same image within five seconds. **Clear all** uses the same confirmation to delete every saved screenshot. Choosing another deletion, closing Screenshots, leaving Tools or hiding the browser cancels the confirmation. Manual deletion requires controls enabled. A failed deletion shows the error and refreshes the remaining images.
+**Delete** asks for a second press on the same image within five seconds. **Clear all** uses the same confirmation to delete every saved screenshot. Choosing another deletion or switching off, closing Screenshots, leaving Tools or hiding the browser cancels the confirmation. Manual deletion requires controls enabled. A failed deletion shows the error and refreshes the remaining images.
 
 ## System logs
 

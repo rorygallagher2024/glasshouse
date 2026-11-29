@@ -136,6 +136,41 @@ function checkCleanup() {
       next();
     });
   });
+  steps.push(function (next) {
+    reset();
+    make('capture_retry.png', 1, 1);
+    var image = file('capture_retry.png'), filterDone, saved;
+    screenshots.init({ directory: directory, enabled: true, webos: '10.3.1',
+      writeSettings: function (patch, cb) { saved = patch.screenshots.enabled; cb(null); },
+      onChange: function (on, cb) { assert.strictEqual(on, false); filterDone = cb; }
+    });
+    screenshots.setEnabled(false, function (failedFilter) {
+      assert.deepEqual(failedFilter, { ok: false, error: 'filter refused' });
+      assert.strictEqual(screenshots.isEnabled(), false, 'the gallery stays off');
+      assert.strictEqual(screenshots.isDisablePending(), true);
+      screenshots.setEnabled(true, function (blocked) { assert.strictEqual(blocked.ok, false); });
+      make('capture_retry.png', 1, 1);
+      fs.unlink = function (name, cb) { cb(new Error('unlink refused')); };
+      screenshots.setEnabled(false, function (failedRemoval) {
+        fs.unlink = originalUnlink;
+        assert.strictEqual(failedRemoval.ok, false);
+        assert.strictEqual(screenshots.isDisablePending(), true);
+        assert.ok(fs.existsSync(image));
+        screenshots.setEnabled(false, function (retried) {
+          assert.deepEqual(retried, { ok: true, enabled: false });
+          assert.strictEqual(screenshots.isDisablePending(), false);
+          assert.strictEqual(fs.existsSync(image), false);
+          console.log('  \u2713 failures restoring keys or deleting images keep switch-off retryable');
+          next();
+        });
+        filterDone({ ok: true });
+      });
+      filterDone({ ok: true });
+    });
+    assert.strictEqual(saved, false);
+    screenshots.setEnabled(false, function (overlap) { assert.strictEqual(overlap.ok, false); });
+    filterDone({ ok: false, error: 'filter refused' });
+  });
   (function next() {
     if (!steps.length) return console.log('test-screenshots.js passed');
     steps.shift()(next);

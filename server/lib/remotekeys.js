@@ -2738,7 +2738,6 @@ function save(map, cb, home, starting) {
   });
 }
 
-// apply() where this TV's filters are JavaScript, applyNative() on webOS 11.
 /*
  * Screenshots switched on or off (lib/screenshots.js): the filter is written
  * again with or without their code, and switched off, a key set to take one
@@ -2746,16 +2745,20 @@ function save(map, cb, home, starting) {
  */
 function screenshotsChanged(on, cb) {
   cb = cb || function () {};
-  if (on) return applyAny(function (ok) { cb({ ok: ok }); });
-  var map = readMap();
-  var dropped = false;
-  Object.keys(map).forEach(function (k) {
-    if (String(map[k]).indexOf('capture:') === 0) { delete map[k]; dropped = true; }
+  if (!on) {
+    var map = readMap();
+    var dropped = false;
+    Object.keys(map).forEach(function (k) {
+      if (String(map[k]).indexOf('capture:') === 0) { delete map[k]; dropped = true; }
+    });
+    if (dropped) return save(map, cb);
+  }
+  applyAny(function (ok) {
+    cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
   });
-  if (dropped) return save(map, cb);
-  applyAny(function (ok) { cb({ ok: ok }); });
 }
 
+// apply() where this TV's filters are JavaScript, applyNative() on webOS 11.
 function applyAny(cb) {
   if (keysOnTv()) return apply(cb);
   hasNativeFilters(function (yes) {

@@ -1,8 +1,10 @@
 let screenshotWritable = false, screenshotBusy = false;
 // Whether screenshots are switched on, and whether this dashboard may see them.
 let screenshotsOn = false, screenshotsHere = true, screenshotsSupported = true;
+let screenshotsDisablePending = false;
 let screenshotTimer = null, screenshotListController = null, screenshotImageController = null;
 let screenshotVersion = '', screenshotUrls = new Map();
+const SCREENSHOT_SWITCH_OFF = 'off';
 let screenshotDeleteId = '', screenshotDeleteUntil = 0, screenshotDeleteTimer = null;
 let screenshotViewerOpener = null;
 
@@ -22,6 +24,7 @@ function updateScreenshots() {
   clearTimeout(screenshotTimer);
   if (!screenshotsVisible()) {
     clearScreenshotDelete();
+    renderScreenshotsAllowed();
     if (screenshotListController) screenshotListController.abort();
     screenshotListController = null;
     clearScreenshotGallery();
@@ -29,6 +32,7 @@ function updateScreenshots() {
 }
 
 function screenshotControls() {
+  renderScreenshotsAllowed();
   q('screenshots-refresh').disabled = screenshotBusy;
   q('screenshots-readonly').hidden = screenshotWritable;
   const deletes = Array.from(q('screenshots-gallery').querySelectorAll('.screenshot-delete'));
@@ -52,6 +56,16 @@ function clearScreenshotDelete() {
   clearTimeout(screenshotDeleteTimer);
   screenshotDeleteId = '';
   screenshotDeleteUntil = 0;
+}
+
+function confirmScreenshotDelete(id) {
+  if (screenshotDeleteId === id && Date.now() < screenshotDeleteUntil) return true;
+  clearScreenshotDelete();
+  screenshotDeleteId = id;
+  screenshotDeleteUntil = Date.now() + 5000;
+  screenshotDeleteTimer = setTimeout(() => { clearScreenshotDelete(); screenshotControls(); }, 5000);
+  screenshotControls();
+  return false;
 }
 
 function openScreenshotViewer(button) {
@@ -182,22 +196,25 @@ async function loadScreenshots(clearMessage = false) {
     if (!response.ok || !result.ok) throw new Error(result.error || t('tools.screenshots.loadFailed', 'Could not load screenshots'));
     screenshotWritable = !!result.writable;
     screenshotsOn = !!result.enabled;
+    screenshotsDisablePending = !!result.disablePending;
     screenshotsHere = result.here !== false;
     screenshotsSupported = result.supported !== false;
     q('screenshots-unsupported').hidden = screenshotsSupported;
-    renderScreenshotsAllowed();
     if (!screenshotsOn || !screenshotsHere) {
       q('screenshots-body').hidden = true;
-      q('screenshots-nothere').hidden = !screenshotsOn || screenshotsHere;
+      q('screenshots-nothere').hidden = !screenshotsSupported || screenshotsHere;
       q('screenshots-summary').textContent = screenshotsOn ? '' : t('common.off', 'Off');
       clearScreenshotDelete();
+      renderScreenshotsAllowed();
       clearScreenshotGallery();
       return;
     }
     q('screenshots-body').hidden = false;
     q('screenshots-nothere').hidden = true;
     const images = result.screenshots || [];
-    if (!screenshotWritable || (screenshotDeleteId === '*' ? !images.length : !images.some(image => image.id === screenshotDeleteId))) clearScreenshotDelete();
+    const target = screenshotDeleteId;
+    const canConfirm = target === SCREENSHOT_SWITCH_OFF || (target === '*' ? images.length > 0 : images.some(image => image.id === target));
+    if (target && (!screenshotWritable || !canConfirm)) clearScreenshotDelete();
     screenshotControls();
     q('screenshots-summary').textContent = t('tools.screenshots.count', '{n} saved', { n: images.length });
     const total = images.reduce((sum, image) => sum + image.size, 0);
@@ -216,17 +233,27 @@ async function loadScreenshots(clearMessage = false) {
 // The switch: On or Off, and whether this dashboard may change it.
 function renderScreenshotsAllowed() {
   const btn = q('btn_screenshots');
-  btn.textContent = screenshotsOn ? t('common.on', 'On') : t('common.off', 'Off');
-  btn.className = 'pill ' + (screenshotsOn ? 'good' : 'idle');
+  const confirming = screenshotDeleteId === SCREENSHOT_SWITCH_OFF;
+  btn.textContent = confirming ? t('tools.screenshots.pressAgain', 'Press again')
+    : screenshotsDisablePending ? t('tv.apps.install.retry', 'Retry') : screenshotsOn ? t('common.on', 'On') : t('common.off', 'Off');
+  btn.className = 'pill ' + (confirming ? 'warn' : screenshotsOn ? 'good' : 'idle');
+  if (confirming) btn.setAttribute('aria-label', t('tools.screenshots.confirmClear', 'Press again to delete all screenshots'));
+  else btn.removeAttribute('aria-label');
   btn.disabled = screenshotBusy || !screenshotWritable || (!screenshotsSupported && !screenshotsOn);
 }
 
 async function toggleScreenshotsAllowed() {
-  if (!screenshotWritable || screenshotBusy) return;
-  const on = !screenshotsOn;
+  if (!screenshotWritable || screenshotBusy || !screenshotsVisible()) return;
+  if (screenshotsOn && !confirmScreenshotDelete(SCREENSHOT_SWITCH_OFF)) return;
+  const on = !screenshotsOn && !screenshotsDisablePending;
+  clearScreenshotDelete();
   screenshotBusy = true;
-  renderScreenshotsAllowed();
-  q('screenshots-message').textContent = '';
+  if (screenshotListController) screenshotListController.abort();
+  screenshotListController = null;
+  screenshotControls();
+  const message = q('screenshots-switch-message');
+  message.textContent = '';
+  message.hidden = true;
   try {
     const response = await fetch(api('/api/screenshots'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -235,11 +262,13 @@ async function toggleScreenshotsAllowed() {
     const result = await response.json();
     if (!response.ok || !result.ok) throw new Error(result.error || t('tools.screenshots.switchFailed', 'Could not change the setting'));
     screenshotsOn = !!result.enabled;
+    screenshotsDisablePending = false;
   } catch (error) {
-    q('screenshots-message').textContent = error.message;
+    message.textContent = error.message;
+    message.hidden = false;
   } finally {
     screenshotBusy = false;
-    renderScreenshotsAllowed();
+    screenshotControls();
     updateScreenshots();
   }
 }
@@ -273,14 +302,7 @@ async function changeScreenshot(body, success, failure) {
 function deleteScreenshot(button) {
   if (!screenshotWritable || screenshotBusy || !screenshotsVisible() || !button.isConnected || button.disabled) return;
   const id = button.dataset.id;
-  if (screenshotDeleteId !== id || Date.now() >= screenshotDeleteUntil) {
-    clearScreenshotDelete();
-    screenshotDeleteId = id;
-    screenshotDeleteUntil = Date.now() + 5000;
-    screenshotDeleteTimer = setTimeout(() => { clearScreenshotDelete(); screenshotControls(); }, 5000);
-    screenshotControls();
-    return;
-  }
+  if (!confirmScreenshotDelete(id)) return;
   if (id === '*') return changeScreenshot({ action: 'clear' }, t('tools.screenshots.cleared', 'Screenshots cleared.'),
     t('tools.screenshots.clearFailed', 'Could not clear screenshots'));
   return changeScreenshot({ action: 'delete', id }, t('tools.screenshots.deleted', 'Screenshot deleted.'),
