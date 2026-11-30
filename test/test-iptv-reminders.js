@@ -11,7 +11,9 @@ var reminders = require('../server/lib/iptv-reminders');
 
 console.log('Running test-iptv-reminders.js ...');
 
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iptv-rem-'));
+// node 0.10 and 0.12 have no mkdtempSync.
+var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'iptv-rem-')) : path.join(os.tmpdir(), 'iptv-rem-' + process.pid + '-' + Date.now());
+if (!fs.mkdtempSync) fs.mkdirSync(dir);
 var file = path.join(dir, 'reminders.json');
 var now = Date.UTC(2026, 10, 30, 19, 0);
 var fired = [];

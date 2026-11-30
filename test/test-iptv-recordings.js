@@ -35,7 +35,9 @@ if (!curl) {
   process.exit(0);
 }
 
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'iptv-rec-'));
+// node 0.10 and 0.12 have no mkdtempSync.
+var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'iptv-rec-')) : path.join(os.tmpdir(), 'iptv-rec-' + process.pid + '-' + Date.now());
+if (!fs.mkdtempSync) fs.mkdirSync(dir);
 var stick = path.join(dir, 'stick');
 fs.mkdirSync(stick);
 var file = path.join(dir, 'recordings.json');
@@ -49,7 +51,7 @@ var provider = http.createServer(function (req, res) {
   var t = setInterval(function () {
     for (var i = 0; i < 20; i++) res.write(PACKET);
     // A provider closing the stream part way: the recording asks again.
-    if (dropFirst && requests === 1 && ++n === 3) { clearInterval(t); res.destroy(); }
+    if (dropFirst && requests === 1 && ++n === 3) { clearInterval(t); res.socket.destroy(); }
   }, 10);
   req.on('close', function () { clearInterval(t); });
 });
