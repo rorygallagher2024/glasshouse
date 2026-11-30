@@ -122,6 +122,8 @@ var inputBarModule = null;
 var inputBannerModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
+/** @type {typeof import('./hacamera')} */
+var haCameraModule = null;
 /** @type {typeof import('./updater')} */
 var updaterModule = null;
 /** @type {typeof import('./logs')} */
@@ -3030,24 +3032,8 @@ function handleRequest(req, res) {
   // The question app (lib/ask.js), only from the TV and only with the
   // question's token. The card is worded in the TV's language: it shows over
   // the picture, not on a dashboard that says which it wants.
-  if ((pathname === '/api/ask/current' || pathname === '/api/ask/answer' || pathname === '/api/ask/progress' ||
-       pathname === '/api/ask/camera') && askModule) {
+  if ((pathname === '/api/ask/current' || pathname === '/api/ask/answer' || pathname === '/api/ask/progress') && askModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
-    if (pathname === '/api/ask/camera') {
-      var camToken = String((u.query || {}).token || '');
-      var camEntity = askModule.cameraFor(camToken);
-      if (!camEntity) return send(res, 404, JSON.stringify({ ok: false, error: 'no camera for this question' }));
-      if (!haEntityModule) return send(res, 503, JSON.stringify({ ok: false, error: 'Home Assistant API not set up' }));
-      // Ended with its question, should the page be slow to close.
-      var camWatch = setInterval(function () {
-        if (askModule.cameraFor(camToken) !== camEntity) { clearInterval(camWatch); res.end(); }
-      }, 2000);
-      res.on('close', function () { clearInterval(camWatch); });
-      res.on('finish', function () { clearInterval(camWatch); });
-      return haEntityModule.streamCamera(camEntity, req, res, function (err) {
-        if (err) { clearInterval(camWatch); console.log('ask: camera ' + camEntity + ': ' + err); }
-      });
-    }
     if (pathname === '/api/ask/current' || pathname === '/api/ask/progress') {
       var askLang = tvLang();
       if (askLang) /** @type {any} */ (res).glasshouseLang = askLang;
@@ -3064,6 +3050,38 @@ function handleRequest(req, res) {
       // The answer set something going that the card follows.
       send(res, 200, JSON.stringify({ ok: true, taken: taken, progress: !!askModule.progressFor(answerToken) }));
     });
+  }
+
+  // The camera app (lib/hacamera.js), only from the TV and only with the
+  // card's token. The stream is Home Assistant's, asked for with the token
+  // in config.json, which the page never sees.
+  if (pathname.indexOf('/api/hacamera/') === 0 && haCameraModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    var camToken = String((u.query || {}).token || '');
+    if (pathname === '/api/hacamera/current') {
+      return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken) }));
+    }
+    if (pathname === '/api/hacamera/stream') {
+      var camEntity = haCameraModule.cameraFor(camToken);
+      if (!camEntity) return send(res, 404, JSON.stringify({ ok: false, error: 'no camera for this card' }));
+      if (!haEntityModule) return send(res, 503, JSON.stringify({ ok: false, error: 'Home Assistant API not set up' }));
+      // Ended with its card, should the page be slow to close.
+      var camWatch = setInterval(function () {
+        if (haCameraModule.cameraFor(camToken) !== camEntity) { clearInterval(camWatch); res.end(); }
+      }, 2000);
+      res.on('close', function () { clearInterval(camWatch); });
+      res.on('finish', function () { clearInterval(camWatch); });
+      return haEntityModule.streamCamera(camEntity, req, res, function (err) {
+        if (err) { clearInterval(camWatch); console.log('hacamera: ' + camEntity + ': ' + err); }
+      });
+    }
+    if (pathname === '/api/hacamera/answer') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var taken = haCameraModule.answer(String(body.token || ''), String(body.choice || ''), String(body.how || ''));
+        send(res, 200, JSON.stringify({ ok: true, taken: taken }));
+      });
+    }
   }
 
   if (pathname.indexOf('/api/home/') === 0 || pathname === '/api/home') {
@@ -3399,6 +3417,7 @@ function init(opts) {
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;
+  if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
   if (opts.logs) logsModule = opts.logs;
   if (opts.tvApp) tvAppFn = opts.tvApp;

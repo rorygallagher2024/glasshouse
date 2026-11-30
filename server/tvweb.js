@@ -67,6 +67,7 @@ var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
+var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
 var compat = require('./lib/compat');
@@ -768,6 +769,18 @@ askQuestion.init({
   }
 });
 
+// A Home Assistant camera on the screen, as for a doorbell; what became of
+// the card goes back to MQTT once the bridge is up (set in setupHomeAssistant).
+var onCameraEvent = null;
+haCamera.init({
+  luna: luna,
+  tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
+  publish: function (ev) {
+    console.log('hacamera: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
+    if (onCameraEvent) onCameraEvent(ev);
+  }
+});
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
@@ -1300,6 +1313,7 @@ routes.init({
   inputBar: inputBar,
   inputBanner: inputBanner,
   ask: askQuestion,
+  haCamera: haCamera,
   audio: audioCapabilities,
   btAudio: btAudio,
   clock: clockFormat,
@@ -1505,6 +1519,11 @@ if (CLI_MODE) {
           tvApp('refresh', function (r4) {
             if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
             haBar.poke();
+            // The camera app, installed at the first camera card.
+            tvApp('refresh', function (r5) {
+              if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
+              if (r5 && r5.refreshed) haCamera.forgetInstalled();
+            }, 'hacamera-app');
           }, 'habar-app');
         }, 'ask-app');
       }, 'homebar-app');
@@ -1614,6 +1633,10 @@ function setupHomeAssistant() {
   onAskAnswer = function (ev) {
     if (!mqttClient || !mqttClient.connected) return;
     mqttClient.publish(mqttTopics.eventsAsk, JSON.stringify(ev), false);
+  };
+  onCameraEvent = function (ev) {
+    if (!mqttClient || !mqttClient.connected) return;
+    mqttClient.publish(mqttTopics.eventsHaCamera, JSON.stringify(ev), false);
   };
   if (remotebuttons.isSupported()) {
     remotebuttons.want('mqtt', true);
@@ -2330,6 +2353,20 @@ function setupHomeAssistant() {
     }
     if (action === 'askClose') {
       askQuestion.close(val);
+      return;
+    }
+
+    // A Home Assistant camera on the screen (lib/hacamera.js), what became
+    // of it on events/haCamera. Refused with controls off, as ask is.
+    if (action === 'haCamera') {
+      if (!CONFIG.allowControl) return console.error('mqtt: haCamera failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      haCamera.show(val, function (r) {
+        if (!r || !r.ok) console.error('mqtt: haCamera failed: ' + ((r && r.error) || 'unknown error'));
+      });
+      return;
+    }
+    if (action === 'haCameraClose') {
+      haCamera.close(val);
       return;
     }
 

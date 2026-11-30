@@ -47,18 +47,6 @@ assert.strictEqual(many.timeout, 600);
 assert.strictEqual(many.focus, 3);
 console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default');
 
-// A camera question: no default buttons, a corner unless one is given.
-var cam = ask.parse({ title: 'Door', camera: 'Camera.Front_Door' }).question;
-assert.strictEqual(cam.camera, 'camera.front_door');
-assert.strictEqual(cam.options.length, 0);
-assert.strictEqual(cam.position, 'top-right');
-assert.strictEqual(ask.parse({ title: 'Door', camera: 'camera.x', position: 'bottom-left' }).question.position, 'bottom-left');
-assert.strictEqual(ask.parse({ title: 'Door', camera: 'camera.x', position: 'middle' }).question.position, 'top-right');
-assert.strictEqual(ask.parse({ title: 'Plain' }).question.position, 'bottom');
-assert.ok(ask.parse({ title: 'Door', camera: 'light.porch' }).error, 'only a camera entity');
-assert.ok(ask.parse({ title: 'Door', camera: 'camera.x/../../api' }).error);
-console.log('  ✓ a camera question has no default buttons and sits in a corner');
-
 // First question: installed, then launched; the answer is published once.
 var result = null;
 ask.ask(JSON.stringify({ id: 'cinema', title: 'Cinema?', options: [{ id: 'ja', label: 'Ja' }, { id: 'nej', label: 'Nej' }], timeout: 25 }),
@@ -151,18 +139,5 @@ assert.strictEqual(ask.progressFor(''), null);
 ask.progress('upd', { title: 'Updating', step: 9, steps: 4, state: 'bogus' });
 assert.strictEqual(ask.progressFor(updToken).state, 'working', 'an unknown state is shown as working');
 console.log('  ✓ an answer can be followed on its card, by that card only');
-
-// The camera is handed out for the question's token only, while it stands.
-ask.ask({ id: 'door', title: 'Door', camera: 'camera.front' });
-var doorToken = tok();
-assert.strictEqual(ask.cameraFor(doorToken), 'camera.front');
-assert.strictEqual(ask.cameraFor('0000'), '');
-assert.strictEqual(ask.current(doorToken).camera, true);
-assert.strictEqual(ask.current(doorToken).position, 'top-right');
-events = [];
-assert.strictEqual(ask.answer(doorToken, '', 'dismissed'), true);
-assert.deepEqual(events, [{ event_type: 'dismissed', id: 'door' }]);
-assert.strictEqual(ask.cameraFor(doorToken), '', 'nothing once the question has ended');
-console.log('  ✓ a camera question\'s picture is for its own token while it stands');
 
 console.log('\nALL test-ask.js assertions passed!\n');

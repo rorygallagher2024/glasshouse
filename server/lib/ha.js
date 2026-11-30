@@ -10,6 +10,7 @@ var msg = require('./say').msg;
 var screensavers = require('./screensavers');
 var remotebuttons = require('./remotebuttons');
 var askQuestion = require('./ask');
+var haCamera = require('./hacamera');
 var topics = require('./topics');
 var names = require('./names');
 var hexColor = require('./util').hexColor;
@@ -118,6 +119,7 @@ var HA_ENTITIES = [
   { id: 'keyboard_backspace', type: 'button', name: 'Keyboard Backspace', cat: 'controls' },
   { id: 'remote_button', type: 'event', name: 'Remote Button', cat: 'controls' },
   { id: 'question_answer', type: 'event', name: 'Question Answer', cat: 'controls' },
+  { id: 'camera_answer', type: 'event', name: 'Camera Answer', cat: 'controls' },
   { id: 'play', type: 'button', name: 'Play', cat: 'controls' },
   { id: 'pause', type: 'button', name: 'Pause', cat: 'controls' },
   { id: 'play_pause', type: 'button', name: 'Play / Pause', cat: 'controls' },
@@ -1671,6 +1673,17 @@ function buildEntities(opts) {
           state_topic: topic.eventsAsk,
           event_types: askQuestion.EVENT_TYPES,
           icon: 'mdi:help-box-outline'
+        }
+      },
+      {
+        // What became of a camera card sent to command/haCamera
+        // (lib/hacamera.js); a button pressed is the event's "choice".
+        type: 'event', id: 'camera_answer',
+        payload: {
+          name: 'Camera Answer',
+          state_topic: topic.eventsHaCamera,
+          event_types: haCamera.EVENT_TYPES,
+          icon: 'mdi:doorbell-video'
         }
       },
       {

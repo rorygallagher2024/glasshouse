@@ -28,28 +28,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
 #bar{position:absolute;left:28px;right:28px;bottom:14px;height:6px;border-radius:3px;background:#333;overflow:hidden}
 #left{height:100%;width:100%;background:#8e8e93}
-/* A question with a camera, as for a doorbell: a smaller card in a corner, its
-   live picture above the text, and no shade over the rest of the picture. */
-#card.cam{width:720px;margin-left:0;padding:20px 20px 46px;text-align:left;
-  -webkit-transform:translateX(40px);transform:translateX(40px)}
-#card.cam.pos-top-left,#card.cam.pos-bottom-left{-webkit-transform:translateX(-40px);transform:translateX(-40px)}
-#card.pos-top-right,#card.pos-top-left,#card.pos-bottom-right,#card.pos-bottom-left{margin-left:0}
-#card.pos-top-right{left:auto;right:64px;top:56px;bottom:auto}
-#card.pos-top-left{left:64px;top:56px;bottom:auto}
-#card.pos-bottom-right{left:auto;right:64px;bottom:72px}
-#card.pos-bottom-left{left:64px;bottom:72px}
-#card.cam.pos-bottom{left:50%;margin-left:-360px;-webkit-transform:translateY(24px);transform:translateY(24px)}
-.corner #shade{display:none}
-#cam{display:none;width:680px;height:510px;border-radius:16px;background:#000;object-fit:cover;margin-bottom:22px}
-#card.cam #cam{display:block}
-#card.cam #title{font-size:36px;padding:0 8px}
-#card.cam #message{font-size:26px;margin-top:8px;padding:0 8px}
-#card.cam #buttons{margin-top:24px;padding:0 8px;text-align:center}
-#card.cam #buttons:empty{display:none}
-#card.cam .btn{min-width:0;margin:0 10px;padding:16px 30px;font-size:28px}
-#card.cam #bar{left:20px;right:20px;bottom:12px}
-/* Last: as specific as the corner rules above, so it wins over them. */
-.on #card.cam{-webkit-transform:none;transform:none}
 /* After an answer that set something going, such as an update: its steps. */
 #progress{display:none;margin-top:34px;height:14px;border-radius:7px;background:#333;overflow:hidden}
 #fill{height:100%;width:0;border-radius:7px;background:#fff;-webkit-transition:width .4s ease-out;transition:width .4s ease-out}
@@ -63,7 +41,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <body>
 <div id="shade"></div>
 <div id="card">
-  <img id="cam" alt="">
   <div id="title"></div>
   <div id="message"></div>
   <div id="buttons"></div>
@@ -83,10 +60,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * card from /api/ask/progress: a bar a step at a time, then what came of it.
  * The server restarting after an update is waited out; it answering again
  * without the card means the restart is done.
- *
- * A question with a camera sits in a corner with the camera's live picture,
- * an MJPEG stream the server relays from Home Assistant for this page's
- * token. It may have no buttons: then OK or Back dismisses it.
  *
  * The question app (assets/ask-app/) opens this page from the server with
  * the question's token, and a newer question reaches it as a relaunch with
@@ -128,7 +101,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(check);
     if (following) clearInterval(following.timer);
     document.body.className = '';
-    stopCamera();
     // Left open a moment longer than the fade: a newer question's relaunch
     // can come just after this one's end was seen.
     closeTimer = setTimeout(function () { window.close(); }, 600);
@@ -190,24 +162,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     poll();
   }
 
-  // Emptying src ends the stream, so the server stops reading Home Assistant's.
-  function stopCamera() {
-    var img = $('cam');
-    if (img.getAttribute('src')) img.removeAttribute('src');
-  }
-  function showCamera() {
-    var img = $('cam');
-    $('card').className = (q.camera ? 'cam ' : '') + 'pos-' + (q.position || 'bottom');
-    if (!q.camera) return stopCamera();
-    img.style.visibility = 'visible';
-    img.onerror = function () { img.style.visibility = 'hidden'; };
-    img.src = '/api/ask/camera?token=' + encodeURIComponent(token) + '&s=' + q.seq;
-  }
-
   function setFocus(i) {
     if (!q) return;
     var n = q.options.length;
-    if (!n) return;
     focus = (i + n) % n;
     var btns = $('buttons').childNodes;
     for (var k = 0; k < btns.length; k++) btns[k].className = 'btn' + (k === focus ? ' focus' : '');
@@ -232,12 +189,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(q.focus || 0);
-    showCamera();
     deadline = Date.now() + q.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);
     countdown();
-    document.body.className = q.position && q.position !== 'bottom' ? 'on corner' : 'on';
+    document.body.className = 'on';
     clearInterval(check);
     check = setInterval(stillAsked, CHECK_MS);
   }
@@ -252,8 +208,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function load() {
     current(function (j) {
-      if (!j || !j.question || !j.question.options) return close();
-      if (!j.question.options.length && !j.question.camera) return close();
+      if (!j || !j.question || !j.question.options || !j.question.options.length) return close();
       // The same question opened again: left as it is.
       if (q && q.seq === j.question.seq && !closing) return;
       show(j.question);
@@ -272,8 +227,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (k === KEY.back || k === KEY.backspace) { close(); e.preventDefault(); }
       return;
     }
-    if (!q.options.length && k === KEY.ok) report('', 'dismissed');
-    else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
+    if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
     else if (k === KEY.left || k === KEY.up) setFocus(focus - 1);
     else if (k === KEY.ok) report(q.options[focus].id);
     else if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
