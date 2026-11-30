@@ -298,6 +298,51 @@ action:
       value: "Motion detected at front door"
 ```
 
+To see who is there, send the doorbell's camera with a [question](#8-ask-a-question-on-the-tv) instead. A card slides into the top-right corner over whatever is playing, with the camera's live picture, and closes by itself after `timeout` seconds or when OK or Back is pressed. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant itself:
+
+```yaml
+alias: "Doorbell on the TV"
+triggers:
+  - trigger: state
+    entity_id: event.front_doorbell
+condition:
+  - condition: template
+    value_template: "{{ trigger.to_state.attributes.event_type == 'ring' }}"
+actions:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/ask
+      payload: >-
+        {{ {'id': 'doorbell', 'title': 'Someone is at the door', 'message': 'Front door',
+            'camera': 'camera.front_doorbell', 'timeout': 30} | to_json }}
+```
+
+The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro.
+
+Buttons on the card answer as a question's do. With Unlock and Dismiss, focused on Dismiss so a stray OK does not open the door, the automation goes on to unlock only when Unlock is pressed:
+
+```yaml
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/ask
+      payload: >-
+        {{ {'id': 'doorbell', 'title': 'Someone is at the door', 'message': 'Front door',
+            'camera': 'camera.front_doorbell',
+            'options': [{'id': 'unlock', 'label': 'Unlock'}, {'id': 'dismiss', 'label': 'Dismiss'}],
+            'focus': 1, 'timeout': 30} | to_json }}
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: event.lg_tv_question_answer
+    timeout: "00:00:35"
+  - condition: template
+    value_template: >-
+      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'doorbell'
+         and wait.trigger.to_state.attributes.choice == 'unlock' }}
+  - action: lock.unlock
+    target:
+      entity_id: lock.front_door
+```
+
 ### 4. A notification with an icon
 
 `<topicPrefix>/command/notify/<type>` shows its text as one of LG's three toasts:
@@ -409,6 +454,8 @@ The rest of this section is for writing the automation by hand, for more than tw
 The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question came first), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
 
 Sending the question's `id` to `<topicPrefix>/command/askClose` takes it off the screen, with `closed`, as when the same question was answered in a phone notification. An empty payload closes whichever question is up.
+
+`camera`, a camera entity such as `camera.front_doorbell`, puts its live picture on the card above the question, as for [a doorbell](#3-a-doorbell-notification-on-the-tv). A question with a camera has no buttons unless `options` gives some; without any, OK or Back dismisses it. `position` places the card: `top-right` (where a camera card goes unless told otherwise), `top-left`, `bottom-right`, `bottom-left` or `bottom` (where other questions go).
 
 ```yaml
 alias: "Cinema lights?"

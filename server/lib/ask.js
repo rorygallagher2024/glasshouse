@@ -22,6 +22,17 @@
  * in its launch parameters: reading the question and answering it need it, so
  * nothing else on the TV, such as a page counting through seq, can answer.
  *
+ * A question can carry a Home Assistant camera, as a doorbell's ring does:
+ *
+ *   {"id": "door", "title": "Someone's at the door", "camera": "camera.front",
+ *    "options": [{"id": "unlock", "label": "Unlock"}], "timeout": 30}
+ *
+ * The card then sits in a corner (position: top-right unless given) with the
+ * camera's live picture, which the page reads from /api/ask/camera with the
+ * question's token: the server asks Home Assistant for it with its own token,
+ * which never reaches the page. A camera card needs no options; without any
+ * it has no buttons, and OK or Back dismisses it.
+ *
  * A question asked from the server itself can follow an answer with what
  * that answer set going: progress(id, ...) right after the answer turns the
  * card into a progress card, read from /api/ask/progress with the same token,
@@ -37,6 +48,8 @@ var MAX_OPTIONS = 4;
 var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
+var POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left', 'bottom'];
+var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 var MAX_TIMEOUT_S = 600;
 // The server answers "timeout" itself this long after the page should have,
 // for a page that never opened or never got its answer back.
@@ -83,9 +96,13 @@ function parse(raw) {
     var id = trimmed(o.id || label || ('option' + (i + 1)), MAX_LABEL);
     if (label) options.push({ id: id, label: label });
   });
-  if (!options.length) {
+  var camera = trimmed(q.camera, 255).toLowerCase();
+  if (camera && !CAMERA_ID.test(camera)) return { error: 'camera is not a camera entity' };
+  if (!options.length && !camera) {
     options = [{ id: 'yes', label: msg('srv.ask.yes', 'Yes') }, { id: 'no', label: msg('srv.ask.no', 'No') }];
   }
+  var position = trimmed(q.position, 20).toLowerCase();
+  if (POSITIONS.indexOf(position) === -1) position = camera ? 'top-right' : 'bottom';
   var timeout = parseInt(q.timeout, 10);
   if (!(timeout > 0)) timeout = DEFAULT_TIMEOUT_S;
   if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
@@ -98,7 +115,9 @@ function parse(raw) {
       message: message,
       options: options,
       focus: focus,
-      timeout: timeout
+      timeout: timeout,
+      camera: camera,
+      position: position
     }
   };
 }
@@ -187,8 +206,14 @@ function current(token) {
   if (!tokenMatches(token)) return null;
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message,
-    options: pending.options, focus: pending.focus, timeout: pending.timeout
+    options: pending.options, focus: pending.focus, timeout: pending.timeout,
+    camera: !!pending.camera, position: pending.position
   };
+}
+
+// The camera entity of the question waiting, for its token only, or ''.
+function cameraFor(token) {
+  return tokenMatches(token) ? pending.camera : '';
 }
 
 /*
@@ -262,6 +287,7 @@ module.exports = {
   parse: parse,
   ask: ask,
   current: current,
+  cameraFor: cameraFor,
   busy: busy,
   answer: answer,
   progress: progress,
