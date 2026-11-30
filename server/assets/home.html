@@ -1123,8 +1123,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // A whole row switched off in the dashboard's Home settings.
   function rowOff(kind) { return (layout.hiddenRows || []).indexOf(kind) !== -1; }
   function inFolder(kind, id) { return kind === 'app' && (layout.folder || []).indexOf(id) !== -1; }
-  // The server puts a Last opened row in that order; the view shows it as sent.
-  function byRecent(kind) { return !!(layout.sort && layout.sort[kind] === 'recent'); }
+  // The server puts a Last opened row, or Channels as Last watched, then random, in that order; the view shows it as sent.
+  function byRecent(kind) {
+    var sort = layout.sort && layout.sort[kind];
+    return sort === 'recent' || sort === 'shuffle';
+  }
 
   /*
    * A row's items in its saved order. Arranging shows the hidden ones and
@@ -1231,6 +1234,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function sortLabel(kind) {
     if (kind === 'rec' || kind === 'ha') return '';
+    if (layout.sort && layout.sort[kind] === 'shuffle') return t('home.arrange.orderShuffle', 'Order: last watched, then random');
     return byRecent(kind) ? t('home.arrange.orderRecent', 'Order: last opened') : t('home.arrange.orderCustom', 'Order: yours');
   }
 
@@ -1264,6 +1268,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (kind === 'iptv') return tvNote(list);
     if (data.sources.channels === 0) return t('home.row.noTuner', 'This TV has no channels tuned');
+    // Filled from all channels when none were added.
+    if (layout.sort && layout.sort.ch === 'shuffle' && !layout.channels.length && list.length) return t('home.sortShuffle', 'Last watched, then random');
     if (!list.length) return t('home.row.addChannels', 'Add channels in Glasshouse\u2019s Home settings');
     return t('home.row.channelsNote', '{n} added', { n: list.length });
   }
@@ -5493,6 +5499,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var it = items(kind)[colOf(kind)];
     if (it && it.add) return openAdder();
     if (!state.held && items(kind).length && byRecent(kind)) {
+      keepShuffled(kind);
       layout.sort[kind] = 'custom';
       movedRows[kind] = true;
       toast(t('home.arrange.nowCustom', '{row} are now in your order', { row: ROW_TITLES[kind] }),
@@ -5503,12 +5510,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     applyFocus();
   }
 
+  // Channels shown as Last watched, then random with none picked stay, picked, in a row put in its own order.
+  function keepShuffled(kind) {
+    if (kind !== 'ch' || layout.sort.ch !== 'shuffle' || layout.channels.length) return;
+    layout.channels = data.order.ch.slice();
+    channelsChanged = true;
+  }
+
   // A row's Order: between its own order and last opened.
   function toggleSort(kind) {
     if (layoutBusy || kind === 'rec') return;
     state.held = false;
     if (!layout.sort) layout.sort = {};
     var recent = !byRecent(kind);
+    if (!recent) keepShuffled(kind);
     layout.sort[kind] = recent ? 'recent' : 'custom';
     saveLayout({}, true, function () {
       toast(recent ? t('home.arrange.sortedRecent', '{row}: last opened first', { row: ROW_TITLES[kind] })

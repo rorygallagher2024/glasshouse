@@ -1599,11 +1599,15 @@ function homeBackRow() {
 }
 
 function homeSortRow(kind, d) {
-  var recent = !!(d.layout.sort && d.layout.sort[kind] === 'recent');
-  return { label: t('home.sort', 'Order'), value: recent ? t('home.sortRecent', 'Last opened') : t('home.sortCustom', 'Your order'),
+  var sort = d.layout.sort && d.layout.sort[kind];
+  // Last watched, then random is chosen in the web dashboard; OK here leaves it for your own order.
+  var shuffle = sort === 'shuffle', recent = sort === 'recent' || shuffle;
+  return { label: t('home.sort', 'Order'),
+           value: shuffle ? t('home.sortShuffle', 'Last watched, then random') : recent ? t('home.sortRecent', 'Last opened') : t('home.sortCustom', 'Your order'),
            cls: 'act', act: d.writable !== false ? 'homeSort' : null, key: kind, on: recent,
            press: recent ? t('tv.home.sort.custom', 'Press OK for your own order') : t('tv.home.sort.recent', 'Press OK to put the tile opened last first'),
-           hint: recent ? t('home.sortRecentDesc', 'The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order.')
+           hint: shuffle ? t('home.sortShuffleDesc', 'The channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, the row takes them from all channels but radio.')
+                 : recent ? t('home.sortRecentDesc', 'The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order.')
                         : t('tv.home.sort.hint', 'As arranged by holding OK on Glasshouse Home.') };
 }
 

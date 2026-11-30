@@ -707,7 +707,7 @@ function renderHomeRows() {
     }
     const order = homeCat.order[kind] || [];
     // A Last opened row is in the order the server sends; moving a tile means choosing Your order first.
-    const recent = homeSort(kind) === 'recent';
+    const recent = homeSort(kind) !== 'custom';
     const movable = usable && !recent;
     const tiles = order.map((id, i) => {
       const it = homeItem(kind, id);
@@ -782,18 +782,28 @@ async function homeToggleHaBarTile() {
   if (typeof loadHaBar === 'function' && typeof haBarConfigured !== 'undefined' && haBarConfigured) loadHaBar();
 }
 
-function homeSort(kind) { return homeLayout.sort && homeLayout.sort[kind] === 'recent' ? 'recent' : 'custom'; }
+// Last watched, then random ('shuffle') is the Channels row's alone.
+function homeSort(kind) {
+  const sort = homeLayout.sort && homeLayout.sort[kind];
+  return sort === 'recent' || (sort === 'shuffle' && kind === 'ch') ? sort : 'custom';
+}
 
 function homeSortRow(kind, usable) {
   const sort = homeSort(kind);
+  const desc = sort === 'shuffle'
+    ? t('home.sortShuffleDesc', 'The channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, the row takes them from all channels but radio.')
+    : sort === 'recent'
+      ? t('home.sortRecentDesc', 'The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order.')
+      : t('home.sortCustomDesc', 'As arranged here, or by holding OK on Glasshouse Home.');
+  const shuffle = kind === 'ch'
+    ? `<option value="shuffle"${sort === 'shuffle' ? ' selected' : ''}>${esc(t('home.sortShuffle', 'Last watched, then random'))}</option>` : '';
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title"><label for="home-sort-${kind}">${esc(t('home.sort', 'Order'))}</label></div>
-      <div class="prot-desc">${esc(sort === 'recent'
-        ? t('home.sortRecentDesc', 'The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order.')
-        : t('home.sortCustomDesc', 'As arranged here, or by holding OK on Glasshouse Home.'))}</div></div>
+      <div class="prot-desc">${esc(desc)}</div></div>
     <div class="prot-status"><select id="home-sort-${kind}" class="pill-sel" ${usable ? '' : 'disabled'} onchange="homeSetSort('${kind}', this.value)">
       <option value="custom"${sort === 'custom' ? ' selected' : ''}>${esc(t('home.sortCustom', 'Your order'))}</option>
       <option value="recent"${sort === 'recent' ? ' selected' : ''}>${esc(t('home.sortRecent', 'Last opened'))}</option>
+      ${shuffle}
     </select></div></div>`;
 }
 

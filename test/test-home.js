@@ -245,6 +245,9 @@ function luna(uri, p, cb) {
     ];
   } else if (uri === 'com.webos.service.apiadapter/tv/getChannelList') {
     r.channelList = (tv.channels || []).map(function (id) { return { channelId: id, channelNumber: id, channelName: id }; });
+  } else if (uri === 'com.webos.service.iepg/getChannelList') {
+    // As a NANO81 (webOS 6.5.3) lists its IP channels: only here, and only when asked for them.
+    if (p.channelMode === 'IP') r.channelList = copy(tv.ipChannels || []);
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
     r.appId = tv.front || '';
   } else if (uri === 'com.webos.surfacemanager/getForegroundWindowInfo') {
@@ -1202,6 +1205,106 @@ step('a row set to Last opened puts what was opened last first, from the view or
           home.catalogue(function (c3) {
             assert.deepEqual(c3.order.ch, ['c2', 'c3', 'c1'], 'the channel Live TV was left on');
             done();
+          });
+        });
+      });
+    });
+  });
+});
+
+step('IP channels, which only the guide service lists on webOS 6.5, join the tuner\'s in the Channels list', function (done) {
+  start({ channels: ['11_686', '1_1'] });
+  tv.channels = ['1_1'];
+  tv.ipChannels = [
+    { channelId: '1_1', channelNumber: '1', channelName: 'Twice' },
+    { channelId: '11_686', channelNumber: '686', channelName: 'Pluto TV Space ' },
+    { channelId: '11_700', channelNumber: '700', channelName: 'Skipped', skipped: true },
+    { channelId: '11_701', channelNumber: '701', channelName: 'Hidden', Invisible: true },
+    { channelId: '11_900', channelNumber: '900', channelName: 'Radio', Radio: true }
+  ];
+  home.catalogue(function (c) {
+    assert.strictEqual(c.sources.channels, 3, 'each channel once, none skipped or hidden');
+    assert.deepEqual(c.channels, [
+      { id: '11_686', number: '686', name: 'Pluto TV Space', radio: false },
+      { id: '1_1', number: '1_1', name: '1_1', radio: false }
+    ]);
+    done();
+  });
+});
+
+step('the channel Live TV is on is followed while it is in front, where utp names another', function (done) {
+  var subs = [];
+  function FakeSub(uri, payload) { this.uri = uri; this.payload = payload; this.handlers = {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  clock = 1000;
+  start({ enabled: true, channels: ['11_686', '11_910'], sort: { ch: 'recent' } },
+        { now: function () { return clock; }, Subscription: FakeSub, channelRetryMs: 10 });
+  tv.ipChannels = [{ channelId: '11_686', channelNumber: '686', channelName: 'Space' },
+                   { channelId: '11_910', channelNumber: '910', channelName: 'Cartoons' }];
+  // As a NANO81 (webOS 6.5.3) answers while an IP channel plays: cable channel 1.
+  tv.lastChannel = '3_0_1';
+  at('com.webos.app.livetv');
+  var sub = subs.filter(function (s) { return s.uri === 'com.webos.service.apiadapter/tv/getCurrentChannel'; })[0];
+  assert.ok(sub && sub.started && sub.payload.subscribe === true, 'followed while Live TV is in front');
+  // As the NANO81 answers while Live TV has only just opened, and then sends nothing more.
+  sub.handlers.message({ returnValue: false, errorCode: -1000, errorText: 'com.webos.service.utp/bind returns invalid result(response error)' });
+  until(function () { return subs.length > 1; }, 1000, function () {
+    assert.strictEqual(sub.started, false, 'a refused subscription is dropped');
+    sub = subs[1];
+    assert.ok(sub.started, 'and made again');
+    sub.handlers.message({ returnValue: true, channelId: '11_686' });
+    clock += 1000;
+    sub.handlers.message({ returnValue: true, channelId: '11_910' });
+    at(LG_HOME);
+    assert.strictEqual(sub.started, false, 'and no longer once it has left');
+    setImmediate(function () {
+      home.catalogue(function (c) {
+        assert.deepEqual(c.order.ch, ['11_910', '11_686'], 'the channel watched last first');
+        assert.strictEqual(c.devices.filter(function (d) { return d.tuner; })[0].channel.id, '11_910', 'and on the TV\'s tile');
+        done();
+      });
+    });
+  });
+});
+
+step('a Channels row set to Last watched, then random has the channels watched last first and the rest shuffled once a day', function (done) {
+  assert.strictEqual(home.normalise({ sort: { ch: 'shuffle' } }).sort.ch, 'shuffle');
+  assert.strictEqual(home.normalise({ sort: { app: 'shuffle' } }).sort.app, 'custom', 'only for channels');
+  var ids = [];
+  for (var i = 1; i <= 50; i++) ids.push('11_' + i);
+  clock = Date.UTC(2026, 10, 30, 12, 0);
+  start({ enabled: true, sort: { ch: 'shuffle' } }, { now: function () { return clock; } });
+  tv.ipChannels = ids.map(function (id) { return { channelId: id, channelNumber: id.slice(3), channelName: 'Ch ' + id }; })
+    .concat([{ channelId: '11_99', channelNumber: '99', channelName: 'Radio', Radio: true }]);
+  function watch(id, cb) {
+    tv.lastChannel = id;
+    at('com.webos.app.livetv');
+    at(LG_HOME);
+    setImmediate(cb);
+  }
+  function tileIds(c) { return c.channels.map(function (ch) { return ch.id; }); }
+  watch('11_7', function () {
+    watch('11_3', function () {
+      home.catalogue(function (c) {
+        assert.deepEqual(c.order.ch.slice(0, 2), ['11_3', '11_7'], 'watched last first');
+        assert.strictEqual(c.order.ch.length, 40, 'with no channel picked, as many of all as a row holds');
+        assert.strictEqual(c.order.ch.indexOf('11_99'), -1, 'radio left out');
+        assert.deepEqual(tileIds(c), c.order.ch, 'the tiles are the row\'s');
+        home.catalogue(function (same) {
+          assert.deepEqual(same.order.ch, c.order.ch, 'the same order through the day');
+          clock += 86400000;
+          home.catalogue(function (next) {
+            assert.deepEqual(next.order.ch.slice(0, 2), ['11_3', '11_7']);
+            assert.notDeepEqual(next.order.ch, c.order.ch, 'another the next day');
+            home.setLayout({ channels: ['11_5', '11_6', '11_7'] }, function (r) {
+              assert.ok(r.ok, r.error);
+              home.catalogue(function (picked) {
+                assert.strictEqual(picked.order.ch[0], '11_7', 'what was watched is kept');
+                assert.deepEqual(picked.order.ch.slice().sort(), ['11_5', '11_6', '11_7'], 'with channels picked, only those');
+                done();
+              });
+            });
           });
         });
       });
