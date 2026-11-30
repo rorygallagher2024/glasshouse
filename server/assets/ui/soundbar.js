@@ -24,6 +24,7 @@ function soundbarGroups() {
     }],
     [t('audio.bar.processing', 'Sound processing'), {
       i_curr_eq: t('srv.lgs.soundMode', 'Sound mode'), b_night_time: t('audio.bar.night', 'Night mode'),
+      b_night_mode: t('audio.bar.night', 'Night mode'),
       b_auto_vol: t('audio.bar.autoVol', 'Auto volume'), b_drc: t('audio.bar.drc', 'Dynamic range control'), b_neuralx: 'DTS Neural:X'
     }],
     [t('audio.bar.levels', 'Speaker levels'), {
@@ -36,6 +37,7 @@ function soundbarGroups() {
     }],
     [t('audio.bar.device', 'Device settings'), {
       b_auto_power: t('audio.bar.autoPower', 'Auto power'), i_back_light: t('adv.display', 'Display'),
+      b_auto_display: t('adv.display', 'Display'),
       b_voice_feedback: t('audio.bar.voice', 'Voice feedback')
     }]
   ];
