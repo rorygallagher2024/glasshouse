@@ -15,7 +15,9 @@
  * Under /var/lib/tvweb/iptv/, 0700, every file 0600:
  *   config.json        playlists, their logins, refresh state, whether
  *                      live TV may pause (timeshift)                (here)
- *   selection.json     the lineup, the row's favourites, renames    (here, lib/iptv-lineup)
+ *   selection.json     the lineup, the row's favourites, renames, the owner's lists (here, lib/iptv-lineup)
+ *   reminders.json     programmes to come the TV asks about          (lib/iptv-reminders)
+ *   recordings.json    programmes recorded, or to be, to a USB stick  (lib/iptv-recordings)
  *   <pl>/current.json  which candidate of each kind is published     (here)
  *   <pl>/snap-*        a playlist read: meta.json, groups.json, index.tsv, ... (worker)
  *   <pl>/sel-*         the lineup's channels: added.json, streams/, logos/
@@ -39,7 +41,11 @@ var crypto = require('crypto');
 var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
+var iptvReminders = require('./iptv-reminders');
+var iptvRecordings = require('./iptv-recordings');
 var Splice = require('./iptv-splice').Splice;
+var iptvParse = require('./iptv-parse');
+var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
 var http = require('http');
 var https = require('https');
 var dns = require('dns');
@@ -200,6 +206,7 @@ function loadState() {
   var c = readSmall(file('config.json'), MB);
   config = { playlists: c && isArray(c.playlists) ? c.playlists.filter(validStored) : [] };
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
   selection = lineupLib.normalise(readSmall(file('selection.json'), 4 * MB));
   current = {};
   cache = { meta: {}, added: {}, nownext: {}, groups: {} };
@@ -592,6 +599,9 @@ function makeJob(type, p) {
       return { key: c.key, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
     };
     job.prevGuide = cur.guide ? path.join(plDir(p.id), cur.guide) : null;
+    // Days of archive by channel: their guide keeps the past programmes that can still be played.
+    job.archive = {};
+    inLineup.forEach(function (c) { if (added.channels[c.key].archive > 0) job.archive[c.key] = added.channels[c.key].archive; });
     if (type === 'guide') {
       job.channels = inLineup.map(asJob);
       job.urls = guideUrls(p);
@@ -868,7 +878,12 @@ function interactive(type, id, opts, cb) {
   var out = path.join(qdir, type + '-' + stamp() + '.json');
   var job = { type: type, pl: id, snap: path.join(plDir(id), cur.snap), out: out, rssLimit: BUDGET.interactive };
   if (type === 'browse') { job.group = opts.group; job.page = opts.page; job.size = opts.size; }
-  else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; }
+  else if (type === 'find') {
+    if (!cur.guide) return cb({ code: 'no-guide' });
+    job.q = opts.q;
+    job.guide = path.join(plDir(id), cur.guide);
+    job.keys = opts.keys;
+  } else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; }
   /*
    * The lane is taken now, before the memory check answers: a request
    * arriving meanwhile replaces this one rather than starting beside it, and
@@ -1043,6 +1058,10 @@ function itemOf(c) {
   if (c.pending) item.pending = true;
   if (c.unplayable) item.unplayable = c.unplayable;
   if (c.dupe) item.dupe = c.dupe;
+  // Glasshouse Home asks the PIN for it, while one is set.
+  if (c.locked && config.pin) item.locked = true;
+  // Days of past programmes the provider keeps, which the guide plays.
+  if (c.archive) item.archive = c.archive;
   return item;
 }
 
@@ -1068,7 +1087,8 @@ function lineupDoc() {
       return out;
     }),
     channels: lu.channels.map(itemOf),
-    favourites: lu.favourites.map(function (c) { return c.id; })
+    favourites: lu.favourites.map(function (c) { return c.id; }),
+    lists: lu.lists
   };
 }
 
@@ -1318,6 +1338,43 @@ function search(id, q, group, cb) {
   });
 }
 
+/*
+ * Home's search of Internet TV: the lineup's channels whose name has every
+ * word, and the guide's programmes on them whose title or description does
+ * (the worker's find job, a playlist at a time): on now, to come, and gone
+ * by where the channel's archive still has them. Never a link.
+ */
+var FIND_CHANNELS = 12;
+function find(q, cb) {
+  q = typeof q === 'string' ? q.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : '';
+  var words = iptvParse.fold(q).split(/\s+/).filter(Boolean);
+  if (q.replace(/\s+/g, '').length < 2) return cb({ ok: true, q: q, channels: [], programmes: [] });
+  var lu = getLineup(), channels = [], byPl = {}, order = [];
+  lu.channels.forEach(function (c) {
+    if (c.missing || c.pending || c.unplayable) return;
+    if (!byPl[c.pl]) { byPl[c.pl] = []; order.push(c.pl); }
+    byPl[c.pl].push({ key: c.key, archive: c.archive || 0 });
+    if (channels.length >= FIND_CHANNELS) return;
+    var name = iptvParse.fold(c.name);
+    for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
+    channels.push(c.id);
+  });
+  var programmes = [];
+  (function next(i) {
+    if (i >= order.length) return cb({ ok: true, q: q, channels: channels, programmes: programmes });
+    var id = order[i];
+    if (!(current[id] || {}).guide) return next(i + 1);
+    interactive('find', id, { q: q, keys: byPl[id] }, function (err, doc) {
+      if (err && err.code === 'replaced') return cb({ ok: false, error: 'replaced' });
+      (doc && isArray(doc.channels) ? doc.channels : []).forEach(function (h) {
+        programmes.push({ id: id + ':' + h.key, start: h.start, end: h.stop, title: h.title });
+      });
+      next(i + 1);
+    });
+  })(0);
+}
+
+
 // Each result marked with its place in the lineup, if it has one.
 function markAdded(id, list) {
   var lu = getLineup();
@@ -1334,6 +1391,8 @@ function markAdded(id, list) {
  * saved, then the select job reads the channels it needs.
  */
 function setLineup(body, cb) {
+  // A lock changes only with the PIN given just now.
+  if (body && body.action === 'lock' && !pinTokenValid(body.token)) return cb({ ok: false, error: 'pin' });
   var before = JSON.stringify(selection);
   var r = body && body.action === 'undo' ? undoLineup() : lineupLib.apply(selection, body, lineupCtx);
   if (!r.ok) return cb(r);
@@ -1343,7 +1402,8 @@ function setLineup(body, cb) {
       return cb({ ok: false, error: 'save' });
     }
     if (body.action === 'undo') undoStack.pop();
-    else {
+    // A lock is not an edit Undo takes back.
+    else if (body.action !== 'lock') {
       undoStack.push(before);
       if (undoStack.length > UNDO_MAX) undoStack.shift();
     }
@@ -1363,7 +1423,7 @@ function setLineup(body, cb) {
     changed();
   }
   var lu = getLineup();
-  cb({ ok: true, section: r.section || null, full: !!r.full, starred: r.starred, lineup: lu.channels.length, favourites: lu.favourites.length,
+  cb({ ok: true, section: r.section || null, list: r.list || null, full: !!r.full, starred: r.starred, lineup: lu.channels.length, favourites: lu.favourites.length,
     revision: lineupRevision, undo: undoStack.length });
 }
 
@@ -1371,7 +1431,10 @@ function setLineup(body, cb) {
 function undoLineup() {
   if (!undoStack.length) return { ok: false, error: 'undo' };
   var carriedNow = lineupLib.carried(selection), generation = selection.generation;
+  // The locks stay as they are: Undo is no way round the PIN.
+  var locked = selection.locked;
   lineupLib.restore(selection, undoStack[undoStack.length - 1]);
+  selection.locked = locked;
   var composition = lineupLib.carried(selection) !== carriedNow;
   selection.generation = composition ? generation + 1 : generation;
   return { ok: true, changed: true, composition: composition };
@@ -1853,6 +1916,33 @@ function playUrl(id, key, full, cb, as) {
   deliverStream(id, key, full, s, cb);
 }
 
+/*
+ * A programme from a channel's archive (catch-up), from start (ms) to end:
+ * on Xtream, for a channel the provider keeps an archive of, a programme
+ * started within those days. As HLS where the account allows it, which the
+ * TV's player can seek in. cb(stream or null), as playUrl's.
+ */
+var ARCHIVE_MAX_MIN = 6 * 60;
+var ARCHIVE_TAIL_MIN = 5;
+function catchupUrl(id, key, start, end, cb) {
+  var p = playlist(id), cur = current[id] || {};
+  if (!p || p.kind !== 'xtream' || !cur.sel || typeof key !== 'string' || !/^x\d{1,12}$/.test(key)) return cb(null);
+  var added = cache.added[id];
+  var a = added && added.channels && added.channels[key];
+  var t = nowMs();
+  if (!a || !(a.archive > 0) || a.drm || a.headers || a.unsupported) return cb(null);
+  if (!(start > 0) || !(end > start) || start > t || start < t - a.archive * 24 * HOUR) return cb(null);
+  var account = cache.meta[id] && cache.meta[id].account;
+  var ext = account && account.format === 'ts' ? 'ts' : 'm3u8';
+  // A few minutes past the guide's end, as programmes run late; one still on, the panel serves what it has so far.
+  var minutes = Math.min(ARCHIVE_MAX_MIN, Math.ceil((end - start) / 60000) + ARCHIVE_TAIL_MIN);
+  var at = id + ':' + key;
+  playing = at;
+  timeshift.release(at);
+  cb({ url: xtreamArchiveUrl(p.server, p.user, p.pass, key.slice(1), start, minutes, account ? account.utcOffset : null, ext),
+    format: ext === 'ts' ? 'ts' : 'hls', account: !!account, maxConnections: account ? account.maxConnections : null, switchable: false });
+}
+
 function deliverStream(id, key, full, s, cb) {
   var at = id + ':' + key;
   if (full) playing = at;
@@ -1934,6 +2024,69 @@ function setTimeshift(body) {
   return { ok: true, on: body.on };
 }
 
+/*
+ * The PIN for locked channels, four digits, kept as a salted hash. Glasshouse
+ * Home asks it before playing a locked channel and before a lock changes:
+ * 'check' answers with a token for this visit, five wrong tries a minute at
+ * most. Only the dashboards may clear it, which unlocks every channel. A lock
+ * on Home, not a wall: the server's play links are not withheld.
+ */
+var PIN_TOKEN_MS = 4 * HOUR;
+var PIN_TRIES = 5;
+var pinTokens = {}, pinTries = { minute: 0, count: 0 };
+function pinHash(salt, pin) { return crypto.createHash('sha256').update(salt + ':' + pin).digest('hex'); }
+function newPinToken() {
+  var tok = crypto.randomBytes(16).toString('hex');
+  pinTokens[tok] = nowMs() + PIN_TOKEN_MS;
+  return tok;
+}
+function pinTokenValid(tok) {
+  if (typeof tok !== 'string' || !pinTokens.hasOwnProperty(tok)) return false;
+  if (pinTokens[tok] > nowMs()) return true;
+  delete pinTokens[tok];
+  return false;
+}
+function pinAction(body, fromDashboard) {
+  var action = body && body.action, pin = body && typeof body.pin === 'string' ? body.pin : '';
+  if (action === 'status') return { ok: true, set: !!config.pin, locked: selection.locked.length };
+  if (action === 'set') {
+    if (config.pin) return { ok: false, error: 'set' };
+    if (!/^\d{4}$/.test(pin)) return { ok: false, error: 'pin' };
+    var salt = crypto.randomBytes(16).toString('hex');
+    config.pin = { salt: salt, hash: pinHash(salt, pin) };
+    try { saveConfig(); } catch (e) { delete config.pin; return { ok: false, error: 'save' }; }
+    console.log('iptv: PIN set');
+    lineupChanged();
+    changed();
+    return { ok: true, token: newPinToken() };
+  }
+  if (action === 'check') {
+    if (!config.pin) return { ok: false, error: 'none' };
+    var minute = Math.floor(nowMs() / MINUTE);
+    if (minute !== pinTries.minute) { pinTries.minute = minute; pinTries.count = 0; }
+    if (pinTries.count >= PIN_TRIES) return { ok: false, error: 'wait' };
+    if (!/^\d{4}$/.test(pin) || pinHash(config.pin.salt, pin) !== config.pin.hash) {
+      pinTries.count++;
+      return { ok: false, error: 'wrong' };
+    }
+    return { ok: true, token: newPinToken() };
+  }
+  if (action === 'clear') {
+    if (!fromDashboard) return { ok: false, error: 'forbidden' };
+    var had = config.pin;
+    delete config.pin;
+    try { saveConfig(); } catch (e) { config.pin = had; return { ok: false, error: 'save' }; }
+    selection.locked = [];
+    try { saveSelection(); } catch (e) {}
+    pinTokens = {};
+    console.log('iptv: PIN cleared, every channel unlocked');
+    lineupChanged();
+    changed();
+    return { ok: true };
+  }
+  return { ok: false, error: 'action' };
+}
+
 // The stick for the dashboard, looked for again: cb({ ok, on, stick }).
 function timeshiftStatus(cb) {
   timeshift.stick(function (stick) { cb({ ok: true, on: config.timeshift === true, stick: stick }); });
@@ -1994,7 +2147,7 @@ function setOutput(body) {
  * most 120 an hour, so a stream failing in a loop cannot fill the log.
  */
 var EVENTS_PER_HOUR = 120;
-var EVENT_FIELDS = ['why', 'after', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail'];
+var EVENT_FIELDS = ['why', 'after', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
 var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
@@ -2015,9 +2168,40 @@ function streamEvent(body) {
 
 // ---------------------------------------------------------------- lifecycle
 
+/*
+ * A channel's stream as a recording needs it (lib/iptv-recordings): MPEG-TS,
+ * which curl can write to a file as it comes. id is 'pl:key'.
+ */
+var recordingsRevision = 0;
+function recordUrl(id) {
+  var cut = String(id).indexOf(':');
+  var s = cut === -1 ? null : streamUrl(id.slice(0, cut), id.slice(cut + 1), 'ts');
+  return s ? { url: s.url, format: s.format } : null;
+}
+
+// A programme to record, with its channel's name from the lineup.
+function addRecording(body, cb) {
+  var c = body && getLineup().byId[body.id];
+  if (!c) return cb({ ok: false, error: 'channel' });
+  iptvRecordings.add({ id: body.id, start: body.start, end: body.end, title: body.title, channel: c.name }, cb);
+}
+
+/*
+ * A programme the owner asked to be reminded of is about to start: handed on
+ * (tvweb asks on the TV, with Watch) with its channel's name in the lineup.
+ */
+/** @type {function(Object): void} */
+var reminderFn = function () {};
+function fireReminder(r) {
+  var c = getLineup().byId[r.id];
+  console.log('iptv: reminder for ' + r.id + ' at ' + new Date(r.start).toISOString());
+  reminderFn({ id: r.id, pl: r.id.slice(0, r.id.indexOf(':')), key: r.id.slice(r.id.indexOf(':') + 1), start: r.start, end: r.end,
+    title: r.title, channel: c ? c.name : '' });
+}
+
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, catchupMs?: number,
+ *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number }} opts
  */
@@ -2032,6 +2216,11 @@ function init(opts) {
   relayStallMs = opts.relayStallMs || RELAY_STALL_MS;
   if (opts.onChange) changedFn = opts.onChange;
   if (opts.onFront) frontFn = opts.onFront;
+  if (opts.onReminder) reminderFn = opts.onReminder;
+  iptvReminders.init({ file: path.join(dir, 'reminders.json'), nowMs: nowMs, fire: fireReminder });
+  iptvRecordings.init({ file: path.join(dir, 'recordings.json'), nowMs: nowMs, launch: launchFn, nodePath: nodePath, ua: timeshift.UA,
+    client: timeshift.client, stick: timeshift.stickRoot, url: recordUrl, onChange: function () { recordingsRevision++; changed(); },
+    partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs });
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
@@ -2067,6 +2256,8 @@ function start() {
   tickTimer = setInterval(tick, MINUTE);
   gcTimer = setInterval(gc, MINUTE);
   scheduleNowNextTimer();
+  iptvReminders.start();
+  iptvRecordings.start();
   pump();
 }
 
@@ -2081,6 +2272,8 @@ function stop() {
   ['background', 'interactive'].forEach(function (lane) { if (running[lane]) running[lane].cancel(); });
   if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
   timeshift.stop();
+  iptvReminders.stop();
+  iptvRecordings.stop();
 }
 
 // The TV woke: the schedule may have slept through its times.
@@ -2110,6 +2303,16 @@ module.exports = {
   logoPath: logoPath,
   streamUrl: streamUrl,
   playUrl: playUrl,
+  catchupUrl: catchupUrl,
+  find: find,
+  reminders: iptvReminders.all,
+  setReminder: iptvReminders.set,
+  pinAction: pinAction,
+  recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all() }; },
+  addRecording: addRecording,
+  removeRecording: iptvRecordings.remove,
+  stopRecording: iptvRecordings.stopNow,
+  recordingFile: iptvRecordings.filePath,
   relay: relayStream,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,

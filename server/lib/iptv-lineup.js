@@ -28,10 +28,12 @@
  */
 var crypto = require('crypto');
 
-var LIMITS = { favourites: 60, lineup: 2000, sections: 100, picks: 2000, name: 60, hidden: 4000, except: 4000, names: 4000 };
+var LIMITS = { favourites: 60, lineup: 2000, sections: 100, picks: 2000, name: 60, hidden: 4000, except: 4000, names: 4000,
+  lists: 20, listChannels: 300 };
 var KEY_RE = /^[a-z][0-9a-z]{1,24}$/;
 var PL_RE = /^p[0-9a-f]{6,12}$/;
 var SECTION_RE = /^s[0-9a-f]{8}$/;
+var LIST_RE = /^l[0-9a-f]{8}$/;
 
 function isArray(v) { return Object.prototype.toString.call(v) === '[object Array]'; }
 
@@ -67,7 +69,25 @@ function sectionById(sel, id) {
   return null;
 }
 
-function empty() { return { version: 2, generation: 0, sections: [], favourites: [], names: {}, hidden: {} }; }
+/*
+ * lists: the owner's own lists of channels (Sport, Children), apart from the
+ * sections: a channel can be in several, and in a list only while the lineup
+ * carries it. They change no numbers and nothing the select job reads.
+ */
+// locked: channels Glasshouse Home asks the PIN for (lib/iptv pin), while one is set.
+function empty() { return { version: 2, generation: 0, sections: [], favourites: [], names: {}, hidden: {}, lists: [], locked: [] }; }
+
+function newListId(sel) {
+  for (;;) {
+    var id = 'l' + crypto.randomBytes(4).toString('hex');
+    if (!listById(sel, id)) return id;
+  }
+}
+
+function listById(sel, id) {
+  for (var i = 0; i < sel.lists.length; i++) if (sel.lists[i].id === id) return sel.lists[i];
+  return null;
+}
 
 // ---------------------------------------------------------------- reading
 
@@ -128,6 +148,24 @@ function normalise(raw) {
       if (splitId(id) && name && n++ < LIMITS.names) sel.names[id] = name;
     });
   }
+  (isArray(raw.lists) ? raw.lists : []).forEach(function (l) {
+    if (!l || typeof l.id !== 'string' || !LIST_RE.test(l.id) || listById(sel, l.id) || sel.lists.length >= LIMITS.lists) return;
+    var name = str(l.name, LIMITS.name), seen = {}, out = [];
+    (isArray(l.channels) ? l.channels : []).forEach(function (c) {
+      var r = channelRef(c);
+      if (!r || seen[idOf(r)] || out.length >= LIMITS.listChannels) return;
+      seen[idOf(r)] = true;
+      out.push(r);
+    });
+    if (name && out.length) sel.lists.push({ id: l.id, name: name, channels: out });
+  });
+  var seenLock = {};
+  (isArray(raw.locked) ? raw.locked : []).forEach(function (c) {
+    var r = channelRef(c);
+    if (!r || seenLock[idOf(r)] || sel.locked.length >= LIMITS.lineup) return;
+    seenLock[idOf(r)] = true;
+    sel.locked.push({ pl: r.pl, key: r.key });
+  });
   if (raw.hidden && typeof raw.hidden === 'object') {
     Object.keys(raw.hidden).forEach(function (pl) {
       if (!PL_RE.test(pl) || !isArray(raw.hidden[pl])) return;
@@ -190,6 +228,8 @@ function applyRematch(sel, pl, moves) {
     }
   });
   sel.favourites.forEach(move);
+  sel.lists.forEach(function (l) { l.channels.forEach(move); });
+  sel.locked.forEach(move);
   Object.keys(sel.names).forEach(function (id) {
     var r = splitId(id);
     if (r && r.pl === pl && moves.hasOwnProperty(r.key) && KEY_RE.test(moves[r.key])) {
@@ -209,6 +249,9 @@ function dropPlaylist(sel, pl) {
   });
   sel.sections = sel.sections.filter(function (s) { return s.kind === 'group' || s.channels.length; });
   sel.favourites = sel.favourites.filter(function (c) { return c.pl !== pl; });
+  sel.lists.forEach(function (l) { l.channels = l.channels.filter(function (c) { return c.pl !== pl; }); });
+  sel.lists = sel.lists.filter(function (l) { return l.channels.length; });
+  sel.locked = sel.locked.filter(function (c) { return c.pl !== pl; });
   Object.keys(sel.names).forEach(function (id) { if (id.indexOf(pl + ':') === 0) delete sel.names[id]; });
   delete sel.hidden[pl];
 }
@@ -250,6 +293,7 @@ function compute(sel, ctx) {
     if (favs[id]) c.fav = true;
     if (a && a.logo) c.logo = a.logo;
     if (a && a.dupe) c.dupe = a.dupe;
+    if (a && a.archive > 0) c.archive = a.archive;
     if (a && (a.headers || a.drm || a.unsupported)) c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : 'format';
     if (!ctx.hasPlaylist(pl)) c.missing = true;
     else if (!a) {
@@ -295,7 +339,12 @@ function compute(sel, ctx) {
     favourites.push({ id: id, pl: c.pl, key: c.key, name: sel.names[id] || c.name || c.key, provName: c.name, group: c.group,
       fav: true, pending: ctx.hasPlaylist(c.pl), missing: !ctx.hasPlaylist(c.pl) });
   });
-  return { sections: sections, channels: channels, byId: byId, favourites: favourites, cut: cut };
+  (sel.locked || []).forEach(function (c) { var l = byId[idOf(c)]; if (l) l.locked = true; });
+  // The owner's lists, each with the channels of it the lineup carries, in the list's order.
+  var lists = (sel.lists || []).map(function (l) {
+    return { id: l.id, name: l.name, ids: l.channels.map(idOf).filter(function (id) { return byId[id]; }) };
+  });
+  return { sections: sections, channels: channels, byId: byId, favourites: favourites, cut: cut, lists: lists };
 }
 
 // ---------------------------------------------------------------- edits
@@ -521,6 +570,52 @@ function run(sel, action, body, ctx) {
       sel.names[body.id] = name;
     } else delete sel.names[body.id];
     return { ok: true };
+  }
+  if (action === 'list') {
+    /*
+     * A channel of the lineup into one of the owner's lists (on true) or out
+     * of it: list 'new' makes one, named. A list left empty goes.
+     */
+    var listRef = splitId(body.id), listed = listRef && ctx.lineup().byId[body.id];
+    if (!listed) return fail('channel');
+    var l = body.list === 'new' ? null : listById(sel, body.list);
+    if (body.list === 'new') {
+      var lname = str(body.name, LIMITS.name);
+      if (!lname) return fail('name');
+      if (sel.lists.length >= LIMITS.lists) return fail('lists', { max: LIMITS.lists });
+      l = { id: newListId(sel), name: lname, channels: [] };
+      sel.lists.push(l);
+    }
+    if (!l) return fail('list');
+    var listAt = -1;
+    for (i = 0; i < l.channels.length; i++) if (idOf(l.channels[i]) === body.id) listAt = i;
+    if (body.on === false) { if (listAt !== -1) l.channels.splice(listAt, 1); }
+    else if (listAt === -1) {
+      if (l.channels.length >= LIMITS.listChannels) return fail('list-full', { max: LIMITS.listChannels });
+      l.channels.push({ pl: listRef.pl, key: listRef.key, name: listed.provName || listed.name || '', group: listed.group || '' });
+    }
+    sel.lists = sel.lists.filter(function (x) { return x.channels.length; });
+    return { ok: true, list: l.channels.length ? l.id : null };
+  }
+  if (action === 'lock') {
+    // lib/iptv checks the PIN before this.
+    var lockRef = splitId(body.id);
+    if (!lockRef || !ctx.lineup().byId[body.id]) return fail('channel');
+    sel.locked = sel.locked.filter(function (c) { return idOf(c) !== body.id; });
+    if (body.on !== false) sel.locked.push({ pl: lockRef.pl, key: lockRef.key });
+    return { ok: true };
+  }
+  if (action === 'list-name') {
+    var named = listById(sel, body.list), nn = str(body.name, LIMITS.name);
+    if (!named) return fail('list');
+    if (!nn) return fail('name');
+    named.name = nn;
+    return { ok: true, list: named.id };
+  }
+  if (action === 'list-remove') {
+    var count = sel.lists.length;
+    sel.lists = sel.lists.filter(function (x) { return x.id !== body.list; });
+    return count === sel.lists.length ? fail('list') : { ok: true };
   }
   if (action === 'hide') {
     if (typeof body.pl !== 'string' || !ctx.hasPlaylist(body.pl) || !isArray(body.groups)) return fail('group');

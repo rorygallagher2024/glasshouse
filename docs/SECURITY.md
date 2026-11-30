@@ -184,6 +184,16 @@ standard input, never in a command line, and is sent only to the tuner's own
 address: a picon on another host is fetched without it. A tuner whose stream port asks for the login is played through a relay on the TV that only Home's own page may use (the same request from the network gets 403), and that asks only the tuner's host. Home's own player reads a provider's MPEG-TS channels through the same relay, which asks only that channel's play link and the redirects it answers with. The tuner's address
 is stored as a bare origin, and an address with a user name in it is refused.
 
+A programme from a channel's archive is played the same way: its address
+carries the login and is given only to Home's own page.
+
+The PIN that locks channels on Glasshouse Home is kept as a salted SHA-256
+hash in Internet TV's settings, checked by the server, five wrong tries a
+minute at most, and cleared only by a request from the network (a
+dashboard), not from the TV itself. It is a lock on Home, not on the play
+links: someone who can reach the server from the TV can still play a locked
+channel.
+
 Removing a playlist on the Home tab deletes its folder at once.
 
 ## Narrowing access

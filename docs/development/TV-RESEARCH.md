@@ -554,6 +554,11 @@ Cloudflare) and a fake provider on the same network (`scripts/fake-iptv.js`):
   seconds into it, taking a server child still running node for one stuck
   between fork and exec (`child 14217 stuck before exec` in
   `tvweb.restarts`).
+- The same took a programme's recording 6 to 28 s in (a C6, webOS 11,
+  30 November 2026): its worker, a node child of the server, was not in the
+  watchdog's list, and the server logged `cut (exited-SIGKILL)`. A new node
+  worker must be added to `stuck_children` in `tvwebctl`;
+  `test-iptv-recordings.js` checks that each is.
 
 - Leaving Home for an input while a channel previewed, the TV's one
   established connection to the stream's edge server was closed within

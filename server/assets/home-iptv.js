@@ -233,9 +233,107 @@
     };
   }
 
+  /*
+   * A stream's sound and subtitle tracks, where the TV's own player lists
+   * them (audioTracks, textTracks: an HLS stream's alternative sound and
+   * WebVTT subtitles). Home's own MPEG-TS player plays one sound track and
+   * lists none. The language last chosen is kept on the TV and taken again
+   * where a later stream has it: "" for the stream's own sound, and "off"
+   * for no subtitles.
+   */
+  var TRACKS_KEY = 'gh-iptv-tracks';
+  function createTracks(storage) {
+    function getStore() {
+      if (storage !== undefined) return storage;
+      try { return typeof window !== 'undefined' ? window.localStorage : null; } catch (e) { return null; }
+    }
+    function prefs() {
+      var d = null;
+      try { var st = getStore(); d = JSON.parse((st && st.getItem(TRACKS_KEY)) || 'null'); } catch (e) {}
+      return d && typeof d === 'object' ? d : { audio: '', text: 'off' };
+    }
+    function setPref(kind, lang) {
+      var d = prefs();
+      d[kind] = lang;
+      try { var st = getStore(); if (st) st.setItem(TRACKS_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+    function audioList(v) {
+      var out = [], at = v && v.audioTracks;
+      for (var i = 0; at && i < at.length; i++) out.push({ track: at[i], label: at[i].label || '', lang: at[i].language || '', on: !!at[i].enabled });
+      return out;
+    }
+    // Subtitles and captions; metadata tracks are the stream's own business.
+    function textList(v) {
+      var out = [], tt = v && v.textTracks;
+      for (var i = 0; tt && i < tt.length; i++) {
+        if (tt[i].kind !== 'subtitles' && tt[i].kind !== 'captions') continue;
+        out.push({ track: tt[i], label: tt[i].label || '', lang: tt[i].language || '', on: tt[i].mode === 'showing' });
+      }
+      return out;
+    }
+    function langOf(t) { return String(t.lang || t.label || '').toLowerCase(); }
+    function pickAudio(list, i) {
+      // Enabling one first: a TV's player left with none enabled went silent rather than choosing.
+      list[i].track.enabled = true;
+      for (var j = 0; j < list.length; j++) if (j !== i) list[j].track.enabled = false;
+    }
+    function pickText(list, i) {
+      for (var j = 0; j < list.length; j++) list[j].track.mode = j === i ? 'showing' : 'disabled';
+    }
+    return {
+      list: function (v) { return { audio: audioList(v), text: textList(v) }; },
+      // The next sound track, round; its index, or -1 with fewer than two.
+      nextAudio: function (v) {
+        var list = audioList(v);
+        if (list.length < 2) return -1;
+        var on = 0;
+        for (var i = 0; i < list.length; i++) if (list[i].on) on = i;
+        var next = (on + 1) % list.length;
+        pickAudio(list, next);
+        setPref('audio', next === 0 ? '' : langOf(list[next]));
+        return next;
+      },
+      // Subtitles off, then each in turn: the index shown, -1 for off, or null with none.
+      nextText: function (v) {
+        var list = textList(v);
+        if (!list.length) return null;
+        var on = -1;
+        for (var i = 0; i < list.length; i++) if (list[i].on) on = i;
+        var next = on + 1 >= list.length ? -1 : on + 1;
+        pickText(list, next);
+        setPref('text', next === -1 ? 'off' : langOf(list[next]));
+        return next;
+      },
+      // The languages last chosen, where this stream has them.
+      applyPreferred: function (v) {
+        var p = prefs(), a = audioList(v), tx = textList(v), i;
+        if (p.audio && a.length > 1) {
+          for (i = 0; i < a.length; i++) if (langOf(a[i]) === p.audio) { if (!a[i].on) pickAudio(a, i); break; }
+        }
+        if (p.text && p.text !== 'off') {
+          for (i = 0; i < tx.length; i++) if (langOf(tx[i]) === p.text) { if (!tx[i].on) pickText(tx, i); break; }
+        } else if (tx.length) pickText(tx, -1);
+      }
+    };
+  }
+
   function createHomeIptvPlayer(deps) {
     deps = deps || {};
     var cushionMemo = createCushionMemo(deps.storage);
+    var tracks = createTracks(deps.storage);
+    /*
+     * Once a stream plays: the languages chosen before, taken where it has
+     * them, and what it offers, into the log, as which TVs list tracks for
+     * which streams is still being learnt.
+     */
+    function tracksReady(gen) {
+      var v = deps.videoEl();
+      if (!v || gen !== tvStream.gen || tvStream.tracksSeen === gen) return;
+      tvStream.tracksSeen = gen;
+      tracks.applyPreferred(v);
+      var l = tracks.list(v);
+      streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
+    }
 
     /*
      * One stream at a time, through the preview's <video>. Each start bumps the
@@ -253,7 +351,11 @@
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
       engine: '', mse: null,
       pastCache: false, account: false, switchable: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
-      slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false };
+      slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
+      // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
+      catchup: null,
+      // tracksSeen: the generation whose tracks were last looked at.
+      tracksSeen: -1 };
 
     /*
      * Home's own player for MPEG-TS (mpegts.js, assets/vendor): it reads the
@@ -357,6 +459,7 @@
       clearTimeout(tvStream.seekTimer);
       tvStream.seekTimer = null;
       tvStream.seekTo = tvStream.seekTarget = tvStream.kept = null;
+      tvStream.catchup = null;
     }
 
     /*
@@ -501,6 +604,7 @@
             tvStream.lostAt = 0;
           } else if (!tvStream.everPlayed && deps.isFullOpen()) streamEvent('started', { after: Date.now() - startedAt, ahead: round1(startAhead), to: startNeed });
           tvStream.everPlayed = true;
+          tracksReady(gen);
           say('playing');
         };
         v.onloadedmetadata = function () { if (gen === tvStream.gen) say('format'); };
@@ -926,9 +1030,127 @@
       }, wait);
     }
 
+    /*
+     * A programme from a channel's archive (catch-up), offset seconds into it,
+     * in the TV's own player, which seeks in an HLS archive itself. The
+     * address starts on a whole minute. onState hears 'playing', 'format',
+     * 'ended' and 'failed': an archive is not reconnected, OK plays it again.
+     * reopened: opened again after a seek failed, which is not done twice.
+     */
+    function playCatchup(it, prog, offset, onState, reopened) {
+      stopTvStream();
+      var gen = tvStream.gen;
+      tvStream.item = it;
+      tvStream.onState = onState;
+      tvStream.muted = false;
+      tvStream.full = true;
+      tvStream.tries = 0;
+      tvStream.everPlayed = false;
+      tvStream.account = false;
+      tvStream.switchable = false;
+      // A recording (prog.url, a file on the stick) always opens at its start.
+      var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
+      tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };
+      lease(true);
+      var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
+      var ask = prog.url ? function (url, cb) { cb({ ok: true, url: prog.url, format: 'ts' }); } : deps.getJson;
+      ask('/api/iptv/catchup?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) +
+        '&start=' + (prog.start + base * 1000) + '&end=' + prog.end, function (r) {
+        if (gen !== tvStream.gen) return;
+        if (!r || !r.ok || !r.url) return say('failed', r && r.error);
+        tvStream.account = !!r.account;
+        tvStream.format = r.format === 'ts' ? 'MPEG-TS' : 'HLS';
+        var v = deps.videoEl();
+        v.muted = false;
+        v.defaultMuted = false;
+        v.onplaying = function () {
+          if (gen !== tvStream.gen) return;
+          tvStream.playing = true;
+          if (!tvStream.everPlayed) streamEvent('catchup', { at: base });
+          tvStream.everPlayed = true;
+          tracksReady(gen);
+          say('playing');
+        };
+        v.onloadedmetadata = function () { if (gen === tvStream.gen) say('format'); };
+        v.onended = function () {
+          if (gen !== tvStream.gen) return;
+          tvStream.playing = false;
+          say('ended');
+        };
+        v.onseeked = function () { if (gen === tvStream.gen && tvStream.catchup) tvStream.catchup.seeking = null; };
+        v.onerror = function () {
+          if (gen !== tvStream.gen) return;
+          var cu = tvStream.catchup, code = v.error ? v.error.code : 0;
+          // A seek the player could not make: the archive opened again from there instead, once.
+          if (cu && !cu.url && typeof cu.seeking === 'number' && !reopened) {
+            streamEvent('catchup-reopen', { code: code, at: cu.seeking });
+            return playCatchup(it, cu, cu.seeking, tvStream.onState, true);
+          }
+          tvStream.playing = false;
+          streamEvent('catchup-failed', { code: code });
+          say('failed');
+        };
+        deps.wallVideoYield();
+        tvStream.claim = gen;
+        tvStream.engine = 'native';
+        v.src = r.url;
+        v.load();
+        var played = v.play();
+        if (played && played.then) played.then(null, function () {});
+      });
+    }
+
+    // Seconds into the archived programme the picture is at.
+    function catchupPosition() {
+      var cu = tvStream.catchup, v = deps.videoEl();
+      return cu ? cu.base + (v && v.currentTime > 0 ? v.currentTime : 0) : 0;
+    }
+
+    /*
+     * To that many seconds into the programme: in what the player holds where
+     * it can seek (an HLS archive), else the archive opened again there.
+     */
+    function catchupSeek(to) {
+      var cu = tvStream.catchup, v = deps.videoEl();
+      if (!cu) return;
+      to = Math.max(0, Math.min(to, (cu.end - cu.start) / 1000 - 5));
+      var rel = to - cu.base, d = v ? v.duration : NaN;
+      if (isFinite(d) && d > 0 && rel >= 0 && rel < d - 1) {
+        try {
+          cu.seeking = to;
+          v.currentTime = rel;
+          return;
+        } catch (e) { cu.seeking = null; }
+      }
+      // A recording is one file: where the player cannot seek in it, it plays on.
+      if (cu.url) return;
+      playCatchup(tvStream.item, cu, to, tvStream.onState);
+    }
+
+    function catchupPause(on) {
+      var v = deps.videoEl();
+      if (!tvStream.catchup || !v) return;
+      tvStream.paused = !!on;
+      try {
+        if (on) v.pause();
+        else {
+          var played = v.play();
+          if (played && played.then) played.then(null, function () {});
+        }
+      } catch (e) {}
+      lease(true);
+    }
+
     return {
       state: tvStream,
       play: playTvStream,
+      playCatchup: playCatchup,
+      catchupPosition: catchupPosition,
+      catchupSeek: catchupSeek,
+      catchupPause: catchupPause,
+      tracks: function () { return tracks.list(deps.videoEl()); },
+      nextAudio: function () { return tracks.nextAudio(deps.videoEl()); },
+      nextText: function () { return tracks.nextText(deps.videoEl()); },
       open: openTvStream,
       stop: stopTvStream,
       releaseMse: releaseMse,
@@ -941,7 +1163,8 @@
   var api = {
     create: createHomeIptvPlayer,
     bufferedAhead: bufferedAhead,
-    createCushionMemo: createCushionMemo
+    createCushionMemo: createCushionMemo,
+    createTracks: createTracks
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   /** @type {any} */ (root).TVWebHomeIptv = api;

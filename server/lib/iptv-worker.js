@@ -60,6 +60,9 @@ var NOWNEXT_AHEAD_MS = 6 * 3600000;
 var NOWNEXT_BACK_MS = 3600000;
 // The guide's window: what the grid can show.
 var GUIDE_BACK_MS = 2 * 3600000;
+// A channel with an archive keeps its past programmes as far back as the provider keeps them, to this many days.
+var ARCHIVE_DAYS_MAX = 7;
+var DAY_MS = 24 * 3600000;
 var GUIDE_AHEAD_MS = 48 * 3600000;
 var PAGE = 50;
 var PAGE_MAX = 200;
@@ -396,20 +399,22 @@ function xtreamStreamUrl(src, id, ext) {
 
 /*
  * index.tsv, one live channel a line:
- *   key group name number epgId logo flags dupe shift
+ *   key group name number epgId logo flags dupe shift archive
  * flags: h needs headers, d DRM, u not http(s). dupe: "2/3" where entries
- * share name, group and tvg-id.
+ * share name, group and tvg-id. archive: days of past programmes the
+ * provider keeps (catch-up), on Xtream.
  */
 function indexLine(e) {
   var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || ''].join('\t');
+    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || ''].join('\t');
 }
 
 function readIndexLine(line) {
   var p = line.split('\t');
   if (p.length < 7) return null;
-  return { key: p[0], group: p[1], name: p[2], number: p[3], epgId: p[4], logo: p[5], flags: p[6], dupe: p[7] || '', shift: parseFloat(p[8]) || 0 };
+  return { key: p[0], group: p[1], name: p[2], number: p[3], epgId: p[4], logo: p[5], flags: p[6], dupe: p[7] || '', shift: parseFloat(p[8]) || 0,
+    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0) };
 }
 
 function Groups() { this.order = []; this.counts = {}; }
@@ -574,7 +579,8 @@ function xtreamPlaylist(src, cb) {
         if (!(id >= 0)) return;
         var e = { key: 'x' + id, group: catNames[String(s.category_id)] || '', name: String(s.name || ''),
           number: s.num !== undefined && s.num !== null ? String(s.num) : '', tvgId: String(s.epg_channel_id || ''),
-          logo: String(s.stream_icon || ''), radio: s.stream_type === 'radio_streams' };
+          logo: String(s.stream_icon || ''), radio: s.stream_type === 'radio_streams',
+          archive: String(s.tv_archive) === '1' ? Math.min(ARCHIVE_DAYS_MAX, parseInt(s.tv_archive_duration, 10) || 1) : 0 };
         var dupeId = parse.sha1([e.name, e.group, e.tvgId].join('\u0001')).slice(0, 16);
         e.ord = dupeCount[dupeId] = (dupeCount[dupeId] || 0) + 1;
         e.dupeId = dupeId;
@@ -601,7 +607,7 @@ function xtreamPlaylist(src, cb) {
         var meta = { kind: 'xtream', at: Date.now(), channels: count, dropped: 0, groupsTotal: groups.order.length,
           groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false,
           account: { expires: acct.expires, maxConnections: acct.maxConnections, activeConnections: acct.activeConnections,
-            trial: acct.trial, format: ext, formats: acct.formats } };
+            trial: acct.trial, format: ext, formats: acct.formats, utcOffset: acct.utcOffset } };
         writeMeta(tmp, meta);
         writeGroups(tmp, groups);
         cb(null, { channels: count, groups: groups.order.length });
@@ -808,6 +814,7 @@ function selectJob(cb) {
     channels[k] = { name: parse.clip(e.name, 80), group: e.group, number: e.number, epgId: parse.clip(e.epgId, 120),
       logo: null, headers: e.flags.indexOf('h') !== -1, drm: e.flags.indexOf('d') !== -1,
       unsupported: e.flags.indexOf('u') !== -1, dupe: e.dupe, shift: e.shift || 0 };
+    if (e.archive) channels[k].archive = e.archive;
   });
   (job.favs || []).forEach(logoFor);
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });
@@ -974,9 +981,9 @@ function carryGuide(prevGuide, out, keys, progs, now) {
   var carried = {};
   if (!prevGuide) return carried;
   var from = path.join(prevGuide, 'schedule');
-  var oldest = utcDay(now - GUIDE_BACK_MS - 24 * 3600000);
   keys.forEach(function (key) {
     if (!/^[a-z][0-9a-z]{1,24}$/.test(key)) return;
+    var oldest = utcDay(now - guideBack(key) - DAY_MS);
     var days;
     try { days = fs.readdirSync(path.join(from, key)); } catch (e) { return; }
     var list = [];
@@ -996,6 +1003,15 @@ function carryGuide(prevGuide, out, keys, progs, now) {
     progs[key] = list;
   });
   return carried;
+}
+
+// Past programmes kept for a channel: enough for one every quarter of an hour.
+function pastCap(backMs) { return Math.ceil(backMs / 900000) + 2; }
+
+// How far back a channel's guide goes: its archive's days, else the grid's two hours.
+function guideBack(key) {
+  var days = job && job.archive && job.archive[key];
+  return days > 0 ? Math.min(ARCHIVE_DAYS_MAX, days) * DAY_MS : GUIDE_BACK_MS;
 }
 
 function utcDay(ms) {
@@ -1036,6 +1052,11 @@ function guideJob(cb) {
   wanted.forEach(function (w) {
     progs[w.key] = [];
     caps[w.key] = w.fav ? { to: to, n: 400, desc: 400 } : { to: Math.min(to, now + GUIDE_LINEUP_AHEAD_MS), n: GUIDE_LINEUP_PROGS, desc: GUIDE_LINEUP_DESC };
+    // Programmes over count apart, so a channel's archive does not crowd out what is to come.
+    var back = guideBack(w.key);
+    caps[w.key].from = now - back;
+    caps[w.key].past = pastCap(back);
+    if (now - back < from) from = now - back;
   });
   /*
    * The owner's own link may carry a login, as the playlist link may. It goes
@@ -1069,6 +1090,12 @@ function guideJob(cb) {
       var shifts = {};
       wanted.forEach(function (w) { shifts[w.key] = (w.shift || 0) * 3600000; });
       Object.keys(progs).forEach(function (k) { progs[k] = tidy(progs[k], shifts[k]); });
+      // An archive's days the new guide no longer lists stay, from the last one.
+      var archived = Object.keys(progs).filter(function (k) { return progs[k].length && guideBack(k) > GUIDE_BACK_MS; });
+      if (job.prevGuide && archived.length) {
+        keepEarlier(progs, job.prevGuide, now, {}, archived);
+        archived.forEach(function (k) { progs[k] = tidy(progs[k], 0); });
+      }
       var none = Object.keys(progs).filter(function (k) { return !progs[k].length; });
       var carried = carryGuide(job.prevGuide, job.tmp, none, progs, now);
       writeSchedule(job.tmp, progs, now, carried);
@@ -1095,7 +1122,11 @@ function guideJob(cb) {
       var title = p.title + (p.sub && p.sub !== p.title ? ': ' + p.sub : '');
       keys.forEach(function (k) {
         var cap = caps[k];
-        if (p.start > cap.to || progs[k].length >= cap.n) return;
+        if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return;
+        if (p.stop !== null && p.stop <= now) {
+          if (cap.past <= 0) return;
+          cap.past--;
+        } else if (cap.n-- <= 0) return;
         progs[k].push({ start: p.start, stop: p.stop, title: title, desc: p.desc, descMax: cap.desc });
       });
     });
@@ -1130,7 +1161,11 @@ function epgJob(cb) {
       return cb(null, { channels: okCount, carried: Object.keys(carried).length });
     }
     var c = list[i++];
-    getJson(xtreamApi(src, 'get_short_epg', '&stream_id=' + c.key.slice(1) + '&limit=' + (job.limit || 12)), 2 * MB, function (err, doc) {
+    // A channel with an archive: its whole guide, past programmes included; else the next few.
+    var archive = guideBack(c.key) > GUIDE_BACK_MS;
+    var ask = archive ? xtreamApi(src, 'get_simple_data_table', '&stream_id=' + c.key.slice(1)) :
+      xtreamApi(src, 'get_short_epg', '&stream_id=' + c.key.slice(1) + '&limit=' + (job.limit || 12));
+    getJson(ask, archive ? 8 * MB : 2 * MB, function (err, doc) {
       // An expired or disabled account answers 200 with auth 0: stop, as for a 401.
       var refused = !err && doc && typeof doc === 'object' && doc.user_info && !parse.xtreamAccount(doc).ok;
       if (refused) return cb(fail('login'));
@@ -1144,9 +1179,11 @@ function epgJob(cb) {
         okCount++;
         var l = doc && Object.prototype.toString.call(doc.epg_listings) === '[object Array]' ? doc.epg_listings : [];
         progs[c.key] = [];
+        var oldest = now - guideBack(c.key), past = pastCap(guideBack(c.key)), ahead = 400;
         l.forEach(function (p) {
           var s = parseInt(p.start_timestamp, 10) * 1000, e = parseInt(p.stop_timestamp, 10) * 1000;
-          if (!(s > 0) || !(e > s)) return;
+          if (!(s > 0) || !(e > s) || e < oldest || s > now + GUIDE_AHEAD_MS) return;
+          if (e <= now ? past-- <= 0 : ahead-- <= 0) return;
           progs[c.key].push({ start: s, stop: e, title: parse.maybeBase64(p.title), desc: parse.maybeBase64(p.description) });
         });
       }
@@ -1160,16 +1197,20 @@ function epgJob(cb) {
  * (seen at 19:49 for one that ran 19:00 to 20:00): from the last guide, a
  * programme already started is kept where the new answer has nothing at
  * that time. A channel whose request failed keeps all of its last guide.
+ * The same keeps an archive's earlier days when a new guide starts later.
+ * only: the channels to do it for, else all.
  */
-function keepEarlier(progs, guideDir, now, failed) {
-  Object.keys(progs).forEach(function (key) {
+function keepEarlier(progs, guideDir, now, failed, only) {
+  (only || Object.keys(progs)).forEach(function (key) {
     var fresh = progs[key], dir = path.join(guideDir, 'schedule', key), days = [];
+    // A channel with an archive keeps its past programmes for as long as the provider does.
+    var back = guideBack(key) > GUIDE_BACK_MS ? guideBack(key) : NOWNEXT_BACK_MS;
     try { days = fs.readdirSync(dir); } catch (e) { return; }
     days.forEach(function (d) {
       var list = [];
       try { list = JSON.parse(fs.readFileSync(path.join(dir, d), 'utf8')); } catch (e) { return; }
       list.forEach(function (p) {
-        if (!(p[1] > now - NOWNEXT_BACK_MS)) return;
+        if (!(p[1] > now - back)) return;
         if (!failed[key] && p[0] > now) return;
         for (var i = 0; i < fresh.length; i++) if (fresh[i].start < p[1] && p[0] < fresh[i].stop) return;
         fresh.push({ start: p[0], stop: p[1], title: p[2], desc: p[3] || '' });
@@ -1239,6 +1280,49 @@ function browseJob(cb) {
   if (!ok) return cb(fail('no-snapshot'));
   writeResult({ group: group, page: page, size: size, total: n, channels: out });
   cb(null, { total: n });
+}
+
+
+/*
+ * Programmes in the guide whose title or description has every word of the
+ * query, for the lineup's channels: those on now and to come, and those gone
+ * by that a channel's archive still has (job.keys: [{ key, archive }]).
+ * On now first, then what comes soonest, then the archive's latest.
+ */
+function findJob(cb) {
+  var words = parse.fold(job.q).split(/\s+/).filter(Boolean).slice(0, 6);
+  var now = Date.now(), live = [], ahead = [], past = [], seen = 0;
+  var sched = path.join(job.guide, 'schedule');
+  (job.keys || []).forEach(function (k) {
+    if (!/^[a-z][0-9a-z]{1,24}$/.test(k.key)) return;
+    var oldest = k.archive > 0 ? now - Math.min(ARCHIVE_DAYS_MAX, k.archive) * DAY_MS : now;
+    var days;
+    try { days = fs.readdirSync(path.join(sched, k.key)); } catch (e) { return; }
+    var firstDay = utcDay(oldest - DAY_MS);
+    days.forEach(function (d) {
+      if (!/^\d{8}\.json$/.test(d) || d.slice(0, 8) < firstDay) return;
+      var list;
+      try { list = JSON.parse(fs.readFileSync(path.join(sched, k.key, d), 'utf8')); } catch (e) { return; }
+      list.forEach(function (p) {
+        if (!p || !(p[1] > oldest)) return;
+        seen++;
+        var title = parse.fold(p[2]), desc = parse.fold(p[3]);
+        for (var i = 0; i < words.length; i++) if (title.indexOf(words[i]) === -1 && desc.indexOf(words[i]) === -1) return;
+        var hit = { key: k.key, start: p[0], stop: p[1], title: parse.clip(p[2], 120), inTitle: true };
+        for (var j = 0; j < words.length; j++) if (title.indexOf(words[j]) === -1) hit.inTitle = false;
+        (p[1] <= now ? past : p[0] <= now ? live : ahead).push(hit);
+      });
+    });
+  });
+  // A match in the title before one only in the description.
+  var byTitle = function (a, b) { return (b.inTitle ? 1 : 0) - (a.inTitle ? 1 : 0); };
+  live.sort(function (a, b) { return byTitle(a, b) || a.start - b.start; });
+  ahead.sort(function (a, b) { return byTitle(a, b) || a.start - b.start; });
+  past.sort(function (a, b) { return byTitle(a, b) || b.start - a.start; });
+  var out = live.slice(0, 20).concat(ahead.slice(0, 25), past.slice(0, 15));
+  out.forEach(function (h) { delete h.inTitle; });
+  writeResult({ q: words.join(' '), total: live.length + ahead.length + past.length, channels: out });
+  cb(null, { programmes: seen });
 }
 
 /*
@@ -1359,7 +1443,7 @@ function enigma2EpgJob(cb) {
 // ---------------------------------------------------------------- start
 
 var JOBS = { playlist: playlistJob, select: selectJob, guide: guideJob, epg: epgByKind, nownext: nownextJob,
-  browse: browseJob, search: searchJob };
+  browse: browseJob, search: searchJob, find: findJob };
 
 function epgByKind(cb) {
   if (job.source && job.source.kind === 'enigma2') return enigma2EpgJob(cb);

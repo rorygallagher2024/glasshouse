@@ -597,8 +597,10 @@ quotes inside strings, and a refusal object where the list should be; an
 XMLTV guide with a DTD whose entity must not expand, CDATA, numeric entities,
 offsets and shortened times. Logins are refused by `auth` and `status`
 whatever the HTTP status, short EPG text is decoded only when it is base64 of
-UTF-8 text, a guide id matches loosely only where one guide channel does, and
-two channels whose links differ only in a rotated token keep separate keys.
+UTF-8 text, a guide id matches loosely only where one guide channel does,
+two channels whose links differ only in a rotated token keep separate keys,
+and an archive address names its start in the panel's own time, worked out
+from its clock.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the
@@ -628,8 +630,15 @@ be protected once checked, marked in the lineup and given no play link,
 while one with a plain AES-128 key is not. It also checks a channel's saved
 HLS or MPEG-TS choice across a restart, stream event logging without URLs,
 the relay asking again for a stream that goes quiet in the same response,
-and that pausing live TV is off by default, kept across a restart, and
-never records a preview, an HLS channel or without a USB stick.
+that pausing live TV is off by default, kept across a restart, and
+never records a preview, an HLS channel or without a USB stick, and that a
+channel with an archive keeps a day-old programme in its guide and plays one
+from the panel's archive address, while a channel without one, a programme
+older than the archive and one still to come do not. Home's search finds a
+channel by its name and programmes by title, on now and from the archive,
+accents aside, with no link or login in the answer. A channel locks only with
+the PIN, which is set once and kept as a hash, checked with five wrong tries
+a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
@@ -640,7 +649,7 @@ from the next connection, and the seconds that connection sends again are droppe
 Before a PMT, a stream passes as it is. Timestamps compare across the 33-bit wrap,
 and a step back of more than a minute counts as the stream starting again and is reported, so the relay can end the response.
 
-`test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, and wiring of play, native playback, stream events, leases and stop.
+`test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks switched in turn with the chosen languages taken by the next stream, and wiring of play, native playback, stream events, leases and stop.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
 worker records a local provider's MPEG-TS packets through curl into a folder
@@ -669,6 +678,20 @@ that answers 401 without a login. A guide link with a user name and password
 in it is read, the login going as HTTP Basic, and curl's recorded arguments
 hold neither the password nor the address with the login in it.
 
+`test-iptv-reminders.js` checks reminders for Internet TV programmes: set
+once, one already started or malformed refused, kept 0600 over a restart,
+said once a minute before the start, and one whose programme ended unseen
+dropped unsaid.
+
+`test-iptv-recordings.js` checks that every node worker in `server/lib` is in
+`tvwebctl`'s list of children the watchdog leaves alone, and runs recordings with the real worker and curl
+against a local provider and a folder for a stick: a programme on now written
+at once, through a dropped download, one at a time; an ended programme, a
+channel without MPEG-TS and a missing stick refused; a second part at the
+size limit; a recording cut by the server stopping kept; one to come started
+half a minute early and a missed one marked; and removing one deleting its
+files. It is skipped where there is no curl.
+
 `test-iptv-lineup.js` checks the lineup's rules alone: a version 1 selection
 becoming one section of favourites, numbering through sections with a start
 number already passed moved on, a channel in two sections counted once, a
@@ -678,7 +701,10 @@ the 2,000 cap, moved keys followed, malformed entries dropped, several
 groups added or sections removed in one edit, stars for many stopping at a
 full row, channels moved out of a group into a new section and added into
 one, sections and single channels taken out in one edit, and a refused
-edit leaving the selection as it was.
+edit leaving the selection as it was. The owner's lists hold a channel in
+several, only from the lineup, through a restart, a moved key and a removed
+playlist, with an empty list going and no number moving. A lock follows its
+channel through a restart and a moved key, and goes with its playlist.
 
 `scripts/fake-iptv.js` is a provider to drive Internet TV by hand or in the
 emulator (it is not deployed). It serves an M3U and an Xtream panel with
@@ -690,6 +716,18 @@ node scripts/fake-iptv.js --port 8090
 node scripts/fake-iptv.js --port 8091 --channels 100000 --guide-channels 16000 --no-video
 node scripts/fake-iptv.js --port 8095 --channels 20000 --groups 120 --no-video
 ```
+
+Every third Xtream channel keeps an archive of two days: its guide (XMLTV and
+`get_simple_data_table`) lists those days, and `/timeshift/...` answers a
+finished HLS playlist of a six-minute recording with a clock, made by ffmpeg
+at start, for a start given in the panel's own time (an hour ahead of UTC)
+within the days kept, and 404 otherwise. `/admin/state` lists the last
+archive requests as `archive`, with the start each was read as.
+
+`/live/u/p/<id>.ts` is the same channel as one MPEG-TS stream, for Home's
+own player and for recordings. The emulator has a folder standing in for a
+USB stick (`iptv.usbRoot` and `iptv.mountsFile` in its config), so pausing
+live TV and recordings can be tried in it.
 
 `--groups` adds that many country groups (*DE | Sport*, *FR | News* and so
 on), as a subscription of hundreds of groups lists them, for the channel
