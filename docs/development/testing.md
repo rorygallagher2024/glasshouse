@@ -717,6 +717,10 @@ node scripts/fake-iptv.js --port 8091 --channels 100000 --guide-channels 16000 -
 node scripts/fake-iptv.js --port 8095 --channels 20000 --groups 120 --no-video
 ```
 
+Its last group, `Sport | Events`, is channels named after an event each, in
+the shapes providers write them, two started and three to come, with one from
+last week and an empty slot: Home's Sport row from its lineup.
+
 Every third Xtream channel keeps an archive of two days: its guide (XMLTV and
 `get_simple_data_table`) lists those days, and `/timeshift/...` answers a
 finished HLS playlist of a six-minute recording with a clock, made by ffmpeg

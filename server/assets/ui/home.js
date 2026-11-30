@@ -23,6 +23,7 @@ const HOME_ROWS = {
   ch: () => t('home.row.channels', 'Channels'),
   rec: () => t('home.row.recommended', 'Recommended'),
   iptv: () => t('home.row.iptv', 'Internet TV'),
+  sport: () => t('home.row.sport', 'Sport now'),
   ha: () => t('home.row.ha', 'Home Assistant')
 };
 
@@ -700,6 +701,10 @@ function renderHomeRows() {
       <summary><span class="prot-title">${esc(HOME_ROWS.rec())}</span>${rowMove}</summary>
       <div class="prot-table">${homeRecRow(usable)}</div>
     </details>`;
+    }
+    // The Sport row fills itself from the names of Internet TV's event channels.
+    if (kind === 'sport') {
+      return `<div class="home-row" data-kind="sport"><div class="home-row-head"><span class="prot-title">${esc(HOME_ROWS.sport())}</span>${rowMove}</div><div class="sub" style="padding:2px 0 6px">${esc(t('home.sportRowDesc', 'Today\u2019s events on the Internet TV channels that are named after one, as sport channels often are: those on now first, then those to come. Shown only while there are any.'))}</div></div>`;
     }
     // Inputs are configured on the Inputs tab; only row order and visibility stay here.
     if (kind === 'dev') {

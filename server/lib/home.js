@@ -56,7 +56,7 @@ var SETTINGS = 'com.webos.service.settings/';
 // iptv, Internet TV (lib/iptv), holds the channels added from the owner's
 // playlists, in the order of its selection.json rather than home.json's.
 // ha, the optional Home Assistant row, reads lib/habar's entity list.
-var ROWS = ['app', 'rec', 'dev', 'ch', 'iptv', 'ha'];
+var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
 // How a row is ordered: as arranged ('custom'), or the tile opened last first ('recent').
 var SORTS = ['custom', 'recent'];
 var SHOW_KEYS = ['showClock', 'showLastOn', 'showAppCount', 'showAppLabels', 'showCec', 'showTvLogos', 'showPointer'];
@@ -505,9 +505,9 @@ function defaults() {
     enabled: false,
     restorePending: false,
     rows: ROWS.slice(),
-    order: { app: [], dev: [], ch: [], rec: [], iptv: [], ha: [] },
-    sort: { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', ha: 'custom' },
-    hidden: { app: PROMO_APPS.slice(), dev: [], ch: [], rec: [], iptv: [], ha: [] },
+    order: { app: [], dev: [], ch: [], rec: [], iptv: [], ha: [], sport: [] },
+    sort: { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', ha: 'custom', sport: 'custom' },
+    hidden: { app: PROMO_APPS.slice(), dev: [], ch: [], rec: [], iptv: [], ha: [], sport: [] },
     // Whole rows left off the view, whatever their tiles. They still show
     // while arranging, so that they can be moved.
     hiddenRows: [],
@@ -660,8 +660,9 @@ function normalise(raw) {
   var rows = stringList(raw.rows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
   ROWS.forEach(function (r) {
     if (rows.indexOf(r) !== -1) return;
-    // A layout saved before the Recommended row gets it under Apps, whose cards it shows.
-    rows.splice(r === 'rec' ? rows.indexOf('app') + 1 : rows.length, 0, r);
+    // A layout saved before the Recommended row gets it under Apps, whose cards it shows,
+    // and one from before the Sport row gets it above Internet TV, whose channels it opens.
+    rows.splice(r === 'rec' ? rows.indexOf('app') + 1 : r === 'sport' && rows.indexOf('iptv') !== -1 ? rows.indexOf('iptv') : rows.length, 0, r);
   });
   d.rows = rows;
   d.hiddenRows = stringList(raw.hiddenRows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
@@ -685,6 +686,9 @@ function normalise(raw) {
   // Internet TV's channels are added and removed in lib/iptv, whose list is the order.
   d.order.iptv = [];
   d.hidden.iptv = [];
+  // The Sport row is the day's events: nothing in it is arranged or hidden.
+  d.order.sport = [];
+  d.hidden.sport = [];
   // A hidden app shows nowhere, so it is not also in the folder.
   var appHidden = d.hidden.app;
   d.folder = stringList(raw.folder).filter(function (id) { return appHidden.indexOf(id) === -1; });
@@ -1874,7 +1878,8 @@ function build(c, apps, devs, chans, recs, tv) {
     ch: picked.map(function (p) { return p.id; }),
     rec: [],
     iptv: (tv || []).map(function (t) { return t.id; }),
-    ha: []
+    ha: [],
+    sport: []
   };
   ROWS.forEach(function (r) { if (c.sort[r] === 'recent') order[r] = lastOpenedFirst(r, order[r]); });
   // Each app's cards together, in the Apps row's order; an app hidden there,
