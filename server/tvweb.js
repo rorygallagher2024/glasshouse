@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.162.0';
+var TVWEB_VERSION = '0.163.1';
 
 var http = require('http');
 var fs = require('fs');
@@ -68,6 +68,7 @@ var remoteKeys = require('./lib/remotekeys');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var updateAsk = require('./lib/updateask');
+var inputBanner = require('./lib/inputbanner');
 var compat = require('./lib/compat');
 
 /*
@@ -252,6 +253,10 @@ var CONFIG = {
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
   allowExperimentalScreensavers: false,
+  // One-shot luna calls through LG's palmbus binding rather than a luna-send
+  // process each (lib/palmbus.js): true or false, or null for the default,
+  // on where lib/compat lists the TV's webOS version as tried.
+  lunaViaPalmbus: null,
   pointer: { enabled: true, transport: 'websocket', updatesPerSecond: 120 },
 
   // Hiding built-in system tiles is experimental: restarting the app manager
@@ -545,6 +550,18 @@ loadConfig();
 // At the debug level each luna call is logged as it starts and ends, flushed
 // to disk, for a TV that restarts itself (#746).
 lunaTransport.setDebug(getActiveLogLevel() === 'debug');
+// What the Server tab shows of it, with the links to report how it went where it is untried.
+function palmbusInfo() {
+  var st = lunaTransport.palmbusStatus();
+  var tv = compatTv();
+  tv.extra = 'Through luna-send instead: ' + (st.lunaSend.length ? st.lunaSend.map(function (e) { return e.method + ' (' + e.why + ')'; }).join('; ') : 'none') +
+             (st.off ? '\nSwitched off: ' + st.off : '');
+  var c = compat.info('palmbus', tv);
+  st.standing = c.standing;
+  st.webos = c.webos;
+  if (c.report) st.report = c.report;
+  return st;
+}
 
 /*
  * One-shot modes, behind `tvwebctl update` and `tvwebctl rollback`. They run
@@ -566,6 +583,27 @@ var CLI_FORCE = false;
 })();
 
 updater.init({ config: CONFIG, version: TVWEB_VERSION, displayVersion: TVWEB_DISPLAY_VERSION, installDir: __dirname });
+
+/*
+ * Not for a one-shot run such as --update, which exits 3 when there is nothing
+ * newer and would be taken for a server that stopped without exiting.
+ */
+if (!CLI_MODE) {
+  var palmbusBoot = '';
+  try { palmbusBoot = fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim(); } catch (e) {}
+  var palmbusOn = lunaTransport.configurePalmbus({
+    setting: typeof CONFIG.lunaViaPalmbus === 'boolean' ? CONFIG.lunaViaPalmbus : null,
+    tried: compat.standing('palmbus', telemetry.detectWebosVersion()) === 'tried',
+    stateDir: __dirname,
+    version: TVWEB_DISPLAY_VERSION,
+    boot: palmbusBoot
+  });
+  if (palmbusOn) {
+    console.log('luna: one-shot calls through palmbus (' +
+                (typeof CONFIG.lunaViaPalmbus === 'boolean' ? 'switched on' : 'on by default on this webOS version') + ')');
+  }
+}
+
 
 // ---------------------------------------------------------------- helpers
 var TOAST_SOURCE = 'com.webos.app.home';
@@ -836,7 +874,10 @@ var liveState = stateModule.init({
   },
   onTvChange: function (ev) {
     // Leaving an input drops game.js's bind, without waiting for someone to ask.
-    if (ev.group === 'application' && ev.key === 'app_id') game.appChanged(ev.value);
+    if (ev.group === 'application' && ev.key === 'app_id') {
+      game.appChanged(ev.value);
+      inputBanner.onAppChanged(ev.value, ev.snapshot);
+    }
     if (ev.group === 'power' && ev.key === 'state') {
       screensavers.onPowerChange(ev.value);
       pictureOnChanged(ev.value);
@@ -941,6 +982,7 @@ controls.init({
   lgSettings: lgSettings,
   updater: updater,
   updateAsk: updateAsk,
+  inputBanner: inputBanner,
   devtools: devtools,
   ntp: ntpClient,
   history: history,
@@ -1209,6 +1251,8 @@ updateAsk.init({
   },
   screenOn: function () { return pictureOn; }
 });
+// LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
+inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
 
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
@@ -1241,15 +1285,20 @@ function appsChanged() {
 pointer.init({ luna: luna, hasService: lunaTransport.hasService, config: CONFIG,
   onActivity: function () { screensavers.pointerUsed(); },
   authed: function (req) { return routes.authed(url.parse(req.url || '/', true).query, req); } });
-barPress.init({ luna: luna });
+barPress.init({
+  luna: luna,
+  foreground: function () { return (liveState.state.snapshot().application || {}).app || ''; }
+});
 routes.init({
   // Where the gzipped dashboard page is kept between starts.
   stateDir: __dirname,
   barPress: barPress,
+  palmbus: palmbusInfo,
   config: CONFIG,
   audioLevels: audioLevels,
   pointer: pointer,
   inputBar: inputBar,
+  inputBanner: inputBanner,
   ask: askQuestion,
   audio: audioCapabilities,
   btAudio: btAudio,
@@ -1674,9 +1723,10 @@ function setupHomeAssistant() {
     entities = ha.filterWithholds(entities, {
       discPfx: discPfx,
       devId: devId,
-      publishFn: function (topic, payload, retain) {
+      // Withheld entities are cleared only once the TV's capabilities are known.
+      publishFn: capsSettled ? function (topic, payload, retain) {
         mqttClient.publish(topic, payload, retain);
-      },
+      } : null,
       capabilities: telemetry.getCapabilities({
         updateCheck: !!(CONFIG.update && CONFIG.update.check),
         isOled: oled.getIsOled(),
@@ -1688,7 +1738,7 @@ function setupHomeAssistant() {
 
     // Settings unsupported after an upgrade/removal must not leave retained controls.
     ha.HA_ENTITIES.forEach(function (entry) {
-      if (entry.id.indexOf('huesync_') !== 0) return;
+      if (!capsSettled || entry.id.indexOf('huesync_') !== 0) return;
       if (!entities.some(function (entity) { return entity.id === entry.id; })) {
         mqttClient.publish(discPfx + '/' + entry.type + '/' + devId + '/' + entry.id + '/config', '', true);
       }
@@ -1797,6 +1847,14 @@ function setupHomeAssistant() {
   var lastPub = null;
   var lastInputSig = '';
   var lastCapSig = '';
+  /*
+   * Whether a telemetry read has finished since the connection, so that what
+   * the TV can do is known. Until then nothing is cleared from Home Assistant:
+   * its entities from before the restart are retained on the broker, and an
+   * entity withheld only because its capability had not been read yet, such
+   * as Sound Format on a C2 (webOS 9.2), was taken away and put back 2 s later.
+   */
+  var capsSettled = false;
 
   /*
    * Switched off is a state of the TV, not a loss of it. While the TV is off
@@ -2026,8 +2084,9 @@ function setupHomeAssistant() {
         requestDiscoveryRepublish('network address');
       }
       var cap = telemetry.getCapabilitySignature();
-      if (cap !== lastCapSig) {
+      if (cap !== lastCapSig || !capsSettled) {
         lastCapSig = cap;
+        capsSettled = true;
         requestDiscoveryRepublish('capabilities');
       }
     });

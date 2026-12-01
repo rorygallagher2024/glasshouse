@@ -58,7 +58,8 @@ img.ico{background:none;object-fit:contain}
 .ico.habar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:none}
 .ico.habar svg{width:104px;height:104px;display:block}
 .nm{font-size:24px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.no-app-labels .tile:not(.input){width:156px;height:156px;margin-top:22px;padding-top:20px}
+.no-app-labels .tile{height:156px;margin-top:22px}
+.no-app-labels .tile:not(.input){width:156px;padding-top:20px}
 .no-app-labels .tile:not(.input) .ico{margin-bottom:0}
 .no-app-labels .tile:not(.input) .nm{display:none}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
@@ -157,6 +158,8 @@ img.ico{background:none;object-fit:contain}
     stopEdge();
     if (closing) return;
     closing = true;
+    // Closed here, not by the TV, which the server opens again (lib/barpress.js).
+    tellClosed();
     visibleSince = 0;
     clearInterval(clockTimer);
     document.body.className = '';
@@ -191,6 +194,8 @@ img.ico{background:none;object-fit:contain}
    */
   function tilesFrom(cat) {
     var out = [], byId = {}, layout = cat.layout || {};
+    // The catalogue's text, in the TV's language (lib/home.js catalogueText).
+    var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
     var hiddenApps = hidden.app || [], hiddenDevs = hidden.dev || [];
     (cat.apps || []).forEach(function (a) { byId[a.id] = a; });
@@ -201,7 +206,7 @@ img.ico{background:none;object-fit:contain}
         // Beside Glasshouse Home (opened by a remote key, #1499), Home opens it
         // and a held Home LG's, and launching LG's Home would open Glasshouse Home.
         if (cat.enabled) return;
-        var lgName = (layout.appNames && layout.appNames[id]) || 'LG Home';
+        var lgName = (layout.appNames && layout.appNames[id]) || words.lgHome || 'LG Home';
         return out.push({ kind: 'lg', id: id, name: lgName, letter: lgName.slice(0, 2).toUpperCase() || 'LG' });
       }
       var a = byId[id];
@@ -222,7 +227,10 @@ img.ico{background:none;object-fit:contain}
       // as well, whichever way it was set (#1500, #1502).
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
       if (d.unused && layout.hideUnused === true) return;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: d.name, port: d.port, input: d.input,
+      var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
+        : d.kind === 'component' ? words.component || 'Component' : '';
+      var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
+      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, kindText: kindText, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
     });
@@ -242,8 +250,7 @@ img.ico{background:none;object-fit:contain}
     }
     if (isDev) {
       var sub = e.kind === 'input' ? 'HDMI ' + e.port
-        : e.kind === 'av' ? 'AV' : e.kind === 'component' ? 'Component'
-        : e.kind === 'dms' ? 'Media Server'
+        : e.kind === 'av' ? 'AV' : e.kind === 'component' || e.kind === 'dms' ? e.kindText
         : e.kind === 'usb' ? 'USB' : '';
       return '<div class="' + cls + '" data-i="' + i + '"><div class="head">' + (e.dicon || '') +
         '<div class="txt"><div class="nm">' + esc(e.name) + '</div>' +
@@ -338,7 +345,7 @@ img.ico{background:none;object-fit:contain}
   // tile beneath it and move the focus on again.
   function setFocus(i, byPointer) {
     if (!list.length) return;
-    var next = Math.max(0, Math.min(list.length - 1, i));
+    var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
     var row = $('row');
     var was = row.querySelector('[data-i="' + focus + '"]');
@@ -597,8 +604,9 @@ img.ico{background:none;object-fit:contain}
     overHome(function (yes) {
       if (!yes) return start();
       idleUntilOpened = false;
-      // Closed unseen, as it should be: nothing to send again.
+      // Closed unseen, as it should be: nothing to send again or open again.
       if (tellPress) { tell(tellPress); tellPress = 0; }
+      tellClosed();
       window.close();
     });
   }
@@ -700,6 +708,7 @@ img.ico{background:none;object-fit:contain}
    */
   var tellPress = 0;
   function tell(press) { getJson(BASE + '/api/bar/seen?app=com.tvweb.homebar&press=' + press, function () {}); }
+  function tellClosed() { getJson(BASE + '/api/bar/closed?app=com.tvweb.homebar&press=' + seenPress, function () {}); }
   function took(press) {
     if (hidden()) { tellPress = press; return; }
     tellPress = 0;
