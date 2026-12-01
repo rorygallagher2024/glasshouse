@@ -4604,9 +4604,9 @@ async function visitInputsAndRemote(browser, base, problems) {
 }
 
 /*
- * The Keyboard tab: the F-keys on a page of their own, the tab left out where
- * the server offers none, and a change counted on the tab that shows the key,
- * not on the other tab.
+ * The keyboard's F-keys: a folded section at the end of Remote keys, open when
+ * one is set and shut when none is, counting its own changes while Remote keys
+ * counts the remote's, and left out where the server offers no F-keys.
  */
 async function visitKeyboardKeys(browser, base, problems) {
   const page = await browser.newPage();
@@ -4630,7 +4630,12 @@ async function visitKeyboardKeys(browser, base, problems) {
   };
   const answer = () => ({ ok: true, supported: true, writable: true, keys: keysNow(),
     choices: [{ id: 'netflix', kind: 'app', title: 'Netflix' }, { id: 'youtube.leanback.v4', kind: 'app', title: 'YouTube' }] });
-  const summary = sel => page.locator(sel).textContent().then(t => (t || '').trim());
+  const text = sel => page.locator(sel).first().textContent().then(t => (t || '').trim());
+  const sectionOpen = () => page.locator('#apps-rk-fkeys').evaluate(el => el.open);
+  const load = async () => {
+    await page.goto(base + '/?tab=remote');
+    await page.locator('#apps-rk-list .rk-key').first().waitFor({ state: 'attached' });
+  };
   try {
     await page.route('**/api/remote/available', route => route.fulfill({ json: { ok: true, available: true } }));
     await page.route('**/api/apps', async route => {
@@ -4645,34 +4650,27 @@ async function visitKeyboardKeys(browser, base, problems) {
     });
     await page.route('**/api/remotekeys', route => route.fulfill({ json: answer() }));
 
-    // A changed F-key belongs to the Keyboard tab and not to Remote.
-    await page.goto(base + '/?tab=keyboard');
-    await page.locator('#kbkeys-list .rk-key').first().waitFor();
-    if (!await page.locator('#tab-btn-keyboard').isVisible()) fail('the Keyboard tab is not offered where the server has F-keys');
-    if (await page.locator('#kbkeys-list .rk-key').count() !== 12) fail('the Keyboard tab does not show twelve keys');
-    if (await page.locator('#kbkeys-list .rk-key[data-key="netflix"]').count()) fail('the Keyboard tab shows a remote key');
-    if (await summary('#kbkeys-summary') !== '1 changed') fail('the Keyboard summary does not count the changed F-key');
-    await page.locator('#tab-btn-remote').click();
-    await page.locator('#apps-rk-list .rk-key').first().waitFor();
-    if (await page.locator('#apps-rk-list .rk-key[data-key="kbdF1"]').count()) fail('the Remote tab shows a keyboard key');
-    if (await summary('#apps-rk-summary') !== 'As LG has it') fail('the Remote summary counts a keyboard key');
+    // An F-key set: the section is open, holds the twelve keys and counts its own change.
+    await load();
+    if (await page.locator('#tab-btn-keyboard').count()) fail('a Keyboard tab is still offered');
+    if (await page.locator('#apps-rk-fkeys .rk-key').count() !== 12) fail('the section does not hold twelve keys');
+    if (await page.locator('#apps-rk-fkeys .rk-key[data-key="netflix"]').count()) fail('the section holds a remote key');
+    if (!await sectionOpen()) fail('the section is shut while an F-key is set');
+    if (!/1 changed/.test(await text('#apps-rk-fkeys summary'))) fail('the section does not count its changed F-key');
+    if (await text('#apps-rk-summary') !== 'As LG has it') fail('Remote keys counts a keyboard key');
 
-    // And a changed remote key is not counted on the Keyboard tab.
+    // A remote key set and no F-key: the section is shut, and each counts its own.
     kbdChanged = false;
     remoteChanged = true;
-    await page.goto(base + '/?tab=keyboard');
-    await page.locator('#kbkeys-list .rk-key').first().waitFor();
-    if (await summary('#kbkeys-summary') !== 'As LG has it') fail('the Keyboard summary counts a remote key');
-    await page.locator('#tab-btn-remote').click();
-    await page.locator('#apps-rk-list .rk-key').first().waitFor();
-    if (await summary('#apps-rk-summary') !== '1 changed') fail('the Remote summary does not count the changed remote key');
+    await load();
+    if (await sectionOpen()) fail('the section is open while no F-key is set');
+    if (!/As LG has it/.test(await text('#apps-rk-fkeys summary'))) fail('the section counts a remote key');
+    if (await text('#apps-rk-summary') !== '1 changed') fail('Remote keys does not count the changed remote key');
 
-    // Where the server offers no F-keys the tab is left out, and a link straight
-    // to it lands on another tab rather than an empty pane.
+    // Where the server offers no F-keys there is no section.
     fKeys = false;
-    await page.goto(base + '/?tab=keyboard');
-    await page.locator('#tab-btn-keyboard').waitFor({ state: 'hidden' });
-    if (await page.evaluate(() => activeTab) === 'keyboard') fail('a link straight to the Keyboard tab stayed on an empty pane');
+    await load();
+    if (await page.locator('#apps-rk-fkeys').count()) fail('the section is shown where the server offers no F-keys');
   } catch (e) {
     fail(e.message);
   } finally {
@@ -5551,7 +5549,7 @@ async function visitRemoteView(browser, base, problems) {
 
 function groups(web, tv) {
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
