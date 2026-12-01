@@ -63,6 +63,18 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Green | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
 | Yellow | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
 | Blue | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
+| F1 | yes | yes (where listed) | – | – |
+| F2 | yes | yes (where listed) | – | – |
+| F3 | yes | yes (where listed) | – | – |
+| F4 | yes | yes (where listed) | – | – |
+| F5 | yes | yes (where listed) | – | – |
+| F6 | yes | yes (where listed) | – | – |
+| F7 | yes | yes (where listed) | – | – |
+| F8 | yes | yes (where listed) | – | – |
+| F9 | yes | yes (where listed) | – | – |
+| F10 | yes | yes (where listed) | – | – |
+| F11 | yes | yes (where listed) | – | – |
+| F12 | yes | yes (where listed) | – | – |
 
 ## Technical reference
 
@@ -136,6 +148,18 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `green` | `IR_KEY_GREEN` | 407 (399) | `Key_webOS_Green` | – | observed evdev press |
 | `yellow` | `IR_KEY_YELLOW` | 408 (400) | `Key_webOS_Yellow` | – | observed evdev press |
 | `blue` | `IR_KEY_BLUE` | 409 (401) | `Key_webOS_Blue` | – | observed evdev press |
+| `kbdF1` | – | – | `Key_F1` | – | `mapping_info` |
+| `kbdF2` | – | – | `Key_F2` | – | `mapping_info` |
+| `kbdF3` | – | – | `Key_F3` | – | `mapping_info` |
+| `kbdF4` | – | – | `Key_F4` | – | `mapping_info` |
+| `kbdF5` | – | – | `Key_F5` | – | `mapping_info` |
+| `kbdF6` | – | – | `Key_F6` | – | `mapping_info` |
+| `kbdF7` | – | – | `Key_F7` | – | `mapping_info` |
+| `kbdF8` | – | – | `Key_F8` | – | `mapping_info` |
+| `kbdF9` | – | – | `Key_F9` | – | `mapping_info` |
+| `kbdF10` | – | – | `Key_F10` | – | `mapping_info` |
+| `kbdF11` | – | – | `Key_F11` | – | `mapping_info` |
+| `kbdF12` | – | – | `Key_F12` | – | `mapping_info` |
 
 ## Reading keys on a rooted TV
 

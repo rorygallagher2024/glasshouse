@@ -234,6 +234,8 @@
  "apps.remoteKeys.desc": {"text": "تحديد وظيفة كل زر في الريموت: إما وضعه الافتراضي من LG، أو تعطيله، أو فتح تطبيق أو مدخل بدلاً من ذلك.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "بلا وظيفة", "from": "Does nothing"},
  "apps.remoteKeys.elsewhere": {"text": "أزرار في ريموتات لمناطق أخرى ({n})", "from": "Buttons on remotes sold elsewhere ({n})"},
+ "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "مفاتيح لوحة المفاتيح (F1 إلى F12)"},
+ "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "للوحة مفاتيح USB موصولة بالتلفاز: من F1 إلى F12، أو Fn مع F1 إلى F12 في لوحة مفاتيح صفها العلوي مفاتيح وسائط. يُلتقط المفتاح المضبوط هنا قبل أن يراه التلفاز."},
  "apps.remoteKeys.failed": {"text": "تعذر التعديل: {error}", "from": "Could not change it: {error}"},
  "apps.remoteKeys.inputSwitcher": {"text": "مبدّل المداخل", "from": "Input switcher"},
  "apps.remoteKeys.inputs": {"text": "المداخل", "from": "Inputs"},

@@ -228,6 +228,8 @@
  "apps.remoteKeys.desc": {"text": "A távirányító gombjainak működése: az LG alapbeállítása, semmilyen művelet, vagy egy alkalmazás, illetve bemenet megnyitása.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Nincs művelet", "from": "Does nothing"},
  "apps.remoteKeys.elsewhere": {"text": "Más országokban forgalmazott távirányítók gombjai ({n})", "from": "Buttons on remotes sold elsewhere ({n})"},
+ "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Billentyűzet gombjai (F1–F12)"},
+ "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "A tévéhez csatlakoztatott USB-billentyűzethez: F1–F12, vagy Fn és F1–F12 olyan billentyűzeten, amelynek felső sora médiagombokból áll. Az itt beállított billentyűt Glasshouse a tévé előtt kezeli."},
  "apps.remoteKeys.failed": {"text": "Nem sikerült módosítani: {error}", "from": "Could not change it: {error}"},
  "apps.remoteKeys.inputSwitcher": {"text": "Bemenetváltó", "from": "Input switcher"},
  "apps.remoteKeys.inputs": {"text": "Bemenetek", "from": "Inputs"},

@@ -228,6 +228,8 @@
  "apps.remoteKeys.desc": {"text": "Что делает кнопка пульта: как задано в LG, ничего или открывает приложение либо вход.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Ничего не делает", "from": "Does nothing"},
  "apps.remoteKeys.elsewhere": {"text": "Кнопки пультов из других регионов ({n})", "from": "Buttons on remotes sold elsewhere ({n})"},
+ "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Клавиши клавиатуры (F1–F12)"},
+ "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "Для USB-клавиатуры, подключённой к телевизору: F1–F12 или Fn с F1–F12 на клавиатуре, у которой в верхнем ряду медиаклавиши. Клавиша, назначенная здесь, перехватывается до того, как её увидит телевизор."},
  "apps.remoteKeys.failed": {"text": "Не удалось изменить: {error}", "from": "Could not change it: {error}"},
  "apps.remoteKeys.inputSwitcher": {"text": "Переключатель входов", "from": "Input switcher"},
  "apps.remoteKeys.inputs": {"text": "Входы", "from": "Inputs"},

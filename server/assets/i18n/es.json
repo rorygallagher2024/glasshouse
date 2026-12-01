@@ -13,6 +13,8 @@
  "apps.remote.desc": {"from": "Folds buttons your remote does not have into Buttons on other remotes. Keys you have changed always stay visible.", "text": "Pliega los botones que tu mando no tiene en «Botones de otros mandos». Las teclas que hayas cambiado siguen siempre visibles."},
  "apps.remote.detected": {"from": "Detected: {name}", "text": "Detectado: {name}"},
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Botones de otros mandos ({n})"},
+ "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Teclas del teclado (F1 a F12)"},
+ "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "Para un teclado USB conectado al televisor: F1 a F12, o Fn con F1 a F12 en un teclado cuya fila superior son teclas multimedia. Una tecla asignada aquí se intercepta antes de que el televisor la vea."},
  "pic.export": {"text": "Exportar JSON", "from": "Export JSON"},
  "pic.exportDesc": {"text": "Descarga los ajustes de imagen actuales como JSON sin cambiarlos. Este archivo no se puede restaurar.", "from": "Downloads the current picture settings as JSON without changing them. This file cannot be restored."},
  "pic.exportTitle": {"text": "Exportar los ajustes actuales", "from": "Export current settings"},

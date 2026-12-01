@@ -78,6 +78,14 @@ On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant ti
 
 **1** to **9** and **0** can each be set like any other button, under **Number keys**. A number key set here no longer types its number, in Live TV or when entering a PIN, and holding it no longer opens what [Quick Access](#quick-access) sets for it. **As LG has it** brings both back. The group shows only where your remote has number keys.
 
+### Keyboard keys (F1 to F12) {#keyboard-keys}
+
+With a USB keyboard plugged into the TV, its **F1** to **F12** keys can be set like a remote's buttons, under **Keyboard keys (F1 to F12)** at the end of **Remote keys**. The section is folded until a key in it is set. On a full-size keyboard these are the top row's own keys; on a compact one whose top row sends media keys, hold **Fn** with them.
+
+**As LG has it** leaves a key to the TV, so F5 still opens quick settings. Set to an app, an input, nothing or an action, the key does that instead, including on F2, F4, F5, F7 and F10 to F12, which LG otherwise uses for the inputs panel, Home, quick settings, LG Channels, mute and the volume.
+
+Ctrl with an F-key can't be set: the TV acts on it before Glasshouse sees it. The section appears where Glasshouse can take these keys, webOS 4 to 10.
+
 ### How it works
 
 Glasshouse puts its own filter first in the TV's key handling, so a button it has changed never reaches the app on screen: a color key set here no longer works teletext on Live TV, for example. The filter works from the moment the TV starts, before Glasshouse itself. Setting every button back to **As LG has it**, or running `tvwebctl restore-keys` on the TV, takes the filter out. See [Remote keys through the compositor's filter chain](../IMPLEMENTATION.md#remote-keys-through-the-compositors-filter-chain).

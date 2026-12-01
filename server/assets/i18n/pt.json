@@ -234,6 +234,8 @@
  "apps.remoteKeys.desc": {"text": "O que uma tecla do comando faz: como a LG a tem, nada, ou abrir uma aplicação ou entrada.", "from": "What a key on the remote does: as LG has it, nothing, or opening an app or input instead."},
  "apps.remoteKeys.doesNothing": {"text": "Não faz nada", "from": "Does nothing"},
  "apps.remoteKeys.elsewhere": {"text": "Botões de comandos vendidos noutros países ({n})", "from": "Buttons on remotes sold elsewhere ({n})"},
+ "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Teclas do teclado (F1 a F12)"},
+ "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "Para um teclado USB ligado ao televisor: F1 a F12, ou Fn com F1 a F12 num teclado cuja fila de cima são teclas multimédia. Uma tecla definida aqui é tomada antes de o televisor a ver."},
  "apps.remoteKeys.failed": {"text": "Não foi possível alterar: {error}", "from": "Could not change it: {error}"},
  "apps.remoteKeys.inputSwitcher": {"text": "Seletor de entradas", "from": "Input switcher"},
  "apps.remoteKeys.inputs": {"text": "Entradas", "from": "Inputs"},
