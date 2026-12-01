@@ -19,7 +19,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-#clock{position:absolute;right:96px;bottom:312px;font-size:40px;font-weight:300;opacity:0;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#clock{position:absolute;right:96px;bottom:312px;font-family:'Manrope',sans-serif;font-size:40px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .on #clock{opacity:1}
 /*
  * Moving is drawn by the compositor alone: the row slides, on a layer of its
@@ -55,8 +55,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .ico{display:block;width:112px;height:112px;margin:0 auto 14px;border-radius:20px;background:#333 center/contain no-repeat}
 img.ico{background:none;object-fit:contain}
 .ico.letter{line-height:112px;font-size:52px;font-weight:600;color:#fff;background:#3a3a3a}
+.ico.habar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:none}
+.ico.habar svg{width:104px;height:104px;display:block}
 .nm{font-size:24px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.no-app-labels .tile:not(.input){width:156px;height:156px;margin-top:22px;padding-top:20px}
+.no-app-labels .tile{height:156px;margin-top:22px}
+.no-app-labels .tile:not(.input){width:156px;padding-top:20px}
 .no-app-labels .tile:not(.input) .ico{margin-bottom:0}
 .no-app-labels .tile:not(.input) .nm{display:none}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
@@ -93,6 +96,12 @@ img.ico{background:none;object-fit:contain}
   // Filled in with the dashboard's port when the app is installed.
   var PORT = 8080;                // tvweb:port
   var BASE = 'http://localhost:' + PORT;
+  (function () {
+    var st = document.createElement('style');
+    var fontBase = location.protocol === 'file:' ? BASE : '';
+    st.textContent = "@font-face{font-family:'Manrope';src:url('" + fontBase + "/assets/fonts/Manrope-Regular.ttf') format('truetype');font-weight:400}";
+    document.head.appendChild(st);
+  })();
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
   var LG_HOME_TILE = 'lg-home';
@@ -128,6 +137,7 @@ img.ico{background:none;object-fit:contain}
   // What a tile opens, as Glasshouse Home's tile opens it (lib/home.js open).
   function open(e, cb) {
     if (e.kind === 'lg') return launch(LG_HOME, null, cb);
+    if (e.kind === 'habar') return launch('com.tvweb.habar', { glasshouse: 'habar', t: Date.now() }, cb);
     if (e.kind === 'airplay') {
       return call('luna://airplay.service/showAirplayPage', {}, function (r) {
         if (r && r.returnValue) return cb();
@@ -148,6 +158,8 @@ img.ico{background:none;object-fit:contain}
     stopEdge();
     if (closing) return;
     closing = true;
+    // Closed here, not by the TV, which the server opens again (lib/barpress.js).
+    tellClosed();
     visibleSince = 0;
     clearInterval(clockTimer);
     document.body.className = '';
@@ -160,13 +172,30 @@ img.ico{background:none;object-fit:contain}
     $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
+  var HA_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+    '<defs><clipPath id="ha-house-clip"><path d="M46.5 3.5 Q50 0 53.5 3.5 L97 47 Q100 50 100 54.5 L100 93 Q100 98 95 98 L5 98 Q0 98 0 93 L0 54.5 Q0 50 3 47 Z"/></clipPath></defs>' +
+    '<g clip-path="url(#ha-house-clip)">' +
+      '<rect x="0" y="0" width="100" height="100" fill="#18bdf2"/>' +
+      '<g stroke="#f6f8fa" stroke-width="7" stroke-linecap="round" fill="none">' +
+        '<line x1="50" y1="33.1" x2="50" y2="100"/>' +
+        '<line x1="24.9" y1="74.2" x2="50" y2="99.3"/>' +
+        '<line x1="75.1" y1="59.6" x2="50" y2="84.7"/>' +
+      '</g>' +
+      '<circle cx="50" cy="33.1" r="8.3" fill="#f6f8fa"/>' +
+      '<circle cx="24.9" cy="74.2" r="8.3" fill="#f6f8fa"/>' +
+      '<circle cx="75.1" cy="59.6" r="8.3" fill="#f6f8fa"/>' +
+    '</g></svg>';
+
   /*
    * The row: the apps of Glasshouse Home's Apps row, less those hidden or in
    * its More apps folder, with LG's Home where that row has its tile, then
-   * the inputs as its Inputs row has them, Live TV among them.
+   * the inputs as its Inputs row has them, Live TV among them, and optionally
+   * the Home Assistant bar shortcut at the end.
    */
   function tilesFrom(cat) {
     var out = [], byId = {}, layout = cat.layout || {};
+    // The catalogue's text, in the TV's language (lib/home.js catalogueText).
+    var words = cat.text || {};
     var hidden = layout.hidden || {}, folder = layout.folder || [];
     var hiddenApps = hidden.app || [], hiddenDevs = hidden.dev || [];
     (cat.apps || []).forEach(function (a) { byId[a.id] = a; });
@@ -177,7 +206,7 @@ img.ico{background:none;object-fit:contain}
         // Beside Glasshouse Home (opened by a remote key, #1499), Home opens it
         // and a held Home LG's, and launching LG's Home would open Glasshouse Home.
         if (cat.enabled) return;
-        var lgName = (layout.appNames && layout.appNames[id]) || 'LG Home';
+        var lgName = (layout.appNames && layout.appNames[id]) || words.lgHome || 'LG Home';
         return out.push({ kind: 'lg', id: id, name: lgName, letter: lgName.slice(0, 2).toUpperCase() || 'LG' });
       }
       var a = byId[id];
@@ -198,22 +227,30 @@ img.ico{background:none;object-fit:contain}
       // as well, whichever way it was set (#1500, #1502).
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
       if (d.unused && layout.hideUnused === true) return;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: d.name, port: d.port, input: d.input,
+      var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
+        : d.kind === 'component' ? words.component || 'Component' : '';
+      var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
+      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, kindText: kindText, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
     });
+    if (cat.haBar) {
+      out.push({ kind: 'habar', id: 'com.tvweb.habar', name: 'Home Assistant', habar: true });
+    }
     return out;
   }
 
   function tileHtml(e, i) {
     // Every input, AirPlay's among them, as an input, with its icon.
     var isDev = !!e.dev;
-    var cls = 'tile' + (isDev ? ' input' : '') + (!isDev && e.icon && iconTone[e.icon] ? ' ' + iconTone[e.icon] : '') + (i === focus ? ' focus' : '') +
+    var cls = 'tile' + (isDev ? ' input' : '') + (e.habar ? ' habar' : '') + (!isDev && e.icon && iconTone[e.icon] ? ' ' + iconTone[e.icon] : '') + (i === focus ? ' focus' : '') +
       (e.kind === 'input' && e.port && e.port === onPort ? ' now' : '');
+    if (e.habar) {
+      return '<div class="' + cls + '" data-i="' + i + '"><span class="ico habar">' + HA_SVG + '</span><div class="nm">' + esc(e.name) + '</div></div>';
+    }
     if (isDev) {
       var sub = e.kind === 'input' ? 'HDMI ' + e.port
-        : e.kind === 'av' ? 'AV' : e.kind === 'component' ? 'Component'
-        : e.kind === 'dms' ? 'Media Server'
+        : e.kind === 'av' ? 'AV' : e.kind === 'component' || e.kind === 'dms' ? e.kindText
         : e.kind === 'usb' ? 'USB' : '';
       return '<div class="' + cls + '" data-i="' + i + '"><div class="head">' + (e.dicon || '') +
         '<div class="txt"><div class="nm">' + esc(e.name) + '</div>' +
@@ -227,11 +264,11 @@ img.ico{background:none;object-fit:contain}
     return '<div class="' + cls + '" data-i="' + i + '">' + ico + '<div class="nm">' + esc(e.name) + '</div></div>';
   }
   function render() {
-    var html = '', wasApp = true;
+    var html = '', prevGroup = '';
     list.forEach(function (e, i) {
-      var isApp = !e.dev;
-      if (wasApp && !isApp && i > 0) html += '<span class="gap"></span>';
-      wasApp = isApp;
+      var group = e.dev ? 'dev' : (e.habar ? 'habar' : 'app');
+      if (i > 0 && prevGroup && prevGroup !== group) html += '<span class="gap"></span>';
+      prevGroup = group;
       html += tileHtml(e, i);
     });
     $('row').innerHTML = html;
@@ -308,7 +345,7 @@ img.ico{background:none;object-fit:contain}
   // tile beneath it and move the focus on again.
   function setFocus(i, byPointer) {
     if (!list.length) return;
-    var next = Math.max(0, Math.min(list.length - 1, i));
+    var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
     var row = $('row');
     var was = row.querySelector('[data-i="' + focus + '"]');
@@ -567,6 +604,9 @@ img.ico{background:none;object-fit:contain}
     overHome(function (yes) {
       if (!yes) return start();
       idleUntilOpened = false;
+      // Closed unseen, as it should be: nothing to send again or open again.
+      if (tellPress) { tell(tellPress); tellPress = 0; }
+      tellClosed();
       window.close();
     });
   }
@@ -660,6 +700,22 @@ img.ico{background:none;object-fit:contain}
   var initial = launchInfo();
   var seenPress = initial.press || 0;
   /*
+   * Each press, for the server, once the window is up for it: a press made
+   * while this page was loading again after a close never reaches it, or
+   * reaches it with no window shown, and the server launches it again, with
+   * the same number, until it hears (lib/barpress.js). tellPress is one taken
+   * while hidden, told once the window shows.
+   */
+  var tellPress = 0;
+  function tell(press) { getJson(BASE + '/api/bar/seen?app=com.tvweb.homebar&press=' + press, function () {}); }
+  function tellClosed() { getJson(BASE + '/api/bar/closed?app=com.tvweb.homebar&press=' + seenPress, function () {}); }
+  function took(press) {
+    if (hidden()) { tellPress = press; return; }
+    tellPress = 0;
+    tell(press);
+  }
+  if (seenPress) took(seenPress);
+  /*
    * Preloaded, the page starts with no window, so hidden. On a B8 (webOS
    * 4.4.3) a preload's launch parameters did not always say so: without a
    * keyfilter press marker, a hidden launch still waits for the first press.
@@ -671,7 +727,10 @@ img.ico{background:none;object-fit:contain}
    */
   var SECOND_PRESS_MS = 250;
   var visibleSince = hidden() ? 0 : Date.now();
-  function visibilityChanged() { visibleSince = hidden() ? 0 : (visibleSince || Date.now()); }
+  function visibilityChanged() {
+    visibleSince = hidden() ? 0 : (visibleSince || Date.now());
+    if (!hidden() && tellPress) { var press = tellPress; tellPress = 0; tell(press); }
+  }
   document.addEventListener('visibilitychange', visibilityChanged);
   document.addEventListener('webkitvisibilitychange', visibilityChanged);
   var SAME_PRESS_MS = 200;
@@ -681,8 +740,15 @@ img.ico{background:none;object-fit:contain}
     if (detail.preload) return;
     var at = Date.now();
     if (detail.press) {
-      if (detail.press === seenPress) return;
-      seenPress = detail.press;
+      if (detail.press === seenPress) {
+        // The same press sent again by the server: taken only where it never
+        // brought the bar up, the page hidden with nothing drawn. A repeat of
+        // one that opened or closed it is dropped.
+        if (closing || !hidden() || document.body.className === 'on') return;
+      } else {
+        seenPress = detail.press;
+      }
+      took(seenPress);
     } else {
       if (at - lastRelaunch < SAME_PRESS_MS) return;
       var shownFor = visibleSince ? at - visibleSince : 0;

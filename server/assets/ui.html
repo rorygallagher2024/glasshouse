@@ -80,7 +80,6 @@
     <button type="button" role="tab" data-tab="home" id="tab-btn-home" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10.5 19v-5h3v5"/></svg><span data-t="tab.home">Home</span></button>
     <button type="button" role="tab" data-tab="inputs"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M13 5h6.5v14H13"/></svg><span data-t="tab.inputs">Inputs</span></button>
     <button type="button" role="tab" data-tab="remote" id="tab-btn-remote" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span data-t="tab.remote">Remote</span></button>
-    <button type="button" role="tab" data-tab="keyboard" id="tab-btn-keyboard" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.5h.01M9 9.5h.01M12 9.5h.01M15 9.5h.01M18 9.5h.01M6 12.5h.01M9 12.5h.01M12 12.5h.01M15 12.5h.01M18 12.5h.01M8 15.5h8"/></svg><span data-t="tab.keyboard">Keyboard</span></button>
     <button type="button" role="tab" data-tab="screensaver" id="tab-btn-screensaver"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span data-t="tab.screensaver">Screensaver</span></button>
     <button type="button" role="tab" data-tab="apps"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span data-t="tab.apps">Apps</span></button>
     <div class="nav-grp" role="presentation" data-t="nav.grp.tv">TV settings</div>
@@ -127,6 +126,7 @@
             <button type="button" data-glow-set="off" data-t="common.off">Off</button><button type="button"
               data-glow-set="on" data-t="common.on">On</button>
           </div>
+          <div class="nav-pref-note" id="nav-pref-glow-note" role="status" hidden></div>
         </div>
         <div class="nav-pref-grp">
           <div class="nav-pref-lbl" data-t="server.language.title">Language</div>
@@ -667,6 +667,12 @@
         They exist to protect the panel from burn-in, and switching them off makes
         permanent image retention more likely. Doing so may affect your warranty.
       </div>
+
+      <div id="oled-slots" hidden>
+        <div class="grp" data-t="oled.slots">Stored calibration files</div>
+        <div class="sub" data-t="oled.slots.note">Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.</div>
+        <div id="oled-slot-rows"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -743,6 +749,28 @@
     </div>
     <div class="err-note audio-error" id="audio-bt-error" role="alert" hidden></div>
   </div>
+
+  <details class="pv-d audio-more" id="audio-bar" ontoggle="soundbarViewChanged()">
+    <summary><span data-t="audio.bar.title">LG Wi-Fi soundbar</span></summary>
+    <div class="soundbar-head">
+      <p class="sub" id="audio-bar-status" role="status"></p>
+      <button type="button" class="pill idle" id="audio-bar-refresh" onclick="soundbarRequest()" data-t="audio.refresh">Refresh</button>
+    </div>
+    <div class="soundbar-grid">
+      <div id="audio-bar-rows"></div>
+      <section class="soundbar-group" aria-labelledby="audio-bar-connection">
+        <h3 id="audio-bar-connection" data-t="ctl.pointer.transport">Connection</h3>
+        <form class="soundbar-connect" onsubmit="event.preventDefault(); soundbarConnect()">
+          <label for="audio-bar-host" data-t="audio.bar.address">Soundbar IP address</label>
+          <input id="audio-bar-host" type="text" inputmode="decimal" autocomplete="off" required>
+          <div class="soundbar-actions">
+            <button type="submit" class="pill good" id="audio-bar-connect" data-t="audio.bt.connect">Connect</button>
+            <button type="button" class="pill bad" id="audio-bar-forget" onclick="soundbarForget()" data-t="audio.bt.remove" hidden>Remove</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </details>
 
   <details class="pv-d audio-more" id="audio-more">
   <summary><span class="audio-fold"><span data-t="audio.pathTitle">Soundbar and receiver</span><span class="pv-sub" data-t="audio.pathDesc">Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through.</span></span></summary>
@@ -1178,6 +1206,30 @@
   <div class="pv-note" id="ss-note"></div>
   </div>
   </div>
+
+  <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">
+    <summary><span data-t="community.ss.heading">Community screen savers</span> <span class="cur" id="ss-community-summary"></span></summary>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+    <div class="comm-head-bar">
+      <button type="button" class="pill idle" id="ss-community-refresh" onclick="loadCommunity('screensaver', true)" data-t="community.refresh">Refresh</button>
+    </div>
+    <div class="comm-grid" id="ss-community-list"></div>
+    <div class="sub" id="ss-community-note" role="status"></div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="community.urlTitle">Install from a GitHub link or .zip URL</div>
+          <div class="prot-desc" data-t="community.urlDesc">For testing unlisted screen savers from an https:// GitHub repository or direct archive link.</div>
+          <div class="pv-note" id="ss-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('screensaver');">
+            <input type="text" id="ss-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit" id="ss-community-url-btn" data-t="community.install">Install</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-SCREENSAVERS/" target="_blank" rel="noopener" data-t="community.ss.docs">Writing a screen saver</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
+  </details>
 </section>
 
 <section class="priv panel" id="appspane" role="tabpanel" hidden>
@@ -1394,10 +1446,47 @@
       <button type="button" class="hm-card" id="inputs-nosignal-icon" onclick="setNoSignal('icon')">&mdash;</button>
       <button type="button" class="hm-card" id="inputs-nosignal-art" onclick="setNoSignal('art')" hidden>&mdash;</button>
     </div>
+    <div class="prot-table" id="inputs-nosignal-custom" hidden></div>
     <div class="pv-sub" id="inputs-nosignal-desc" hidden></div>
     <div class="inputs-frame" id="inputs-frame" hidden>
       <div class="ss-art-now" id="inputs-art-now"></div>
       <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+    </div>
+    <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
+      <summary><span data-t="community.ns.heading">Community No Signal screens</span> <span class="cur" id="ns-community-summary"></span></summary>
+      <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+      <div class="comm-head-bar">
+        <button type="button" class="pill idle" id="ns-community-refresh" onclick="loadCommunity('nosignal', true)" data-t="community.refresh">Refresh</button>
+      </div>
+      <div class="comm-grid" id="ns-community-list"></div>
+      <div class="sub" id="ns-community-note" role="status"></div>
+      <div class="prot-table">
+        <div class="prot-row">
+          <div class="prot-main">
+            <div class="prot-title" data-t="community.urlTitle">Install from a GitHub link or .zip URL</div>
+            <div class="prot-desc" data-t="community.ns.urlDesc">For testing unlisted No Signal screens from an https:// GitHub repository or direct archive link.</div>
+            <div class="pv-note" id="ns-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+            <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('nosignal');">
+              <input type="text" id="ns-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+              <button type="submit" id="ns-community-url-btn" data-t="community.install">Install</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-NOSIGNAL/" target="_blank" rel="noopener" data-t="community.ns.docs">Writing a No Signal screen</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
+    </details>
+  </div>
+
+  <div class="tab-grp" id="inputs-grp-banner" hidden>
+    <div class="pv-sec" data-t="inputs.banner">Input banner</div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="inputs.banner.close">Close the input banner at once</div>
+          <div class="prot-desc" data-t="inputs.banner.closeDesc">Switching to an HDMI input shows LG&rsquo;s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_close_banner" onclick="toggleCloseBanner()">&mdash;</button></div>
+      </div>
     </div>
   </div>
 
@@ -1416,17 +1505,17 @@
   <details class="pv-d" id="disc-remotekeys" open hidden>
     <summary><span data-t="apps.remoteKeys">Remote keys</span> <span class="cur" id="apps-rk-summary"></span></summary>
     <div class="pv-sub" data-t="apps.remoteKeys.desc">What a key on the remote does: as LG has it, nothing, or opening an app or input instead.</div>
-    <div id="apps-rk-list" class="rk-list"></div>
-  </details>
-</section>
-
-<section class="priv panel" id="keyboardpane" role="tabpanel" hidden>
-  <div class="lbl" data-t="tab.keyboard">Keyboard</div>
-
-  <details class="pv-d" id="disc-kbdkeys" open hidden>
-    <summary><span data-t="apps.keyboardKeys">Keyboard keys</span> <span class="cur" id="kbkeys-summary"></span></summary>
-    <div class="pv-sub" data-t="apps.keyboardKeys.desc">What a USB keyboard's F-keys do: as LG has it, nothing, or opening an app or input instead.</div>
-    <div id="kbkeys-list" class="rk-list"></div>
+    <div class="prot-table" id="apps-remote-filter" hidden>
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="apps.remote.only">Display only buttons for your remote</div>
+          <div class="prot-desc" data-t="apps.remote.desc">Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.</div>
+          <div class="prot-desc" id="apps-remote-detected"></div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_remote_only" onclick="toggleRemoteOnly()">&mdash;</button></div>
+      </div>
+    </div>
+    <div id="apps-rk-list"></div>
   </details>
 </section>
 
@@ -1460,6 +1549,29 @@
   <div class="sub" data-t="home.launcher.intro">A home screen of your own in Glasshouse Home&rsquo;s place: a web app uploaded here, or a web page. The Home and Back buttons open it, as they do Glasshouse Home, and holding Home still opens LG&rsquo;s Home. If it stops working, LG&rsquo;s Home comes back by itself.</div>
   <div class="pv-note warn" data-t="home.launcher.trust">A launcher can do anything on the TV that Glasshouse can. Only use one you trust.</div>
   <div class="prot-table" id="home-launchers"></div>
+  <details class="pv-d comm-disc" id="disc-home-community" ontoggle="commOnToggle('launcher')">
+    <summary><span data-t="community.launcher.heading">Community launchers</span> <span class="cur" id="home-community-summary"></span></summary>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+    <div class="comm-head-bar">
+      <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
+    </div>
+    <div class="comm-grid" id="home-community-list"></div>
+    <div class="sub" id="home-community-note" role="status"></div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
+          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
+          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
+            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
+  </details>
   <div class="prot-table">
     <div class="prot-row">
       <div class="prot-main">
@@ -1519,6 +1631,18 @@
         <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
+    </div>
+  </div>
+  </div>
+  <div class="home-group" id="home-g-bar">
+  <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
+  <div class="prot-table home-custom-table">
+    <div class="prot-row home-gh-row home-bar-row" id="home-bar-habar-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.bar.haTile">Home Assistant bar tile</div>
+        <div class="prot-desc" data-t="home.bar.haTileDesc">Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-bar-habar" onclick="homeToggleHaBarTile()">&mdash;</button></div>
     </div>
   </div>
   </div>
@@ -1881,7 +2005,7 @@
     <div class="prot-row home-gh-row home-motion-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.motion.drift">Wallpaper drift</div>
-        <div class="prot-desc" data-t="home.motion.driftDesc">The wallpaper moves and zooms very slowly, so it never sits still on the screen.</div>
+        <div class="prot-desc" data-t="home.motion.driftDesc">The wallpaper shifts sideways very slowly, so it never sits still on the screen.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-motion-wallDrift" onclick="homeMotion('wallDrift')">&mdash;</button></div>
     </div>
@@ -2385,7 +2509,7 @@
 
   <div class="ha-api-section" id="ha-api-section">
     <div class="pv-h" style="margin-top:0" data-t="ha.api">Home Assistant API</div>
-    <div class="pv-sub" data-t="ha.api.desc">Reads live Home Assistant entities for the Home Assistant screen savers (Ambient and Data Display) on the Screensaver tab, and for the values at a glance beside Glasshouse Home's clock on the Home tab. Connects straight to Home Assistant over HTTP/HTTPS without using MQTT, and saves without restarting.</div>
+    <div class="pv-sub" data-t="ha.api.desc">Reads live Home Assistant entities for the Home Assistant screen savers (Ambient and Data Display) on the Screensaver tab, values at a glance beside Glasshouse Home's clock, and the Home Assistant control bar. Connects straight to Home Assistant over HTTP/HTTPS without using MQTT, and saves without restarting.</div>
 
     <div class="cfg-cols">
       <div class="cfg-side">
@@ -2468,6 +2592,63 @@
         <div class="err-note" id="cfg-ha-error" role="alert" hidden></div>
       </div>
     </div>
+
+    <div class="ha-bar-section" id="ha-bar-section" hidden>
+      <div class="pv-h" data-t="ha.bar.title">Home Assistant control bar</div>
+      <div class="pv-sub" data-t="ha.bar.intro">A row of Home Assistant controls over the picture, opened with a remote key: lights, switches, climate, fans, covers, locks, scenes and scripts.</div>
+      <div class="ha-bar-cols">
+        <div class="ha-bar-side">
+          <div class="home-info-addbox" id="ha-bar-addbox">
+            <div class="ss-li-head">
+              <label for="ha-bar-add" data-t="ha.bar.addOne">Add an entity</label>
+            </div>
+            <div class="ss-li-add">
+              <div class="ss-ent-wrap">
+                <input type="text" id="ha-bar-add" placeholder="light.living_room" translate="no" autocomplete="off" spellcheck="false"
+                  aria-describedby="ha-bar-msg" aria-expanded="false"
+                  oninput="haBarFilter()"
+                  onkeydown="if(!haPickerKeydown(event,'ha:bar')&&event.key==='Enter'){event.preventDefault();haBarAdd();}">
+                <button type="button" class="ss-ent-btn" id="ha-bar-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="haBarTogglePicker()">&#9662;</button>
+                <div class="ss-pick-list ss-ha-list ha-picker" id="ha-bar-picker" hidden></div>
+              </div>
+              <button type="button" class="ss-li-add-btn" id="ha-bar-add-btn" onclick="haBarAdd()" data-t="ss.entityList.addBtn">Add</button>
+            </div>
+            <span class="cfg-msg" id="ha-bar-msg" role="status" aria-live="polite"></span>
+          </div>
+          <div class="ha-bar-open" id="ha-bar-actions" hidden>
+            <div class="pv-sub ha-bar-remote-hint" id="ha-bar-remote-hint">
+              <span data-t="ha.bar.keyHint">To open it, set a key to Home Assistant bar on the</span>
+              <a href="?tab=remote" onclick="event.preventDefault(); showTab('remote');" data-t="ha.bar.remoteLink">Remote tab</a>.
+            </div>
+            <div class="ha-bar-actions">
+              <button type="button" class="pill idle" id="ha-bar-open-btn" onclick="openHaBarOnTv()" data-t="ha.bar.openOnTv">Open on TV</button>
+              <a class="pill idle ha-bar-preview" id="ha-bar-preview-link" href="/assets/habar.html" target="_blank" rel="noopener" data-t="ha.bar.preview">Preview</a>
+            </div>
+          </div>
+          <div class="pv-table ha-bar-opts" id="ha-bar-opts-wrap" hidden>
+            <div class="pv-row" id="ha-bar-hints-row">
+              <div>
+                <div class="n" data-t="ha.bar.showHints">Button hints</div>
+                <div class="d" data-t="ha.bar.hintsWhere">Which remote buttons do what, above the control bar and on Glasshouse Home's Home Assistant row.</div>
+              </div>
+              <button type="button" class="pill idle" id="ha-bar-hints-btn" onclick="haBarToggleHints()" data-t="common.on">On</button>
+            </div>
+          </div>
+          <div class="pv-sub ha-bar-home-note" id="ha-bar-home-note" hidden>
+            <span data-t="ha.bar.homeNote">Glasshouse Home can show these entities as a row, and Glasshouse Bar as a tile, both set on the</span>
+            <a href="?tab=home" onclick="event.preventDefault(); showTab('home');" data-t="ha.bar.homeLink">Home tab</a>.
+          </div>
+        </div>
+        <div class="ha-bar-main">
+          <div class="ha-bar-main-head">
+            <span data-t="ha.bar.onBar">On the bar</span>
+            <span class="ss-li-count num" id="ha-bar-count"></span>
+          </div>
+          <div class="ha-bar-list" id="ha-bar-list"></div>
+          <div class="pv-sub ha-bar-legend" id="ha-bar-legend" hidden><span class="ha-bar-legend-box" aria-hidden="true">&#10003;</span><span data-t="ha.bar.controlHint">Control: clear it for an entity the TV should only show, without changing it.</span></div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -2520,6 +2701,13 @@
           <div class="prot-desc" data-t="server.checkDaily.desc">Looks for a new release once a day.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="upd-auto" onclick="toggleAutoCheck()">&mdash;</button></div>
+      </div>
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="server.askOnTv">Ask on the TV</div>
+          <div class="prot-desc" data-t="server.askOnTv.desc">When the daily check finds a new release, asks on the TV whether to install it, with Update now and Later, after the TV is next switched on. Each release is asked about until it is answered.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="upd-asktv" onclick="toggleAskOnTv()">&mdash;</button></div>
       </div>
       <div class="prot-row">
         <div class="prot-main">
@@ -2681,6 +2869,15 @@
             <div class="prot-desc" data-t="server.experimental.homeLayout.short">Allows switching off parts of LG&rsquo;s Home screen on webOS 10, on the Home tab.</div>
           </div>
           <div class="prot-status"><button type="button" class="pill idle" id="exp-homelayout" onclick="toggleHomeLayoutAllowed('exp-homelayout')">&mdash;</button></div>
+        </div>
+        <div class="prot-row" id="exp-palmbus-row" hidden>
+          <div class="prot-main">
+            <div class="prot-title" data-t="server.experimental.palmbus">Faster, lighter communication with the TV</div>
+            <div class="prot-desc" data-t="server.experimental.palmbus.short">Glasshouse talks to the TV&rsquo;s own services without starting a separate process each time. It starts faster, uses less CPU and memory, and Home Assistant gets the TV&rsquo;s state sooner. Anything this TV doesn&rsquo;t allow is done the usual way automatically. Technically: LG&rsquo;s palmbus connection instead of a luna-send process per call.</div>
+            <div class="prot-desc" id="exp-palmbus-note"></div>
+            <div id="exp-palmbus-compat"></div>
+          </div>
+          <div class="prot-status"><button type="button" class="pill idle" id="exp-palmbus" onclick="toggleExpPalmbus()">&mdash;</button></div>
         </div>
         <div class="prot-row" id="exp-screensaver-row" hidden>
           <div class="prot-main">
@@ -2957,6 +3154,7 @@
 <script src="/assets/ui/iptv.js"></script>
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>
+<script src="/assets/ui/soundbar.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
 <script src="/assets/ui/picture.js"></script>
 <script src="/assets/ui/servicemenu.js"></script>
@@ -2967,7 +3165,9 @@
 <script src="/assets/ui/glow.js"></script>
 <script src="/assets/ui/oled.js"></script>
 <script src="/assets/ui/screensavers.js"></script>
+<script src="/assets/ui/community.js"></script>
 <script src="/assets/ui/mqtt.js"></script>
+<script src="/assets/ui/habar.js"></script>
 <script src="/assets/ui/tools.js"></script>
 <script src="/assets/ui/search-aliases.js"></script>
 <script src="/assets/ui/search.js"></script>

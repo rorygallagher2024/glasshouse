@@ -22,6 +22,10 @@ var path = require('path');
 var DISPLAY_FIELDS = {
   error: 1, note: 1, label: 1, name: 1, detail: 1, desc: 1, description: 1,
   title: 1, badge: 1, message: 1, hint: 1, limitTrackingLabel: 1, limitTrackingDetail: 1,
+  // A Home Assistant tile's reading and the line under it (lib/habar.js).
+  valueText: 1, subText: 1,
+  // What an Ask on the TV progress card says once done (lib/ask.js progress).
+  doneText: 1,
   // Lists of the names above, which a page joins into a sentence.
   sharesWith: 1, agreements: 1, kept: 1, cautions: 1,
   // [id, title, note] rows: only the strings msg() made are changed, never an id.
@@ -40,7 +44,13 @@ var filledCount = 0;
 // es, or pt-br where a region's language differs enough to have its own file.
 var LANG_CODE = /^[a-z]{2}(-[a-z]{2})?$/;
 
-var dicts = {};              // lang -> { key: { text, from } }
+/*
+ * The language files are read when a language is first asked for, not at
+ * start: all 13 took 1.2 s to parse and 16 MB on a B8 (node 0.12), on a TV
+ * whose dashboards may never ask for any of them. One read is kept.
+ */
+var dicts = {};              // lang -> { key: { text, from } }, or null where it did not parse
+var langFiles = {};          // lang -> its file, for each language there is one for
 var langDir = null;
 // Strings that bring their own translations instead of being in the language
 // files, such as a screen saver's name in its saver.json. Kept apart so that
@@ -91,29 +101,42 @@ function list(items) {
   return msg('srv.list', '{items} and {last}', { items: items.slice(0, -1).join(', '), last: items[items.length - 1] });
 }
 
-// The language files beside the pages. Read once; a new release restarts the
-// server, which is when they change.
+// The language files beside the pages. Listed here and read on first use; a
+// new release restarts the server, which is when they change.
 function init(dir) {
   langDir = dir;
   dicts = {};
+  langFiles = {};
   var files = [];
   try { files = fs.readdirSync(dir); } catch (e) { return; }
   for (var i = 0; i < files.length; i++) {
     var m = /^(.+)\.json$/.exec(files[i]);
     if (!m || !LANG_CODE.test(m[1])) continue;
-    try { dicts[m[1]] = JSON.parse(fs.readFileSync(path.join(dir, files[i]), 'utf8')); }
-    catch (e) { console.error('strings: ' + files[i] + ' did not parse: ' + e.message); }
+    langFiles[m[1]] = path.join(dir, files[i]);
   }
-  for (var lang in given) {
-    if (!dicts[lang]) continue;
-    for (var key in given[lang]) dicts[lang][key] = given[lang][key];
+}
+
+// A language's translations, read the first time, or null without a file
+// that parses.
+function dictFor(lang) {
+  if (!lang || !Object.prototype.hasOwnProperty.call(langFiles, lang)) return null;
+  if (Object.prototype.hasOwnProperty.call(dicts, lang)) return dicts[lang];
+  var dict = null;
+  try { dict = JSON.parse(fs.readFileSync(langFiles[lang], 'utf8')); }
+  catch (e) { console.error('strings: ' + lang + '.json did not parse: ' + e.message); }
+  if (dict && typeof dict === 'object') {
+    for (var key in given[lang]) dict[key] = given[lang][key];
+  } else {
+    dict = null;
   }
+  dicts[lang] = dict;
+  return dict;
 }
 
 // The language a page asked for, if there is a file for it.
 function langOf(req) {
   var want = String((req && req.headers && req.headers['x-glasshouse-lang']) || '').toLowerCase();
-  return LANG_CODE.test(want) && want !== 'en' && dicts[want] ? want : null;
+  return LANG_CODE.test(want) && want !== 'en' && dictFor(want) ? want : null;
 }
 
 // The language file for a locale as Qt or LG names it (sv_SE, pt-BR), or
@@ -122,9 +145,28 @@ function langOfLocale(locale) {
   var parts = String(locale || '').toLowerCase().replace(/_/g, '-').split('-');
   var tries = parts.length > 1 ? [parts[0] + '-' + parts[1], parts[0]] : [parts[0]];
   for (var i = 0; i < tries.length; i++) {
-    if (tries[i] !== 'en' && LANG_CODE.test(tries[i]) && dicts[tries[i]]) return tries[i];
+    if (tries[i] !== 'en' && LANG_CODE.test(tries[i]) && dictFor(tries[i])) return tries[i];
   }
   return null;
+}
+
+// A released package's files carry a hash of the English, "h", in place of
+// "from" (scripts/build-ipk.py, and englishHash in assets/i18n.js).
+var hashes = {};
+function englishHash(s) {
+  if (Object.prototype.hasOwnProperty.call(hashes, s)) return hashes[s];
+  var h = 0x811c9dc5;
+  for (var i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+  }
+  return (hashes[s] = h.toString(36));
+}
+
+function madeFrom(entry, english) {
+  if (!entry) return false;
+  if (typeof entry.from === 'string') return entry.from === english;
+  return typeof entry.h === 'string' && entry.h === englishHash(String(english));
 }
 
 function translateText(text, dict) {
@@ -133,7 +175,7 @@ function translateText(text, dict) {
   if (!m) return text;
   var entry = Object.prototype.hasOwnProperty.call(dict, m.key) ? dict[m.key] : null;
   // Made from different English: show the English until it is redone.
-  if (!entry || entry.from !== m.en || typeof entry.text !== 'string' || !entry.text) return text;
+  if (!madeFrom(entry, m.en) || typeof entry.text !== 'string' || !entry.text) return text;
   // A value can be a message itself, such as a service's name.
   var vars = null;
   if (m.vars) {
@@ -160,13 +202,32 @@ function walk(v, dict, field) {
   return v;
 }
 
+// A message in the language of a locale, for what goes to the TV without a
+// page to translate it, such as a toast. English without a file for it.
+function forLocale(text, locale) {
+  var lang = langOfLocale(locale);
+  return lang ? translateText(text, dictFor(lang)) : text;
+}
+
+// A string by its key in the language of a locale, for words a page on the TV
+// that loads no translation shows, such as a kind of input. Unlike msg(), the
+// English is not marked as a message, so a name the TV gives that reads the
+// same, such as an app called Screen Share, is never changed.
+function textForLocale(key, en, locale) {
+  var lang = langOfLocale(locale);
+  var dict = lang ? dictFor(lang) : null;
+  var entry = dict && Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
+  return madeFrom(entry, en) && typeof entry.text === 'string' && entry.text ? entry.text : en;
+}
+
 // A JSON body for a response, translated in place where a page asked for a
 // language. Anything that is not JSON goes out as it came.
 function translateBody(body, lang) {
-  if (!lang || typeof body !== 'string' || !dicts[lang]) return body;
+  var dict = typeof body === 'string' ? dictFor(lang) : null;
+  if (!dict) return body;
   var obj;
   try { obj = JSON.parse(body); } catch (e) { return body; }
-  return JSON.stringify(walk(obj, dicts[lang], null));
+  return JSON.stringify(walk(obj, dict, null));
 }
 
 module.exports = {
@@ -176,6 +237,9 @@ module.exports = {
   init: init,
   langOf: langOf,
   langOfLocale: langOfLocale,
+  forLocale: forLocale,
+  textForLocale: textForLocale,
   translateBody: translateBody,
-  DISPLAY_FIELDS: DISPLAY_FIELDS
+  DISPLAY_FIELDS: DISPLAY_FIELDS,
+  englishHash: englishHash
 };
