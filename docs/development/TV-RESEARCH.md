@@ -822,6 +822,21 @@ at 43 s, over HDMI 1, which bootd had put in front at 20.5 s. LG's own Home
 stays hidden when launched that way; Glasshouse Home's page opened as a card
 window over the input. A 48C11LB (6.5.3) showed the same (#1231).
 
+## LG's Home at a wake from Quick Start+ (webOS 6.4.0)
+
+On a 50NANO776PA (webOS 6.4.0, firmware 03.40.82) with Quick Start+ and Open
+Home at power-on on, a wake by the remote logged `SAM NL_APP_LAUNCH_BEGIN
+{"app_id":"com.webos.app.home","caller_id":"com.webos.bootManager"}` and
+`NL_HOME_SHOWN {"launch_type":"bootingHome"}` 0.3 s before tvpowerd's
+`Suspend -> Active`, and surface-manager showed LG's Home 1.3 s after that.
+The server heard of the wake 1.1 s after the launch, with LG's Home already
+named in front, so the cover for LG's Home opened on its own, which needs the
+screen on, never ran. Switched off on HDMI 1 instead, sam went on naming the
+input in front while LG's Home showed, and Glasshouse Home was opened over the
+input. Of 18 wakes between 16 November and 1 December, Glasshouse Home opened
+after two, both switched off on an input; after the rest LG's Home stayed
+until Home was pressed (#1592).
+
 ## Taking over Home (G3, webOS 9.2.2)
 
 - The Home button opens `com.webos.app.home` whatever `general.defaultApps`
