@@ -15,6 +15,9 @@ it before exposing it more widely.
   also sets an `HttpOnly` cookie on that first visit, so a bookmark or an
   Add to Home Screen shortcut keeps working even where the browser's
   `localStorage` is not shared (a standalone web app on iOS, for instance).
+  The cookie is `SameSite=Strict`, so another site's page never sends it.
+  Browsers don't keep cookies apart by port, though, so another web service
+  on the TV's own address would be sent it too.
   This gates the HTTP API only: **MQTT and the Home
   Assistant integration are unaffected**, since they use a separate channel.
 - **Never port-forward this.** It is designed for a trusted LAN.

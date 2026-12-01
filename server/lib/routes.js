@@ -1019,11 +1019,15 @@ function tokenMatches(given) {
   return diff === 0;
 }
 
+// The token from the tvweb_k cookie set on the first ?k= visit, or ''. Any
+// client can send a cookie, so a value that is not valid percent-encoding is
+// no cookie: decodeURIComponent throws on one, which would stop the server.
 function cookieToken(req) {
   var h = req && req.headers && req.headers.cookie;
-  if (!h) return '';
+  if (typeof h !== 'string' || !h) return '';
   var m = /(?:^|;\s*)tvweb_k=([^;]+)/.exec(h);
-  return m ? decodeURIComponent(m[1]) : '';
+  if (!m) return '';
+  try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
 }
 
 function authed(q, req) {
