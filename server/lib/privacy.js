@@ -1318,6 +1318,91 @@ function setTvUpdatesBlocked(on, cb) {
   });
 }
 
+/*
+ * Stubbing LG's update client, beside blocking on the hosts table. On webOS 25
+ * the table stops nothing the updater uses: it resolves through connmand's
+ * dnsproxy, which never reads /etc/hosts (measured: nslookup returns the live
+ * Akamai and AWS addresses, and TCP 443 to them connects), and the binary
+ * carries hardcoded fallbacks (156.147.69.32:8080, nsu.lge.com:5100), so the
+ * "You can upgrade the OS" prompt returns at every boot.
+ *
+ * A stub over /usr/sbin/update is the same mount-a-file trick the hosts table
+ * uses: the binary on /usr is never written, a reboot takes the mount off, and
+ * the update check never completes, so nothing is offered either.
+ */
+var UPDATE_STUB_DIR = '/var/lib/webosbrew/noupdate';
+var UPDATE_STUB_PATH = UPDATE_STUB_DIR + '/update';
+var UPDATE_STUB_HOOK = '/var/lib/webosbrew/init.d/21-noupdate';
+
+/** Whether the client is stubbed: the boot hook is what carries it. */
+function updateClientStubbed() {
+  return fs.existsSync(UPDATE_STUB_HOOK);
+}
+
+var UPDATE_STUB_BINARY = '#!/bin/sh\n# LG software update client, stubbed by Glasshouse.\nexit 0\n';
+
+var UPDATE_STUB_HOOK_TEXT = [
+  '#!/bin/sh',
+  "# Stub LG's software update client, so no check completes and no upgrade",
+  '# prompt is raised. A bind mount: /usr is never written, and a reboot puts',
+  '# the real client back. Written by Glasshouse.',
+  'STUB=' + UPDATE_STUB_PATH,
+  'LOG=' + UPDATE_STUB_DIR + '/noupdate.log',
+  'log() { echo "$(date \'+%Y-%m-%d %H:%M:%S\') $*" >> "$LOG"; }',
+  '',
+  '[ -x "$STUB" ] || exit 0',
+  'if ! grep -q " /usr/sbin/update " /proc/mounts; then',
+  '  mount --bind "$STUB" /usr/sbin/update && log "stub mounted over /usr/sbin/update"',
+  'fi',
+  'if which systemctl >/dev/null 2>&1; then',
+  '  mkdir -p /run/systemd/transient',
+  '  for u in update.service update-remote-config.service; do',
+  '    ln -sf /dev/null "/run/systemd/transient/$u"',
+  '    systemctl stop "$u" >/dev/null 2>&1 && log "stopped $u"',
+  '  done',
+  '  systemctl daemon-reload >/dev/null 2>&1',
+  'fi',
+  'pkill -f "^/usr/sbin/update$" >/dev/null 2>&1 && log "killed a running update client"',
+  'exit 0',
+  ''
+].join('\n');
+
+/** Installs or removes the stub, and applies it now rather than at the next boot. */
+function setUpdateClientStub(on, cb) {
+  /** Answers with the state the TV is in afterwards. */
+  function done(err) {
+    if (cb) cb({ ok: !err, error: err || undefined, updateClientStubbed: updateClientStubbed() });
+  }
+  try {
+    if (on) {
+      if (!fs.existsSync(UPDATE_STUB_DIR)) fs.mkdirSync(UPDATE_STUB_DIR);
+      fs.writeFileSync(UPDATE_STUB_PATH, UPDATE_STUB_BINARY, 'utf8');
+      fs.chmodSync(UPDATE_STUB_PATH, 493);
+      fs.writeFileSync(UPDATE_STUB_HOOK, UPDATE_STUB_HOOK_TEXT, 'utf8');
+      fs.chmodSync(UPDATE_STUB_HOOK, 493);
+    } else {
+      if (fs.existsSync(UPDATE_STUB_HOOK)) fs.unlinkSync(UPDATE_STUB_HOOK);
+      if (fs.existsSync(UPDATE_STUB_PATH)) fs.unlinkSync(UPDATE_STUB_PATH);
+    }
+  } catch (e) {
+    if (cb) {
+      cb({
+        ok: false,
+        error: msg('srv.stubClient.saveFailed', 'could not save the update stub: {error}', { error: e.message }),
+        updateClientStubbed: updateClientStubbed()
+      });
+    }
+    return;
+  }
+  if (on) {
+    execFn('/bin/sh', [UPDATE_STUB_HOOK], { timeout: 20000 }, function () { done(null); });
+    return;
+  }
+  // The mount comes off now. The two services come back with the next boot,
+  // which is what stubbing off means: the real client, next start.
+  execFn('/bin/umount', ['/usr/sbin/update'], { timeout: 5000 }, function () { done(null); });
+}
+
 function checkBootAdBlock(cliMode) {
   if (cliMode) return;
   try {
@@ -1934,6 +2019,8 @@ module.exports = {
   setAdBlock: setAdBlock,
   tvUpdatesBlocked: tvUpdatesBlocked,
   setTvUpdatesBlocked: setTvUpdatesBlocked,
+  updateClientStubbed: updateClientStubbed,
+  setUpdateClientStub: setUpdateClientStub,
   checkBootAdBlock: checkBootAdBlock,
   resetAdId: resetAdId,
   setLimitTracking: setLimitTracking,

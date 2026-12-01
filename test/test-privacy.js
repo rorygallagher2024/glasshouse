@@ -1419,6 +1419,34 @@ test("blocking TV updates switches LG's update check off, unblocking switches it
   }
 });
 
+test('the update client stub is written where the boot hook will find it', function () {
+  var ran = [];
+  privacy.init({ exec: function (file, args, opts, cb) { ran.push([file].concat(args).join(' ')); cb(null, '', ''); } });
+  var seen = null;
+  privacy.setUpdateClientStub(true, function (r) { seen = r; });
+  var stub = mockEnv.files['/var/lib/webosbrew/noupdate/update'];
+  assert.ok(stub && stub.indexOf('exit 0') !== -1, 'the stub returns without checking for an update');
+  var hook = mockEnv.files['/var/lib/webosbrew/init.d/21-noupdate'];
+  assert.ok(hook, 'the hook is written for the next boot');
+  assert.ok(hook.indexOf('mount --bind "$STUB" /usr/sbin/update') !== -1, 'the hook mounts the stub over the client');
+  assert.ok(
+    hook.indexOf('for u in update.service update-remote-config.service') !== -1,
+    'the hook stops both units, so neither re-checks behind the mount'
+  );
+  assert.deepEqual(ran, ['/bin/sh /var/lib/webosbrew/init.d/21-noupdate'], 'applied on the spot, not at the next boot');
+  assert.strictEqual(seen.updateClientStubbed, true, 'the answer carries the state the TV is in');
+});
+
+test('taking the stub off removes the hook and lifts the mount', function () {
+  var ran = [];
+  privacy.init({ exec: function (file, args, opts, cb) { ran.push([file].concat(args).join(' ')); cb(null, '', ''); } });
+  privacy.setUpdateClientStub(false, function () {});
+  assert.strictEqual(mockEnv.files['/var/lib/webosbrew/init.d/21-noupdate'], undefined, 'no hook: nothing is stubbed at boot');
+  assert.strictEqual(mockEnv.files['/var/lib/webosbrew/noupdate/update'], undefined, 'the stub file is gone too');
+  assert.deepEqual(ran, ['/bin/umount /usr/sbin/update'], 'the mount comes off now, and the services come back at boot');
+  assert.strictEqual(privacy.updateClientStubbed(), false, 'the setting reads off');
+});
+
 // The ACR consent keys are read once, from acr2's binary; read them first so
 // the panel's collection completes in step.
 privacy._setAcrBinary(pathMod.join(__dirname, 'fixtures', 'no-acr2'));

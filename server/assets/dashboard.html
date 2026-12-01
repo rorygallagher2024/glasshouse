@@ -2712,6 +2712,15 @@ function updateRows(d) {
              hint: t('tv.update.blockTvSoftwareUpdates.hint', 'Stops the TV installing LG’s system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse’s own updates are unaffected.') });
   }
 
+  if (typeof d.updateClientStubbed === 'boolean') {
+    r.push({ label: t('server.tvUpdates.stubClient', 'Stub LG’s update client'),
+             value: d.updateClientStubbed ? t('server.tvUpdates.stubbed', 'Stubbed') : t('server.tvUpdates.notStubbed', 'Real client'),
+             cls: d.updateClientStubbed ? 'on' : 'off',
+             act: d.writable ? 'stubupd' : null, on: d.updateClientStubbed,
+             press: d.updateClientStubbed ? t('tv.update.unstubClient.press', 'Press OK to put the real client back') : t('tv.update.stubClient.press', 'Press OK to stub the client'),
+             hint: t('tv.update.stubClient.hint', 'Stops the update check itself, so the “upgrade the OS” prompt stops coming back. A bind mount over the client binary, undone by a reboot; most needed on webOS 25, where the block above is not enough on its own.') });
+  }
+
   if (d.rollbackTo && d.writable) {
     r.push(head(t('tv.update.head.rollback', 'Rollback')));
     r.push({
@@ -3897,6 +3906,8 @@ function activate() {
       return send({ action: 'limitAdTracking', value: !r.on }, r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'tvupd':
       return send({ action: 'blockTvUpdates', value: !r.on }, r.on ? t('tv.flash.updatesAllowed', 'Updates allowed') : t('tv.flash.updatesBlocked', 'Updates blocked'));
+    case 'stubupd':
+      return send({ action: 'stubUpdateClient', value: !r.on }, r.on ? t('tv.flash.clientRestored', 'Real client restored') : t('tv.flash.clientStubbed', 'Update client stubbed'));
     case 'lock':
       return send({ action: 'serviceMenuLock', value: { locked: !r.on } });
     case 'menu':

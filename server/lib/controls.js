@@ -1334,6 +1334,11 @@ function doControl(action, value, cb) {
         cb((r && r.ok) ? getUpdateSummary() : r);
       });
 
+    case 'stubUpdateClient':
+      return privacy.setUpdateClientStub(value === true || value === 'on' || value === 'true', function (r) {
+        cb((r && r.ok) ? getUpdateSummary() : r);
+      });
+
     case 'updateAutoCheck':
       return updater.setAutoCheck(value === true || value === 'on' || value === 'true', function (r) {
         if (r && !r.ok) return cb(r);

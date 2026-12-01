@@ -65,6 +65,7 @@ The limits are counted by [watch time](metrics.md#watch-time), so they apply onl
 ![System updates: Block TV software updates, set to Blocked](../screenshots/advanced-updates.png)
 
 * **Block TV software updates:** Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected.
+* **Stub LG's update client:** Stops the update check itself, so the "You can upgrade the OS" prompt stops coming back. A stub is bind-mounted over `/usr/sbin/update` at boot by a hook in `/var/lib/webosbrew/init.d/`, which also stops `update.service` and `update-remote-config.service`; `/usr` is never written, and a reboot puts the real client back. Needed on webOS 25, where the block above is not enough on its own: the updater resolves through the TV's DNS proxy, which does not read `/etc/hosts`, and it carries hardcoded server addresses of its own. Takes effect at once, and undone by switching it off and rebooting.
 
 ## Display
 
