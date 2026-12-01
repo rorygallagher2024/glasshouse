@@ -82,7 +82,13 @@ function controls(state) {
     addRangeRow(settingsView, prefix + '_level', settings[prefix + '_min'], settings[prefix + '_max'], settings[prefix + '_min'], 1);
   });
   ['i_bass', 'i_middle', 'i_treble'].forEach(function (field) {
-    addRangeRow(eqView, field, eq[field + '_min'], eq[field + '_max'], eq[field + '_min'], 1);
+    var min = eq[field + '_min'], max = eq[field + '_max'];
+    // Older bars (e.g. SK10Y) omit tone bounds and use 0..10 on the wire (-5..+5).
+    if (min === undefined && max === undefined && (field === 'i_bass' || field === 'i_treble')) {
+      min = -5;
+      max = 5;
+    }
+    addRangeRow(eqView, field, min, max, min, 1);
   });
   ['b_drc', 'b_auto_vol', 'b_auto_power', 'b_voice_feedback', 'b_neuralx'].forEach(function (field) { addToggleRow(settingsView, field); });
   addRangeRow(settingsView, 'i_av_sync', 0, 300, 0, 10);

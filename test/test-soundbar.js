@@ -148,8 +148,16 @@ simulate({ host: target.host }, null, false, function (err, device) {
   assert.strictEqual(device.name, 'Sound Bar');
   assert.strictEqual(row(device, 'b_night_mode').value, false);
   assert.strictEqual(row(device, 'b_auto_display').value, false);
-  assert.strictEqual(row(device, 'i_bass'), undefined);
+  assert.strictEqual(row(device, 'i_bass').value, 0);
+  assert.strictEqual(row(device, 'i_bass').min, -5);
+  assert.strictEqual(row(device, 'i_bass').max, 5);
+  assert.strictEqual(row(device, 'i_treble').value, 0);
   assert.strictEqual(row(device, 'i_curr_func').value, 7);
+}, configureSk10y);
+simulate({ host: target.host, id: 'sk10y-uuid' }, { key: 'i_bass', value: 2 }, false, function (err, device, writes) {
+  assert.ifError(err);
+  assert.deepEqual(writes, [{ i_bass: 7 }]);
+  assert.strictEqual(row(device, 'i_bass').value, 2);
 }, configureSk10y);
 simulate({ host: target.host, id: 'sk10y-uuid' }, { key: 'b_night_mode', value: true }, false, function (err, device, writes) {
   assert.ifError(err);
