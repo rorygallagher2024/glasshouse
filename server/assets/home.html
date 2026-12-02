@@ -295,15 +295,19 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .clock-right #when{-webkit-order:9;order:9;margin-left:auto;text-align:right}
 .clock-center #when{position:absolute;left:50%;bottom:0;-webkit-transform:translateX(-50%);transform:translateX(-50%);text-align:center}
 .clock-right #source,.clock-center #source{border-left:0;padding-left:0}
-/* The centred clock takes x 700 to 1220 of the 1920 px view. Last watched
-   fills x 112 to 660 and its margin keeps the clock's place, so the weather,
-   values at a glance, the board and the preview share x 1260 to 1808: each
-   may narrow, and a line too long ends in an ellipsis rather than running
-   under the clock. The preview's details beside it have no room there. */
+/* The centred clock takes x 700 to 1220 of the 1920 px view (750 to 1170 in
+   Alternative View). Last watched fills the space to its left and its margin
+   keeps the clock's place, so the weather, values at a glance, the board and
+   the preview share the space to its right, about 550 px: nothing runs under
+   the clock. The weather keeps its temperature and its place line ends in an
+   ellipsis; values at a glance and the board narrow to what is left, their
+   lines ending in an ellipsis, down to nothing beside the standard view's
+   large weather. The preview's details beside it have no room there. */
 .clock-center #source{-webkit-flex:0 0 548px;flex:0 0 548px;max-width:548px;margin-right:600px}
 .alternative.clock-center #source{padding-left:0}
 .clock-center #plate,.clock-center #info,.clock-center #board{-webkit-flex-shrink:1;flex-shrink:1;min-width:0;overflow:hidden}
 .clock-center #plate div,.clock-center #info .info-line{overflow:hidden;text-overflow:ellipsis}
+.clock-center #wxLine{max-width:240px;overflow:hidden;text-overflow:ellipsis}
 .clock-center #now #preview,.clock-center #now #preview.info{max-width:492px;margin-left:56px}
 .clock-center #preview.info #pvInfo{display:none}
 /* Centred rows: the room left in a row that fits is shared on both sides. A
