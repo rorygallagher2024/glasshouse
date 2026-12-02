@@ -334,12 +334,12 @@ Which rows show, their order and their tiles are set with [Arranging](#arranging
 The **Layout** section configures the on-screen placement of rows and status elements:
 
 * **Clock and date:** Displayed by default in the upper left; if switched off, its space remains reserved so rows do not jump.
-* **Clock position:** Where the clock and date sit in the top strip: **Default** keeps each view's own place, on the left, or on the right in Alternative View; **Left**, **Centre** and **Right** fix it there in either view. In the centre, Last watched stays on the left and the weather and the preview on the right.
+* **Clock position:** Where the clock and date sit in the top strip: **Default** keeps each view's own place, on the left, or on the right in Alternative View; **Left**, **Centre** and **Right** fix it there in either view. In the centre, Last watched stays on the left and the weather, values at a glance, the board and the preview share the space to the right of the clock, a line too long for it ending in an ellipsis; the picture details beside the preview are left out there.
 * **Centre the rows:** Off by default. Switched on, the apps and inputs of a row that fits on the screen sit in the middle of it rather than from the left, and row titles are centred too. A row with more than fits still starts at the left and scrolls as before.
 
     ![Glasshouse Home in Alternative View with the rows along the bottom and centred, and the clock in the centre](../screenshots/home-centred.jpg)
 
-* **Icon shape:** The outline of the apps' icons: **Default** (Glasshouse Home's own rounded square), **Square**, **Squircle**, **Circle**, **Leaf**, **Arch** or **Drop**. With **App labels** off, a tile holds only its icon and takes the same shape. Not used with **Apps as cards**, which keep their own shape.
+* **Icon shape:** The outline of the apps' icons: **Default** (Glasshouse Home's own rounded square), **Square**, **Squircle**, **Circle**, **Leaf**, **Arch** or **Drop**. With **App labels** off, a tile holds only its icon and takes the same shape, and its focus frame follows the shape on every webOS. The shapes are those of the [Hearth](https://github.com/rudra-avatar/Hearth) launcher ([MIT](../licenses/hearth-MIT.txt)). Not used with **Apps as cards**, which keep their own shape.
 
     ![The apps row with app labels off in each icon shape: Square and Squircle, Circle and Leaf, Arch and Drop](../screenshots/home-icon-shapes.jpg)
 
