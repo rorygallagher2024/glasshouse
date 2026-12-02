@@ -115,6 +115,27 @@ function createMockRes(cb) {
   console.log('  \u2713 ambient integration state and write permissions');
 })();
 
+// The keys endpoint says whether they can be set, so a page that asks for the
+// keys alone can keep its tiles live.
+(function testRemoteKeysWritable() {
+  var cfg = { allowControl: false, web: { enabled: false }, port: 8080 };
+  var asked = 0;
+  routes.init({ config: cfg, remoteKeys: { getRemoteKeys: function (cb) {
+    asked++;
+    cb({ ok: true, supported: true, keys: [{ key: 'kbdF1', title: 'F1', action: 'lg', id: '' }], choices: [] });
+  } } });
+  [false, true].forEach(function (writable) {
+    cfg.allowControl = writable;
+    routes.handleRequest(createMockReq({ url: '/api/remotekeys' }), createMockRes(function (res) {
+      assert.strictEqual(res.statusCode, 200);
+      assert.strictEqual(JSON.parse(res.body).writable, writable);
+    }));
+  });
+  assert.strictEqual(asked, 2);
+  routes.init({ config: cfg });
+  console.log('  \u2713 the keys endpoint reports whether keys can be set');
+})();
+
 // The setup state gives the local addresses and the name, each with the port.
 (function testSetupStateAddress() {
   var origInterfaces = os.networkInterfaces;
@@ -160,6 +181,31 @@ function createMockRes(cb) {
   console.log('  ✓ fromTV correctly recognizes local loopback addresses');
 })();
 
+// 3b. The dashboard page sets the tvweb_k cookie only for a ?k= that is the
+// token: HttpOnly, so the page's scripts cannot read it, and SameSite=Strict,
+// so another site's page never sends it.
+(function testTokenCookie() {
+  var assetsDir = path.join(__dirname, '..', 'server', 'assets');
+  function assetPath(sub) { var p = path.join(assetsDir, sub); return fs.existsSync(p) ? p : null; }
+  routes.init({ config: { token: 'secret-token-123', web: { enabled: true } }, assetDirs: [assetsDir], assetPath: assetPath });
+  routes.loadUI();
+  function page(url) {
+    var got = null;
+    routes.handleRequest(createMockReq({ url: url, remoteAddress: '192.168.1.100' }), createMockRes(function (r) { got = r; }));
+    return got;
+  }
+  var right = page('/?k=secret-token-123');
+  assert.ok(right && right.statusCode === 200, 'the page is served');
+  var cookie = right.headers['Set-Cookie'];
+  assert.ok(/^tvweb_k=secret-token-123;/.test(cookie), cookie);
+  assert.ok(/; HttpOnly/.test(cookie) && /; SameSite=Strict/.test(cookie) && /; Path=\//.test(cookie), cookie);
+  assert.strictEqual(page('/?k=wrong-token').headers['Set-Cookie'], undefined, 'not for a wrong token');
+  assert.strictEqual(page('/').headers['Set-Cookie'], undefined, 'not without ?k=');
+  routes.init({ config: { token: '', web: { enabled: true } }, assetDirs: [assetsDir], assetPath: assetPath });
+  assert.strictEqual(page('/?k=anything').headers['Set-Cookie'], undefined, 'not where no token is set');
+  console.log('  \u2713 the page sets the token cookie only for the right ?k=, HttpOnly and SameSite=Strict');
+})();
+
 // 3. Authentication (authed)
 (function testAuthed() {
   var conf = { token: 'secret-token-123', web: { enabled: false } };
@@ -194,6 +240,22 @@ function createMockRes(cb) {
   assert.strictEqual(routes.authed({ k: 'secret-token-12' }, remoteReq), false);
   assert.strictEqual(routes.authed({ k: '' }, remoteReq), false);
   assert.strictEqual(routes.authed({ k: ['secret-token-123', 'x'] }, remoteReq), false);
+
+  // The tvweb_k cookie set on the first ?k= visit is a third way, for a home
+  // screen shortcut whose storage is not the browser's. A malformed value is
+  // no cookie, never an exception: any client can send one.
+  function withCookie(value) {
+    return createMockReq({ remoteAddress: '192.168.1.100', headers: { cookie: value } });
+  }
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=secret-token-123')), true);
+  assert.strictEqual(routes.authed({}, withCookie('other=1; tvweb_k=secret-token-123; more=2')), true);
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=secret%2Dtoken%2D123')), true);
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=wrong-token')), false);
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=secret-token-12')), false);
+  assert.strictEqual(routes.authed({}, withCookie('xtvweb_k=secret-token-123')), false);
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=')), false);
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=%E0')), false, 'malformed: no cookie, and no throw');
+  assert.strictEqual(routes.authed({}, withCookie('tvweb_k=%')), false);
 
   // No token configured: all are allowed
   routes.init({ config: { token: '', web: { enabled: false } } });
@@ -1630,7 +1692,8 @@ function createMockRes(cb) {
     clock: { hour12: function () { return false; }, qtLocale: function () { return 'sv_SE'; } },
     ask: {
       current: function (token) { asked.push(['current', token]); return token === 'abc' ? { seq: 1, title: 'Q', options: [] } : null; },
-      answer: function (token, choice, how) { asked.push(['answer', token, choice, how]); return token === 'abc'; }
+      answer: function (token, choice, how) { asked.push(['answer', token, choice, how]); return token === 'abc'; },
+      progressFor: function (token) { return token === 'abc' ? { title: 'Updating', step: 2, steps: 4, state: 'working' } : null; }
     }
   });
   routes.handleRequest(createMockReq({ url: '/api/ask/current?token=abc', remoteAddress: '192.168.1.50' }), createMockRes(function (r) {
@@ -1652,9 +1715,66 @@ function createMockRes(cb) {
   routes.handleRequest(post, createMockRes(function (r) { answered = JSON.parse(r.body); }));
   post.emit('data', JSON.stringify({ token: 'abc', choice: 'yes' }));
   post.emit('end');
-  assert.deepEqual(answered, { ok: true, taken: true });
+  assert.deepEqual(answered, { ok: true, taken: true, progress: true }, 'the answer says the card follows what it set going');
   assert.deepEqual(asked, [['current', 'abc'], ['answer', 'abc', 'yes', '']]);
-  console.log('  ✓ the question app reads with its token and answers with a JSON POST, from the TV only');
+  routes.handleRequest(createMockReq({ url: '/api/ask/progress?token=abc' }), createMockRes(function (r) {
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(JSON.parse(r.body).progress.step, 2);
+  }));
+  routes.handleRequest(createMockReq({ url: '/api/ask/progress?token=zzz' }), createMockRes(function (r) {
+    assert.strictEqual(JSON.parse(r.body).progress, null, 'another token reads nothing');
+  }));
+  routes.handleRequest(createMockReq({ url: '/api/ask/progress?token=abc', remoteAddress: '192.168.1.50' }), createMockRes(function (r) {
+    assert.ok(r.statusCode === 401 || r.statusCode === 403, 'progress is not read from the network');
+  }));
+  console.log('  ✓ the question app reads with its token, answers with a JSON POST and follows the answer, from the TV only');
+})();
+
+// Switching from Glasshouse Bar to Glasshouse Home: on takeover TVs, Glasshouse
+// Home takes com.webos.app.home's place before the Home key returns to it.
+(function testHomeEnableFromBarOrder() {
+  var seq = [], barEnabled = true, standalone = false, barDisableOk = true;
+  routes.init({
+    config: { allowControl: true, token: '', web: { enabled: true } },
+    homebar: {
+      enabled: function () { return barEnabled; },
+      disable: function (cb) {
+        seq.push('bar.disable');
+        if (barDisableOk) barEnabled = false;
+        cb(barDisableOk ? { ok: true } : { ok: false, error: 'key stuck' });
+      }
+    },
+    home: {
+      isStandalone: function () { return standalone; },
+      enable: function (cb) { seq.push('home.enable'); cb({ ok: true }); },
+      disable: function (cb) { seq.push('home.disable'); cb({ ok: true }); }
+    }
+  });
+  function postEnable(cb) {
+    var post = createMockReq({ url: '/api/home/enable', method: 'POST', headers: { 'content-type': 'application/json' } });
+    var got = null;
+    routes.handleRequest(post, createMockRes(function (r) { got = JSON.parse(r.body); cb(r.statusCode, got); }));
+    post.emit('data', '{}');
+    post.emit('end');
+  }
+  postEnable(function (code, body) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(body.ok, true);
+    assert.deepEqual(seq, ['home.enable', 'bar.disable'], 'takeover enables Glasshouse Home before handing back the Home key');
+    seq = []; barEnabled = true; barDisableOk = false;
+    postEnable(function (code2, body2) {
+      assert.strictEqual(code2, 400);
+      assert.strictEqual(body2.ok, false);
+      assert.deepEqual(seq, ['home.enable', 'bar.disable', 'home.disable'], 'rolls back Glasshouse Home if Bar key restore fails');
+      seq = []; barEnabled = true; barDisableOk = true; standalone = true;
+      postEnable(function (code3, body3) {
+        assert.strictEqual(code3, 200);
+        assert.strictEqual(body3.ok, true);
+        assert.deepEqual(seq, ['bar.disable', 'home.enable'], 'standalone disables Bar before setting standalone Home key');
+        console.log('  ✓ /api/home/enable swaps launcher order cleanly for takeover vs standalone');
+      });
+    });
+  });
 })();
 
 console.log('ALL test-routes.js assertions passed!');

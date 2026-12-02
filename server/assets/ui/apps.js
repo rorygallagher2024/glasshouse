@@ -214,6 +214,8 @@ const RK_PICK_SVGS = {
   'media:mute': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
   // webOS 11: Glasshouse Home's guide on the Guide key, and the input bar on the Input key.
   guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9"/>',
+  // LG's Home: a plain house, where Home Assistant's has a dot inside.
+  lgHome: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h4v-5h4v5h4v-9"/>',
   inputbar: '<rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h2M11 17h2M15 17h2"/>'
 };
 
@@ -245,8 +247,34 @@ function qaDevSvg(dev) {
   return '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v3l-2 3H7l-2-3z"/><path d="M8 15v3h8v-3"/></svg></i>';
 }
 
+// Choices that are Glasshouse's own show its icon: its Home, Home's guide.
+const RK_GLASSHOUSE_IDS = { 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true };
+function rkChoiceIconHint(id) {
+  const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];
+  for (const list of lists) {
+    const c = Array.isArray(list) && list.find(x => x.id === id);
+    if (c && c.icon) return c.icon;
+  }
+  return RK_GLASSHOUSE_IDS[id] ? 'glasshouse' : '';
+}
+// Glasshouse's own choices, in their own group in this order: its Home, Home's
+// guide, its bars and the dashboard. A choice not listed here keeps its group.
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'com.tvweb.dashboard'];
+function rkIsGlasshouse(c) {
+  if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
+  return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\./.test(c.id);
+}
+function rkGlasshouseFirst(list) {
+  const at = id => { const i = RK_GLASSHOUSE_ORDER.indexOf(id); return i === -1 ? RK_GLASSHOUSE_ORDER.length : i; };
+  return list.slice().sort((a, b) => at(a.id) - at(b.id));
+}
 function rkChoiceIcon(id, kind, title) {
   const k = kind || qaChoiceKind(id, null);
+  const hint = rkChoiceIconHint(id);
+  if (hint === 'glasshouse') return rkIcon('com.tvweb.dashboard');
+  if (hint === 'lgHome') {
+    return `<span class="rk-ico rk-ico-svg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${RK_PICK_SVGS.lgHome}</svg></span>`;
+  }
   if (k === 'input') return `<span class="rk-ico rk-ico-svg" aria-hidden="true">${qaDevSvg(qaInputDevice(id, title))}</span>`;
   if (k === 'switcher') return `<span class="rk-ico rk-ico-svg" aria-hidden="true">${qaDevSvg({ kind: 'allinputs' })}</span>`;
   const svg = RK_PICK_SVGS[id] || RK_PICK_SVGS[k];
@@ -337,7 +365,8 @@ function toggleQuickAccessKey(tile) {
       data-value="${esc(value)}" aria-pressed="${isOn(value)}" onclick="chooseQuickAccessKey(this)">${html}</button>`;
   const optLabel = text => `<span class="rk-opt-label" translate="no">${esc(text)}</span>`;
   const inputs = qaData.choices.filter(c => c.kind === 'input');
-  const apps = qaData.choices.filter(c => c.kind === 'app');
+  const ghs = rkGlasshouseFirst(qaData.choices.filter(c => c.kind === 'app' && rkIsGlasshouse(c)));
+  const apps = qaData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c));
   // A key set to something not offered here (a channel, a hidden LG app) still shows it.
   const gone = k.id && !qaData.choices.some(c => c.id === k.id)
     ? opt(k.id, `${rkChoiceIcon(k.id, qaChoiceKind(k.id, qaData.choices), k.title)}${optLabel(k.title)}`) : '';
@@ -351,6 +380,8 @@ function toggleQuickAccessKey(tile) {
     <div class="rk-opts">${opt(QA_LG, esc(t('apps.remoteKeys.lg', 'As LG has it')))}${opt('', esc(t('apps.quickAccess.reset', 'None')))}${gone}</div>
     ${inputs.length ? `<div class="rk-sub">${esc(t('apps.quickAccess.inputs', 'Inputs'))}</div>
     <div class="rk-opts rk-opts-grid">${inputs.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'input', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}
+    ${ghs.length ? `<div class="rk-sub">Glasshouse</div>
+    <div class="rk-opts rk-opts-grid">${ghs.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'app', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}
     ${apps.length ? `<div class="rk-sub">${esc(t('apps.quickAccess.apps', 'Apps'))}</div>
     <div class="rk-opts rk-opts-grid">${apps.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'app', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}`;
   after.after(pick);
@@ -429,9 +460,13 @@ const RK_GROUPS = [
   { id: 'assistant', title: () => t('apps.remoteKeys.assistant', 'Voice assistant buttons'), keys: ['voice', 'alexa', 'googleassistant'] },
   { id: 'channel', title: () => t('apps.remoteKeys.channel', 'Channel keys'), keys: ['channelup', 'channeldown'] },
   { id: 'colour', title: () => t('apps.remoteKeys.colour', 'Color keys'), keys: ['red', 'green', 'yellow', 'blue'] },
+  { id: 'number', title: () => t('apps.remoteKeys.numbers', 'Number keys'), keys: ['num1', 'num2', 'num3', 'num4', 'num5', 'num6', 'num7', 'num8', 'num9', 'num0'] },
   // Anything else, including keys a later server offers.
   { id: 'other', title: () => t('apps.remoteKeys.other', 'Other keys'), keys: null }
 ];
+// A USB keyboard's F1 to F12, in a section of their own inside Remote keys.
+const RK_FKEYS = ['kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12'];
+const isFKey = k => /^kbdF\d+$/.test(k.key);
 // The colour keys' own colours, the one place colour is the key's name.
 const RK_COLOURS = { red: 'var(--red)', green: 'var(--green)', yellow: '#f2c230', blue: 'var(--blue)' };
 let rkData = null;     // the last remoteKeys answer, for the picker
@@ -442,6 +477,9 @@ let rkCols = 0;        // the columns its grid had when it opened
 let rkWritable = false;
 let rkMoreOpen = false;  // the other countries' keys, folded until opened
 let rkOtherOpen = false; // the other remotes' keys, folded until opened
+// The keyboard's F-keys: null follows whether one is set (open if so), true or
+// false once opened or closed by hand.
+let rkFKeysOpen = null;
 
 function rkIcon(id) {
   return `<img class="rk-ico" src="${esc(api('/api/apps/icon?id=' + encodeURIComponent(id)))}" alt="" onerror="this.style.visibility='hidden'">`;
@@ -524,7 +562,8 @@ function renderRemoteKeys(d) {
     if (q('apps-remote-filter')) q('apps-remote-filter').hidden = true;
     return;
   }
-  const changed = rk.keys.filter(k => k.action !== 'lg').length;
+  // The remote's keys only: the F-keys count in their own section.
+  const changed = rk.keys.filter(k => !isFKey(k) && k.action !== 'lg').length;
   if (q('apps-rk-summary')) {
     q('apps-rk-summary').textContent = changed
       ? t('apps.remoteKeys.count', '{n} changed', { n: changed })
@@ -561,8 +600,9 @@ function renderRemoteKeys(d) {
   const away = rk.keys.filter(k => k.elsewhere && k.action === 'lg');
   // Keys none of the remotes in use has, where the server knows them all (the catalogue); one that is
   // changed stays in sight whatever the remote.
-  const otherRemotes = rk.keys.filter(k => k.offRemote && !k.elsewhere && k.action === 'lg');
-  const placed = new Set(away.concat(otherRemotes).map(k => k.key));
+  const otherRemotes = rk.keys.filter(k => k.offRemote && !k.elsewhere && k.action === 'lg' && !isFKey(k));
+  const fkeys = RK_FKEYS.map(name => rk.keys.find(k => k.key === name)).filter(Boolean);
+  const placed = new Set(away.concat(otherRemotes, fkeys).map(k => k.key));
   const groups = RK_GROUPS.map(g => {
     // In the group's own order, as the remote has them.
     const inGroup = g.keys ? g.keys.map(name => rk.keys.find(k => k.key === name)).filter(Boolean) : rk.keys;
@@ -608,7 +648,16 @@ function renderRemoteKeys(d) {
   const other = otherRemotes.length && !folded ? `<details class="rk-more"${rkOtherOpen ? ' open' : ''} ontoggle="rkOtherOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.otherRemotes', 'Buttons on other remotes ({n})', { n: otherRemotes.length }))}</summary>
       <div class="rk-grid">${otherRemotes.map(tile).join('')}</div></details>` : '';
-  list.innerHTML = groups + more + other + brightness;
+  // A USB keyboard's F-keys, offered where the TV's key filters can take them (webOS 4 to 10).
+  // Folded unless one is set; opened or closed by hand, it stays so.
+  const fChanged = fkeys.filter(k => k.action !== 'lg').length;
+  const fOpen = rkFKeysOpen === null ? fChanged > 0 : rkFKeysOpen;
+  const keyboard = fkeys.length ? `<details class="rk-more" id="apps-rk-fkeys"${fOpen ? ' open' : ''} ontoggle="rkFKeysOpen = this.open">
+      <summary class="rk-grp">${esc(t('apps.remoteKeys.fkeys', 'Keyboard keys (F1 to F12)'))} <span class="cur">${esc(fChanged
+        ? t('apps.remoteKeys.count', '{n} changed', { n: fChanged }) : t('apps.remoteKeys.asLg', 'As LG has it'))}</span></summary>
+      <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.'))}</p>
+      <div class="rk-grid">${fkeys.map(tile).join('')}</div></details>` : '';
+  list.innerHTML = groups + more + other + keyboard + brightness;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -646,7 +695,9 @@ function toggleRemoteKey(tile) {
   const fits = c => !nativeInput || c.id.length <= k.maxIdLength;
   const media = rkData.choices.filter(c => c.kind === 'media');
   const inputs = rkData.choices.filter(c => c.kind === 'input' && fits(c));
-  const apps = rkData.choices.filter(c => c.kind === 'app' && fits(c));
+  const offered = c => c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
+  const ghs = rkGlasshouseFirst(rkData.choices.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
+  const apps = rkData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   const optLabel = text => `<span class="rk-opt-label" translate="no">${esc(text)}</span>`;
   // webOS 11's Input key: Glasshouse's input bar among its choices.
   const barChoice = nativeInput ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
@@ -654,9 +705,8 @@ function toggleRemoteKey(tile) {
   const switchers = nativeInput ? '' : rkData.choices.filter(c => c.kind === 'switcher')
     .map(c => opt(c.id, `${rkChoiceIcon(c.id, 'switcher', '')}<span>${esc(t('apps.remoteKeys.inputSwitcher', 'Input switcher'))}</span>`)).join('') +
     // On webOS 11, Screen off only on the keys whose presses the TV logs.
-    (k.noScreenOff ? '' : rkData.choices.filter(c => c.kind === 'action').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
+    (k.noScreenOff ? '' : rkData.choices.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
     // webOS 11: the Guide key, where Glasshouse can change LG's key handler for it.
-    (k.homeGuide ? rkData.choices.filter(c => c.kind === 'guide').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'guide', c.title)}<span>${esc(c.title)}</span>`)).join('') : '') +
     // Only on a key whose presses Home Assistant receives.
     (k.homeAssistant ? rkData.choices.filter(c => c.kind === 'ha').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'ha', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');
   // A key set to something no longer offered (an app since removed) still shows it.
@@ -675,12 +725,15 @@ function toggleRemoteKey(tile) {
     ${k.nativeInput ? `<div class="pv-note">${esc(t('apps.remoteKeys.inputNative', 'On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>` : ''}
     ${k.channelNative ? `<div class="pv-note">${esc(t('apps.remoteKeys.channelNative', 'On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to As LG has it, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel.'))}</div>` : ''}
     ${k.observedChannel ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedChannel', 'Glasshouse must be running for this shortcut. The key may still change the channel.'))}</div>` : ''}
+    ${k.numberKey ? `<div class="pv-note">${esc(t('apps.remoteKeys.numberKey', 'Set to anything else, this key no longer types its number, in Live TV or a PIN, and holding it no longer opens what Quick Access sets for it. As LG has it brings both back.'))}</div>` : ''}
     ${k.turnsOffVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.turnsOffVoice', 'Setting this key switches off LG\'s voice assistant, so voice search, the AI assistant and the microphone stop working until it is As LG has it again.'))}</div>` : ''}
     <div class="rk-opts">${opt('lg', esc(t('apps.remoteKeys.lg', 'As LG has it')))}${k.noNothing ? '' : opt('nothing', `<span aria-hidden="true">⦸</span> ${esc(t('apps.remoteKeys.nothing', 'Nothing'))}`)}${switchers}${barChoice}${gone}</div>
     ${media.length ? `<div class="rk-sub">${esc(t('apps.remoteKeys.buttons', 'Buttons'))}</div>
     <div class="rk-opts rk-opts-grid">${media.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'media', c.title)}<span class="rk-opt-label">${esc(c.title)}</span>`)).join('')}</div>` : ''}
     ${inputs.length ? `<div class="rk-sub">${esc(t('apps.remoteKeys.inputs', 'Inputs'))}</div>
     <div class="rk-opts rk-opts-grid">${inputs.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'input', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}
+    ${ghs.length ? `<div class="rk-sub">Glasshouse</div>
+    <div class="rk-opts rk-opts-grid">${ghs.map(c => opt(c.id, `${rkChoiceIcon(c.id, c.kind, c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}
     ${apps.length ? `<div class="rk-sub">${esc(t('apps.remoteKeys.apps', 'Apps'))}</div>
     <div class="rk-opts rk-opts-grid">${apps.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'app', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}`;
   after.after(pick);

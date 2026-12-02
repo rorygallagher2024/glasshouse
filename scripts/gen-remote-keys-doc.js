@@ -29,6 +29,8 @@ function webos10Summary(def, none) {
 }
 
 function webos11Summary(rk, def, none) {
+  // A keyboard's F-keys: only the JavaScript filter takes them, which webOS 11 has none of.
+  if (def.qtKey) return none;
   if (def.blockCode && rk.CHANNEL_EVDEV_CODES[def.key]) return 'yes (key handler patch, or observes presses)';
   if (def.key === 'input' || def.blockCode) return 'yes (key handler patch)';
   if (rk.COLOR_CODES[def.key]) return 'yes (observes presses)';
@@ -40,6 +42,7 @@ function webos11Summary(rk, def, none) {
 }
 
 function webos11Mechanism(rk, def, none) {
+  if (def.qtKey) return none;
   if (def.blockCode && rk.CHANNEL_EVDEV_CODES[def.key]) return 'key handler (`lib/guidepatch`), or observed evdev press';
   if (def.key === 'input' || def.blockCode) return 'key handler (`lib/guidepatch`)';
   if (rk.COLOR_CODES[def.key]) return 'observed evdev press';
@@ -70,7 +73,7 @@ function render() {
   w('');
   w('## Key availability');
   w('');
-  w('The **Remotes** column lists entries in the [remote catalogue](../remotes.md) known to have each key; "' +
+  w('The **Remotes** column lists entries in the [remote catalogue](remotes.md) known to have each key; "' +
     none + '" means it has not been recorded on a listed remote yet, not that it does not exist.');
   w('');
   w('| Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |');

@@ -53,12 +53,16 @@ function luna(uri, params, cb) {
     r.configs[rk.CONFIG_KEY] = tv.chain.slice();
   } else if (uri === 'com.webos.service.config/setConfigs') {
     if (tv.keysWriteFails && params.configs[rk.MAP_KEY]) return process.nextTick(function () { cb({ returnValue: false }); });
+    // tv.chainStops: the server stops as it writes the chain, so no answer comes.
+    if (tv.chainStops && params.configs[rk.CONFIG_KEY]) return;
     if (params.configs[rk.CONFIG_KEY]) { tv.chain = params.configs[rk.CONFIG_KEY].slice(); tv.chainWrites++; }
     if (params.configs[rk.MAP_KEY]) { tv.keys = JSON.parse(JSON.stringify(params.configs[rk.MAP_KEY])); tv.keysWrites++; }
   } else if (uri === 'com.webos.applicationManager/listApps') {
     r.apps = APPS;
   } else if (uri === 'com.webos.service.settings/getSystemSettings') {
     r.settings = { backlight: String(tv.backlight) };
+  } else if (uri === 'com.webos.service.settings/setSystemSettings' && params.settings && params.settings.backlight !== undefined) {
+    tv.backlight = Number(params.settings.backlight);
   } else if (uri === 'com.webos.applicationManager/getAppInfo') {
     // A CX has no quick input picker, so no input switcher choice.
     r.returnValue = false;
@@ -163,7 +167,8 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
-    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue']);
+    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue',
+      'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
@@ -247,7 +252,9 @@ step(function (next) {
 
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
-    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:', 'lg:', 'lg:', 'lg:', 'lg:']);
+    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:',
+      'lg:', 'lg:', 'lg:', 'lg:',
+      'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:']);
     assert.strictEqual(r.inChain, true);
     rk.setRemoteKey('disneyplus', 'open', 'netflix', guard(function (s1) {
       assert.strictEqual(s1.ok, false);
@@ -426,6 +433,71 @@ step(function (next) {
         }));
       }));
     }));
+  }));
+});
+
+// On webOS 4 the compositor's lunaCall.send cancels its request at once and
+// never calls back (#1815): the filter asks the server to step the brightness,
+// and uses its own calls only where the server does not answer.
+step(function (next) {
+  rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
+    var posts = [];
+    function ServerXhr() {}
+    ServerXhr.down = false;
+    ServerXhr.prototype.open = function (method, url) { this.method = method; this.url = url; };
+    ServerXhr.prototype.setRequestHeader = function () {};
+    ServerXhr.prototype.send = function (body) {
+      var x = this, b = JSON.parse(body);
+      posts.push({ url: x.url, body: b });
+      if (ServerXhr.down) { x.readyState = 4; x.status = 0; x.responseText = ''; return x.onreadystatechange(); }
+      rk.brightnessFromFilter(b.delta, b.from, function (r) {
+        x.readyState = 4;
+        x.status = r && r.ok ? 200 : 502;
+        x.responseText = JSON.stringify(r);
+        x.onreadystatechange();
+      });
+    };
+    var f = loadFilter(null, { XMLHttpRequest: ServerXhr });
+    var here = function () { return f.sent.filter(function (m) { return /^com\.webos\.service\.settings\//.test(m.uri); }).length; };
+    var tick = function () { var n = f.timers.length; f.expire(); f.timers.splice(0, n); };
+    f.timers.length = 0;
+    tv.backlight = 50;
+    f.handle(1004, true, false);
+    setTimeout(guard(function () {
+      assert.strictEqual(tv.backlight, 60, 'stepped by the server');
+      assert.ok(/:\d+\/api\/remotekeys\/brightness$/.test(posts[0].url));
+      assert.deepEqual(posts[0].body, { delta: 10, from: null }, 'the press asks it to read the level');
+      assert.strictEqual(here(), 0, 'the compositor made no settings call of its own');
+      tick();
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.backlight, 70, 'a held key steps again');
+        assert.strictEqual(posts[1].body.from, 60, 'from the level the server gave');
+        f.handle(1004, false, false);
+        tv.backlight = 95;
+        f.handle(1004, true, false);
+        setTimeout(guard(function () {
+          assert.strictEqual(tv.backlight, 100);
+          var asked = posts.length;
+          tick();
+          setTimeout(guard(function () {
+            assert.strictEqual(posts.length, asked, 'at the top, the held key stops');
+            f.handle(1004, false, false);
+            // The server not answering: the compositor's own calls, as before.
+            ServerXhr.down = true;
+            f.timers.length = 0;
+            tv.backlight = 50;
+            f.handle(1004, true, false);
+            f.handle(1004, false, false);
+            assert.strictEqual(tv.backlight, 60, 'stepped by the compositor itself');
+            assert.ok(here() > 0);
+            rk.setRemoteKey('red', 'lg', '', guard(function () {
+              console.log('  ✓ Brightness keys are stepped by the server, the filter\'s own calls only where it does not answer (#1815)');
+              next();
+            }));
+          }), 30);
+        }), 30);
+      }), 30);
+    }), 30);
   }));
 });
 
@@ -630,8 +702,25 @@ step(function (next) {
         assert.strictEqual(tv.chainWrites, writes + 3);
         assert.strictEqual(fs.readFileSync(FILTER, 'utf8'), source);
         assert.deepEqual(tv.chain[0], { file: FILTER, handler: rk.HANDLER });
-        console.log('  ✓ ensure() at start leaves an intact chain alone, puts a lost entry back, and reloads an outdated filter');
-        next();
+        // An update the server stopped in the middle of: the old file stays
+        // until the filter is out of the chain, so the next start still sees
+        // it outdated and reloads it.
+        fs.writeFileSync(FILTER, '/* an older filter */', 'utf8');
+        tv.chainStops = true;
+        rk.ensure(function () { throw new Error('the chain write never answered'); });
+        setTimeout(function () {
+          assert.strictEqual(fs.readFileSync(FILTER, 'utf8'), '/* an older filter */');
+          tv.chainStops = false;
+          var before = tv.chainWrites;
+          rk.ensure(guard(function (ok4) {
+            assert.strictEqual(ok4, true);
+            assert.strictEqual(tv.chainWrites, before + 2);
+            assert.strictEqual(fs.readFileSync(FILTER, 'utf8'), source);
+            assert.deepEqual(tv.chain[0], { file: FILTER, handler: rk.HANDLER });
+            console.log('  ✓ ensure() at start leaves an intact chain alone, puts a lost entry back, and reloads an outdated filter, even after a start that stopped part way');
+            next();
+          }));
+        }, 50);
       }));
     }));
   }));
@@ -689,7 +778,7 @@ step(function (next) {
     assert.deepEqual(saved, { amazon: 'com.webos.app.home', red: 'netflix' });
     rk.getRemoteKeys(guard(function (r) {
       var amazon = r.keys.filter(function (k) { return k.key === 'amazon'; })[0];
-      assert.strictEqual(amazon.opens, 'Home');
+      assert.strictEqual(amazon.opens, "LG's Home");
       rk.setRemoteKey('amazon', 'lg', '', guard(function () {
         rk.setRemoteKey('red', 'lg', '', guard(function () {
           console.log('  ✓ a key set to the Glasshouse Home app of earlier builds is set to Home at start');
@@ -1137,11 +1226,17 @@ step(function (next) {
 });
 
 step(function (next) {
+  var told = [];
+  function TellXhr() {}
+  TellXhr.prototype.open = function (method, url) { this.method = method; this.url = url; };
+  TellXhr.prototype.setRequestHeader = function () {};
+  TellXhr.prototype.send = function (body) { told.push({ method: this.method, url: this.url, body: JSON.parse(body) }); };
   var f = loadFilter(null, {
     WebOS: { Key_webOS_Netflix: 1001, Key_webOS_Amazon: 1002, Key_webOS_TVGuide: 1003, Key_webOS_Red: 1004,
              Key_webOS_USP: 1005, Key_webOS_InputSource: 1006 },
     Qt: { Key_Super_L: 2001, Key_Right: 3001 },
-    global: { isForegroundApp: function () { return false; }, sendKeyToFocusWindow: function () {} }
+    global: { isForegroundApp: function () { return false; }, sendKeyToFocusWindow: function () {} },
+    XMLHttpRequest: TellXhr
   });
   f.handle(1006, true, false);
   f.handle(1006, false, false);
@@ -1151,6 +1246,10 @@ step(function (next) {
   assert.strictEqual(p1.glasshouse, 'bar');
   assert.ok(p2.press > p1.press, 'each press numbered, as the Home key opens it, so a second press closes it');
   console.log('  ✓ the key opens Glasshouse Bar as the Home key does, a number for each press');
+  assert.deepEqual(told.map(function (t) { return [t.method, t.url.replace(/:\d+\//, ':PORT/'), t.body.app, t.body.press]; }),
+    [['POST', 'http://127.0.0.1:PORT/api/bar/press', 'com.tvweb.homebar', p1.press],
+     ['POST', 'http://127.0.0.1:PORT/api/bar/press', 'com.tvweb.homebar', p2.press]]);
+  console.log('  ✓ the server is told each press, with its number, to send again one the bar never had');
   next();
 });
 
@@ -1348,6 +1447,41 @@ step(function (next) {
   }));
 });
 
+step(function (next) {
+  var src = rk.filterSource();
+  assert.ok(src.indexOf('codes["kbdF1"] = Qt.Key_F1') !== -1, 'F1 is in the map');
+  assert.ok(src.indexOf('codes["kbdF12"] = Qt.Key_F12') !== -1, 'F12 is in the map');
+  // The TV rewrites Ctrl chords before any filter runs, so nothing here waits on Ctrl.
+  assert.strictEqual(src.indexOf('glasshouseCtrlKeyCodes'), -1, 'no Ctrl map is generated');
+  assert.strictEqual(src.indexOf('Qt.Key_Control'), -1, 'the filter does not track Ctrl');
+  console.log('  ✓ the F-keys are in the filter and nothing depends on Ctrl, which the TV rewrites');
+  next();
+});
+
+// webOS 11 has no JavaScript filters. A TV whose keys come from the WebOS module
+// alone still has keys to set, but none of the F-keys: there is no filter of
+// Glasshouse's for a keyboard key to be taken by.
+step(function (next) {
+  var nativeDir = path.join(dir, 'KeyFiltersNative');
+  fs.mkdirSync(nativeDir);
+  fs.writeFileSync(path.join(nativeDir, 'keyfilter.txt'), 'Qt.Key_F1 Qt.Key_F2');
+  var plugin = path.join(stateDir, 'libpluginnofilter.so');
+  fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000');
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: nativeDir, webosPlugin: plugin });
+  rk.getRemoteKeys(guard(function (r) {
+    var names = r.keys.map(function (k) { return k.key; });
+    assert.deepEqual(names.filter(function (n) { return /^channel/.test(n); }), ['channelup', 'channeldown'],
+      'the keys the WebOS module defines are still offered');
+    assert.deepEqual(names.filter(function (n) { return /^kbd/.test(n); }), [], 'no keyboard keys without JavaScript filters');
+    fs.unlinkSync(plugin);
+    fs.unlinkSync(path.join(nativeDir, 'keyfilter.txt'));
+    fs.rmdirSync(nativeDir);
+    rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+    console.log('  ✓ where the key filters are not JavaScript, the module\'s keys are offered and no keyboard key is');
+    next();
+  }));
+});
+
 // The keys of the remotes in use: those on none of them are marked, only where all are known
 step(function (next) {
   var known = { id: 'A', title: 'Remote A', complete: true, image: 'generic.png', keys: { netflix: 'measured', amazon: 'measured' } };
@@ -1357,6 +1491,8 @@ step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     var off = r.keys.filter(function (k) { return k.offRemote; }).map(function (k) { return k.key; });
     assert.ok(off.length > 0 && off.indexOf('netflix') === -1 && off.indexOf('amazon') === -1, 'keys the remote lacks are marked, its own are not');
+    assert.ok(r.keys.some(function (k) { return k.key === 'kbdF1'; }), 'the F-keys are offered here');
+    assert.ok(!off.some(function (n) { return /^kbd/.test(n); }), 'a keyboard\'s F-keys are on no remote, and never marked off one');
     assert.ok(off.indexOf('red') !== -1);
     assert.strictEqual(r.remotes.canFold, true);
     assert.strictEqual(r.remotes.folding, true);
@@ -1478,6 +1614,27 @@ step(function (next) {
       tv.piccapHold.shift()();
       tv.piccapHold = null;
       assert.strictEqual(tv.piccapRunning, true, 'completed held toggle');
+      // With the server answering, it toggles PicCap and the filter asks PicCap nothing (#1757).
+      var posted = [], answer = 200;
+      function FakeXhr() { this.readyState = 0; this.status = 0; }
+      FakeXhr.prototype.open = function (method, url) { this.method = method; this.url = url; };
+      FakeXhr.prototype.setRequestHeader = function (k, v) { this.type = v; };
+      FakeXhr.prototype.send = function () {
+        posted.push(this.method + ' ' + this.url + ' ' + this.type);
+        this.readyState = 4; this.status = answer; this.onreadystatechange();
+      };
+      var fx = loadFilter(null, { XMLHttpRequest: FakeXhr });
+      var before = tv.piccapRunning;
+      assert.strictEqual(fx.handle(1004, true, false), 'accepted');
+      assert.deepEqual(posted, ['POST http://127.0.0.1:8080/api/remotekeys/piccap application/json']);
+      assert.strictEqual(tv.piccapRunning, before, 'PicCap left to the server');
+      assert.ok(!fx.sent.some(function (x) { return /piccap/.test(x.uri); }), 'no call to PicCap from the compositor');
+      // The server not answering: PicCap is asked from the filter, as before.
+      answer = 0;
+      var fy = loadFilter(null, { XMLHttpRequest: FakeXhr });
+      assert.strictEqual(fy.handle(1004, true, false), 'accepted');
+      assert.strictEqual(tv.piccapRunning, !before, 'toggled from the filter without the server');
+      tv.piccapRunning = before;
       // Removing PicCap stops putting the key in configd while keeping the saved label.
       piccapHere = false;
       rk.availabilityChanged();
@@ -1489,10 +1646,172 @@ step(function (next) {
           assert.strictEqual(red.opens, 'Ambient light', 'keeps friendly title while missing');
           rk.setRemoteKey('red', 'lg', '', guard(function () {
             console.log('  ✓ Ambient light toggle toggles PicCap in the filter without repeats and hides when absent');
-            next();
+            // The server's side: the toggle it is given, its answer passed back.
+            var toggles = 0;
+            rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+              togglePiccap: function (cb) { toggles++; cb({ ok: true, isRunning: true }); } });
+            rk.piccapFromFilter(guard(function (r) {
+              assert.deepEqual([toggles, r.ok], [1, true]);
+              rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+              rk.piccapFromFilter(guard(function (r2) {
+                assert.strictEqual(r2.ok, false, 'no PicCap, no toggle');
+                console.log('  ✓ the filter asks the server to toggle PicCap, and asks PicCap itself only where the server does not answer');
+                next();
+              }));
+            }));
           }));
         }));
       }), 20);
+    }));
+  }));
+});
+
+// A B8's MR18 (webOS 4.4.3): Text, T.Opt, Live Zoom, AD and the 123 button are
+// offered from the WebOS module, and the number keys where LG's filters handle
+// them; one that is set is taken and opens what it is set to.
+step(function (next) {
+  var plugin = path.join(stateDir, 'libwebosglobalplugin.so');
+  var KEYS_SRC = ['Teletext', 'TextOption', 'LiveZoom', 'AudioDescription', 'ScreenRemote'];
+  fs.writeFileSync(plugin, 'x\u0000' + KEYS_SRC.map(function (n) { return 'Key_webOS_' + n; }).join('\u0000') + '\u0000');
+  var numbers = path.join(filtersDir, 'numbers.js');
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
+  rk.getRemoteKeys(guard(function (r) {
+    var keys = r.keys.map(function (k) { return k.key; });
+    ['teletext', 'textoption', 'livezoom', 'ad', 'screenremote'].forEach(function (k) { assert.ok(keys.indexOf(k) !== -1, k + ' offered from the module'); });
+    assert.ok(keys.indexOf('num1') === -1, 'no number keys where LG\'s filters do not handle them');
+    fs.writeFileSync(numbers, 'if (key >= Qt.Key_1 && key <= Qt.Key_9 || key === Qt.Key_0) {}');
+    rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, webosPlugin: plugin });
+    rk.getRemoteKeys(guard(function (r2) {
+      var nums = r2.keys.filter(function (k) { return /^num/.test(k.key); });
+      assert.deepEqual(nums.map(function (k) { return k.title; }), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+      assert.ok(nums.every(function (k) { return k.numberKey === true; }), 'each says it takes the digit and Quick Access');
+      rk.setRemoteKey('teletext', 'open', 'netflix', guard(function (a) {
+        assert.ok(a.ok, a.error);
+        rk.setRemoteKey('num5', 'open', 'youtube.leanback.v4', guard(function (b) {
+          assert.ok(b.ok, b.error);
+          var f = loadFilter(null, {
+            WebOS: { Key_webOS_Teletext: 1201, Key_webOS_TextOption: 1202 },
+            Qt: { Key_Super_L: 2001, Key_Video: 2002, Key_5: 53, Key_6: 54 }
+          });
+          assert.strictEqual(f.handle(1201, true, false), 'accepted');
+          assert.strictEqual(f.handle(53, true, false), 'accepted');
+          assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['netflix', 'youtube.leanback.v4']);
+          assert.strictEqual(f.handle(1202, true, false), 'next', 'T.Opt left to LG while it is not set');
+          assert.strictEqual(f.handle(54, true, false), 'next', 'and the number keys not set');
+          rk.setRemoteKey('teletext', 'lg', '', guard(function () {
+            rk.setRemoteKey('num5', 'lg', '', guard(function () {
+              fs.unlinkSync(plugin);
+              fs.unlinkSync(numbers);
+              rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+              console.log('  ✓ Text, T.Opt, Live Zoom, AD, the 123 button and the number keys are offered and taken where the TV can');
+              next();
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// Home is named by what it opens: LG's Home, or Glasshouse Home where it runs under LG's Home's id.
+step(function (next) {
+  rk.getRemoteKeys(guard(function (r) {
+    var home = r.choices.filter(function (c) { return c.id === 'com.webos.app.home'; })[0];
+    assert.deepEqual([home.title, home.icon], ["LG's Home", 'lgHome']);
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir, homeIsGlasshouse: function () { return true; } });
+    rk.getRemoteKeys(guard(function (r2) {
+      var gh = r2.choices.filter(function (c) { return c.id === 'com.webos.app.home'; })[0];
+      assert.deepEqual([gh.title, gh.icon], ['Glasshouse Home', 'glasshouse']);
+      rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+      console.log('  ✓ the Home choice says whether it opens LG\'s Home or Glasshouse Home');
+      next();
+    }));
+  }));
+});
+
+// Glasshouse Home with a Home Assistant tile that steps in focus: Channel up
+// and down set to Brightness go to Home while it is in front, and set the
+// brightness anywhere else.
+step(function (next) {
+  fs.writeFileSync(FILTER, rk.filterSource(), 'utf8');
+  var front = true;
+  var f = loadFilter(null, { global: { isForegroundApp: function (id) { return front && id === 'com.webos.app.home'; } } });
+  var UP = 1006;
+  f.tell({ keys: { channelup: 'action:brightnessUp' } });
+  assert.strictEqual(f.handle(UP, true, false), 'accepted', 'brightness without the flag');
+  f.tell({ keys: { channelup: 'action:brightnessUp' }, homeAdjust: true });
+  assert.strictEqual(f.handle(UP, true, false), 'next', 'to Home while its tile is in focus');
+  assert.strictEqual(f.handle(UP, false, false), 'next', 'the release too');
+  front = false;
+  assert.strictEqual(f.handle(UP, true, false), 'accepted', 'brightness once Home is not in front');
+  front = true;
+  f.tell({ keys: { red: 'action:brightnessUp' }, homeAdjust: true });
+  assert.strictEqual(f.handle(1004, true, false), 'accepted', 'only the channel keys are handed to Home');
+
+  // The server's side: written only with a channel key set to Brightness, and only on a change.
+  fs.writeFileSync(MAP, JSON.stringify({ keys: { red: 'action:brightnessUp' } }), 'utf8');
+  var before = tv.keysWrites;
+  rk.setHomeAdjust(true, guard(function (r) {
+    assert.strictEqual(r.changed, false, 'no channel key set to Brightness');
+    assert.strictEqual(tv.keysWrites, before);
+    fs.writeFileSync(MAP, JSON.stringify({ keys: { channelup: 'action:brightnessUp', channeldown: 'action:brightnessDown' } }), 'utf8');
+    rk.setHomeAdjust(true, guard(function (r2) {
+      assert.ok(r2.ok && r2.changed);
+      assert.strictEqual(tv.keys.homeAdjust, true);
+      assert.strictEqual(tv.keys.keys.channelup, 'action:brightnessUp', 'the keys written with it');
+      var writes = tv.keysWrites;
+      rk.setHomeAdjust(true, guard(function (r3) {
+        assert.strictEqual(r3.changed, false);
+        assert.strictEqual(tv.keysWrites, writes, 'not written again');
+        rk.setHomeAdjust(false, guard(function (r4) {
+          assert.ok(r4.ok && r4.changed);
+          assert.strictEqual(tv.keys.homeAdjust, undefined);
+          console.log('  ✓ Channel up and down set to Brightness step a Home Assistant tile in focus on Glasshouse Home');
+          next();
+        }));
+      }));
+    }));
+  }));
+});
+
+step(function (next) {
+  var ha = { calls: [], kept: true };
+  rk.init({ luna: function (uri, payload, cb) {
+    if (uri === 'com.webos.applicationManager/listApps') {
+      return luna(uri, payload, function (r) {
+        r.apps = r.apps.concat([{ id: 'com.tvweb.habar', title: 'Home Assistant Bar' }]);
+        cb(r);
+      });
+    }
+    luna(uri, payload, cb);
+  }, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    haBarAllowed: function () { return true; },
+    haBarKept: function () { return ha.kept; },
+    haBarApp: function (action, cb) {
+      ha.calls.push(action);
+      process.nextTick(function () { cb({ ok: true }); });
+    } });
+  rk.getRemoteKeys(guard(function (r) {
+    assert.strictEqual(r.choices.filter(function (c) { return c.id === 'com.tvweb.habar'; }).length, 1,
+      'Home Assistant bar offered once even when listed by listApps');
+    rk.setRemoteKey('red', 'open', 'com.tvweb.habar', guard(function (s) {
+      assert.ok(s.ok, s.error);
+      rk.setRemoteKey('red', 'lg', '', guard(function (s2) {
+        assert.ok(s2.ok, s2.error);
+        setImmediate(guard(function () {
+          assert.deepEqual(ha.calls, ['install'], 'kept when another trigger (Quick Access / Bar) uses Home Assistant bar');
+          ha.kept = false;
+          rk.setRemoteKey('red', 'open', 'com.tvweb.habar', guard(function () {
+            rk.setRemoteKey('red', 'lg', '', guard(function () {
+              setImmediate(guard(function () {
+                assert.deepEqual(ha.calls, ['install', 'install', 'remove'], 'removed once nothing else uses Home Assistant bar');
+                console.log('  ✓ Home Assistant bar is offered once in Remote keys and kept until nothing else uses it');
+                next();
+              }));
+            }));
+          }));
+        }));
+      }));
     }));
   }));
 });

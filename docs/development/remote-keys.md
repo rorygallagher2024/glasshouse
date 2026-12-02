@@ -6,15 +6,15 @@ Developer reference for the keys on the Remote tab: where each key is available,
 
 ## Key availability
 
-The **Remotes** column lists entries in the [remote catalogue](../remotes.md) known to have each key; "–" means it has not been recorded on a listed remote yet, not that it does not exist.
+The **Remotes** column lists entries in the [remote catalogue](remotes.md) known to have each key; "–" means it has not been recorded on a listed remote yet, not that it does not exist.
 
 | Remote tab key | webOS 4–10 | webOS 11 | Home Assistant | Remotes |
 | :------------- | :--------- | :------- | :------------- | :------ |
-| Netflix | yes | yes (where listed) | yes | MR25GA, MR23, MR20, MR18 |
-| Prime Video | yes | yes (where listed) | yes | MR25GA, MR23, MR20, MR18 |
-| Disney+ | yes | yes (where listed) | yes | MR25GA, MR23 |
-| LG Channels | yes | yes (where listed) | yes | MR25GA, MR23 |
-| Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR23 |
+| Netflix | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Prime Video | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Disney+ | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N |
+| LG Channels | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23 |
+| Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR23, MR22N |
 | Movies | yes | yes (where listed) | yes | MR20 |
 | Hulu | yes | yes (where listed) | – | – |
 | BBC iPlayer | yes | yes (where listed) | – | – |
@@ -26,29 +26,55 @@ The **Remotes** column lists entries in the [remote catalogue](../remotes.md) kn
 | Okko | – | yes (where listed) | – | – |
 | Kinopoisk | – | yes (where listed) | – | – |
 | LG Shop | – | yes (where listed) | – | – |
-| Stan | – | yes (where listed) | – | – |
-| YouTube | – | yes (where listed) | – | – |
-| Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23 |
-| Google Assistant | yes | yes (where listed) | yes | – |
-| Microphone | yes | yes (where listed) | yes | MR25GA, MR23, MR20, MR18 |
+| Stan | – | yes (where listed) | – | MR26GC |
+| YouTube | – | yes (where listed) | – | MR26GC |
+| Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23, MR22N |
+| Google Assistant | yes | yes (where listed) | yes | MR22N |
+| Microphone | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
-| Home Hub | yes (key table checked) | yes | – | MR25GA |
-| AI | – | yes (turns off voice) | – | MR25GA, MR23 |
-| ? button | yes | yes | – | MR25GA |
-| ? button, held | – | yes | – | MR25GA |
-| 123 button | yes | – | – | MR25GA, MR23, MR20 |
-| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR25GA, MR23, MR20, MR18 |
-| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR25GA, MR23, MR20, MR18 |
-| Guide | yes | yes | – | MR25GA, MR23, MR20, MR18 |
-| Input | yes | yes (key handler patch) | – | MR23, MR20, MR18 |
+| Home Hub | yes (key table checked) | yes | – | MR26GC, MR25GA |
+| AI | – | yes (turns off voice) | – | MR26GC, MR25GA, MR23 |
+| ? button | yes | yes | – | MR26GC, MR25GA |
+| ? button, held | – | yes | – | MR26GC, MR25GA |
+| 123 button | yes (incl. webOS 4) | – | – | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Text | yes (incl. webOS 4) | – | – | MR18 |
+| T.Opt | yes (incl. webOS 4) | – | – | MR18 |
+| Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
+| AD | yes (incl. webOS 4) | – | – | – |
+| 1 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 2 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 3 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 4 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 5 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 6 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 7 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 8 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 9 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| 0 | yes | – | – | MR23, MR22N, MR20, MR18 |
+| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Guide | yes | yes | – | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Input | yes | yes (key handler patch) | – | MR23, MR22N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
 | Info | yes | yes (where listed) | – | – |
 | Help | yes | yes (where listed) | – | – |
-| Red | yes | yes (observes presses) | yes | MR23, MR20, MR18 |
-| Green | yes | yes (observes presses) | yes | MR23, MR20, MR18 |
-| Yellow | yes | yes (observes presses) | yes | MR23, MR20, MR18 |
-| Blue | yes | yes (observes presses) | yes | MR23, MR20, MR18 |
+| Red | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
+| Green | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
+| Yellow | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
+| Blue | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
+| F1 | yes | – | – | – |
+| F2 | yes | – | – | – |
+| F3 | yes | – | – | – |
+| F4 | yes | – | – | – |
+| F5 | yes | – | – | – |
+| F6 | yes | – | – | – |
+| F7 | yes | – | – | – |
+| F8 | yes | – | – | – |
+| F9 | yes | – | – | – |
+| F10 | yes | – | – | – |
+| F11 | yes | – | – | – |
+| F12 | yes | – | – | – |
 
 ## Technical reference
 
@@ -96,6 +122,20 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `multikey` | `IR_KEY_MULTIKEY` | 1132 (1124) | `Key_webOS_Multikey` | `KEY_MULTIKEY` | setting `customShortPress` |
 | `multikeyhold` | – | – | – | – | setting `customLongPress` |
 | `screenremote` | `IR_KEY_SCREEN_REMOTE` | 1002 (994) | `Key_webOS_ScreenRemote` | `KEY_SCREEN_REMOTE` | – |
+| `teletext` | `IR_KEY_TELETEXT` | 787 (779) | `Key_webOS_Teletext` | – | – |
+| `textoption` | `IR_KEY_TEXTOPTION` | 788 (780) | `Key_webOS_TextOption` | – | – |
+| `livezoom` | `IR_KEY_LIVE_ZOOM` | 1035 (1027) | `Key_webOS_LiveZoom` | – | – |
+| `ad` | `IR_KEY_AD` | 837 (829) | `Key_webOS_AudioDescription` | – | – |
+| `num1` | – | – | `Key_1` | – | – |
+| `num2` | – | – | `Key_2` | – | – |
+| `num3` | – | – | `Key_3` | – | – |
+| `num4` | – | – | `Key_4` | – | – |
+| `num5` | – | – | `Key_5` | – | – |
+| `num6` | – | – | `Key_6` | – | – |
+| `num7` | – | – | `Key_7` | – | – |
+| `num8` | – | – | `Key_8` | – | – |
+| `num9` | – | – | `Key_9` | – | – |
+| `num0` | – | – | `Key_0` | – | – |
 | `channelup` | `IR_KEY_CH_UP` | 410 (402) | `Key_webOS_ChannelUp` | `KEY_CHANNELUP` | key handler (`lib/guidepatch`), or observed evdev press |
 | `channeldown` | `IR_KEY_CH_DOWN` | 411 (403) | `Key_webOS_ChannelDown` | `KEY_CHANNELDOWN` | key handler (`lib/guidepatch`), or observed evdev press |
 | `guide` | `IR_KEY_GUIDE` | 370 (362) | `Key_webOS_TVGuide` | `KEY_GUIDE` | key action `tvGuide` |
@@ -108,6 +148,18 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `green` | `IR_KEY_GREEN` | 407 (399) | `Key_webOS_Green` | – | observed evdev press |
 | `yellow` | `IR_KEY_YELLOW` | 408 (400) | `Key_webOS_Yellow` | – | observed evdev press |
 | `blue` | `IR_KEY_BLUE` | 409 (401) | `Key_webOS_Blue` | – | observed evdev press |
+| `kbdF1` | – | – | `Key_F1` | – | – |
+| `kbdF2` | – | – | `Key_F2` | – | – |
+| `kbdF3` | – | – | `Key_F3` | – | – |
+| `kbdF4` | – | – | `Key_F4` | – | – |
+| `kbdF5` | – | – | `Key_F5` | – | – |
+| `kbdF6` | – | – | `Key_F6` | – | – |
+| `kbdF7` | – | – | `Key_F7` | – | – |
+| `kbdF8` | – | – | `Key_F8` | – | – |
+| `kbdF9` | – | – | `Key_F9` | – | – |
+| `kbdF10` | – | – | `Key_F10` | – | – |
+| `kbdF11` | – | – | `Key_F11` | – | – |
+| `kbdF12` | – | – | `Key_F12` | – | – |
 
 ## Reading keys on a rooted TV
 

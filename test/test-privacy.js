@@ -159,6 +159,25 @@ test("another tool's sinkholes are kept from its file, and from under this table
     "this table's own sinkholes stay its own; another tool's under the header are kept, even for a name both block");
 });
 
+// Their comments go with their lines (#1716): Life's Good Without Spying looks for its marker.
+var NOSPY = '# lifesgoodwithoutspying - blocked LG ad/ACR/telemetry endpoints generation 1795428444-5501';
+var UPDATER = '# LG App Update Blocker - Update domains';
+
+test("another tool's comments are kept with its lines, in their order, and the table's own are not", function () {
+  var theirs = '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n' + NOSPY + '\n' + LGWSS.join('\n') + '\n\n' +
+    UPDATER + '\n0.0.0.0 snu.lge.com\n';
+  assert.deepEqual(privacy.foreignHostsLines(theirs), [NOSPY].concat(LGWSS, [UPDATER, '0.0.0.0 snu.lge.com']));
+  // Carried in the table, and read back out of it unchanged.
+  var table = privacy.adBlockHostsTable('ads', privacy.foreignHostsLines(theirs));
+  assert.ok(table.indexOf(NOSPY) !== -1, 'the marker is in the table');
+  assert.deepEqual(privacy.foreignHostsLines(table), [NOSPY].concat(LGWSS, [UPDATER, '0.0.0.0 snu.lge.com']));
+  // A boot hook appending its section to the table, without the table's header.
+  var appended = privacy.adBlockHostsTable('ads') + UPDATER + '\n0.0.0.0 su.lge.com\n';
+  assert.deepEqual(privacy.foreignHostsLines(appended), [UPDATER, '0.0.0.0 su.lge.com'], 'its section, with its header');
+  // A comment over lines that are not kept goes with them.
+  assert.deepEqual(privacy.foreignHostsLines('# webosbrew startup script\n127.0.0.1 snu.lge.com\n'), []);
+});
+
 test("with only updates blocked, the table keeps another blocker's sinkholes, and drops a tier's when it is switched off", function () {
   var TABLE = '/var/lib/tvweb/adblock_hosts';
   var saved = mockEnv.files['/etc/hosts'];
@@ -1328,6 +1347,76 @@ test('ACR reports its consents and its service separately', function () {
   privacy.collectPrivacy(function (p) { got = p; });
   assert.deepEqual([got.acr.livePlus, got.acr.consentOn, got.acr.running], [null, false, true]);
   delete mockEnv.files['/var/luna/preferences/eula'];
+});
+
+// Another tool took the table off /etc/hosts while the TV ran (#1716): put back.
+test('the table is put back where another tool took it off, and only then', function () {
+  var MOUNTS = '/proc/self/mountinfo', ENABLED = '/var/lib/tvweb/adblock_enabled';
+  var LAYER = '2008 50 179:59 /var/lib/webosbrew/lifesgoodwithoutspying.hosts /etc/hosts rw,nosuid,relatime - ext4 /dev/mmcblk0p59 rw\n';
+  var saved = { hosts: mockEnv.files['/etc/hosts'], enabled: mockEnv.files[ENABLED], mounts: mockEnv.files[MOUNTS], flag: mockEnv.files[HBC_FLAG] };
+  var ran = [];
+  privacy.init({ exec: function (file, args, opts, cb) { ran.push([file].concat(args).join(' ')); cb(null, '', ''); } });
+  try {
+    privacy._hostsIdle();
+    mockEnv.files[ENABLED] = 'ads';
+    mockEnv.files[MOUNTS] = LAYER;
+    mockEnv.files['/etc/hosts'] = '127.0.0.1 localhost\n# lifesgoodwithoutspying - blocked\n' + LGWSS.join('\n') + '\n';
+    var put;
+    privacy.keepTable(function (r) { put = r; });
+    assert.strictEqual(put, true);
+    assert.ok(ran.indexOf('/bin/mount --bind /var/lib/tvweb/adblock_hosts /etc/hosts') !== -1, ran.join(', '));
+    // The table showing: nothing done.
+    ran = [];
+    mockEnv.files['/etc/hosts'] = privacy.adBlockHostsTable('ads', LGWSS);
+    privacy.keepTable(function (r) { put = r; });
+    assert.deepEqual([put, ran], [false, []]);
+    // Switched off, and updates not blocked: nothing wanted, nothing done.
+    delete mockEnv.files[ENABLED];
+    delete mockEnv.files[HBC_FLAG];
+    mockEnv.files['/etc/hosts'] = '127.0.0.1 localhost\n';
+    privacy.keepTable(function (r) { put = r; });
+    assert.deepEqual([put, ran], [false, []]);
+  } finally {
+    ['hosts', 'enabled', 'mounts', 'flag'].forEach(function (k) {
+      var f = { hosts: '/etc/hosts', enabled: ENABLED, mounts: MOUNTS, flag: HBC_FLAG }[k];
+      if (saved[k] === undefined) delete mockEnv.files[f]; else mockEnv.files[f] = saved[k];
+    });
+    privacy.clearCache();
+  }
+});
+
+// LG's own update check goes with the update block (#1363), as the Homebrew Channel 0.8.0 sets it.
+test("blocking TV updates switches LG's update check off, unblocking switches it back on, and a start puts it right", function () {
+  var calls = [], current = 'true';
+  var savedFlag = mockEnv.files[HBC_FLAG];
+  var CACHE = '/mnt/lg/cmn_data/swupdate/Image_Update_Info.xml';
+  privacy.init({
+    exec: function (file, args, opts, cb) { cb(null, '', ''); },
+    luna: function (uri, params, cb) {
+      if (uri === 'com.webos.settingsservice/setSystemSettings' && params.category === 'support') calls.push(params.settings.softwareUpdateEnable);
+      if (uri === 'com.webos.settingsservice/getSystemSettings' && params.category === 'support') return cb({ returnValue: true, settings: { softwareUpdateEnable: current } });
+      if (cb) cb({ returnValue: true });
+    }
+  });
+  try {
+    mockEnv.files[CACHE] = '<xml/>';
+    privacy.setTvUpdatesBlocked(true, function () {});
+    assert.deepEqual(calls, [false]);
+    assert.strictEqual(mockEnv.files[CACHE], undefined, "LG's cached update details are discarded");
+    privacy.setTvUpdatesBlocked(false, function () {});
+    assert.deepEqual(calls, [false, true]);
+    // At start, blocked with LG's check still on, as with a Homebrew Channel before 0.8.0.
+    calls = [];
+    mockEnv.files[HBC_FLAG] = '';
+    privacy.checkUpdateSetting();
+    assert.deepEqual(calls, [false]);
+    calls = []; current = false;
+    privacy.checkUpdateSetting();
+    assert.deepEqual(calls, [], 'already off: nothing written');
+  } finally {
+    if (savedFlag === undefined) delete mockEnv.files[HBC_FLAG]; else mockEnv.files[HBC_FLAG] = savedFlag;
+    privacy.clearCache();
+  }
 });
 
 // The ACR consent keys are read once, from acr2's binary; read them first so
