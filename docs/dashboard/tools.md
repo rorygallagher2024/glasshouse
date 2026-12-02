@@ -4,7 +4,7 @@ The **Tools** tab, `/?tab=tools`, manages screenshots and provides live system l
 
 ## Screenshots
 
-On webOS 10, screenshots are off until **Take screenshots with a remote key** is switched on here or in the TV app. In Tools, press the switch twice within five seconds to turn it off. Switching it off puts any screenshot key back as LG has it and deletes the saved images. If either step fails, the switch reports the error and offers **Retry**.
+Screenshots are off until **Take screenshots with a remote key** is switched on here or in the TV app. In Tools, press the switch twice within five seconds to turn it off. Switching it off puts any screenshot key back as LG has it and deletes the saved images. If either step fails, the switch reports the error and offers **Retry**.
 
 With the server running, a physical key set to **Screenshot** in [Remote keys](remote.md#remote-keys) saves a picture of the screen in the chosen mode and resolution. Only presses from recognized LG IR and Magic Remote devices can take a screenshot. The TV shows a notice each time.
 

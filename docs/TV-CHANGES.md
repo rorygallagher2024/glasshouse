@@ -307,8 +307,8 @@ write permissions. Both dashboards hide the Ambient Light tab when neither
 integration is available; saved links then open Control on the web or Metrics
 in the TV app.
 
-Screenshots are offered on webOS 10 and are off until switched on in the TV app
-or on the Tools tab (`screenshots.enabled`). Switching off stops the screenshot
+Screenshots are off until switched on in the TV app or on the Tools tab
+(`screenshots.enabled`). Switching off stops the screenshot
 listener, puts screenshot keys back as LG has them and deletes the saved images.
 If either step fails, the gallery stays hidden and the switch offers a retry.
 

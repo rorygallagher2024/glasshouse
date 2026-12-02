@@ -2483,8 +2483,8 @@ to 960x540 when they are omitted. The server writes
 and colons and dots replaced by hyphens.
 Files are lost on restart. Only non-empty regular files appear in the gallery.
 
-Screenshots are available on webOS 10 and off by default. The switch in the
-TV app or web dashboard writes `screenshots.enabled`. Switching off removes
+Screenshots are off by default. The switch in the TV app or web dashboard
+writes `screenshots.enabled`. Switching off removes
 screenshot mappings, reapplies the key filter and clears saved images after
 pending captures and cleanup finish. If either step fails, the gallery stays
 hidden and the dashboard offers to retry.
@@ -2498,7 +2498,8 @@ in progress and gives unconfirmed files 15 seconds from their last change.
 The newest completed capture is kept even if it alone exceeds the budget.
 Failures are logged and retried on later passes.
 
-Remote-key assignments hold `capture:<method>:<resolution>` in the existing
+Remote capture requires a compositor key filter and a key with a known evdev
+code. Assignments hold `capture:<method>:<resolution>` in the existing
 mapping. The compositor filter consumes the assigned key. The server captures
 once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
 controllers report Blue with the same code on `Smart Remote RCU Input`, so the

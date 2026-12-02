@@ -1,6 +1,6 @@
 let screenshotWritable = false, screenshotBusy = false;
 // Whether screenshots are switched on, and whether this dashboard may see them.
-let screenshotsOn = false, screenshotsHere = true, screenshotsSupported = true;
+let screenshotsOn = false, screenshotsHere = true;
 let screenshotsDisablePending = false;
 let screenshotTimer = null, screenshotListController = null, screenshotImageController = null;
 let screenshotVersion = '', screenshotUrls = new Map();
@@ -198,11 +198,9 @@ async function loadScreenshots(clearMessage = false) {
     screenshotsOn = !!result.enabled;
     screenshotsDisablePending = !!result.disablePending;
     screenshotsHere = result.here !== false;
-    screenshotsSupported = result.supported !== false;
-    q('screenshots-unsupported').hidden = screenshotsSupported;
     if (!screenshotsOn || !screenshotsHere) {
       q('screenshots-body').hidden = true;
-      q('screenshots-nothere').hidden = !screenshotsSupported || screenshotsHere;
+      q('screenshots-nothere').hidden = screenshotsHere;
       q('screenshots-summary').textContent = screenshotsOn ? '' : t('common.off', 'Off');
       clearScreenshotDelete();
       renderScreenshotsAllowed();
@@ -239,7 +237,7 @@ function renderScreenshotsAllowed() {
   btn.className = 'pill ' + (confirming ? 'warn' : screenshotsOn ? 'good' : 'idle');
   if (confirming) btn.setAttribute('aria-label', t('tools.screenshots.confirmClear', 'Press again to delete all screenshots'));
   else btn.removeAttribute('aria-label');
-  btn.disabled = screenshotBusy || !screenshotWritable || (!screenshotsSupported && !screenshotsOn);
+  btn.disabled = screenshotBusy || !screenshotWritable;
 }
 
 async function toggleScreenshotsAllowed() {

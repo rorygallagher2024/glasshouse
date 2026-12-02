@@ -4214,7 +4214,7 @@ function removeUnavailableTab(section, d) {
   var i = TABS.indexOf(section);
   if (!d || i < 0) return false;
   var unavailable = section.key === 'ambient' ? d.ok === true && !d.piccapCapture && !d.huesyncStreaming
-    : section.key === 'screenshots' ? d.supported === false || d.here === false : d.available === false;
+    : section.key === 'screenshots' ? d.here === false : d.available === false;
   if (!unavailable) return false;
   var cur = T();
   TABS.splice(i, 1);

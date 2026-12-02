@@ -724,7 +724,6 @@ function detectRemotes(cb) {
 screenshots.init({
   maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
   enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
-  webos: telemetry.detectWebosVersion(),
   luna: luna,
   toast: function (message) {
     doControl('toast', say.forLocale(message, clockFormat.qtLocale()), function () {});

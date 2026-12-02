@@ -19,7 +19,6 @@ var nowFn = Date.now;
 var enabled = false;
 var changing = false;
 var disablePending = false;
-var supported = false;
 var writeSettings = null;
 /** @type {typeof import('./luna').call} */
 var luna = null;
@@ -37,8 +36,7 @@ function init(opts) {
   maxBytes = isFinite(bytes) && bytes > 0 ? bytes : DEFAULT_MAX_BYTES;
   directory = opts.directory || '/tmp';
   nowFn = opts.now || Date.now;
-  supported = parseInt(String(opts.webos || ''), 10) === 10;
-  enabled = opts.enabled === true && supported;
+  enabled = opts.enabled === true;
   writeSettings = opts.writeSettings || null;
   luna = opts.luna || null;
   toast = opts.toast || null;
@@ -48,12 +46,10 @@ function init(opts) {
 }
 
 function isEnabled() { return enabled; }
-function isSupported() { return supported; }
 function isDisablePending() { return disablePending; }
 
 function setEnabled(on, cb) {
   on = on === true;
-  if (on && !supported) return cb({ ok: false, error: msg('srv.screenshots.unsupported', 'Screenshots are available on webOS 10') });
   if (changing) return cb({ ok: false, error: msg('srv.screenshots.switchBusy', 'A screenshot setting change is still in progress') });
   if (on && disablePending) return cb({ ok: false, error: msg('srv.screenshots.finishOff', 'Finish switching screenshots off before turning them back on') });
   if (!writeSettings) return cb({ ok: false, error: 'no writeSettings handler configured' });
@@ -231,4 +227,4 @@ function cleanup(cb) {
   });
 }
 
-module.exports = { init: init, isEnabled: isEnabled, isSupported: isSupported, isDisablePending: isDisablePending, setEnabled: setEnabled, take: take, list: list, openImage: openImage, remove: remove, clear: clear, cleanup: cleanup };
+module.exports = { init: init, isEnabled: isEnabled, isDisablePending: isDisablePending, setEnabled: setEnabled, take: take, list: list, openImage: openImage, remove: remove, clear: clear, cleanup: cleanup };
