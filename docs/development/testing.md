@@ -667,7 +667,10 @@ needs a Node 8 TV; the test injects its downloader exit signal.
 `test-iptv-guide-login.js` runs a real guide worker against a local provider
 that answers 401 without a login. A guide link with a user name and password
 in it is read, the login going as HTTP Basic, and curl's recorded arguments
-hold neither the password nor the address with the login in it.
+hold neither the password nor the address with the login in it. The fixture
+interleaves channels with programme entries and checks that channels defined
+later are imported and that a later duplicate name invalidates a provisional
+name match.
 
 `test-iptv-lineup.js` checks the lineup's rules alone: a version 1 selection
 becoming one section of favourites, numbering through sections with a start
