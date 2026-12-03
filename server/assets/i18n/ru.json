@@ -4170,5 +4170,9 @@
  "oled.slots": {"text": "Сохранённые файлы калибровки", "from": "Stored calibration files"},
  "oled.slots.note": {"text": "Сохранённое состояние, прочитанное из файлов на телевизоре. Запись калибровки, которая не сохранена, остаётся в памяти и здесь не видна; каждый файл относится к режиму изображения, в котором запущена калибровка, а не к режиму на экране.", "from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen."},
  "oled.slots.size": {"text": "{n} байт", "from": "{n} bytes"},
- "oled.slots.badSize": {"text": "неожиданный размер", "from": "unexpected size"}
+ "oled.slots.badSize": {"text": "неожиданный размер", "from": "unexpected size"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Формат аудио, определённый Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Ночной режим"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Улучшение разборчивости речи"},
+ "audio.sonos.unsupported": {"from": "This address did not identify an original Sonos Arc.", "text": "По этому адресу не обнаружен Sonos Arc первого поколения."}
 }

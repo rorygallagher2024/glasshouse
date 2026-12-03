@@ -772,6 +772,37 @@
     </div>
   </details>
 
+  <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
+    <summary><span translate="no">Sonos Arc</span></summary>
+    <div class="soundbar-head">
+      <p class="sub" id="audio-sonos-status" role="status"></p>
+      <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+    </div>
+    <div class="soundbar-grid">
+      <div id="audio-sonos-readings" hidden>
+        <div class="prot-row">
+          <div class="prot-title" data-t="audio.sonos.signal">Audio format reported by Sonos</div>
+          <div class="prot-status" id="audio-sonos-format"></div>
+        </div>
+        <div class="soundbar-actions">
+          <button id="audio-sonos-night" type="button" class="pill idle" onclick="sonosToggle('night')" aria-pressed="false" data-t="audio.sonos.night">Night Sound</button>
+          <button id="audio-sonos-speech" type="button" class="pill idle" onclick="sonosToggle('speech')" aria-pressed="false" data-t="audio.sonos.speech">Speech Enhancement</button>
+        </div>
+      </div>
+      <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
+        <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
+        <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
+          <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
+          <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
+          <div class="soundbar-actions">
+            <button type="submit" class="pill good" id="audio-sonos-connect" data-t="audio.bt.connect">Connect</button>
+            <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </details>
+
   <details class="pv-d audio-more" id="audio-more">
   <summary><span class="audio-fold"><span data-t="audio.pathTitle">Soundbar and receiver</span><span class="pv-sub" data-t="audio.pathDesc">Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through.</span></span></summary>
   <div class="audio-head">
@@ -3155,6 +3186,7 @@
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
+<script src="/assets/ui/sonos.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
 <script src="/assets/ui/picture.js"></script>
 <script src="/assets/ui/servicemenu.js"></script>

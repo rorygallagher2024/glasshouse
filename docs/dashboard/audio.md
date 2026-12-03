@@ -159,3 +159,17 @@ capture from a G5 or evidence of DTS reaching a receiver.
 
 A failed reading removes the web tab's controls until a successful refresh.
 Readings started before a forwarding change cannot replace its result.
+
+
+## Sonos Arc
+
+Open **Sonos Arc** on the Audio tab and enter the soundbar's private IPv4
+address. Glasshouse remembers the first-generation Arc's identity and verifies
+it before sending a command. The card shows the TV audio format reported by
+the soundbar and offers **Night Sound** and **Speech Enhancement**. Once
+connected, the same controls appear under Audio in the Glasshouse TV app.
+Use **Remove** on the web dashboard to disconnect it. A new address after a
+network change can be entered using **Connect**.
+
+Glasshouse uses the Arc's local interface, so the Sonos UPnP option must be
+enabled. Other players are outside the current pairing support.

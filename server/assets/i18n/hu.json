@@ -4043,5 +4043,9 @@
  "oled.slots": {"text": "Mentett kalibrációs fájlok", "from": "Stored calibration files"},
  "oled.slots.note": {"text": "Mentett állapot, a tévén lévő fájlokból olvasva. A nem mentett kalibrációs írás a memóriában marad, és itt nem jelenik meg; minden fájl ahhoz a képmódhoz tartozik, amelyben a kalibrációt elindították, nem a képernyőn látható módhoz.", "from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen."},
  "oled.slots.size": {"text": "{n} bájt", "from": "{n} bytes"},
- "oled.slots.badSize": {"text": "váratlan méret", "from": "unexpected size"}
+ "oled.slots.badSize": {"text": "váratlan méret", "from": "unexpected size"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "A Sonos által jelzett hangformátum"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Éjszakai hang"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Beszédkiemelés"},
+ "audio.sonos.unsupported": {"from": "This address did not identify an original Sonos Arc.", "text": "Ezen a címen nem található első generációs Sonos Arc."}
 }

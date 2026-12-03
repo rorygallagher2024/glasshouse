@@ -4029,5 +4029,9 @@
  "oled.slots": {"text": "Ficheiros de calibração guardados", "from": "Stored calibration files"},
  "oled.slots.note": {"text": "Estado guardado, lido dos ficheiros da TV. Uma escrita de calibração que não é guardada fica na memória e não aparece aqui, e cada ficheiro pertence ao modo de imagem em que uma calibração foi iniciada, não ao modo apresentado no ecrã.", "from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen."},
  "oled.slots.size": {"text": "{n} bytes", "from": "{n} bytes"},
- "oled.slots.badSize": {"text": "tamanho inesperado", "from": "unexpected size"}
+ "oled.slots.badSize": {"text": "tamanho inesperado", "from": "unexpected size"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Formato de áudio indicado pelo Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Som noturno"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Melhoria de voz"},
+ "audio.sonos.unsupported": {"from": "This address did not identify an original Sonos Arc.", "text": "Neste endereço não foi identificado um Sonos Arc de primeira geração."}
 }

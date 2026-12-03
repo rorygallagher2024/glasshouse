@@ -424,7 +424,7 @@ var TABS = [
   { key: 'oled',    label: t('tab.oledCare', 'OLED Care'),    url: '/api/oledcare',    build: oledRows, optional: true },
   { key: 'game',    label: t('tab.game', 'Game'),         url: '/api/game',        build: gameRows, optional: true },
   { key: 'picture', label: t('tab.picture', 'Picture'),      url: '/api/picture',     build: pictureRows, poll: 5000, optional: true },
-  { key: 'audio',   label: t('tab.audio', 'Audio'),        url: '/api/audio?with=settings', build: audioRows, poll: 8000 },
+  { key: 'audio',   label: t('tab.audio', 'Audio'),        url: '/api/audio?with=settings&sonos=1', build: audioRows, poll: 8000 },
   { key: 'ambient', label: t('adv.ambient', 'Ambient Light'), url: '/api/stats', build: ambientRows, poll: 5000, optional: true },
   { key: 'saver',   label: t('tv.tab.screenSaver', 'Screen Saver'), url: '/api/screensaver', build: saverRows, optional: true },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
@@ -2433,6 +2433,25 @@ function audioRows(d) {
   r.push(head(t('adv.sound', 'Sound')));
   ls.forEach(function (g) { if (g.section === 'sound') r.push(lgRow(g)); });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
+  if (d.sonos) {
+    r.push(head('Sonos Arc'));
+    var bar = d.sonos.device;
+    if (!bar) r.push({ label: t('audio.sonos.signal', 'Audio format reported by Sonos'),
+      value: t('audio.unavailable', 'Unavailable') });
+    else {
+      r.push({ label: t('audio.sonos.signal', 'Audio format reported by Sonos'),
+        value: (bar.source === 'tv' && bar.format) || t('audio.noInput', 'No audio reported') });
+      [['night', t('audio.sonos.night', 'Night Sound')],
+        ['speech', t('audio.sonos.speech', 'Speech Enhancement')]].forEach(function (entry) {
+        var value = bar.modes[entry[0]];
+        if (value === null) return;
+        r.push({ label: entry[1], value: value ? t('common.on', 'On') : t('common.off', 'Off'),
+          cls: value ? 'on' : 'off', act: d.writable ? 'sonosMode' : null, key: entry[0],
+          on: value, deviceId: d.sonos.id,
+          press: value ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on') });
+      });
+    }
+  }
   r.push(head(t('audio.pathTitle', 'Soundbar and receiver')));
   var unknown = t('audio.unknown', 'Unknown'), receiver = d.receiver, helper = d.override;
   var dts = null;
@@ -3499,6 +3518,8 @@ function activate() {
   switch (r.act) {
     case 'audioRefresh':
       return fetchTab(true);
+    case 'sonosMode':
+      return sendPost('/api/audio/sonos', { action: 'set', id: r.deviceId, mode: r.key, enabled: !r.on });
     case 'audioOverride':
       if (!r.on && confirmFirst(r, t('tv.audio.confirm', 'Press OK again to enable experimental DTS forwarding'))) return;
       r.value = t('audio.changing', 'Changing…');

@@ -4045,5 +4045,9 @@
  "oled.slots": {"from": "Stored calibration files", "text": "Tệp hiệu chỉnh đã lưu"},
  "oled.slots.note": {"from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.", "text": "Trạng thái đã lưu, đọc từ các tệp trên TV. Bản ghi hiệu chỉnh chưa lưu sẽ chỉ nằm trong bộ nhớ và không hiển thị ở đây, và mỗi tệp thuộc về chế độ hình ảnh nơi bắt đầu hiệu chỉnh chứ không phải chế độ đang hiển thị trên màn hình."},
  "oled.slots.size": {"from": "{n} bytes", "text": "{n} byte"},
- "oled.slots.badSize": {"from": "unexpected size", "text": "kích thước bất ngờ"}
+ "oled.slots.badSize": {"from": "unexpected size", "text": "kích thước bất ngờ"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Định dạng âm thanh do Sonos báo cáo"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Âm thanh ban đêm"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Tăng cường lời thoại"},
+ "audio.sonos.unsupported": {"from": "This address did not identify an original Sonos Arc.", "text": "Không tìm thấy Sonos Arc thế hệ đầu tiên tại địa chỉ này."}
 }

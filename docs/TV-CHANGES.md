@@ -310,3 +310,11 @@ in the TV app.
 ### Color shortcuts on webOS 11
 
 Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.json`, included in settings backups and retained by the updater. While a color is assigned, the existing remote-button worker reads the physical key and the server launches the saved app or input. No native library, LG mapping or filter chain is changed. The original key still reaches LG and the foreground app. **As LG has it** removes that shortcut; `tvwebctl restore-keys` clears all shortcuts and releases the reader when no other feature needs it.
+
+
+### Sonos Arc connection
+
+An optional pairing saves the Arc's private address and device identity in
+Glasshouse's configuration. Requests from the Audio panel use the local Sonos
+interface. The two controls change the soundbar's own Night Sound and Speech
+Enhancement values.
