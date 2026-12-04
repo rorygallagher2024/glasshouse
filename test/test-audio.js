@@ -158,15 +158,21 @@ function sadFallback(sad) {
     { inputType: 'hdmi', port: 4, SADs: sad }
   ];
 }
-[
-  ['235f5401', null], ['235f5403', true], ['5f7e07', true],
-  ['265f54035f5401', true], ['23677e03', null], ['5f54', null]
-].forEach(function (example) {
-  add('LG SAD string DTS:X: ' + example[0], function () {
-    sadFallback(example[0]);
+['235f5403', '5f7e07', '265f54035f5401'].forEach(function (sad) {
+  add('LG SAD ' + sad + ' advertises DTS:X', function () {
+    sadFallback(sad);
   }, function (code, st) {
     assert.strictEqual(code, 200);
-    assert.strictEqual(format(st, 'dtsx').advertised, example[1]);
+    assert.strictEqual(format(st, 'dtsx').advertised, true);
+  });
+});
+
+['235f5401', '23677e03', '5f54'].forEach(function (sad) {
+  add('LG SAD ' + sad + ' leaves DTS:X unknown', function () {
+    sadFallback(sad);
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(format(st, 'dtsx').advertised, null);
   });
 });
 
