@@ -57,8 +57,9 @@ var SETTINGS = 'com.webos.service.settings/';
 // playlists, in the order of its selection.json rather than home.json's.
 // ha, the optional Home Assistant row, reads lib/habar's entity list.
 var ROWS = ['app', 'rec', 'dev', 'ch', 'iptv', 'ha'];
-// How a row is ordered: as arranged ('custom'), or the tile opened last first ('recent').
-var SORTS = ['custom', 'recent'];
+// How a row is ordered: as arranged ('custom'), the tile opened last first
+// ('recent'), or, the Channels row only, those watched last first and the rest shuffled ('shuffle').
+var SORTS = ['custom', 'recent', 'shuffle'];
 var SHOW_KEYS = ['showClock', 'showLastOn', 'showAppCount', 'showAppLabels', 'showCec', 'showTvLogos', 'showPointer'];
 // Where the weather badge's weather comes from: nowhere, Home Assistant's pushes, or Open-Meteo.
 var WEATHER_SOURCES = ['off', 'ha', 'internet'];
@@ -294,6 +295,8 @@ var LIST_TTL_MS = 30000;
 var CHANNELS_TTL_MS = 600000;
 
 var lunaFn = null;
+// lib/privacy's blockedBy: whether the Privacy tab's blocker stops a host.
+var blockedByFn = null;
 /** @type {null | function(): {calls: Object<string, number>, subscriptions: Object<string, number>}} */
 var lunaStatsFn = null;
 var lunaStatsAtBeat = null;
@@ -680,7 +683,8 @@ function normalise(raw) {
   d.hiddenRows = stringList(raw.hiddenRows).filter(function (r) { return ROWS.indexOf(r) !== -1; });
   ROWS.forEach(function (r) {
     if (raw.order && typeof raw.order === 'object') d.order[r] = stringList(raw.order[r]);
-    if (raw.sort && typeof raw.sort === 'object' && SORTS.indexOf(raw.sort[r]) !== -1) d.sort[r] = raw.sort[r];
+    if (raw.sort && typeof raw.sort === 'object' && SORTS.indexOf(raw.sort[r]) !== -1 &&
+        (raw.sort[r] !== 'shuffle' || r === 'ch')) d.sort[r] = raw.sort[r];
     if (raw.hidden && typeof raw.hidden === 'object') {
       d.hidden[r] = stringList(raw.hidden[r]);
     }
@@ -1036,7 +1040,7 @@ function setLayout(body, cb) {
   if (!c.haBarInHomeBar && config.haBarInHomeBar && haBarAppFn) haBarAppFn();
   if (c.haBarInHomeBar !== config.haBarInHomeBar && haBarModule && haBarModule.sync) haBarModule.sync();
   // A row back in its own order keeps no record of what was opened.
-  ROWS.forEach(function (r) { if (config.sort[r] !== 'recent') recent.forget(r); });
+  ROWS.forEach(function (r) { if (!byLastOpened(config, r)) recent.forget(r); });
   cb({ ok: true, layout: layoutOf(config), layoutVersion: layoutVersion() });
 }
 
@@ -1775,24 +1779,57 @@ function listDevices(devs, portsPlugged) {
  * The tuner's channels as { id, number, name, radio }, in the TV's order, or
  * null where it gave none. On a G3 (webOS 9.2) the full list is the API
  * adapter's tv/getChannelList, the method behind SSAP's ssap://tv/getChannelList.
+ * On a NANO81 (webOS 6.5.3) that lists none of its IP channels, LG Channels'
+ * among them, which only the guide service's getChannelList lists, and only
+ * when asked for channelMode IP. Those are marked ip, and left out while the
+ * Privacy tab blocks LG Channels: an owner who blocked LG's services gets no
+ * row of them. Left out as the list is read too, so a block takes effect at
+ * once rather than when the list is next read from the TV.
  */
 function channelList(cb, allowStale) {
   cached('ch', CHANNELS_TTL_MS, function (done) {
     luna('com.webos.service.apiadapter/tv/getChannelList', {}, function (r) {
-      if (!r || r.returnValue === false || !isArray(r.channelList)) return done(null);
-      var out = [];
-      r.channelList.forEach(function (c) {
-        if (!c || typeof c.channelId !== 'string' || c.skipped === true || c.Invisible === true) return;
-        out.push({
-          id: c.channelId,
-          number: String(c.channelNumber || ''),
-          name: String(c.channelName || '').trim(),
-          radio: c.Radio === true
-        });
+      var tuned = r && r.returnValue !== false && isArray(r.channelList) ? r.channelList : null;
+      if (lgChannelsBlocked()) return done(tuned ? channelsFrom(tuned, []) : null);
+      luna('com.webos.service.iepg/getChannelList', { channelMode: 'IP' }, function (ip) {
+        var more = ip && ip.returnValue !== false && isArray(ip.channelList) ? ip.channelList : null;
+        if (!tuned && !more) return done(null);
+        done(channelsFrom(tuned || [], more || []));
       });
-      done(out);
     });
-  }, cb, allowStale);
+  }, function (list) { cb(list && lgChannelsBlocked() ? withoutIp(list) : list); }, allowStale);
+}
+
+function channelsFrom(tuned, ip) {
+  var out = [], seen = {};
+  tuned.concat(ip).forEach(function (c, i) {
+    if (!c || typeof c.channelId !== 'string' || seen[c.channelId] === true || c.skipped === true || c.Invisible === true) return;
+    seen[c.channelId] = true;
+    var ch = {
+      id: c.channelId,
+      number: String(c.channelNumber || ''),
+      name: String(c.channelName || '').trim(),
+      radio: c.Radio === true
+    };
+    if (i >= tuned.length) ch.ip = true;
+    out.push(ch);
+  });
+  return out;
+}
+
+function withoutIp(list) {
+  return list.filter(function (ch) { return !ch.ip; });
+}
+
+/*
+ * Whether the Privacy tab's blocker stops LG Channels: its own hosts, in the
+ * Everything tier or the owner's list (lib/privacy).
+ */
+var LG_CHANNELS_HOSTS = ['lgechannel.com', 'bss.lgechannel.com', 'lgchhomeapp.lgtvcommon.com'];
+function lgChannelsBlocked() {
+  if (!blockedByFn) return false;
+  for (var i = 0; i < LG_CHANNELS_HOSTS.length; i++) if (blockedByFn(LG_CHANNELS_HOSTS[i])) return true;
+  return false;
 }
 
 function catalogue(cb) {
@@ -1887,6 +1924,10 @@ function build(c, apps, devs, chans, recs, tv) {
   var picked = [];
   (chans || []).forEach(function (ch) { if (c.channels.indexOf(ch.id) !== -1) picked.push(ch); });
   picked.sort(function (a, b) { return c.channels.indexOf(a.id) - c.channels.indexOf(b.id); });
+  // With none picked, a shuffled row draws from every channel but radio.
+  if (c.sort.ch === 'shuffle') {
+    picked = watchedThenShuffled(picked.length ? picked : (chans || []).filter(function (ch) { return !ch.radio; }));
+  }
   var order = {
     app: ordered(c.order.app, appIds),
     dev: tunerFirst(c.order.dev, ordered(devIdsNow(c.order.dev, devs || []), devIds)),
@@ -1990,10 +2031,38 @@ function lastOpenedFirst(row, ids) {
   return sorted;
 }
 
-// Recorded only for a row set to Last opened, and only while Glasshouse Home is on.
+/*
+ * The Channels row set to Last watched, then random: the channels watched
+ * last first, the most recent first, then the rest in an order that changes
+ * once a day, so the row stays put between reads. As many as a row holds.
+ */
+function watchedThenShuffled(chans) {
+  var times = recent.of('ch');
+  var d = new Date(nowMs());
+  var day = '|' + d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+  return chans.map(function (ch) { return { ch: ch, t: times[ch.id] || 0, k: fnv(ch.id + day) }; })
+    .sort(function (x, y) { return y.t - x.t || x.k - y.k; })
+    .slice(0, MAX_CHANNELS)
+    .map(function (x) { return x.ch; });
+}
+
+// FNV-1a, 32 bits: the multiply by its prime as shifts, which stay exact.
+function fnv(s) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+  }
+  return h;
+}
+
+// A row whose tiles opened are recorded: Last opened, and the Channels row's Last watched, then random.
+function byLastOpened(c, row) { return c.sort[row] === 'recent' || c.sort[row] === 'shuffle'; }
+
+// Recorded only for such a row, and only while Glasshouse Home is on.
 function noteOpened(row, id) {
   var c = readConfig();
-  if (c.enabled && c.sort[row] === 'recent') recent.stamp(row, id);
+  if (c.enabled && byLastOpened(c, row)) recent.stamp(row, id);
 }
 
 /*
@@ -2023,7 +2092,7 @@ var lastChannel = null;
 var lastChannelGen = 0;
 var lastChannelReads = null;
 function lastChannelId(cb) {
-  if (lastChannel && foreground !== LIVE_TV) return cb(lastChannel.id);
+  if (lastChannel && (foreground !== LIVE_TV || lastChannel.followed)) return cb(lastChannel.id);
   var gen = lastChannelGen;
   if (lastChannelReads && lastChannelReads.gen === gen) return lastChannelReads.waiting.push(cb);
   var mine = { gen: gen, waiting: [cb] };
@@ -2046,7 +2115,7 @@ function lastChannelId(cb) {
 function noteLiveChannel(cb) {
   if (channelReading) return channelReading.push(cb);
   var c = readConfig();
-  if (!c.enabled || c.sort.ch !== 'recent') return cb();
+  if (!c.enabled || !byLastOpened(c, 'ch')) return cb();
   channelReading = [cb];
   lastChannelId(function (id) {
     if (id) noteOpened('ch', id);
@@ -2054,6 +2123,57 @@ function noteLiveChannel(cb) {
     channelReading = null;
     waiting.forEach(function (fn) { fn(); });
   });
+}
+
+/*
+ * While Live TV is in front, the API adapter's tv/getCurrentChannel with
+ * subscribe names each channel it tunes. On a NANO81 (webOS 6.5.3) utp names
+ * cable channel 1 while an IP channel plays, and the adapter answers "There
+ * is no active broadcast" from about 0.5 s after Live TV leaves. Subscribed
+ * as Live TV opens, before it plays, the adapter there answered once with
+ * "com.webos.service.utp/bind returns invalid result" and then sent nothing
+ * more, so a refusal is followed by a subscription made again.
+ */
+var CHANNEL_RETRIES = 10;
+var CHANNEL_RETRY_MS = 1000;
+var channelRetryMs = CHANNEL_RETRY_MS;
+var Subscription = null;
+var channelSub = null;
+var channelRetry = null;
+var channelRetries = 0;
+function followLiveChannel(on) {
+  if (!on) {
+    clearTimeout(channelRetry);
+    channelRetry = null;
+    channelRetries = 0;
+  }
+  if (channelSub && !on) {
+    channelSub.stop();
+    channelSub = null;
+  }
+  if (!on || channelSub || !Subscription) return;
+  var sub = channelSub = new Subscription('com.webos.service.apiadapter/tv/getCurrentChannel', { subscribe: true }, null, {});
+  sub.handlers.message = function (r) {
+    if (sub !== channelSub || foreground !== LIVE_TV) return;
+    if (!r || r.returnValue === false) return refollowLiveChannel();
+    if (typeof r.channelId !== 'string') return;
+    channelRetries = 0;
+    lastChannel = { id: r.channelId, followed: true };
+    lastChannelGen++;
+    noteOpened('ch', r.channelId);
+  };
+  sub.start();
+}
+
+function refollowLiveChannel() {
+  if (channelRetry || channelRetries >= CHANNEL_RETRIES) return;
+  channelRetries++;
+  channelSub.stop();
+  channelSub = null;
+  channelRetry = setTimeout(function () {
+    channelRetry = null;
+    if (foreground === LIVE_TV) followLiveChannel(true);
+  }, channelRetryMs);
 }
 
 function iconPath(id, cb) {
@@ -3803,9 +3923,16 @@ function foregroundChanged(id) {
   if (appRefreshPending && id !== HOME_APP) tryRefreshApp();
   if (id && !SKIP_CARD_APPS[id]) lastCard = id;
   if (id !== HOME_APP && id !== LG_HOME && id) lastSource = { appId: id, at: nowMs() };
-  // Live TV left, even with Glasshouse Home off: its channel may have changed.
-  if (was === LIVE_TV && id !== LIVE_TV) { lastChannel = null; lastChannelGen++; }
+  // Live TV left, even with Glasshouse Home off: its channel may have changed,
+  // unless it was followed there. Opened again, it is followed afresh.
+  if (was === LIVE_TV && id !== LIVE_TV) {
+    followLiveChannel(false);
+    if (!lastChannel || !lastChannel.followed) lastChannel = null;
+    lastChannelGen++;
+  }
+  if (id === LIVE_TV && was !== LIVE_TV && lastChannel) lastChannel = { id: lastChannel.id };
   if (!readConfig().enabled) return;
+  if (id === LIVE_TV) followLiveChannel(true);
   noteForeground(was, id);
   if (id === homeId) {
     if (isStandalone()) escaped = false;
@@ -4296,6 +4423,7 @@ function init(opts) {
   opts = opts || {};
   screensaversModule = opts.screensavers || null;
   lunaFn = opts.luna || null;
+  blockedByFn = typeof opts.blockedBy === 'function' ? opts.blockedBy : null;
   lunaStatsFn = opts.lunaStats || null;
   lunaStatsAtBeat = null;
   liveState = opts.liveState || null;
@@ -4402,6 +4530,9 @@ function init(opts) {
   lastChannel = null;
   lastChannelGen = 0;
   lastChannelReads = null;
+  followLiveChannel(false);
+  Subscription = opts.Subscription || null;
+  channelRetryMs = opts.channelRetryMs || CHANNEL_RETRY_MS;
   listCache = {};
   savedLists = null;
   listsRevision = 0;
@@ -4635,6 +4766,7 @@ function stop() {
   coverTimer = null;
   if (lifeSub) lifeSub.stop();
   lifeSub = null;
+  followLiveChannel(false);
   clearTimeout(appRefreshTimer);
   appRefreshTimer = null;
   homeKeysFn(false);
