@@ -89,6 +89,8 @@ identify the codec, establish active playback or confirm the receiver's audio.
 media configuration for apps on the TV. They describe playback, not what
 reaches a receiver.
 
+On a compatible C9 with the separate PCM helper installed, the live audio path also shows the selected input's PCM profile and which HDMI ports the helper verified. Sonos reception, when paired, is shown alongside the TV's channel metadata. **Copy audio diagnostics** copies the model, firmware, input, profile and reported formats. Network addresses, device identifiers and logs are excluded.
+
 ## Experimental DTS forwarding
 
 The section shows only on a TV with one of the helpers below installed, or the

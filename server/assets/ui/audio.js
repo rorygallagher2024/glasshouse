@@ -26,7 +26,7 @@ function audioError(message) {
 }
 
 async function audioRequest(body) {
-  const res = await fetch(api(body ? '/api/audio' : '/api/audio?with=settings'), body ? {
+  const res = await fetch(api(body ? '/api/audio' : '/api/audio?with=settings&sonos=c9'), body ? {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   } : { cache: 'no-store' });
   const r = await res.json();
@@ -80,6 +80,39 @@ function audioDeclaration(value) {
     value === false ? t('audio.notAdvertised', 'Not advertised') : t('audio.unknown', 'Unknown');
 }
 
+function c9PcmLabel(info) {
+  if (info.state === 'recovery') return t('audio.c9.recovery', 'Recovery needed');
+  if (info.state === 'pending') return t('audio.c9.pending', 'Checking or restoring the profile');
+  if (info.state === 'off') return t('common.off', 'Off');
+  if (!info.port || info.selected.indexOf(info.port) === -1) return t('audio.c9.none', 'No profile for this input');
+  return info.verified.indexOf(info.port) !== -1 ? 'PCM 5.1 · 48 kHz' : t('audio.c9.waiting', 'Waiting for verification');
+}
+
+async function copyC9Audio() {
+  const st = audioState;
+  if (!st || !st.c9Pcm) return;
+  const port = st.c9Pcm.port;
+  const hdmi = st.live.hdmi;
+  const bar = st.sonos && st.sonos.device;
+  const label = t('audio.unknown', 'Unknown');
+  const signal = bar && bar.source === 'tv' ? bar.format : null;
+  const lines = [
+    [t('tv.system.model', 'Model'), [st.identity.model, st.identity.firmware].filter(Boolean).join(' · ')],
+    [t('audio.c9.input', 'Selected input'), port ? 'HDMI ' + port : label],
+    [t('audio.c9.profile', 'C9 PCM profile'), c9PcmLabel(st.c9Pcm)],
+    [t('audio.hdmiChannels', 'HDMI channel information'), hdmi ? [t('audio.channels', '{count} channels', { count: hdmi.channels }),
+      hdmi.sampleRate ? hdmi.sampleRate / 1000 + ' kHz' : ''].filter(Boolean).join(' · ') : label],
+    [t('audio.sonos.signal', 'Audio format reported by Sonos'), signal || label],
+    [t('audio.receiverNow', 'Return channel'), st.receiver.link === 'ARC' || st.receiver.link === 'eARC' ? st.receiver.link : label]
+  ];
+  try {
+    await copyToClipboard(lines.map(line => line.join(': ')).join('\n'));
+    q('audio-c9-copy-status').textContent = t('audio.c9.copied', 'Audio diagnostics copied');
+  } catch (error) {
+    q('audio-c9-copy-status').textContent = t('compat.copyFailed', 'Could not copy');
+  }
+}
+
 function renderAudio() {
   const st = audioState;
   if (!st) return;
@@ -123,6 +156,18 @@ function renderAudio() {
     item(t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'), st.live.output || '') +
     item(t('audio.receiverNow', 'Return channel'), linkText, [linkDetail, receiver.name, receiver.port
       ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '));
+  const profile = st.c9Pcm;
+  q('audio-c9-copy').hidden = !profile;
+  if (profile) {
+    const bar = st.sonos && st.sonos.device;
+    const active = profile.port ? 'HDMI ' + profile.port : '';
+    const profiles = profile.verified.map(port => 'HDMI ' + port).join(', ');
+    q('audio-path').insertAdjacentHTML('beforeend',
+      item(t('audio.c9.profile', 'C9 PCM profile'), c9PcmLabel(profile), active) +
+      (profiles ? item(t('audio.c9.verified', 'Verified inputs'), profiles, '') : '') +
+      (st.sonos ? item(t('audio.sonos.signal', 'Audio format reported by Sonos'),
+        (bar && bar.source === 'tv' && bar.format) || t('audio.unavailable', 'Unavailable'), '') : ''));
+  }
   q('audio-formats').innerHTML = tv.formats.map(f => '<tr><th scope="row">' + esc(f.name) + '</th>' +
     '<td class="' + (f.advertised === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.advertised)) + '</td>' +
     '<td class="' + (f.receiver === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.receiver)) + '</td></tr>').join('');

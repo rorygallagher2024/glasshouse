@@ -2100,7 +2100,7 @@ function handleRequest(req, res) {
           r.lgSettings = ls.rows;
           r.inputs = telemetryModule.inputNameMap;
           var target = config.sonos;
-          if (u.query.sonos === '1' && target && target.id) {
+          if ((u.query.sonos === '1' || (u.query.sonos === 'c9' && r.c9Pcm)) && target && target.id) {
             return sonos.status(target, function (err, device) {
               r.sonos = { id: target.id, device: err ? null : device };
               send(res, 200, JSON.stringify(r));

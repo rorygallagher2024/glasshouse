@@ -234,6 +234,45 @@ function hdmiChannelInfo(port, map) {
     sampleRate: [null, 32000, 44100, 48000, 88200, 96000, 176400, 192000][rate || 0] };
 }
 
+// Read status published by the separately installed C9 helper. These files
+// are diagnostic inputs only. Never execute the helper or expose its logs.
+function c9PcmStatus(identity, port, hawk2) {
+  if (!hawk2 || identity.model !== 'OLED65C9PUA' || identity.firmware !== '05.50.00') return null;
+  var root = '/var/lib/glasshouse-c9-edid/';
+  if (!fs.existsSync(root + 'selection.json')) return null;
+  var installed = util.readJson(root + 'selection.json', null);
+  var selected = installed && installed.profiles || {};
+  var pending = fs.existsSync(root + 'operation.json') || fs.existsSync(root + 'disable-requested');
+  var enabled = fs.existsSync(root + 'enabled');
+  var reading = util.readJson('/tmp/glasshouse-c9-edid/status.json', null);
+  var ready = util.readJson('/tmp/glasshouse-c9-edid/ready.json', null);
+  var boot = util.readTrimmed('/proc/sys/kernel/random/boot_id');
+  var validBoot = boot && reading && reading.boot_id === boot;
+  var proc = validBoot && typeof reading.pid === 'number' && reading.pid > 1 &&
+    Math.floor(reading.pid) === reading.pid ? util.readTrimmed('/proc/' + reading.pid + '/stat') : '';
+  var stat = proc && proc.lastIndexOf(') ') > 0 ? proc.slice(proc.lastIndexOf(') ') + 2).split(/\s+/) : [];
+  var healthy = validBoot && ready && ready.protocol === 1 && ready.boot_id === boot && ready.pid === reading.pid &&
+    stat.length >= 20 && stat[0] !== 'Z' && stat[19] === ready.started;
+  var stopped = validBoot && reading.state === 'manual recovery required; automatic apply stopped';
+  var result = { port: port, selected: [], verified: [], state: 'off' };
+  [1, 3, 4].forEach(function (input) {
+    if (selected[input] === 'pcm51-48k') result.selected.push(input);
+  });
+  if (pending) result.state = 'pending';
+  else if (stopped) result.state = 'recovery';
+  else if (enabled) {
+    result.state = 'waiting';
+    var reported = reading && reading.profiles || {};
+    if (healthy && reading.state === 'selected profiles verified' && result.selected.length &&
+        Object.keys(reported).length === result.selected.length &&
+        result.selected.every(function (input) { return reported[input] === 'pcm51-48k'; })) {
+      result.verified = result.selected.slice();
+      result.state = 'verified';
+    }
+  }
+  return result;
+}
+
 function formatId(raw) {
   var key = String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   return ({ pcm: 'pcm', lpcm: 'pcm', ac3: 'ac3', dolbydigital: 'ac3',
@@ -532,6 +571,7 @@ function status(cb, force) {
     } else finish();
     function finish() {
       var result = build(replies, decoder);
+      result.c9Pcm = c9PcmStatus(result.identity, port, cfg['tv.model.hdmiSwitchType'] === 'HAWK2');
       helperStatus(result.identity, function (helper) { result.override = helper; cb(result); });
     }
   }
@@ -605,4 +645,4 @@ function init(opts) {
   receiverMap = opts.hdmiReceiverMap || null;
 }
 
-module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput };
+module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, c9PcmStatus: c9PcmStatus };

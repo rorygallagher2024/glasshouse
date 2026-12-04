@@ -2475,6 +2475,19 @@ function audioRows(d) {
       ? t('audio.linkInactive', 'No active ARC link') : receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
       : t('audio.linkUnknown', 'Link unknown') : receiver.link,
     sub: [receiver.name, receiver.port ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '), hint: t('tv.audio.linkHint', 'The negotiated link is separate from the eARC setting. Standard DTS can use ARC; DTS-HD needs eARC. Receiver capability declarations do not prove reception.') });
+  var profile = d.c9Pcm;
+  if (profile) {
+    var selected = profile.selected.indexOf(profile.port) !== -1;
+    var pcmStatus = profile.state === 'recovery' ? t('audio.c9.recovery', 'Recovery needed')
+      : profile.state === 'pending' ? t('audio.c9.pending', 'Checking or restoring the profile')
+      : profile.state === 'off' ? t('common.off', 'Off')
+      : !selected ? t('audio.c9.none', 'No profile for this input')
+      : profile.verified.indexOf(profile.port) !== -1 ? 'PCM 5.1 · 48 kHz' : t('audio.c9.waiting', 'Waiting for verification');
+    r.push({ label: t('audio.c9.profile', 'C9 PCM profile'), value: pcmStatus,
+      sub: profile.port ? t('audio.receiverPort', 'HDMI {port}', { port: profile.port }) : '' });
+    if (profile.verified.length) r.push({ label: t('audio.c9.verified', 'Verified inputs'),
+      value: profile.verified.map(function (port) { return 'HDMI ' + port; }).join(', ') });
+  }
   if (helper.offered) r.push(head(t('audio.overrideTitle', 'Experimental DTS forwarding')));
   var on = helper.enabled || helper.running === true || helper.needsRestore === true;
   var can = d.writable !== false && !helper.busy && (on ? helper.canDisable : helper.available);

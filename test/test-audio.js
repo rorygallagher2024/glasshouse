@@ -32,6 +32,42 @@ function call(uri, params, cb) {
 audio.init({ luna: call, lunaCached: function (uri, params, ttl, cb) { call(uri, params, cb); },
   hdmiReceiverMap: function (cb) { cb({ 1: 3, 2: 2, 3: 1, 4: 0 }); } });
 
+// The read-only helper report must fail closed on a stale boot, a replaced
+// process, a pending operation, or a model/firmware mismatch.
+(function () {
+  var base = '/var/lib/glasshouse-c9-edid/';
+  var run = '/tmp/glasshouse-c9-edid/';
+  var boot = '/proc/sys/kernel/random/boot_id';
+  var proc = '/proc/171/stat';
+  var model = { model: 'OLED65C9PUA', firmware: '05.50.00' };
+  var files = {};
+  files[boot] = 'boot-current';
+  files[base + 'selection.json'] = JSON.stringify({ profiles: { 1: 'pcm51-48k', 2: 'pcm51-48k', 4: 'pcm51-48k' } });
+  files[base + 'enabled'] = '';
+  var reports = { state: 'selected profiles verified', profiles: { 1: 'pcm51-48k', 4: 'pcm51-48k' }, boot_id: 'boot-current', pid: 171 };
+  files[run + 'status.json'] = JSON.stringify(reports);
+  files[run + 'ready.json'] = JSON.stringify({ boot_id: 'boot-current', protocol: 1, pid: 171, started: '313' });
+  files[proc] = '171 (python) S' + new Array(19).join(' 0') + ' 313';
+  Object.keys(files).forEach(function (name) { mock.files[name] = files[name]; });
+  assert.strictEqual(audio.c9PcmStatus({ model: model.model, firmware: '05.50.01' }, 1, true), null);
+  assert.strictEqual(audio.c9PcmStatus(model, 1, false), null);
+  assert.deepEqual(audio.c9PcmStatus(model, 1, true), { port: 1, selected: [1, 4], verified: [1, 4], state: 'verified' });
+  mock.files[proc] = files[proc].replace('313', '314');
+  assert.deepEqual(audio.c9PcmStatus(model, 1, true).verified, []);
+  mock.files[proc] = files[proc];
+  mock.files[base + 'operation.json'] = '{}';
+  assert.strictEqual(audio.c9PcmStatus(model, 1, true).state, 'pending');
+  delete mock.files[base + 'operation.json'];
+  mock.files[boot] = 'boot-next';
+  assert.strictEqual(audio.c9PcmStatus(model, 1, true).state, 'waiting');
+  mock.files[boot] = files[boot];
+  reports.state = 'manual recovery required; automatic apply stopped';
+  reports.error = 'private text from the TV';
+  mock.files[run + 'status.json'] = JSON.stringify(reports);
+  assert.deepEqual(audio.c9PcmStatus(model, 1, true), { port: 1, selected: [1, 4], verified: [], state: 'recovery' });
+  Object.keys(files).forEach(function (name) { delete mock.files[name]; });
+}());
+
 function request(method, body, headers, callback) {
   var req = new PassThrough();
   req.url = '/api/audio'; req.method = method;

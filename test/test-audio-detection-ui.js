@@ -4,7 +4,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   console.log('test-audio-detection-ui.js: browser script skipped on legacy node');
 } else {
   var elements = {};
-  function q(id) { return elements[id] || (elements[id] = { textContent: '', innerHTML: '', setAttribute: function () {} }); }
+  function q(id) { return elements[id] || (elements[id] = { textContent: '', innerHTML: '', insertAdjacentHTML: function (position, content) { this.innerHTML += content; }, setAttribute: function () {} }); }
   var state = {
     identity: { model: 'Synthetic C9', firmware: 'test' },
     tv: { dtsDecoder: true, input: 1, playbackDeclarations: null, formats: [
@@ -14,7 +14,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     live: { input: null, inputReadable: false, hdmi: { channels: 6, sampleRate: null }, output: null }, outputName: 'HDMI ARC',
     override: { offered: false }
   };
-  var context = { q: q, currentState: state,
+  var copied;
+  var context = { q: q, currentState: state, copyToClipboard: function (text) { copied = text; return Promise.resolve(); },
     t: function (key, text, values) { return text.replace(/\{(\w+)\}/g, function (match, key) { return values && values[key] !== undefined ? values[key] : match; }); },
     esc: function (text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   };
@@ -45,5 +46,18 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('Not in use') !== -1, 'an inactive link with the sound elsewhere is not in use');
   state.settings = { soundOutput: 'external_arc' }; state.outputName = 'HDMI ARC'; render();
   assert(q('audio-path').innerHTML.indexOf('No active ARC link') !== -1, 'with the sound on ARC, an inactive link says so');
-  console.log('test-audio-detection-ui.js passed');
+  state.c9Pcm = { port: 1, state: 'verified', selected: [1], verified: [1] };
+  state.sonos = { id: 'private-device-id', host: '192.168.1.45',
+    device: { model: 'Sonos Arc', source: 'tv', format: 'Multichannel PCM 5.1' } };
+  render();
+  assert(q('audio-path').innerHTML.indexOf('PCM 5.1 · 48 kHz') !== -1);
+  assert(q('audio-path').innerHTML.indexOf('Multichannel PCM 5.1') !== -1);
+  vm.runInContext('copyC9Audio();', context).then(function () {
+    assert(copied.indexOf('Multichannel PCM 5.1') !== -1);
+    assert(copied.indexOf('HDMI 1') !== -1);
+    assert(copied.indexOf('192.168.1.45') === -1);
+    assert(copied.indexOf('private-device-id') === -1);
+    assert(q('audio-c9-copy-status').textContent === 'Audio diagnostics copied');
+    console.log('test-audio-detection-ui.js passed');
+  }).catch(function (error) { console.error(error); process.exitCode = 1; });
 }

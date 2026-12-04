@@ -728,6 +728,10 @@
   <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
   <div class="audio-now" id="audio-now" hidden>
     <ol class="audio-path" id="audio-path"></ol>
+    <div id="audio-c9-copy" hidden>
+      <button class="pill idle" type="button" onclick="copyC9Audio()" data-t="audio.c9.copy">Copy audio diagnostics</button>
+      <span class="sub" id="audio-c9-copy-status" role="status"></span>
+    </div>
   </div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
   <div class="prot-table" id="audio-settings" data-reload="loadAudio"></div>
