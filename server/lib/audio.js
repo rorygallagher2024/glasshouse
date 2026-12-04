@@ -135,7 +135,8 @@ function sads(text) {
     var code = (bytes[i] >> 3) & 15;
     if (!code) return null;
     out[code] = Math.max(out[code] || 0, (bytes[i] & 7) + 1);
-    // LG interprets DTS-HD byte 3 bit 1 as DTS:X Profile 1 (verified on the C4).
+    // Reverse engineering, see:
+    // https://www.avsforum.com/threads/lg-c9-earc-info-thread.3072900/post-61795538
     if (code === 11 && (bytes[i + 2] & 2)) out.dtsx = 1;
   }
   return out;
@@ -175,6 +176,8 @@ function edidSads(bytes) {
         for (var j = pos; j < pos + len; j += 3) {
           var code = (bytes[at + j] >> 3) & 15;
           if (code) formats[code] = Math.max(formats[code] || 0, (bytes[at + j] & 7) + 1);
+          // Reverse engineering, see:
+          // https://www.avsforum.com/threads/lg-c9-earc-info-thread.3072900/post-61795538
           if (code === 11 && (bytes[at + j + 2] & 2)) formats.dtsx = 1;
         }
       }

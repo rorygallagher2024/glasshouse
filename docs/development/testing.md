@@ -119,8 +119,8 @@ EDID flag does not promote ARC, stale driver values do not become live audio,
 and corrupt or missing evidence remains unknown. LG capability aliases and
 DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
-Additional driver-fallback cases
-verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
+
+Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
 wins over a stale whole-category read, and a refused one leaves the category's
 values. Synthetic C9 cases cover `dimension.input`, HAWK2's native EDID, invalid
