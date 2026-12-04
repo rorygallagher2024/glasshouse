@@ -1311,7 +1311,9 @@ function enigma2EpgJob(cb) {
       }
       var start = parseInt(ev.begin_timestamp, 10) * 1000, length = parseInt(ev.duration_sec, 10) * 1000;
       if (!(start > 0) || !(length > 0) || start > to || start + length < from || list.length >= ENIGMA2_EVENTS_MAX) return;
-      list.push({ start: start, stop: start + length, title: String(ev.title || ''), desc: String(ev.longdesc || ev.shortdesc || '') });
+      // OpenWebif HTML-escapes a programme's title and descriptions (&quot;, &amp;) in its JSON.
+      list.push({ start: start, stop: start + length, title: parse.unescapeXml(ev.title || ''),
+        desc: parse.unescapeXml(ev.longdesc || ev.shortdesc || '') });
     });
     var url = enigma2Url(src, '/api/epgmulti?bRef=' + encodeURIComponent(bouquet.ref) + '&time=' + Math.floor(from / 1000) +
       '&endTime=' + Math.floor(to / 1000));
