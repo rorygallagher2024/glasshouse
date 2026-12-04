@@ -2620,10 +2620,13 @@ function open(body, cb) {
    * Picked on the view just after a wake, a C6 (webOS 11.1) went to HDMI 1 and
    * was then taken back to Home: the input coming to the front was taken for
    * the one bootd opens, and the reopening after the wake closed Home under
-   * the launch. The owner's choice ends both.
+   * the launch. The owner's choice ends both. The page's escape when its
+   * first load fails is no choice: the reopening may yet bring the page back.
    */
-  viewOpenedAt = nowMs();
-  cancelWake();
+  if (!(body && body.recovery)) {
+    viewOpenedAt = nowMs();
+    cancelWake();
+  }
   if (kind === 'lg' || (kind === 'app' && id === LG_HOME_TILE)) {
     /*
      * The page's escape when its first load fails. Not on webOS 4, where LG's
