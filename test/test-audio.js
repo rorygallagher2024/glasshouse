@@ -50,7 +50,7 @@ add('TV, receiver, local playback and negotiated transport stay separate', null,
   assert.strictEqual(format(st, 'dtshd').advertised, true, 'the actual input EDID is readable with speakers selected');
   assert.strictEqual(format(st, 'dts').receiver, false, 'a PCM-only receiver must not inherit the TV DTS declaration');
   assert.strictEqual(format(st, 'mat').playback, false, 'HDMI MAT advertisement does not declare a local TrueHD decoder');
-  assert.strictEqual(format(st, 'dtsx').advertised, null, 'a DTS-HD descriptor does not certify DTS:X');
+  assert.strictEqual(format(st, 'dtsx').advertised, true, 'the captured EDID contains 5f7e07, including the DTS:X P1 bit');
   assert.strictEqual(st.live.input, null, 'AudioData with zero rate and an unstarted decoder is not live PCM');
   assert.strictEqual(st.live.inputReadable, true, 'the driver can say what comes in, so no audio is reported, not unavailable');
   assert.strictEqual(st.live.output, null);
@@ -112,6 +112,64 @@ add('malformed optional records cannot crash the capability endpoint', function 
   assert.strictEqual(format(st, 'dts').playback, true);
   assert.strictEqual(format(st, 'dts').receiver, null);
 });
+
+function c4Capabilities(dtsx) {
+  var arc = responses['com.webos.service.arccontroller/getARCState'];
+  arc.arcActivation = 'eARC';
+  arc.advancedEarcCapability = [
+    { audioCodingType: 'PCM', maxChannelNumber: 8 },
+    { audioCodingType: 'DD', maxChannelNumber: 6, hexSAD: '150750' },
+    { audioCodingType: 'DD+', maxChannelNumber: 8, hexSAD: '570603' },
+    { audioCodingType: 'MAT2PCM', maxChannelNumber: 8, hexSAD: '677e03' },
+    { audioCodingType: 'DTSHD_MA', maxChannelNumber: 8, hexSAD: dtsx ? '5f5403' : '5f5401' },
+    { audioCodingType: 'ONE_BIT_AUDIO', maxChannelNumber: 6 }
+  ];
+  if (dtsx) arc.advancedEarcCapability.push({ audioCodingType: 'DTSX_P1', maxChannelNumber: 8, hexSAD: '5f5403' });
+  arc.earcCapability = arc.advancedEarcCapability.map(function (x) { return x.audioCodingType; });
+}
+add('LG capability names keep DD and DD+ distinct and do not infer receiver DTS:X', function () {
+  c4Capabilities(false);
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  ['ac3', 'eac3', 'mat', 'dtshd'].forEach(function (id) { assert.strictEqual(format(st, id).receiver, true); });
+  assert.strictEqual(format(st, 'dtsx').advertised, true);
+  assert.strictEqual(format(st, 'dtsx').receiver, null);
+});
+add('explicit LG DTSX_P1 is recognised in advanced capabilities', function () {
+  c4Capabilities(true);
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(format(st, 'dtsx').receiver, true);
+});
+add('LG aliases are also recognised in the basic capability list', function () {
+  c4Capabilities(true);
+  var arc = responses['com.webos.service.arccontroller/getARCState'];
+  arc.advancedEarcCapability = [];
+  arc.earcCapability = ['DD+', 'MAT2PCM', 'DTS_X_P1'];
+}, function (code, st) {
+  assert.strictEqual(format(st, 'eac3').receiver, true);
+  assert.strictEqual(format(st, 'ac3').receiver, false);
+  assert.strictEqual(format(st, 'mat').receiver, true);
+  assert.strictEqual(format(st, 'dtsx').receiver, true);
+});
+function sadFallback(sad) {
+  mock.files['/proc/lg/hdmi20/port0/edid'] = null;
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'].edidInfo = [
+    { inputType: 'hdmi', port: 4, SADs: sad }
+  ];
+}
+[
+  ['235f5401', null], ['235f5403', true], ['5f7e07', true],
+  ['265f54035f5401', true], ['23677e03', null], ['5f54', null]
+].forEach(function (example) {
+  add('LG SAD string DTS:X: ' + example[0], function () {
+    sadFallback(example[0]);
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(format(st, 'dtsx').advertised, example[1]);
+  });
+});
+
 function c9Setup() {
   responses['com.webos.service.config/getConfigs'].configs['tv.model.hdmiSwitchType'] = 'HAWK2';
   responses['com.webos.service.config/getConfigs'].configs['tv.model.edidType'] = 'TrueHD';
@@ -453,6 +511,22 @@ add('Realtek reads checksummed EDID bytes from hdmi_status when hdmi20 is absent
   assert.strictEqual(format(st, 'dtshd').advertised, false);
 });
 
+add('full EDID keeps explicit DTS:X across multiple DTS-HD descriptors', function () {
+  sadFallback('');
+  mock.files['/proc/lgtv-driver/hdmi_status/hdmi.p0'] =
+    realtekEdidStatus([0x26, 0x5f, 0x54, 0x03, 0x5f, 0x54, 0x01]);
+}, function (code, st) {
+  assert.strictEqual(format(st, 'dtshd').advertised, true);
+  assert.strictEqual(format(st, 'dtsx').advertised, true);
+});
+add('full EDID with DTS-HD MA alone leaves DTS:X unknown', function () {
+  sadFallback('');
+  mock.files['/proc/lgtv-driver/hdmi_status/hdmi.p0'] =
+    realtekEdidStatus([0x23, 0x5f, 0x54, 0x01]);
+}, function (code, st) {
+  assert.strictEqual(format(st, 'dtshd').advertised, true);
+  assert.strictEqual(format(st, 'dtsx').advertised, null);
+});
 add('Realtek bad EDID checksum stays unknown instead of reporting formats', function () {
   mock.files['/proc/lg/hdmi20/port0/edid'] = null;
   responses['com.webos.service.arccontroller/getARCEDIDInfo'].edidInfo = [];

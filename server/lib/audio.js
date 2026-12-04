@@ -135,6 +135,8 @@ function sads(text) {
     var code = (bytes[i] >> 3) & 15;
     if (!code) return null;
     out[code] = Math.max(out[code] || 0, (bytes[i] & 7) + 1);
+    // LG's C4 capability parser treats DTS-HD byte 3 bit 1 as DTS:X P1.
+    if (code === 11 && (bytes[i + 2] & 2)) out.dtsx = 1;
   }
   return out;
 }
@@ -173,6 +175,7 @@ function edidSads(bytes) {
         for (var j = pos; j < pos + len; j += 3) {
           var code = (bytes[at + j] >> 3) & 15;
           if (code) formats[code] = Math.max(formats[code] || 0, (bytes[at + j] & 7) + 1);
+          if (code === 11 && (bytes[at + j + 2] & 2)) formats.dtsx = 1;
         }
       }
       pos += len;
@@ -235,12 +238,12 @@ function hdmiChannelInfo(port, map) {
 }
 
 function formatId(raw) {
-  var key = String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return ({ pcm: 'pcm', lpcm: 'pcm', ac3: 'ac3', dolbydigital: 'ac3',
-    eac3: 'eac3', ddp: 'eac3', dolbydigitalplus: 'eac3',
-    mat: 'mat', truehd: 'mat', dolbytruehd: 'mat', mlp: 'mat',
+  var key = String(raw || '').toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9]/g, '');
+  return ({ pcm: 'pcm', lpcm: 'pcm', ac3: 'ac3', dd: 'ac3', dolbydigital: 'ac3',
+    eac3: 'eac3', ddp: 'eac3', ddplus: 'eac3', dolbydigitalplus: 'eac3',
+    mat: 'mat', mat2pcm: 'mat', truehd: 'mat', dolbytruehd: 'mat', mlp: 'mat',
     dts: 'dts', dtsh: 'dtshd', dtshd: 'dtshd', dtshdma: 'dtshd',
-    dtsx: 'dtsx' })[key] || null;
+    dtsx: 'dtsx', dtsxp1: 'dtsx' })[key] || null;
 }
 
 function records(value) {
@@ -459,6 +462,7 @@ function build(replies, decoder) {
   var declarations = file && Array.isArray(file.audioCodecs) ? records(file.audioCodecs).filter(function (x) { return typeof x.name === 'string' && x.name.length > 0; }) : null;
   var rows = FORMATS.map(function (f) {
     var tv = advertised && f.sad !== null ? !!advertised[f.sad] : null;
+    if (f.id === 'dtsx' && advertised && advertised.dtsx) tv = true;
     if (tv === null && !hawk2 && knownType && f.id === 'dts') tv = /\+dts$/.test(edidType);
     if (tv === null && !hawk2 && knownType && f.id === 'mat') tv = /^TrueHD/.test(edidType);
     var declared = declarations ? declarations.filter(function (x) { return f.aliases.indexOf(String(x.name).toUpperCase()) !== -1; }) : [];
