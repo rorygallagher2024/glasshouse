@@ -316,5 +316,5 @@ Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.jso
 
 An optional pairing saves the Arc's private address and device identity in
 Glasshouse's configuration. Requests from the Audio panel use the local Sonos
-interface. The two controls change the soundbar's own Night Sound and Speech
-Enhancement values.
+interface. The controls change the soundbar's own Night Sound, Speech
+Enhancement and Loudness values.

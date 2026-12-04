@@ -14,10 +14,10 @@ function sonosRender() {
   if (!device) return;
   const format = device.source === 'tv' ? device.format : null;
   q('audio-sonos-format').textContent = format || t('audio.noInput', 'No audio reported');
-  for (const mode of ['night', 'speech']) {
+  for (const mode of ['night', 'speech', 'loudness']) {
     const button = q('audio-sonos-' + mode);
     const value = device.modes[mode];
-    button.disabled = !ready || value === null;
+    button.disabled = !ready || typeof value !== 'boolean';
     button.setAttribute('aria-pressed', String(value === true));
     button.classList.toggle('good', value === true);
     button.classList.toggle('idle', value !== true);

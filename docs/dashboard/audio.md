@@ -91,6 +91,8 @@ reaches a receiver.
 
 On a compatible C9 with the separate PCM helper installed, the live audio path also shows the selected input's PCM profile and which HDMI ports the helper verified. Sonos reception, when paired, is shown alongside the TV's channel metadata. **Copy audio diagnostics** copies the model, firmware, input, profile and reported formats. Network addresses, device identifiers and logs are excluded.
 
+In the web dashboard, **Capture audio readings** collects up to eight timestamped samples over a 15-second window. Each sample shows the selected input, the HDMI channel count, any reported sample rate and channel allocation, and the format Sonos reports for TV audio. A reading can be unavailable during a handshake. **Copy audio diagnostics** includes the captured readings with their UTC times. The capture lives in the current page and stops when you leave the Audio tab.
+
 ## Experimental DTS forwarding
 
 The section shows only on a TV with one of the helpers below installed, or the
@@ -168,7 +170,7 @@ Readings started before a forwarding change cannot replace its result.
 Open **Sonos Arc** on the Audio tab and enter the soundbar's private IPv4
 address. Glasshouse remembers the first-generation Arc's identity and verifies
 it before sending a command. The card shows the TV audio format reported by
-the soundbar and offers **Night Sound** and **Speech Enhancement**. Once
+the soundbar and offers **Night Sound**, **Speech Enhancement** and **Loudness**. Once
 connected, the same controls appear under Audio in the Glasshouse TV app.
 Use **Remove** on the web dashboard to disconnect it. A new address after a
 network change can be entered using **Connect**.

@@ -730,7 +730,10 @@
     <ol class="audio-path" id="audio-path"></ol>
     <div id="audio-c9-copy" hidden>
       <button class="pill idle" type="button" onclick="copyC9Audio()" data-t="audio.c9.copy">Copy audio diagnostics</button>
+      <button class="pill idle" type="button" id="audio-c9-capture" onclick="captureC9Audio()"></button>
       <span class="sub" id="audio-c9-copy-status" role="status"></span>
+      <div class="sub" id="audio-c9-capture-status" role="status"></div>
+      <pre class="sub" id="audio-c9-capture-results" style="white-space: pre-wrap; overflow-wrap: anywhere;" hidden></pre>
     </div>
   </div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
@@ -791,6 +794,7 @@
         <div class="soundbar-actions">
           <button id="audio-sonos-night" type="button" class="pill idle" onclick="sonosToggle('night')" aria-pressed="false" data-t="audio.sonos.night">Night Sound</button>
           <button id="audio-sonos-speech" type="button" class="pill idle" onclick="sonosToggle('speech')" aria-pressed="false" data-t="audio.sonos.speech">Speech Enhancement</button>
+          <button id="audio-sonos-loudness" type="button" class="pill idle" onclick="sonosToggle('loudness')" aria-pressed="false" data-t="audio.sonos.loudness">Loudness</button>
         </div>
       </div>
       <section class="soundbar-group" aria-labelledby="audio-sonos-connection">

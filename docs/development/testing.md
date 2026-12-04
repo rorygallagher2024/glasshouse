@@ -130,7 +130,10 @@ the ARC service is unavailable; failed, disconnected, non-audio, negative ARC
 flags and ambiguous devices do not choose a receiver. Explicit inactive ARC
 state remains inactive despite CEC presence. `test-audio-detection-ui.js` checks
 receiver naming, escaping and the distinction between device detection,
-unknown live status and negotiated transport.
+unknown live status and negotiated transport. It also covers bounded audio
+capture, a missing sample, stopping on tab exit and private fields staying
+out of clipboard output. `test-sonos.js` checks the paired device's identity,
+Loudness write and readback, and that capture reads skip the sound settings.
 
 The suite also checks that wrong targets, unverified helpers, read-only
 mode and cross-origin requests cannot launch the privileged helper. On a

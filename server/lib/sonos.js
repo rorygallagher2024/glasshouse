@@ -17,6 +17,7 @@ var formats = {
 };
 // The original Arc uses boolean DialogLevel. Arc Ultra has a separate level.
 var types = {night: 'NightMode', speech: 'DialogLevel'};
+var modes = ['night', 'speech', 'loudness'];
 var services = {DeviceProperties: '/DeviceProperties/Control', AVTransport: '/MediaRenderer/AVTransport/Control',
   RenderingControl: '/MediaRenderer/RenderingControl/Control'};
 
@@ -88,12 +89,42 @@ function resolve(target, done) {
   });
 }
 
-function eqArguments(mode) { return '<InstanceID>0</InstanceID><EQType>' + types[mode] + '</EQType>'; }
+function modeArguments(mode) {
+  return '<InstanceID>0</InstanceID>' + (mode === 'loudness'
+    ? '<Channel>Master</Channel>' : '<EQType>' + types[mode] + '</EQType>');
+}
 
-function getEq(host, mode, done) {
-  soap(host, 'RenderingControl', 'GetEQ', eqArguments(mode), function (error, body) {
-    var v = body && element(body, 'CurrentValue');
+function getMode(host, mode, done) {
+  var loudness = mode === 'loudness';
+  soap(host, 'RenderingControl', loudness ? 'GetLoudness' : 'GetEQ', modeArguments(mode), function (error, body) {
+    var v = body && element(body, loudness ? 'CurrentLoudness' : 'CurrentValue');
     done(error || (v !== '0' && v !== '1' ? new Error('Unknown Sonos setting state') : null), v === '1');
+  });
+}
+
+function readSignal(host, done) {
+  var result = {format: null, formatCode: null, source: null};
+  var left = 2;
+  function part() { if (--left === 0) done(result); }
+  soap(host, 'DeviceProperties', 'GetZoneInfo', '', function (err, xml) {
+    var code = !err && element(xml, 'HTAudioIn');
+    if (/^\d+$/.test(code)) {
+      result.formatCode = Number(code);
+      result.format = formats[code] || null;
+    }
+    part();
+  });
+  soap(host, 'AVTransport', 'GetMediaInfo', '<InstanceID>0</InstanceID>', function (err, xml) {
+    var source = !err && element(xml, 'CurrentURI');
+    if (typeof source === 'string') result.source = /^x-sonos-htastream:/.test(source) ? 'tv' : (source ? 'other' : 'idle');
+    part();
+  });
+}
+
+function getSignal(config, done) {
+  resolve(config, function (error, device) {
+    if (error) return done(error);
+    readSignal(device.host, function (signal) { done(null, signal); });
   });
 }
 
@@ -101,25 +132,18 @@ function getStatus(config, done) {
   resolve(config, function (error, device) {
     if (error) return done(error);
     var host = device.host;
-    var result = {model: device.model, modes: {night: null, speech: null},
+    var result = {model: device.model, modes: {night: null, speech: null, loudness: null},
       format: null, formatCode: null, source: null};
-    var left = 4;
+    var left = 1 + modes.length;
     function part() { if (--left === 0) done(null, result); }
-    soap(host, 'DeviceProperties', 'GetZoneInfo', '', function (err, xml) {
-      var code = !err && element(xml, 'HTAudioIn');
-      if (/^\d+$/.test(code)) {
-        result.formatCode = Number(code);
-        result.format = formats[code] || null;
-      }
+    readSignal(host, function (signal) {
+      result.format = signal.format;
+      result.formatCode = signal.formatCode;
+      result.source = signal.source;
       part();
     });
-    soap(host, 'AVTransport', 'GetMediaInfo', '<InstanceID>0</InstanceID>', function (err, xml) {
-      var source = !err && element(xml, 'CurrentURI');
-      if (typeof source === 'string') result.source = /^x-sonos-htastream:/.test(source) ? 'tv' : (source ? 'other' : 'idle');
-      part();
-    });
-    Object.keys(types).forEach(function (mode) {
-      getEq(host, mode, function (err, value) {
+    modes.forEach(function (mode) {
+      getMode(host, mode, function (err, value) {
         if (!err) result.modes[mode] = value;
         part();
       });
@@ -128,16 +152,18 @@ function getStatus(config, done) {
 }
 
 function setMode(config, mode, enabled, done) {
-  if (!Object.prototype.hasOwnProperty.call(types, mode) || typeof enabled !== 'boolean') {
+  if (modes.indexOf(mode) === -1 || typeof enabled !== 'boolean') {
     return done('invalid');
   }
   resolve(config, function (error, device) {
     if (error) return done(error);
     var host = device.host;
-    soap(host, 'RenderingControl', 'SetEQ', eqArguments(mode) + '<DesiredValue>' + Number(enabled) +
-      '</DesiredValue>', function (err) {
+    var loudness = mode === 'loudness';
+    var valueTag = loudness ? 'DesiredLoudness' : 'DesiredValue';
+    soap(host, 'RenderingControl', loudness ? 'SetLoudness' : 'SetEQ',
+      modeArguments(mode) + '<' + valueTag + '>' + Number(enabled) + '</' + valueTag + '>', function (err) {
       if (err) return done('unreachable');
-      getEq(host, mode, function (readError, actual) {
+      getMode(host, mode, function (readError, actual) {
         if (readError || actual !== enabled) return done('readback');
         done(null, {mode: mode, enabled: actual});
       });
@@ -148,4 +174,5 @@ function setMode(config, mode, enabled, done) {
 exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;
+exports.signal = getSignal;
 exports.setMode = setMode;

@@ -58,6 +58,60 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     assert(copied.indexOf('192.168.1.45') === -1);
     assert(copied.indexOf('private-device-id') === -1);
     assert(q('audio-c9-copy-status').textContent === 'Audio diagnostics copied');
-    console.log('test-audio-detection-ui.js passed');
+    var reads = 0;
+    var failRead = 3;
+    context.activeTab = 'audio';
+    context.document = { hidden: false };
+    context.AbortController = function () {
+      this.signal = { aborted: false };
+      this.abort = function () { this.signal.aborted = true; };
+    };
+    context.api = function (url) { return url; };
+    context.setTimeout = function (fn, delay) {
+      if (delay === 1500) return setImmediate(fn);
+      assert(delay === 15000 || delay === 8000);
+      return null;
+    };
+    context.clearTimeout = function () {};
+    context.fetch = function (url, options) {
+      assert.strictEqual(url, '/api/audio?with=reading');
+      assert(!options.method && !options.body && !options.signal.aborted);
+      ++reads;
+      if (reads === failRead) return Promise.reject(new Error('private address 192.168.1.45'));
+      var sample = JSON.parse(JSON.stringify(state));
+      sample.live.hdmi = { channels: 8, sampleRate: 48000, channelAllocation: 19 };
+      if (reads === 2) sample.sonos.device.format = 'Multichannel PCM 7.1';
+      if (reads === 4) sample.sonos.device.source = 'other';
+      return Promise.resolve({ ok: true, json: function () { return Promise.resolve(sample); } });
+    };
+    return vm.runInContext('captureC9Audio()', context).then(function () {
+      assert.strictEqual(reads, 8);
+      var lines = q('audio-c9-capture-results').textContent.split('\n');
+      assert.strictEqual(lines.length, 8);
+      assert(/Z · HDMI 1 · HDMI: 8 channels · 48 kHz · Allocation 0x13 · Sonos: Multichannel PCM 7.1/.test(lines[1]));
+      assert(/Sample unavailable/.test(lines[2]));
+      assert(/Sonos: Unknown$/.test(lines[3]));
+      assert.strictEqual(q('audio-c9-capture-status').textContent, 'Audio capture finished.');
+      return vm.runInContext('copyC9Audio()', context);
+    }).then(function () {
+      assert(copied.indexOf('Audio capture (UTC)') !== -1);
+      assert(copied.indexOf('Multichannel PCM 7.1') !== -1);
+      assert(copied.indexOf('192.168.1.45') === -1);
+      assert(copied.indexOf('private-device-id') === -1);
+      context.fetch = function () {
+        return new Promise(function (resolve) {
+          context.resolveSample = function () { resolve({ ok: true, json: function () { return Promise.resolve(state); } }); };
+        });
+      };
+      var interrupted = vm.runInContext('captureC9Audio()', context);
+      context.activeTab = 'control';
+      vm.runInContext('audioPolling(false)', context);
+      context.resolveSample();
+      return interrupted;
+    }).then(function () {
+      assert.strictEqual(q('audio-c9-capture-results').hidden, true);
+      assert.strictEqual(q('audio-c9-capture-status').textContent, 'No readings captured.');
+      console.log('test-audio-detection-ui.js passed');
+    });
   }).catch(function (error) { console.error(error); process.exitCode = 1; });
 }

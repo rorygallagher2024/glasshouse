@@ -2442,9 +2442,10 @@ function audioRows(d) {
       r.push({ label: t('audio.sonos.signal', 'Audio format reported by Sonos'),
         value: (bar.source === 'tv' && bar.format) || t('audio.noInput', 'No audio reported') });
       [['night', t('audio.sonos.night', 'Night Sound')],
-        ['speech', t('audio.sonos.speech', 'Speech Enhancement')]].forEach(function (entry) {
+        ['speech', t('audio.sonos.speech', 'Speech Enhancement')],
+        ['loudness', t('audio.sonos.loudness', 'Loudness')]].forEach(function (entry) {
         var value = bar.modes[entry[0]];
-        if (value === null) return;
+        if (typeof value !== 'boolean') return;
         r.push({ label: entry[1], value: value ? t('common.on', 'On') : t('common.off', 'Off'),
           cls: value ? 'on' : 'off', act: d.writable ? 'sonosMode' : null, key: entry[0],
           on: value, deviceId: d.sonos.id,

@@ -2093,6 +2093,15 @@ function handleRequest(req, res) {
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
       return audioModule.status(function (r) {
+        if (u.query.with === 'reading') {
+          var reading = { tv: { input: r.tv.input }, live: { hdmi: r.live.hdmi }, sonos: null };
+          var paired = config.sonos;
+          if (!r.c9Pcm || !paired || !paired.id) return send(res, 200, JSON.stringify(reading));
+          return sonos.signal(paired, function (err, device) {
+            if (!err) reading.sonos = { device: device };
+            send(res, 200, JSON.stringify(reading));
+          });
+        }
         r.writable = !!config.allowControl;
         if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
         // The Audio tabs show LG's sound settings beside the readings.

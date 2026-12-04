@@ -6,6 +6,8 @@ var http = require('http');
 var sonos = require('../server/lib/sonos');
 var id = 'uuid:RINCON_AABBCCDDEEFF01400';
 var mode = '0';
+var loudness = '0';
+var settingReads = 0;
 var requestedWrite = false;
 
 ['10.0.0.2', '172.16.0.3', '172.31.255.4', '192.168.1.6'].forEach(function (host) {
@@ -30,13 +32,25 @@ http.request = function (options, onResponse) {
       body = '<HTAudioIn>84934658</HTAudioIn>';
     } else if (/#GetMediaInfo/.test(options.headers.SOAPACTION)) {
       body = '<CurrentURI>x-sonos-htastream:tv</CurrentURI>';
+    } else if (/#GetLoudness/.test(options.headers.SOAPACTION)) {
+      assert(/<Channel>Master<\/Channel>/.test(data));
+      ++settingReads;
+      body = '<CurrentLoudness>' + loudness + '</CurrentLoudness>';
+    } else if (/#SetLoudness/.test(options.headers.SOAPACTION)) {
+      assert(/<Channel>Master<\/Channel>/.test(data));
+      loudness = /<DesiredLoudness>([01])<\/DesiredLoudness>/.exec(data)[1];
+      body = '<SetLoudnessResponse/>';
     } else if (/#SetEQ/.test(options.headers.SOAPACTION)) {
       assert(/<EQType>DialogLevel<\/EQType>/.test(data));
       assert(/<DesiredValue>1<\/DesiredValue>/.test(data));
       requestedWrite = true;
       mode = '1';
       body = '<SetEQResponse/>';
-    } else body = '<CurrentValue>' + mode + '</CurrentValue>';
+    } else {
+      assert(/#GetEQ/.test(options.headers.SOAPACTION));
+      ++settingReads;
+      body = '<CurrentValue>' + mode + '</CurrentValue>';
+    }
     var res = new EventEmitter();
     res.statusCode = 200;
     res.setEncoding = function () {};
@@ -53,6 +67,7 @@ sonos.identify('192.168.1.6', function (error, device) {
     assert.strictEqual(value.format, 'Multichannel PCM 5.1');
     assert.strictEqual(value.source, 'tv');
     assert.strictEqual(value.modes.speech, false);
+    assert.strictEqual(value.modes.loudness, false);
     sonos.setMode({ host: device.host, id: 'other' }, 'speech', true, function (mismatch) {
       assert.strictEqual(mismatch, 'identity');
       assert.strictEqual(requestedWrite, false);
@@ -60,8 +75,22 @@ sonos.identify('192.168.1.6', function (error, device) {
         assert.ifError(writeError);
         assert(requestedWrite);
         assert.strictEqual(readback.enabled, true);
-        http.request = original;
-        console.log('Sonos address, device identity, input format and setting readback passed');
+        sonos.setMode(device, 'loudness', true, function (loudnessError, result) {
+          assert.ifError(loudnessError);
+          assert.deepStrictEqual(result, {mode: 'loudness', enabled: true});
+          sonos.setMode(device, 'loudness', false, function (offError, off) {
+            assert.ifError(offError);
+            assert.deepStrictEqual(off, {mode: 'loudness', enabled: false});
+            var previousReads = settingReads;
+            sonos.signal(device, function (signalError, signal) {
+              assert.ifError(signalError);
+              assert.deepStrictEqual(signal, { format: 'Multichannel PCM 5.1', formatCode: 84934658, source: 'tv' });
+              assert.strictEqual(settingReads, previousReads, 'signal capture skips soundbar setting reads');
+              http.request = original;
+              console.log('Sonos address, device identity, input format and setting readback passed');
+            });
+          });
+        });
       });
     });
   });
