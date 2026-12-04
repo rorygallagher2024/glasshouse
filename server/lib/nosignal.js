@@ -774,8 +774,17 @@ function restartWhenFree() {
         if (!INPUT_IN_FRONT.test(appId)) return restart(null);
         ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
           if (!restartPending) return;
-          if (nothingComingIn(inputs, appId)) restart(appId);
-          else later();
+          if (!nothingComingIn(inputs, appId)) return later();
+          // Asked again just before: on a wake, Glasshouse Home opens over the
+          // input a few seconds in, and reopening the input then puts it back
+          // over Home, which a webOS 11.2 C3 left unable to open until the
+          // TV restarted.
+          ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
+            if (!restartPending) return;
+            var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
+            if (stillFront === appId) restart(appId);
+            else later();
+          });
         });
       });
     });
