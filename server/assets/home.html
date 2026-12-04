@@ -750,7 +750,8 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
 .guiding #guide{display:block}
 .guiding #rows,.guiding #rail{visibility:hidden}
-#gTabs{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #2a2825;white-space:nowrap;overflow:hidden}
+/* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
+#gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #2a2825;white-space:nowrap;overflow:hidden}
 #gTabs span{font-size:24px;color:#6b665e;margin-right:46px;padding:0 0 12px;border-bottom:2px solid transparent;position:relative;top:1px}
 #gTabs span.on{color:#ece7df;border-bottom-color:#ece7df}
 #gTabs.focus span.on{color:#ece7df;border-bottom-color:#e9ad55}
