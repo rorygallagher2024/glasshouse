@@ -135,7 +135,7 @@ function sads(text) {
     var code = (bytes[i] >> 3) & 15;
     if (!code) return null;
     out[code] = Math.max(out[code] || 0, (bytes[i] & 7) + 1);
-    // LG's C4 capability parser treats DTS-HD byte 3 bit 1 as DTS:X P1.
+    // LG interprets DTS-HD byte 3 bit 1 as DTS:X Profile 1 (verified on the C4).
     if (code === 11 && (bytes[i + 2] & 2)) out.dtsx = 1;
   }
   return out;

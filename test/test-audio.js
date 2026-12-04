@@ -113,7 +113,7 @@ add('malformed optional records cannot crash the capability endpoint', function 
   assert.strictEqual(format(st, 'dts').receiver, null);
 });
 
-function c4Capabilities(dtsx) {
+function setupLgEarcCapabilities(dtsx) {
   var arc = responses['com.webos.service.arccontroller/getARCState'];
   arc.arcActivation = 'eARC';
   arc.advancedEarcCapability = [
@@ -128,7 +128,7 @@ function c4Capabilities(dtsx) {
   arc.earcCapability = arc.advancedEarcCapability.map(function (x) { return x.audioCodingType; });
 }
 add('LG capability names keep DD and DD+ distinct and do not infer receiver DTS:X', function () {
-  c4Capabilities(false);
+  setupLgEarcCapabilities(false);
 }, function (code, st) {
   assert.strictEqual(code, 200);
   ['ac3', 'eac3', 'mat', 'dtshd'].forEach(function (id) { assert.strictEqual(format(st, id).receiver, true); });
@@ -136,13 +136,13 @@ add('LG capability names keep DD and DD+ distinct and do not infer receiver DTS:
   assert.strictEqual(format(st, 'dtsx').receiver, null);
 });
 add('explicit LG DTSX_P1 is recognised in advanced capabilities', function () {
-  c4Capabilities(true);
+  setupLgEarcCapabilities(true);
 }, function (code, st) {
   assert.strictEqual(code, 200);
   assert.strictEqual(format(st, 'dtsx').receiver, true);
 });
 add('LG aliases are also recognised in the basic capability list', function () {
-  c4Capabilities(true);
+  setupLgEarcCapabilities(true);
   var arc = responses['com.webos.service.arccontroller/getARCState'];
   arc.advancedEarcCapability = [];
   arc.earcCapability = ['DD+', 'MAT2PCM', 'DTS_X_P1'];
