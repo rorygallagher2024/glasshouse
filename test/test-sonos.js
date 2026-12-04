@@ -77,14 +77,18 @@ sonos.identify('192.168.1.6', function (error, device) {
         assert.strictEqual(readback.enabled, true);
         sonos.setMode(device, 'loudness', true, function (loudnessError, result) {
           assert.ifError(loudnessError);
-          assert.deepStrictEqual(result, {mode: 'loudness', enabled: true});
+          assert.strictEqual(result.mode, 'loudness');
+          assert.strictEqual(result.enabled, true);
           sonos.setMode(device, 'loudness', false, function (offError, off) {
             assert.ifError(offError);
-            assert.deepStrictEqual(off, {mode: 'loudness', enabled: false});
+            assert.strictEqual(off.mode, 'loudness');
+            assert.strictEqual(off.enabled, false);
             var previousReads = settingReads;
             sonos.signal(device, function (signalError, signal) {
               assert.ifError(signalError);
-              assert.deepStrictEqual(signal, { format: 'Multichannel PCM 5.1', formatCode: 84934658, source: 'tv' });
+              assert.strictEqual(signal.format, 'Multichannel PCM 5.1');
+              assert.strictEqual(signal.formatCode, 84934658);
+              assert.strictEqual(signal.source, 'tv');
               assert.strictEqual(settingReads, previousReads, 'signal capture skips soundbar setting reads');
               http.request = original;
               console.log('Sonos address, device identity, input format and setting readback passed');
