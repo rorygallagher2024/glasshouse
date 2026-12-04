@@ -135,7 +135,7 @@ async function captureC9Audio() {
     audioCapture.abort();
     return;
   }
-  if (!audioState?.c9Pcm || audioChanging) return;
+  if (!audioState || !audioState.c9Pcm || audioChanging) return;
   const controller = new AbortController();
   audioCapture = controller;
   audioCaptureSamples = [];
