@@ -2864,8 +2864,21 @@ was asked.
 The same wake on an OLED48C31LA (C3, webOS 11.2.0, firmware 44.00.92) kept the
 remote working with Glasshouse Home left as it was, so the close and open
 shown as Home going and coming back after each wake was only a cost there.
-LG numbers firmware per model year, so no number tells which TVs need it, and
-the dashboard's Reopen Home after a wake switch skips it.
+LG numbers firmware per model year, so no number tells which TVs need it.
+The Home tab's Unresponsive remote control after a wake choice picks Refocus
+Home, Reopen Home or Off.
+
+On the C5, stuck that way, the Home Assistant bar (`com.tvweb.habar`),
+launched and closed with `closeByAppId` about 2 s later, brought the keys
+back without closing Home; `getFocusedWindowInfo` named it
+(`overlaySurface`) while it was open. There a web app's first launch gave
+sam's `NL_APP_LAUNCH_BEGIN` and no window, and a second launch while it ran
+gave surface-manager's `NL_VSC` (`visible: true`,
+`_WEBOS_WINDOW_TYPE_OVERLAY`). The bar is kept loaded with `preload: 'full'`,
+so each launch of it is a second one. A blank overlay loaded the same way as
+the TV goes to standby, launched 0.25 s after the wake and closed 0.25 s
+later, brought the keys back too; its window showed 46 to 115 ms after the
+launch.
 
 ## WebAppMgr stopped (G4, webOS 11.2.0)
 

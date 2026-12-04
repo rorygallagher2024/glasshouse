@@ -1505,6 +1505,9 @@ if (CLI_MODE) {
           tvApp('refresh', function (r4) {
             if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
             haBar.poke();
+            tvApp('refresh', function (r5) {
+              if (r5 && r5.refreshed && r5.ok) console.log('home: blank window app refreshed to current release');
+            }, 'wakefocus-app');
           }, 'habar-app');
         }, 'ask-app');
       }, 'homebar-app');
@@ -2514,6 +2517,7 @@ function startGlasshouseHome() {
     haEntity: haEntity,
     haBar: haBar,
     ensureHaBarApp: function () { tvApp('install', function () {}, 'habar-app'); },
+    ensureWakeFocusApp: function () { tvApp('install', function () {}, 'wakefocus-app'); },
     mqttOn: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
     // What the dashboard's Remote section shows: the level, the step it stands
     // in for, and whether it can be read at all. null with no remote paired.

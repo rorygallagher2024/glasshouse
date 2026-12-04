@@ -202,7 +202,7 @@ function luna(uri, p, cb) {
       tv.oldAppRunning = !!tv.oldAppStuck;
     } else tv.events.push('close page');
   } else if (uri === 'com.webos.applicationManager/running') {
-    r.running = tv.oldAppRunning ? [{ id: OLD_APP }] : [];
+    r.running = (tv.oldAppRunning ? [{ id: OLD_APP }] : []).concat(tv.running || []);
   } else if (uri === 'com.webos.service.tvpower/power/getPowerOnReason') {
     r.reason = tv.powerOnReason || 'remoteKey';
   } else if (uri === 'com.webos.applicationManager/closeByAppId') {
@@ -3690,7 +3690,7 @@ function webos11() {
 }
 
 step('on webOS 11, Glasshouse Home is closed and opened again once after a wake, while it is in front', function (done) {
-  start(null, webos11());
+  start({ remoteWakeFix: 'reopen' }, webos11());
   home.enable(function () {
     foreground(LG_HOME);
     home.beat({ focused: true, visible: 'visible' });
@@ -3711,16 +3711,154 @@ step('on webOS 11, Glasshouse Home is closed and opened again once after a wake,
   });
 });
 
-step('the Reopen Home after a wake switch off skips the reopening', function (done) {
+step('a saved on switch stays Reopen Home, and off stays off', function (done) {
+  function stored() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')); }
+  start({ reopenAfterWake: true });
+  assert.strictEqual(home.layout().remoteWakeFix, 'reopen', 'true stays Reopen Home');
+  start({ reopenAfterWake: true, remoteWakeFix: 'focus' });
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus', 'the choice wins over the switch');
+  start({ reopenAfterWake: false });
+  assert.strictEqual(home.layout().remoteWakeFix, 'off', 'false stays off');
+  home.setLayout({ hintSeen: true }, function () {
+    assert.strictEqual(stored().remoteWakeFix, 'off', 'the next save stores the choice');
+    assert.ok(!('reopenAfterWake' in stored()), 'and not the switch');
+    done();
+  });
+});
+
+step('the unresponsive remote control choice is saved as one of off, reopen, focus', function (done) {
+  function stored() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')); }
+  start({});
+  assert.strictEqual(home.layout().remoteWakeFix, undefined, 'a missing key stays missing');
+  var installed = 0;
+  start(null, { ensureWakeFocusApp: function () { installed++; } });
+  home.setLayout({ remoteWakeFix: 'off' }, function (r) {
+    assert.strictEqual(r.layout.remoteWakeFix, 'off');
+    assert.strictEqual(stored().remoteWakeFix, 'off');
+    home.setLayout({ remoteWakeFix: 'bogus' }, function (r2) {
+      assert.strictEqual(r2.layout.remoteWakeFix, undefined, 'an unknown value skips the fix');
+      home.setLayout({ remoteWakeFix: 'focus' }, function (r3) {
+        assert.strictEqual(r3.layout.remoteWakeFix, 'focus');
+        assert.strictEqual(installed, 1, 'the blank window is installed when chosen');
+        assert.strictEqual(stored().remoteWakeFix, 'focus');
+        home.setLayout({ hintSeen: true }, function (r4) {
+          assert.strictEqual(r4.layout.remoteWakeFix, 'focus', 'kept by a save that does not name it');
+          assert.strictEqual(installed, 1, 'a later save does not install it again');
+          home.setLayout({ remoteWakeFix: 'reopen' }, function (r5) {
+            assert.strictEqual(r5.layout.remoteWakeFix, 'reopen');
+            assert.strictEqual(stored().remoteWakeFix, 'reopen');
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
+step('a file with no unresponsive remote control value skips the fix', function (done) {
+  start({}, webos11());
+  assert.strictEqual(home.layout().remoteWakeFix, undefined);
+  home.enable(function () {
+    foreground(LG_HOME);
+    tv.events = [];
+    tv.launched = [];
+    power(false);
+    power(true);
+    wait(4500, function () {
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when the file has no value');
+      assert.strictEqual(tv.launched.indexOf('com.tvweb.wakefocus'), -1);
+      home.disable(function () { done(); });
+    });
+  });
+});
+
+step('Unresponsive remote control after a wake off skips the reopening', function (done) {
+  start({ reopenAfterWake: false }, webos11());
+  assert.strictEqual(home.layout().remoteWakeFix, 'off', 'a saved off switch stays off');
+  home.enable(function () {
+    foreground(LG_HOME);
+    power(false);
+    power(true);
+    wait(4500, function () {
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when the file says off');
+      home.setLayout({ remoteWakeFix: 'off' }, function (r) {
+        assert.strictEqual(r.layout.remoteWakeFix, 'off', 'the choice is saved');
+        assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).remoteWakeFix, 'off');
+        tv.events = [];
+        power(false);
+        power(true);
+        wait(4500, function () {
+          assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when chosen off');
+          home.disable(function () { done(); });
+        });
+      });
+    });
+  });
+});
+
+step('a new TV restores the remote control with a blank window after a wake and does not close Home', function (done) {
+  var installed = 0;
+  var opts = webos11();
+  opts.ensureWakeFocusApp = function () { installed++; };
+  start(null, opts);
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus', 'the default');
+  home.enable(function () {
+    assert.strictEqual(installed, 1, 'the blank window is installed with Home');
+    foreground(LG_HOME);
+    tv.launches = [];
+    power(false);
+    assert.deepEqual(tv.launches, [{ id: 'com.tvweb.wakefocus', preload: 'full' }], 'loaded out of sight at the standby');
+    tv.running = [{ id: 'com.tvweb.wakefocus' }];
+    power(true);
+    tv.launched = [];
+    tv.events = [];
+    wait(300, function () {
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home stays open');
+      assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'the loaded window is launched once');
+      var launch = tv.launches[tv.launches.length - 1];
+      assert.strictEqual(launch.params.glasshouse, 'wakefocus');
+      assert.strictEqual(tv.events.indexOf('close com.tvweb.wakefocus'), -1, 'and held open');
+      wait(250, function () {
+        assert.ok(tv.events.indexOf('close com.tvweb.wakefocus') !== -1, 'then closed by the server');
+        assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home still open');
+        home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
+step('a blank window not loaded at the wake is launched twice', function (done) {
   start(null, webos11());
   home.enable(function () {
-    home.setLayout({ reopenAfterWake: false }, function (r) {
-      assert.strictEqual(r.layout.reopenAfterWake, false, 'the switch is saved');
+    foreground(LG_HOME);
+    power(false);
+    power(true);
+    tv.launched = [];
+    tv.events = [];
+    wait(300, function () {
+      assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'launched once');
+      wait(1000, function () {
+        assert.deepEqual(tv.launched, ['com.tvweb.wakefocus', 'com.tvweb.wakefocus'], 'and again, which brings its window up');
+        wait(300, function () {
+          assert.ok(tv.events.indexOf('close com.tvweb.wakefocus') !== -1, 'then closed');
+          home.disable(function () { done(); });
+        });
+      });
+    });
+  });
+});
+
+step('an app opened after the wake cancels the blank window', function (done) {
+  start(null, webos11());
+  home.enable(function () {
+    home.setLayout({ remoteWakeFix: 'focus' }, function () {
       foreground(LG_HOME);
       power(false);
       power(true);
-      wait(4500, function () {
-        assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when switched off');
+      foreground('netflix');
+      tv.launched = [];
+      wait(1200, function () {
+        assert.deepEqual(tv.launched, [], 'nothing else opened since');
         home.disable(function () { done(); });
       });
     });
@@ -3728,7 +3866,7 @@ step('the Reopen Home after a wake switch off skips the reopening', function (do
 });
 
 step('on webOS 11, an app opened after the wake, or a switch-off, cancels it; other webOS never does it', function (done) {
-  start(null, webos11());
+  start({ remoteWakeFix: 'reopen' }, webos11());
   home.enable(function () {
     foreground(LG_HOME);
     power(false);
