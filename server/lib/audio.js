@@ -241,11 +241,9 @@ function hdmiChannelInfo(port, map) {
 }
 
 function formatId(raw) {
-  var value = String(raw || '').toLowerCase();
-  if (value.trim() === 'dd+') return 'eac3';
-  var key = value.replace(/[^a-z0-9]/g, '');
+  var key = String(raw || '').toLowerCase().replace(/[^a-z0-9+]/g, '');
   return ({ pcm: 'pcm', lpcm: 'pcm', ac3: 'ac3', dd: 'ac3', dolbydigital: 'ac3',
-    eac3: 'eac3', ddp: 'eac3', dolbydigitalplus: 'eac3',
+    eac3: 'eac3', ddp: 'eac3', 'dd+': 'eac3', dolbydigitalplus: 'eac3',
     mat: 'mat', mat2pcm: 'mat', truehd: 'mat', dolbytruehd: 'mat', mlp: 'mat',
     dts: 'dts', dtsh: 'dtshd', dtshd: 'dtshd', dtshdma: 'dtshd',
     dtsx: 'dtsx', dtsxp1: 'dtsx' })[key] || null;
