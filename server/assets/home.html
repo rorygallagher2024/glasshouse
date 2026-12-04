@@ -288,6 +288,52 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .alternative .dev{width:420px;min-height:128px}
 .alternative .dev .nm{font-size:26px}
 .alternative .dev .path,.alternative .dev .st{font-size:17px}
+/* Clock position (#clockPosition): auto leaves each view's own place, left or
+   (Alternative View) right. In the centre it is taken out of the strip, so
+   Last watched keeps its place on the left and the rest stay on the right. */
+.clock-left #when{-webkit-order:-1;order:-1;text-align:left}
+.clock-right #when{-webkit-order:9;order:9;margin-left:auto;text-align:right}
+.clock-center #when{position:absolute;left:50%;bottom:0;-webkit-transform:translateX(-50%);transform:translateX(-50%);text-align:center}
+.clock-right #source,.clock-center #source{border-left:0;padding-left:0}
+/* The centred clock takes x 700 to 1220 of the 1920 px view (750 to 1170 in
+   Alternative View). Last watched fills the space to its left and its margin
+   keeps the clock's place, so the weather, values at a glance, the board and
+   the preview share the space to its right, about 550 px: nothing runs under
+   the clock. The weather keeps its temperature and its place line ends in an
+   ellipsis; values at a glance and the board narrow to what is left, their
+   lines ending in an ellipsis, down to nothing beside the standard view's
+   large weather. The preview's details beside it have no room there. */
+.clock-center #source{-webkit-flex:0 0 548px;flex:0 0 548px;max-width:548px;margin-right:600px}
+.alternative.clock-center #source{padding-left:0}
+.clock-center #plate,.clock-center #info,.clock-center #board{-webkit-flex-shrink:1;flex-shrink:1;min-width:0;overflow:hidden}
+.clock-center #plate div,.clock-center #info .info-line{overflow:hidden;text-overflow:ellipsis}
+.clock-center #wxLine{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.clock-center #now #preview,.clock-center #now #preview.info{max-width:492px;margin-left:56px}
+.clock-center #preview.info #pvInfo{display:none}
+/* Centred rows: the room left in a row that fits is shared on both sides. A
+   row longer than the screen starts at the left and scrolls as before, as an
+   auto margin takes nothing when there is no room left. */
+.center-rows .row .track>:first-child{margin-left:auto}
+.center-rows .row .track>:last-child{margin-right:auto}
+.center-rows .row h2{text-align:center}
+/* Icon shape (#iconShape): the outline of the apps' icons, and of their
+   tile too when it holds only the icon, with no name under it. Not with apps
+   as cards, which have their own shape. The shapes and their radii are
+   Hearth's (docs/licenses/hearth-MIT.txt). */
+.shape-square .app img,.shape-square .app .mono,.shape-square .app .fold,.no-app-labels.shape-square .tile.app{border-radius:4%}
+.shape-squircle .app img,.shape-squircle .app .mono,.shape-squircle .app .fold,.no-app-labels.shape-squircle .tile.app{border-radius:34%}
+.shape-circle .app img,.shape-circle .app .mono,.shape-circle .app .fold,.no-app-labels.shape-circle .tile.app{border-radius:50%}
+.shape-leaf .app img,.shape-leaf .app .mono,.shape-leaf .app .fold,.no-app-labels.shape-leaf .tile.app{border-radius:50% 8%}
+.shape-arch .app img,.shape-arch .app .mono,.shape-arch .app .fold,.no-app-labels.shape-arch .tile.app{border-radius:50% 50% 12% 12%}
+.shape-drop .app img,.shape-drop .app .mono,.shape-drop .app .fold,.no-app-labels.shape-drop .tile.app{border-radius:50% 50% 50% 6%}
+/* A shaped tile's focus is a ring of box-shadow: before webOS 6 (Chromium
+   < 94) an outline ignores border-radius and drew a square frame. */
+.no-app-labels.shaped .tile.app.focus:not(.held){outline-color:transparent;box-shadow:0 0 0 2px #ece7df}
+.arranging.no-app-labels.shaped .tile.app.focus:not(.held){box-shadow:0 0 0 2px #e9ad55}
+.recents.no-app-labels.shaped #rows .tile.app.focus,.finding.no-app-labels.shaped #rows .tile.app.focus,.adding.no-app-labels.shaped #rows .tile.app.focus{box-shadow:none}
+/* In Alternative View the tile's own translucent backing would take the
+   shape too, a faint larger copy behind the icon: only the icon stays. */
+.alternative.no-app-labels.shaped .tile.app:not(.focus){background:none}
 .row{-webkit-flex:0 0 auto;flex:0 0 auto}
 .row.empty,.row[data-unavail="1"]{display:none}
 .arranging .row.empty{display:block}
@@ -3021,10 +3067,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return layout.previewSize === 'medium' ? ' pv-medium' : layout.previewSize === 'large' ? ' pv-large' : '';
   }
 
+  function clockPositionClass() {
+    var pos = layout && layout.clockPosition;
+    return pos === 'left' || pos === 'center' || pos === 'right' ? ' clock-' + pos : '';
+  }
+
+  function iconShapeClass() {
+    var shape = layout && layout.iconShape;
+    if (cardsOn() || !/^(square|squircle|circle|leaf|arch|drop)$/.test(shape || '')) return '';
+    return ' shaped shape-' + shape;
+  }
+
   function stageClass() {
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
+      (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (player.open ? ' playing' : '') + (adder.open ? ' adding' : '') +
@@ -6967,8 +7025,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * quieter text and the held tile's tint are mixed toward black from the
    * chosen colours, in the proportions the page's own have to #ece7df and
    * #e9ad55. The view's own look frames whatever has focus in its text
-   * colour, always as outline-color:#ece7df; chosen colours frame it in the
-   * accent.
+   * colour, always as outline-color:#ece7df (a shaped tile's ring as
+   * box-shadow:0 0 0 2px #ece7df); chosen colours frame it in the accent.
    */
   var LOOK = $('look').textContent, lookShown = '';
   function hexRgb(hex) {
@@ -7019,6 +7077,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         '50%{' + prop + ':' + accent + ';box-shadow:0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
     }
     var cardFrames = frames('border-color'), tileFrames = frames('outline-color');
+    // A shaped tile's frame is a box-shadow ring (see .shaped), so it breathes as one.
+    var ringFrames = '{0%,100%{box-shadow:0 0 0 2px ' + rgbaStr(rgb, 1, '.55') + ',0 0 6px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
+      '50%{box-shadow:0 0 0 2px ' + accent + ',0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
     var breathe = ' 1.8s ease-in-out infinite;';
     var el = $('card-look');
     if (!el) {
@@ -7031,8 +7092,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '.cards .app.focus .card:after{border-color:' + accent + '}' +
       '@-webkit-keyframes cardPulse' + cardFrames + '@keyframes cardPulse' + cardFrames +
       '@-webkit-keyframes tilePulse' + tileFrames + '@keyframes tilePulse' + tileFrames +
+      '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
-      '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}';
+      '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
+      '.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
   }
 
   function applyColours(c, highlight) {
@@ -7048,8 +7111,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var swap = { '#ece7df': c.text, '#a39d93': shade(c.text, 0.69), '#6b665e': shade(c.text, 0.45),
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
       // Replace once: a chosen accent may itself be one of the original colours.
-      css = css.replace(/outline-color:#ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
-        function (m) { return m === 'outline-color:#ece7df' ? 'outline-color:' + c.accent : swap[m]; });
+      // The focus frame takes the accent: an outline, or a shaped tile's ring.
+      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
+        function (m) {
+          if (m === 'outline-color:#ece7df') return 'outline-color:' + c.accent;
+          if (m === 'box-shadow:0 0 0 2px #ece7df') return 'box-shadow:0 0 0 2px ' + c.accent;
+          return swap[m];
+        });
     }
     if (highlight) {
       var hRgb = hexRgb(highlight);
