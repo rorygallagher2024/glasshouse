@@ -32,7 +32,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too.
+    Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list).
 
 -   **Internet TV**
 

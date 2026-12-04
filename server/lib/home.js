@@ -290,6 +290,8 @@ var LIST_TTL_MS = 30000;
 var CHANNELS_TTL_MS = 600000;
 
 var lunaFn = null;
+// lib/privacy's blockedBy: whether the Privacy tab's blocker stops a host.
+var blockedByFn = null;
 /** @type {null | function(): {calls: Object<string, number>, subscriptions: Object<string, number>}} */
 var lunaStatsFn = null;
 var lunaStatsAtBeat = null;
@@ -1760,30 +1762,55 @@ function listDevices(devs, portsPlugged) {
  * adapter's tv/getChannelList, the method behind SSAP's ssap://tv/getChannelList.
  * On a NANO81 (webOS 6.5.3) that lists none of its IP channels, LG Channels'
  * among them, which only the guide service's getChannelList lists, and only
- * when asked for channelMode IP.
+ * when asked for channelMode IP. Those are marked ip, and left out while the
+ * Privacy tab blocks LG Channels: an owner who blocked LG's services gets no
+ * row of them. Left out as the list is read too, so a block takes effect at
+ * once rather than when the list is next read from the TV.
  */
 function channelList(cb, allowStale) {
   cached('ch', CHANNELS_TTL_MS, function (done) {
     luna('com.webos.service.apiadapter/tv/getChannelList', {}, function (r) {
       var tuned = r && r.returnValue !== false && isArray(r.channelList) ? r.channelList : null;
+      if (lgChannelsBlocked()) return done(tuned ? channelsFrom(tuned, []) : null);
       luna('com.webos.service.iepg/getChannelList', { channelMode: 'IP' }, function (ip) {
         var more = ip && ip.returnValue !== false && isArray(ip.channelList) ? ip.channelList : null;
         if (!tuned && !more) return done(null);
-        var out = [], seen = {};
-        (tuned || []).concat(more || []).forEach(function (c) {
-          if (!c || typeof c.channelId !== 'string' || seen[c.channelId] === true || c.skipped === true || c.Invisible === true) return;
-          seen[c.channelId] = true;
-          out.push({
-            id: c.channelId,
-            number: String(c.channelNumber || ''),
-            name: String(c.channelName || '').trim(),
-            radio: c.Radio === true
-          });
-        });
-        done(out);
+        done(channelsFrom(tuned || [], more || []));
       });
     });
-  }, cb, allowStale);
+  }, function (list) { cb(list && lgChannelsBlocked() ? withoutIp(list) : list); }, allowStale);
+}
+
+function channelsFrom(tuned, ip) {
+  var out = [], seen = {};
+  tuned.concat(ip).forEach(function (c, i) {
+    if (!c || typeof c.channelId !== 'string' || seen[c.channelId] === true || c.skipped === true || c.Invisible === true) return;
+    seen[c.channelId] = true;
+    var ch = {
+      id: c.channelId,
+      number: String(c.channelNumber || ''),
+      name: String(c.channelName || '').trim(),
+      radio: c.Radio === true
+    };
+    if (i >= tuned.length) ch.ip = true;
+    out.push(ch);
+  });
+  return out;
+}
+
+function withoutIp(list) {
+  return list.filter(function (ch) { return !ch.ip; });
+}
+
+/*
+ * Whether the Privacy tab's blocker stops LG Channels: its own hosts, in the
+ * Everything tier or the owner's list (lib/privacy).
+ */
+var LG_CHANNELS_HOSTS = ['lgechannel.com', 'bss.lgechannel.com', 'lgchhomeapp.lgtvcommon.com'];
+function lgChannelsBlocked() {
+  if (!blockedByFn) return false;
+  for (var i = 0; i < LG_CHANNELS_HOSTS.length; i++) if (blockedByFn(LG_CHANNELS_HOSTS[i])) return true;
+  return false;
 }
 
 function catalogue(cb) {
@@ -4366,6 +4393,7 @@ function init(opts) {
   opts = opts || {};
   screensaversModule = opts.screensavers || null;
   lunaFn = opts.luna || null;
+  blockedByFn = typeof opts.blockedBy === 'function' ? opts.blockedBy : null;
   lunaStatsFn = opts.lunaStats || null;
   lunaStatsAtBeat = null;
   liveState = opts.liveState || null;

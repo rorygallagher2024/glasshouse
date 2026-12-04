@@ -247,6 +247,7 @@ function luna(uri, p, cb) {
     r.channelList = (tv.channels || []).map(function (id) { return { channelId: id, channelNumber: id, channelName: id }; });
   } else if (uri === 'com.webos.service.iepg/getChannelList') {
     // As a NANO81 (webOS 6.5.3) lists its IP channels: only here, and only when asked for them.
+    tv.ipAsked = (tv.ipAsked || 0) + 1;
     if (p.channelMode === 'IP') r.channelList = copy(tv.ipChannels || []);
   } else if (uri === 'com.webos.applicationManager/getForegroundAppInfo') {
     r.appId = tv.front || '';
@@ -1225,10 +1226,38 @@ step('IP channels, which only the guide service lists on webOS 6.5, join the tun
   home.catalogue(function (c) {
     assert.strictEqual(c.sources.channels, 3, 'each channel once, none skipped or hidden');
     assert.deepEqual(c.channels, [
-      { id: '11_686', number: '686', name: 'Pluto TV Space', radio: false },
+      { id: '11_686', number: '686', name: 'Pluto TV Space', radio: false, ip: true },
       { id: '1_1', number: '1_1', name: '1_1', radio: false }
     ]);
     done();
+  });
+});
+
+step('IP channels are left out, and not asked for, while the Privacy tab blocks LG Channels', function (done) {
+  var blocked = { 'lgechannel.com': 'level' };
+  start({ channels: ['11_686', '1_1'], sort: { ch: 'shuffle' } },
+        { blockedBy: function (name) { return blocked[name] || null; } });
+  tv.channels = ['1_1'];
+  tv.ipChannels = [{ channelId: '11_686', channelNumber: '686', channelName: 'Pluto TV Space' }];
+  home.channelList(function (list) {
+    assert.deepEqual(list.map(function (c) { return c.id; }), ['1_1'], 'the tuner\'s channels only');
+    assert.ok(!tv.ipAsked, 'the guide service is not asked');
+    home.catalogue(function (c) {
+      assert.deepEqual(c.channels.map(function (ch) { return ch.id; }), ['1_1'], 'none on the row, added or not');
+      // Unblocked, the next read asks for them; blocked again, they go at once, before the list is read again.
+      blocked = {};
+      start({ channels: ['11_686', '1_1'] }, { blockedBy: function (name) { return blocked[name] || null; } });
+      tv.channels = ['1_1'];
+      tv.ipChannels = [{ channelId: '11_686', channelNumber: '686', channelName: 'Pluto TV Space' }];
+      home.channelList(function (open) {
+        assert.strictEqual(open.length, 2, 'both while unblocked');
+        blocked = { 'bss.lgechannel.com': 'list' };
+        home.channelList(function (again) {
+          assert.deepEqual(again.map(function (c) { return c.id; }), ['1_1'], 'gone from the cached list');
+          done();
+        });
+      });
+    });
   });
 });
 
