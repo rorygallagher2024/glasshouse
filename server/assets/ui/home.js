@@ -22,7 +22,8 @@ const HOME_ROWS = {
   dev: () => t('home.row.inputs', 'Inputs'),
   ch: () => t('home.row.channels', 'Channels'),
   rec: () => t('home.row.recommended', 'Recommended'),
-  iptv: () => t('home.row.iptv', 'Internet TV')
+  iptv: () => t('home.row.iptv', 'Internet TV'),
+  ha: () => t('home.row.ha', 'Home Assistant')
 };
 
 async function homeGet(path) {
@@ -98,6 +99,31 @@ function homeLauncherChosen() {
   return homeLaunchersAll().filter(l => l.id === id)[0] || null;
 }
 
+let homeSubView = 'rows';
+
+function setHomeSubView(view) {
+  homeSubView = view || 'rows';
+  syncHomeSubView();
+}
+
+function syncHomeSubView() {
+  const pane = q('homepane');
+  const nav = q('home-subnav');
+  const box = q('home-custom');
+  const useSubnav = !!(box && !box.classList.contains('lg-home') && !homeBarOn());
+  if (nav) {
+    nav.hidden = !useSubnav;
+    const btns = nav.querySelectorAll('button[data-home-view]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-home-view') === homeSubView);
+    }
+  }
+  if (pane) {
+    if (useSubnav) pane.setAttribute('data-home-view', homeSubView);
+    else pane.removeAttribute('data-home-view');
+  }
+}
+
 function renderHomeCustom(autoVal) {
   const st = homeStatus;
   const lg = st.lgHome;
@@ -118,6 +144,7 @@ function renderHomeCustom(autoVal) {
   if (layout && (!lg || inPlace)) layout.hidden = true;
   const more = q('home-more');
   if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || autoVal !== undefined || (layout && !layout.hidden) || (tiles && !tiles.hidden));
+  syncHomeSubView();
 }
 
 function homePreviewTiles(count) {
@@ -151,6 +178,9 @@ function renderLauncherPreview(kind, st) {
     const alt = !!(homeLayout && homeLayout.view === 'alternative');
     const hl = (homeLayout && homeLayout.tileHighlight) || homeHighlightDefault();
     const bottom = !!(homeLayout && homeLayout.rowsBottom);
+    const centred = !!(homeLayout && homeLayout.centerRows);
+    const clockAt = ['left', 'center', 'right'].includes(homeLayout && homeLayout.clockPosition) ? ` clock-${homeLayout.clockPosition}` : '';
+    const shape = ['square', 'squircle', 'circle', 'leaf', 'arch', 'drop'].includes(homeLayout && homeLayout.iconShape) ? ` shape-${homeLayout.iconShape}` : '';
     const preview = !!(homeLayout && homeLayout.livePreview);
     const showClock = !homeLayout || homeLayout.showClock !== false;
     const apps = homePreviewTiles(4);
@@ -162,7 +192,7 @@ function renderLauncherPreview(kind, st) {
         : `<span class="${cls}"><i class="hm-gh-glyph"></i></span>`;
     }).join('');
     const inputs = [0, 1, 2].map(() => `<span class="hm-gh-tile inp"><i></i></span>`).join('');
-    return `<span class="hm-s hm-s-gh${alt ? ' alt' : ''}${bottom ? ' bottom' : ''}" style="--look-text:${c.text};--look-accent:${c.accent};--look-highlight:${hl}">
+    return `<span class="hm-s hm-s-gh${alt ? ' alt' : ''}${bottom ? ' bottom' : ''}${centred ? ' centred' : ''}${clockAt}${shape}" style="--look-text:${c.text};--look-accent:${c.accent};--look-highlight:${hl}">
       <span class="hm-gh-head">
         ${showClock ? `<span class="hm-gh-clock">${clock}</span>` : '<span></span>'}
         ${preview ? `<span class="hm-gh-pip"><i></i></span>` : ''}
@@ -323,6 +353,20 @@ function renderHome() {
     batterySel.value = (st.layout && st.layout.remoteBattery) || 'low';
     batterySel.disabled = !homeWritable();
   }
+  const clockRow = q('home-clock-position-row');
+  if (clockRow) clockRow.hidden = !st.supported.ok;
+  const shapeRow = q('home-icon-shape-row');
+  if (shapeRow) shapeRow.hidden = !st.supported.ok;
+  const shapeSel = q('home-icon-shape-sel');
+  if (shapeSel) {
+    shapeSel.value = (st.layout && st.layout.iconShape) || 'auto';
+    shapeSel.disabled = !homeWritable();
+  }
+  const clockSel = q('home-clock-position-sel');
+  if (clockSel) {
+    clockSel.value = (st.layout && st.layout.clockPosition) || 'auto';
+    clockSel.disabled = !homeWritable();
+  }
   const sizeSel = q('home-preview-size-sel');
   if (sizeSel) {
     sizeSel.value = (st.layout && st.layout.previewSize) || 'small';
@@ -339,7 +383,39 @@ function renderHome() {
     updateToggle(el, { cls: on && !unused ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     el.disabled = !homeWritable() || unused;
   });
+  HOME_OPT_IN.forEach(([key, id]) => {
+    const el = q(id);
+    if (!el) return;
+    const on = !!st.layout && st.layout[key] === true;
+    updateToggle(el, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
+    el.disabled = !homeWritable();
+  });
+  const soundSel = q('home-nav-sound-sel');
+  if (soundSel) {
+    soundSel.value = (st.layout && st.layout.navSound) || 'off';
+    soundSel.disabled = !homeWritable();
+    renderHomeNavSound(st);
+  }
+  const pointerSel = q('home-pointer-sound-sel');
+  if (pointerSel) {
+    const pointerName = (st.layout && st.layout.pointerSound) || 'off';
+    pointerSel.value = pointerName;
+    // Not shown with no Magic Remote paired to point, and unavailable while the pointer is switched off.
+    const noPointer = st.layout && st.layout.showPointer === false;
+    q('home-pointer-sound-row').hidden = !st.supported.ok || st.remoteBatteryAvailable === false;
+    pointerSel.disabled = !homeWritable() || noPointer;
+    q('home-pointer-sound-play').disabled = noPointer || pointerName === 'off' || (pointerName === 'own' && !(st.layout && st.layout.ownSound));
+  }
+  const fadeSel = q('home-card-fade-sel');
+  if (fadeSel) {
+    fadeSel.value = String(st.layout && typeof st.layout.cardFade === 'number' ? st.layout.cardFade : 20);
+    fadeSel.disabled = !homeWritable() || !(st.layout && st.layout.appCards === true);
+  }
+  loadHomeCardIcons();
   renderHomeWeather(st);
+  renderHomeInfo(st);
+  renderHomeBoard(st);
+  renderHomeNews(st);
   const countAlt = q('home-show-count-alt');
   if (countAlt) countAlt.hidden = !altView;
   const searchRow = q('home-search-row');
@@ -359,8 +435,17 @@ function renderHome() {
       ? t('home.searchBlockedList', 'Unavailable: the ad blocker\u2019s hosts list blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Take {host} out of the list to use it. This switch keeps its setting.', { host: searchBlocked.host })
       : t('home.searchBlockedLevel', 'Unavailable: the ad blocker\u2019s Everything setting blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Set the ad blocker to Ads & telemetry or off to use it. This switch keeps its setting.', { host: searchBlocked.host });
   }
+  // On unless switched off, and for webOS 11 only.
+  const wakeRow = q('home-reopen-wake-row');
+  if (wakeRow) wakeRow.hidden = !st.supported.ok || !(parseInt(st.supported.webos, 10) >= 11);
+  const wakeBtn = q('home-reopen-wake');
+  if (wakeBtn) {
+    const on = !st.layout || st.layout.reopenAfterWake !== false;
+    updateToggle(wakeBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
+    wakeBtn.disabled = !homeWritable();
+  }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows']].forEach(([id, field]) => {
     const row = q(id + '-row');
     if (row) row.hidden = !st.supported.ok;
     const btn = q(id);
@@ -384,6 +469,14 @@ function renderHome() {
     const on = !!st.layout && st.layout.view === 'alternative';
     updateToggle(alt, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     alt.disabled = !homeWritable();
+  }
+  const barHaRow = q('home-bar-habar-row');
+  if (barHaRow) barHaRow.hidden = !homeBarOn() || !st.haBarAvailable;
+  const barHaBtn = q('home-bar-habar');
+  if (barHaBtn) {
+    const on = !!st.layout && st.layout.haBarInHomeBar === true;
+    updateToggle(barHaBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    barHaBtn.disabled = !homeWritable();
   }
   const hide = q('home-hide-lg');
   if (hide) {
@@ -601,15 +694,23 @@ function renderHomeRows() {
   // Redrawing after each change keeps the rows that were open, and what was typed in the channel search.
   const open = box.children.length ? [...box.querySelectorAll('details[open]')].map(d => d.dataset.kind) : [];
   const filter = q('home-ch-filter') ? q('home-ch-filter').value : '';
-  box.innerHTML = homeLayout.rows.map((kind, ri) => {
+  const haAvail = !!(homeStatus && homeStatus.haBarAvailable);
+  const visibleRows = homeLayout.rows.map((kind, ri) => ({ kind, ri })).filter(x => x.kind !== 'ha' || haAvail);
+  box.innerHTML = visibleRows.map(({ kind, ri }, vi) => {
     // A hidden row leaves the view whatever its tiles; arranging on the TV still shows it.
-    const rowOff = (homeLayout.hiddenRows || []).includes(kind);
+    const rowOff = kind === 'ha' ? homeLayout.haRow !== true : (homeLayout.hiddenRows || []).includes(kind);
+    const toggleRowFn = kind === 'ha' ? 'homeToggleHaRow()' : `homeToggleRow('${kind}')`;
     const rowMove = `<span class="home-row-move">
           ${renderToggle({ cls: rowOff ? 'idle' : 'good', label: rowOff ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'),
-            on: !rowOff, disabled: !usable, onclick: `event.preventDefault(); homeToggleRow('${kind}')` })}
-          <button type="button" class="pill idle" ${usable && ri > 0 ? '' : 'disabled'} onclick="event.preventDefault(); homeMoveRow(${ri}, -1)">${esc(t('home.rowUp', 'Row up'))}</button>
-          <button type="button" class="pill idle" ${usable && ri < homeLayout.rows.length - 1 ? '' : 'disabled'} onclick="event.preventDefault(); homeMoveRow(${ri}, 1)">${esc(t('home.rowDown', 'Row down'))}</button>
+            on: !rowOff, disabled: !usable, onclick: `event.preventDefault(); ${toggleRowFn}` })}
+          <button type="button" class="pill idle" ${usable && vi > 0 ? '' : 'disabled'} onclick="event.preventDefault(); homeMoveRow(${ri}, -1)">${esc(t('home.rowUp', 'Row up'))}</button>
+          <button type="button" class="pill idle" ${usable && vi < visibleRows.length - 1 ? '' : 'disabled'} onclick="event.preventDefault(); homeMoveRow(${ri}, 1)">${esc(t('home.rowDown', 'Row down'))}</button>
         </span>`;
+    // The Home Assistant row shares habar.json; entity management lives on the HA & MQTT tab.
+    if (kind === 'ha') {
+      const haDesc = t('home.haRowDesc', 'Controls {n} entities from the Home Assistant bar.', { n: (homeStatus && homeStatus.haBarCount) || 0 });
+      return `<div class="home-row" data-kind="ha"><div class="home-row-head"><span class="prot-title">${esc(HOME_ROWS.ha())}</span>${rowMove}</div><div class="sub" style="padding:2px 0 6px">${esc(haDesc)} <a href="?tab=mqtt" onclick="event.preventDefault(); showTab('mqtt');">${esc(t('home.haRowEdit', 'Edit on HA & MQTT'))}</a></div></div>`;
+    }
     // The apps' cards come and go with their lists, so the row has its switch rather than tiles.
     if (kind === 'rec') {
       return `<details class="home-row" data-kind="rec"${open.includes('rec') ? ' open' : ''}>
@@ -623,7 +724,7 @@ function renderHomeRows() {
     }
     const order = homeCat.order[kind] || [];
     // A Last opened row is in the order the server sends; moving a tile means choosing Your order first.
-    const recent = homeSort(kind) === 'recent';
+    const recent = homeSort(kind) !== 'custom';
     const movable = usable && !recent;
     const tiles = order.map((id, i) => {
       const it = homeItem(kind, id);
@@ -632,7 +733,9 @@ function renderHomeRows() {
       if (id === 'lg-home' && homeLauncherOn()) return '';
       const hidden = kind !== 'ch' && homeLayout.hidden[kind].includes(id);
       const folded = kind === 'app' && (homeLayout.folder || []).includes(id);
-      const icon = it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
+      const cardButton = kind === 'app' && it.lg !== true && homeLayout.appCards === true;
+      const icon = cardButton ? homeCardIconButton(id, it, editable)
+        : it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
       const titleHtml = kind === 'app'
         ? `<input type="text" class="inp-name inp-name-in home-app-name" translate="no" maxlength="60" value="${esc(it.title)}" placeholder="${esc(it.defTitle)}" data-app-name="${esc(id)}" data-cur="${esc(it.title)}" data-def="${esc(it.defTitle)}" aria-label="${esc(t('home.appNameLabel', 'App name'))}" ${editable ? '' : 'disabled'} onkeydown="homeAppNameKey(event, this)" onblur="homeRenameApp(this)">`
         : `<span translate="no">${esc(it.title)}</span>`;
@@ -687,18 +790,37 @@ function homeRecommended() {
   homeSaveLayout({ recommended: homeLayout.recommended !== true });
 }
 
-function homeSort(kind) { return homeLayout.sort && homeLayout.sort[kind] === 'recent' ? 'recent' : 'custom'; }
+function homeToggleHaRow() {
+  homeSaveLayout({ haRow: homeLayout.haRow !== true });
+}
+
+async function homeToggleHaBarTile() {
+  await homeSaveLayout({ haBarInHomeBar: homeLayout.haBarInHomeBar !== true });
+  if (typeof loadHaBar === 'function' && typeof haBarConfigured !== 'undefined' && haBarConfigured) loadHaBar();
+}
+
+// Last watched, then random ('shuffle') is the Channels row's alone.
+function homeSort(kind) {
+  const sort = homeLayout.sort && homeLayout.sort[kind];
+  return sort === 'recent' || (sort === 'shuffle' && kind === 'ch') ? sort : 'custom';
+}
 
 function homeSortRow(kind, usable) {
   const sort = homeSort(kind);
+  const desc = sort === 'shuffle'
+    ? t('home.sortShuffleDesc', 'The channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, the row takes them from all channels but radio.')
+    : sort === 'recent'
+      ? t('home.sortRecentDesc', 'The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order.')
+      : t('home.sortCustomDesc', 'As arranged here, or by holding OK on Glasshouse Home.');
+  const shuffle = kind === 'ch'
+    ? `<option value="shuffle"${sort === 'shuffle' ? ' selected' : ''}>${esc(t('home.sortShuffle', 'Last watched, then random'))}</option>` : '';
   return `<div class="prot-row">
     <div class="prot-main"><div class="prot-title"><label for="home-sort-${kind}">${esc(t('home.sort', 'Order'))}</label></div>
-      <div class="prot-desc">${esc(sort === 'recent'
-        ? t('home.sortRecentDesc', 'The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order.')
-        : t('home.sortCustomDesc', 'As arranged here, or by holding OK on Glasshouse Home.'))}</div></div>
+      <div class="prot-desc">${esc(desc)}</div></div>
     <div class="prot-status"><select id="home-sort-${kind}" class="pill-sel" ${usable ? '' : 'disabled'} onchange="homeSetSort('${kind}', this.value)">
       <option value="custom"${sort === 'custom' ? ' selected' : ''}>${esc(t('home.sortCustom', 'Your order'))}</option>
       <option value="recent"${sort === 'recent' ? ' selected' : ''}>${esc(t('home.sortRecent', 'Last opened'))}</option>
+      ${shuffle}
     </select></div></div>`;
 }
 
@@ -707,18 +829,24 @@ function homeSetSort(kind, value) {
   homeSaveLayout({ sort: { [kind]: value } });
 }
 
+// homeSaving is cleared however the save ends: left set by a render or a
+// reload that threw (the server restarting mid-save, say), it made every later
+// change on the tab do nothing, with no error, until the page was reloaded.
 async function homeSaveLayout(patch) {
   if (!homeWritable()) return;
   homeSaving = true;
-  homeLoadRevision++;
-  renderHome();
   try {
-    const r = await homePost('/api/home/layout', patch);
-    homeLayout = r.layout;
-    homeStatus.layout = r.layout;
-  } catch (e) { showErr(e.message); }
-  await loadHome(true);
-  homeSaving = false;
+    homeLoadRevision++;
+    renderHome();
+    try {
+      const r = await homePost('/api/home/layout', patch);
+      homeLayout = r.layout;
+      homeStatus.layout = r.layout;
+    } catch (e) { showErr(e.message); }
+    await loadHome(true);
+  } finally {
+    homeSaving = false;
+  }
   renderHome();
 }
 
@@ -734,7 +862,9 @@ function homeMoveTile(kind, i, d) {
 
 function homeMoveRow(i, d) {
   const rows = homeLayout.rows.slice();
-  const j = i + d;
+  const haAvail = !!(homeStatus && homeStatus.haBarAvailable);
+  let j = i + d;
+  while (j >= 0 && j < rows.length && rows[j] === 'ha' && !haAvail) j += d;
   if (j < 0 || j >= rows.length) return;
   [rows[i], rows[j]] = [rows[j], rows[i]];
   homeSaveLayout({ rows });
@@ -879,6 +1009,8 @@ function renderHomeCompat(st) {
     : bar
     ? homeCompatNote(t('home.compat.untriedBar', 'Glasshouse Bar has not yet been reported working on webOS {version}. If it misbehaves, choose LG Home to put everything back.', { version: (st.bar.webos || v) }), st.bar.report)
     : '';
+  // webOS 11: the Home key is LG's own, and Glasshouse changes its handler for the bar.
+  if (st.bar && st.bar.native) box.innerHTML += `<div class="pv-note">${esc(t('home.bar.native', 'On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts.'))}</div>`;
 }
 
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }
@@ -972,6 +1104,10 @@ async function homeLauncherChoose(id) {
 
 function homeLauncherDesc(l) {
   if (l.kind === 'web') return t('home.launcher.nowWeb', 'Web page: {address}', { address: l.address });
+  const parts = [];
+  if (l.author) parts.push(t('ss.by', 'by {author}', { author: l.author }));
+  if (l.version) parts.push('v' + l.version);
+  if (parts.length) return parts.join(' · ');
   return l.files === 1
     ? t('home.launcher.nowAppOne', 'Uploaded: one file, {size}', { size: fmtSize(l.bytes) })
     : t('home.launcher.nowApp', 'Uploaded: {files} files, {size}', { files: l.files, size: fmtSize(l.bytes) });
@@ -991,6 +1127,9 @@ function renderHomeLauncher() {
   q('home-launchers').innerHTML = kept.map(l => `<div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(l.title)}</div><div class="prot-desc">${esc(homeLauncherDesc(l))}</div></div>
       <div class="prot-status">
+        ${l.id === chosen
+          ? `<span class="ss-tag">${esc(t('ss.inUse', 'In use'))}</span>`
+          : `<button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherUse('${esc(l.id)}')">${esc(t('community.use', 'Use'))}</button>`}
         <button type="button" class="pill idle" ${busy ? 'disabled' : ''} onclick="homeLauncherRemove('${esc(l.id)}')">${esc(t('home.launcher.remove', 'Remove'))}</button>
       </div>
     </div>`).join('');
@@ -1082,11 +1221,12 @@ async function homeHideLg() {
   homeArmed = null;
   clearTimeout(homeArmTimer);
   homeSaving = true;
-  renderHome();
   try {
+    renderHome();
     await homePost('/api/home/start-layout', { hideLgHomeAtStart: want });
-  } catch (e) { showErr(e.message); }
-  homeSaving = false;
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
   loadHome();
 }
 
@@ -1167,8 +1307,718 @@ function homeWeatherPick(i) {
   homeSaveLayout({ weather: 'internet', weatherPlace: place });
 }
 
+/*
+ * The lines beside the clock: off, entities chosen here, or lines Home
+ * Assistant sends. Each of the four takes an entity, optionally one of its
+ * attributes in place of its state, a label and a few words before the value.
+ * The entity list comes from Home Assistant's API, as the screen savers' does,
+ * and is read once.
+ */
+const HOME_INFO_SLOTS = 4;
+let homeHaList = null;       // { configured, entities, error } once read
+let homeHaListReading = false;
+onHaEntitiesReset(() => { homeHaList = null; homeHaListReading = false; });
+
+haPickerRegister('home:info', {
+  listId: 'home-info-picker',
+  inputId: 'home-info-add',
+  getUsedIds: () => (homeInfoList || []).map(l => l.entity),
+  onPick: id => {
+    const inp = q('home-info-add');
+    if (inp) inp.value = id;
+    homeInfoAdd();
+  }
+});
+
+function homeInfoFilter() {
+  const inp = q('home-info-add');
+  if (inp) haPickerFilter('home:info', inp.value);
+}
+
+function homeInfoTogglePicker() {
+  haPickerToggle('home:info');
+}
+
+async function homeReadHaList() {
+  if (homeHaList || homeHaListReading) return;
+  homeHaListReading = true;
+  await ensureHaEntities(st => {
+    homeHaList = { configured: st.configured, entities: st.entities, error: st.error };
+    homeHaListReading = false;
+    if (homeStatus) renderHomeInfo(homeStatus);
+  });
+}
+
+// The lines as last saved or edited here: edits change this copy and save it
+// whole, so two quick changes cannot undo each other.
+let homeInfoList = null;
+let homeInfoMsgTimer = null;
+
+function homeInfoSay(text, warn) {
+  const msg = q('home-info-msg');
+  if (!msg) return;
+  msg.textContent = text || '';
+  msg.className = 'home-info-msg' + (warn ? ' warn' : '');
+  clearTimeout(homeInfoMsgTimer);
+  if (text && !warn) homeInfoMsgTimer = setTimeout(() => { msg.textContent = ''; }, 4000);
+}
+
+function renderHomeInfo(st) {
+  const sel = q('home-info-sel');
+  if (!sel) return;
+  // Each source only where it can work: entities with the Home Assistant API
+  // set up on the HA & MQTT tab, sent lines with MQTT. With neither, no row.
+  const can = st.haLines || { api: false, mqtt: false };
+  const row = q('home-info-row');
+  if (row) row.hidden = !st.supported.ok || !(can.api || can.mqtt);
+  // Disabled too: Safari shows an option that is only hidden.
+  [['entities', can.api], ['ha', can.mqtt]].forEach(([v, ok]) => {
+    const o = sel.querySelector('option[value="' + v + '"]');
+    o.hidden = !ok;
+    o.disabled = !ok;
+  });
+  let source = (st.layout && st.layout.info) || 'entities';
+  // A source that can no longer work reads as off until it can again.
+  if ((source === 'entities' && !can.api) || (source === 'ha' && !can.mqtt)) source = 'off';
+  sel.value = source;
+  sel.disabled = !homeWritable();
+  const panel = q('home-info-panel');
+  panel.hidden = !st.supported.ok || source === 'off';
+  if (panel.hidden) return;
+  const note = q('home-info-note');
+  const entities = source === 'entities';
+  q('home-info-addbox').hidden = !entities;
+  if (!entities) {
+    note.textContent = t('home.info.haDesc', 'A Home Assistant automation sends the lines to the TV\'s Home Info Push entity, as a list of up to four, each with a label and a value. The Home Assistant guide has an example.');
+    note.className = 'sub';
+    q('home-info-lines').innerHTML = '';
+    return;
+  }
+  homeReadHaList();
+  if (homeHaList && homeHaList.error) {
+    note.textContent = homeHaList.error;
+    note.className = 'set-note warn';
+  } else {
+    note.textContent = t('home.info.entitiesDesc', 'Each line shows one Home Assistant entity, read every 30 seconds while Home is on screen. A date reads as today, tomorrow or a weekday, and a number has its unit.');
+    note.className = 'sub';
+  }
+  if (!homeInfoList || !homeSaving) homeInfoList = ((st.layout && st.layout.infoLines) || []).map(l => Object.assign({}, l));
+  homeInfoDraw();
+}
+
+// The list, drawn from homeInfoList. Not drawn again under a field being
+// typed in: its change saves, and the next draw shows it.
+function homeInfoDraw() {
+  const lines = homeInfoList || [];
+  const locked = !homeWritable();
+  const full = lines.length >= HOME_INFO_SLOTS;
+  q('home-info-count').textContent = lines.length + ' / ' + HOME_INFO_SLOTS;
+  // An entity id, the same in every language.
+  q('home-info-add').placeholder = 'sensor.bin_collection';
+  q('home-info-add').disabled = locked || full;
+  if (q('home-info-pick-btn')) q('home-info-pick-btn').disabled = locked || full;
+  q('home-info-add-btn').disabled = locked || full;
+  q('home-info-add-hint').textContent = full ? t('home.info.full', 'Four lines at most: remove one to add another.')
+    : t('home.info.addHint', 'Start typing to pick one of Home Assistant\'s entities.');
+  const box = q('home-info-lines');
+  const typing = box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
+  if (typing) return;
+  const dis = locked ? 'disabled' : '';
+  const field = (i, key, label, value, max, hint) => `
+        <div class="home-info-field">
+          <label for="home-info-${key}-${i}">${esc(label)}</label>
+          <div class="home-info-input">
+            <input type="text" id="home-info-${key}-${i}" value="${esc(value || '')}" maxlength="${max}" ${dis}
+              autocomplete="off" spellcheck="false" onchange="homeInfoField(${i}, '${key}', this.value)">
+            <div class="home-info-hint">${esc(hint)}</div>
+          </div>
+        </div>`;
+  let html = '';
+  if (lines.length) html += '<div class="ss-li-scroll home-info-list">';
+  lines.forEach((l, i) => {
+    const hit = haEntityLookup(l.entity) || (homeHaList ? homeHaList.entities.find(e => e.id === l.entity) : null);
+    const own = (hit && hit.name) || l.entity;
+    // How the line reads beside the clock, with a made-up value.
+    const value = l.attribute ? t('home.info.tomorrow', 'tomorrow') : '…' + (hit && hit.unit ? ' ' + hit.unit : '');
+    const shown = (l.label || own) + ' · ' + (l.before ? l.before + ' ' : '') + value;
+    html += `
+      <div class="ss-li-item">
+        <div class="ss-li-top">
+          <span class="ss-li-num num">${i + 1}</span>
+          <div class="ss-li-info" title="${esc(l.entity)}">
+            <div class="ss-li-name">${esc(own)}</div>
+            ${hit && hit.name ? `<div class="ss-li-id">${esc(l.entity)}</div>` : ''}
+          </div>
+          <div class="ss-li-acts">
+            <button type="button" title="${esc(t('ss.entityList.moveUp', 'Move up'))}" aria-label="${esc(t('ss.entityList.moveUp', 'Move up'))}" ${(locked || i === 0) ? 'disabled' : ''} onclick="homeInfoMove(${i}, -1)">&#8593;</button>
+            <button type="button" title="${esc(t('ss.entityList.moveDown', 'Move down'))}" aria-label="${esc(t('ss.entityList.moveDown', 'Move down'))}" ${(locked || i === lines.length - 1) ? 'disabled' : ''} onclick="homeInfoMove(${i}, 1)">&#8595;</button>
+            <button type="button" title="${esc(t('ss.entityList.remove', 'Remove'))}" aria-label="${esc(t('ss.entityList.remove', 'Remove'))}" ${dis} onclick="homeInfoRemove(${i})">&times;</button>
+          </div>
+        </div>
+        <details class="home-info-more"${l.label || l.attribute || l.before ? ' open' : ''}>
+        <summary>${esc(t('home.info.customise', 'Customise'))}</summary>
+        ${field(i, 'label', t('home.info.name', 'Name'), l.label, 32, t('home.info.nameHint', 'Optional. Replaces the entity\'s own name.'))}
+        ${field(i, 'attribute', t('home.info.attributeLabel', 'Attribute'), l.attribute, 64, t('home.info.attributeHint', 'Optional. An attribute such as next_date, shown instead of the state.'))}
+        ${field(i, 'before', t('home.info.beforeLabel', 'Text before'), l.before, 24, t('home.info.beforeHint', 'Optional. Words in front of the value, such as collected.'))}
+        </details>
+        <div class="home-info-preview">${esc(t('home.info.preview', 'Shows as: {line}', { line: shown }))}</div>
+      </div>`;
+  });
+  if (lines.length) html += '</div>';
+  box.innerHTML = html;
+}
+
+function homeInfoCommit(lines) {
+  homeInfoList = lines;
+  homeInfoDraw();
+  homeSaveLayout({ infoLines: lines });
+}
+
+function homeInfoAdd() {
+  const input = q('home-info-add');
+  const entity = input.value.trim().toLowerCase();
+  const lines = (homeInfoList || []).map(l => Object.assign({}, l));
+  if (!entity) {
+    homeInfoSay(t('home.info.needEntity', 'Type or pick an entity first.'), true);
+    input.focus();
+    homeInfoTogglePicker();
+    return;
+  }
+  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entity)) {
+    homeInfoSay(t('home.info.badEntity', 'An entity looks like sensor.bin_collection: a domain, a dot and a name.'), true);
+    return;
+  }
+  if (homeHaList && homeHaList.entities.length && !haEntityLookup(entity) && !homeHaList.entities.some(e => e.id === entity)) {
+    homeInfoSay(t('home.info.noSuchEntity', 'Home Assistant has no entity called {entity}.', { entity }), true);
+    return;
+  }
+  if (lines.length >= HOME_INFO_SLOTS) return;
+  haPickerCloseAll();
+  lines.push({ entity, attribute: '', label: '', before: '' });
+  input.value = '';
+  homeInfoCommit(lines);
+  const hit = haEntityLookup(entity) || (homeHaList ? homeHaList.entities.find(e => e.id === entity) : null);
+  homeInfoSay(t('home.info.added', 'Added {name} as line {n}.', { name: (hit && hit.name) || entity, n: lines.length }));
+}
+
+function homeInfoRemove(i) {
+  const lines = (homeInfoList || []).slice();
+  const gone = lines.splice(i, 1)[0];
+  homeInfoCommit(lines);
+  if (gone) homeInfoSay(t('home.info.removed', 'Removed line {n}.', { n: i + 1 }));
+}
+
+function homeInfoMove(i, by) {
+  const lines = (homeInfoList || []).slice();
+  const j = i + by;
+  if (j < 0 || j >= lines.length) return;
+  [lines[i], lines[j]] = [lines[j], lines[i]];
+  homeInfoCommit(lines);
+}
+
+function homeInfoField(i, key, value) {
+  const lines = (homeInfoList || []).map(l => Object.assign({}, l));
+  if (!lines[i]) return;
+  lines[i][key] = value.trim();
+  homeInfoList = lines;
+  homeSaveLayout({ infoLines: lines });
+}
+
+function homeInfoSource(value) {
+  homeSaveLayout({ info: value });
+}
+
+// The board: off, or a board Home Assistant sends.
+function renderHomeBoard(st) {
+  const sel = q('home-board-sel');
+  if (!sel) return;
+  // Sent over MQTT, so the row is shown only with MQTT set up, as the values
+  // at a glance' sources are, and reads as off while MQTT is not.
+  const mqtt = !!(st.haLines && st.haLines.mqtt);
+  const row = q('home-board-row');
+  if (row) row.hidden = !st.supported.ok || !mqtt;
+  sel.value = mqtt ? ((st.layout && st.layout.board) || 'off') : 'off';
+  sel.disabled = !homeWritable();
+  const panel = q('home-board-panel');
+  panel.hidden = !st.supported.ok || sel.value === 'off';
+  if (panel.hidden) return;
+  const place = q('home-board-place');
+  place.value = st.layout && st.layout.boardStrip ? 'strip' : 'beside';
+  place.disabled = !homeWritable();
+}
+
+/*
+ * News feeds, added one at a time, up to three, on the Home tab for the strip
+ * and on the Screensaver tab for the News saver, both saved as Home's
+ * newsFeeds. prefix names a place's ids. The add form is built once and kept
+ * out of the list, which is drawn again after each change, so a redraw never
+ * takes what is being typed.
+ */
+const NEWS_SLOTS = 3;
+const newsLists = {};
+const newsMsgTimers = {};
+
+function newsSay(prefix, text, warn) {
+  const msg = q(prefix + '-msg');
+  if (!msg) return;
+  msg.textContent = text || '';
+  msg.className = 'home-info-msg' + (warn ? ' warn' : '');
+  clearTimeout(newsMsgTimers[prefix]);
+  if (text && !warn) newsMsgTimers[prefix] = setTimeout(() => { msg.textContent = ''; }, 4000);
+}
+
+function newsForm(prefix, box) {
+  if (q(prefix + '-add')) return;
+  box.innerHTML = `
+    <div class="home-info-addbox">
+      <div class="ss-li-head">
+        <label for="${prefix}-add">${esc(t('home.news.add', 'Add a feed'))}</label>
+        <span class="ss-li-count num" id="${prefix}-count"></span>
+      </div>
+      <div class="ss-li-add">
+        <input type="url" id="${prefix}-add" maxlength="2048" autocomplete="off" spellcheck="false"
+          aria-describedby="${prefix}-hint ${prefix}-msg" onkeydown="if(event.key==='Enter'){event.preventDefault();newsAdd('${prefix}');}">
+        <button type="button" class="ss-li-add-btn" id="${prefix}-add-btn" onclick="newsAdd('${prefix}')">${esc(t('ss.entityList.addBtn', 'Add'))}</button>
+      </div>
+      <div class="home-info-hint" id="${prefix}-hint"></div>
+      <div class="home-info-msg" id="${prefix}-msg" role="status" aria-live="polite"></div>
+    </div>
+    <div id="${prefix}-list"></div>`;
+  // An address, the same in every language.
+  q(prefix + '-add').placeholder = 'https://';
+}
+
+function renderNewsFeeds(prefix, feeds, writable) {
+  const box = q(prefix + '-feeds');
+  if (!box) return;
+  newsForm(prefix, box);
+  newsLists[prefix] = (feeds || []).map(f => ({ url: f.url, name: f.name || '' }));
+  newsDraw(prefix, writable);
+}
+
+function newsDraw(prefix, writable) {
+  const lines = newsLists[prefix] || [];
+  const locked = writable === false;
+  const full = lines.length >= NEWS_SLOTS;
+  q(prefix + '-count').textContent = lines.length + ' / ' + NEWS_SLOTS;
+  q(prefix + '-add').disabled = locked || full;
+  q(prefix + '-add-btn').disabled = locked || full;
+  q(prefix + '-hint').textContent = full ? t('home.news.full', 'Three feeds at most: remove one to add another.')
+    : t('home.news.addHint', 'The address of an RSS or Atom feed, such as a news site\'s.');
+  const list = q(prefix + '-list');
+  if (list.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+  const key = JSON.stringify(lines) + locked;
+  if (list.dataset.key === key) return;
+  list.dataset.key = key;
+  const dis = locked ? 'disabled' : '';
+  let html = lines.length ? '<div class="ss-li-scroll home-info-list">' : '';
+  lines.forEach((f, i) => {
+    html += `
+      <div class="ss-li-item">
+        <div class="ss-li-top">
+          <span class="ss-li-num num">${i + 1}</span>
+          <div class="ss-li-info" title="${esc(f.url)}">
+            <div class="ss-li-name" id="${prefix}-title-${i}">${esc(f.name || newsHost(f.url))}</div>
+            <div class="ss-li-id">${esc(f.url)}</div>
+          </div>
+          <div class="ss-li-acts">
+            <button type="button" title="${esc(t('ss.entityList.moveUp', 'Move up'))}" aria-label="${esc(t('ss.entityList.moveUp', 'Move up'))}" ${(locked || i === 0) ? 'disabled' : ''} onclick="newsMove('${prefix}', ${i}, -1)">&#8593;</button>
+            <button type="button" title="${esc(t('ss.entityList.moveDown', 'Move down'))}" aria-label="${esc(t('ss.entityList.moveDown', 'Move down'))}" ${(locked || i === lines.length - 1) ? 'disabled' : ''} onclick="newsMove('${prefix}', ${i}, 1)">&#8595;</button>
+            <button type="button" title="${esc(t('ss.entityList.remove', 'Remove'))}" aria-label="${esc(t('ss.entityList.remove', 'Remove'))}" ${dis} onclick="newsRemove('${prefix}', ${i})">&times;</button>
+          </div>
+        </div>
+        <div class="home-info-preview news-feed-status" id="${prefix}-status-${i}" role="status"></div>
+        <details class="home-info-more"${f.name ? ' open' : ''}>
+          <summary>${esc(t('home.info.customise', 'Customise'))}</summary>
+          <div class="home-info-field">
+            <label for="${prefix}-name-${i}">${esc(t('home.info.name', 'Name'))}</label>
+            <div class="home-info-input">
+              <input type="text" id="${prefix}-name-${i}" value="${esc(f.name)}" maxlength="40" ${dis}
+                autocomplete="off" spellcheck="false" onchange="newsName('${prefix}', ${i}, this.value)">
+              <div class="home-info-hint">${esc(t('home.news.nameHint', 'Optional. Shown before its headlines in place of the feed\'s own name.'))}</div>
+            </div>
+          </div>
+        </details>
+      </div>`;
+  });
+  if (lines.length) html += '</div>';
+  list.innerHTML = html;
+  newsCheck(prefix);
+}
+
+function newsHost(url) {
+  const m = /^https?:\/\/(?:www\.)?([^\/:?#]+)/i.exec(url || '');
+  return m ? m[1] : url;
+}
+
+/*
+ * Under each feed, what the server made of it: its name and how many
+ * headlines it has, or why it could not be read. The server reads a feed at
+ * once when it is new, so a wrong address shows straight after it is added.
+ */
+async function newsCheck(prefix) {
+  const lines = newsLists[prefix] || [];
+  lines.forEach((f, i) => {
+    const el = q(`${prefix}-status-${i}`);
+    if (el) { el.textContent = t('home.news.checking', 'Reading the feed…'); el.className = 'home-info-preview news-feed-status'; }
+  });
+  if (!lines.length) return;
+  let r = null;
+  try { r = await homeGet('/api/news/status'); } catch (e) { r = null; }
+  lines.forEach((f, i) => {
+    const el = q(`${prefix}-status-${i}`);
+    if (!el) return;
+    const st = r && r.feeds && r.feeds.find(x => x.url === f.url);
+    if (!st) { el.textContent = ''; return; }
+    if (st.ok) {
+      el.textContent = t('home.news.feedOk', '{source}: {n} headlines', { source: st.source, n: st.count });
+      el.className = 'home-info-preview news-feed-status good';
+      const title = q(`${prefix}-title-${i}`);
+      if (title && !f.name && st.source) title.textContent = st.source;
+    } else {
+      el.textContent = st.error === 'feed' ? t('home.news.notFeed', 'Read, but it is not an RSS or Atom feed. Check the address.')
+        : st.error === 'size' ? t('home.news.tooBig', 'Larger than 2 MB, so it is not read.')
+        : t('home.news.fetchFailed', 'Could not be read. Check the address, and that the TV is online.');
+      el.className = 'home-info-preview news-feed-status warn';
+    }
+  });
+}
+
+async function newsCommit(prefix, list) {
+  newsLists[prefix] = list;
+  newsDraw(prefix, true);
+  try { await homePost('/api/home/layout', { newsFeeds: list }); } catch (e) { showErr(e.message); }
+  newsCheck(prefix);
+  if (prefix === 'home-news') loadHome(true); else loadScreensavers();
+}
+
+function newsAdd(prefix) {
+  const input = q(prefix + '-add');
+  const url = input.value.trim();
+  const list = (newsLists[prefix] || []).slice();
+  if (!url) { newsSay(prefix, t('home.news.needUrl', 'Type a feed\'s address first.'), true); input.focus(); return; }
+  if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 2048) {
+    newsSay(prefix, t('home.news.badUrl', 'A feed\'s address starts with http:// or https://.'), true);
+    return;
+  }
+  if (list.some(f => f.url === url)) { newsSay(prefix, t('home.news.dupe', 'That feed is already in the list.'), true); return; }
+  if (list.length >= NEWS_SLOTS) return;
+  list.push({ url, name: '' });
+  input.value = '';
+  newsSay(prefix, t('home.news.added', 'Added as feed {n}. Reading it now.', { n: list.length }));
+  newsCommit(prefix, list);
+}
+
+function newsRemove(prefix, i) {
+  const list = (newsLists[prefix] || []).slice();
+  list.splice(i, 1);
+  newsSay(prefix, t('home.news.removed', 'Removed feed {n}.', { n: i + 1 }));
+  newsCommit(prefix, list);
+}
+
+function newsMove(prefix, i, by) {
+  const list = (newsLists[prefix] || []).slice();
+  const j = i + by;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  newsCommit(prefix, list);
+}
+
+function newsName(prefix, i, value) {
+  const list = (newsLists[prefix] || []).map(f => Object.assign({}, f));
+  if (!list[i]) return;
+  list[i].name = value.trim();
+  newsLists[prefix] = list;
+  homePost('/api/home/layout', { newsFeeds: list }).catch(e => showErr(e.message));
+}
+
+function renderHomeNews(st) {
+  const sel = q('home-news-sel');
+  if (!sel) return;
+  const on = !!(st.layout && st.layout.news);
+  sel.value = on ? 'on' : 'off';
+  sel.disabled = !homeWritable();
+  const panel = q('home-news-panel');
+  panel.hidden = !st.supported.ok || !on;
+  if (!panel.hidden) renderNewsFeeds('home-news', st.layout.newsFeeds, homeWritable());
+  const style = q('home-news-style');
+  style.value = st.layout.newsStyle || 'flip';
+  style.disabled = !homeWritable();
+  const speed = q('home-news-speed');
+  speed.value = st.layout.newsSpeed || 'slow';
+  speed.disabled = !homeWritable();
+}
+
+function homeBoardStrip(on) {
+  homeSaveLayout({ boardStrip: on });
+}
+
+function homeNewsOn(on) {
+  homeSaveLayout({ news: on });
+}
+
+function homeBoardSource(value) {
+  homeSaveLayout({ board: value });
+}
+
 function homeShow(key) {
   homeSaveLayout({ [key]: homeLayout[key] === false });
+}
+
+// Off until switched on: apps as cards and the pulse on the one in focus.
+const HOME_OPT_IN = [['appCards', 'home-app-cards'], ['focusPulse', 'home-focus-pulse']];
+function homeOptIn(key) {
+  homeSaveLayout({ [key]: homeLayout[key] !== true });
+}
+
+function homeCardFade(v) {
+  homeSaveLayout({ cardFade: Number(v) });
+}
+
+function homeNavSound(v) {
+  homeSaveLayout({ navSound: v });
+}
+
+function homePointerSound(v) {
+  homeSaveLayout({ pointerSound: v });
+}
+
+/*
+ * The card icons on the TV (lib/home cardIconNames), read once a visit: each
+ * app's row picks one of them, or uploads one under its title's name.
+ */
+let homeCardIcons = null;
+let homeCardIconTarget = null;
+let homeCardIconNote = null;
+async function loadHomeCardIcons() {
+  if (homeCardIcons) return;
+  try {
+    const r = await (await fetch(api('/api/home/card-icons'))).json();
+    homeCardIcons = (r && r.names) || [];
+  } catch (e) { homeCardIcons = []; }
+  // Only the dialog's search offers them; the rows are left as drawn, so an
+  // owner's open section stays open.
+  if (homeCardIconTarget) renderHomeCardIconModal();
+}
+
+// An app title as a card icon is named, as lib/home cardIconKey: "YouTube Music" is youtube_music.
+function homeCardIconKey(title) {
+  return String(title || '').toLowerCase().replace(/&/g, ' and ').replace(/\+/g, ' plus ')
+    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
+}
+
+// An app's card in its row: what Home shows on it, opening the icon dialog.
+function homeCardIconButton(id, it, editable) {
+  const app = ((homeCat && homeCat.apps) || []).find(a => a.id === id);
+  const inner = app && app.card ? `<img src="${esc(api(app.card))}" alt="">`
+    : it.icon ? `<img class="home-card-own" src="${esc(api(it.icon))}" alt="">` : '';
+  return `<button type="button" class="home-card-btn" data-card-app="${esc(id)}" ${editable ? '' : 'disabled'}
+    onclick="homeCardIconOpen(this.dataset.cardApp)" title="${esc(t('home.cardIconEdit', 'Change the card icon'))}"
+    aria-label="${esc(t('home.cardIconEditFor', 'Card icon for {app}', { app: it.title }))}">${inner}</button>`;
+}
+
+function homeCardIconApp(id) {
+  return ((homeCat && homeCat.apps) || []).find(a => a.id === id) || { id, title: '' };
+}
+
+function homeCardIconOpen(id) {
+  homeCardIconTarget = id;
+  homeCardIconNote = null;
+  renderHomeCardIconModal();
+  const box = q('home-card-modal');
+  box.hidden = false;
+  q('home-card-modal-close').focus();
+}
+
+function homeCardIconClose() {
+  q('home-card-modal').hidden = true;
+  homeCardIconTarget = null;
+}
+
+// The dialog for the app it is open for, drawn again after each change.
+function renderHomeCardIconModal() {
+  const id = homeCardIconTarget;
+  if (!id || !q('home-card-modal')) return;
+  const app = homeCardIconApp(id);
+  const chosen = (homeLayout && homeLayout.appIcons && homeLayout.appIcons[id]) || '';
+  const shown = app.card ? (/[?&]name=([a-z0-9_]+)/.exec(app.card) || [])[1] : '';
+  q('home-card-modal-title').textContent = t('home.cardIconEditFor', 'Card icon for {app}', { app: app.title });
+  q('home-card-modal-preview').innerHTML = app.card ? `<img src="${esc(api(app.card))}" alt="">`
+    : app.icon ? `<img class="home-card-own" src="${esc(api(app.icon))}" alt="">` : '';
+  q('home-card-modal-state').textContent = shown
+    ? t('home.cardIconShowing', 'Showing {name}.png', { name: shown })
+    : t('home.cardIconNone', 'No card icon yet: Home shows the app’s own icon on the card.');
+  q('home-card-modal-upload').textContent = shown ? t('home.cardIconReplace', 'Replace') : t('home.cardIconUpload', 'Upload');
+  q('home-card-modal-remove').hidden = !shown;
+  const names = homeCardIcons || [];
+  const list = q('home-card-icon-list');
+  if (list.dataset.count !== String(names.length)) {
+    list.innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+    list.dataset.count = String(names.length);
+  }
+  const pick = q('home-card-modal-pick');
+  pick.value = chosen;
+  pick.placeholder = t('home.cardIconSearch', 'Search {count} icons by name', { count: names.length });
+  q('home-card-modal-auto').hidden = !chosen;
+  q('home-card-modal-pickrow').hidden = !names.length;
+  const note = q('home-card-modal-note');
+  note.textContent = homeCardIconNote ? homeCardIconNote.text : '';
+  const busy = !!(homeCardIconNote && homeCardIconNote.busy);
+  ['home-card-modal-upload', 'home-card-modal-remove', 'home-card-modal-pick', 'home-card-modal-auto'].forEach(k => { q(k).disabled = busy || !homeWritable(); });
+}
+
+// One of the icons on the TV by name, or with none (Match by name), the one its title matches.
+function homeSetCardIcon(el) {
+  const id = homeCardIconTarget;
+  if (!id) return;
+  const name = el ? el.value.trim().toLowerCase() : '';
+  if (name && !(homeCardIcons || []).includes(name)) {
+    homeCardIconNote = { id, text: t('home.cardIconUnknown', 'There is no icon named {name} on the TV.', { name }) };
+    return renderHomeCardIconModal();
+  }
+  homeCardIconNote = null;
+  homeLayout.appIcons = Object.assign({}, homeLayout.appIcons);
+  if (name) homeLayout.appIcons[id] = name; else delete homeLayout.appIcons[id];
+  homeSaveLayout({ appIcons: { [id]: name } }).then(() => renderHomeCardIconModal());
+}
+
+function homeCardIconUpload() {
+  const input = q('home-card-icon-file');
+  input.value = '';
+  input.click();
+}
+
+function homeCardIconDrop(e) {
+  e.preventDefault();
+  q('home-card-modal-preview').classList.remove('drag');
+  const file = e.dataTransfer && e.dataTransfer.files[0];
+  if (file) homeCardIconSend(file);
+}
+
+// Any picture, drawn whole on a clear 640 x 360 PNG: the card's 16:9 at over
+// twice the size it is shown, which the server holds icons to.
+async function homePrepareCardIcon(file) {
+  if (!/^image\/(jpeg|png|webp|svg\+xml)$/.test(file.type) || file.size > 10 * 1024 * 1024) {
+    throw new Error(t('home.cardIconChoose', 'Choose a PNG, JPEG, WebP or SVG image up to 10 MB.'));
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error(t('home.wall.unreadable', 'The image could not be opened.')));
+      img.src = url;
+    });
+    const W = 640, H = 360;
+    const w = img.naturalWidth || W, h = img.naturalHeight || H;
+    const scale = Math.min(W / w, H / h);
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    canvas.getContext('2d').drawImage(img, (W - w * scale) / 2, (H - h * scale) / 2, w * scale, h * scale);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob || blob.size > 1024 * 1024) throw new Error(t('home.wall.tooLarge', 'The prepared image is too large. Choose a smaller image.'));
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function homeCardIconPicked(input) {
+  if (input.files[0]) homeCardIconSend(input.files[0]);
+}
+
+async function homeCardIconSend(file) {
+  const id = homeCardIconTarget;
+  if (!file || !id || !homeWritable()) return;
+  const app = homeCardIconApp(id);
+  const chosen = (homeLayout.appIcons || {})[id];
+  // Its chosen icon is replaced; otherwise it is named for its title, which it
+  // then takes by name, or for its app id where the title has no letters for one.
+  const byTitle = homeCardIconKey(app.title);
+  const name = chosen || byTitle || ('app_' + homeCardIconKey(id)).slice(0, 80);
+  homeCardIconNote = { id, text: t('home.cardIconUploading', 'Uploading…'), busy: true };
+  renderHomeCardIconModal();
+  try {
+    const blob = await homePrepareCardIcon(file);
+    const res = await fetch(api('/api/home/card-icons/upload?name=' + encodeURIComponent(name)), {
+      method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob
+    });
+    const r = await res.json();
+    if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
+    homeCardIcons = r.names || homeCardIcons;
+    if (!chosen && !byTitle) await homeSaveLayout({ appIcons: { [id]: name } });
+    homeCardIconNote = { id, text: t('home.cardIconDone', 'Uploaded. Home shows it within a few seconds.') };
+  } catch (e) { homeCardIconNote = { id, text: e.message }; }
+  await loadHome();
+  renderHomeCardIconModal();
+}
+
+async function homeCardIconRemove() {
+  const id = homeCardIconTarget;
+  const app = homeCardIconApp(id);
+  const name = app.card ? (/[?&]name=([a-z0-9_]+)/.exec(app.card) || [])[1] : '';
+  if (!id || !name || !homeWritable()) return;
+  homeCardIconNote = null;
+  try {
+    const r = await homePost('/api/home/card-icons/remove', { name });
+    homeCardIcons = r.names || [];
+  } catch (e) { homeCardIconNote = { id, text: e.message }; }
+  await loadHome();
+  renderHomeCardIconModal();
+}
+
+// The own sound: its file on the TV, shown with Upload and Remove while it is chosen.
+function renderHomeNavSound(st) {
+  const name = (st.layout && st.layout.navSound) || 'off';
+  const own = st.layout && st.layout.ownSound;
+  const box = q('home-nav-sound-own');
+  if (!box) return;
+  const usable = homeWritable();
+  q('home-nav-sound-play').disabled = name === 'off' || (name === 'own' && !own);
+  box.hidden = name !== 'own';
+  q('home-nav-sound-upload').disabled = !usable;
+  q('home-nav-sound-remove').hidden = !own;
+  q('home-nav-sound-remove').disabled = !usable;
+  const note = q('home-nav-sound-note');
+  if (!note.dataset.busy) {
+    note.textContent = own
+      ? t('home.navSound.ownFile', '{type}, {size} KB', { type: own.type.replace('audio/', '').replace('mpeg', 'mp3').toUpperCase(), size: Math.max(1, Math.round(own.size / 1024)) })
+      : t('home.navSound.ownNone', 'No sound uploaded yet.');
+  }
+}
+
+let homeNavPreview = null;
+function homeNavSoundPlay(which) {
+  const name = q(which === 'pointer' ? 'home-pointer-sound-sel' : 'home-nav-sound-sel').value;
+  if (name === 'off') return;
+  if (homeNavPreview) homeNavPreview.pause();
+  homeNavPreview = new Audio(api('/api/home/nav-sound?name=' + encodeURIComponent(name) + '&t=' + Date.now()));
+  homeNavPreview.play().catch(() => {});
+}
+
+async function homeNavSoundPicked(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || !homeWritable()) return;
+  const note = q('home-nav-sound-note');
+  note.dataset.busy = '1';
+  note.textContent = t('home.cardIconUploading', 'Uploading…');
+  try {
+    if (file.size > 512 * 1024) throw new Error(t('home.navSound.tooLarge', 'Choose an OGG, WAV or MP3 file of up to 512 KB.'));
+    const res = await fetch(api('/api/home/nav-sound/upload'), {
+      method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file
+    });
+    const r = await res.json();
+    if (!res.ok || !r.ok) throw new Error(r.error || t('home.navSound.uploadFailed', 'The sound could not be uploaded.'));
+    delete note.dataset.busy;
+  } catch (e) { note.textContent = e.message; setTimeout(() => { delete note.dataset.busy; }, 8000); }
+  await loadHome();
+}
+
+async function homeNavSoundRemove() {
+  if (!homeWritable()) return;
+  try { await homePost('/api/home/nav-sound/remove', {}); }
+  catch (e) { q('home-nav-sound-note').textContent = e.message; }
+  await loadHome();
 }
 
 function homeSearch() {
@@ -1347,8 +2197,24 @@ async function homeVideoSave() {
   }
 }
 
+function homeReopenWake() {
+  homeSaveLayout({ reopenAfterWake: homeLayout.reopenAfterWake === false });
+}
+
 function homeRowsBottom() {
   homeSaveLayout({ rowsBottom: homeLayout.rowsBottom !== true });
+}
+
+function homeCenterRows() {
+  homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
+}
+
+function homeClockPosition(value) {
+  homeSaveLayout({ clockPosition: value });
+}
+
+function homeIconShape(value) {
+  homeSaveLayout({ iconShape: value });
 }
 
 function homeFade() {

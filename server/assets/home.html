@@ -32,7 +32,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #anim.on{display:block}
 #wall .layer{position:absolute;left:-3%;top:-3%;right:-3%;bottom:-3%;background-position:center;background-size:cover;
   background-repeat:no-repeat;opacity:0;-webkit-transition:opacity 2.4s ease;transition:opacity 2.4s ease;
-  -webkit-animation:drift 180s steps(360) infinite alternate;animation:drift 180s steps(360) infinite alternate}
+  will-change:transform}
 /* The video is never drawn at partial opacity: on webOS 4 it is a hardware
    plane under the page, seen through a hole the <video> punches, and a hole
    at 70% showed nothing at all (a B8, webOS 4.4.3). It is dimmed and faded
@@ -45,13 +45,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #wall-caption{position:absolute;left:4%;top:4%;width:34%;text-align:left;color:#ece7df;
   font-family:'Manrope',sans-serif;font-size:1.65vw;line-height:1.35;white-space:normal;overflow-wrap:break-word;
   text-shadow:0 2px 8px #000,0 0 18px #000;pointer-events:none}
-/* At rest while covered: the wallpaper is not animated under the screen saver or
-   another app. It stays shown, still, so that it is there the moment Home is
-   uncovered rather than coming in over a black screen a beat later; paused, it
-   is not drawn again. */
-html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-state:paused}
-@-webkit-keyframes drift{from{-webkit-transform:scale(1) translate(0,0)}to{-webkit-transform:scale(1.04) translate(-1.2%,-.8%)}}
-@keyframes drift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.04) translate(-1.2%,-.8%)}}
+
 #scrim{position:absolute;left:0;top:0;right:0;bottom:0;
   background:radial-gradient(ellipse 34% 30% at 92% 14%,rgba(0,0,0,.55),rgba(0,0,0,0)),
     linear-gradient(90deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 38%,rgba(0,0,0,0) 70%),
@@ -80,7 +74,8 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 #source{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding-left:24px;border-left:1px solid #2a2825;padding-bottom:2px}
 #source.none{visibility:hidden}
 #srcKind{font-size:23px;color:#e9ad55}
-#srcTitle{font-family:'Outfit',sans-serif;font-size:70px;line-height:1;font-weight:400;letter-spacing:-1px;margin:8px 0 12px;
+/* Room above and below the line for tall accents and descenders, which overflow:hidden cut at line-height 1 ("g" in "Logik"); the padding makes room while keeping the baseline unchanged. */
+#srcTitle{font-family:'Outfit',sans-serif;font-size:70px;line-height:1;font-weight:400;letter-spacing:-1px;margin:-4px 0 4px;padding:12px 0 8px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #srcVia{font-size:26px;color:#a39d93}
 
@@ -110,6 +105,9 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 #preview.on{display:block}
 #preview:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border:1px solid rgba(244,241,234,.16);pointer-events:none}
 #preview video{display:block;width:100%;height:100%}
+#pvHold{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;display:none}
+#pvHold.on{display:block}
+#preview.intile #pvHold{object-fit:cover}
 #pvNote{position:absolute;left:0;top:0;right:0;bottom:0;display:none;background:#14120f;text-align:center;
   font-size:23px;line-height:200px;color:#6b665e}
 #preview.blank #pvNote{display:block}
@@ -182,7 +180,57 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 #wxCredit{position:absolute;right:112px;bottom:12px;font-size:16px;font-weight:300;opacity:.45}
 .alternative #wxCredit{right:90px}
 #wxCredit:empty,.arranging #wxCredit{display:none}
+/* The news strip: one line along the bottom, running right to left. The run
+   is padded by the strip's width so it starts off the right edge, and moves
+   by its own width with that padding, so it ends off the left. */
+#news{position:absolute;left:112px;right:112px;bottom:44px;height:40px;overflow:hidden;white-space:nowrap;font-size:24px;font-weight:300;color:#ece7df}
+#news.none,.arranging #news,.playing #news{display:none}
+#newsRun{display:inline-block;box-sizing:border-box;padding-left:100%;line-height:40px;-webkit-animation:newsRun 60s linear infinite;animation:newsRun 60s linear infinite;
+  /* A layer of its own, moved by the GPU rather than repainted each frame. */
+  will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+#newsRun .src{color:#a39d93;margin-right:.6em}
+#news.flip #newsRun{display:block;padding-left:0;width:auto;overflow:hidden;text-overflow:ellipsis;-webkit-animation:none;animation:none;-webkit-transition:opacity .4s;transition:opacity .4s}
+#newsRun .sep{color:#a39d93;margin:0 1.2em}
+@-webkit-keyframes newsRun{from{-webkit-transform:translate3d(0,0,0)}to{-webkit-transform:translate3d(-100%,0,0)}}
+@keyframes newsRun{from{transform:translate3d(0,0,0)}to{transform:translate3d(-100%,0,0)}}
+.alternative #news{left:90px;right:90px}
+/* The rows end above the strip, so the last one is not run over. */
+.has-news #rows{bottom:96px}
 .alternative #weather{-webkit-order:4;order:4;margin:0 0 0 48px}
+
+/* Lines from Home Assistant (text.lg_tv_home_info): an icon, a label and a
+   value each, after the weather, or before the clock in Alternative View.
+   Hidden until some come. */
+#info{-webkit-flex:0 0 auto;flex:0 0 auto;max-width:520px;margin-left:56px;padding-bottom:2px;white-space:nowrap}
+#info.none{display:none}
+.info-line{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:26px;line-height:1.35}
+.info-line svg{-webkit-flex:0 0 auto;flex:0 0 auto;width:28px;height:28px;margin-right:12px}
+.info-label{color:#a39d93;margin-right:12px;overflow:hidden;text-overflow:ellipsis}
+.info-value{-webkit-flex:0 0 auto;flex:0 0 auto}
+.alternative #info{-webkit-order:2;order:2;margin:0 48px 0 0}
+/* The board (text.lg_tv_home_board): a title and four of its lines at a
+   time, turning to the next four every few seconds. */
+/* As wide as its longest line on any page, 520px at most, set when the board
+   changes (boardWidth): sized by the page on screen, a page of shorter names
+   narrowed it and the lines beside it moved. A line too long slides to show
+   its end, and back (slideLongLines). */
+#board{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:0;max-width:520px;margin-left:56px;padding-bottom:2px;white-space:nowrap}
+#boardMeasure{position:absolute;visibility:hidden;left:0;top:0;white-space:nowrap}
+#board .info-line{overflow:hidden}
+#board .info-label.sliding{text-overflow:clip}
+#board .slide{display:inline-block;will-change:transform}
+#board.none{display:none}
+#boardTitle{font-size:20px;letter-spacing:.08em;text-transform:uppercase;color:#a39d93;margin-bottom:4px}
+#boardTitle:empty{display:none}
+#boardLines{-webkit-transition:opacity .3s;transition:opacity .3s}
+#boardLines.turning{opacity:0}
+#boardPage{margin-left:.6em;letter-spacing:0}
+#board .info-label{color:inherit}
+#board .info-value{color:#a39d93;margin-left:auto;padding-left:16px}
+.alternative #board{-webkit-order:2;order:2;margin:0 48px 0 0}
+.alternative #boardTitle{font-size:18px}
+.alternative .info-line{font-size:23px}
+.alternative .info-line svg{width:24px;height:24px}
 .alternative #wxIcon,.alternative #wxIcon svg{width:72px;height:72px}
 .alternative #wxTemp{font-size:100px;line-height:1;letter-spacing:-2px}
 .alternative #wxLine{margin-top:8px;font-size:23px}
@@ -235,9 +283,56 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .alternative .dev{width:420px;min-height:128px}
 .alternative .dev .nm{font-size:26px}
 .alternative .dev .path,.alternative .dev .st{font-size:17px}
+/* Clock position (#clockPosition): auto leaves each view's own place, left or
+   (Alternative View) right. In the centre it is taken out of the strip, so
+   Last watched keeps its place on the left and the rest stay on the right. */
+.clock-left #when{-webkit-order:-1;order:-1;text-align:left}
+.clock-right #when{-webkit-order:9;order:9;margin-left:auto;text-align:right}
+.clock-center #when{position:absolute;left:50%;bottom:0;-webkit-transform:translateX(-50%);transform:translateX(-50%);text-align:center}
+.clock-right #source,.clock-center #source{border-left:0;padding-left:0}
+/* The centred clock takes x 700 to 1220 of the 1920 px view (750 to 1170 in
+   Alternative View). Last watched fills the space to its left and its margin
+   keeps the clock's place, so the weather, values at a glance, the board and
+   the preview share the space to its right, about 550 px: nothing runs under
+   the clock. The weather keeps its temperature and its place line ends in an
+   ellipsis; values at a glance and the board narrow to what is left, their
+   lines ending in an ellipsis, down to nothing beside the standard view's
+   large weather. The preview's details beside it have no room there. */
+.clock-center #source{-webkit-flex:0 0 548px;flex:0 0 548px;max-width:548px;margin-right:600px}
+.alternative.clock-center #source{padding-left:0}
+.clock-center #plate,.clock-center #info,.clock-center #board{-webkit-flex-shrink:1;flex-shrink:1;min-width:0;overflow:hidden}
+.clock-center #plate div,.clock-center #info .info-line{overflow:hidden;text-overflow:ellipsis}
+.clock-center #wxLine{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.clock-center #now #preview,.clock-center #now #preview.info{max-width:492px;margin-left:56px}
+.clock-center #preview.info #pvInfo{display:none}
+/* Centred rows: the room left in a row that fits is shared on both sides. A
+   row longer than the screen starts at the left and scrolls as before, as an
+   auto margin takes nothing when there is no room left. */
+.center-rows .row .track>:first-child{margin-left:auto}
+.center-rows .row .track>:last-child{margin-right:auto}
+.center-rows .row h2{text-align:center}
+/* Icon shape (#iconShape): the outline of the apps' icons, and of their
+   tile too when it holds only the icon, with no name under it. Not with apps
+   as cards, which have their own shape. The shapes and their radii are
+   Hearth's (docs/licenses/hearth-MIT.txt). */
+.shape-square .app img,.shape-square .app .mono,.shape-square .app .fold,.no-app-labels.shape-square .tile.app{border-radius:4%}
+.shape-squircle .app img,.shape-squircle .app .mono,.shape-squircle .app .fold,.no-app-labels.shape-squircle .tile.app{border-radius:34%}
+.shape-circle .app img,.shape-circle .app .mono,.shape-circle .app .fold,.no-app-labels.shape-circle .tile.app{border-radius:50%}
+.shape-leaf .app img,.shape-leaf .app .mono,.shape-leaf .app .fold,.no-app-labels.shape-leaf .tile.app{border-radius:50% 8%}
+.shape-arch .app img,.shape-arch .app .mono,.shape-arch .app .fold,.no-app-labels.shape-arch .tile.app{border-radius:50% 50% 12% 12%}
+.shape-drop .app img,.shape-drop .app .mono,.shape-drop .app .fold,.no-app-labels.shape-drop .tile.app{border-radius:50% 50% 50% 6%}
+/* A shaped tile's focus is a ring of box-shadow: before webOS 6 (Chromium
+   < 94) an outline ignores border-radius and drew a square frame. */
+.no-app-labels.shaped .tile.app.focus:not(.held){outline-color:transparent;box-shadow:0 0 0 2px #ece7df}
+.arranging.no-app-labels.shaped .tile.app.focus:not(.held){box-shadow:0 0 0 2px #e9ad55}
+.recents.no-app-labels.shaped #rows .tile.app.focus,.finding.no-app-labels.shaped #rows .tile.app.focus,.adding.no-app-labels.shaped #rows .tile.app.focus{box-shadow:none}
+/* In Alternative View the tile's own translucent backing would take the
+   shape too, a faint larger copy behind the icon: only the icon stays. */
+.alternative.no-app-labels.shaped .tile.app:not(.focus){background:none}
 .row{-webkit-flex:0 0 auto;flex:0 0 auto}
-.row.empty{display:none}
+.row.empty,.row[data-unavail="1"]{display:none}
 .arranging .row.empty{display:block}
+.arranging .row[data-unavail="1"]{display:none}
 .arranging .row.off-row{opacity:.4}
 .slot{margin:0 112px;height:64px;line-height:60px;padding:0 22px;font-size:21px;color:#6b665e;
   border:2px dashed #2a2825;border-radius:6px}
@@ -280,6 +375,45 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
    so a black background never swallows them. */
 .app img.dark-ico,.chip img.dark-ico{background:#ece7df}
 
+/* Apps as wide cards (layout appCards): a dark 16:9 card with the app's logo
+   from the card icon folder, or its own icon centred where it has none. The
+   ring and the lift are on the card; the name shows under the one in focus. */
+.cards .app{width:300px;padding:12px 12px 10px}
+.cards .tile.app,.cards .tile.app.focus{background:none;outline-color:transparent}
+.cards .app .card{position:relative;width:276px;height:155px;margin:0 auto;border-radius:18px;background:#000;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  -webkit-transition:-webkit-transform .15s;transition:transform .15s}
+/* The ring is a rounded border on a layer just outside the card, not an
+   outline: an outline's offset corner is tighter than the card's and drew
+   rough on a G3 (webOS 10.3). 24px is the card's 18px plus the 6px gap. */
+.cards .app .card:after{content:'';position:absolute;top:-6px;left:-6px;right:-6px;bottom:-6px;border:3px solid transparent;
+  border-radius:24px;pointer-events:none;-webkit-transition:border-color .12s;transition:border-color .12s}
+.cards .app .card img.logo{width:100%;height:100%;margin:0;border-radius:18px;object-fit:contain}
+.cards .app .card img,.cards .app .card .mono{width:92px;height:92px;line-height:92px;font-size:38px}
+.cards .app.focus .card{-webkit-transform:scale(1.06);transform:scale(1.06)}
+.cards .app.focus .card:after{border-color:#ece7df}
+/* Room for the focus glow above and below the cards: the row's box hides what
+   is outside it, which cut the glow off square. The negative margin keeps the
+   rows where they were. The sides stay as they are, as scrolling counts on
+   their 22px; the glow is kept within them. */
+.cards .row[data-key="app"] .wrap{padding-top:36px;padding-bottom:36px;margin-top:-30px;margin-bottom:-30px}
+/* The shading where the cards run on: a soft oval behind the arrow, clear
+   well inside every side. The row is taller than the cards, for the glow, and
+   stops short of the screen's edge, so a shade still dark at its sides showed
+   as a straight line above and below the cards. */
+.cards .row[data-key="app"] .wrap .edge{width:200px}
+.cards .row[data-key="app"] .wrap .edge.l{background:radial-gradient(ellipse 50% 40% at 50% 50%,rgba(0,0,0,.6),rgba(0,0,0,.3) 50%,rgba(0,0,0,.08) 80%,rgba(0,0,0,0))}
+.cards .row[data-key="app"] .wrap .edge.r{background:radial-gradient(ellipse 50% 40% at 50% 50%,rgba(0,0,0,.6),rgba(0,0,0,.3) 50%,rgba(0,0,0,.08) 80%,rgba(0,0,0,0))}
+.cards .row[data-key="app"] .wrap .edge.l:after{left:76px}
+.cards .row[data-key="app"] .wrap .edge.r:after{right:76px}
+.cards .app .nm{font-size:24px;margin-top:14px;opacity:0;-webkit-transition:opacity .12s;transition:opacity .12s}
+.cards .app.focus .nm,.arranging.cards .app .nm{opacity:1}
+.no-app-labels.cards .app{width:300px}
+.alternative.cards .app{width:268px}
+.alternative.cards .app .card{width:244px;height:137px}
+/* The pulse on the app in focus (layout focusPulse) and how see-through the
+   cards are (layout cardFade) follow the owner's choices: see applyCardLook. */
+
 .dev{width:470px;min-height:142px;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
   -webkit-justify-content:space-between;justify-content:space-between}
 .dev .dhead{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-width:0}
@@ -313,6 +447,45 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .rec .cat{font-size:17px;color:#6b665e;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Alternative View's rounded tiles: the picture's corners follow the tile's, less its padding */
 .alternative .rec .pic{border-radius:8px}
+
+/* Home Assistant row tiles (sharing habar.json with the control bar) */
+.ha{width:276px;height:164px;border:1px solid rgba(255,255,255,.08);
+  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
+  -webkit-justify-content:space-between;justify-content:space-between}
+.ha.is-on{border-color:rgba(94,214,132,.42);background:rgba(28,52,36,.32)}
+.ha.dom-light.is-on{border-color:rgba(246,196,83,.48);background:rgba(52,40,18,.34)}
+.ha.dom-climate.is-on{border-color:rgba(104,196,255,.48);background:rgba(20,42,56,.34)}
+.ha.err{border-color:rgba(224,90,90,.42)}
+.ha.flash{border-color:#5ed684;background:rgba(28,62,38,.52)}
+.ha.unavail{opacity:.45}
+.ha.busy{opacity:.68}
+.ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;min-height:34px}
+.ha-ico{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.08);color:#a39d93;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.ha-ico svg{width:20px;height:20px;display:block}
+.ha.is-on .ha-ico,.ha.flash .ha-ico{background:rgba(94,214,132,.2);color:#7fe8a1}
+.ha.dom-light.is-on .ha-ico{background:rgba(246,196,83,.2);color:#ffd269}
+.ha.dom-climate.is-on .ha-ico{background:rgba(104,196,255,.2);color:#85d5ff}
+.ha.err .ha-ico{background:rgba(224,90,90,.2);color:#ff8f8f}
+.ha-steps{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;opacity:.45;-webkit-transition:opacity .12s;transition:opacity .12s}
+.ha.focus .ha-steps,.ha:hover .ha-steps{opacity:1}
+.ha-step{width:34px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.1);color:#ece7df;
+  font-family:inherit;font-size:19px;line-height:24px;text-align:center;cursor:pointer;padding:0}
+.ha-step+.ha-step{margin-left:6px}
+.ha-step:hover,.ha-step:active{background:rgba(255,255,255,.24)}
+.ha-nm{font-size:22px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-bot{min-width:0}
+.ha-val{font-size:20px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha.is-on .ha-val,.ha.flash .ha-val{color:#98ebb2}
+.ha.dom-light.is-on .ha-val{color:#ffd87c}
+.ha.dom-climate.is-on .ha-val{color:#8ad8ff}
+.ha.err .ha-val{color:#ff9b9b}
+.ha-sub{font-size:16px;color:#6b665e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-meter{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+.ha-meter i{display:block;height:100%;background:#5ed684}
+.ha.dom-light .ha-meter i{background:#f5b82e}
+.ha.dom-climate .ha-meter i{background:#47b6f5}
+.alternative .ha{height:152px}
 
 /* Arranging */
 .arranging .row h2{color:#ece7df}
@@ -503,7 +676,7 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
    it and go when not in use: nothing still stays on the panel. */
 .playing #now{z-index:4}
 .playing #rows,.playing #rail,.playing #wall,.playing #wall-caption,.playing #scrim,
-.playing #when,.playing #source,.playing #plate,.playing #weather,.playing #wxCredit{visibility:hidden}
+.playing #when,.playing #source,.playing #plate,.playing #weather,.playing #info,.playing #board,.playing #wxCredit{visibility:hidden}
 #preview.full{position:absolute;left:0;top:0;width:1920px;height:1080px;margin:0;box-shadow:none;
   -webkit-transform-origin:0 0;transform-origin:0 0}
 #preview.full:after,#preview.full #pvInfo{display:none}
@@ -550,17 +723,22 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 #clGroup{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #clCount{margin-left:22px;font-size:23px;color:#a39d93;-webkit-flex:0 0 auto;flex:0 0 auto}
 #clCount i{font-style:normal;color:#6b665e;margin:0 10px}
-#clWrap{position:absolute;left:100px;right:44px;top:170px;bottom:300px;overflow:hidden;padding:6px 12px}
+#clWrap{position:absolute;left:100px;right:44px;top:170px;bottom:70px;overflow:hidden;padding:6px 12px}
 #clItems{-webkit-transition:-webkit-transform .2s cubic-bezier(.2,.7,.2,1);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
 .cl{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:112px;padding:0 20px;margin-bottom:6px;
-  border-radius:6px;outline:2px solid transparent;opacity:.72}
-.cl.focus{background:rgba(20,19,16,.86);outline-color:#ece7df;opacity:1}
-.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:96px;height:34px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;overflow:hidden}
-.cl .glyph img{display:block;max-width:84px;max-height:34px}
+  border-radius:6px;opacity:.72}
+/* The frame is drawn apart so it can fade to the right, as the list's own background does. */
+.cl:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:6px;outline:2px solid transparent;outline-offset:-2px;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);
+  -webkit-transition:outline-color .12s;transition:outline-color .12s}
+.cl.focus{opacity:1}
+.cl.focus:after{outline-color:#ece7df}
+.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:46px;margin-right:2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
+.cl .glyph img{display:block;max-width:92px;max-height:46px}
 .cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;width:56px;font-family:'Outfit',sans-serif;font-size:30px;font-weight:300;color:#a39d93}
 .cl .c{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.cl .nm{font-size:25px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cl .pg{font-size:21px;color:#a39d93;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .nm{font-size:25px;line-height:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .pg{font-size:21px;line-height:25px;color:#a39d93;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cl .bar{height:2px;background:#2a2825;margin-top:10px}
 .cl .bar i{display:block;height:100%;background:#a39d93}
 .cl.focus .bar i{background:#ece7df}
@@ -587,11 +765,12 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .gr.focus .gnm{color:#ece7df}
 .gr .gnm em{font-style:normal;color:#6b665e;margin-right:12px;font-variant-numeric:tabular-nums}
 .gr .lane{position:relative;-webkit-flex:1 1 auto;flex:1 1 auto;overflow:hidden}
-.gc{position:absolute;top:5px;bottom:5px;padding:9px 14px 0;background:#100f0d;border-radius:4px;overflow:hidden;outline:2px solid transparent;outline-offset:-2px;white-space:nowrap}
+.gc{position:absolute;top:5px;bottom:5px;padding:9px 14px 0;background:#100f0d;border-radius:4px;overflow:hidden;outline:2px solid transparent;outline-offset:-2px;white-space:nowrap;
+  -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
 .gc.past{background:#080807}
 .gc.past b{color:#6b665e}
 .gc.live{background:#1a1814}
-.gc.focus{background:#24211b;outline-color:#ece7df}
+.gc.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{display:block;font-style:normal;font-size:17px;color:#6b665e;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
 .gc.none b{font-weight:400;color:#6b665e}
@@ -648,13 +827,13 @@ html.faded #stage{opacity:0}
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
   #band,#chlist,#clItems,#adder,#adItems,#adAsk,#preview.full,#rows{-webkit-transition:none;transition:none}
-  #wall .layer{-webkit-animation:none;animation:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
    On body, as the fade's classes take html's. */
-body.no-drift #wall .layer{-webkit-animation:none;animation:none}
 body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
+/* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
+html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #recents h2,html[lang="vi"] #recents .empty b,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2,html[lang="vi"] #adQuery{font-family:'Manrope',sans-serif}
 </style>
 </head>
 <body>
@@ -679,7 +858,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       <div id="plMode"></div>
       <div id="plStrip"></div>
     </div>
-    <div id="preview"><video id="pvVideo" muted></video>
+    <div id="preview"><video id="pvVideo" muted></video><canvas id="pvHold"></canvas>
       <div id="pvName"><div id="pvNameTitle"></div><div id="pvNameVia"></div></div>
       <div id="pvInfo"><div id="pvTop"><div id="pvMode"></div><div id="pvLight"></div></div><div id="pvSig"></div></div>
       <div id="pvNote" data-t="home.preview.noPicture">No picture</div></div>
@@ -690,10 +869,13 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       </div>
       <div id="wxLine"><span id="wxCity"></span><span id="wxCond"></span></div>
     </div>
+    <div id="info" class="none"></div>
+    <div id="board" class="none"><div id="boardTitle"></div><div id="boardLines"></div></div>
   </section>
 
   <main id="rows"></main>
   <div id="wxCredit"></div>
+  <div id="news" class="none"><div id="newsRun"></div></div>
   <div id="rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="word" data-t="home.search.rail">Search</span></div>
   <section id="finder">
     <div id="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="query" type="text" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Film or series" data-t-placeholder="home.search.placeholder"></div>
@@ -766,6 +948,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
 <script src="/assets/i18n.js"></script>
 <script src="/assets/devicons.js"></script>
 <script src="/assets/video-order.js"></script>
+<script src="/assets/home-iptv.js"></script>
 <script>
 /*
  * Glasshouse Home's view. Everything comes from /api/home/*: the layout shared
@@ -780,7 +963,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     dev: t('home.row.inputs', 'Inputs'),
     ch: t('home.row.channels', 'Channels'),
     rec: t('home.row.recommended', 'Recommended'),
-    iptv: t('home.row.iptv', 'Internet TV')
+    iptv: t('home.row.iptv', 'Internet TV'),
+    ha: t('home.row.ha', 'Home Assistant')
   };
   var LG_HOME_TILE = 'lg-home';
   // The remote's keys as webOS reports them to a page.
@@ -792,8 +976,6 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   var ADD_TILE = 'iptv-add';
   // The More apps tile, last in the Apps row while any app is in the folder.
   var FOLDER_TILE = 'more-apps';
-  // Tiles per line in the More apps grid: 9 of 176px fill the 1696px between the margins.
-  var FOLDER_COLS = 9;
   // Held this long, OK arranges the tiles rather than opening one.
   var LONG_PRESS_MS = 800;
   var BEAT_MS = 5000;
@@ -808,6 +990,12 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   var beatTimer = null;
   var CLOSE_BEHIND_MS = 120000;
   var coveredSince = 0;
+  /*
+   * The screen saver up at the last beat. The key that ends it reaches the
+   * page too, before the next beat says it has gone: Back there opened
+   * Recents and OK the app in focus. That key only wakes the screen.
+   */
+  var saverUp = false;
   function rest(on) {
     var cl = document.documentElement.classList;
     if (on === cl.contains('resting')) return;
@@ -816,12 +1004,13 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     // in front), so the live preview and the animated background stop here as
     // well: under the screen saver the preview kept the tuner playing (#1209).
     followPreview();
-    if (on) unloadWallVideo();
+    if (on) { unloadWallVideo(); syncHaPolling(); }
     else {
       // Uncovered by a key Home did not see, such as the one ending the screen saver.
       wallVideoInputAt = Date.now();
       scheduleWallVideoIdle();
       updateWall();
+      syncHaPolling(true);
     }
     if (!anim) return;
     if (on) animStop();
@@ -849,6 +1038,11 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // Opened by the boot hook, the page can be up before the server, which then
   // takes about a minute (a B8, webOS 4.4.3): the logo stays until then.
   var pageOpenedAt = Date.now(), STARTING_MS = 60000;
+  // Cold-launch marks, kept whether or not the trace is on, and sent once
+  // with a beat after the first rows are drawn (docs/development/testing.md).
+  var bootMarks = { opened: pageOpenedAt, navStart: (window.performance && performance.timing && performance.timing.navigationStart) || 0 };
+  var bootSent = false;
+  function bootMark(name, value) { if (!bootMarks.hasOwnProperty(name)) bootMarks[name] = value === undefined ? Date.now() : value; }
   var wallSlots = null, wallRevision = '', wallChoice = '', wallPictures = [];
   var wallVideoSources = [], wallVideoItems = [], wallVideoShuffle = false, wallVideoStyle = null, wallVideoRevision = '', wallVideoKey = '', wallVideoIndex = -1;
   var wallVideoNeedsRestart = false;
@@ -910,7 +1104,9 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     // detail reads before opening the app, and a DRM check two playlist reads.
     x.timeout = url === '/api/home/search' ? 12000 : url === '/api/home/search/open' || url === '/api/iptv/check' ? 20000 : 8000;
     if (body !== null) x.setRequestHeader('Content-Type', 'application/json');
+    var sentAt = trace ? performance.now() : 0, traced = trace;
     x.onload = function () {
+      if (traced && traced === trace) noteRequest(url, performance.now() - sentAt);
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) {}
       // A refusal's body too, for the reason (search: { blocked }).
@@ -930,6 +1126,43 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     stageScale = s;
     var x = (window.innerWidth - 1920 * s) / 2, y = (window.innerHeight - 1080 * s) / 2;
     st.style.webkitTransform = st.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    // A step is one device pixel after stage scaling and pixel density. Keep
+    // the travel inside the 3% overscan even in a small browser window.
+    drift.pixels = s * (window.devicePixelRatio || 1);
+    drift.steps = Math.min(48, Math.floor((1920 * .03 - 1) * drift.pixels));
+    if (drift.step > drift.steps) drift.step = drift.steps;
+    placeDrift();
+  }
+
+  /*
+   * The wallpaper's drift, one device pixel every 3.75 s and back. A CSS
+   * animation with steps() kept the page drawing 60 frames a second for a
+   * picture that changes once in 225 of them: on a C6 (webOS 11.2.0) the page
+   * and the web app manager took 3.1% and 2.7% of a core with it running, and
+   * 0.3% and 0.5% without. Stepped from a timer, nothing is drawn in between.
+   */
+  var DRIFT_STEP_MS = 3750;
+  var drift = { step: 0, dir: 1, steps: 0, pixels: 1, shown: null };
+  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function driftOff() {
+    return !drift.steps || reducedMotion || / no-drift /.test(' ' + document.body.className + ' ');
+  }
+  function placeDrift() {
+    var x = driftOff() ? 0 : -drift.step / drift.pixels;
+    var value = x ? 'translate3d(' + x + 'px,0,0)' : '';
+    if (value === drift.shown) return;
+    drift.shown = value;
+    var layers = document.querySelectorAll('#wall .layer');
+    for (var i = 0; i < layers.length; i++) layers[i].style.webkitTransform = layers[i].style.transform = value;
+  }
+  // Still while covered (the screen saver, another app) or hidden, so that it
+  // is not drawn again, and shown where it stopped the moment Home is back.
+  function driftTick() {
+    if (!driftOff() && !document.hidden && !document.documentElement.classList.contains('resting')) {
+      if (drift.step + drift.dir < 0 || drift.step + drift.dir > drift.steps) drift.dir = -drift.dir;
+      drift.step += drift.dir;
+    }
+    placeDrift();
   }
 
   // ---------------------------------------------------------------- items
@@ -953,8 +1186,11 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // A whole row switched off in the dashboard's Home settings.
   function rowOff(kind) { return (layout.hiddenRows || []).indexOf(kind) !== -1; }
   function inFolder(kind, id) { return kind === 'app' && (layout.folder || []).indexOf(id) !== -1; }
-  // The server puts a Last opened row in that order; the view shows it as sent.
-  function byRecent(kind) { return !!(layout.sort && layout.sort[kind] === 'recent'); }
+  // The server puts a Last opened row, or Channels as Last watched, then random, in that order; the view shows it as sent.
+  function byRecent(kind) {
+    var sort = layout.sort && layout.sort[kind];
+    return sort === 'recent' || sort === 'shuffle';
+  }
 
   /*
    * A row's items in its saved order. Arranging shows the hidden ones and
@@ -966,6 +1202,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     // The apps' cards follow the Apps row, so arranging moves the row, not its cards.
     if (!state.arranging && rowOff(kind)) return out;
     if (kind === 'rec') return state.arranging ? out : recCards();
+    if (kind === 'ha') return state.arranging || !haRowActive() ? out : haTiles;
     (data.order[kind] || []).forEach(function (id) {
       var it = byId(kind, id);
       if (it && (state.arranging || (!hidden(kind, id) && !inFolder(kind, id))) && !leftOut(kind, it)) out.push(it);
@@ -1030,8 +1267,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     measure('rec');
     paint('rec');
     edges();
-    // The next full render builds the rows again with this app's cards.
-    renderedRows = '';
+    // The next render builds the row again with this app's cards.
+    rowChanged('rec');
   }
 
   // An input with nothing plugged in, where the layout leaves those out, as well
@@ -1039,7 +1276,12 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   function leftOut(kind, it) { return kind === 'dev' && it.unused && layout.hideUnused === true && !state.arranging; }
   function rowKey() { return layout.rows[state.row]; }
   // A row with nothing to show is left out of the view, but not while arranging.
-  function shown(ri) { return state.arranging || items(layout.rows[ri]).length > 0; }
+  function shown(ri) {
+    if (!layout || ri < 0 || ri >= layout.rows.length) return false;
+    var k = layout.rows[ri];
+    if (k === 'ha' && !haRowActive()) return false;
+    return state.arranging || items(k).length > 0;
+  }
   // The first shown row from ri on in direction dir, or ri when there is none.
   function nextShown(ri, dir) {
     for (var i = ri; i >= 0 && i < layout.rows.length; i += dir) if (shown(i)) return i;
@@ -1054,11 +1296,20 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // ---------------------------------------------------------------- rows
 
   function sortLabel(kind) {
-    if (kind === 'rec') return '';
+    if (kind === 'rec' || kind === 'ha') return '';
+    if (layout.sort && layout.sort[kind] === 'shuffle') return t('home.arrange.orderShuffle', 'Order: last watched, then random');
     return byRecent(kind) ? t('home.arrange.orderRecent', 'Order: last opened') : t('home.arrange.orderCustom', 'Order: yours');
   }
 
   function rowNote(kind, list) {
+    if (kind === 'ha') {
+      if (state.arranging) return t('home.row.haArrange', 'Entities from the Home Assistant bar');
+      if (!haShowHints) return '';
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].adjustable) return t('home.row.haHint', 'OK to toggle, Ch +/- to adjust');
+      }
+      return '';
+    }
     if (kind === 'app') {
       if (layout.showAppCount === false) return '';
       var folded = folderItems().length;
@@ -1080,6 +1331,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     }
     if (kind === 'iptv') return tvNote(list);
     if (data.sources.channels === 0) return t('home.row.noTuner', 'This TV has no channels tuned');
+    // Filled from all channels when none were added.
+    if (layout.sort && layout.sort.ch === 'shuffle' && !layout.channels.length && list.length) return t('home.sortShuffle', 'Last watched, then random');
     if (!list.length) return t('home.row.addChannels', 'Add channels in Glasshouse\u2019s Home settings');
     return t('home.row.channelsNote', '{n} added', { n: list.length });
   }
@@ -1103,30 +1356,55 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   }
 
   function render() {
+    rowsToSettle = false;
     stageClass();
-    var html = '';
+    var html = '', sections = [];
     barWidths = [];
     if (!shown(state.row)) state.row = nextShown(0, 1);
     layout.rows.forEach(function (kind, ri) {
       var list = items(kind);
+      var unavail = kind === 'ha' && !haRowActive();
       var tiles = '';
       list.forEach(function (it, i) { tiles += TILE[kind](it, i); });
       var note = esc(rowNote(kind, list));
-      html += '<section class="row"' + (list.length ? '' : ' data-empty="1"') + (rowOff(kind) ? ' data-off="1"' : '') + ' data-row="' + ri + '" data-key="' + kind + '">' +
+      var section = '<section class="row"' + (unavail ? ' data-unavail="1"' : '') + (list.length ? '' : ' data-empty="1"') + (rowOff(kind) ? ' data-off="1"' : '') + ' data-row="' + ri + '" data-key="' + kind + '">' +
         '<h2>' + esc(ROW_TITLES[kind]) + (list.length && note ? '<span>' + note + '</span>' : '') +
         '<em class="sort">' + esc(sortLabel(kind)) + '</em></h2>' +
         (list.length ? '<div class="wrap"><i class="edge l"></i><i class="edge r"></i><div class="track">' + tiles + '</div></div>'
           : '<div class="slot">' + note + '</div>') +
         '</section>';
+      sections.push(section);
+      html += section;
     });
     // Rebuilt only when something shown changed: the minute's refresh of
     // what was last on leaves the rows, and where they are scrolled, alone.
-    var changed = html !== renderedRows;
+    // Only the rows that changed are replaced: a programme moving on in the
+    // guide, or the channel last on, redraws its own row rather than every
+    // row and image (130 ms each time on a G3, webOS 9.2.2).
+    var changed = rowsStale || html !== renderedRows;
     if (changed) {
+      var rowsEl = $('rows'), kinds = layout.rows.join(',');
+      if (trace) trace.rebuilds++;
       parkPreview();
-      $('rows').innerHTML = html;
+      if (renderedRows && kinds === renderedKinds && rowsEl.children.length === sections.length) {
+        for (var si = 0; si < sections.length; si++) {
+          if (sections[si] === renderedSections[si]) continue;
+          var holder = document.createElement('div');
+          holder.innerHTML = sections[si];
+          var fresh = holder.firstChild;
+          rowsEl.replaceChild(fresh, rowsEl.children[si]);
+          wireGlyphs(fresh);
+          if (trace) trace.rowsReplaced++;
+        }
+      } else {
+        rowsEl.innerHTML = html;
+        wireGlyphs(rowsEl);
+        if (trace) trace.rowsReplaced += sections.length;
+      }
       renderedRows = html;
-      wireGlyphs($('rows'));
+      renderedSections = sections;
+      renderedKinds = kinds;
+      rowsStale = false;
     }
     // A programme's progress is set in place, so the minute's refresh does
     // not rebuild the rows.
@@ -1149,7 +1427,14 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (folder.open) renderFolder();
     if (syncAnim()) updateWall();
   }
-  var renderedRows = '', barWidths = [], wasAtBottom = false;
+  // renderedRows '' rebuilds every row; a row of renderedSections '' (with rowsStale) only that row.
+  var renderedRows = '', renderedSections = [], renderedKinds = '', rowsStale = false, barWidths = [], wasAtBottom = false;
+  function rowChanged(kind) {
+    var i = layout ? layout.rows.indexOf(kind) : -1;
+    if (i === -1) return;
+    renderedSections[i] = '';
+    rowsStale = true;
+  }
 
   // The minute's refresh waits for a moving row to stop (tick), so the rows
   // are not rebuilt under it. Its changes leave every tile where it was.
@@ -1209,6 +1494,12 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     return a.icon ? appImgTag(a.icon) :
       '<span class="mono">' + esc(a.lg ? 'LG' : String(a.title).charAt(0)) + '</span>';
   }
+  function cardsOn() { return !!(layout && layout.appCards === true); }
+  // As a card, its logo from the card icon folder, or its own icon on the card.
+  function appArt(a) {
+    if (!cardsOn()) return appIcon(a);
+    return '<div class="card">' + (a.card ? '<img class="logo" src="' + esc(a.card) + '" alt="">' : appIcon(a)) + '</div>';
+  }
   // The first four of the folder's icons, as the tile that opens it.
   function folderIcon(inside) {
     var html = '';
@@ -1221,8 +1512,18 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // Input tile icons, shared with the input bar (devicons.js).
   var devIcon = window.glasshouseDevIcon;
 
+  // The server names the All Inputs and Screen Share tiles in English; they
+  // are the names here that are not the TV's own or the user's. One the owner
+  // renamed on the Inputs tab carries defaultName, and keeps its name.
+  function itemName(it) {
+    if (it.defaultName) return it.title || it.name;
+    return it.kind === 'allinputs' ? t('inputs.kind.allinputs', 'All inputs')
+      : it.kind === 'screenshare' ? t('inputs.kind.screenshare', 'Screen Share') : (it.title || it.name);
+  }
+
   function devTileHtml(d, i, cls, path, status, cec) {
-    return '<div class="' + cls + '" data-c="' + i + '"><div class="dhead">' + devIcon(d) + '<div class="dtx"><div class="nm">' + esc(d.name) + '</div>' +
+    var name = itemName(d);
+    return '<div class="' + cls + '" data-c="' + i + '"><div class="dhead">' + devIcon(d) + '<div class="dtx"><div class="nm">' + esc(name) + '</div>' +
       '<div class="path">' + esc(path) + '</div></div></div>' +
       '<div class="st"><em>' + esc(status) + '</em><span>' + (cec ? esc(cec) : '') + '</span></div>' +
       hiddenLabel + '</div>';
@@ -1231,10 +1532,12 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   var TILE = {
     app: function (a, i) {
       if (a.folder) {
-        return '<div class="tile app" data-c="' + i + '">' + folderIcon(a.folder) + '<div class="nm">' + esc(a.title) + '</div></div>';
+        var fold = folderIcon(a.folder);
+        return '<div class="tile app" data-c="' + i + '">' + (cardsOn() ? '<div class="card">' + fold + '</div>' : fold) +
+          '<div class="nm">' + esc(a.title) + '</div></div>';
       }
       var cls = 'tile app' + (hidden('app', a.id) ? ' hidden' : inFolder('app', a.id) ? ' folded' : '');
-      return '<div class="' + cls + '" data-c="' + i + '">' + appIcon(a) + '<div class="nm">' + esc(a.title) + '</div>' +
+      return '<div class="' + cls + '" data-c="' + i + '">' + appArt(a) + '<div class="nm">' + esc(a.title) + '</div>' +
         hiddenLabel + folderLabel + '</div>';
     },
     dev: function (d, i) {
@@ -1248,7 +1551,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       var path = d.unused ? ''
         : d.kind === 'av' ? t('inputs.kind.av', 'AV')
         : d.kind === 'component' ? t('inputs.kind.component', 'Component')
-        : d.kind === 'dms' ? (d.address || 'Media Server')
+        : d.kind === 'dms' ? (d.address || t('inputs.kind.dms', 'Media server'))
         : d.kind === 'usb' ? 'USB'
         : isExtra ? ''
         : d.via ? t('home.dev.through', 'HDMI {port}, through {via}', { port: d.port, via: d.via })
@@ -1302,8 +1605,222 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       return '<div class="tile rec" data-c="' + i + '"><i class="pic"' + pic + '></i>' +
         '<div class="nm">' + esc(r.title) + '</div>' +
         '<div class="cat">' + esc(r.category || (app ? app.title : '')) + '</div></div>';
+    },
+    ha: function (h, i) {
+      return '<div class="' + haTileClass(h) + '" data-c="' + i + '" data-ha="' + esc(h.id) + '">' + haTileInner(h) + '</div>';
     }
   };
+
+  var haTiles = [], haShowHints = true, haTimer = null, haLoading = false, haBusy = {}, haFlash = {};
+  var HA_POLL_MS = 10000;
+  // The server says how often to ask: every second where it answers from a
+  // cache kept by Home Assistant's push or its own background refresh, at
+  // no cost to Home Assistant. Never more often than this.
+  var HA_POLL_MIN_MS = 1000;
+  var haPollMs = HA_POLL_MS;
+  function haRowActive() { return !!(data && layout && layout.haRow === true && data.haBarAvailable === true); }
+  function haIsOneShot(domain) {
+    return domain === 'scene' || domain === 'script' || domain === 'button' || domain === 'input_button';
+  }
+  // A reading's icon by what it measures, or a gauge.
+  var HA_SENSOR_ICONS = {
+    temperature: '<path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4 4 0 1 0 4 0z"/>',
+    humidity: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+    moisture: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+    battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M7 10v4M11 10v4"/>',
+    power: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    energy: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    current: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    voltage: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    illuminance: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    pm25: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    pm10: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    carbon_dioxide: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    aqi: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    volatile_organic_compounds: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    door: '<path d="M5 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>',
+    window: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M12 3v18M4 12h16"/>',
+    opening: '<path d="M5 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14 12h.01"/>',
+    motion: '<circle cx="13" cy="4" r="2"/><path d="M9 21l3-6 3 3v3M7 12l3-4 4 1 3 3M10 8l-1 5"/>',
+    occupancy: '<circle cx="12" cy="7" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/>'
+  };
+  var HA_GAUGE_ICON = '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/>';
+  function haIconSvg(domain, deviceClass) {
+    if (domain === 'sensor' || domain === 'binary_sensor') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (HA_SENSOR_ICONS[deviceClass] || HA_GAUGE_ICON) + '</svg>';
+    }
+    if (domain === 'light') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.5 1 2.5h6c0-1 .4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg>';
+    }
+    if (domain === 'climate') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2 2 0 0 0-4 0v11.26a4 4 0 1 0 4 0z"/></svg>';
+    }
+    if (domain === 'fan') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M12 10c0-3 2-5 4-5s3 2 1 4-3 1-5 1zM14 12c3 0 5 2 5 4s-2 3-4 1-1-3-1-5zM12 14c0 3-2 5-4 5s-3-2-1-4 3-1 5-1zM10 12c-3 0-5-2-5-4s2-3 4-1 1 3 1 5z"/></svg>';
+    }
+    if (domain === 'cover') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 10h16M12 14v4"/></svg>';
+    }
+    if (domain === 'lock') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+    }
+    if (haIsOneShot(domain)) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>';
+  }
+  function haFlashed(h) { return !!(haFlash[h.id] && haFlash[h.id].until > Date.now()); }
+  function haTileClass(h, focused, held) {
+    var cls = 'tile ha dom-' + h.domain +
+      (h.active ? ' is-on' : '') +
+      (h.error ? ' err' : '') +
+      (h.state === 'unavailable' ? ' unavail' : '') +
+      (haFlashed(h) ? ' flash' : '') +
+      (haBusy[h.id] ? ' busy' : '') +
+      (focused ? ' focus' : '') +
+      (held ? ' held' : '');
+    return cls;
+  }
+  function haTileInner(h) {
+    var valText = haFlashed(h) ? haFlash[h.id].text : (h.valueText || '');
+    var steps = h.adjustable
+      ? '<div class="ha-steps">' +
+        '<button type="button" class="ha-step" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&minus;</button>' +
+        '<button type="button" class="ha-step" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">+</button>' +
+        '</div>'
+      : '';
+    var meter = typeof h.pct === 'number' && h.active && !h.error
+      ? '<div class="ha-meter"><i style="width:' + Math.max(0, Math.min(100, h.pct)) + '%"></i></div>'
+      : '';
+    var subHtml = h.subText ? '<div class="ha-sub">' + esc(h.subText) + '</div>' : '';
+    return '<div class="ha-top"><div class="ha-ico">' + haIconSvg(h.domain, h.deviceClass) + '</div>' + steps + '</div>' +
+      '<div class="ha-nm">' + esc(h.label || h.id) + '</div>' +
+      '<div class="ha-bot"><div class="ha-val">' + esc(valText) + '</div>' + subHtml + meter + '</div>';
+  }
+  function updateHaTilesInPlace() {
+    var rowEl = document.querySelector('.row[data-key="ha"]');
+    if (!rowEl) return false;
+    var els = rowEl.querySelectorAll('.tile.ha');
+    if (els.length !== haTiles.length) return false;
+    for (var i = 0; i < haTiles.length; i++) {
+      if (els[i].getAttribute('data-ha') !== haTiles[i].id) return false;
+    }
+    for (var j = 0; j < haTiles.length; j++) {
+      var focused = /\bfocus\b/.test(els[j].className), held = /\bheld\b/.test(els[j].className);
+      els[j].className = haTileClass(haTiles[j], focused, held);
+      els[j].innerHTML = haTileInner(haTiles[j]);
+    }
+    return true;
+  }
+  function loadHaRow() {
+    if (!haRowActive() || haLoading) return;
+    haLoading = true;
+    getJson('/api/ha/bar/state', function (r) {
+      haLoading = false;
+      if (!r || !r.ok || !Array.isArray(r.tiles)) return;
+      var nextPoll = r.cached === true ? HA_POLL_MIN_MS : HA_POLL_MS;
+      if (nextPoll !== haPollMs) {
+        haPollMs = nextPoll;
+        if (haTimer) { clearInterval(haTimer); haTimer = setInterval(loadHaRow, haPollMs); }
+      }
+      var nextHints = r.showHints !== false;
+      var hintsChanged = nextHints !== haShowHints;
+      haShowHints = nextHints;
+      haTiles = r.tiles;
+      if (!state.arranging && (hintsChanged || !updateHaTilesInPlace())) renderWhenStill();
+    });
+  }
+  function syncHaPolling(refreshNow) {
+    // Covered, hidden or shown again: the channel keys follow.
+    syncHaKeys();
+    if (haTimer) { clearInterval(haTimer); haTimer = null; }
+    if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) {
+      if (!haRowActive() && haTiles.length) {
+        haTiles = [];
+        if (!state.arranging && data) renderWhenStill();
+      }
+      return;
+    }
+    if (refreshNow || !haTiles.length) loadHaRow();
+    haTimer = setInterval(loadHaRow, haPollMs);
+  }
+  /*
+   * Whether a tile that steps is in focus, told to the server, so Channel up
+   * and down set to Brightness on the Remote tab come here and step it, as the
+   * row's hint says, rather than the TV's brightness. Sent only on a change,
+   * after a moment, so moving along the row does not send each tile.
+   */
+  var haKeysSent = '', haKeysTimer = null, haKeysWatch = null, haKeysSeq = -1;
+  // The tile that steps in focus, by its entity ID, or ''.
+  function haKeysWanted() {
+    if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) return '';
+    if (state.arranging || state.bar >= 0 || state.rail || rowKey() !== 'ha') return '';
+    var it = items('ha')[colOf('ha')];
+    return it && it.adjustable ? it.id : '';
+  }
+  function syncHaKeys() {
+    if (!data || !layout) return;
+    var want = haKeysWanted();
+    if (haKeysTimer) { clearTimeout(haKeysTimer); haKeysTimer = null; }
+    if (want === haKeysSent) return;
+    haKeysTimer = setTimeout(function () {
+      haKeysTimer = null;
+      if (haKeysWanted() !== want || want === haKeysSent) return;
+      haKeysSent = want;
+      postJson('/api/home/ha-keys', { on: !!want, id: want });
+      watchHaKeys();
+    }, want ? 150 : 0);
+  }
+  /*
+   * On webOS 11 the server steps the tile itself, as the key never reaches
+   * this page, so while a tile is named its last step is read each second,
+   * from the server's memory, not Home Assistant.
+   */
+  function watchHaKeys() {
+    if (haKeysWatch) { clearInterval(haKeysWatch); haKeysWatch = null; }
+    if (!haKeysSent) return;
+    haKeysWatch = setInterval(function () {
+      getJson('/api/home/ha-keys', function (r) {
+        var last = r && r.ok && r.last;
+        if (!last) return;
+        if (haKeysSeq < 0 || !last.tile) { haKeysSeq = last.seq; return; }
+        if (last.seq === haKeysSeq) return;
+        haKeysSeq = last.seq;
+        for (var i = 0; i < haTiles.length; i++) {
+          if (haTiles[i].id === last.tile.id) { haTiles[i] = last.tile; break; }
+        }
+        updateHaTilesInPlace();
+      });
+    }, 1000);
+  }
+  function actHa(item, action, value) {
+    if (!item || !item.id || haBusy[item.id]) return;
+    haBusy[item.id] = true;
+    updateHaTilesInPlace();
+    // The state shown before acting, so the server waits for Home Assistant
+    // to report it changed rather than answering with the old one.
+    postJson('/api/ha/bar/act', { id: item.id, action: action, value: value, prevState: item.state }, function (r) {
+      delete haBusy[item.id];
+      if (!r || !r.ok) {
+        toast(item.label || item.id, (r && r.error) || t('home.ha.failed', 'Action failed'));
+        updateHaTilesInPlace();
+        return;
+      }
+      if (r.tile) {
+        for (var i = 0; i < haTiles.length; i++) {
+          if (haTiles[i].id === r.tile.id) { haTiles[i] = r.tile; break; }
+        }
+      }
+      if (haIsOneShot(item.domain)) {
+        haFlash[item.id] = {
+          until: Date.now() + 900,
+          text: item.domain === 'scene' ? t('home.ha.activated', 'Activated') : t('home.ha.ran', 'Ran')
+        };
+        setTimeout(updateHaTilesInPlace, 920);
+      }
+      updateHaTilesInPlace();
+    });
+  }
 
   // The TV's own tuner, first in Inputs: Live TV, on the channel it was last on.
   function tunerTileHtml(d, i) {
@@ -1314,42 +1831,48 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   }
 
   // noScroll: focus only, as the pointer does, leaving each row where it is.
+  function setClass(el, name) { if (el.className !== name) el.className = name; }
+
   function applyFocus(instant, noScroll) {
     var rows = document.querySelectorAll('.row');
     for (var ri = 0; ri < rows.length; ri++) {
       var rowEl = rows[ri], kind = rowEl.getAttribute('data-key'), active = ri === state.row && state.bar < 0 && !state.rail;
-      rowEl.className = 'row' + (rowEl.getAttribute('data-empty') ? ' empty' : '') + (rowEl.getAttribute('data-off') ? ' off-row' : '') + (active ? ' active' : '') + (active && state.held ? ' held-row' : '');
+      // Written only where it changes: each write dirties the style the
+      // layout reads below then wait on, every key (a G3, webOS 9.2.2).
+      setClass(rowEl, 'row' + (rowEl.getAttribute('data-empty') ? ' empty' : '') + (rowEl.getAttribute('data-off') ? ' off-row' : '') + (active ? ' active' : '') + (active && state.held ? ' held-row' : ''));
       var tiles = rowEl.querySelectorAll('.tile'), c = colOf(kind);
       for (var ci = 0; ci < tiles.length; ci++) {
         var on = active && ci === c;
-        tiles[ci].className = tiles[ci].className.replace(/ (focus|held)\b/g, '') + (on ? ' focus' : '') + (on && state.held ? ' held' : '');
+        setClass(tiles[ci], tiles[ci].className.replace(/ (focus|held)\b/g, '') + (on ? ' focus' : '') + (on && state.held ? ' held' : ''));
       }
-      rowEl.querySelector('.sort').className = 'sort' + (active && c === -1 ? ' focus' : '');
+      setClass(rowEl.querySelector('.sort'), 'sort' + (active && c === -1 ? ' focus' : ''));
       // Only the row in focus is moved: one the pointer or the wheel moved
       // stays where it was left.
       if (!noScroll && active) scrollTrack(rowEl, tiles[c], instant);
     }
     if (!noScroll) keepRowInView(instant);
-    for (var b = 0; b < BAR.length; b++) $(BAR[b]).className = 'btn' + (state.bar === b ? ' focus' : '');
-    $('rail').className = state.rail && !finder.open ? 'focus' : '';
+    syncHaKeys();
+    for (var b = 0; b < BAR.length; b++) setClass($(BAR[b]), 'btn' + (state.bar === b ? ' focus' : ''));
+    setClass($('rail'), state.rail && !finder.open ? 'focus' : '');
     followApps();
     if (state.bar < 0) {
       var focused = items(rowKey())[colOf(rowKey())];
       state.last = focused ? { kind: rowKey(), id: focused.id } : null;
     }
     // Apps and inputs come from the TV and can only be hidden; channels were added, so they are removed.
-    $('btnHide').textContent = state.last && (state.last.kind === 'ch' || state.last.kind === 'iptv')
+    var hideText = state.last && (state.last.kind === 'ch' || state.last.kind === 'iptv')
       ? t('home.arrange.removeChannel', 'Remove channel') : t('home.arrange.hide', 'Hide or show');
+    if ($('btnHide').textContent !== hideText) $('btnHide').textContent = hideText;
     if (state.arranging) {
       var it = items(rowKey())[colOf(rowKey())];
       $('bannerState').textContent = colOf(rowKey()) === -1
           ? t('home.arrange.sortFocus', '{row}: OK changes the order', { row: ROW_TITLES[rowKey()] })
         : !it ? t('home.arrange.emptyRow', 'This row is empty')
         : it.add ? t('home.tv.addArrange', 'Add channels: OK opens the list')
-        : state.held ? t('home.arrange.moving', 'Moving {name}', { name: it.title || it.name })
-        : hidden(rowKey(), it.id) ? (it.title || it.name) + ' ' + t('home.arrange.isHidden', '(hidden)')
+        : state.held ? t('home.arrange.moving', 'Moving {name}', { name: itemName(it) })
+        : hidden(rowKey(), it.id) ? itemName(it) + ' ' + t('home.arrange.isHidden', '(hidden)')
         : inFolder(rowKey(), it.id) ? t('home.arrange.isInFolder', '{name} (in More apps)', { name: it.title })
-        : (it.title || it.name);
+        : itemName(it);
     }
     followPreview();
   }
@@ -1672,7 +2195,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   }
   function clickAsOk() {
     if (Date.now() - lastOkKeyAt < OK_CLICK_MS) return;
-    var press = { keyCode: KEY.ok, preventDefault: function () {}, stopPropagation: function () {} };
+    soundFrom = 'pointer';
+    var press = { keyCode: KEY.ok, pointer: true, preventDefault: function () {}, stopPropagation: function () {} };
     onKeyDown(press);
     onKeyUp(press);
   }
@@ -1690,15 +2214,20 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
 
   /*
    * The Magic Remote's wheel scrolls the row under the pointer, or the row in
-   * focus, a tile a notch. Older engines only fire mousewheel, whose
+   * focus, a tile a notch. In the guide and the player's channel list it moves
+   * the focus a row a notch. Older engines only fire mousewheel, whose
    * wheelDelta has the opposite sign to deltaY.
    */
   function onWheel(e) {
     e.preventDefault();
+    soundFrom = 'pointer';
     if (!data || !layout || layoutBusy || state.held || folder.open) return;
     var d = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
     if (e.deltaX && Math.abs(e.deltaX) > Math.abs(d || 0)) d = e.deltaX;
     if (!d) return;
+    // In the guide and the player's channel list a notch is Down or Up.
+    if (guide.open) return guideKey(d > 0 ? KEY.down : KEY.up);
+    if (player.open) return player.list ? playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
     var key = hoverKey || (recents.open ? 'recents' : rowKey());
     var m = measure(key), tile = m && m.track.querySelector('.tile');
     if (!tile) return;
@@ -1822,7 +2351,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       sig.push(t('home.plate.noSignal', 'No picture coming in'));
     }
     $('plSig').innerHTML = spans(sig);
-    $('plMode').textContent = p.mode ? p.mode.display : '';
+    $('plMode').textContent = p.mode ? (p.mode.name || p.mode.display) : '';
     $('plStrip').innerHTML = lightHtml(p);
     $('plate').className = '';
   }
@@ -1949,6 +2478,322 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     getJson('/api/home/weather', function (r) { renderWeather(r && r.ok ? r : null); });
   }
 
+  /*
+   * Lines from Home Assistant under the clock (lib/home.js, setHomeInfo):
+   * up to four, each an icon, a label and a value as sent. Line icons as the
+   * weather's, by Material Design Icons' names, a dot for any other.
+   */
+  var INFO_ICONS = {
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    chart: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+    car: '<path d="M5 16V11l2-5h10l2 5v5M3 16h18v2H3zM7 16v2M17 16v2"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/>',
+    bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    battery: '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 10v4M6 10v4M9 10v4"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    thermometer: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/>',
+    home: '<path d="M3 11l9-7 9 7M5 10v10h14V10"/>',
+    package: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>',
+    dot: '<circle cx="12" cy="12" r="2.5"/>'
+  };
+  var INFO_ALIASES = [
+    ['trash', ['trash', 'delete', 'recycle', 'bin']],
+    ['mail', ['mail', 'email', 'mailbox', 'post']],
+    ['chart', ['chart', 'trending', 'finance', 'stock', 'cash', 'currency']],
+    ['car', ['car', 'ev-station']],
+    ['bolt', ['flash', 'lightning', 'bolt', 'transmission-tower', 'power']],
+    ['battery', ['battery']],
+    ['calendar', ['calendar']],
+    ['thermometer', ['thermometer', 'temperature']],
+    ['home', ['home', 'house']],
+    ['package', ['package', 'truck', 'parcel']]
+  ];
+  function infoIcon(name) {
+    var drawn = 'dot';
+    for (var i = 0; i < INFO_ALIASES.length && drawn === 'dot'; i++) {
+      for (var j = 0; j < INFO_ALIASES[i][1].length; j++) {
+        if (name && name.indexOf(INFO_ALIASES[i][1][j]) === 0) { drawn = INFO_ALIASES[i][0]; break; }
+      }
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      INFO_ICONS[drawn] + '</svg>';
+  }
+  /*
+   * A line's value. One Home Assistant sent comes as text. One read from an
+   * entity comes as its state or attribute, formatted here in the page's
+   * language: a date as today, tomorrow, a weekday within the week or a day
+   * and month, a number with its unit and its own decimals, anything else as
+   * it is. The words set before it on the dashboard go first.
+   */
+  function infoValue(l) {
+    if (typeof l.value === 'string') return l.value;
+    var v = l.v === null || l.v === undefined ? '' : String(l.v);
+    if (!v || v === 'unknown' || v === 'unavailable') return '–';
+    var lang = (window.I18N && I18N.lang) ? I18N.lang() : 'en';
+    var loc = lang === 'en' ? 'en-GB' : lang;
+    var text = v;
+    var m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(v);
+    var num = /^-?\d+(\.\d+)?$/.exec(v);
+    if (m) {
+      // A time with its offset is a moment, read in the TV's time; a bare date is that day.
+      var d = m[4] !== undefined && /(Z|[+-]\d\d:?\d\d)$/.test(v) ? new Date(v) : new Date(+m[1], +m[2] - 1, +m[3]);
+      if (!isNaN(d.getTime())) {
+        var today = new Date();
+        today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        var days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 86400000);
+        var part = function (opts) { try { return d.toLocaleDateString(loc, opts); } catch (e) { return ''; } };
+        text = days === 0 ? t('home.info.today', 'today')
+          : days === 1 ? t('home.info.tomorrow', 'tomorrow')
+          : days > 1 && days < 7 ? t('home.info.weekday', 'on {weekday}', { weekday: part({ weekday: 'long' }) })
+          : t('home.info.date', '{day} {month}', { day: d.getDate(), month: part({ month: 'short' }) });
+      }
+    } else if (num) {
+      // Its own decimals, two at most: the API gives a computed sensor's raw
+      // value (14.583333333), not the precision Home Assistant shows.
+      var places = Math.min(num[1] ? num[1].length - 1 : 0, 2);
+      var n = parseFloat(v);
+      try { text = n.toLocaleString(loc, { minimumFractionDigits: places, maximumFractionDigits: places }); } catch (e) { text = v; }
+      if (l.unit) text += (l.unit === '%' ? ' ' : ' ') + l.unit;
+    } else if (l.unit) {
+      text += ' ' + l.unit;
+    }
+    return (l.before ? l.before + ' ' : '') + text;
+  }
+  function infoLinesHtml(lines, from, to) {
+    var html = '';
+    for (var i = from; i < to && i < lines.length; i++) {
+      var l = lines[i];
+      html += '<div class="info-line">' + (l.icon ? infoIcon(l.icon) : '') +
+        (l.label ? '<span class="info-label">' + esc(l.label) + '</span>' : '') +
+        '<span class="info-value">' + esc(infoValue(l)) + '</span></div>';
+    }
+    return html;
+  }
+  var shownInfo = null;
+  function renderInfo(lines) {
+    // The day too: a date reads differently from midnight.
+    var key = lines && lines.length ? JSON.stringify(lines) + new Date().toDateString() : '';
+    if (key === shownInfo) return;
+    shownInfo = key;
+    if (!key) { $('info').className = 'none'; $('info').innerHTML = ''; return; }
+    $('info').innerHTML = infoLinesHtml(lines, 0, lines.length);
+    $('info').className = '';
+  }
+
+  // The board: BOARD_PAGE lines at a time, the next ones every BOARD_TURN_MS.
+  var BOARD_PAGE = 4;
+  var BOARD_TURN_MS = 8000;
+  var shownBoard = null, board = null, boardPage = 0, boardTimer = null;
+
+  /*
+   * The news strip. Eight headlines a run, the next eight the run after, so
+   * the moving line stays a few thousand pixels wide: all of them at once,
+   * up to 45 across three feeds, came to 20,000 and moved in jerks on a C6.
+   * New headlines are taken at the start of a run, so none is cut off on
+   * screen, and a run's time follows its length, at newsSpeed() pixels a second.
+   */
+  var NEWS_SPEEDS = { slow: 60, normal: 100 };
+  function newsSpeed() { return NEWS_SPEEDS[layout && layout.newsSpeed] || NEWS_SPEEDS.slow; }
+  /*
+   * Flipping, the default, shows one headline at a time and fades to the next
+   * after 8 or 6 s: a C6 draws about 49 frames a second of 60 with the strip
+   * running, and each one missed jerks a running line.
+   */
+  var NEWS_FLIP_MS = { slow: 8000, normal: 6000 };
+  var NEWS_FADE_MS = 400;
+  function newsFlips() { return !layout || layout.newsStyle !== 'scroll'; }
+  function newsFlipMs() { return NEWS_FLIP_MS[layout && layout.newsSpeed] || NEWS_FLIP_MS.slow; }
+  var NEWS_BATCH = 8;
+  var newsItems = [], runBoard = [], newsWaiting = null, newsKey = '', newsAt = 0, runAt = 0, runSpeed = 0, newsShown = false;
+  var runFlips = null, flipItems = [], flipAt = 0, flipTimer = null;
+  // The board's lines, when it is put in the strip, open every run and the
+  // headlines take turns after them: a board changes, so it comes round each
+  // run rather than once in every 45 headlines.
+  var stripBoard = [], stripNews = [];
+  function updateStrip() { renderStrip(stripBoard, stripNews); }
+  function renderNews(items) { stripNews = items || []; updateStrip(); }
+  function newsHtml(items) {
+    var parts = [];
+    for (var i = 0; i < items.length; i++) {
+      parts.push('<span class="src">' + esc(items[i].source || '') + '</span>' + esc(items[i].title || ''));
+    }
+    return parts.join('<span class="sep">\u2022</span>');
+  }
+  function startNewsRun() {
+    if (newsWaiting) {
+      runBoard = newsWaiting.board; newsItems = newsWaiting.news; newsWaiting = null;
+      if (newsAt >= newsItems.length) newsAt = 0;
+    }
+    runAt = newsAt;
+    var batch = runBoard.concat(newsItems.slice(newsAt, newsAt + NEWS_BATCH));
+    newsAt = newsAt + NEWS_BATCH >= newsItems.length ? 0 : newsAt + NEWS_BATCH;
+    var run = $('newsRun');
+    clearTimeout(flipTimer); flipTimer = null;
+    runSpeed = newsSpeed();
+    runFlips = newsFlips();
+    $('news').className = runFlips ? 'flip' : '';
+    if (runFlips) {
+      run.style.width = '';
+      flipItems = batch; flipAt = 0;
+      return showFlip(true);
+    }
+    run.style.opacity = '';
+    run.innerHTML = newsHtml(batch);
+    run.style.width = '';
+    // A whole number of pixels, a multiple of 6, so the run lasts a whole
+    // number of milliseconds at 60 and 100 pixels a second and the text is not
+    // put a drifting fraction of a pixel off each frame.
+    var speed = runSpeed;
+    var px = Math.max(Math.ceil(run.getBoundingClientRect().width / 6) * 6, speed * 10);
+    run.style.width = px + 'px';
+    var ms = Math.round(px * 1000 / speed);
+    run.style.webkitAnimationDuration = ms + 'ms';
+    run.style.animationDuration = ms + 'ms';
+    // Restarted from the right edge.
+    run.style.webkitAnimationName = 'none';
+    run.style.animationName = 'none';
+    void run.offsetWidth;
+    run.style.webkitAnimationName = '';
+    run.style.animationName = '';
+  }
+  function renderStrip(boardItems, items) {
+    if (!boardItems.length && !items.length) {
+      if (!newsShown) return;
+      newsShown = false;
+      newsItems = []; runBoard = []; newsWaiting = null; newsKey = ''; newsAt = 0;
+      clearTimeout(flipTimer); flipTimer = null;
+      $('news').className = 'none';
+      $('newsRun').innerHTML = '';
+      stageClass();
+      return;
+    }
+    var key = JSON.stringify([boardItems, items]);
+    if (key !== newsKey) { newsKey = key; newsWaiting = { board: boardItems, news: items }; }
+    if (newsShown) {
+      // Matches put in the strip after a run began start it again with them,
+      // from the same headlines, rather than a run later.
+      if (newsWaiting && boardItems.length && !runBoard.length) { newsAt = runAt; startNewsRun(); }
+      return;
+    }
+    newsShown = true;
+    startNewsRun();
+    stageClass();
+  }
+  function newsRunEnded() {
+    if (!runFlips) startNewsRun();
+  }
+  // One headline, faded in; at the end of the run's headlines the next run.
+  function showFlip(first) {
+    var run = $('newsRun');
+    if (flipAt >= flipItems.length) return startNewsRun();
+    var item = flipItems[flipAt++];
+    function show() {
+      run.innerHTML = newsHtml([item]);
+      run.style.opacity = '1';
+      flipTimer = setTimeout(function () { showFlip(false); }, newsFlipMs());
+    }
+    if (first && !run.innerHTML) return show();
+    run.style.opacity = '0';
+    flipTimer = setTimeout(show, NEWS_FADE_MS);
+  }
+
+  function drawBoardPage() {
+    var pages = Math.ceil(board.lines.length / BOARD_PAGE);
+    if (boardPage >= pages) boardPage = 0;
+    $('boardTitle').innerHTML = esc(board.title) +
+      (pages > 1 ? '<span id="boardPage">' + (boardPage + 1) + '/' + pages + '</span>' : '');
+    $('boardLines').innerHTML = infoLinesHtml(board.lines, boardPage * BOARD_PAGE, (boardPage + 1) * BOARD_PAGE);
+    slideLongLines($('boardLines'));
+  }
+  /*
+   * A line too long for the board slides left to show its end, stays, and
+   * slides back, at 40 pixels a second, within the 8 seconds of a page. One
+   * keyframes rule per distance, made once and kept.
+   */
+  function boardWidth() {
+    var probe = document.createElement('div');
+    probe.id = 'boardMeasure';
+    probe.innerHTML = '<div id="boardTitle">' + esc(board.title) + '<span id="boardPage">0/0</span></div>' +
+      infoLinesHtml(board.lines, 0, board.lines.length);
+    $('board').appendChild(probe);
+    var w = Math.ceil(probe.offsetWidth) + 2;
+    $('board').removeChild(probe);
+    $('board').style.width = Math.min(520, w) + 'px';
+  }
+  var slideRules = {};
+  function slideLongLines(box) {
+    var labels = box.querySelectorAll('.info-label');
+    for (var i = 0; i < labels.length; i++) {
+      var label = labels[i];
+      var over = label.scrollWidth - label.clientWidth;
+      if (over < 4) continue;
+      over = Math.ceil(over / 8) * 8;
+      var name = 'boardSlide' + over;
+      if (!slideRules[name]) {
+        slideRules[name] = true;
+        var css = '{0%,20%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}' +
+          '50%,70%{-webkit-transform:translate3d(-' + over + 'px,0,0);transform:translate3d(-' + over + 'px,0,0)}' +
+          '100%{-webkit-transform:translate3d(0,0,0);transform:translate3d(0,0,0)}}';
+        var style = document.createElement('style');
+        style.textContent = '@-webkit-keyframes ' + name + css + '@keyframes ' + name + css;
+        document.head.appendChild(style);
+      }
+      // Out over 30% of the run and back over 30%, so a run is over / 12 seconds.
+      var secs = Math.max(4, Math.min(8, over / 12)).toFixed(2);
+      label.className += ' sliding';
+      label.innerHTML = '<span class="slide" style="-webkit-animation:' + name + ' ' + secs + 's linear infinite;animation:' +
+        name + ' ' + secs + 's linear infinite">' + label.innerHTML + '</span>';
+    }
+  }
+  function turnBoard() {
+    if (!board || board.lines.length <= BOARD_PAGE) return;
+    $('boardLines').className = 'turning';
+    setTimeout(function () {
+      if (!board) return;
+      boardPage++;
+      drawBoardPage();
+      $('boardLines').className = '';
+    }, 300);
+  }
+  // The board in the strip along the bottom, chosen on the Home tab.
+  function boardInStrip() { return !!layout && layout.boardStrip === true; }
+  var lastBoard = null;
+  function renderBoard(b) {
+    lastBoard = b;
+    var key = b && (b.title || (b.lines && b.lines.length)) ? (boardInStrip() ? 'strip ' : '') + JSON.stringify(b) : '';
+    if (key === shownBoard) return;
+    shownBoard = key;
+    if (!key || boardInStrip()) {
+      board = null;
+      clearInterval(boardTimer); boardTimer = null;
+      $('board').className = 'none';
+      // Each line after its league (or the board's title), as the news runs.
+      stripBoard = [];
+      if (key) {
+        for (var i = 0; i < b.lines.length; i++) {
+          var l = b.lines[i];
+          stripBoard.push({ source: b.title || '', title: (l.label || '') + (l.value ? '  ' + l.value : '') });
+        }
+      }
+      updateStrip();
+      return;
+    }
+    if (stripBoard.length) { stripBoard = []; updateStrip(); }
+    board = { title: b.title || '', lines: b.lines || [] };
+    // Shown first: a board not displayed measures nothing.
+    $('board').className = '';
+    boardWidth();
+    drawBoardPage();
+    if (!boardTimer) boardTimer = setInterval(turnBoard, BOARD_TURN_MS);
+  }
+  function refreshInfo() {
+    getJson('/api/home/info', function (r) {
+      renderInfo(r && r.ok ? r.lines : null);
+      renderBoard(r && r.ok ? r.board : null);
+      renderNews(r && r.ok ? r.news : null);
+    });
+  }
+
   // ---------------------------------------------------------------- actions
 
   var toastTimer = null;
@@ -1975,12 +2820,22 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // Home still in front this long after an open went through, as when LG's
   // Home is slow to come: it fades back in rather than stay dark.
   var FADE_BACK_MS = 4000;
+  // Hidden for this long before asking whether the screen went off (leaveScreen).
+  var SLEEP_CHECK_MS = 1000;
+  var darkenTimer = null;
+  var darkenGen = 0;
   var FADE_KEY = 'glasshouse.home.fade';
   var fadeOn = false;
   var faded = false;
   var opening = false;
   var fadeBack = null;
   try { fadeOn = window.localStorage.getItem(FADE_KEY) === '1'; } catch (e) {}
+
+  function cancelDarken() {
+    darkenGen++;
+    clearTimeout(darkenTimer);
+    darkenTimer = null;
+  }
 
   // transition: 'out', 'in', or none, for at once.
   function paintFade(transition) {
@@ -1991,12 +2846,14 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (on === fadeOn) return;
     fadeOn = on;
     try { window.localStorage.setItem(FADE_KEY, on ? '1' : '0'); } catch (e) {}
+    if (!on) cancelDarken();
     if (!on && faded) { faded = false; paintFade(false); }
   }
 
   // Whether it fades in: true while the fade runs, for what waits on it.
   function fadeIn() {
     clearTimeout(fadeBack);
+    cancelDarken();
     opening = false;
     if (!faded) return false;
     // Dark without the transition first, so the fade starts from there.
@@ -2007,15 +2864,37 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     return true;
   }
 
-  // Off screen: dark at once, so it comes back dark and fades in.
-  function darken() {
-    // Off screen, the stream lets go of the provider: an account may allow one.
+  // Off screen: the stream lets go of the provider at once (an account may
+  // allow one), and Home goes dark so that it comes back dark and fades in.
+  function leaveScreen() {
     if (player.open) closePlayer();
     if (guide.open) closeGuide();
     stopPreview();
     clearTimeout(fadeBack);
     opening = false;
-    if (!fadeOn) return;
+    cancelDarken();
+    if (!fadeOn || faded) return;
+    // Hidden because the screen went off rather than for an app, Home stays as
+    // it is: a wake from Quick Start+ shows it straight away, where coming back
+    // dark showed it, then black for a second, then faded it in. The server
+    // counts the screen going off in sleeps (and reports screenOff if the regular
+    // beat already read it); asked a moment later, once it has heard. Darkening
+    // while hidden shows nothing, so waiting costs nothing.
+    var asleepBefore = sleeps;
+    var gen = darkenGen;
+    darkenTimer = setTimeout(function () {
+      darkenTimer = null;
+      if (gen !== darkenGen || !document.hidden || !fadeOn || faded) return;
+      postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '' }, function (r) {
+        if (gen !== darkenGen || !document.hidden || !fadeOn || faded) return;
+        var slept = r && r.ok && (r.screenOff === true || (typeof r.sleeps === 'number' && asleepBefore !== null && r.sleeps !== asleepBefore));
+        if (r && r.ok && typeof r.sleeps === 'number') sleeps = r.sleeps;
+        if (!slept) darken();
+      });
+    }, SLEEP_CHECK_MS);
+  }
+
+  function darken() {
     faded = true;
     paintFade(false);
   }
@@ -2047,6 +2926,10 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       if (bad) return toast(it.name, bad);
       return openPlayer(it);
     }
+    if (kind === 'ha') {
+      if (it.readOnly || it.domain === 'sensor' || it.domain === 'binary_sensor') return;
+      return actHa(it, 'toggle');
+    }
     // The input goes back to its own app, which opens it full screen.
     var preview = tilePreview.target;
     stopPreview();
@@ -2058,6 +2941,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
           if (preview && tilePreview.opened === preview.key) tilePreview.opened = null;
           followPreview();
           toast(t('home.openFailed', 'That did not open'), r && r.error);
+          tileGoneMaybe();
         }
       });
     });
@@ -2131,8 +3015,74 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       if (outside) state.col[kind] = dc > 0 ? span[0] : span[1];
       else state.col[kind] = Math.max(state.arranging ? -1 : 0, Math.min(items(kind).length - 1, c + dc));
     }
+    if (state.row !== fromRow || colOf(rowKey()) !== fromCol) navTick();
     applyFocus();
   }
+
+  /*
+   * The sound as focus moves (layout navSound, lib/home navSoundFile), loaded
+   * at the first move after it is chosen. The context is made then too, as
+   * that follows a key. It plays whenever focus lands on another tile, from a
+   * key or from the Magic Remote's pointer.
+   */
+  var navAudio = null, navBuffers = {};
+  // key: the sound's name, and for the own sound its revision, so one replaced is loaded again.
+  function loadNavSound(name, key) {
+    navBuffers[key] = null;
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/home/nav-sound?name=' + encodeURIComponent(name) + '&v=' + encodeURIComponent(key));
+    x.responseType = 'arraybuffer';
+    x.onload = function () {
+      if (x.status !== 200 || !navAudio) return;
+      try {
+        navAudio.decodeAudioData(x.response, function (b) { navBuffers[key] = b; }, function () {});
+      } catch (e) {}
+    };
+    x.send();
+  }
+  // The sound's decoded buffer, or null while it loads: the load starts at the first call.
+  function navSoundBuffer(name) {
+    if (name !== 'click' && name !== 'rollover' && name !== 'own') return null;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!navAudio) navAudio = new Ctx();
+    var key = name === 'own' ? 'own@' + (layout.ownSound ? layout.ownSound.rev : '') : name;
+    if (name === 'own' && !layout.ownSound) return null;
+    if (navBuffers[key] === undefined) loadNavSound(name, key);
+    return navBuffers[key] || null;
+  }
+  // Loaded when Home opens or a choice changes, so the first move already sounds.
+  function preloadNavSounds() {
+    try {
+      if (!layout) return;
+      navSoundBuffer(layout.navSound);
+      navSoundBuffer(layout.pointerSound);
+    } catch (e) {}
+  }
+  function playNavSound(name) {
+    try {
+      var buffer = navSoundBuffer(name);
+      if (!buffer) return;
+      if (navAudio.state === 'suspended' && navAudio.resume) navAudio.resume();
+      var src = navAudio.createBufferSource();
+      src.buffer = buffer;
+      // The bundled sounds at half volume (-6 dB): at full, every move cut
+      // through what was playing. An owner's own file plays as they made it.
+      if (name === 'own' || !navAudio.createGain) src.connect(navAudio.destination);
+      else {
+        var gain = navAudio.createGain();
+        gain.gain.value = 0.5;
+        src.connect(gain);
+        gain.connect(navAudio.destination);
+      }
+      src.start(0);
+    } catch (e) {}
+  }
+  // What moved focus: the keys, or the Magic Remote's pointer and wheel. Each has its own sound.
+  var soundFrom = 'key';
+  function navTick() { playNavSound(layout && (soundFrom === 'pointer' ? layout.pointerSound : layout.navSound)); }
+  // OK and Back always sound, once per press: a move may not follow.
+  var okSoundDown = false, backSoundDown = false;
 
   // Medium or Large beside the clock; in the tile, the tile sets its size.
   function previewSizeClass() {
@@ -2140,13 +3090,27 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     return layout.previewSize === 'medium' ? ' pv-medium' : layout.previewSize === 'large' ? ' pv-large' : '';
   }
 
+  function clockPositionClass() {
+    var pos = layout && layout.clockPosition;
+    return pos === 'left' || pos === 'center' || pos === 'right' ? ' clock-' + pos : '';
+  }
+
+  function iconShapeClass() {
+    var shape = layout && layout.iconShape;
+    if (cardsOn() || !/^(square|squircle|circle|leaf|arch|drop)$/.test(shape || '')) return '';
+    return ' shaped shape-' + shape;
+  }
+
   function stageClass() {
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
+      (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
+      (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (player.open ? ' playing' : '') + (adder.open ? ' adding' : '') +
-      (adder.open && adder.typing ? ' adtyping' : '') + (guide.open ? ' guiding' : '') + previewSizeClass();
+      (adder.open && adder.typing ? ' adtyping' : '') + (guide.open ? ' guiding' : '') + previewSizeClass() +
+      (newsShown ? ' has-news' : '');
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(player.open || guide.open);
     if (iptvUp !== iptvWasUp) { iptvWasUp = iptvUp; beat(); }
@@ -2343,6 +3307,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // keepWall: a reconnect lets the stream go only to open it again.
   function releaseVideo(keepWall) {
     var v = $('pvVideo');
+    releaseMse();
     v.onplaying = v.onerror = v.onwaiting = v.onstalled = v.ontimeupdate = v.onloadedmetadata = v.onended = null;
     try { v.pause(); } catch (e) {}
     while (v.firstChild) v.removeChild(v.firstChild);
@@ -2421,7 +3386,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     var p = tilePreview.info;
     if (!layout || layout.picture !== true || !p) return setPreviewState('on');
     var sig = p.signal ? signalParts(p.signal) : [];
-    $('pvMode').textContent = p.mode ? p.mode.display : '';
+    $('pvMode').textContent = p.mode ? (p.mode.name || p.mode.display) : '';
     $('pvLight').innerHTML = lightHtml(p);
     $('pvSig').innerHTML = spans(sig);
     setPreviewState('on' + (p.mode || sig.length ? ' info' : ''));
@@ -2636,13 +3601,15 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     var same = document.querySelectorAll('.glyph img[data-judge]');
     for (var i = 0; i < same.length; i++) {
       if (same[i].getAttribute('src') !== img.getAttribute('src')) continue;
+      for (var up = same[i].parentNode; up && up !== document; up = up.parentNode) {
+        if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
+      }
       if (look === 'none') { same[i].onerror(); continue; }
       same[i].className = look;
       same[i].removeAttribute('data-judge');
       same[i].style.visibility = '';
     }
-    // The rows' markup changed under them; the next render redraws.
-    renderedRows = '';
+    // The rows' markup changed under them; the next render redraws them.
   }
 
   /*
@@ -2728,12 +3695,14 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (!data || (!(data.iptv && data.iptv.length) && !(data.iptvStatus && data.iptvStatus.lineup > 0))) return;
     getJson('/api/iptv/guide', function (r) {
       if (!r || !r.guide) return;
+      var same = JSON.stringify(r.guide) === JSON.stringify(tvGuide);
       tvGuide = r.guide;
       clearTimeout(tvGuideTimer);
       // Redrawn at the next programme's start, not up to a minute late.
       if (r.nextChange && r.nextChange > Date.now()) {
         tvGuideTimer = setTimeout(refreshTvGuide, Math.min(r.nextChange - Date.now() + 800, 30 * 60000));
       }
+      if (same) return;
       if (!state.arranging && data) renderWhenStill();
       if (player.open) { renderBand(); if (player.list) renderList(); }
     });
@@ -2747,267 +3716,24 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     return null;
   }
 
-  /*
-   * One stream at a time, through the preview's <video>. Each start bumps the
-   * generation, which strands any reply, timer or retry from the last; the
-   * last is torn down completely before the next opens.
-   */
-  // muted: the stream's own, kept here so a recovery reopens it as it is shown now.
-  // timeshift: played from the server's recording, which can pause (lib/iptv-timeshift);
-  // behindMs: time spent paused since the live point; left: seconds the recording can still hold the pause.
-  var tvStream = { gen: 0, item: null, format: '', playing: false, watch: null, onState: null, leaseTimer: null,
-    muted: true, retryTimer: null, tries: 0, everPlayed: false, lostAt: 0, openedAt: 0, full: false,
-    timeshift: false, paused: false, pausedAt: 0, behindMs: 0, capacity: null, tsTimer: null, tsUrl: '', noPauseAt: 0,
-    // seekTo: seconds behind live the next open starts at; seekTarget: where left and right are heading; kept: seconds the stick holds.
-    seekTo: null, seekTarget: null, seekTimer: null, kept: null };
-  var STREAM_START_MS = 12000;
-  // The picture not moving this long is a stall, whatever events the <video> sent;
-  // sooner with nothing buffered past it: every stall logged on a provider's
-  // stream had under a second buffered, so waiting longer only kept it frozen.
-  var STALL_MS = 8000;
-  var STALL_EMPTY_MS = 3000;
-  // A hole in what is buffered is stepped over after this long, before reconnecting.
-  var NUDGE_MS = 2500;
-  /*
-   * Reconnects in a row before giving up. A live channel reopens at the live
-   * point. A provider's CDN was seen sending nothing for 30 to 50 s at a time,
-   * so one that has played gets about a minute; one that never has gets two,
-   * as a one-stream account can refuse a channel change for a moment.
-   */
-  var RETRIES_FIRST = 2;
-  var RETRIES_PLAYING = 8;
-  var RETRY_WAIT_MS = [400, 1500, 3000, 5000, 8000, 10000];
-  // Playing this long since the last reconnect, a stream has all its reconnects back.
-  var STEADY_MS = 30000;
-
-  function stopTvStream() {
-    tvStream.gen++;
-    clearTimeout(tvStream.retryTimer);
-    tvStream.retryTimer = null;
-    clearInterval(tvStream.watch);
-    tvStream.watch = null;
-    tvStream.item = null;
-    tvStream.playing = false;
-    tvStream.onState = null;
-    tvStream.lostAt = 0;
-    tsReset();
-    releaseVideo();
-    lease(false);
-  }
-
-  function tsReset() {
-    clearTimeout(tvStream.tsTimer);
-    tvStream.tsTimer = null;
-    tvStream.timeshift = false;
-    tvStream.paused = false;
-    tvStream.behindMs = 0;
-    tvStream.capacity = null;
-    tvStream.tsUrl = '';
-    clearTimeout(tvStream.seekTimer);
-    tvStream.seekTimer = null;
-    tvStream.seekTo = tvStream.seekTarget = tvStream.kept = null;
-  }
-
-  /*
-   * Background refreshes wait while this lasts (lib/iptv), and while it says
-   * full screen, LG's idle screen saver stays held off (lib/idlesaver): the
-   * TV's media state does not see a stream in this page's <video>. Paused,
-   * it is not: a still picture is what the screen saver is for.
-   */
-  function lease(on) {
-    clearInterval(tvStream.leaseTimer);
-    tvStream.leaseTimer = null;
-    var send = function () { postJson('/api/iptv/lease', { on: on, full: on && player.open && !tvStream.paused, open: on && player.open }); };
-    send();
-    if (on) tvStream.leaseTimer = setInterval(send, 60000);
-  }
-
-  // Into the server's log: what a drop was and whether it came back.
-  function streamEvent(event, detail) {
-    var it = tvStream.item;
-    if (!it) return;
-    var v = $('pvVideo'), q = null;
-    try { q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null; } catch (e) {}
-    var body = { event: event, pl: it.pl, key: it.key, format: tvStream.format, full: !!player.open, tries: tvStream.tries };
-    if (v.videoWidth) body.size = v.videoWidth + 'x' + v.videoHeight;
-    if (q) body.dropped = q.droppedVideoFrames;
-    for (var k in detail) if (detail.hasOwnProperty(k)) body[k] = detail[k];
-    postJson('/api/iptv/event', body);
-  }
-
-  // Seconds buffered past the picture, and the start of the next buffered range after a hole.
-  function bufferedAhead(v) {
-    var b = v.buffered, ct = v.currentTime, out = { ahead: 0, next: -1 };
-    try {
-      for (var i = 0; i < b.length; i++) {
-        if (b.start(i) <= ct + 0.05 && b.end(i) > ct) out.ahead = b.end(i) - ct;
-        else if (b.start(i) > ct && out.next < 0) out.next = b.start(i);
-      }
-    } catch (e) {}
-    return out;
-  }
-
-  /*
-   * Plays it in the <video>; onState(state, detail) hears 'playing',
-   * 'reconnecting', 'nopicture' (no frame in time), 'stopped' (reconnecting
-   * gave up) and 'failed'.
-   * The URL is asked for fresh each time: an Xtream live link redirects to a
-   * token that expires.
-   */
-  function playTvStream(it, muted, onState) {
-    stopTvStream();
-    var gen = tvStream.gen;
-    tvStream.item = it;
-    tvStream.tries = 0;
-    tvStream.everPlayed = false;
-    tvStream.pastCache = false;
-    tvStream.account = false;
-    tvStream.switchable = false;
-    tvStream.onState = onState;
-    tvStream.muted = !!muted;
-    // The full-screen player, which the server may give a recording it can pause.
-    tvStream.full = !muted;
-    lease(true);
-    openTvStream(gen);
-  }
-
-  function openTvStream(gen) {
-    var it = tvStream.item;
-    var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
-    getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : ''), function (r) {
-      if (gen !== tvStream.gen) return;
-      if (!r || !r.ok || !r.url) return say('failed', r && r.error);
-      tvStream.account = !!r.account;
-      tvStream.switchable = !!r.switchable;
-      tvStream.timeshift = r.timeshift === true;
-      // A new recording starts at the live point.
-      if (!tvStream.timeshift || r.url !== tvStream.tsUrl) tvStream.behindMs = 0;
-      tvStream.tsUrl = tvStream.timeshift ? r.url : '';
-      var v = $('pvVideo');
-      tvStream.format = r.format === 'hls' ? 'HLS' : r.format === 'ts' ? 'MPEG-TS' : '';
-      // As shown now: the preview may have become the player while this was asked for.
-      v.muted = tvStream.muted;
-      v.defaultMuted = tvStream.muted;
-      var startedAt = Date.now(), lastTime = -1, lastMove = 0, steadyFrom = 0, nudged = false;
-      v.onplaying = function () {
-        if (gen !== tvStream.gen || tvStream.playing) return;
-        tvStream.playing = true;
-        steadyFrom = lastMove = Date.now();
-        if (tvStream.lostAt) {
-          streamEvent('recovered', { after: Date.now() - tvStream.lostAt });
-          tvStream.lostAt = 0;
-        } else if (!tvStream.everPlayed && player.open) streamEvent('started', { after: Date.now() - startedAt });
-        tvStream.everPlayed = true;
-        say('playing');
-      };
-      v.onloadedmetadata = function () { if (gen === tvStream.gen) say('format'); };
-      // A live stream has no end: one that ends was closed by the provider.
-      v.onended = function () { if (gen === tvStream.gen) lost(gen, 'ended', {}); };
-      // An error rather than a stall: some providers' CDNs keep a bad copy of a
-      // playlist (one seen gzipped, for a player that cannot read it), so a
-      // reconnect asks past it.
-      v.onerror = function () {
-        if (gen !== tvStream.gen) return;
-        tvStream.pastCache = true;
-        lost(gen, 'error', { code: v.error ? v.error.code : 0 });
-      };
-      // A recording goes on from where it was, which a reconnect keeps;
-      // live=1 starts it at the live point, behind= that many seconds before it.
-      var extra = [];
-      if (tvStream.pastCache) extra.push('gh=' + Date.now());
-      if (tvStream.timeshift && tvStream.seekTo !== null) extra.push(tvStream.seekTo > 0 ? 'behind=' + tvStream.seekTo : 'live=1');
-      tvStream.seekTo = null;
-      wallVideoYield();
-      v.src = extra.length ? r.url + (r.url.indexOf('?') === -1 ? '?' : '&') + extra.join('&') : r.url;
-      v.load();
-      var played = v.play();
-      if (played && played.then) played.then(null, function () {});
-      clearInterval(tvStream.watch);
-      tvStream.watch = setInterval(function () {
-        if (gen !== tvStream.gen) return;
-        var now = Date.now();
-        if (!tvStream.playing) {
-          if (now - startedAt > STREAM_START_MS) lost(gen, 'nopicture', {});
-          return;
-        }
-        // Paused on purpose: a picture that does not move is no stall.
-        if (tvStream.paused) { lastMove = now; return; }
-        var ct = v.currentTime;
-        if (ct !== lastTime) {
-          lastTime = ct;
-          lastMove = now;
-          nudged = false;
-          if (tvStream.tries && now - steadyFrom > STEADY_MS) tvStream.tries = 0;
-          return;
-        }
-        var still = now - lastMove, buf = bufferedAhead(v);
-        // Stuck at a hole with more buffered after it: step over it rather than reconnect.
-        if (still > NUDGE_MS && !nudged && buf.next > ct) {
-          nudged = true;
-          streamEvent('skipped', { gap: Math.round((buf.next - ct) * 10) / 10 });
-          try { v.currentTime = buf.next + 0.1; } catch (e) {}
-          return;
-        }
-        if (still > STALL_MS || (still > STALL_EMPTY_MS && buf.ahead < 0.5)) lost(gen, 'stall', { still: still, ahead: Math.round(buf.ahead * 10) / 10, state: v.readyState, net: v.networkState });
-      }, 1000);
-    });
-  }
-
-  /*
-   * Torn down and opened again with a fresh URL, at the live point, waiting a
-   * little longer each time; left stopped once the reconnects run out.
-   */
-  function lost(gen, why, detail) {
-    if (gen !== tvStream.gen) return;
-    clearInterval(tvStream.watch);
-    tvStream.watch = null;
-    detail.why = why;
-    var it = tvStream.item, cb = tvStream.onState;
-    var limit = tvStream.everPlayed ? RETRIES_PLAYING : why === 'nopicture' ? 0 : RETRIES_FIRST;
-    if (tvStream.tries >= limit) {
-      if (tvStream.lostAt) detail.lostFor = Date.now() - tvStream.lostAt;
-      streamEvent('gave-up', detail);
-      tvStream.gen++;
-      tvStream.lostAt = 0;
-      releaseVideo();
-      tvStream.item = it;
-      if (cb) cb(why === 'nopicture' && !tvStream.everPlayed ? 'nopicture' : 'stopped');
-      checkProtected(it);
-      return;
-    }
-    if (!tvStream.lostAt) tvStream.lostAt = Date.now();
-    var wait = RETRY_WAIT_MS[Math.min(tvStream.tries, RETRY_WAIT_MS.length - 1)];
-    tvStream.tries++;
-    detail.wait = wait;
-    streamEvent('reconnecting', detail);
-    tvStream.playing = false;
-    // A reconnect plays on: a pause ends with it.
-    if (tvStream.paused) {
-      tvStream.behindMs += Date.now() - tvStream.pausedAt;
-      tvStream.paused = false;
-      clearTimeout(tvStream.tsTimer);
-      tvStream.tsTimer = null;
-    }
-    // Every reconnect asks past a copy of the playlist a CDN may be holding.
-    tvStream.pastCache = true;
-    // Recovering, a preview is not playing: OK opens the player afresh rather than adopting it.
-    if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false;
-    // Its own generation: a stop or another play meanwhile strands it.
-    var retryGen = ++tvStream.gen;
-    /*
-     * The video background stays away until the retry: brought back in the wait,
-     * it took the decoder again and every retry failed with code 4 (a G3, webOS 10),
-     * leaving a preview over a video background at "No picture".
-     */
-    releaseVideo(true);
-    tvStream.item = it;
-    tvStream.onState = cb;
-    if (cb) cb('reconnecting');
-    tvStream.retryTimer = setTimeout(function () {
-      tvStream.retryTimer = null;
-      if (tvStream.gen === retryGen && tvStream.item === it) openTvStream(retryGen);
-    }, wait);
-  }
+  var iptvPlayer = window.TVWebHomeIptv.create({
+    videoEl: function () { return $('pvVideo'); },
+    holdEl: function () { return $('pvHold'); },
+    getJson: getJson,
+    postJson: postJson,
+    isFullOpen: function () { return !!player.open; },
+    releaseVideo: releaseVideo,
+    wallVideoYield: wallVideoYield,
+    checkProtected: checkProtected,
+    onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; }
+  });
+  var tvStream = iptvPlayer.state;
+  var playTvStream = iptvPlayer.play;
+  var openTvStream = iptvPlayer.open;
+  var stopTvStream = iptvPlayer.stop;
+  var releaseMse = iptvPlayer.releaseMse;
+  var lease = iptvPlayer.lease;
+  var streamEvent = iptvPlayer.streamEvent;
 
   function formatText() {
     var v = $('pvVideo'), out = [];
@@ -3024,7 +3750,9 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
    * numbers reach the same channels however the row would reorder itself.
    */
   var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, listTimer: null, group: 0, groups: [], lcol: 0,
-    digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null };
+    digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
+    // Opened from the guide: where it was, for Back to put it back (guideReturn).
+    fromGuide: null };
   var BAND_MS = 5000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
   var zapTimer = null;
 
@@ -3052,6 +3780,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       (r.sections || []).forEach(function (sec) { bySection[sec.id] = sec; });
       tvLineup = { channels: r.channels || [], sections: r.sections || [], bySection: bySection, favourites: r.favourites || [] };
       tvLineupRev = r.revision;
+      openAskedGuide();
       if (data && data.iptvStatus && data.iptvStatus.lineupRevision !== tvLineupRev) loadLineup();
     });
   }
@@ -3066,6 +3795,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   function sectionOf(it) { return tvLineup && it.sid ? it.sid : it.group || ''; }
 
   function openPlayer(it) {
+    player.fromGuide = null;
     var adopt = tilePreview.target && tilePreview.target.tv && tilePreview.target.item.id === it.id && tilePreview.playing && !tilePreview.blank &&
       // An MPEG-TS preview opens again full screen when live TV may pause: from the recording, which can.
       !(data && data.iptvStatus && data.iptvStatus.timeshift && tvStream.format === 'MPEG-TS' && !tvStream.timeshift);
@@ -3183,9 +3913,11 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
 
   // Back to Home, the tile in focus. With Live preview on, the picture
   // shrinks back to the preview and goes on playing there.
-  function closePlayer() {
+  function closePlayer(toGuide) {
     if (!player.open) return;
     var it = playerChannel();
+    var back = toGuide ? player.fromGuide : null;
+    player.fromGuide = null;
     player.open = false;
     player.list = false;
     clearTimeout(player.bandTimer);
@@ -3206,7 +3938,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       }
     }
     // A paused picture is not left playing on the row.
-    var keep = layout.livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
+    var keep = !back && layout.livePreview === true && tvStream.playing && !tvStream.paused && !document.hidden && it;
     if (keep) {
       tvStream.muted = previewMuted();
       $('pvVideo').muted = tvStream.muted;
@@ -3225,16 +3957,25 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     stageClass();
     render();
     renderNow();
+    if (back) guideReturn(back, it);
   }
 
   function showBand(stay) {
+    if (player.list) return;
     renderBand();
-    $('player').className = 'band' + (player.list ? ' list' : '');
+    $('player').className = 'band';
     clearTimeout(player.bandTimer);
     if (stay && (player.failed || tvStream.paused || tvStream.seekTarget !== null)) return;
     player.bandTimer = setTimeout(function () {
-      if (player.open) $('player').className = player.list ? 'list' : '';
+      if (player.open && !player.list) $('player').className = '';
     }, BAND_MS);
+  }
+
+  function toggleBand() {
+    if (/\bband\b/.test($('player').className)) {
+      clearTimeout(player.bandTimer);
+      $('player').className = '';
+    } else showBand();
   }
 
   function renderBand() {
@@ -3455,8 +4196,9 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     player.lcol = Math.max(0, indexIn(groupItems(), playerChannel().id));
     player.list = true;
     renderList();
-    $('player').className = 'list band';
-    showBand();
+    // The band and the list are not shown together.
+    clearTimeout(player.bandTimer);
+    $('player').className = 'list';
     listIdle();
   }
 
@@ -3471,8 +4213,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     player.listTimer = setTimeout(function () { if (player.open && player.list) closeList(); }, LIST_IDLE_MS);
   }
 
-  // A section can hold hundreds of channels: only those near the focus are drawn.
-  var LIST_WINDOW = 40;
+  // Seven channels are drawn, the focus on the middle one. At either end of the section the list stops and the focus moves instead.
+  var LIST_ROWS = 7, LIST_MIDDLE = 3;
   function renderList() {
     var list = groupItems(), g = player.groups[player.group];
     $('clGroup').textContent = sectionName(g);
@@ -3480,8 +4222,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       esc(list.length === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: list.length })) +
       (player.groups.length > 1 ? '<i>›</i>' : '');
     var html = '', on = playerChannel();
-    var from = Math.max(0, Math.min(player.lcol - 12, list.length - LIST_WINDOW));
-    list.slice(from, from + LIST_WINDOW).forEach(function (it, n) {
+    var from = Math.max(0, Math.min(player.lcol - LIST_MIDDLE, list.length - LIST_ROWS));
+    list.slice(from, from + LIST_ROWS).forEach(function (it, n) {
       var i = from + n, now = tvNow(it.id);
       html += '<div class="cl' + (i === player.lcol ? ' focus' : '') + (on && it.id === on.id ? ' on' : '') + '" data-l="' + i + '">' +
         '<div class="glyph">' + glyphHtml(it) + '</div><div class="n">' + esc(it.number || String(indexIn(player.items, it.id) + 1)) + '</div>' +
@@ -3490,10 +4232,6 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     });
     $('clItems').innerHTML = html;
     wireGlyphs($('clItems'));
-    var row = $('clItems').children[player.lcol - from];
-    var view = $('clWrap').clientHeight - 12;
-    var y = row ? Math.max(0, row.offsetTop + row.offsetHeight - view) : 0;
-    $('clItems').style.webkitTransform = $('clItems').style.transform = 'translateY(' + (-y) + 'px)';
   }
 
   function clearDigits() {
@@ -3534,11 +4272,20 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (k === KEY.back) {
       if (player.digits) return clearDigits();
       if (player.list) return closeList();
+      // Back closes the band as it closes the list, and leaves for Home only with neither open.
+      if (/\bband\b/.test($('player').className)) return toggleBand();
       if (tsBehindLive()) return askLive();
-      return closePlayer();
+      return closePlayer(true);
     }
     if (k >= 48 && k <= 57) return digit(k - 48);
     if (k >= 96 && k <= 105) return digit(k - 96);
+    if ((k === KEY.chUp || k === KEY.chDown) && player.list && player.groups.length > 1) {
+      listIdle();
+      player.group = (player.group + (k === KEY.chUp ? 1 : -1) + player.groups.length) % player.groups.length;
+      player.lcol = 0;
+      navTick();
+      return renderList();
+    }
     if (k === KEY.chUp) return zapTo(player.idx + 1);
     if (k === KEY.chDown) return zapTo(player.idx - 1);
     if (k === KEY.info) return showBand();
@@ -3549,29 +4296,30 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (k === KEY.yellow && !player.list && tvStream.switchable && tvStream.item === playerChannel()) return switchFormat();
     if (player.list) {
       listIdle();
-      var list = groupItems();
+      var list = groupItems(), listAt = player.group + '|' + player.lcol;
       if (k === KEY.up) player.lcol = Math.max(0, player.lcol - 1);
       else if (k === KEY.down) player.lcol = Math.min(list.length - 1, player.lcol + 1);
-      else if ((k === KEY.left || k === KEY.right) && player.groups.length > 1) {
-        player.group = (player.group + (k === KEY.left ? -1 : 1) + player.groups.length) % player.groups.length;
-        player.lcol = 0;
-      } else if (k === KEY.ok) {
+      else if (k === KEY.right) { navTick(); return closeList(); }
+      else if (k === KEY.ok) {
         var pick = list[player.lcol];
         if (pick && pick.id !== playerChannel().id) { closeList(); return zapTo(indexIn(player.items, pick.id)); }
         return closeList();
       }
+      if (player.group + '|' + player.lcol !== listAt) navTick();
       return renderList();
     }
     if (k === KEY.ok) {
       if (player.failed) { showBand(); return startPlayerStream(); }
-      return openList();
+      // OK shows and hides the band. A recording keeps Left and Right for seeking, so its list is on OK.
+      if (tsCanSeek()) return openList();
+      return toggleBand();
     }
     // Up and down change channel, as channel up and down do.
     if (k === KEY.up) return zapTo(player.idx + 1);
     if (k === KEY.down) return zapTo(player.idx - 1);
     // In a recording, left and right go back and forward; OK opens the list.
     if ((k === KEY.left || k === KEY.right) && tsCanSeek()) return tsSeek(k === KEY.left ? TS_STEP_S : -TS_STEP_S);
-    if (k === KEY.left || k === KEY.right) return openList();
+    if (k === KEY.left) { navTick(); return openList(); }
   }
 
   function otherFormat() { return tvStream.format === 'MPEG-TS' ? 'HLS' : 'MPEG-TS'; }
@@ -3582,6 +4330,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
    */
   function switchFormat() {
     var it = playerChannel(), to = otherFormat();
+    // The viewer's choice: what playback switched to before is forgotten.
+    iptvPlayer.clearFormatMemo(it.pl + ':' + it.key);
     stopTvStream();
     var gen = tvStream.gen;
     renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }), to);
@@ -3594,6 +4344,21 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     });
   }
 
+  // The channel list's row under the pointer is the focus.
+  function playerPointer(target) {
+    if (!player.list) return;
+    var row = target;
+    while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
+    if (!row || row === document.body || +row.getAttribute('data-l') === player.lcol) return;
+    // Only the focus mark moves: drawing the list again would scroll it from under the pointer.
+    var rows = $('clItems').children;
+    for (var i = 0; i < rows.length; i++) rows[i].className = rows[i].className.replace(/ ?\bfocus\b/, '');
+    row.className += ' focus';
+    player.lcol = +row.getAttribute('data-l');
+    navTick();
+    listIdle();
+  }
+
   function playerClick(target) {
     var row = target;
     while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
@@ -3601,9 +4366,10 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       player.lcol = +row.getAttribute('data-l');
       return playerKey(KEY.ok);
     }
-    if (player.list) return closeList();
+    // With the list open, a click off its rows is OK on the focused channel: the remote's OK arrives as a click wherever the pointer rests, after the wheel moved the focus.
+    if (player.list) return playerKey(KEY.ok);
     if (player.failed) return startPlayerStream();
-    openList();
+    playerKey(KEY.ok);
   }
 
   // ---------------------------------------------------------------- guide
@@ -3634,7 +4400,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     return all.filter(function (x) { return sectionOf(x) === key; });
   }
 
-  function openGuide(fromId) {
+  function openGuide(fromId, keepRead) {
     var all = guideAll();
     if (!all.length) return;
     stopPreview();
@@ -3650,7 +4416,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     guide.start = Math.floor(Date.now() / HALF_HOUR) * HALF_HOUR;
     guide.at = Date.now();
     // Read afresh each time it opens: the server refreshes the guide meanwhile.
-    clearGuideCache();
+    if (!keepRead) clearGuideCache();
     stageClass();
     renderGuide();
   }
@@ -3746,7 +4512,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     var tabs = $('gTabs');
     tabs.className = guide.tabs ? 'focus' : '';
     tabs.innerHTML = guide.groups.map(function (g, i) {
-      return '<span' + (i === guide.group ? ' class="on"' : '') + '>' + esc(i === 0 ? t('home.tv.guideAll', 'All') : g === '*' ? t('home.tv.guideFavourites', 'Favourites') : sectionName(g)) + '</span>';
+      return '<span data-gt="' + i + '"' + (i === guide.group ? ' class="on"' : '') + '>' + esc(i === 0 ? t('home.tv.guideAll', 'All') : g === '*' ? t('home.tv.guideFavourites', 'Favourites') : sectionName(g)) + '</span>';
     }).join('');
     // A lineup of many sections runs past the edge: the chosen tab is kept in view.
     var onTab = tabs.children[guide.group];
@@ -3817,21 +4583,40 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     guide.start = Math.max(min, Math.min(max, guide.start + ms));
   }
 
+  // The sound as the guide's focus moves: a row, a programme, a tab or the hours shown.
+  function guidePlace() { return [guide.row, guide.at, guide.group, guide.tabs, guide.start].join('|'); }
+
+  function guideSetGroup(i) {
+    guide.group = i;
+    guide.list = guideTabList(guide.groups[i]);
+    guide.row = 0;
+    guide.top = 0;
+  }
+
+  // The tab under the pointer, if it is on the tabs.
+  function guideTabAt(target) {
+    while (target && target !== document.body) {
+      if (target.getAttribute && target.getAttribute('data-gt') !== null) return +target.getAttribute('data-gt');
+      target = target.parentNode;
+    }
+    return -1;
+  }
+
   function guideKey(k) {
     if (k === KEY.back) return closeGuide();
+    var placed = guidePlace();
     if (k === KEY.chUp || k === KEY.chDown) {
       if (!guide.list.length) return;
       guidePage(k === KEY.chUp ? -1 : 1);
+      if (guidePlace() !== placed) navTick();
       return renderGuide();
     }
     var it = guide.list[guide.row];
     if (guide.tabs) {
       if (k === KEY.left || k === KEY.right) {
-        guide.group = (guide.group + (k === KEY.left ? -1 : 1) + guide.groups.length) % guide.groups.length;
-        guide.list = guideTabList(guide.groups[guide.group]);
-        guide.row = 0;
-        guide.top = 0;
+        guideSetGroup((guide.group + (k === KEY.left ? -1 : 1) + guide.groups.length) % guide.groups.length);
       } else if (k === KEY.down || k === KEY.ok) guide.tabs = false;
+      if (guidePlace() !== placed) navTick();
       return renderGuide();
     }
     if (k === KEY.up) {
@@ -3852,6 +4637,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     } else if (k === KEY.ok) return guideOpen(it);
     else if (k === KEY.info) return closeGuide();
     else return;
+    if (guidePlace() !== placed) navTick();
     renderGuide();
   }
 
@@ -3861,13 +4647,43 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     var p = guideFocus(it), now = Date.now();
     if (p && p.start > now) return toast(p.title, t('home.tv.startsAt', 'Starts at {time}', { time: hm(new Date(p.start)) }));
     if (p && p.end <= now) return toast(p.title, t('home.tv.finished', 'That has finished'));
+    var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start };
     guide.open = false;
     stageClass();
     openPlayer(it);
+    player.fromGuide = back;
+  }
+
+  /*
+   * Back from a channel picked in the guide: the guide as it was left, its
+   * tab, place and hours, on the channel now playing, which may have been
+   * changed meanwhile. What it has read is kept unless it is getting old.
+   */
+  var GUIDE_KEEP_MS = 10 * 60000;
+  function guideReturn(back, it) {
+    if (!it) return;
+    openGuide(it.id, Date.now() - guide.loadedAt < GUIDE_KEEP_MS);
+    if (!guide.open) return;
+    var g = guide.groups.indexOf(back.group), list = g === -1 ? null : guideTabList(back.group);
+    var row = list ? indexIn(list, it.id) : -1;
+    if (row !== -1) {
+      guide.group = g;
+      guide.list = list;
+      guide.row = row;
+    }
+    guide.top = Math.max(0, guide.row - back.fromTop);
+    // Hours ahead stay as they were; ones gone by move on to now.
+    guide.start = Math.max(back.start, guide.start);
+    renderGuide();
   }
 
   // The row under the pointer, and the programme in it, are the focus.
   function guidePointer(target) {
+    // Over the tabs the focus is the tabs, as Up from the first row leaves it.
+    if (within(target, 'gTabs')) {
+      if (!guide.tabs) { navTick(); guide.tabs = true; renderGuide(); }
+      return;
+    }
     var at = null;
     while (target && target !== document.body && !(target.className && /\bgr\b/.test(target.className))) {
       if (target.getAttribute && target.getAttribute('data-s')) at = Math.max(+target.getAttribute('data-s'), guide.start);
@@ -3876,6 +4692,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (!target || target === document.body) return;
     var r = +target.getAttribute('data-g');
     if (r !== guide.row || guide.tabs || (at !== null && at !== guide.at)) {
+      navTick();
       guide.row = r;
       guide.tabs = false;
       if (at !== null) guide.at = at;
@@ -3885,6 +4702,13 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
 
   function guideClick(target) {
     if (!within(target, 'guide')) return closeGuide();
+    var tab = guideTabAt(target);
+    if (tab !== -1) {
+      if (tab !== guide.group) { navTick(); guideSetGroup(tab); }
+      guide.tabs = true;
+      return renderGuide();
+    }
+    if (within(target, 'gTabs')) return;
     guidePointer(target);
     guideKey(KEY.ok);
   }
@@ -3928,7 +4752,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     clearTimeout(adder.timer);
     adStopTyping();
     stageClass();
-    if (adder.changed) load();
+    if (adder.changed) load(null, false, null, cataloguesSent);
     else applyFocus();
   }
 
@@ -4164,14 +4988,33 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     grid.style.webkitTransform = grid.style.transform = 'translateY(' + (-y) + 'px)';
   }
 
+  /*
+   * A tile that would not open may be for an app removed while Home was
+   * away: a return draws the lists it knew, and the server's fresh read of
+   * them reaches the view only at the next heartbeat, up to 5 s on. Ask now.
+   */
+  function tileGoneMaybe() {
+    if (!state.arranging) load(null, false, null, cataloguesSent);
+  }
+
   function openFromFolder(app) {
     fadeThenOpen(app.overlay === true, function (done) {
       postJson('/api/home/open', { kind: 'app', id: app.id }, function (r) {
         done(!!(r && r.ok));
-        if (!r || !r.ok) return toast(t('home.openFailed', 'That did not open'), r && r.error);
+        if (!r || !r.ok) { tileGoneMaybe(); return toast(t('home.openFailed', 'That did not open'), r && r.error); }
         closeFolder();
       });
     });
+  }
+
+  /*
+   * Tiles per line in the More apps grid, as laid out: 9 small tiles fit, but
+   * only 5 cards, and the keys must follow the lines the grid shows.
+   */
+  function folderCols() {
+    var tiles = $('folderGrid').querySelectorAll('.tile'), cols = 0;
+    while (cols < tiles.length && tiles[cols].offsetTop === tiles[0].offsetTop) cols++;
+    return cols || 1;
   }
 
   function folderKey(k) {
@@ -4179,11 +5022,13 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (k === KEY.back) return closeFolder();
     if (!n) return;
     if (k === KEY.ok) return openFromFolder(folder.apps[c]);
-    if (k === KEY.left && c % FOLDER_COLS > 0) c--;
-    else if (k === KEY.right && c % FOLDER_COLS < FOLDER_COLS - 1 && c + 1 < n) c++;
-    else if (k === KEY.up && c - FOLDER_COLS >= 0) c -= FOLDER_COLS;
+    var cols = folderCols();
+    if (k === KEY.left && c % cols > 0) c--;
+    else if (k === KEY.right && c % cols < cols - 1 && c + 1 < n) c++;
+    else if (k === KEY.up && c - cols >= 0) c -= cols;
     // Down from above a short last line goes to its last tile.
-    else if (k === KEY.down && Math.floor(c / FOLDER_COLS) < Math.floor((n - 1) / FOLDER_COLS)) c = Math.min(n - 1, c + FOLDER_COLS);
+    else if (k === KEY.down && Math.floor(c / cols) < Math.floor((n - 1) / cols)) c = Math.min(n - 1, c + cols);
+    if (c !== folder.col) navTick();
     folder.col = c;
     focusFolder();
   }
@@ -4350,6 +5195,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // The server found the ad blocker blocking LG's search after the rail was drawn.
   function searchBlocked(b) {
     layout.searchBlocked = b;
+    if (data) data.rev = null;
     closeSearch();
     state.rail = false;
     render();
@@ -4677,6 +5523,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       layoutRevision++;
       if (!r || !r.ok || !r.layout) {
         layoutBusy = false;
+        if (data) data.rev = null;
         return toast(t('home.arrange.saveFailed', 'Layout could not be saved'));
       }
       movedRows = {};
@@ -4695,6 +5542,9 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   function setArranging(on) {
     if (layoutBusy) return;
     layoutRevision++;
+    // Arranging edits data and layout in place: the next catalogue is applied
+    // in full, whatever its rev.
+    if (data) data.rev = null;
     // The focus stays on the same item as hidden tiles appear or go.
     var kind = rowKey(), cur = items(kind)[colOf(kind)];
     state.arranging = on;
@@ -4724,6 +5574,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     var it = items(kind)[colOf(kind)];
     if (it && it.add) return openAdder();
     if (!state.held && items(kind).length && byRecent(kind)) {
+      keepShuffled(kind);
       layout.sort[kind] = 'custom';
       movedRows[kind] = true;
       toast(t('home.arrange.nowCustom', '{row} are now in your order', { row: ROW_TITLES[kind] }),
@@ -4734,12 +5585,20 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     applyFocus();
   }
 
+  // Channels shown as Last watched, then random with none picked stay, picked, in a row put in its own order.
+  function keepShuffled(kind) {
+    if (kind !== 'ch' || layout.sort.ch !== 'shuffle' || layout.channels.length) return;
+    layout.channels = data.order.ch.slice();
+    channelsChanged = true;
+  }
+
   // A row's Order: between its own order and last opened.
   function toggleSort(kind) {
     if (layoutBusy || kind === 'rec') return;
     state.held = false;
     if (!layout.sort) layout.sort = {};
     var recent = !byRecent(kind);
+    if (!recent) keepShuffled(kind);
     layout.sort[kind] = recent ? 'recent' : 'custom';
     saveLayout({}, true, function () {
       toast(recent ? t('home.arrange.sortedRecent', '{row}: last opened first', { row: ROW_TITLES[kind] })
@@ -4761,6 +5620,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
 
   function shiftRow(dr) {
     var i = state.row, j = i + dr;
+    while (j >= 0 && j < layout.rows.length && layout.rows[j] === 'ha' && !haRowActive()) j += dr;
     if (j < 0 || j >= layout.rows.length) return;
     var tmp = layout.rows[i]; layout.rows[i] = layout.rows[j]; layout.rows[j] = tmp;
     state.row = j;
@@ -4816,6 +5676,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (layoutBusy) return;
     layoutRevision++;
     layoutBusy = true;
+    if (data) data.rev = null;
     postJson('/api/home/layout', { reset: true }, function (r) {
       layoutBusy = false;
       layoutRevision++;
@@ -4847,12 +5708,14 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (k === KEY.right) return state.held ? shiftTile(1) : move(0, 1);
     if (k === KEY.up) {
       if (state.held) return shiftRow(-1);
-      if (state.row === 0) { state.bar = 0; state.barFrom = 'up'; return applyFocus(); }
+      var prev = nextShown(state.row - 1, -1);
+      if (prev === state.row || !shown(prev)) { state.bar = 0; state.barFrom = 'up'; return applyFocus(); }
       return move(-1, 0);
     }
     if (k === KEY.down) {
       if (state.held) return shiftRow(1);
-      if (state.row === layout.rows.length - 1) { state.bar = 0; state.barFrom = 'down'; return applyFocus(); }
+      var nxt = nextShown(state.row + 1, 1);
+      if (nxt === state.row || !shown(nxt)) { state.bar = 0; state.barFrom = 'down'; return applyFocus(); }
       return move(1, 0);
     }
     if (k === KEY.ok) return pickUp();
@@ -4864,9 +5727,21 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // ---------------------------------------------------------------- input
 
   function onKeyDown(e) {
+    if (saverUp) {
+      e.preventDefault();
+      saverUp = false;
+      if (e.keyCode === KEY.back) backDown = true;
+      // Heard now rather than at the next beat, so Home's background comes back at once.
+      scheduleBeat(0);
+      return;
+    }
+    if (!e.pointer) soundFrom = 'key';
     stopPointing();
     landAll();
     if (!data || !layout) return;
+    // OK or Back held repeats on webOS: the sound is made once, at the first press.
+    if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !adder.typing) { okSoundDown = true; navTick(); }
+    if (e.keyCode === KEY.back && !backSoundDown) { backSoundDown = true; navTick(); }
     if (player.open) {
       e.preventDefault();
       // OK held repeats on webOS: acted on once, at its first press.
@@ -4928,7 +5803,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       if (recents.open || recents.loading) return closeRecents();
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
       if (state.arranging) return setArranging(false);
-      if (data && data.supported && data.supported.standalone) {
+      if (data && data.supported && data.supported.standalone && !data.supported.lgHomeOnClose) {
         return window.close();
       }
       return openRecents();
@@ -4940,13 +5815,17 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     else if (k === KEY.right) move(0, 1);
     else if (k === KEY.up) move(-1, 0);
     else if (k === KEY.down) move(1, 0);
+    else if ((k === KEY.chUp || k === KEY.chDown) && rowKey() === 'ha') {
+      var haIt = items('ha')[colOf('ha')];
+      if (haIt && haIt.adjustable) actHa(haIt, 'step', k === KEY.chUp ? 1 : -1);
+    }
     else return;
     e.preventDefault();
   }
 
   function onKeyUp(e) {
-    if (e.keyCode === KEY.back) { backDown = false; return; }
-    if (e.keyCode === KEY.ok) { finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; }
+    if (e.keyCode === KEY.back) { backDown = false; backSoundDown = false; return; }
+    if (e.keyCode === KEY.ok) { okSoundDown = false; finder.okDown = false; player.okDown = false; adder.okDown = false; guide.okDown = false; }
     if (player.open || adder.open || guide.open) return;
     if (e.keyCode !== KEY.ok || !okDownAt) return;
     e.preventDefault();
@@ -4970,6 +5849,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   }
   function onPointer(e) {
     if (pointerOff()) return;
+    soundFrom = 'pointer';
     pointerX = e.clientX;
     pointerY = e.clientY;
     pointing = true;
@@ -4978,7 +5858,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   }
   // Focuses the tile under the pointer, without moving its row.
   function hoverTile(target) {
-    if (layoutBusy || !data || !layout || player.open) return;
+    if (layoutBusy || !data || !layout) return;
+    if (player.open) return playerPointer(target);
     if (guide.open) return guidePointer(target);
     if (adder.open) {
       var adRow = target;
@@ -4994,18 +5875,20 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       var inFolder = tileAt(target);
       if (inFolder && inFolder.hasAttribute('data-f') && +inFolder.getAttribute('data-f') !== folder.col) {
         folder.col = +inFolder.getAttribute('data-f');
+        navTick();
         focusFolder();
       }
       return;
     }
     if (!state.arranging && searchOn() && within(target, 'rail')) {
-      if (!state.rail) { state.rail = true; state.bar = -1; applyFocus(false, true); }
+      if (!state.rail) { state.rail = true; state.bar = -1; navTick(); applyFocus(false, true); }
       return;
     }
     var tile = tileAt(target);
     if (recents.open) {
       if (tile && /\brc\b/.test(tile.className) && (+tile.getAttribute('data-c') !== recents.col || recents.onAll)) {
         recents.col = +tile.getAttribute('data-c'); recents.onAll = false; recents.onX = false;
+        navTick();
         focusRecents(false, true);
       }
       return;
@@ -5017,6 +5900,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     var r = +rowEl.getAttribute('data-row'), c = +tile.getAttribute('data-c'), kind = layout.rows[r];
     if (state.row !== r || colOf(kind) !== c || state.bar >= 0 || state.rail) {
       state.row = r; state.col[kind] = c; state.bar = -1; state.rail = false;
+      navTick();
       applyFocus(false, true);
     }
   }
@@ -5042,6 +5926,17 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       state.row = +sortRow.getAttribute('data-row');
       state.col[rowKey()] = -1;
       return toggleSort(rowKey());
+    }
+    var stepBtn = e.target;
+    while (stepBtn && stepBtn !== document.body && !(stepBtn.className && /\bha-step\b/.test(stepBtn.className))) stepBtn = stepBtn.parentNode;
+    if (stepBtn && stepBtn !== document.body && !state.arranging) {
+      var stepTile = tileAt(stepBtn);
+      if (stepTile) {
+        hoverTile(stepTile);
+        var stepItem = items('ha')[colOf('ha')];
+        if (stepItem && stepItem.adjustable) actHa(stepItem, 'step', +stepBtn.getAttribute('data-step'));
+        return;
+      }
     }
     if (!tileAt(e.target)) return;
     // The tile clicked, which a glide may have moved under the pointer since
@@ -5110,13 +6005,14 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     openPlayer(found);
   }
   function openAskedGuide() {
-    if (!guideAsked || !data || !layout) return;
+    // The guide is the whole lineup, as from its tile: with nothing starred the row is empty, and the lineup may still be on its way (loadLineup asks again).
+    if (!guideAsked || !data || !layout || !lineupItems().length) return;
     guideAsked = false;
     if (player.open) closePlayer();
     if (adder.open) closeAdder();
     // Asked for the guide: a search panel kept for a return from its app goes.
     if (finder.open) { closeSearch(); state.rail = false; }
-    if (!guide.open && data.iptv && data.iptv.length) {
+    if (!guide.open) {
       var ri = layout.rows.indexOf('iptv');
       if (ri !== -1) state.row = ri;
       openGuide(null);
@@ -5186,7 +6082,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       var r = m && window.getComputedStyle(m).visibility !== 'hidden' && m.getBoundingClientRect();
       return r && r.width && r.height && r.bottom > 0 && r.top < height ? r : null;
     };
-    var now = [$('when'), $('weather'), $('source'), $('plate'), $('preview')];
+    var now = [$('when'), $('weather'), $('info'), $('board'), $('source'), $('plate'), $('preview')];
     // Where the text starts in the marks on the caption's half of the screen.
     for (var n = 0; n < now.length; n++) {
       var nr = shown(now[n]), cs = nr && window.getComputedStyle(now[n]), inset = null;
@@ -5319,6 +6215,13 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   function previewHoldsVideo() {
     var v = $('pvVideo');
     if (tilePreview.opening !== null && tilePreview.opening === tilePreview.gen) return true;
+    /*
+     * A channel opening in Home's player: mpegts.js is still loading on the first one
+     * after Home loads, and the <video> has no source yet. A heartbeat then loaded the
+     * background again, and on a G3 (webOS 10.3.0) Home's player got the picture's size
+     * and never a frame, until the TV's player took the channel (6 first opens in 6).
+     */
+    if (tvStream.item && tvStream.claim === tvStream.gen) return true;
     return !!v && (v.getAttribute('src') !== null || !!v.firstChild);
   }
 
@@ -5393,13 +6296,32 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
    * LG's screen saver never comes over a playing video: while the wallpaper
    * plays, a B8 (webOS 4.4) and a C2 (webOS 9.2) refused turnOnScreenSaver
    * and asked for no idle screen saver in over 6 minutes, leaving Home's
-   * clock and tiles on an OLED panel. So after this long without a key or
-   * the pointer, the video fades out and lets the decoder go, and the TV's
-   * own screen saver comes as it does over a still background. A key, the
-   * pointer or Home coming back plays it again.
+   * clock and tiles on an OLED panel. Where the TV's screen saver time is
+   * known (the heartbeat's saverIdleMs, LG's setting), the video fades out
+   * as it runs out, lets the decoder go and asks the server to start the
+   * screen saver: the TV's own timer does not run while a video plays, so it
+   * would only start then. Where it is not known, the video fades out after 2
+   * minutes without a key or the pointer, and the TV's own screen saver comes
+   * as it does over a still background. A key, the pointer or Home coming
+   * back plays it again.
    */
   var WALL_VIDEO_IDLE_MS = 120000;
-  function wallVideoIdle() { return Date.now() - wallVideoInputAt >= WALL_VIDEO_IDLE_MS; }
+  // The fade (WALL_VIDEO_FADE_S), so the screen saver starts at the TV's time.
+  var WALL_VIDEO_SAVER_LEAD_MS = 3000;
+  var saverIdleMs = null;
+  function wallVideoIdleMs() {
+    return saverIdleMs ? Math.max(WALL_VIDEO_IDLE_MS, saverIdleMs - WALL_VIDEO_SAVER_LEAD_MS) : WALL_VIDEO_IDLE_MS;
+  }
+  function noteSaverIdleMs(ms) {
+    var next = typeof ms === 'number' && ms > 0 ? ms : null;
+    if (next === saverIdleMs) return;
+    var wasIdle = wallVideoIdle();
+    saverIdleMs = next;
+    scheduleWallVideoIdle();
+    // A longer time can bring back a video already let go.
+    if (wasIdle && !wallVideoIdle() && wallChoice === 'video') updateWall();
+  }
+  function wallVideoIdle() { return Date.now() - wallVideoInputAt >= wallVideoIdleMs(); }
   function scheduleWallVideoIdle() {
     clearTimeout(wallVideoIdleTimer);
     wallVideoIdleTimer = null;
@@ -5411,8 +6333,12 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       // Faded out first, as at a clip's end, rather than cut to black.
       wallVideoShow(0);
       if ($('wall-caption')) $('wall-caption').textContent = '';
-      setTimeout(function () { if (wallVideoIdle()) updateWall(); }, WALL_VIDEO_FADE_S * 1000);
-    }, Math.max(0, WALL_VIDEO_IDLE_MS - (Date.now() - wallVideoInputAt)) + 50);
+      setTimeout(function () {
+        if (!wallVideoIdle()) return;
+        updateWall();
+        if (saverIdleMs) postJson('/api/home/idle-saver', {}, function () {});
+      }, WALL_VIDEO_FADE_S * 1000);
+    }, Math.max(0, wallVideoIdleMs() - (Date.now() - wallVideoInputAt)) + 50);
   }
   function noteWallVideoInput() {
     var wasIdle = wallVideoIdle();
@@ -5439,6 +6365,12 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
 
   function playWallVideo(index, strength, startAt) {
     if (!wallVideoEl || !wallVideoSources.length) return;
+    // The next clip, or one tried after an error, waits too while the preview has the decoder.
+    if (previewHoldsVideo()) {
+      unloadWallVideo();
+      wallVideoNeedsRestart = true;
+      return;
+    }
     wallVideoNeedsRestart = false;
     wallVideoIndex = ((index % wallVideoSources.length) + wallVideoSources.length) % wallVideoSources.length;
     var video = wallVideoEl, item = wallVideoItems[wallVideoIndex] || { url: wallVideoSources[wallVideoIndex] }, source = item.url;
@@ -6125,8 +7057,8 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
    * quieter text and the held tile's tint are mixed toward black from the
    * chosen colours, in the proportions the page's own have to #ece7df and
    * #e9ad55. The view's own look frames whatever has focus in its text
-   * colour, always as outline-color:#ece7df; chosen colours frame it in the
-   * accent.
+   * colour, always as outline-color:#ece7df (a shaped tile's ring as
+   * box-shadow:0 0 0 2px #ece7df); chosen colours frame it in the accent.
    */
   var LOOK = $('look').textContent, lookShown = '';
   function hexRgb(hex) {
@@ -6148,6 +7080,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     smoothScroll = l.smoothScroll !== false;
     document.body.className = (l.wallDrift === false ? 'no-drift ' : '') + (l.wallCrossfade === false ? 'no-crossfade ' : '') +
       (l.slidePanels === false ? 'no-slide' : '');
+    placeDrift();
   }
 
   // The wallpaper's darkening, as a share of the scrim's own: 0 leaves the picture as it is.
@@ -6157,6 +7090,45 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   function applyDarkening(pct) {
     var n = typeof pct === 'number' ? pct : 100;
     $('scrim').style.opacity = String(n / 100 * (anim.style === 'off' ? 1 : ANIM_SCRIM));
+  }
+
+  /*
+   * The cards' fade and the pulse, in the accent colour: the ring itself
+   * breathes between the accent and a dimmer one, with a glow around it.
+   */
+  var cardLookShown = null;
+  function applyCardLook(l) {
+    var accent = (l.colours && l.colours.accent) || '#ece7df';
+    var fade = typeof l.cardFade === 'number' ? l.cardFade : 20;
+    var key = accent + '|' + fade;
+    if (key === cardLookShown) return;
+    cardLookShown = key;
+    var rgb = hexRgb(accent), shown = (100 - fade) / 100;
+    // The card's ring is a border (see .card:after), a square tile's an outline.
+    function frames(prop) {
+      return '{0%,100%{' + prop + ':' + rgbaStr(rgb, 1, '.55') + ';box-shadow:0 0 6px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
+        '50%{' + prop + ':' + accent + ';box-shadow:0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
+    }
+    var cardFrames = frames('border-color'), tileFrames = frames('outline-color');
+    // A shaped tile's frame is a box-shadow ring (see .shaped), so it breathes as one.
+    var ringFrames = '{0%,100%{box-shadow:0 0 0 2px ' + rgbaStr(rgb, 1, '.55') + ',0 0 6px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
+      '50%{box-shadow:0 0 0 2px ' + accent + ',0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
+    var breathe = ' 1.8s ease-in-out infinite;';
+    var el = $('card-look');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'card-look';
+      document.head.appendChild(el);
+    }
+    el.textContent = '.cards .tile.app,.cards .row:not(.active) .tile.app{opacity:' + shown + '}' +
+      '.cards .tile.app.focus{opacity:1}' +
+      '.cards .app.focus .card:after{border-color:' + accent + '}' +
+      '@-webkit-keyframes cardPulse' + cardFrames + '@keyframes cardPulse' + cardFrames +
+      '@-webkit-keyframes tilePulse' + tileFrames + '@keyframes tilePulse' + tileFrames +
+      '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
+      '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
+      '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
+      '.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
   }
 
   function applyColours(c, highlight) {
@@ -6172,8 +7144,13 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       var swap = { '#ece7df': c.text, '#a39d93': shade(c.text, 0.69), '#6b665e': shade(c.text, 0.45),
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
       // Replace once: a chosen accent may itself be one of the original colours.
-      css = css.replace(/outline-color:#ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
-        function (m) { return m === 'outline-color:#ece7df' ? 'outline-color:' + c.accent : swap[m]; });
+      // The focus frame takes the accent: an outline, or a shaped tile's ring.
+      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
+        function (m) {
+          if (m === 'outline-color:#ece7df') return 'outline-color:' + c.accent;
+          if (m === 'box-shadow:0 0 0 2px #ece7df') return 'box-shadow:0 0 0 2px ' + c.accent;
+          return swap[m];
+        });
     }
     if (highlight) {
       var hRgb = hexRgb(highlight);
@@ -6191,10 +7168,49 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   // ---------------------------------------------------------------- data
 
   // onNow, where given, is called once what was last on has been refreshed too.
-  function load(cb, whileArranging, onNow) {
-    if ((layoutBusy || state.arranging) && !whileArranging) return;
+  /*
+   * One catalogue request at a time: a load asked for while one is out, as a
+   * return's and its heartbeat's, waits for that one's reply. Every caller is
+   * answered, false when nothing was applied. after: the count of catalogue
+   * requests sent before the change the caller wants; one sent no later is
+   * waited for and then asked again.
+   */
+  var loading = null, cataloguesSent = 0;
+  function answerLoad(waiting, method, value) {
+    waiting.forEach(function (w) { if (w[method]) w[method](value); });
+  }
+
+  function load(cb, whileArranging, onNow, after) {
+    if ((layoutBusy || state.arranging) && !whileArranging) {
+      if (cb) cb(false);
+      if (onNow) onNow();
+      return;
+    }
     var revision = layoutRevision;
+    var waiter = { cb: cb, onNow: onNow };
+    if (loading && !whileArranging && loading.revision === revision) {
+      if (after !== undefined && loading.sent <= after) {
+        loading.queued.push(waiter);
+        return;
+      }
+      if (loading.nowBack) waiter.onNow = null;
+      loading.waiting.push(waiter);
+      if (loading.nowBack && onNow) onNow();
+      return;
+    }
+    var mine = { revision: revision, waiting: [waiter], nowBack: false, sent: ++cataloguesSent, queued: [] };
+    if (!whileArranging) loading = mine;
+    var answer = function (ok) {
+      answerLoad(mine.waiting, 'cb', ok);
+      if (mine.queued.length) {
+        load(function (applied) { answerLoad(mine.queued, 'cb', applied); }, false,
+          function () { answerLoad(mine.queued, 'onNow'); }, mine.sent);
+      }
+    };
+    bootMark('catalogueSent');
     getJson('/api/home/catalogue', function (r) {
+      bootMark('catalogueReply');
+      if (loading === mine) loading = null;
       if (!r || !r.ok) {
         if (!data) {
           if (Date.now() - pageOpenedAt > STARTING_MS) $('fault').className = 'show';
@@ -6206,19 +7222,27 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
           clearTimeout(loadRetry);
           loadRetry = setTimeout(function () { if (!document.hidden) load(); }, 2000);
         }
-        return cb && cb(false);
+        return answer(false);
       }
       // A reply sent before arranging or saving must not replace local edits.
-      if (revision !== layoutRevision || ((layoutBusy || state.arranging) && !whileArranging)) return;
+      if (revision !== layoutRevision || ((layoutBusy || state.arranging) && !whileArranging)) return answer(false);
+      if (data && r.rev && data.rev === r.rev && !state.arranging && !whileArranging) return sameCatalogue(r, answer);
       var firstLoad = !data;
       (r.iptv || []).forEach(tidyItem);
       data = r;
+      if (state.arranging) data.rev = null;
       loadLineup();
       layout = r.layout;
+      // The board and the headlines may have come before the layout that says
+      // where the board goes and how fast the strip runs.
+      if (lastBoard) renderBoard(lastBoard);
+      if (newsShown && (runSpeed !== newsSpeed() || runFlips !== newsFlips())) { newsAt = runAt; startNewsRun(); }
+      preloadNavSounds();
       if (!searchOn()) { closeSearch(); state.rail = false; }
       setFadeOn(layout.fade === true);
       applyMotion(layout);
       applyColours(layout.colours, layout.tileHighlight);
+      applyCardLook(layout);
       applyDarkening(layout.darkening);
       stageClass();
       renderNow();
@@ -6228,7 +7252,16 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       readWallpapers(r.wallpapers);
       renderPicture();
       updateWall();
-      if (!state.arranging) render();
+      if (!state.arranging) {
+        var renderAt = Date.now();
+        render();
+        if (firstLoad) {
+          bootMark('firstRender', renderAt);
+          bootMark('firstRenderMs', Date.now() - renderAt);
+          (window.requestAnimationFrame || window.webkitRequestAnimationFrame)(function () { bootMark('firstFrame'); });
+        }
+      }
+      syncHaPolling(true);
       if (firstLoad) { beat(); fadeIn(); }
       if (!layout.hintSeen) {
         toast(t('home.hint.title', 'Hold OK to arrange'), t('home.hint.desc', 'Move or hide tiles and rows. LG\'s Home is the last tile in Apps.'));
@@ -6247,27 +7280,57 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       // The player keeps its frozen order; its channels' names and guide follow.
       if (player.open) { renderBand(); if (player.list) renderList(); }
       if (guide.open) renderGuide();
-      if (cb) cb(true);
+      answer(true);
     });
-    refreshNow(onNow);
+    refreshNow(function () {
+      mine.nowBack = true;
+      answerLoad(mine.waiting, 'onNow');
+    });
   }
 
+  /*
+   * The catalogue as the view already has it (the same rev): nothing to apply
+   * again, but the view is brought back to where it was left, its guides read
+   * and a guide or channel asked for at launch opened.
+   */
+  function sameCatalogue(r, answer) {
+    if (r.layoutVersion) layoutVersion = r.layoutVersion;
+    clearTimeout(loadRetry);
+    loadLineup();
+    // A return left the rows where they were headed without drawing them there.
+    if (rowsToSettle && !state.arranging) { rowsToSettle = false; renderWhenStill(); }
+    refreshGuide();
+    refreshTvGuide();
+    syncHaPolling(true);
+    openAskedGuide();
+    openAskedPlay();
+    answer(true);
+  }
+
+  var nowSent = 0, nowApplied = 0;
   function refreshNow(cb) {
+    var request = ++nowSent;
     getJson('/api/home/now', function (r) {
-      if (r) {
+      if (r && request > nowApplied) {
+        nowApplied = request;
+        var same = JSON.stringify(r) === JSON.stringify(lastOn);
         lastOn = r;
         renderNow();
         refreshPicture();
-        if (data && !state.arranging) renderWhenStill();
+        if (!same && data && !state.arranging) renderWhenStill();
       }
       if (cb) cb();
     });
   }
 
+  var guideRequest = 0;
   function refreshGuide() {
+    var request = ++guideRequest;
     if (!layout || !layout.channels.length) return;
+    var channels = JSON.stringify(layout.channels);
     getJson('/api/home/guide', function (r) {
-      if (!r || !r.guide) return;
+      if (request !== guideRequest || channels !== JSON.stringify(layout.channels)) return;
+      if (!r || !r.guide || JSON.stringify(r.guide) === JSON.stringify(guideData)) return;
       guideData = r.guide;
       if (!state.arranging && data) renderWhenStill();
     });
@@ -6302,24 +7365,53 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     };
   }
 
+  // Upper bounds, in ms, of the frame-gap histogram's buckets; the last is open.
+  var TRACE_BUCKETS = [17, 34, 50, 67, 100, 150, 250, 500];
+  function freshTrace(last) {
+    var hist = [];
+    for (var i = 0; i <= TRACE_BUCKETS.length; i++) hist.push(0);
+    return { frames: 0, over33: 0, over100: 0, worst: 0, last: last || 0, long: [], fn: {}, req: {}, rebuilds: 0, rowsReplaced: 0, hist: hist, errors: [] };
+  }
+  function noteRequest(url, ms) {
+    var key = url.split('?')[0], s = trace.req[key] || (trace.req[key] = { n: 0, ms: 0, max: 0 });
+    s.n++; s.ms += ms;
+    if (ms > s.max) s.max = ms;
+  }
+
   function startTrace() {
-    trace = { frames: 0, over33: 0, over100: 0, worst: 0, last: 0, long: [], fn: {} };
+    trace = freshTrace();
     if (!traceWrapped) {
       traceWrapped = true;
+      // The page's script errors, which nothing else reports from the TV.
+      window.addEventListener('error', function (e) {
+        if (trace && trace.errors.length < 10) trace.errors.push(String(e.message) + ' @' + e.lineno + ':' + e.colno);
+      });
+      // Times are inclusive: render contains applyFocus. Wrapped load and
+      // openRecents time only sending the request; req has the replies.
       render = timed('render', render); applyFocus = timed('applyFocus', applyFocus); move = timed('move', move);
       renderNow = timed('renderNow', renderNow); openRecents = timed('openRecents', openRecents);
       showRecents = timed('showRecents', showRecents); load = timed('load', load);
+      returned = timed('returned', returned); stageClass = timed('stageClass', stageClass);
+      closeRecents = timed('closeRecents', closeRecents); focusRecents = timed('focusRecents', focusRecents);
+      scrollTrack = timed('scrollTrack', scrollTrack); keepRowInView = timed('keepRowInView', keepRowInView);
+      followPreview = timed('followPreview', followPreview); inView = timed('inView', inView);
+      tileSpans = timed('tileSpans', tileSpans); columnUnder = timed('columnUnder', columnUnder);
+      renderRec = timed('renderRec', renderRec); placeRows = timed('placeRows', placeRows);
+      isDarkIcon = timed('isDarkIcon', isDarkIcon); judgeLogo = timed('judgeLogo', judgeLogo);
+      updateWall = timed('updateWall', updateWall);
     }
     var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
     var mine = trace;
     raf(function frameGap(now) {
       if (trace !== mine) return;
       if (mine.last) {
-        var gap = now - mine.last;
+        var gap = now - mine.last, b = 0;
         mine.frames++;
         if (gap > 33.4) mine.over33++;
         if (gap > 100) mine.over100++;
         if (gap > mine.worst) mine.worst = gap;
+        while (b < TRACE_BUCKETS.length && gap > TRACE_BUCKETS[b]) b++;
+        mine.hist[b]++;
       }
       mine.last = now;
       raf(frameGap);
@@ -6346,10 +7438,17 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       var s = trace.fn[k];
       fn[k] = { n: s.n, avg: Math.round(s.ms / s.n * 10) / 10, max: Math.round(s.max) };
     });
-    var out = { frames: trace.frames, over33: trace.over33, over100: trace.over100, worst: Math.round(trace.worst), long: trace.long, fn: fn };
-    trace.frames = trace.over33 = trace.over100 = trace.worst = 0;
-    trace.long = [];
-    trace.fn = {};
+    var req = {};
+    Object.keys(trace.req).forEach(function (k) {
+      var s = trace.req[k];
+      req[k] = { n: s.n, avg: Math.round(s.ms / s.n), max: Math.round(s.max) };
+    });
+    var out = { frames: trace.frames, over33: trace.over33, over100: trace.over100, worst: Math.round(trace.worst), long: trace.long, fn: fn,
+      req: req, rebuilds: trace.rebuilds, rowsReplaced: trace.rowsReplaced, hist: trace.hist, errors: trace.errors };
+    var fresh = freshTrace(trace.last);
+    fresh.observer = trace.observer;
+    // The frame loop and the observer hold the trace object itself.
+    for (var key in fresh) if (fresh.hasOwnProperty(key)) trace[key] = fresh[key];
     return out;
   }
 
@@ -6365,19 +7464,28 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     if (!data || !layout) return;
     // Whether the page has the keyboard: after a wake on webOS 11 it can be
     // in front and get no keys (#1122).
-    postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '', iptv: !!(player.open || guide.open), perf: takeTrace() }, function (r) {
+    var boot;
+    if (!bootSent && bootMarks.firstFrame) { boot = bootMarks; bootSent = true; }
+    // A catalogue asked for after this beat went out carries what it reports.
+    var sentBefore = cataloguesSent;
+    postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '', iptv: !!(player.open || guide.open), perf: takeTrace(), boot: boot }, function (r) {
       if (r && r.ok) {
         beatFails = 0;
         // A custom launcher chosen in Glasshouse Home's place (lib/home-launcher).
         if (r.launcher) return location.replace('/home/launcher/');
+        if (r.reload) return location.reload();
         if (r.trace && !trace) startTrace();
         else if (!r.trace && trace) stopTrace();
         var standalone = !!(data && data.supported && data.supported.standalone);
         // webOS 4: switched off, the standalone view closes itself, as Back does.
         if (r.enabled === false && standalone) return window.close();
         rest(!!r.covered);
+        saverUp = !!(r.covered && r.saver);
         if (r.saver) scheduleBeat(SAVER_BEAT_MS);
         renderWeather(r.weather || null);
+        renderInfo(r.info || null);
+        renderBoard(r.board || null);
+        renderNews(r.news || null);
         renderRemoteBattery(r.remoteBattery || null);
         // webOS 4: two minutes behind another app, not the screen saver, the
         // view closes itself to give its memory back; Home opens it afresh.
@@ -6386,6 +7494,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
         readWallpapers(r.wallpapers);
         renderPicture();
         noteWallVideoOutput(r.wallVideoOnScreen);
+        noteSaverIdleMs(r.saverIdleMs);
         updateWall();
         $('fault').className = '';
         // The TV's setting can change while the view is open, so the heartbeat
@@ -6411,14 +7520,38 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
           }
           sleeps = r.sleeps;
         }
-        if (r.layoutVersion && layoutVersion && r.layoutVersion !== layoutVersion && !state.arranging && !layoutBusy) load();
+        if (r.layoutVersion && layoutVersion && r.layoutVersion !== layoutVersion && !state.arranging && !layoutBusy) load(null, false, null, sentBefore);
         return;
       }
       if (++beatFails === 3) $('fault').className = 'show';
     });
   }
 
-  function returned() {
+  /*
+   * A return can come as both a relaunch and the page shown again, in either
+   * order, and running it twice closes a guide the relaunch just opened. The
+   * second of the pair only takes the relaunch's parameters. Two relaunches
+   * are two Home presses, each run in full.
+   */
+  var hiddenGen = 0, returnedGen = -1, returnedBy = '', returnedAt = 0, rowsToSettle = false, keyAt = 0;
+  function relaunched() {
+    // A key since the return makes this a Home press of its own.
+    if (returnedGen === hiddenGen && returnedBy === 'shown' && Date.now() - returnedAt < 2000 && keyAt < returnedAt) {
+      returnedBy = 'both';
+      readLaunchParams();
+      updateWall();
+      if (data) { openAskedGuide(); openAskedPlay(); }
+      return;
+    }
+    returned('relaunch');
+  }
+
+  function returned(by) {
+    cancelDarken();
+    var sentBefore = cataloguesSent;
+    returnedGen = hiddenGen;
+    returnedBy = by || '';
+    returnedAt = Date.now();
     tilePreview.opened = null;
     applyPointer(true);
     var dark = faded;
@@ -6426,6 +7559,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     initialEscape = false;
     clearTimeout(okTimer);
     okDownAt = 0; backDown = false;
+    saverUp = false;
     closeRecents();
     closeFolder();
     if (adder.open) closeAdder();
@@ -6451,6 +7585,7 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     // Back from an app, Home is as it was left: the same tile in focus and
     // every row where it was scrolled, brought to rest where it was headed.
     state.bar = -1;
+    rowsToSettle = true;
     stopPointing();
     landAll();
     for (var key in tracks) {
@@ -6460,17 +7595,18 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
     }
     if (state.arranging) setArranging(false);
     beat();
-    if (!dark) return load();
+    if (!dark) return load(null, false, null, sentBefore);
     // In once both the rows and what was last on have come back, or before long.
     var waiting = 2, shown = false;
     var show = function () { if (!shown) { shown = true; fadeIn(); } };
     var ready = function () { if (--waiting <= 0) show(); };
     setTimeout(show, FADE_WAIT_MS);
-    load(ready, false, ready);
+    load(ready, false, ready, sentBefore);
   }
 
   window.addEventListener('resize', fit);
   document.addEventListener('keydown', noteOkKey, true);
+  document.addEventListener('keydown', function () { keyAt = Date.now(); }, true);
   document.addEventListener('keydown', noteWallVideoInput, true);
   document.addEventListener('mousemove', noteWallVideoInput, true);
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', noteWallVideoInput, true);
@@ -6499,11 +7635,25 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) stopPointing(); });
   document.addEventListener('click', onClick);
   // Home pressed with the view already open reaches it as a relaunch.
-  document.addEventListener('webOSRelaunch', function () { guideLaunch(); returned(); });
+  document.addEventListener('webOSRelaunch', function () { guideLaunch(); relaunched(); });
   document.addEventListener('visibilitychange', function () {
     // Hidden behind an app, which may need the decoder the wallpaper holds.
-    if (document.hidden) { animStop(); darken(); unloadWallVideo(); }
-    else { returned(); animRun(); }
+    // A frame gap across the time hidden is not a stall.
+    if (document.hidden) { hiddenGen++; if (trace) trace.last = 0; animStop(); leaveScreen(); unloadWallVideo(); syncHaPolling(); }
+    // Shown again: the first gap counts from here, so the work of the return is in it.
+    else {
+      cancelDarken();
+      if (trace) trace.last = performance.now();
+      if (returnedGen !== hiddenGen || returnedBy !== 'relaunch') returned('shown');
+      else {
+        // The relaunch ran while the page was hidden, when the wallpaper and
+        // the live preview wait for it to show.
+        updateWall();
+        followPreview();
+      }
+      animRun();
+      syncHaPolling(true);
+    }
   });
   window.addEventListener('pagehide', function () { if (player.open) closePlayer(); stopPreview(); });
 
@@ -6518,6 +7668,10 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
   guideLaunch(true);
   load();
   refreshWeather();
+  refreshInfo();
+  bootMark('scriptEnd');
+  $('newsRun').addEventListener('webkitAnimationIteration', newsRunEnded);
+  $('newsRun').addEventListener('animationiteration', newsRunEnded);
   setInterval(function () {
     renderNow(); updateWall(); if (!document.hidden) refreshPicture();
     if (guide.open) {
@@ -6526,8 +7680,14 @@ body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide
       renderGuide();
     }
   }, 15000);
-  setInterval(function () { refreshNow(); refreshGuide(); }, 60000);
+  // The programmes' progress bars move on every minute, whatever the replies.
+  setInterval(function () {
+    refreshNow();
+    refreshGuide();
+    if (data && !state.arranging) renderWhenStill();
+  }, 60000);
   setInterval(function () { if (!state.arranging) load(); }, 5 * 60000);
+  setInterval(driftTick, DRIFT_STEP_MS);
 })();
 </script>
 </body>

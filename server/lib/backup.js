@@ -57,10 +57,12 @@ var GLASSHOUSE = {
   },
   ntp: { server: isString, port: isPort, enabled: isBool },
   history: { enabled: isBool },
+  screenGlow: { allowed: isBool },
   backup: { daily: isBool },
+  inputs: { closeBanner: isBool },
   screenTime: screentime.VALID,
   prometheus: { enabled: isBool },
-  update: { check: isBool }
+  update: { check: isBool, askOnTv: isBool }
 };
 
 /** @type {typeof import('./lgsettings')} */

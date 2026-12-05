@@ -17,18 +17,44 @@
   // reviewed independently from indexing and rendering behavior.
   const TAB_ALIASES = window.GLASSHOUSE_SEARCH_ALIASES || {};
 
-  const TAB_NAMES = {
-    control: 'Control', metrics: 'Metrics', apps: 'Apps', home: 'Home', inputs: 'Inputs', remote: 'Remote', ambient: 'Ambient Light',
-    oledcare: 'OLED Care', game: 'Game', servicemenu: 'Service menu',
-    screensaver: 'Screensaver', privacy: 'Privacy', advanced: 'System',
-    mqtt: 'MQTT', server: 'Server', tools: 'Tools'
-  };
+  // Read when indexing, once the page's language has loaded.
+  function tabName(tab) {
+    switch (tab) {
+      case 'control': return t('tab.control', 'Control');
+      case 'metrics': return t('tab.metrics', 'Metrics');
+      case 'apps': return t('tab.apps', 'Apps');
+      case 'home': return t('tab.home', 'Home');
+      case 'inputs': return t('tab.inputs', 'Inputs');
+      case 'remote': return t('tab.remote', 'Remote');
+      case 'ambient': return t('adv.ambient', 'Ambient Light');
+      case 'oledcare': return t('tab.oledCare', 'OLED Care');
+      case 'game': return t('tab.game', 'Game');
+      case 'screensaver': return t('tab.screensaver', 'Screensaver');
+      case 'privacy': return t('tab.privacy', 'Privacy');
+      case 'advanced': return t('tab.system', 'System');
+      case 'server': return t('tab.server', 'Server');
+      case 'tools': return t('tab.tools', 'Tools');
+      default: return tab === 'mqtt' ? 'MQTT' : '';
+    }
+  }
 
   // Curated OLED protection entries ensure instant discovery regardless of fetch state.
   const CURATED_ITEMS = [
     {
+      // A dialog, opened from the Screensaver and Inputs tabs: opened from here too.
+      key: 'frame:settings',
+      title: () => t('ss.art.settings', 'Picture frame settings'),
+      tab: 'screensaver',
+      kind: 'setting',
+      aliases: ['picture frame', 'photo frame', 'digital frame', 'photos', 'pictures', 'slideshow', 'art', 'art mode', 'gallery', 'paintings', 'museum', 'space', 'hubble', 'webb', 'nasa', 'wikimedia', 'nas', 'dlna', 'network folder', 'upload pictures'],
+      searchText: 'Picture frame settings Your pictures, photographs, space and paintings, network folders, how often a new picture comes',
+      selector: '#ss-frame-open',
+      fallbackId: 'ss-list',
+      run: function () { if (typeof openFrameSettings === 'function') openFrameSettings(); }
+    },
+    {
       key: 'oled:gsr',
-      title: 'Global Stress Reduction (GSR)',
+      title: () => t('search.oled.gsr', 'Global Stress Reduction (GSR)'),
       tab: 'oledcare',
       kind: 'setting',
       aliases: ['gsr', 'burn-in', 'burn in', 'image retention', 'dimming', 'static image', 'stationary', 'hud', 'heads up display', 'global stress reduction', 'panel protection'],
@@ -38,7 +64,7 @@
     },
     {
       key: 'oled:tpc',
-      title: 'Temporal Peak Control (TPC / ASBL)',
+      title: () => t('search.oled.tpc', 'Temporal Peak Control (TPC / ASBL)'),
       tab: 'oledcare',
       kind: 'setting',
       aliases: ['tpc', 'asbl', 'abl', 'burn-in', 'burn in', 'dimming', 'brightness', 'peak brightness', 'automatic brightness', 'temporal peak control', 'auto static brightness limiter'],
@@ -48,7 +74,7 @@
     },
     {
       key: 'oled:screenShift',
-      title: 'Screen Shift',
+      title: () => t('oled.shift', 'Screen Shift'),
       tab: 'oledcare',
       kind: 'setting',
       aliases: ['pixel orbiting', 'orbiting', 'pixel shift', 'burn-in', 'burn in', 'shift', 'screen shift', 'screen movement'],
@@ -58,13 +84,33 @@
     },
     {
       key: 'oled:logoDimming',
-      title: 'Logo Dimming',
+      title: () => t('oled.logo', 'Logo Dimming'),
       tab: 'oledcare',
       kind: 'setting',
       aliases: ['logo dimming', 'local dimming', 'static logo', 'logo', 'banner', 'burn-in', 'burn in', 'logo protection'],
       searchText: 'Logo Dimming Local dimming Dims only the static logos and banners',
       selector: '[data-oled="logoDimming"]',
       fallbackId: 'oled-rows'
+    },
+    {
+      key: 'svc:inStart',
+      title: () => 'In Start',
+      tab: 'advanced',
+      kind: 'action',
+      aliases: ['instart', 'in start', 'service menu', 'utt', 'power-on hours', 'tpc', 'gsr'],
+      searchText: 'In Start Service menu Diagnostics panel system status total power-on hours UTT error logs OLED panel protections TPC GSR',
+      selector: '[data-svc="open"][data-menu="inStart"]',
+      fallbackId: 'adv-servicemenu'
+    },
+    {
+      key: 'svc:ezAdjust',
+      title: () => 'EZ Adjust',
+      tab: 'advanced',
+      kind: 'action',
+      aliases: ['ezadjust', 'ez adjust', 'service menu', 'tool options', 'area option', 'white balance'],
+      searchText: 'EZ Adjust Service menu Hardware configuration Tool Options model regional options white balance calibration',
+      selector: '[data-svc="open"][data-menu="ezAdjust"]',
+      fallbackId: 'adv-servicemenu'
     }
   ];
 
@@ -85,7 +131,7 @@
     const tabMap = {
       'tab-control': 'control', 'tab-metrics': 'metrics', 'appspane': 'apps',
       'homepane': 'home', 'inputspane': 'inputs', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
-      'svcpane': 'servicemenu', 'sspane': 'screensaver', 'privpane': 'privacy',
+      'sspane': 'screensaver', 'privpane': 'privacy',
       'advpane': 'advanced', 'mqttpane': 'mqtt', 'serverpane': 'server', 'toolspane': 'tools'
     };
     return tabMap[panel.id] || null;
@@ -103,7 +149,7 @@
 
   function tabLabel(tab) {
     const btn = document.querySelector(`#tabs [data-tab="${tab}"]`);
-    return (btn ? textFor(btn) : '') || TAB_NAMES[tab] || tab;
+    return (btn ? textFor(btn) : '') || tabName(tab) || tab;
   }
 
   function kindLabel(kind) {
@@ -183,7 +229,7 @@
       if (btn.hidden || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       const tab = btn.dataset.tab;
       if (!tabAvailable(tab)) return;
-      const title = textFor(btn) || TAB_NAMES[tab] || tab;
+      const title = textFor(btn) || tabName(tab) || tab;
       const key = 'tab:' + tab;
       seen[key] = true;
       index.push({
@@ -206,17 +252,19 @@
       const liveTarget = c.selector ? document.querySelector(c.selector) : null;
       const fallbackTarget = c.fallbackId ? q(c.fallbackId) : null;
       const target = liveTarget || fallbackTarget || document.querySelector(`#tabs [data-tab="${c.tab}"]`);
+      const title = c.title();
       seen[c.key] = true;
       index.push({
         key: c.key,
-        title: c.title,
+        title,
         kind: c.kind,
         tab: c.tab,
         tabTitle: tabLabel(c.tab),
-        searchText: c.searchText,
+        searchText: title + ' ' + c.searchText,
         aliases: c.aliases,
         target,
-        detail: target ? target.closest('details') : null
+        detail: target ? target.closest('details') : null,
+        run: c.run
       });
     });
   }
@@ -396,6 +444,38 @@
     indexLogLines(seen);
     indexSettings(seen);
     indexControls(seen);
+    indexPreferences(seen);
+  }
+
+  // 7. The sidebar's Preferences: this browser's own choices, on no tab.
+  const PREF_ALIASES = {
+    'server.theme.title': ['dark mode', 'light mode', 'appearance', 'colours', 'colors'],
+    'server.sidebar.title': ['menu', 'navigation', 'hide sidebar'],
+    'server.language.title': ['translation', 'locale'],
+    'server.glow.title': ['glow', 'ambient', 'ambilight', 'background light', 'colour from the tv', 'color from the tv']
+  };
+  function indexPreferences(seen) {
+    document.querySelectorAll('#nav-pref .nav-pref-grp').forEach(grp => {
+      if (grp.hidden || getComputedStyle(grp).display === 'none') return;
+      const lbl = grp.querySelector('.nav-pref-lbl');
+      const target = grp.querySelector('button, select');
+      if (!lbl || !target) return;
+      const id = lbl.getAttribute('data-t') || lbl.textContent;
+      const key = 'pref:' + id;
+      if (seen[key]) return;
+      seen[key] = true;
+      index.push({
+        key,
+        title: lbl.textContent.replace(/\s+/g, ' ').trim(),
+        kind: 'setting',
+        tab: null,
+        tabTitle: t('nav.pref', 'Preferences'),
+        searchText: grp.textContent.replace(/\s+/g, ' ').trim(),
+        aliases: PREF_ALIASES[id] || [],
+        target,
+        detail: q('nav-pref')
+      });
+    });
   }
 
   // Scoring function with low cyclomatic complexity: flat score levels per match tier.
@@ -445,7 +525,15 @@
   function openItem(item) {
     if (!item) return;
     if (item.tab && typeof showTab === 'function') showTab(item.tab);
+    // One that opens a dialog rather than pointing at a row.
+    if (item.run) { closeSearch(false); item.run(); return; }
     if (item.detail) item.detail.open = true;
+    // A preference is in the sidebar, which on a phone slides in.
+    if (item.target && item.target.closest && item.target.closest('.sidenav') && typeof openNav === 'function') openNav();
+    const homeSub = item.target && item.target.closest ? item.target.closest('[data-home-sub]') : null;
+    if (homeSub && typeof setHomeSubView === 'function') setHomeSubView(homeSub.getAttribute('data-home-sub'));
+    const metricsSub = item.target && item.target.closest ? item.target.closest('[data-metrics-sub]') : null;
+    if (metricsSub && typeof setMetricsSubView === 'function') setMetricsSubView(metricsSub.getAttribute('data-metrics-sub'));
     if (item.target && item.target !== document.body) {
       if (!item.target.hasAttribute('tabindex') && !/^(BUTTON|INPUT|SELECT|SUMMARY|A)$/.test(item.target.tagName)) {
         item.target.setAttribute('tabindex', '-1');

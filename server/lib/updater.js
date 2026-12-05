@@ -131,6 +131,7 @@ function updateSummary() {
     error: UPDATE.error,
     client: fetch.client(),
     autoCheck: !!(config.update && config.update.check),
+    askOnTv: !!(config.update && config.update.askOnTv),
     rollbackTo: viaHomebrewChannel() ? null : rollbackVersion(),
     writable: config.allowControl,
     viaHomebrewChannel: viaHomebrewChannel(),
@@ -173,7 +174,7 @@ function checkForUpdate(force, cb) {
     try { parsed = JSON.parse(body); } catch (e) {}
     var found = readReleases(parsed, currentVersion);
     if (!found) {
-      var why = (parsed && parsed.message) ? parsed.message : 'GitHub did not return a release';
+      var why = (parsed && parsed.message) ? parsed.message : msg('srv.update.noRelease', 'GitHub did not return a release');
       setUpdateState('error', why);
       return cb(new Error(why), updateSummary());
     }
@@ -421,7 +422,7 @@ function installUpdate(opts, cb) {
       try { mkdirp(stageDir); } catch (e) { return fail('could not create ' + stageDir + ': ' + e.message); }
       var gz = path.join(stageDir, 'release.tar.gz');
       console.log('update: downloading v' + ver);
-      probeFetch(UPDATE_TARBALL + ver, gz, function (e2) {
+      fetch.download(UPDATE_TARBALL + ver, gz, {}, function (e2) {
         if (e2) return fail(e2.message);
 
         var gzBuf;
