@@ -29,9 +29,12 @@ var POLL_MS = 1000;
 var MAX_READ = 65536;
 // A received <Report Audio Status> to the TV (0) or to all (F): RX, from, to, 7A, the status byte.
 var REPORT_RE = /\[CECMSG\] TM\d+ RX[0-9A-F]([0F])7A([0-9A-F]{2})/i;
+// The TV's <User Control Pressed> Volume Up (41) or Down (42) to the audio system (5).
+var KEY_RE = /\[CECMSG\] TM\d+ TX0544(4[12])\b/i;
 
 var path = null;
 var onLevel = null;
+var current = -1;            // the level last reported, stepped by the TV's volume keys since; -1 not known
 var ino = -1;
 var pos = 0;
 var partial = '';
@@ -42,10 +45,17 @@ var again = false;
 // Bumped by each start and stop: a read still running from before is dropped when it answers.
 var gen = 0;
 
-// A log line's level, { level, muted }, or null where the line is not a
-// <Report Audio Status> to the TV, or its level is not one: 0x7F is "unknown",
-// which some receivers send while starting, and 101 to 126 are reserved.
+/*
+ * A log line's level, { level, muted }; a step, { step: 1 | -1 }, for a volume
+ * key the TV sends the audio system; or null. A held key is sent about every
+ * 0.22 s and the receiver steps once for each, but reports its level only now
+ * and then (a JBL MA710 went from 21 to 42 with no report between), so the
+ * steps fill the gaps. A report's 0x7F is "unknown", which some receivers send
+ * while starting, and 101 to 126 are reserved: neither is a level.
+ */
 function parseLine(line) {
+  var k = KEY_RE.exec(line);
+  if (k) return { step: k[1] === '41' ? 1 : -1 };
   var m = REPORT_RE.exec(line);
   if (!m) return null;
   var b = parseInt(m[2], 16);
@@ -79,7 +89,16 @@ function lines(text) {
   if (partial.length > MAX_READ) partial = '';
   for (var i = 0; i < parts.length; i++) {
     var r = parseLine(parts[i]);
-    if (r && onLevel) onLevel(r);
+    if (!r) continue;
+    if (r.step) {
+      // Only from a level reported first; the next report corrects any drift.
+      if (current < 0) continue;
+      current = Math.max(0, Math.min(100, current + r.step));
+      r = { level: current, muted: false };
+    } else {
+      current = r.level;
+    }
+    if (onLevel) onLevel(r);
   }
 }
 
@@ -141,6 +160,7 @@ function start(opts) {
     pos = 0;
   }
   partial = '';
+  current = -1;
   watch();
   pollTimer = setInterval(read, opts.pollMs || POLL_MS);
   if (pollTimer.unref) pollTimer.unref();

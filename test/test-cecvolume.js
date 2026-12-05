@@ -46,6 +46,11 @@ step('a received <Report Audio Status> to the TV gives the level and mute; anyth
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507AFF'), null, 'muted and unknown');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A65'), null, '101 to 126 are reserved');
   assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A00'), { level: 0, muted: false });
+  assert.deepEqual(cecVolume.parseLine('2026-12-05T20:30:40.133280Z [CECMSG] TM178906 TX054441'), { step: 1 }, 'the TV sends Volume Up');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 TX054442'), { step: -1 }, 'and Volume Down');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX054443'), null, 'Mute is not a step');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX0545'), null, 'nor the release');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX0B4441'), null, 'nor a key sent to another device');
   assert.strictEqual(cecVolume.parseLine('[INFO] [DisplayAudio:852] Flag(0x1 / F:0x2F)'), null);
   done();
 });
@@ -61,6 +66,18 @@ step('only what is written after the start is read, a line at a time, even split
       assert.deepEqual(got, [17, 18], 'not the 16 there before the start');
       done();
     });
+  });
+});
+
+step('a held key\'s steps move the level between reports, only from a reported one, and a report corrects it', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } });
+  fs.appendFileSync(log, '[CECMSG] TM1 TX054441\n[CECMSG] TM2 RX507A15\n[CECMSG] TM3 TX054441\n[CECMSG] TM4 TX0545\n' +
+    '[CECMSG] TM5 TX054441\n[CECMSG] TM6 TX054441\n[CECMSG] TM7 RX507A17\n[CECMSG] TM8 TX054442\n');
+  until(got, 6, function () {
+    assert.deepEqual(got, [21, 22, 23, 24, 23, 22], 'no step before a level is known; 24 is put back to 23 by the report, then stepped down');
+    done();
   });
 });
 

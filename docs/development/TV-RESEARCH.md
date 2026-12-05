@@ -4589,8 +4589,14 @@ it receives in `/tmp/var/log/cecmessages` (the same file as
 `RX`, from 5 (the audio system) to 0 (the TV), opcode `7A`, and the status
 byte: its low 7 bits the level (`0x1B` = 27, the number on the receiver's
 display), its top bit mute. The CEC specification makes `0x7F` an unknown
-level, which some receivers send while they start, and 101 to 126 reserved. Pressing a volume key on the remote, or calling
-`com.webos.service.audio/master/volumeUp`, produced one within half a second,
-and holding a key one every 0.3 to 0.5 s. What the TV sends is logged as `TX`
+level, which some receivers send while they start, and 101 to 126 reserved.
+
+With LG's remote held, the TV sends the receiver `TX054441` (*User Control
+Pressed*, Volume Up; `42` Down) about every 0.22 s, and the MA710 stepped
+once for each, but reported its level only now and then: 21, then 42 after
+4.4 s and 20 such messages, then 44 to 36 after 8 Volume Downs. Separate
+presses were each reported. Pressing a volume key on the remote, or calling
+`com.webos.service.audio/master/volumeUp`, produced one within half a second.
+What the TV sends is logged as `TX`
 (its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also
 holds LG's own state dumps between the messages, and is rotated.
