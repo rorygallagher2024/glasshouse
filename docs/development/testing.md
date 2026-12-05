@@ -606,6 +606,13 @@ UTF-8 text, a guide id matches loosely only where one guide channel does,
 two channels whose links differ only in a rotated token keep separate keys,
 and an archive address names its start in the panel's own time, worked out
 from its clock.
+An event channel's name gives its start and title in each shape providers
+write it, in the zone the name gives, the owner's where it gives none, with
+North America's summer time, and ordinary channels whose names hold a time,
+a date or a number ("BBC One 18:00", "Sky Sports 24/7") give none.
+`test-iptv.js` checks the Sport row's list from a lineup: an event that is on,
+ended by the guide's programme on its channel, never a link, and the zone
+setting kept and refused when it is no zone.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the

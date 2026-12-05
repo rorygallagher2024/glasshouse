@@ -35,6 +35,14 @@ var hits = {};
 // Two transport stream packets: sync byte, then filler.
 var TS_BYTES = Buffer.concat([0, 1].map(function () { var b = Buffer.alloc ? Buffer.alloc(188, 0xff) : new Buffer(188); b.fill(0xff); b[0] = 0x47; return b; }));
 var goQuiet = false, goQuietRest = false;
+// "NEXT | HARBOUR - QUAY | Sat 05 Dec 12:10 UTC | XX: PPV 3": an event channel's name, its start in UTC.
+function eventName(start) {
+  var d = new Date(start), two = function (n) { return (n < 10 ? '0' : '') + n; };
+  return 'NEXT | HARBOUR - QUAY | ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + two(d.getUTCDate()) + ' ' +
+    ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()] + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) +
+    ' UTC | XX: PPV 3';
+}
+
 var provider = http.createServer(function (req, res) {
   var u = req.url;
   hits[u.split('?')[0]] = (hits[u.split('?')[0]] || 0) + 1;
@@ -110,7 +118,10 @@ var provider = http.createServer(function (req, res) {
     if (u.indexOf('action=get_live_streams') !== -1) {
       return res.end(JSON.stringify([{ num: 1, name: 'Harbour Sport 1', stream_type: 'live', stream_id: 101, category_id: '1', epg_channel_id: 'hs1.uk',
         tv_archive: 1, tv_archive_duration: '3' },
-        { num: 2, name: 'Harbour Sport 2', stream_type: 'live', stream_id: 102, category_id: '1' }]));
+        { num: 2, name: 'Harbour Sport 2', stream_type: 'live', stream_id: 102, category_id: '1' }]
+        // For the Sport row's step: a channel named after its event, which began on the hour, as the guide's programme on it did.
+        .concat(mode === 'events' ? [{ num: 3, name: eventName(Math.floor(Date.now() / 3600000) * 3600000), stream_type: 'live', stream_id: 103,
+          category_id: '1', epg_channel_id: 'hs1.uk' }] : [])));
     }
     // The panel's clock an hour ahead of UTC, as Stockholm's in winter.
     var panelNow = Math.floor(Date.now() / 1000), local = new Date((panelNow + 3600) * 1000).toISOString();
@@ -770,6 +781,40 @@ step('a stream event is one log line, with the channel\'s key and never its link
   } finally { console.log = log; }
   assert.deepEqual(lines, ['iptv: stream reconnecting ' + xc + ':x1 full why=stall still=9001']);
   done();
+});
+
+step('the Sport row lists a lineup channel named after an event that is on, ended by the guide, with the zone for names that give none kept', function (done) {
+  var hour = Math.floor(Date.now() / 3600000) * 3600000;
+  function event() { return iptv.events().events.filter(function (e) { return e.title === 'HARBOUR - QUAY'; })[0]; }
+  assert.deepEqual(iptv.events(), { ok: true, events: [], zone: null }, 'no event channel, no event');
+  mode = 'events';
+  iptv.playlistsAction({ action: 'refresh', id: xc }, function () {
+    // Three hours until the guide has the channel's programme, then that programme's end.
+    wait(function () { return idle() && event() && event().end === event().start + 3600000; }, function () {
+      var e = event();
+      assert.equal(iptv.events().events.length, 1);
+      assert.ok(e.start === hour || e.start === hour + 3600000, 'the start in the name');
+      assert.ok(/^p[0-9a-f]+:x103$/.test(e.id));
+      assert.equal(JSON.stringify(e).indexOf('http'), -1, 'never a link');
+      assert.equal(iptv.setEvents({ zone: 61 }).error, 'zone');
+      assert.equal(iptv.setEvents({ zone: 'cet' }).error, 'zone');
+      assert.equal(iptv.setEvents({}).error, 'zone');
+      assert.deepEqual(iptv.setEvents({ zone: -300 }), { ok: true, zone: -300 });
+      assert.equal(iptv.events().zone, -300);
+      assert.equal(event().start, e.start, 'a zone the name gives is kept to');
+      assert.equal(iptv.status().eventZone, -300);
+      assert.strictEqual(JSON.parse(fs.readFileSync(path.join(stateDir, 'iptv', 'config.json'), 'utf8')).eventZone, -300);
+      assert.deepEqual(iptv.setEvents({ zone: 'tv' }), { ok: true, zone: null });
+      assert.strictEqual(iptv.status().eventZone, null);
+      mode = 'ok';
+      iptv.playlistsAction({ action: 'refresh', id: xc }, function () {
+        wait(function () { return idle() && !event(); }, function () {
+          assert.deepEqual(iptv.events().events, [], 'gone with its channel');
+          done();
+        });
+      });
+    });
+  });
 });
 
 step('removing a playlist takes its channels off the row and its files off the TV at once', function (done) {

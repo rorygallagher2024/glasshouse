@@ -368,7 +368,8 @@
           lists: r.lists || [] };
         if (guide.open) guideRegroup();
         tvLineupRev = r.revision;
-        loadSport();
+        // The names the events are read from came with this lineup.
+        loadSport(true);
         openAskedGuide();
         if (h.data() && h.data().iptvStatus && h.data().iptvStatus.lineupRevision !== tvLineupRev) loadLineup();
       });
@@ -378,15 +379,19 @@
     /*
      * The Sport row (/api/iptv/events): the events the lineup's event channels
      * are named after, those on now first and then those to come, each by its
-     * start. Asked for again every minute the view is in front; what is on is
-     * told by the clock here, so an event moves up as it starts.
+     * start. The names change only with the lineup, so they are asked for when
+     * that does and otherwise every quarter of an hour, an empty answer
+     * included; what is on is told by the clock here each minute, so an event
+     * moves up as it starts with nothing asked.
      */
-    var SPORT_EARLY_MS = 10 * 60000, SPORT_MS = 60000;
-    var sportEvents = [], sportBusy = false, sportTimer = null;
-    function loadSport() {
-      if (!sportTimer) sportTimer = setInterval(function () { if (!document.hidden) loadSport(); }, SPORT_MS);
+    var SPORT_EARLY_MS = 10 * 60000, SPORT_TICK_MS = 60000, SPORT_ASK_MS = 15 * 60000;
+    var sportEvents = [], sportBusy = false, sportTimer = null, sportAsked = 0;
+    function loadSport(lineupChanged) {
+      if (!sportTimer) sportTimer = setInterval(function () { if (!document.hidden) loadSport(); }, SPORT_TICK_MS);
       if (sportBusy || !h.data() || !(h.data().iptvStatus && h.data().iptvStatus.lineup > 0) || !h.layout() || rowOff('sport')) return;
+      if (!lineupChanged && sportAsked && Date.now() - sportAsked < SPORT_ASK_MS && Date.now() >= sportAsked) return sportRedraw();
       sportBusy = true;
+      sportAsked = Date.now();
       getJson('/api/iptv/events', function (r) {
         sportBusy = false;
         if (!r || !r.ok) return;

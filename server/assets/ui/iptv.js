@@ -102,7 +102,7 @@ function renderHomeTv() {
   const waiting = homeTv.waiting === 'disk' ? t('home.tv.waitDisk', 'Waiting for space on the TV: refreshes need {mb} MB free.', { mb: homeTv.disk ? Math.round(homeTv.disk.need / 1048576) : 100 })
     : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while Internet TV plays.')
     : homeTv.waiting === 'memory' ? homeTvWaitMemory() : '';
-  const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvOwnHtml() : '');
+  const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvOwnHtml() + homeTvZoneHtml() : '');
   box.innerHTML = `<div class="prot-table">${rows || `<div class="sub">${esc(t('home.tv.none', 'No playlists yet.'))}</div>`}</div>
     ${waiting ? `<div class="pv-note">${esc(waiting)}</div>` : ''}
     ${homeTvForm ? homeTvFormHtml() : `<div class="wall-foot-btns" style="margin-top:12px">
@@ -134,6 +134,33 @@ function homeTvPauseHtml() {
  * The PIN for locked channels (lib/iptv pinAction) is chosen and used on the
  * TV; a forgotten one is cleared here, which unlocks every channel.
  */
+/*
+ * The zone of the times in event channels' names (lib/iptv setEvents), for
+ * the Sport row: a provider writes them in its own country's time, which a
+ * name seldom says. The TV's own until set.
+ */
+const SPORT_ZONES = [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390,
+  420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840];
+function sportZoneName(min) {
+  const a = Math.abs(min), m = a % 60;
+  return 'UTC' + (min < 0 ? '\u2212' : '+') + Math.floor(a / 60) + (m ? ':' + (m < 10 ? '0' : '') + m : '');
+}
+function homeTvZoneHtml() {
+  const now = homeTv.eventZone;
+  const opt = (v, label, on) => `<option value="${v}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title"><label for="home-tv-zone">${esc(t('home.tv.zone', 'Times in channel names'))}</label></div>
+      <div class="prot-desc">${esc(t('home.tv.zoneDesc', 'For Glasshouse Home\u2019s Sport now row: the time zone a provider writes an event\u2019s start in, where the channel\u2019s name gives none. A zone in the name, such as CET or ET, is always kept to.'))}</div></div>
+    <div class="prot-status"><select id="home-tv-zone" class="pill-sel" ${homeWritable() ? '' : 'disabled'} onchange="homeTvSetZone(this.value)">
+      ${opt('tv', t('home.tv.zoneTv', 'The TV\u2019s own time'), typeof now !== 'number')}${SPORT_ZONES.map(z => opt(z, sportZoneName(z), now === z)).join('')}
+    </select></div></div>`;
+}
+async function homeTvSetZone(value) {
+  try { await homePost('/api/iptv/events', { zone: value === 'tv' ? 'tv' : Number(value) }); } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
+}
+
 function homeTvPinHtml() {
   const p = homeTvPin;
   if (!p || !p.ok) return '';

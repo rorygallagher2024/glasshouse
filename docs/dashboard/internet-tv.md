@@ -105,7 +105,9 @@ Many providers of sport give each event a channel of its own and name the channe
 
 * **OK** on an event that is on opens its channel. On one still to come it sets a [reminder](#electronic-programme-guide-epg), marked with a dot, and takes it off again; from ten minutes before the start it opens the channel.
 * While a channel plays, or in the guide, **OK held** has **Sport now…** in its menu: the same list, to go to another event without leaving the player.
-* A name tells no end, so an event counts as on for three hours from its start. A time with no zone in the name is read as the TV's own. The same event on several channels is listed once, on the first of them in the lineup.
+* An event ends with the guide's programme on its channel, where the guide has one that is on at the event's start. A name tells no end, so otherwise it counts as on for three hours.
+* A time is read in the zone its name gives (UTC, GMT, CET, EET and their summer names, the North American ET, CT, MT and PT, and a few more). Most names give none: those are read in the zone set under **Times in channel names** in the dashboard's Internet TV section, which is the TV's own time until another is picked. Pick the provider's zone where its list is written for another country than the TV's.
+* The same event on several channels is listed once, on the first of them in the lineup.
 * The names are as fresh as the playlist, which is read once a night: an event the provider adds during the day shows after **Update** on the dashboard.
 
 The row can be moved above or below Internet TV's, or hidden, with the others under [Rows & tiles](home.md#rows-tiles). In the Alternative View, which shows no row headings, this row keeps its own, as its tiles carry no channel's name.

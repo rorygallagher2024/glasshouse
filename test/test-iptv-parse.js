@@ -225,4 +225,37 @@ console.log('  ✓ initials, logo types by their bytes, and derived links withou
 })();
 console.log('  ✓ event channels: a start and a title from each shape of name, and none from an ordinary channel');
 
+// The zone a name gives none of is the owner's, in minutes east of UTC; North America's follow its summer time.
+(function () {
+  var now = Date.UTC(2026, 10, 30, 21, 40);
+  assert.equal(parse.eventOf('18:00 Nashville - Ottawa | NHL 11/30 [Viaplay SE]', now, 60).start, Date.UTC(2026, 10, 30, 17, 0));
+  assert.equal(parse.eventOf('Mosconi Cup @ Nov 30 7:00 PM :Viaplay SE 07', now, -300).start, Date.UTC(2026, 11, 1, 0, 0));
+  assert.equal(parse.eventOf('SE: PRIME PPV 7 - EAST VS. WEST | Sun 29 Nov 14:57 | 8K', now, 0).start, Date.UTC(2026, 10, 29, 14, 57));
+  assert.equal(parse.eventOf('LIVE | CAGLIARI - MILAN | Mon 30 Nov 20:35 CET (SE) | SE: PPV 9', now, -300).start, Date.UTC(2026, 10, 30, 19, 35),
+    'a zone in the name comes first');
+  assert.equal(parse.eventOf('NEXT | JETS - BILLS | Mon 30 Nov 20:15 ET | US: PPV 2', now, 60).start, Date.UTC(2026, 11, 1, 1, 15));
+  assert.equal(parse.eventOf('NEXT | DODGERS - GIANTS | Sat 04 Jul 2026 19:10 PT | US: PPV 3', now, 60).start, Date.UTC(2026, 6, 5, 2, 10), 'summer time');
+  assert.equal(parse.eventOf('NEXT | SUNDAY NIGHT | Sun 08 Mar 2026 20:20 EST | US: PPV 4', now).start, Date.UTC(2026, 2, 9, 1, 20));
+  assert.equal(parse.eventOf('Jets vs Bills @ Nov 30 8:15 PM ET :US 04', now, 60).start, Date.UTC(2026, 11, 1, 1, 15));
+  // Summer time starts on March's second Sunday and ends on November's first.
+  assert.equal(parse.eventOf('NEXT | A - B | Sat 07 Mar 2026 12:00 ET | X: PPV 1', now).start, Date.UTC(2026, 2, 7, 17, 0));
+  assert.equal(parse.eventOf('NEXT | A - B | Sun 08 Mar 2026 12:00 ET | X: PPV 1', now).start, Date.UTC(2026, 2, 8, 16, 0));
+  assert.equal(parse.eventOf('NEXT | A - B | Sat 31 Oct 2026 12:00 ET | X: PPV 1', now).start, Date.UTC(2026, 9, 31, 16, 0));
+  assert.equal(parse.eventOf('NEXT | A - B | Sun 01 Nov 2026 12:00 ET | X: PPV 1', now).start, Date.UTC(2026, 10, 1, 17, 0));
+})();
+console.log('  ✓ event channels: the owner\'s zone for a name with none, the name\'s own first, North America\'s with its summer time');
+
+// Ordinary channels whose names hold a time, a date or a number are no events.
+(function () {
+  var now = new Date(2026, 10, 30, 22, 40).getTime();
+  ['BBC One 18:00', 'Sky Sports 24/7', 'Rewind 1990s', 'News 24/7 HD | UK', '24/7 Friends', '24/7: The Simpsons 1/2', 'Channel 4 +1',
+    'ESPN 2 | US', 'TV 2 | 12/24', 'UK | Sky Sports Main Event 4K', 'US: NFL RedZone | Sundays 13:00 ET', 'Radio 10/10', 'Kanal 5 (20:00-06:00)',
+    'DE | Sky Bundesliga 1 | Sa 15:30', '13th Street 1/2', 'Cinema 3 | 4K | 60fps', '3sat 20:15', 'Discovery @ Night', 'M6 | FR | 21:10 Film',
+    'NBA TV | Mon-Fri 19:00', 'Eurosport 1 | 30 Rock', 'Sport 1 | Live 30 Nov', 'HBO 2 (East) 5/1', '12:00 News'].forEach(function (n) {
+    assert.strictEqual(parse.eventOf(n, now), null, n);
+  });
+})();
+console.log('  ✓ event channels: none from a channel whose name merely holds a time, a date or a number');
+
+
 console.log('ALL test-iptv-parse.js assertions passed!\n');
