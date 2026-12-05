@@ -1,0 +1,211 @@
+/*
+ * Glasshouse Home's Internet TV: its tiles, the player, the guide and adding
+ * channels. Loaded with home-iptv-ui.js once a playlist is set up (loadIptv
+ * in home.html), so a TV without one never has it. Chrome 38 and later, as
+ * the rest of Home.
+ */
+/* Internet TV. Its tiles keep the Channels row's box, with the channel's logo
+   in the place of a tuner channel's number, drawn as warm-white type. A logo
+   that fills its own box (a full-colour square, a photo) keeps its colours on
+   a small plate. A channel with no logo, or a broken one, has its name there
+   instead, in the input tiles' face, and not again beneath it. The logo is
+   32px high, so the next programme clears the tile's foot. */
+.tv .glyph{height:32px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;overflow:hidden;white-space:nowrap}
+.glyph img{display:block;width:auto;height:auto;-webkit-flex:0 0 auto;flex:0 0 auto;object-fit:contain}
+.tv .glyph img{max-width:160px;max-height:32px}
+.tv .gname{display:block;max-width:100%;font-family:'Outfit',sans-serif;font-size:32px;line-height:32px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
+.tv.nologo .nm{display:none}
+.glyph img.mark{-webkit-filter:brightness(0) invert(.93) sepia(.08);filter:brightness(0) invert(.93) sepia(.08)}
+.glyph img.plate{border-radius:6px;opacity:.85}
+.glyph .mono{font-family:'Outfit',sans-serif;font-size:48px;line-height:.9;font-weight:300;letter-spacing:-.5px}
+.tv .prog.quiet{font-weight:400;color:#6b665e}
+.row .tv.gone{opacity:.32}
+.row .tv.gone.focus{opacity:.6}
+.tv.add .glyph .mono,.tv.add .glyph svg{color:#a39d93}
+.tv.add.focus .glyph .mono,.tv.add.focus .glyph svg{color:#ece7df}
+
+/* The player: the preview's own picture grown to the whole screen, so the
+   stream is not opened twice. The band and the channel list are drawn over
+   it and go when not in use: nothing still stays on the panel. */
+.playing #now{z-index:4}
+.playing #rows,.playing #rail,.playing #wall,.playing #wall-caption,.playing #scrim,
+.playing #when,.playing #source,.playing #plate,.playing #weather,.playing #info,.playing #board,.playing #wxCredit{visibility:hidden}
+#preview.full{position:absolute;left:0;top:0;width:1920px;height:1080px;margin:0;box-shadow:none;
+  -webkit-transform-origin:0 0;transform-origin:0 0}
+#preview.full:after,#preview.full #pvInfo{display:none}
+#preview.full #pvNote{line-height:1080px;font-size:34px;background:#000}
+#player{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;display:none}
+.playing #player{display:block}
+#band{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:110px 112px 64px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;
+  background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.92) 80px,#000 110px);opacity:0;visibility:hidden;
+  -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
+#player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
+/* The band's logo: larger than a tile's, level with the name and the line below it. */
+#band .glyph{display:-webkit-flex;display:flex;-webkit-flex:0 0 auto;flex:0 0 auto;width:220px;height:96px;margin-bottom:30px;-webkit-align-items:flex-end;align-items:flex-end}
+#band .glyph img{max-width:184px;max-height:96px}
+#band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
+#bdName{font-family:'Outfit',sans-serif;font-size:52px;line-height:1.1;font-weight:300;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bdLine{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-top:14px;font-size:25px;white-space:nowrap}
+#bdLine b{font-weight:400;color:#6b665e;margin-right:12px}
+#bdLine .t{color:#a39d93;margin-right:22px}
+#bdNow{-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#bdNext{-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;margin-left:auto;padding-left:48px;overflow:hidden;text-overflow:ellipsis;color:#a39d93}
+#band .bar{height:2px;background:#2a2825;margin-top:18px}
+#band .bar i{display:block;height:100%;background:#ece7df}
+#bdFmt{-webkit-flex:0 0 auto;flex:0 0 auto;margin:0 0 4px 56px;font-size:21px;color:#6b665e;white-space:nowrap;text-align:right;line-height:1.5}
+#bdFmt span{display:block}
+/* A dark band behind it: the picture under it can be light. */
+#pmsg{position:absolute;left:0;right:0;top:430px;padding:44px 0;text-align:center;display:none;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.8) 28%,rgba(0,0,0,.8) 72%,rgba(0,0,0,0));
+  background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.8) 28%,rgba(0,0,0,.8) 72%,rgba(0,0,0,0));
+  text-shadow:0 2px 16px rgba(0,0,0,.8)}
+#pmsg.show{display:block}
+#pmsg b{display:block;font-family:'Outfit',sans-serif;font-size:56px;font-weight:300;letter-spacing:-.5px}
+#pmsg span{display:block;margin-top:14px;font-size:25px;color:#d6d0c6}
+#digits{position:absolute;right:112px;top:72px;font-family:'Outfit',sans-serif;font-size:96px;font-weight:300;line-height:1;
+  display:none;text-shadow:0 2px 24px rgba(0,0,0,.7)}
+#digits.show{display:block}
+#digits small{display:block;font-family:'Manrope',sans-serif;font-size:23px;color:#a39d93;text-align:right;margin-top:8px}
+
+#chlist{position:absolute;left:0;top:0;bottom:0;width:760px;padding:84px 56px 0 112px;
+  background:linear-gradient(90deg,rgba(0,0,0,.94) 0,rgba(0,0,0,.9) 78%,rgba(0,0,0,0) 100%);
+  -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
+  -webkit-transition:-webkit-transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s;transition:transform .24s cubic-bezier(.2,.7,.2,1),visibility 0s .24s}
+#player.list #chlist{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
+#clHead{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-bottom:26px;white-space:nowrap}
+#clGroup{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#clCount{margin-left:22px;font-size:23px;color:#a39d93;-webkit-flex:0 0 auto;flex:0 0 auto}
+#clCount i{font-style:normal;color:#6b665e;margin:0 10px}
+#clWrap{position:absolute;left:100px;right:44px;top:170px;bottom:70px;overflow:hidden;padding:6px 12px}
+#clItems{-webkit-transition:-webkit-transform .2s cubic-bezier(.2,.7,.2,1);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+.cl{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:112px;padding:0 20px;margin-bottom:6px;
+  border-radius:6px;opacity:.72}
+/* The frame is drawn apart so it can fade to the right, as the list's own background does. */
+.cl:after{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:6px;outline:2px solid transparent;outline-offset:-2px;pointer-events:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 55%,transparent 100%);
+  -webkit-transition:outline-color .12s;transition:outline-color .12s}
+.cl.focus{opacity:1}
+.cl.focus:after{outline-color:#ece7df}
+.cl .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:104px;height:46px;margin-right:2px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
+.cl .glyph img{display:block;max-width:92px;max-height:46px}
+.cl .n{-webkit-flex:0 0 auto;flex:0 0 auto;width:56px;font-family:'Outfit',sans-serif;font-size:30px;font-weight:300;color:#a39d93}
+.cl .c{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
+.cl .nm{font-size:25px;line-height:30px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .pg{font-size:21px;line-height:25px;color:#a39d93;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .bar{height:2px;background:#2a2825;margin-top:10px}
+.cl .bar i{display:block;height:100%;background:#a39d93}
+.cl.focus .bar i{background:#ece7df}
+.cl.on .n:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e9ad55;margin:0 10px 0 -18px;vertical-align:6px}
+
+/* The guide: Internet TV's channels against time, in the rows' place, with
+   Home's top strip above it naming the programme in focus and previewing its
+   channel. The playlist's groups are its tabs; the amber line is now. */
+#guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
+.guiding #guide{display:block}
+.guiding #rows,.guiding #rail{visibility:hidden}
+/* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
+#gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #2a2825;white-space:nowrap;overflow:hidden}
+#gTabs span{font-size:24px;color:#6b665e;margin-right:46px;padding:0 0 12px;border-bottom:2px solid transparent;position:relative;top:1px}
+#gTabs span.on{color:#ece7df;border-bottom-color:#ece7df}
+#gTabs.focus span.on{color:#ece7df;border-bottom-color:#e9ad55}
+#gTimes{position:relative;height:50px;margin-left:300px;overflow:hidden}
+/* How the menu is reached, where the remote has no colour keys. */
+#gHint{position:absolute;right:112px;top:18px;font-size:20px;color:#6b665e}
+#gTimes span{position:absolute;top:14px;font-size:21px;color:#a39d93;padding-left:8px;border-left:1px solid #2a2825;height:36px}
+#gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
+.gr{display:-webkit-flex;display:flex;height:78px;border-top:1px solid #0c0b0a}
+.gr .gch{-webkit-flex:0 0 auto;flex:0 0 auto;width:300px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding-right:18px;overflow:hidden}
+.gr .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:84px;height:34px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
+.gr .glyph img{display:block;max-width:72px;max-height:34px}
+.gr .gnm{font-size:22px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr.focus .gnm{color:#ece7df}
+.gr .gnm em{font-style:normal;color:#6b665e;margin-right:12px;font-variant-numeric:tabular-nums}
+/* A channel locked with the PIN. */
+.gr .gnm em.lk{margin:0 0 0 10px;font-size:15px;letter-spacing:.5px;border:1px solid #3a3732;border-radius:4px;padding:1px 6px;vertical-align:2px}
+.gr .lane{position:relative;-webkit-flex:1 1 auto;flex:1 1 auto;overflow:hidden}
+.gc{position:absolute;top:5px;bottom:5px;padding:9px 14px 0;background:#100f0d;border-radius:4px;overflow:hidden;outline:2px solid transparent;outline-offset:-2px;white-space:nowrap;
+  -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
+.gc.past{background:#080807}
+.gc.past b{color:#6b665e}
+/* A programme gone by that the archive still has: OK plays it. */
+.gc.arch{background:#0f0e0c}
+.gc.arch b{color:#a39d93}
+/* Drawn, not a character: the TV's font has no arrow for it (a C6 showed a blue box). */
+.gc.arch b:before{content:"";display:inline-block;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #e9ad55;margin-right:10px}
+/* A programme being recorded, or set to be: a red dot after its title. */
+.gc.recm b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#d8443a;margin-left:10px;vertical-align:3px}
+.gc.rcd i em{font-style:normal;color:#a39d93;margin-left:18px}
+.gc.rcd.live i em{color:#d8443a}
+/* A programme to come with a reminder set: an amber dot after its title. */
+.gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
+.gc.live{background:#1a1814}
+.gc.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
+.gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.gc i{display:block;font-style:normal;font-size:17px;color:#6b665e;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+.gc.none b{font-weight:400;color:#6b665e}
+/* The PIN, over everything: four digits from the number keys, or Up and Down. */
+#pinpad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:10;background:rgba(0,0,0,.88);display:none;text-align:center;padding-top:300px}
+#pinpad.on{display:block}
+#ppTitle{font-family:'Outfit',sans-serif;font-size:52px;font-weight:300;margin:0 0 50px}
+#ppDigits{display:-webkit-flex;display:flex;-webkit-justify-content:center;justify-content:center}
+#ppDigits span{width:110px;height:140px;line-height:140px;margin:0 14px;border-radius:8px;background:#141310;font-family:'Outfit',sans-serif;font-size:72px;
+  outline:2px solid transparent;outline-offset:-2px;color:#ece7df}
+#ppDigits span.focus{outline-color:#ece7df}
+#ppHint{font-size:24px;color:#a39d93;margin-top:44px}
+#ppHint.bad{color:#e9ad55}
+/* The owner's lists for a channel, over the guide's right. */
+#lmenu{position:absolute;right:0;top:0;bottom:0;width:720px;padding:96px 112px 0 72px;z-index:9;
+  background:linear-gradient(270deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);display:none}
+#lmenu.on{display:block}
+#lmTitle{font-family:'Outfit',sans-serif;font-size:48px;font-weight:300;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lmSub{font-size:22px;color:#a39d93;margin:10px 0 30px}
+.lm{position:relative;height:76px;line-height:76px;padding:0 24px 0 64px;font-size:28px;border-radius:6px;outline:2px solid transparent;outline-offset:-2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a39d93}
+.lm.focus{outline-color:#ece7df;color:#ece7df}
+.lm.in:before{content:"\2713";position:absolute;left:22px;color:#e9ad55}
+.lm.add{color:#6b665e}
+.lm.add.focus{color:#ece7df}
+#lmAsk{display:none;border-bottom:2px solid #ece7df;margin-top:20px}
+#lmenu.typing #lmAsk{display:block}
+#lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;color:#ece7df;caret-color:#ece7df}
+/* Over the programmes, softly: the time now reads through their titles. */
+#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.6;display:none}
+#gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}
+#srcDesc{font-size:22px;color:#6b665e;margin-top:8px;max-height:58px;overflow:hidden;display:none;max-width:680px;line-height:1.3}
+.guiding #srcDesc{display:block}
+.guiding #preview.info #pvInfo{display:none}
+
+/* Adding channels: a panel over the left of Home, built as search's is. The
+   playlists, then a playlist's groups, then a group's channels; typing
+   searches the playlist. A tick marks what is on the row. */
+#adder{position:absolute;left:0;top:0;bottom:0;width:1120px;padding:84px 72px 0 112px;
+  background:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);
+  -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
+  -webkit-transition:-webkit-transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
+.adding #adder{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
+.adding #now,.adding #rows,.adding #rail{opacity:.25}
+.adding #banner{display:none}
+.adding #rows .tile.focus{outline-color:transparent;background:none}
+#adder h2{font-family:'Outfit',sans-serif;font-size:56px;font-weight:300;letter-spacing:-.6px}
+#adCrumb{font-size:25px;color:#a39d93;margin-top:10px;height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adCrumb i{font-style:normal;color:#6b665e;margin:0 12px}
+#adAsk{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-top:26px;border-bottom:2px solid #2a2825;
+  -webkit-transition:border-color .12s;transition:border-color .12s}
+.adtyping #adAsk{border-bottom-color:#ece7df}
+#adAsk svg{-webkit-flex:0 0 auto;flex:0 0 auto;width:32px;height:32px;margin-right:20px;color:#6b665e}
+#adQuery{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;height:76px;padding:0;margin:0;border:0;outline:0;background:transparent;border-radius:0;
+  font-family:'Outfit',sans-serif;font-size:46px;line-height:76px;font-weight:300;color:#ece7df;caret-color:#ece7df}
+#adQuery::-webkit-input-placeholder{color:#3a3732}
+#adQuery::placeholder{color:#3a3732}
+#adStatus{font-size:22px;color:#a39d93;margin-top:16px;height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adWrap{position:absolute;left:100px;right:60px;top:372px;bottom:0;overflow:hidden;padding:6px 12px}
+#adItems{-webkit-transition:-webkit-transform .2s cubic-bezier(.2,.7,.2,1);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+.ad{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:80px;padding:0 20px;margin-bottom:4px;border-radius:6px;
+  outline:2px solid transparent;opacity:.7}
+.ad.focus{background:rgba(20,19,16,.86);outline-color:#ece7df;opacity:1}
+.ad .tick{-webkit-flex:0 0 auto;flex:0 0 auto;width:44px;font-size:26px;color:#ece7df}
+.ad .nm{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad .meta{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:24px;font-size:21px;color:#6b665e;white-space:nowrap}
+.ad.off .nm{color:#6b665e}
+.ad.more .nm{font-weight:400;color:#a39d93}
+.adtyping .ad{opacity:.45}
