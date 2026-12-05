@@ -4572,3 +4572,24 @@ Reports collected from the Server tab's compatibility prompts:
 - **webOS 11.2.0 (55QNED72B6B, `#1869`):** palmbus binding was unavailable on the TV.
 
 Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 9), while `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fell back across webOS 6, 7 and 10. Audio side-effects on 7.3.1 and 10.1.0 hold webOS 7 and 10 out of `tried` until investigated.
+
+## An ARC receiver's volume in the CEC log (OLED65C44LA, webOS 10.3.1)
+
+Over ARC, LG's volume view (`StarfishVolume.qml`) is `exterior` while
+`LS.audioService.soundOutput` is `external_arc`, `external_optical` or the like,
+and with a JBL MA710 it kept showing the level the receiver first reported.
+The receiver reports every change, though: LG's CEC service logs each message
+it receives in `/tmp/var/log/cecmessages` (the same file as
+`/var/log/cecmessages`), a `<Report Audio Status>` as
+
+```
+[CECMSG] TM403901 RX507A1B
+```
+
+`RX`, from 5 (the audio system) to 0 (the TV), opcode `7A`, and the status
+byte: its low 7 bits the level (`0x1B` = 27, the number on the receiver's
+display), its top bit mute. Pressing a volume key on the remote, or calling
+`com.webos.service.audio/master/volumeUp`, produced one within half a second,
+and holding a key one every 0.3 to 0.5 s. What the TV sends is logged as `TX`
+(its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also
+holds LG's own state dumps between the messages, and is rotated.
