@@ -456,7 +456,7 @@ Beside the lines, a board of up to twenty lines that Home Assistant sends, shown
 
 #### Order beside the clock
 
-The weather badge, the values at a glance and the board sit beside the clock from left to right in that order unless another is chosen, on whichever side **Clock position** puts them. **Order beside the clock** lists the three with arrows to move each up or down, and Home takes the new order within a few seconds. An item that is off keeps its place in the list and leaves no gap on screen. Not offered in the Alternative View, which has a layout of its own.
+The weather badge, the values at a glance and the board sit beside the clock from left to right in that order unless another is chosen, on whichever side **Clock position** puts them. **Order beside the clock** lists the three with arrows to move each up or down, and Home takes the new order within a few seconds. An item that is off keeps its place in the list and leaves no gap on screen. Not offered without the Home Assistant API or MQTT set up, or in the Alternative View, which has a layout of its own.
 
 #### News strip
 

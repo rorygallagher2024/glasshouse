@@ -1565,7 +1565,8 @@ function renderHomeTopOrder(st) {
   const row = q('home-top-order-row');
   if (!row) return;
   const lay = st.layout || {};
-  row.hidden = !st.supported.ok || lay.view === 'alternative';
+  const can = st.haLines || { api: false, mqtt: false };
+  row.hidden = !st.supported.ok || lay.view === 'alternative' || !(can.api || can.mqtt);
   if (row.hidden) return;
   const order = Array.isArray(lay.topOrder) && lay.topOrder.length ? lay.topOrder : HOME_TOP_ITEMS;
   const locked = !homeWritable();

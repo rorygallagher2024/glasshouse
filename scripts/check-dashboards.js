@@ -1157,11 +1157,12 @@ async function visitHomeTopOrderSetting(browser, base, problems) {
   const fail = what => problems.push('Home top order setting: ' + what);
   const layout = { rows: ['app'], order: { app: [] }, sort: { app: 'custom' }, hidden: { app: [] }, channels: [],
     hintSeen: true, searchHintSeen: true, topOrder: ['weather', 'info', 'board'], view: 'standard' };
+  let haLines = { api: true, mqtt: false };
   const saves = [];
   await page.route('**/api/home**', async route => {
     const url = new URL(route.request().url());
     let body;
-    if (url.pathname === '/api/home') body = { ok: true, supported: { ok: true }, installed: true, enabled: true, active: true, writable: true, layout, history: true };
+    if (url.pathname === '/api/home') body = { ok: true, supported: { ok: true }, installed: true, enabled: true, active: true, writable: true, layout, haLines, history: true };
     else if (url.pathname.endsWith('/catalogue')) body = { ok: true, apps: [], channels: [], devices: [], layout, order: { app: ['lg-home'] } };
     else if (url.pathname.endsWith('/layout')) {
       const patch = route.request().postDataJSON();
@@ -1188,6 +1189,12 @@ async function visitHomeTopOrderSetting(browser, base, problems) {
     await page.locator('#home-subnav button[data-home-view="behavior"]').click();
     await page.waitForFunction(() => { const s = document.getElementById('home-weather-sel'); return s && s.offsetParent; });
     if (await page.locator('#home-top-order-row').isVisible()) fail('offered in the Alternative View');
+    layout.view = 'standard';
+    haLines = { api: false, mqtt: false };
+    await page.reload();
+    await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+    await page.waitForFunction(() => { const s = document.getElementById('home-weather-sel'); return s && s.offsetParent; });
+    if (await page.locator('#home-top-order-row').isVisible()) fail('offered without Home Assistant');
   } catch (e) {
     fail(e.message);
   }
