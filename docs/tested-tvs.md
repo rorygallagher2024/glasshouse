@@ -1,6 +1,6 @@
 # Tested TVs
 
-Confirmed on **98 TVs across 62 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
@@ -67,13 +67,13 @@ Confirmed on **98 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | UA73          | 2025 | LCD   | 10.3.1            | 1       |
     | UA75          | 2025 | LCD   | 10.3              | 2       |
     | C6            | 2026 | OLED  | 11.1 – 11.2       | 2       |
-    | G6            | 2026 | OLED  | 11.1              | 1       |
+    | G6            | 2026 | OLED  | 11.1 – 11.2       | 2       |
     | MRGB87        | 2026 | LCD   | 11.2              | 1       |
     | NU80          | 2026 | LCD   | 11                | 1       |
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (98)"
+=== "All reports (99)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -175,6 +175,7 @@ Confirmed on **98 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | OLED55C61LA | 11.2.0       | 43.21.79 | OLED  | Rooted with Dualbro; screen saver and remote keys confirmed    |
     | 55QNED72B6B | 11.2.0       | 43.21.37 | LCD   | Rooted with slopbro; HBC telnet install, SSH set up afterwards; privacy, services, preload, HBC catalog and Content Store installs confirmed; kernel has no firewall; palmbus unavailable ([#1869](https://github.com/rorygallagher2024/glasshouse/issues/1869)) |
     | 65MRGB87B6B | 11.2.0       | 43.21.88 | LCD   | Rooted with slopbro; SSH install; dashboard, privacy, ad blocker, background services, Glasshouse Home, Clock screen saver, remote keys and NTP confirmed; kernel has no firewall ([#1721](https://github.com/rorygallagher2024/glasshouse/issues/1721)) |
+    | OLED65G69LS | 11.2.0       | 43.22.38 | OLED  | Glasshouse 0.164.0 working; dashboard app management, Homebrew Channel and custom catalogs confirmed. HyperDRM install preview verified with the external manifest fix; no install performed ([#1909](https://github.com/rorygallagher2024/glasshouse/pull/1909)) |
 
 > [!TIP]
 > **Tested on another model?** Please [open an issue](https://github.com/rorygallagher2024/glasshouse/issues/new) with the TV model, webOS version, and the contents of `/var/lib/tvweb/tvweb.log` — whether everything worked or something broke — and we will add a row.
