@@ -618,6 +618,72 @@ add('B8 skips inactive /proc/lg/amst0 decoder and renderer slots', function () {
   assert.deepEqual(st.live.input, { codec: 'Dolby Digital', sampleRate: 48000 });
 });
 
+add('non-HDMI app shows TV-advertised capabilities when all HDMI ports agree (#1888)', function () {
+  responses['com.webos.service.settings/getSystemSettings'].dimension = {
+    audioOutput: 'default',
+    audioInput: 'media',
+    soundMode: 'standard',
+    soundOutput: 'external_arc'
+  };
+  responses['com.webos.service.config/getConfigs'].configs['tv.model.edidType'] = 'TrueHD+dts';
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    eARC: true,
+    returnValue: true,
+    arcHDMIPort: 2,
+    edidInfo: [
+      { inputType: 'hdmi', port: 1, SADs: '320f7f075706031507503d1ec05f7e07677e03' },
+      { inputType: 'hdmi', port: 2, SADs: '320f7f075706031507503d1ec05f7e07670407' },
+      { inputType: 'hdmi', port: 3, SADs: '320f7f075706031507503d1ec05f7e07670407' },
+      { inputType: 'hdmi', port: 4, SADs: '320f7f075706031507503d1ec05f7e07670407' }
+    ]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.input, null);
+  ['pcm', 'ac3', 'eac3', 'mat', 'dts', 'dtshd', 'dtsx'].forEach(function (id) {
+    assert.strictEqual(format(st, id).advertised, true, id + ' advertised across all HDMI ports');
+  });
+});
+
+add('non-HDMI app keeps differing HDMI port capabilities unknown without edidType override (#1888)', function () {
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'media' };
+  responses['com.webos.service.config/getConfigs'].configs['tv.model.edidType'] = 'TrueHD+dts';
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [
+      { inputType: 'hdmi', port: 1, SADs: '320f7f075706031507503d1ec05f7e07677e03' },
+      { inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }
+    ]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  ['pcm', 'ac3', 'eac3', 'mat'].forEach(function (id) {
+    assert.strictEqual(format(st, id).advertised, true, id + ' agreed across HDMI ports');
+  });
+  ['dts', 'dtshd', 'dtsx'].forEach(function (id) {
+    assert.strictEqual(format(st, id).advertised, null, id + ' differs between ports so stays unknown');
+  });
+});
+
+add('active HDMI port keeps its own EDID when other ports differ', function () {
+  mock.files['/proc/lg/hdmi20/port2/edid'] = null;
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'hdmi2' };
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [
+      { inputType: 'hdmi', port: 1, SADs: '320f7f075706031507503d1ec05f7e07677e03' },
+      { inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }
+    ]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.input, 2);
+  assert.strictEqual(format(st, 'pcm').advertised, true);
+  assert.strictEqual(format(st, 'dts').advertised, false);
+  assert.strictEqual(format(st, 'dtshd').advertised, false);
+  assert.strictEqual(format(st, 'dtsx').advertised, null);
+});
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }

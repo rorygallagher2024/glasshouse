@@ -67,7 +67,7 @@ in, not that ARC or eARC is working or which formats it takes.
 audio status unavailable** means the TV cannot report what audio comes in; it
 does not mean the sound has stopped.
 
-Below it, each format as the TV advertises it to the current HDMI source, and
+Below it, each format as the TV advertises it to the current HDMI source (or, when no HDMI input is active, what all HDMI inputs agree on, keeping differing ports unknown), and
 as the ARC or eARC receiver advertises it. Unknown stays unknown when the TV
 does not report a value. DTS:X is shown when explicitly advertised by the
 receiver or when the HDMI declaration includes the DTS:X Profile 1 bit;
