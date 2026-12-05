@@ -2124,11 +2124,11 @@ button.tools-jump:active{background:var(--w80)}
    top-to-bottom on narrow viewports. */
 /* The fold's title with what it is for beneath it, both seen while it is closed. */
 .audio-now{margin:0 0 clamp(26px,3.6vw,38px)}
-.audio-fold{display:flex;flex-direction:column;gap:6px;min-width:0}
+.audio-fold{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .audio-fold .pv-sub{font-family:'Manrope';font-weight:400;margin:0}
 .audio-more{margin-top:clamp(34px,4.5vw,48px)}
 .audio-more[open]>summary{margin-bottom:6px}
-#audio-bar > summary{justify-content:space-between}
+#audiopane .pv-d>summary{justify-content:space-between}
 .soundbar-head,.soundbar-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .soundbar-head{justify-content:space-between;margin:12px 0 16px}
 #audio-bar-status{margin:0;flex:1;overflow-wrap:anywhere}
