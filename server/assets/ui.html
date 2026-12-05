@@ -2602,19 +2602,33 @@
       <button type="button" class="pill idle" id="ha-edit-btn" onclick="haShowForm('ha')" data-t="ha.editConnection">Change connection</button>
     </div>
 
-    <div id="ha-form">
-      <div class="cfg-grid">
-        <div class="cfg-f">
-          <label for="cfg-ha-url" data-t="ha.url">Home Assistant address</label>
+    <ol class="ha-steps" id="ha-form">
+      <li class="ha-step" id="ha-step-url">
+        <span class="ha-step-num" aria-hidden="true">1</span>
+        <div class="ha-step-body cfg-f">
+          <label class="ha-step-h" for="cfg-ha-url" data-t="ha.step.url">Your Home Assistant's address</label>
+          <div class="ha-step-d" data-t="ha.url.how">The address you open it at in a browser.</div>
           <input type="text" id="cfg-ha-url" placeholder="http://homeassistant.local:8123" translate="no" autocomplete="off" spellcheck="false">
-          <div class="hint" data-t="ha.url.how">The address you open it at in a browser.</div>
         </div>
-        <div class="cfg-f">
-          <label for="cfg-ha-token" data-t="ha.token.label">Access token</label>
+      </li>
+      <li class="ha-step" id="ha-step-token">
+        <span class="ha-step-num" aria-hidden="true">2</span>
+        <div class="ha-step-body cfg-f">
+          <label class="ha-step-h" for="cfg-ha-token" data-t="ha.step.token">A token, so Glasshouse can read it</label>
+          <div class="ha-step-d" data-t="ha.step.token.how">In Home Assistant, open your profile's Security page, choose Create token under Long-lived access tokens, name it Glasshouse, and paste it here.</div>
+          <div class="ha-step-row">
+            <a class="pill idle" id="ha-token-link" href="#" target="_blank" rel="noopener" aria-disabled="true" onclick="return haTokenLinkClick(event)"><span data-t="ha.tokenLink">Open the token page</span><span aria-hidden="true">&#8599;</span></a>
+            <span class="hint" id="ha-token-link-note"></span>
+          </div>
           <input type="password" id="cfg-ha-token" autocomplete="new-password">
-          <div class="hint" id="cfg-ha-token-hint">&mdash;</div>
+          <div class="hint" id="cfg-ha-token-hint"></div>
         </div>
-      </div>
+      </li>
+      <li class="ha-step" id="ha-step-save">
+        <span class="ha-step-num" aria-hidden="true">3</span>
+        <div class="ha-step-body">
+          <div class="ha-step-h" data-t="ha.step.connect">Connect</div>
+          <div class="ha-step-d" data-t="ha.step.save.how">Save, and Glasshouse checks it can reach Home Assistant with the token. Test connection checks without saving.</div>
       <div class="pv-table" id="cfg-ha-verify-row" style="margin-top:8px" hidden>
         <div class="pv-row">
           <div>
@@ -2629,7 +2643,9 @@
         <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
         <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
       </div>
-    </div>
+        </div>
+      </li>
+    </ol>
     <div class="err-note" id="cfg-ha-error" role="alert" hidden></div>
     <div class="ha-bar-section" id="ha-bar-section" hidden>
       <div class="pv-h" data-t="ha.bar.title">Home Assistant control bar</div>
@@ -2692,10 +2708,6 @@
   <div class="mqtt-see" id="mqtt-section">
   <div class="pv-h" data-t="mqtt.see.title">Let Home Assistant see this TV</div>
   <div class="pv-sub" data-t="mqtt.see.desc">Home Assistant talks to devices like this TV through MQTT, a small messaging service called a broker. Glasshouse sends the TV's state to the broker and takes commands from it, and Home Assistant adds the TV by itself.</div>
-  <div class="pv-sub">
-    <span data-t="mqtt.see.mosquitto">Most people use Home Assistant's Mosquitto broker add-on, with its MQTT integration.</span>
-    <a href="https://www.home-assistant.io/integrations/mqtt/" target="_blank" rel="noopener" data-t="mqtt.see.howLink">How to add them</a>
-  </div>
 
   <div class="mqtt-net" id="mqtt-net">
     <div class="mqtt-net-flow">
@@ -2751,11 +2763,25 @@
     <button type="button" class="pill idle" id="mqtt-edit-btn" onclick="haShowForm('mqtt')" data-t="ha.editConnection">Change connection</button>
   </div>
 
-  <div class="cfg-grid" id="mqtt-form">
+  <ol class="ha-steps" id="mqtt-form">
+    <li class="ha-step" id="mqtt-step-broker">
+      <span class="ha-step-num" aria-hidden="true">1</span>
+      <div class="ha-step-body">
+        <div class="ha-step-h" data-t="mqtt.step.broker">A broker</div>
+        <div class="ha-step-d"><span data-t="mqtt.step.broker.how">Most people use Home Assistant's Mosquitto broker add-on, with Home Assistant's MQTT integration. If you have both, go on.</span>
+          <a href="https://www.home-assistant.io/integrations/mqtt/" target="_blank" rel="noopener" data-t="mqtt.see.howLink">How to add them</a></div>
+      </div>
+    </li>
+    <li class="ha-step" id="mqtt-step-where">
+      <span class="ha-step-num" aria-hidden="true">2</span>
+      <div class="ha-step-body">
+        <div class="ha-step-h" data-t="mqtt.step.where">Where it is, and a login for it</div>
+  <div class="cfg-grid">
     <div class="cfg-f">
       <label for="cfg-host" data-t="mqtt.host">Broker address</label>
       <input type="text" id="cfg-host" placeholder="192.168.1.10" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.host.how">With Mosquitto, your Home Assistant's address.</div>
+      <div class="hint" id="cfg-host-hint" data-t="mqtt.host.how">With Mosquitto, your Home Assistant's address.</div>
+      <div class="hint ha-from" id="cfg-host-from" hidden></div>
     </div>
     <div class="cfg-f">
       <label for="cfg-user" data-t="mqtt.user">Username</label>
@@ -2768,6 +2794,20 @@
       <div class="hint" id="cfg-pass-hint"></div>
     </div>
   </div>
+      </div>
+    </li>
+    <li class="ha-step" id="mqtt-step-connect">
+      <span class="ha-step-num" aria-hidden="true">3</span>
+      <div class="ha-step-body">
+        <div class="ha-step-h" data-t="ha.step.connect">Connect</div>
+        <div class="ha-step-d" data-t="mqtt.step.connect.how">Glasshouse's server restarts, and this page reconnects by itself. The TV then appears in Home Assistant under Settings, Devices &amp; services.</div>
+        <div class="cfg-save">
+          <button type="button" id="mqtt-connect-btn" onclick="mqttConnect()" data-t="ha.step.connect">Connect</button>
+          <span class="cfg-msg" id="mqtt-connect-msg" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </li>
+  </ol>
 
   <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
   <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
