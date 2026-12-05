@@ -234,6 +234,136 @@ Probed on an `OLED77B46LA` running webOS `10.3.2` (firmware `33.31.75`, Realtek
   `earc_output_codec: 4`, `arc_output_codec: 4`, `sound_output: external_arc`).
   `/proc/rtkaudio` holds only `debuginfo` (no DSP0 inventory).
 
+## Native DTS:X playback and HDMI eARC routing on the C4 (webOS 10.3.1)
+
+Measured on an `OLED77C47LA.DVSQLJP` (board `O22N2_DVB_EU`), firmware
+`33.31.68`, webOS `10.3.1`, with GStreamer `1.24.0` and AArch64 kernel
+`5.4.268-329.ptl4tv.5` (#1862). The compressed boot image
+(`/boot/Image.lz4`) has SHA-256
+`34fcd78b52eb134117a00c2f55cc36939e701a85b628e909ac7098ed38ed7ef2`.
+The release string matches the G5 above, but binary compatibility has not
+been established.
+
+### HDMI forwarding
+
+`tv.model.edidType` reports `TrueHD+dts`. The negotiated link from
+`arccontroller/getARCState` is eARC, with eight-channel DTS-HD and DTS-HD MA
+receiver descriptors (`5f5401`). All four HDMI inputs declare DTS-HD
+(`5f7e07`). A Fire TV Stick running Kodi produces DTS:X reception when
+connected directly to the receiver, but not through the TV's stock routing,
+even with Pass Through selected.
+
+During the HDMI DTS:X trial, `/proc/lgtv-driver/audio/hdmi` reported
+`Codec=DTS_HD`, `SamplingRate=192000`, and the active `adec.p1` reported
+`UserCodec=DTS_HD`, `CurCodec=DTS_X_P1`, `SrcCodec=DTS_X_P1`.
+ALSA control `Sndout EARC Outputtype` (card 0, numid 92) read
+`2,10,0,0,1`. A temporary runtime change:
+
+```sh
+amixer -c 0 cset numid=92 2,10,0,0,0
+```
+
+changed the routing as follows:
+
+| Observation | Stock | Modified |
+| --- | --- | --- |
+| ARC OutputCodec | AUTO | Pass-Through |
+| eARC Codec_type | 10 | 10 |
+| eARC Mix_option | 1 | 0 |
+| ConnectedMixerPort | 0x20 | 0x0 |
+
+The stock block graph contained
+`renderer_1_out0 -> mixer_0_in1`,
+`mixer_0_out1 -> encoder_3_in0` and
+`encoder_3_out0 -> output_3_in0`. After the change, the encoder was
+disconnected from output3 and the bypass connections appeared:
+`renderer_1_out100 -> mixer_0_in100` and
+`mixer_0_out100 -> output_3_in0`.
+
+The receiver identified DTS:X after stopping and restarting playback.
+Changing content reset the control. Stock HDMI DTS-HD MA selected
+`2,10,0,0,0`, and TrueHD Atmos selected `2,6,0,0,0`; both established
+the bypass graph without intervention. No independent receiver
+identification was recorded for the DTS-HD MA comparison.
+
+The successful DTS:X trial required no kernel patch, additional module,
+EDID change or DSP firmware modification. It does not establish a
+persistent fix or bit-exact transport. Changing live audio routing may
+produce noise; the command is a record of the trial, not a general fix
+for other models or codecs. See also
+[dts_restore_plus #51](https://github.com/josippapez/dts_restore_plus/issues/51).
+
+### Native Plex playback
+
+The stock media pipeline logged `audio/x-dts`, while `audiooutputd`
+reported `input_codec: dts_x_p1`, `earc_output_codec: 10` and
+`arc_output_codec: 4`. The same ALSA control read `2,10,0,0,1`.
+Clearing its mixing flag during native playback resulted in receiver PCM,
+not DTS:X. A stop/restart trial with the modified control was not
+established for native playback.
+
+Both HDMI ADEC slots were closed and unstarted. The native block graph
+contained `renderer_0_out0 -> mixer_0_in0`,
+`mixer_0_out1 -> encoder_3_in0` and
+`encoder_3_out0 -> output_3_in0`. DSP1's `encoderbin` instance
+`032f0001` reported `codec=(str)dts_ma`.
+
+DSP0's `decoderbin` instance `023e0009` had two output connections
+through shared buffers to separate `appsink` instances in processor_15.
+The renderer received data through `appsrc` instances in processor_14.
+The userspace handoff and second decoder output's payload format were
+not established. Some appsrc property reads blocked and were interrupted.
+
+### Stock elementary-stream bypass interfaces
+
+Unlike the G5 above, the C4 registers LG's stock `dts_audiodec`
+(`GstLgAudioDecDts`, rank 128, `libgstlgaudiodec.so`).
+It accepts `audio/x-dts`, `audio/x-private1-dts`, `audio/x-dtsx`,
+`audio/x-dtsh`, `audio/x-dtse` and `audio/x-dtsl`; its source caps
+are raw interleaved integer audio (1–8 channels, 1–384000 Hz).
+It exposes a readable/writable boolean `es-bypass` ("ES Bypass Decoder
+& Renderer", default false). The stock `/etc/gst/gstcool.conf`
+separately specifies `dts_audiodec=290`.
+
+The stock `audiosink` (`GstLgAudioRender`, rank 128) accepts raw
+interleaved audio (1–10 channels), exposes `pcm-bypass` and
+`pcm-multi-ch` (both default false), and an `es-bypass-done` signal.
+`decproxy` implements `GstChildProxy`, accepts the same DTS-family
+input caps and includes `audio/x-raw` and `audio/x-media` in its
+source caps.
+
+String inspection of `libgstlgaudiodec.so` found
+`lgadec_set_es_bypass`, `lgadec_get_es_bypass`, `PROP_ES_BYPASS`,
+`bitstream_passthrough` and the diagnostic
+`Set ES Bypass (TRUE=bypass, FALSE=decoding)`.
+`libgstlgaudiosink.so` contains `es-bypass-done` and `es_bypass_done`.
+`libelement-audio-decoder.so.1.0.0` contains the C++ symbol
+`Element::DecoderAudio::drvSetTPDecoderOutputMode(int)`.
+
+DSP0 and DSP3 contain `dec_dtsx` and `reform_dtsx`; DSP1 contains
+`enc_dtsx_p1`, DSP2 contains `dtsxren`, and processor_7 contains
+`dtsxsrc`. The inventory does not establish that these components
+are instantiated during a given playback session.
+
+Relevant live kernel symbols include `decoder_create_bypass`,
+`decoder_set_dtsx_bitstream_passthrough`,
+`renderer_create_bypass_pipeline`, `renderer_get_uid_es_bypass_head`,
+`renderer_get_uid_bypass_tail`, `renderer_get_uid_pcm_bypass_head`,
+`renderer_get_pcm_bypass`, `renderer_set_pcm_bypass_rts_out_channels`,
+`notifier_set_dtsx_bitstream_passthrough` and
+`notifier_get_dtsx_bitstream_passthrough`.
+
+These observations establish the presence of stock ES bypass interfaces,
+not their runtime value or activation conditions in Plex, their exact
+call chain, or successful native DTS:X forwarding. Whether this route
+can replace the G5's custom PCM carrier remains open.
+
+A live kprobe experiment on multiple DTS:X-related kernel functions
+caused the TV to freeze and reboot. The responsible probe was not
+isolated; root access survived and no persistent kernel or firmware
+modifications were made. `audiooutputd` maps `libasound.so.2.0.0`,
+but the writer of the eARC mixing control has not been identified.
+
 ## C9 HAWK2 audio EDID (webOS 4.10.2)
 
 OLED65C9PUA, firmware 05.50.00, reported in #1078 on 28 October 2026.
