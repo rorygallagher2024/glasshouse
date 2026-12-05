@@ -126,7 +126,7 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
 <div class="grid cards" markdown>
 
--   **[HA & MQTT](../HOME-ASSISTANT.md)**
+-   **[Home Assistant](../HOME-ASSISTANT.md)**
 
     ---
 

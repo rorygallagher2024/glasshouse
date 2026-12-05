@@ -1,4 +1,4 @@
-// Home Assistant control bar settings and TV launch on the HA & MQTT tab.
+// Home Assistant control bar settings and TV launch on the Home Assistant tab.
 
 const HA_BAR_MAX = 16;
 // What the bar can act on, as lib/habar.js formatTile has it: any other

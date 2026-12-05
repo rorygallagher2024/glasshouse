@@ -156,7 +156,7 @@ var HA_NAME = /^[a-z][a-z0-9_]{0,31}$/;
 var HA_ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 var MAX_HA_ENTITIES = 24;
 var MAX_HA_LIST_ENTITIES = 100;
-var NEEDS_HA_ERROR = msg('srv.saver.needsHa', 'Configure the Home Assistant API on the HA and MQTT tab first.');
+var NEEDS_HA_ERROR = msg('srv.saver.needsHaConnect', 'Connect to Home Assistant on the Home Assistant tab first.');
 /*
  * Homebrew Channel apps that ship a screen saver as one QML file, which they
  * bind-mount over LG's qml/main.qml themselves: Custom Screensaver, the two

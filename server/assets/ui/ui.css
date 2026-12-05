@@ -1087,7 +1087,7 @@ button.ha-pk-more:hover{color:var(--w100);border-color:var(--w60);background:rgb
 .pv-grp .pv-g{margin-top:0}
 .pv-grp+.pv-grp .pv-g{margin-top:22px}
 .pv-h{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:var(--h-sec);letter-spacing:.005em;color:var(--w100);margin:22px 0 4px}
-#mqtt-section>.pv-h:first-child,.ha-api-section>.pv-h:first-child{border-bottom:1px solid var(--w25);padding:0 0 12px;margin-bottom:16px}
+#mqtt-section>.pv-h:first-child,.ha-api-section>.pv-h:first-child{border-bottom:1px solid var(--w25);padding:0 0 12px;margin:0 0 16px}
 .pv-sub{font-size:14px;color:var(--w60);max-width:62ch;margin-bottom:16px}
 .pv-sub.warn{color:var(--cand)}
 .pv-sub a{color:var(--w80);text-decoration:underline;text-underline-offset:2px}
@@ -1287,17 +1287,6 @@ button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)
 .cfg-f input:focus{border-color:var(--w100)}
 .cfg-f input::placeholder{color:var(--w60)}
 .cfg-f .hint{font-size:14px;color:var(--w60);line-height:1.45}
-.cfg-toggles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));
-  gap:8px;max-width:840px;margin-top:14px}
-/* State and switch to one side, the form it describes to the other. The left
-   is sized to its content - a pill and a button - rather than to half the page. */
-.cfg-cols{display:grid;grid-template-columns:1fr;gap:clamp(26px,4vw,48px);align-items:start}
-@media (min-width:980px){
-  .cfg-cols{grid-template-columns:minmax(250px,0.52fr) minmax(0,1fr)}
-}
-.cfg-side .pv-row{border-bottom:0;padding-top:0}
-/* One switch does not need the width of the column it sits in. */
-.cfg-side .cfg-toggles{max-width:380px}
 /* The blocker's tiers and the advertising ID's actions: a label wraps rather than
    spilling out, a button too narrow for its longest word moves to the next line,
    and one left on a line of its own takes the line. */
@@ -1316,13 +1305,11 @@ button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)
 #abc-detail:empty{display:none}
 /* Refusals look like the page's own error banner (#offline). */
 #abc-detail.bad{font-size:14px;border-left:2px solid var(--red);padding:9px 13px;background:var(--w06);color:var(--w90)}
-.cfg-cols>*{min-width:0}
 .cfg-save{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px;max-width:840px}
 .cfg-save button{min-height:48px;padding:0 30px}
 .cfg-msg{font-size:14px;color:var(--w60)}
 .cfg-msg.bad{color:var(--warn,#e5534b)}
 .cfg-msg.good{color:var(--w100)}
-.cfg-toggles button[disabled].on{background:transparent;color:var(--w60);border-color:var(--w12);font-weight:400}
 .cfg-ent-chk{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-sm);
   font-size:14px;color:var(--w90);min-width:0;user-select:none;cursor:pointer;transition:background .15s}
 .cfg-ent-chk:hover{background:var(--w06)}
@@ -1332,10 +1319,37 @@ button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)
 .cfg-ent-chk.dis input[type="checkbox"]{cursor:default}
 .cfg-ent-chk .ent-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cfg-ent-chk .ent-type{font-size:13px;color:var(--w60);margin-left:5px;font-weight:400}
-/* ---- MQTT network flow diagram ---- */
-.mqtt-net{max-width:380px;margin-top:22px;border:1px solid var(--w06);
-  background:rgba(var(--fg),.02);border-radius:var(--r-md);padding:16px 16px 14px}
-.ha-api-section{border-top:1px solid var(--w12);margin-top:44px;padding-top:32px}
+/* ---- The Home Assistant tab: what each half gives, then each half ---- */
+.ha-intro{margin-top:6px}
+.ha-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;max-width:980px;margin-top:4px}
+.ha-goal{display:flex;flex-direction:column;gap:12px;min-width:0;padding:20px 22px 16px;border:1px solid var(--w12);
+  border-radius:var(--r-lg);background:linear-gradient(180deg,var(--w06),transparent 70%)}
+.ha-goal-h{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:20px;line-height:1.25;color:var(--w100)}
+.ha-goal-what{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.ha-goal-what li{display:flex;gap:10px;align-items:baseline;font-size:14px;color:var(--w80);line-height:1.45}
+.ha-goal-what li::before{content:'';flex:none;width:4px;height:4px;border-radius:50%;background:var(--w40);transform:translateY(-3px)}
+.ha-goal-needs{font-size:13px;color:var(--w60)}
+.ha-goal-st{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--w06)}
+.ha-goal-st .mqtt-dot{flex:none}
+.ha-goal-txt{flex:1;min-width:0;font-size:14px;color:var(--w80)}
+.ha-api-section,#mqtt-section{scroll-margin-top:24px}
+.ha-api-section{margin-top:44px}
+#mqtt-section{border-top:1px solid var(--w12);margin-top:52px;padding-top:32px}
+.ha-use{max-width:980px;margin-top:8px}
+.ha-use .pv-row{align-items:center}
+/* The broker switch keeps its state in the 'on' class: drawn as the other pills, not as a pressed button. */
+#cfg-enabled.on{background:transparent;color:var(--green);border-color:var(--green)}
+.ha-done{display:flex;align-items:center;gap:16px;flex-wrap:wrap;max-width:980px;margin:14px 0 4px}
+.ha-done .cfg-msg{flex:1 1 260px;color:var(--w80)}
+#ha-form,#mqtt-form{margin-top:14px}
+.ha-sub-h{font-size:19px;margin-top:34px}
+.ha-adv{margin-top:26px;max-width:980px;border-top:1px solid var(--w10)}
+.ha-adv>summary{padding:14px 0;font-family:'Manrope';font-size:13px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--w80)}
+.ha-adv>summary .cur{text-transform:none;letter-spacing:.02em}
+.ha-adv-body{padding:4px 0 10px}
+/* ---- The live connection: the TV, the link and how it last went, and the far end, side by side ---- */
+.mqtt-net{max-width:980px;margin-top:18px;border:1px solid var(--w12);
+  background:linear-gradient(90deg,var(--w06),transparent);border-radius:var(--r-lg);padding:12px 14px}
 .ha-bar-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
 @media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
@@ -1369,14 +1383,11 @@ button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)
 .ha-bar-preview{text-decoration:none}
 @media (max-width:560px){.ha-bar-row{grid-template-columns:1fr}}
 .mqtt-net.off .mqtt-net-node{opacity:.6}
-.mqtt-net.off .mqtt-net-link{opacity:.4}
+.mqtt-net.off .mqtt-net-link{opacity:.5}
 .mqtt-net.off .mqtt-dot{background:var(--w20)!important;border-color:var(--edge)!important;box-shadow:none!important}
-.mqtt-net-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.mqtt-net-title{font-family:'Manrope';font-size:13px;font-weight:600;letter-spacing:.10em;
-  text-transform:uppercase;color:var(--w70)}
-.mqtt-net-flow{display:flex;flex-direction:column}
-.mqtt-net-node{display:flex;align-items:center;gap:13px;padding:11px 14px;
-  border-radius:var(--r-md);background:rgba(var(--fg),.03);border:1px solid var(--w06);min-width:0}
+.mqtt-net-flow{display:flex;align-items:center}
+.mqtt-net-node{display:flex;align-items:center;gap:13px;padding:8px 10px;flex:0 1 auto;
+  border-radius:var(--r-md);min-width:0;max-width:40%}
 .mqtt-net-ico{width:24px;height:24px;flex-shrink:0;display:flex;align-items:center;
   justify-content:center;color:var(--w70)}
 .mqtt-net-ico svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;
@@ -1395,22 +1406,42 @@ button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)
 .mqtt-dot.warn{background:var(--cand);border-color:var(--cand);box-shadow:0 0 6px rgba(255,176,79,.4)}
 .mqtt-dot.bad{background:var(--red);border-color:var(--red);box-shadow:0 0 6px rgba(255,48,48,.4)}
 .mqtt-dot.idle{background:var(--w20);border-color:var(--edge)}
-.mqtt-net-link{display:flex;align-items:center;min-height:32px;padding:6px 0 6px 39px;position:relative}
-.mqtt-net-track{position:absolute;left:25px;top:0;bottom:0;width:2px;background:var(--w12);border-radius:1px}
-.mqtt-packet{position:absolute;left:-2px;top:0;width:6px;height:6px;border-radius:50%;
-  background:var(--green);opacity:0;pointer-events:none}
+.mqtt-net-link{flex:1 1 140px;min-width:100px;margin:0 14px;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:16px}
+.mqtt-net-track{position:relative;width:100%;height:2px;background:var(--w20);border-radius:1px}
+.mqtt-net-track::before,.mqtt-net-track::after{content:'';position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--w40)}
+.mqtt-net-track::before{left:-4px}
+.mqtt-net-track::after{right:-4px}
+.mqtt-packet{position:absolute;left:0;top:-3px;width:8px;height:8px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 8px rgba(48,222,97,.7);opacity:0;pointer-events:none}
+/* What the TV sends travels out; what Glasshouse reads from Home Assistant comes back. */
 .mqtt-packet.pulse{animation:mqttPacketTravel .85s cubic-bezier(.4,0,.2,1) forwards}
+.mqtt-packet.back.pulse{animation-name:mqttPacketBack}
 .mqtt-packet.ping{background:var(--cool);animation:mqttPacketTravel .6s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes mqttPacketTravel{
-  0%{top:0%;opacity:0}
+  0%{left:0;opacity:0}
   20%{opacity:1}
   80%{opacity:1}
-  100%{top:calc(100% - 6px);opacity:0}
+  100%{left:calc(100% - 8px);opacity:0}
 }
-.mqtt-net-meta{font-size:14px;color:var(--w70);display:flex;align-items:center;
-  gap:6px;line-height:1.4;word-break:break-word;overflow-wrap:anywhere}
+@keyframes mqttPacketBack{
+  0%{left:calc(100% - 8px);opacity:0}
+  20%{opacity:1}
+  80%{opacity:1}
+  100%{left:0;opacity:0}
+}
+.mqtt-net.on:not(.error) .mqtt-net-track{background:linear-gradient(90deg,rgba(48,222,97,.2),rgba(48,222,97,.55),rgba(48,222,97,.2))}
+.mqtt-net-meta{font-size:13px;color:var(--w70);display:flex;align-items:center;justify-content:center;text-align:center;
+  gap:6px;line-height:1.4;max-width:100%;overflow-wrap:anywhere}
 .mqtt-net-metric{font-variant-numeric:tabular-nums;color:var(--w90);word-break:break-word;overflow-wrap:anywhere}
-.mqtt-net.error .mqtt-net-track{background:rgba(255,48,48,.45)}
+.mqtt-net.error{border-color:rgba(255,48,48,.45)}
+.mqtt-net.error .mqtt-net-track{background:repeating-linear-gradient(90deg,rgba(255,48,48,.7) 0 6px,transparent 6px 11px)}
+/* On a phone the two ends stack, with the link between them, so their names fit. */
+@media (max-width:640px){
+  .mqtt-net-flow{flex-direction:column;align-items:stretch}
+  .mqtt-net-node{max-width:none}
+  .mqtt-net-link{flex:0 0 auto;min-width:0;margin:2px 14px 4px;padding-top:4px}
+}
+@media (prefers-reduced-motion:reduce){.mqtt-packet.pulse,.mqtt-packet.ping{animation:none}}
 .mqtt-net.error .mqtt-net-metric{color:var(--red)}
 .proc{display:grid;grid-template-columns:1fr auto;gap:14px;padding:9px 0;
   border-bottom:1px solid var(--w06);font-size:14px}

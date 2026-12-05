@@ -274,7 +274,7 @@ has an unauthenticated root shell on port 23: so treat anything stored
 there as readable by anyone on your network. `tvweb` tightens the file to `0600`
 at startup, but that is mitigation, not a fix.
 
-The Home Assistant API token, set on the **HA & MQTT** tab for the Home
+The Home Assistant API token, set on the **Home Assistant** tab for the Home
 Assistant screen savers, is kept there too, as plain text, like the broker
 password. Encrypting it would not help: the server has to use it, so the key
 would sit on the same TV. It never leaves the TV through Glasshouse: the

@@ -383,9 +383,9 @@ function barText(locale) {
     'habar.unavailable': say.textForLocale('habar.unavailable', 'Home Assistant unavailable', locale),
     'habar.unavailableHint': say.textForLocale('habar.unavailableHint', 'Check the Glasshouse dashboard', locale),
     'srv.habar.notConfigured': say.textForLocale('srv.habar.notConfigured', 'Home Assistant is not configured', locale),
-    'habar.setUp': say.textForLocale('habar.setUp', 'Set it up on the HA & MQTT tab', locale),
+    'habar.setUpTab': say.textForLocale('habar.setUpTab', 'Set it up on the Home Assistant tab', locale),
     'habar.empty': say.textForLocale('habar.empty', 'No entities on bar yet', locale),
-    'habar.emptyHint': say.textForLocale('habar.emptyHint', 'Add entities on the HA & MQTT tab', locale),
+    'habar.emptyHintTab': say.textForLocale('habar.emptyHintTab', 'Add entities on the Home Assistant tab', locale),
     'home.ha.activated': say.textForLocale('home.ha.activated', 'Activated', locale),
     'home.ha.ran': say.textForLocale('home.ha.ran', 'Ran', locale)
   };

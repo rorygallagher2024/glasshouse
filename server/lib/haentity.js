@@ -40,7 +40,7 @@ var RESUBSCRIBE_MS = 200;
  */
 var cfg = { enabled: true, url: '', token: '', tlsRejectUnauthorized: true, updateMode: 'websocket' };
 var lastStatus = { ok: null, message: '', error: '', checkedAt: 0 };
-// For the HA & MQTT tab's Connection box, as the MQTT one shows its broker:
+// For the Home Assistant tab's connection strip, as the MQTT one shows its broker:
 // how long Home Assistant last took to answer, and when an entity was last read.
 var lastLatencyMs = null;
 var lastReadAt = 0;

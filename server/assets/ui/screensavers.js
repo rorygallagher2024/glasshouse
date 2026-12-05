@@ -254,7 +254,7 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
 
   if (note) {
     if (haConfigured === false) {
-      note.textContent = t('ss.haNotConfigured', 'Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab.');
+      note.textContent = t('ss.haNeedsConnect', 'Home Assistant isn\'t connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab.');
       note.className = 'set-note warn';
     } else {
       note.textContent = t('ss.entities.desc', 'Choose which Home Assistant entities this screen saver reads and optional short display labels. Leave an entity blank to hide it.');
@@ -389,7 +389,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
 
   if (note) {
     if (haConfigured === false) {
-      note.textContent = t('ss.haNotConfigured', 'Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab.');
+      note.textContent = t('ss.haNeedsConnect', 'Home Assistant isn\'t connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab.');
       note.className = 'set-note warn';
     } else if (items.length < entityList.min) {
       note.textContent = t('ss.entityList.statusNeedMore',
@@ -955,7 +955,7 @@ function ssHaPlaceRows(inDialog) {
 
 // What it reads, for the tab: the entities' labels, or how many a list holds.
 function haSaverSummary(entities, entityList, haConfigured) {
-  if (haConfigured === false) return t('ss.haNotConfigured', 'Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab.');
+  if (haConfigured === false) return t('ss.haNeedsConnect', 'Home Assistant isn\'t connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab.');
   if (entityList) {
     const n = (entityList.items || []).length;
     const count = n === 1 ? t('ss.ha.listOne', '1 entity, one at a time.') : t('ss.ha.listN', '{n} entities, one at a time.', { n });
