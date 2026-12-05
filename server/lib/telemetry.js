@@ -1567,10 +1567,13 @@ function hdmiInputs(cb) {
                        devs[d].lastUniqueId !== -1;
           var plugIn = typeof devs[d].hdmiPlugIn === 'boolean' ? devs[d].hdmiPlugIn
             : cableTold && devs[d].connected === true;
-          var seen = !!(hasCec || plugIn || (devs[d].subCount > 0));
-          // HDMI_2 is com.webos.app.hdmi2, for firmware that leaves appId out.
           var appId = devs[d].appId || names.inputAppId(key);
           var portNum = names.hdmiPort(key);
+          var isEarcPort = portNum === earcPort || devs[d].port === earcPort;
+          var arcDeviceSeen = !!(res && res.arcDevice === true && isEarcPort &&
+            devs[d].hdmiPlugIn !== false && devs[d].connected !== false);
+          var seen = !!(hasCec || plugIn || (devs[d].subCount > 0) || arcDeviceSeen);
+          // HDMI_2 is com.webos.app.hdmi2, for firmware that leaves appId out.
           inputs.push({
             id: devs[d].id,
             port: devs[d].port,
