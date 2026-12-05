@@ -3844,6 +3844,8 @@
  "home.board": {"text": "Home Assistant: bảng", "from": "Home Assistant: board"},
  "home.board.fromHa": {"text": "Do một tự động hóa gửi", "from": "Sent by an automation"},
  "home.boardDesc": {"text": "Dành cho người dùng Home Assistant: một danh sách có tiêu đề do một tự động hóa gửi, như các trận đấu hôm nay từ một tích hợp thể thao, hiển thị bên cạnh đồng hồ trên Glasshouse Home, mỗi lần bốn dòng.", "from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "Thứ tự bên cạnh đồng hồ"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "Từ trái sang phải bên cạnh đồng hồ: thời tiết, giá trị xem nhanh của Home Assistant và bảng của nó. Chế độ xem thay thế giữ bố cục riêng."},
  "home.news": {"from": "News strip", "text": "Dải tin tức"},
  "home.newsDesc": {"from": "Along the bottom: the headlines of up to three news feeds (RSS or Atom), one at a time or running, each after its source.", "text": "Ở phía dưới: tiêu đề từ tối đa ba nguồn tin (RSS hoặc Atom), từng cái một hoặc chạy, mỗi tiêu đề sau nguồn của nó."},
  "home.news.feeds": {"from": "News feeds", "text": "Nguồn tin tức"},

@@ -3828,6 +3828,8 @@
  "home.board": {"text": "Home Assistant: tablero", "from": "Home Assistant: board"},
  "home.board.fromHa": {"text": "Enviado por una automatización", "from": "Sent by an automation"},
  "home.boardDesc": {"text": "Para quienes usan Home Assistant: una lista con título que envía una automatización, como los partidos de hoy de una integración deportiva, junto al reloj de Glasshouse Home, cuatro líneas cada vez.", "from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "Orden junto al reloj"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "De izquierda a derecha junto al reloj: el tiempo, los valores de un vistazo de Home Assistant y su tablero. La Vista alternativa conserva su propia disposición."},
  "home.news": {"from": "News strip", "text": "Cinta de noticias"},
  "home.newsDesc": {"from": "Along the bottom: the headlines of up to three news feeds (RSS or Atom), one at a time or running, each after its source.", "text": "Abajo: los titulares de hasta tres fuentes de noticias (RSS o Atom), de uno en uno o en movimiento, cada uno tras su fuente."},
  "home.news.feeds": {"from": "News feeds", "text": "Fuentes de noticias"},

@@ -3844,6 +3844,8 @@
  "home.board": {"text": "Home Assistant: tavla", "from": "Home Assistant: board"},
  "home.board.fromHa": {"text": "Skickas av en automation", "from": "Sent by an automation"},
  "home.boardDesc": {"text": "För dig som använder Home Assistant: en lista med rubrik som en automation skickar, till exempel dagens matcher från en sportintegration, bredvid klockan på Glasshouse Home fyra rader i taget.", "from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "Ordning bredvid klockan"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "Från vänster till höger bredvid klockan: vädret, Home Assistants värden i korthet och dess tavla. Alternativ vy behåller sin egen layout."},
  "home.news": {"from": "News strip", "text": "Nyhetsremsa"},
  "home.newsDesc": {"from": "Along the bottom: the headlines of up to three news feeds (RSS or Atom), one at a time or running, each after its source.", "text": "Längst ner: rubrikerna från upp till tre nyhetsflöden (RSS eller Atom), en i taget eller rullande, var och en efter sin källa."},
  "home.news.feeds": {"from": "News feeds", "text": "Nyhetsflöden"},

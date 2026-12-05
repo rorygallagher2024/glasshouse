@@ -3828,6 +3828,8 @@
  "home.board": {"from": "Home Assistant: board", "text": "Home Assistant : tableau"},
  "home.board.fromHa": {"from": "Sent by an automation", "text": "Envoyé par une automatisation"},
  "home.boardDesc": {"from": "For Home Assistant users: a titled list an automation sends, such as today's matches from a sports integration, shown beside the clock on Glasshouse Home four lines at a time.", "text": "Pour les utilisateurs de Home Assistant : une liste avec un titre envoyée par une automatisation, comme les matchs du jour d’une intégration sportive, à côté de l’horloge de Glasshouse Home, quatre lignes à la fois."},
+ "home.topOrder": {"from": "Order beside the clock", "text": "Ordre à côté de l'horloge"},
+ "home.topOrderDesc": {"from": "From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.", "text": "De gauche à droite à côté de l'horloge : la météo, les valeurs en un coup d'œil de Home Assistant et son tableau. La Vue alternative garde sa propre disposition."},
  "home.news": {"from": "News strip", "text": "Bandeau d'actualités"},
  "home.newsDesc": {"from": "Along the bottom: the headlines of up to three news feeds (RSS or Atom), one at a time or running, each after its source.", "text": "En bas : les titres de trois flux d'actualités au plus (RSS ou Atom), un à la fois ou en défilement, chacun après sa source."},
  "home.news.feeds": {"from": "News feeds", "text": "Flux d'actualités"},
