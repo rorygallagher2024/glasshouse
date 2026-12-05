@@ -6,7 +6,7 @@ Glasshouse connects a rooted LG webOS TV to Home Assistant both ways:
 
 * **The TV in Home Assistant:** readings (temperatures, processor and memory, HDMI signal, picture mode, OLED panel wear, what is playing) and controls (power, inputs, volume, playback, picture presets, screen off, apps), over MQTT. [Entities](HOME-ASSISTANT-ENTITIES.md) lists every one.
 * **The remote in Home Assistant:** the colour keys, streaming buttons, channel keys and voice buttons arrive as [remote button events](HOME-ASSISTANT-REMOTE-BUTTONS.md) for automations, whatever they do on the TV.
-* **Home Assistant on the TV:** a [control bar](#home-assistant-control-bar) of your lights, heating and blinds over whatever is playing, the same on [Glasshouse Home](dashboard/home.md#home-assistant-row), [questions on screen](#8-ask-a-question-on-the-tv) answered with the remote, [notifications](#3-a-doorbell-notification-on-the-tv), and on Glasshouse Home the [weather](#6-the-weather-on-glasshouse-home), [values at a glance](dashboard/home.md#home-assistant-values-at-a-glance) and a [board](#9-a-board-on-glasshouse-home), plus [screen savers](dashboard/screen-savers.md#home-assistant-ambient) showing your readings.
+* **Home Assistant on the TV:** a [control bar](#home-assistant-control-bar) of your lights, heating and blinds over whatever is playing, the same on [Glasshouse Home](dashboard/home.md#home-assistant-row), [questions on screen](#8-ask-a-question-on-the-tv) answered with the remote, a [doorbell camera](#10-a-doorbell-camera-on-the-tv) with buttons such as Unlock, [notifications](#3-a-doorbell-notification-on-the-tv), and on Glasshouse Home the [weather](#6-the-weather-on-glasshouse-home), [values at a glance](dashboard/home.md#home-assistant-values-at-a-glance) and a [board](#9-a-board-on-glasshouse-home), plus [screen savers](dashboard/screen-savers.md#home-assistant-ambient) showing your readings.
 
 Everything stays on your network. With [Home Assistant Cloud](https://www.nabucasa.com/) or your own remote access, the TV can be watched and controlled from anywhere without exposing the TV itself to the internet.
 
@@ -298,53 +298,7 @@ action:
       value: "Motion detected at front door"
 ```
 
-To see who is there, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it, and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
-
-```yaml
-alias: "Doorbell on the TV"
-triggers:
-  - trigger: state
-    entity_id: event.front_doorbell
-conditions:
-  - condition: state
-    entity_id: event.front_doorbell
-    attribute: event_type
-    state: ring
-actions:
-  - action: mqtt.publish
-    data:
-      topic: lgtv/command/haCamera
-      payload: >-
-        {{ {'id': 'doorbell', 'title': 'Someone is at the door', 'message': 'Front door',
-            'camera': 'camera.front_doorbell',
-            'options': [{'id': 'unlock', 'label': 'Unlock'}, {'id': 'dismiss', 'label': 'Dismiss'}],
-            'focus': 1, 'timeout': 30} | to_json }}
-  - wait_for_trigger:
-      - trigger: state
-        entity_id: event.lg_tv_camera_answer
-    timeout: "00:00:35"
-  - condition: template
-    value_template: >-
-      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'doorbell'
-         and wait.trigger.to_state.attributes.choice == 'unlock' }}
-  - action: lock.unlock
-    target:
-      entity_id: lock.front_door
-```
-
-| Field | What it does |
-| :---- | :----------- |
-| `camera` | The `camera.*` entity to show. Required. |
-| `id` | Named in the answer, so an automation can tell its own card's answer from another's. `camera` unless given. |
-| `title`, `message` | The lines under the picture, up to 200 characters each. Both optional. |
-| `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
-| `focus` | The button focused at first, counted from 0. Focusing Dismiss keeps a stray OK from unlocking the door. |
-| `position` | `top-right` (unless given), `top-left`, `bottom-right` or `bottom-left`. |
-| `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
-
-`event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
-
-The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **HA & MQTT** tab, so those must be set up: without them the card is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
+To see who is at the door, with the camera's picture and buttons such as **Unlock**, send a [camera card](#10-a-doorbell-camera-on-the-tv) instead.
 
 ### 4. A notification with an icon
 
@@ -448,6 +402,8 @@ action:
 ### 8. Ask a question on the TV
 `<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. Like the other commands, it is refused when control is switched off in `config.json`.
 
+![A question over the TV's picture, Turn the lights on?, with Yes focused, No beside it, and the time left as a bar under them](screenshots/ha-question.jpg)
+
 For a yes/no question there is a blueprint that needs no YAML: [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fask-on-tv.yaml)
 
 Its form asks what puts the question up, the question and its buttons, how long it waits, which phones to ask at the same time, and what to do on Yes, on No and when nobody answers. An answer on a phone takes the question off the TV and the notification off the other phones. Without the button, import `https://raw.githubusercontent.com/rorygallagher2024/glasshouse/main/blueprints/automation/glasshouse/ask-on-tv.yaml` under **Settings → Automations & scenes → Blueprints**.
@@ -514,6 +470,57 @@ action:
         {% endfor %}
         {{ {'title': 'Football today', 'minutes': 30, 'lines': ns.lines} | to_json }}
 ```
+
+### 10. A doorbell camera on the TV
+To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it, and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
+
+```yaml
+alias: "Doorbell on the TV"
+triggers:
+  - trigger: state
+    entity_id: event.front_doorbell
+conditions:
+  - condition: state
+    entity_id: event.front_doorbell
+    attribute: event_type
+    state: ring
+actions:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/haCamera
+      payload: >-
+        {{ {'id': 'doorbell', 'title': 'Someone is at the door', 'message': 'Front door',
+            'camera': 'camera.front_doorbell',
+            'options': [{'id': 'unlock', 'label': 'Unlock'}, {'id': 'dismiss', 'label': 'Dismiss'}],
+            'focus': 1, 'timeout': 30} | to_json }}
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: event.lg_tv_camera_answer
+    timeout: "00:00:35"
+  - condition: template
+    value_template: >-
+      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'doorbell'
+         and wait.trigger.to_state.attributes.choice == 'unlock' }}
+  - action: lock.unlock
+    target:
+      entity_id: lock.front_door
+```
+
+| Field | What it does |
+| :---- | :----------- |
+| `camera` | The `camera.*` entity to show. Required. |
+| `id` | Named in the answer, so an automation can tell its own card's answer from another's. `camera` unless given. |
+| `title`, `message` | The lines under the picture, up to 200 characters each. Both optional. |
+| `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
+| `focus` | The button focused at first, counted from 0. Focusing Dismiss keeps a stray OK from unlocking the door. |
+| `position` | `top-right` (unless given), `top-left`, `bottom-right` or `bottom-left`. |
+| `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
+
+`event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
+
+The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **HA & MQTT** tab, so those must be set up: without them the card is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
+
+![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card.jpg)
 
 ---
 
