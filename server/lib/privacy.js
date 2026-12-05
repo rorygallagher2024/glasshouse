@@ -1883,7 +1883,9 @@ function setConsent(ckey, cOn, cb) {
         luna('com.webos.settingsservice/getSystemSettings', { keys: ['eulaStatus'] }, function (v) {
           var now = v && v.settings && v.settings.eulaStatus;
           var applied = !!(now && now[ckey] === cOn);
-          if (applied) plan.changed.forEach(function (k) { rememberHeld('consent', k, !cOn); });
+          // Only the flag switched here: one LG switched off with it, such as chpAllowed,
+          // which the Privacy tab cannot switch on again, is left to LG's own menu.
+          if (applied) rememberHeld('consent', ckey, !cOn);
           console.log('consent: ' + ckey + ' ' + cur[ckey] + ' -> ' + cOn +
                       (plan.changed.length > 1 ? ' (with ' + (plan.changed.length - 1) + ' sharing the agreement)' : '') +
                       (applied ? '' : ' (accepted but not applied)'));
