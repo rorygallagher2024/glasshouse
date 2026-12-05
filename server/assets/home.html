@@ -2942,6 +2942,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (!r || !r.ok) {
           if (preview && tilePreview.opened === preview.key) tilePreview.opened = null;
           followPreview();
+          // The TV asks about the app's update over Home: nothing failed.
+          if (r && r.asking) return;
           toast(t('home.openFailed', 'That did not open'), r && r.error);
           tileGoneMaybe();
         }
@@ -3743,6 +3745,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       recents.busy = false;
       done(!!(r && r.ok));
       if (revision !== recents.revision) return;
+      // The TV asks about the app's update over Home: nothing failed.
+      if (r && r.asking) return closeRecents();
       if (!r || !r.ok) {
         return toast(action === 'open' ? t('home.openFailed', 'That did not open') : t('home.recents.closeFailed', 'That did not close'), r && r.error);
       }
