@@ -705,7 +705,6 @@ function brightnessBarStyle() {
   return readStoredBarStyle() || 'lg';
 }
 
-// A Brightness key shows a level bar unless the style is 'none'.
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters).
 function setSpeakerVolume(level, cb) {
@@ -713,6 +712,7 @@ function setSpeakerVolume(level, cb) {
   levelBar.setSpeakerVolume(level, cb);
 }
 
+// A Brightness key shows a level bar unless the style is 'none'.
 function levelBarShown() {
   return brightnessBarStyle() !== 'none';
 }

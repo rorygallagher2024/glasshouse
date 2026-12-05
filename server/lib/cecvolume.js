@@ -33,6 +33,8 @@ var REPORT_RE = /\[CECMSG\] TM\d+ RX[0-9A-F]([0F])7A([0-9A-F]{2})/i;
 var KEY_RE = /\[CECMSG\] TM\d+ TX0544(4[12])\b/i;
 
 var path = null;
+// Following, from start to stop; the log is looked for at each poll while there is none.
+var following = false;
 var onLevel = null;
 var current = -1;            // the level last reported, stepped by the TV's volume keys since; -1 not known
 var ino = -1;
@@ -104,6 +106,11 @@ function lines(text) {
 
 // Reads what has been added since the last read, one read at a time.
 function read() {
+  if (!path && following) {
+    // Not written yet when the server started at boot: read from its start once it is.
+    path = findLog();
+    if (path) { ino = -1; pos = 0; partial = ''; }
+  }
   if (!path) return;
   if (reading) { again = true; return; }
   reading = true;
@@ -143,13 +150,19 @@ function read() {
 
 /*
  * opts.onLevel({ level, muted }) for each report, opts.path the log to follow
- * (the TV's own by default). Returns whether there is a log to follow.
+ * (the TV's own by default). Returns whether there is a log to follow now;
+ * where there is none, it is looked for again at each poll.
  */
 function start(opts) {
   opts = opts || {};
   stop();
   onLevel = typeof opts.onLevel === 'function' ? opts.onLevel : null;
   path = opts.path || findLog();
+  following = true;
+  partial = '';
+  current = -1;
+  pollTimer = setInterval(read, opts.pollMs || POLL_MS);
+  if (pollTimer.unref) pollTimer.unref();
   if (!path) return false;
   try {
     var st = fs.statSync(path);
@@ -159,16 +172,13 @@ function start(opts) {
     ino = -1;
     pos = 0;
   }
-  partial = '';
-  current = -1;
   watch();
-  pollTimer = setInterval(read, opts.pollMs || POLL_MS);
-  if (pollTimer.unref) pollTimer.unref();
   return true;
 }
 
 function stop() {
   gen++;
+  following = false;
   unwatch();
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   path = null;

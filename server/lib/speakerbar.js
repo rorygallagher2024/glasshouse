@@ -90,10 +90,22 @@ function stop() {
   arc = false;
 }
 
+/*
+ * At the server's stop: the level kept in configd is cleared too, so a filter
+ * left running does not keep LG's volume bar hidden behind a level that no
+ * longer changes. The write is sent as the server exits, so it is a best try.
+ */
+function shutdown() {
+  if (!running) return;
+  stop();
+  clearLevel();
+}
+
 module.exports = {
   init: init,
   refresh: refresh,
   stop: stop,
+  shutdown: shutdown,
   isArc: isArc,
   ARC_OUTPUTS: ARC_OUTPUTS
 };

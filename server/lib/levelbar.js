@@ -101,7 +101,6 @@ function watch() {
   if (idleTimer.unref) idleTimer.unref();
 }
 
-// The current picture mode's brightness and the bar's style, for the bar's page to follow while a key is held. cb({ ok, level, style }).
 /*
  * An external speaker's level (a receiver or soundbar on ARC whose level the
  * TV does not follow), from lib/speakerbar.js, for the filter to draw on the
@@ -130,6 +129,7 @@ function writeSpeaker() {
   });
 }
 
+// The current picture mode's brightness and the bar's style, for the bar's page to follow while a key is held. cb({ ok, level, style }).
 function getBrightness(cb) {
   if (!lunaFn) return cb({ ok: false });
   watch();

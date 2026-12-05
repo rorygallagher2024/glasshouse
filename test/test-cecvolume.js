@@ -118,4 +118,23 @@ step('a log given by path is followed even before it is there, from its start', 
   done();
 });
 
+step('the TV\'s own log, not there yet at the start, is followed from its start once it is', function (done) {
+  var saved = cecVolume.LOG_PATHS.slice();
+  var late = path.join(dir, 'late');
+  cecVolume.LOG_PATHS[0] = late;
+  cecVolume.LOG_PATHS[1] = path.join(dir, 'never');
+  var got = [];
+  assert.strictEqual(cecVolume.start({ pollMs: 20, onLevel: function (r) { got.push(r.level); } }), false, 'no log yet');
+  setTimeout(function () {
+    fs.writeFileSync(late, '[CECMSG] TM1 RX507A0C\n');
+    until(got, 1, function () {
+      assert.deepEqual(got, [12]);
+      cecVolume.stop();
+      cecVolume.LOG_PATHS[0] = saved[0];
+      cecVolume.LOG_PATHS[1] = saved[1];
+      done();
+    });
+  }, 60);
+});
+
 next();

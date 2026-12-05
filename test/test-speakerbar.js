@@ -112,11 +112,24 @@ step('off from the start, nothing is followed or written', function () {
   assert.deepEqual(levels, []);
 });
 
-step('stop, at the server\'s shutdown, lets go of both', function () {
+step('shutdown, at the server\'s stop, lets go of both and clears the level', function () {
   start();
-  speakerBar.stop();
+  output('external_arc');
+  report(30);
+  speakerBar.shutdown();
   assert.strictEqual(cec.following, false);
   assert.strictEqual(subs[0].running, false);
+  assert.deepEqual(levels, [30, -1], 'a filter left running gives LG\'s bar back');
+  speakerBar.shutdown();
+  assert.deepEqual(levels, [30, -1], 'once only');
+});
+
+step('shutdown with the setting off writes nothing', function () {
+  subs = []; levels = []; on = false;
+  speakerBar.init({ cecVolume: cec, subscription: FakeSub, setLevel: function (l) { levels.push(l); }, enabled: function () { return on; } });
+  speakerBar.refresh();
+  speakerBar.shutdown();
+  assert.deepEqual(levels, []);
 });
 
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
