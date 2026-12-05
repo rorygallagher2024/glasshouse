@@ -201,9 +201,16 @@ async function homeTvOwnAct(what, ref) {
 async function homeTvClearPin() {
   if (!confirm(t('home.tv.pinClearSure', 'Clear the PIN and unlock every channel?'))) return;
   try {
-    const r = await homePost('/api/iptv/pin', { action: 'clear' });
-    if (!r || !r.ok) showErr(t('home.tv.pinClearFailed', 'The PIN wasn’t cleared.'));
-  } catch (e) { showErr(e.message); }
+    await homePost('/api/iptv/pin', { action: 'clear' });
+  } catch (e) {
+    /*
+     * Refused to anything reaching the server as the TV itself: the TV's own
+     * dashboard, or one opened through an SSH tunnel to the TV, which comes
+     * from 127.0.0.1 as well.
+     */
+    if (e.message === 'forbidden') showErr(t('home.tv.pinClearHere', 'The PIN can only be cleared from a phone or computer on the same network as the TV, not on the TV or through an SSH tunnel to it.'));
+    else showErr(t('home.tv.pinClearFailed', 'The PIN wasn’t cleared.') + ' ' + e.message);
+  }
   await homeTvLoad();
   renderHomeTv();
 }

@@ -2553,13 +2553,18 @@ function askReminder(r) {
    * update or a restart was taken for one with the screen off (a C6).
    */
   var tvOn = !liveState || (liveState.state.snapshot().power || {}).systemOn !== false;
-  if (!tvOn || (askQuestion.busy && askQuestion.busy())) {
-    console.log('iptv: reminder for ' + r.id + ' not asked: ' + (tvOn ? 'another question is up' : 'the TV is off'));
+  // Nor over a camera card, such as a doorbell's, which the question would close.
+  var cardUp = askQuestion.busy() || haCamera.busy();
+  if (!tvOn || cardUp) {
+    console.log('iptv: reminder for ' + r.id + ' not asked: ' + (tvOn ? 'a question or camera card is up' : 'the TV is off'));
     return;
   }
   reminderAsked = r;
-  var at = new Date(r.start);
-  var time = (at.getHours() < 10 ? '0' : '') + at.getHours() + ':' + (at.getMinutes() < 10 ? '0' : '') + at.getMinutes();
+  var at = new Date(r.start), hours = at.getHours(), mins = (at.getMinutes() < 10 ? '0' : '') + at.getMinutes();
+  // In the TV's own 12 or 24 hour time, as every clock Glasshouse draws.
+  var time = clockFormat.hour12()
+    ? ((hours % 12) || 12) + ':' + mins + ' ' + (hours < 12 ? msg('common.am', 'AM') : msg('common.pm', 'PM'))
+    : (hours < 10 ? '0' : '') + hours + ':' + mins;
   askQuestion.ask({
     id: REMINDER_ASK,
     title: r.title,

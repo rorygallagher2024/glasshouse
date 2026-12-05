@@ -54,6 +54,20 @@ c.on = false;
 assert.deepEqual(reminders.set(c).reminders, [], 'taken off');
 console.log('  ✓ one whose programme ended unseen goes unsaid, and one can be taken off');
 
+// No timer while nothing waits: most TVs never set a reminder.
+reminders.start();
+assert.equal(reminders.armed(), false, 'none set, no timer');
+reminders.set({ id: 'pa1b2c3:x104', start: now + 10 * MIN, end: now + 20 * MIN, title: 'Soon' });
+assert.equal(reminders.armed(), true, 'one set, the check runs');
+reminders.set({ id: 'pa1b2c3:x104', start: now + 10 * MIN, end: now + 20 * MIN, title: 'Soon', on: false });
+assert.equal(reminders.armed(), false, 'taken off, the timer goes');
+reminders.set({ id: 'pa1b2c3:x105', start: now + 10 * MIN, end: now + 20 * MIN, title: 'Said' });
+now += 10 * MIN;
+reminders.check();
+assert.equal(reminders.armed(), false, 'said, the timer goes');
+reminders.stop();
+console.log('  ✓ the check runs only while a reminder waits');
+
 fs.unlinkSync(file);
 fs.rmdirSync(dir);
 console.log('ALL test-iptv-reminders.js assertions passed!\n');

@@ -606,7 +606,17 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
       assert.ok(set.ok && /^[0-9a-f]{32}$/.test(set.token));
       assert.equal(iptv.pinAction({ action: 'set', pin: '1111' }).error, 'set', 'a second PIN is not set over the first');
       var cfg = fs.readFileSync(path.join(stateDir, 'iptv', 'config.json'), 'utf8');
-      assert.ok(cfg.indexOf('4321') === -1, 'only its hash is kept');
+      /*
+       * Only its hash is kept. Not a search of the file for the digits: its
+       * times in milliseconds can hold them, which failed a run on node 8.
+       */
+      var saved = JSON.parse(cfg);
+      assert.deepEqual(Object.keys(saved.pin).sort(), ['hash', 'salt'], 'only its hash is kept');
+      assert.ok(/^[0-9a-f]{64}$/.test(saved.pin.hash));
+      (function walk(v) {
+        if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { walk(v[k]); });
+        else assert.notStrictEqual(String(v), '4321', 'the PIN is nowhere as it was typed');
+      })(saved);
       iptv.setLineup({ action: 'lock', id: id, token: set.token }, function (r) {
         assert.equal(r.ok, true);
         assert.strictEqual(iptv.lineup().channels.filter(function (c) { return c.id === id; })[0].locked, true);

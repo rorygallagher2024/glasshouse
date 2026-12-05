@@ -126,6 +126,7 @@ function recordNow() {
           assert.equal(one(rid).state, 'done', 'stopped by the owner, it is a recording that plays');
           var size = fs.statSync(f).size;
           assert.ok(size > 0);
+          assert.equal(one(rid).bytes, size, 'stopped early, its size is what is on the stick, not the last count');
           console.log('  ✓ a programme on now is recorded to the stick at once, through a dropped download, one at a time');
           // A restart keeps the list.
           setup();
