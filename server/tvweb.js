@@ -65,6 +65,7 @@ var appHosts = require('./lib/apphosts');
 var doh = require('./lib/doh');
 var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
+var cecVolume = require('./lib/cecvolume');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var updateAsk = require('./lib/updateask');
@@ -754,6 +755,9 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   homeAdjustStep: function (id, dir, cb) {
     haBar.act(id, 'step', dir, function (r) { cb(r && r.ok ? r.tile : null); });
   } });
+// An external speaker's level from LG's CEC log (lib/cecvolume.js), drawn by the
+// remote key filter's bar in place of LG's, which over ARC shows only the first.
+cecVolume.start({ onLevel: function (r) { if (!r.muted) remoteKeys.setSpeakerVolume(r.level); } });
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
 var onAskAnswer = null;

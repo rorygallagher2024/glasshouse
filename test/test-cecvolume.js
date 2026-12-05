@@ -1,0 +1,100 @@
+/**
+ * test/test-cecvolume.js - an external speaker's volume from LG's CEC message
+ * log: which lines are a <Report Audio Status> to the TV, only what is written
+ * after the start is read, and a rotated log is read from its start
+ *
+ * Strict ES5: runs on node 0.12.
+ */
+var assert = require('assert');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+var cecVolume = require('../server/lib/cecvolume');
+var waitFor = require('./wait-for').waitFor;
+
+console.log('Running test-cecvolume.js ...');
+
+var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'cecvolume-')) : os.tmpdir();
+var log = path.join(dir, 'cecmessages');
+
+var steps = [];
+function step(name, fn) { steps.push({ name: name, fn: fn }); }
+function next() {
+  var s = steps.shift();
+  if (!s) {
+    cecVolume.stop();
+    try { fs.unlinkSync(log); fs.unlinkSync(log + '.1'); } catch (e) {}
+    console.log('test-cecvolume.js passed');
+    return process.exit(0);
+  }
+  s.fn(function () { console.log('  ✓ ' + s.name); next(); });
+}
+// Until the module has handed on n levels; a read each poll stands in for a watch that may be slow to fire.
+function until(got, n, cb) {
+  waitFor(function () { cecVolume.read(); return got.length >= n; }, cb, n + ' levels handed on', 1000);
+}
+
+step('a received <Report Audio Status> to the TV gives the level and mute; anything else is not one', function (done) {
+  assert.deepEqual(cecVolume.parseLine('2026-12-05T10:38:34.393691Z [CECMSG] TM403901 RX507A1B'), { level: 27, muted: false });
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A9C'), { level: 28, muted: true }, 'the top bit is mute');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 rx5f7a64'), { level: 100, muted: false }, 'to all, in any case');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM14005516 TX0F8700E091'), null, 'what the TV sends');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX057A1B'), null, 'a report the TV sends');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX5B7A1B'), null, 'a report to another device');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507D01'), null, 'another opcode');
+  assert.strictEqual(cecVolume.parseLine('[INFO] [DisplayAudio:852] Flag(0x1 / F:0x2F)'), null);
+  done();
+});
+
+step('only what is written after the start is read, a line at a time, even split across writes', function (done) {
+  fs.writeFileSync(log, '[CECMSG] TM1 RX507A10\n');
+  var got = [];
+  assert.strictEqual(cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } }), true);
+  fs.appendFileSync(log, '[CECMSG] TM2 RX507A11\n[CECMSG] TM3 TX0F8700E091\n[CECMSG] TM4 RX5');
+  until(got, 1, function () {
+    fs.appendFileSync(log, '07A12\n');
+    until(got, 2, function () {
+      assert.deepEqual(got, [17, 18], 'not the 16 there before the start');
+      done();
+    });
+  });
+});
+
+step('a rotated log is read from its start, and the old one is let go', function (done) {
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } });
+  fs.renameSync(log, log + '.1');
+  fs.writeFileSync(log, '[CECMSG] TM5 RX507A1C\n');
+  until(got, 1, function () {
+    fs.appendFileSync(log + '.1', '[CECMSG] TM6 RX507A63\n');
+    fs.appendFileSync(log, '[CECMSG] TM7 RX507A1D\n');
+    until(got, 2, function () {
+      assert.deepEqual(got, [28, 29], 'the new file from its start, nothing more from the old one');
+      done();
+    });
+  });
+});
+
+step('a log cut shorter in place is read from its start, once', function (done) {
+  var got = [];
+  fs.writeFileSync(log, new Array(200).join('[CECMSG] TM0 TX0F8700E091\n'));
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } });
+  fs.writeFileSync(log, '[CECMSG] TM8 RX507A05\n');
+  until(got, 1, function () {
+    setTimeout(function () {
+      cecVolume.read();
+      setTimeout(function () {
+        assert.deepEqual(got, [5], 'not read again and again');
+        done();
+      }, 50);
+    }, 50);
+  });
+});
+
+step('a log given by path is followed even before it is there, from its start', function (done) {
+  assert.strictEqual(cecVolume.start({ path: path.join(dir, 'missing'), onLevel: function () {} }), true);
+  cecVolume.stop();
+  done();
+});
+
+next();
