@@ -270,6 +270,8 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
    for 3:11 to 341px for 3:09. */
 .alternative #clock{font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum"}
 .alternative:not(.arranging) .row > h2{display:none}
+/* The Sport row's tiles carry no channel's name or logo, so its heading stays to say what they are. */
+.alternative:not(.arranging) .row[data-key=sport] > h2{display:block;padding:0 112px;font-size:21px;margin-bottom:6px}
 .alternative .row{margin-bottom:10px}
 .alternative .tile{border-radius:18px;margin-right:12px;background:rgba(12,11,10,.45)}
 .alternative .tile.focus{background:rgba(20,19,16,.86)}
@@ -769,6 +771,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     ch: t('home.row.channels', 'Channels'),
     rec: t('home.row.recommended', 'Recommended'),
     iptv: t('home.row.iptv', 'Internet TV'),
+    sport: t('home.row.sport', 'Sport now'),
     ha: t('home.row.ha', 'Home Assistant')
   };
   var LG_HOME_TILE = 'lg-home';
@@ -796,6 +799,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function noop() {}
   var IPTV_OFF = {
     GUIDE_CACHE_MS: 0,
+    SPORT_EARLY_MS: 0,
     adStopTyping: noop,
     adder: { open: false, typing: false, okDown: false, row: 0 },
     adderClick: noop,
@@ -846,8 +850,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderGuide: noop,
     renderGuideStrip: noop,
     renderList: noop,
+    sportTiles: function () { return []; },
     stopTvStream: noop,
     tidyItem: noop,
+    titleCase: function (s) { return s; },
     toggleReminder: noop,
     tvNext: function () { return null; },
     tvNow: function () { return null; },
@@ -909,6 +915,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return {
       $: $,
       KEY: KEY,
+      ROW_TITLES: ROW_TITLES,
       applyFocus: function () { return applyFocus.apply(null, arguments); },
       byId: byId,
       esc: esc,
@@ -932,6 +939,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       renderTvPreviewInfo: renderTvPreviewInfo,
       renderWhenStill: renderWhenStill,
       rowChanged: rowChanged,
+      rowOff: rowOff,
       showHits: showHits,
       stageClass: function () { return stageClass.apply(null, arguments); },
       state: state,
@@ -1168,6 +1176,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!state.arranging && rowOff(kind)) return out;
     if (kind === 'rec') return state.arranging ? out : recCards();
     if (kind === 'ha') return state.arranging || !haRowActive() ? out : haTiles;
+    if (kind === 'sport') return state.arranging ? out : iptv.sportTiles();
     (data.order[kind] || []).forEach(function (id) {
       var it = byId(kind, id);
       if (it && (state.arranging || (!hidden(kind, id) && !inFolder(kind, id))) && !leftOut(kind, it)) out.push(it);
@@ -1261,7 +1270,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // ---------------------------------------------------------------- rows
 
   function sortLabel(kind) {
-    if (kind === 'rec' || kind === 'ha') return '';
+    if (kind === 'rec' || kind === 'ha' || kind === 'sport') return '';
     if (layout.sort && layout.sort[kind] === 'shuffle') return t('home.arrange.orderShuffle', 'Order: last watched, then random');
     return byRecent(kind) ? t('home.arrange.orderRecent', 'Order: last opened') : t('home.arrange.orderCustom', 'Order: yours');
   }
@@ -1295,6 +1304,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return from ? t('home.row.recFrom', 'From {app}', { app: from.title }) : '';
     }
     if (kind === 'iptv') return tvNote(list);
+    if (kind === 'sport') {
+      if (state.arranging) return t('home.sport.arrange', 'Today’s events on your Internet TV channels');
+      var later = list.filter(function (e) { return !e.live; }).length;
+      return later ? t('home.sport.note', 'OK on one to come sets a reminder') : '';
+    }
     if (data.sources.channels === 0) return t('home.row.noTuner', 'This TV has no channels tuned');
     // Filled from all channels when none were added.
     if (layout.sort && layout.sort.ch === 'shuffle' && !layout.channels.length && list.length) return t('home.sortShuffle', 'Last watched, then random');
@@ -1563,6 +1577,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         body += '<div class="prog quiet">' + esc(bad || c.group || '') + '</div>';
       }
       return '<div class="' + cls + '" data-c="' + i + '">' + body + '</div>';
+    },
+    // An event on one of Internet TV's channels: the event for a name, and when, over the channel's own name.
+    sport: function (e, i) {
+      var c = e.item, when = hm(new Date(e.start));
+      return '<div class="tile ch tv sp' + (e.live ? ' onnow' : '') + (iptv.hasReminder(c, e) ? ' rem' : '') + '" data-c="' + i + '">' +
+        '<div class="when">' + esc(e.live ? t('home.sport.live', 'On now, since {time}', { time: when }) : when) + '</div>' +
+        '<div class="ev">' + esc(iptv.titleCase(e.title)) + '</div>' +
+        '<div class="next">' + esc(c.group || '') + '</div></div>';
     },
     rec: function (r, i) {
       var app = find(data.apps, r.app);
@@ -2896,7 +2918,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (it.guide) return iptv.openGuide(null);
       var bad = iptv.tvUnplayable(it);
       if (bad) return toast(it.name, bad);
-      return iptv.openPlayer(it);
+      // From the row: channel up and down stay among the favourites it shows.
+      return iptv.openPlayer(it, null, '*');
+    }
+    if (kind === 'sport') {
+      // One still to come is asked to be told of; from ten minutes before, the channel is opened.
+      if (it.start > Date.now() + iptv.SPORT_EARLY_MS) return iptv.toggleReminder(it.item, { start: it.start, end: it.end, title: it.title });
+      var gone = iptv.tvUnplayable(it.item);
+      if (gone) return toast(it.title, gone);
+      return iptv.openPlayer(it.item);
     }
     if (kind === 'ha') {
       if (it.readOnly || it.domain === 'sensor' || it.domain === 'binary_sensor') return;

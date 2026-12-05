@@ -313,6 +313,26 @@ test('the owner\'s lists: a channel in several, only from the lineup, a list lef
   assert.equal(lineup.apply(sel, { action: 'list', list: sport, id: OTHER + ':x9' }, ctx).error, 'channel', 'only a channel of the lineup');
   assert.equal(lineup.apply(sel, { action: 'list', list: 'new', name: ' ', id: PL + ':x3' }, ctx).error, 'name');
   assert.equal(lineup.apply(sel, { action: 'list-name', list: kids, name: 'Barnkanaler' }, ctx).ok, true);
+  // Moved: a list among the lists, and a channel within its list.
+  var names = function () { return lineup.compute(sel, ctx).lists.map(function (l) { return l.name; }); };
+  assert.equal(lineup.apply(sel, { action: 'list-move', list: kids, dir: -1 }, ctx).ok, true);
+  assert.deepEqual(names(), ['Barnkanaler', 'Sport']);
+  lineup.apply(sel, { action: 'list-move', list: kids, dir: -1 }, ctx);
+  assert.deepEqual(names(), ['Barnkanaler', 'Sport'], 'the first stays first');
+  lineup.apply(sel, { action: 'list-move', list: sport, dir: 'first' }, ctx);
+  assert.deepEqual(names(), ['Sport', 'Barnkanaler']);
+  lineup.apply(sel, { action: 'list', list: sport, id: PL + ':x3' }, ctx);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x3', dir: -1 }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x2', PL + ':x3', PL + ':x1']);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x1', dir: 'first' }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x1', PL + ':x2', PL + ':x3']);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x3', dir: 1 }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x1', PL + ':x2', PL + ':x3'], 'the last stays last');
+  assert.equal(lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x9', dir: 1 }, ctx).error, 'channel');
+  assert.equal(lineup.apply(sel, { action: 'list-move', list: sport, dir: 2 }, ctx).error, 'move');
+  // Back as the rest of the test expects them.
+  lineup.apply(sel, { action: 'list', list: sport, id: PL + ':x3', on: false }, ctx);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x2', dir: 'first' }, ctx);
   // Kept through a restart and a key that moves; a channel the lineup no longer carries is not shown.
   sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
   ctx = ctxFor(sel, docs);
