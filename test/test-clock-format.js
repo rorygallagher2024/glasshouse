@@ -10,6 +10,7 @@ var events = require('events');
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
+var vm = require('vm');
 var mockEnv = require('./mocks/mock-env');
 
 console.log('Running test-clock-format.js ...');
@@ -26,7 +27,7 @@ var SRC_DIR = path.join(os.tmpdir(), 'tvweb-clock-qml-' + process.pid);
 var SRC = path.join(SRC_DIR, 'clock.qml');
 try { fs.mkdirSync(SRC_DIR); } catch (e) {}
 fs.writeFileSync(SRC,
-  'Item {\n    property int level: __TVWEB_LEVEL__\n    property bool hour12: __TVWEB_CLOCK12__\n}\n', 'utf8');
+  'Item {\n    property int level: __TVWEB_LEVEL__\n    property bool hour12: __TVWEB_CLOCK12__\n    property string tvLocale: "__TVWEB_LOCALE__"\n}\n', 'utf8');
 fs.writeFileSync(CFG, JSON.stringify({ port: 8080 }), 'utf8');
 
 var env = mockEnv.createMockEnv({
@@ -82,8 +83,20 @@ var clock = require('../server/lib/clock');
 // What getPreferences answers: { timeFormat } or null for a TV without it.
 var answer = null;
 var asked = 0;
+// What settingsservice answers for localeInfo, or null.
+var localeAnswer = null;
+// And without a category, asked only when the answer above has no locale.
+var localeAnswerAnyCategory = null;
 var written = [];
 function luna(uri, payload, cb) {
+  if (uri === 'com.webos.settingsservice/getSystemSettings') {
+    if (payload.category) {
+      assert.deepEqual(payload, { category: 'option', keys: ['localeInfo'] });
+      return cb(localeAnswer);
+    }
+    assert.deepEqual(payload, { keys: ['localeInfo'] });
+    return cb(localeAnswerAnyCategory);
+  }
   if (uri === 'com.webos.service.systemservice/getPreferences') {
     asked++;
     assert.deepEqual(payload, { keys: ['timeFormat'] });
@@ -111,8 +124,21 @@ routes.init({
   piccapStatus: function (cb) { cb(null); },
   fromHomebrewChannel: function () { return false; },
   updater: { updateSummary: function () { return { ok: true, writable: true }; } },
-  privacy: { tvUpdatesBlocked: function () { return false; } }
+  privacy: { tvUpdatesBlocked: function () { return false; } },
+  home: {
+    barOpened: function () { return false; },
+    catalogueReply: function (cb) { cb({ ok: true, rev: 'r1' }); }
+  }
 });
+
+function jsonBody(url) {
+  var body = null;
+  routes.handleRequest(createMockReq(url), createMockRes(function (res) {
+    assert.strictEqual(res.statusCode, 200);
+    body = JSON.parse(res.body);
+  }));
+  return body;
+}
 
 function statsBody() {
   var body = null;
@@ -169,7 +195,8 @@ function statsBody() {
     luna: null,
     assetPath: function (qml) { return qml === 'screensavers/clock.qml' ? SRC : null; },
     config: config,
-    hour12: clock.hour12
+    hour12: clock.hour12,
+    qtLocale: clock.qtLocale
   });
   answer = { returnValue: true, timeFormat: 'HH12' };
   clock.refresh();
@@ -183,8 +210,26 @@ function statsBody() {
   screensavers.restageScreensaver();
   staged = env.files[path.join(SAVER_DIR, 'qml', 'main.qml')];
   assert.ok(staged.indexOf('property bool hour12: false') !== -1, staged);
+  assert.ok(staged.indexOf('property string tvLocale: ""') !== -1, 'no language before the TV has said');
+  localeAnswer = { returnValue: true, settings: { localeInfo: { locales: { UI: 'sv-SE', TV: 'sv-SE' } } } };
+  changes = [];
+  clock.refresh();
+  assert.strictEqual(clock.qtLocale(), 'sv_SE', 'as Qt names it');
+  assert.strictEqual(changes.length, 1, 'a new language is announced, to restage the saver');
+  screensavers.restageScreensaver();
+  staged = env.files[path.join(SAVER_DIR, 'qml', 'main.qml')];
+  assert.ok(staged.indexOf('property string tvLocale: "sv_SE"') !== -1, staged);
+  clock.refresh();
+  assert.strictEqual(changes.length, 1, 'the same language again is no change');
+  localeAnswer = { returnValue: true, settings: { localeInfo: { locales: { UI: 'not a locale!' } } } };
+  clock.refresh();
+  assert.strictEqual(clock.qtLocale(), 'sv_SE', 'a malformed answer keeps the last');
+  localeAnswer = { returnValue: true, settings: {} };
+  localeAnswerAnyCategory = { returnValue: true, settings: { localeInfo: { locales: { UI: 'de-DE' } } } };
+  clock.refresh();
+  assert.strictEqual(clock.qtLocale(), 'de_DE', 'asked again without a category');
   env.restore();
-  console.log('  ✓ the staged screen saver is written with the TV\'s hour cycle');
+  console.log('  ✓ the staged screen saver is written with the TV\'s hour cycle and menu language, asked for with or without a category');
 })();
 
 // 5. The Advanced tab's clockHour12 control writes HH12 or HH24 through systemservice.
@@ -199,6 +244,8 @@ function statsBody() {
   assert.strictEqual(capsBody().clockHour12, true);
   assert.strictEqual(statsBody().clockHour12, true);
   assert.strictEqual(routes.updateSummary().clockHour12, true);
+  assert.strictEqual(jsonBody('/api/home/bar-open').clockHour12, true);
+  assert.strictEqual(jsonBody('/api/home/catalogue').clockHour12, true);
   assert.deepEqual(changes, [true]);
 
   controls.doControl('clockHour12', 'off', function (r) { res = r; });
@@ -206,8 +253,74 @@ function statsBody() {
   assert.deepEqual(written, [{ timeFormat: 'HH12' }, { timeFormat: 'HH24' }]);
   assert.strictEqual(clock.hour12(), false);
   assert.strictEqual(statsBody().clockHour12, false);
+  assert.strictEqual(jsonBody('/api/home/bar-open').clockHour12, false);
+  assert.strictEqual(jsonBody('/api/home/catalogue').clockHour12, false);
   assert.deepEqual(changes, [true, false]);
   console.log('  ✓ clockHour12 sets HH12 or HH24 in systemservice and updates every reader');
+})();
+
+// 6. Glasshouse Bar draws 12-hour or 24-hour time from /api/home/bar-open and /api/home/catalogue (#1855).
+(function testHomebarClock() {
+  var html = fs.readFileSync(path.join(__dirname, '../server/assets/homebar-app/index.html'), 'utf8');
+  var scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html);
+  assert.ok(scriptMatch, 'homebar-app script found');
+  function runBar(hour12, hour, minute) {
+    var clockEl = { textContent: '' };
+    var els = {
+      clock: clockEl,
+      backdrop: { className: '' },
+      bar: { className: '' },
+      row: { innerHTML: '', style: {}, children: [], addEventListener: function () {}, querySelector: function () { return null; }, querySelectorAll: function () { return []; } },
+      title: { textContent: '' }
+    };
+    function FakeDate() {}
+    FakeDate.now = function () { return 1000; };
+    FakeDate.prototype.getHours = function () { return hour; };
+    FakeDate.prototype.getMinutes = function () { return minute; };
+    function FakeXhr() {}
+    FakeXhr.prototype.open = function (m, url) { this.url = url; };
+    FakeXhr.prototype.send = function () {
+      var x = this;
+      x.status = 200;
+      if (x.url.indexOf('/api/home/bar-open') !== -1) x.responseText = JSON.stringify({ ok: true, lgHomeUnder: false, clockHour12: hour12 });
+      else if (x.url.indexOf('/api/home/catalogue') !== -1) x.responseText = JSON.stringify({ ok: true, clockHour12: hour12, apps: [{ id: 'a', title: 'App' }], inputs: [], layout: {} });
+      else if (x.url.indexOf('/api/home/now') !== -1) x.responseText = JSON.stringify({ ok: true, kind: 'app' });
+      else x.responseText = '{}';
+      if (x.onload) x.onload();
+    };
+    var store = {};
+    var sandbox = {
+      Date: FakeDate,
+      JSON: JSON,
+      Math: Math,
+      location: { protocol: 'http:' },
+      localStorage: {
+        getItem: function (k) { return store[k] || null; },
+        setItem: function (k, v) { store[k] = String(v); }
+      },
+      document: {
+        hidden: false,
+        body: { className: '' },
+        head: { appendChild: function (el) { if (el.onload) el.onload(); } },
+        createElement: function () { return {}; },
+        getElementById: function (id) { return els[id] || { className: '', style: {}, textContent: '', addEventListener: function () {} }; },
+        addEventListener: function () {}
+      },
+      XMLHttpRequest: FakeXhr,
+      setTimeout: function () { return 1; },
+      clearTimeout: function () {},
+      setInterval: function () { return 1; },
+      clearInterval: function () {}
+    };
+    sandbox.window = sandbox;
+    sandbox.window.glasshouseDevIcon = function () { return ''; };
+    vm.runInNewContext(scriptMatch[1], sandbox);
+    return clockEl.textContent;
+  }
+  assert.strictEqual(runBar(true, 14, 5), '2:05 PM', '12-hour PM in Glasshouse Bar');
+  assert.strictEqual(runBar(true, 0, 7), '12:07 AM', '12-hour midnight in Glasshouse Bar');
+  assert.strictEqual(runBar(false, 14, 5), '14:05', '24-hour time in Glasshouse Bar');
+  console.log('  ✓ Glasshouse Bar formats 12-hour and 24-hour time from the server setting (#1855)');
 })();
 
 try { fs.unlinkSync(CFG); } catch (e) {}

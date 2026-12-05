@@ -146,6 +146,9 @@ async function getAvailablePort(desiredPort) {
 async function main() {
   const chosenPort = await getAvailablePort(port);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glasshouse-emulate-'));
+  const usbRoot = path.join(root, 'usb');
+  fs.mkdirSync(path.join(usbRoot, 'stick'), { recursive: true });
+  fs.writeFileSync(path.join(usbRoot, 'mounts'), `/dev/sda1 ${path.join(usbRoot, 'stick')} vfat rw,relatime 0 0\n`);
 
   const webosVer = profile.webosVersion || profile.sdkVersion;
 
@@ -156,6 +159,8 @@ async function main() {
     '/etc/issue.net': `webOS ${webosVer}\n`,
     '/etc/starfish-release': `Starfish release ${webosVer} (broadway)\n`,
     '/proc/lg/pm/temperature': '42\n',
+    // The paired remote, as LG writes it when it pairs (the address here is made up).
+    '/mnt/lg/cmn_data/mrcu/mrcu1.info': 'Name = LGE MR25GA\nBDAddr = 00:00:5e:00:53:99\n',
     '/var/luna/preferences/environmentCondition': JSON.stringify({ boardTypeStr: profile.boardType, socChip: profile.boardType })
   });
 
@@ -188,6 +193,13 @@ async function main() {
     case WebOS.Key_webOS_Amazon:
     case WebOS.Key_webOS_Disneyplus:
     case WebOS.Key_webOS_Rakuten:
+    case WebOS.Key_webOS_RakutenTV:
+    case WebOS.Key_webOS_LGChannels:
+    case WebOS.Key_webOS_ALEXA:
+    case WebOS.Key_webOS_ChannelUp:
+    case WebOS.Key_webOS_ChannelDown:
+    case WebOS.Key_webOS_Apps:
+    case WebOS.Key_webOS_Info:
     case WebOS.Key_webOS_TVGuide:
     case WebOS.Key_webOS_InputSource:
     case WebOS.Key_webOS_Red:
@@ -204,8 +216,9 @@ async function main() {
     host: '0.0.0.0',
     allowControl: true,
     allowPower: true,
-    // Internet TV's overdue jobs start 5 s after the server, not 3 to 8 minutes.
-    iptv: { catchupMs: 5000 },
+    // Internet TV's overdue jobs start 5 s after the server, not 3 to 8 minutes;
+    // a folder stands in for a USB stick, for pausing live TV and recordings.
+    iptv: { catchupMs: 5000, usbRoot: usbRoot, mountsFile: path.join(usbRoot, 'mounts') },
     token: ''
   }, null, 2));
 
@@ -240,6 +253,7 @@ async function main() {
   fs.writeFileSync(path.join(root, 'var/lib/tvweb/home.json'), JSON.stringify(homeCfg, null, 2));
 
   const fakeLuna = path.join(ROOT, 'test', 'mocks', 'fake-luna-send.js');
+  const pointerSocket = startFakePointer(root);
 
   console.log(`\n======================================================`);
   console.log(`  📺 Starting Glasshouse TV Emulator`);
@@ -255,6 +269,7 @@ async function main() {
       FAKE_ROOT: root,
       TVWEB_LUNA_SEND: fakeLuna,
       TV_MODEL: model,
+      FAKE_POINTER_SOCKET: pointerSocket,
       // What the mock system property service answers (test/mocks/fake-luna-send.js).
       TV_PROFILE: JSON.stringify({ modelName: profile.modelName, firmwareVersion: profile.firmwareVersion,
         boardType: profile.boardType, sdkVersion: profile.sdkVersion })
@@ -318,6 +333,49 @@ async function main() {
     const cmd = process.platform === 'darwin' ? `open "${base}/"` : (process.platform === 'win32' ? `start "" "${base}/"` : `xdg-open "${base}/"`);
     child.exec(cmd);
   }
+}
+
+/*
+ * LG's network input, for the remote's Touchpad and Motion: a Unix socket
+ * taking its length-prefixed "type:move\ndx:.." commands. Moves are summed and logged
+ * twice a second with where the cursor would be on a 1920x1080 screen.
+ */
+function startFakePointer(root) {
+  const socketPath = path.join(root, 'pointer.sock');
+  const cursor = { x: 960, y: 540 };
+  let moved = null;
+  const report = setInterval(() => {
+    if (!moved) return;
+    console.log(`  🖱  pointer: moved ${moved.dx},${moved.dy} in ${moved.count} -> cursor ${cursor.x},${cursor.y}`);
+    moved = null;
+  }, 500);
+  report.unref();
+  net.createServer(conn => {
+    let buffered = Buffer.alloc(0);
+    conn.on('data', chunk => {
+      buffered = Buffer.concat([buffered, chunk]);
+      // Each command is a 4-byte big-endian length, then its text.
+      while (buffered.length >= 4 && buffered.length >= 4 + buffered.readUInt32BE(0)) {
+        const size = buffered.readUInt32BE(0);
+        const fields = {};
+        buffered.toString('utf8', 4, 4 + size).split('\n').forEach(line => {
+          const at = line.indexOf(':');
+          if (at > 0) fields[line.slice(0, at)] = line.slice(at + 1);
+        });
+        buffered = buffered.subarray(4 + size);
+        if (fields.type === 'move') {
+          const dx = Number(fields.dx) || 0, dy = Number(fields.dy) || 0;
+          cursor.x = Math.max(0, Math.min(1919, cursor.x + dx));
+          cursor.y = Math.max(0, Math.min(1079, cursor.y + dy));
+          moved = moved || { dx: 0, dy: 0, count: 0 };
+          moved.dx += dx; moved.dy += dy; moved.count++;
+        } else if (fields.type) {
+          console.log(`  🖱  pointer: ${fields.type} at ${cursor.x},${cursor.y}`);
+        }
+      }
+    });
+  }).listen(socketPath).unref();
+  return socketPath;
 }
 
 main().catch(err => {

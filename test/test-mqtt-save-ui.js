@@ -68,7 +68,7 @@ function createDOM() {
   getEl('cfg-pass').value = '';
   getEl('cfg-prefix').value = 'lg-tv';
   getEl('cfg-disc').value = 'homeassistant';
-  getEl('cfg-interval').value = '10000';
+  getEl('cfg-interval').value = '10';
   getEl('cfg-devid').value = 'lg_c2';
   getEl('cfg-devname').value = 'LG C2 OLED';
 

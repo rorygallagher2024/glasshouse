@@ -67,6 +67,8 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
     assert.strictEqual(m.available, false, c[0] + ' unavailable');
     assert.ok(c[1].test(m.note), c[0] + ': ' + m.note);
   });
+  var listener = byId(modes, 'user-listener');
+  assert.ok(listener && listener.available, 'community savers may ask for audio levels');
   console.log('  ✓ a folder with something wrong, its name included, is listed, unavailable, with the reason');
 })();
 
@@ -107,6 +109,22 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   assert.ok(main.indexOf('http://127.0.0.1:8123/api/stats?k=abc') !== -1, 'stats address filled in');
   assert.strictEqual(main.indexOf('__TVWEB_'), -1, 'no placeholder left');
   console.log('  ✓ a built-in that asks for stats gets the address with the token');
+})();
+
+// 6b. A community saver asking for audio gets the levels address without the dashboard token
+(function testAudio() {
+  screensavers.init({
+    luna: env.mockLuna,
+    config: { port: 8123, allowControl: true, token: 'abc' },
+    saverRoots: [{ dir: BUILTIN, builtin: true }, { dir: USER, builtin: false }]
+  });
+  env.files[path.join(APP, '.tvweb-screensaver')] = 'user-listener';
+  screensavers.restageScreensaver();
+  var main = env.files[path.join(STAGE, 'qml', 'main.qml')];
+  assert.ok(main.indexOf('"http://127.0.0.1:8123/api/audio/levels"') !== -1, 'audio address filled in without token');
+  assert.strictEqual(main.indexOf('?k=abc'), -1, 'dashboard token is not leaked to community savers');
+  assert.strictEqual(main.indexOf('__TVWEB_'), -1, 'no placeholder left');
+  console.log('  ✓ a community saver asking for audio gets the levels address without the token');
 })();
 
 // 7. A name's translation comes from its saver.json
@@ -155,21 +173,44 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   console.log('  ✓ QML that would show black cannot be picked; the network and sound are noted');
 })();
 
-// 9. The example Glasshouse installs among the TV's own reads as one of them
-(function testShippedExample() {
+// 9. Retired built-in savers (such as music-highway) migrate to user- when in use
+(function testRetiredMigration() {
+  var fs = require('fs');
+  var os = require('os');
+  env.restore();
+  var tmp = path.join(__dirname, '.tmp-saver-migrate-' + process.pid);
+  var bDir = path.join(tmp, 'builtin');
+  var uDir = path.join(tmp, 'user');
+  fs.mkdirSync(tmp);
+  fs.mkdirSync(bDir);
+  fs.mkdirSync(path.join(bDir, 'music-highway'));
+  fs.mkdirSync(uDir);
+  fs.writeFileSync(path.join(bDir, 'music-highway', 'saver.json'),
+    JSON.stringify({ manifest: 1, version: '1.0.0', name: 'Music highway', description: 'Track.', author: 'vecluu', license: 'MIT', uses: ['level'] }));
+  fs.writeFileSync(path.join(bDir, 'music-highway', 'main.qml'),
+    'import QtQuick 2.4\nimport Eos.Window 0.1\nWebOSWindow { width: 1920; height: 1080; property int lvl: __TVWEB_LEVEL__ }\n');
+
+  env.install();
+  env.files[path.join(APP, '.tvweb-screensaver')] = 'music-highway';
+  env.files[path.join(STAGE, '.tvweb-screensaver')] = 'music-highway';
   screensavers.init({
     luna: env.mockLuna,
     config: { port: 8080, allowControl: true },
-    saverRoots: [{ dir: BUILTIN, builtin: true },
-                 { dir: path.join(__dirname, '..', 'server', 'screensavers'), builtin: false }]
+    saverRoots: [{ dir: bDir, builtin: true }, { dir: uDir, builtin: false }]
   });
-  var pigs = byId(screensavers.screensaverList().modes, 'user-pigs');
-  assert.ok(pigs, 'user-pigs listed');
-  assert.strictEqual(pigs.available, true, pigs.note);
-  assert.strictEqual(pigs.builtin, false);
-  assert.strictEqual(pigs.label, 'Pigs - Three Different Ones');
-  assert.strictEqual(pigs.author, 'Michael Nestrud');
-  console.log('  ✓ the pigs Glasshouse installs as an example read as an added screen saver');
+  screensavers.restageScreensaver();
+  assert.ok(fs.existsSync(path.join(uDir, 'music-highway', 'saver.json')), 'moved to user savers');
+  assert.ok(!fs.existsSync(path.join(bDir, 'music-highway')), 'legacy built-in copy cleaned up');
+  assert.strictEqual(env.files[path.join(APP, '.tvweb-screensaver')], 'user-music-highway', 'marker rewritten to user-music-highway');
+  assert.strictEqual(screensavers.screensaverMode(), 'user-music-highway');
+
+  fs.unlinkSync(path.join(uDir, 'music-highway', 'main.qml'));
+  fs.unlinkSync(path.join(uDir, 'music-highway', 'saver.json'));
+  fs.rmdirSync(path.join(uDir, 'music-highway'));
+  fs.rmdirSync(uDir);
+  fs.rmdirSync(bDir);
+  fs.rmdirSync(tmp);
+  console.log('  ✓ retired built-in screen savers migrate cleanly to user savers when active');
 })();
 
 // 10. Clock's Show option draws the seconds and date, and Clock with date's old
@@ -322,6 +363,39 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   assert.deepEqual(screensavers.screensaverEntities(), { power: 'sensor.example_power' },
     'a blank slot is not served');
   console.log('  \u2713 a slot left blank in saver.json is given no address');
+})();
+
+// 14. XMLHttpRequest polling only Glasshouse's own local endpoints stays silent
+(function testLocalXhrCautions() {
+  var qmlcheck = require('../server/lib/qmlcheck');
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    if (x.readyState !== XMLHttpRequest.DONE) return;\n    x.open("GET", win.levelsUrl);\n    x.send();\n  }\n}\n'
+  ), [], 'XMLHttpRequest to a declared __TVWEB_AUDIO__ property is local');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  function poll() {\n    var x = new XMLHttpRequest();\n    x.open("GET", "__TVWEB_HA_ALL__", true);\n    x.send();\n  }\n}\n'
+  ), [], 'XMLHttpRequest with literal local placeholder is local');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    levelsUrl = other;\n    var x = new XMLHttpRequest();\n    x.open("GET", win.levelsUrl);\n  }\n}\n'
+  ), ['It reaches the network.'], 'reassigned placeholder property still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    x.open("GET", win.levelsUrl + "?x=1");\n  }\n}\n'
+  ), ['It reaches the network.'], 'concatenated URL still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  function poll(url) {\n    var x = new XMLHttpRequest();\n    x.open("GET", url);\n  }\n}\n'
+  ), ['It reaches the network.'], 'arbitrary variable URL still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  function poll() {\n    var x = new XMLHttpRequest();\n    x.open("POST", "__TVWEB_AUDIO__");\n  }\n}\n'
+  ), ['It reaches the network.'], 'POST even to local placeholder still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nimport QtWebSockets 1.0\nItem {\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n}\n'
+  ), ['It reaches the network.'], 'network import still flags network alongside local XHR');
+  console.log('  \u2713 local-only XHR skips the network note, while other XHR, reassignments and imports keep it');
 })();
 
 env.restore();

@@ -117,7 +117,8 @@ var receiver = http.createServer(function (req, res) {
       // Grouped by channel, as the receiver answers; TVN has none; a service not asked for comes first.
       ev('1:0:1:9999:1:1:820000:0:0:0:', 'Other', 1, -600, 60, 'Not in the lineup');
       ev(TVP_HD, 'TVP HD', 10, -1800, 60, 'Evening News');
-      ev(TVP_HD, 'TVP HD', 11, 1800, 90, 'Late Film');
+      // OpenWebif HTML-escapes titles and descriptions.
+      ev(TVP_HD, 'TVP HD', 11, 1800, 90, 'Late Film: &quot;Sundown&quot; &amp; More');
       ev(TVP_HD, 'TVP HD', 12, 6 * 86400, 60, 'Week Ahead');
       ev(TVP_HD, 'TVP HD', 13, 9 * 86400, 60, 'Too Far Ahead');
     } else {
@@ -253,8 +254,10 @@ step('the receiver\'s guide for the lineup: each channel by its service referenc
   wait(function () { return iptv.nowNext().guide[pl + ':' + tvp.key]; }, function () {
     var nn = iptv.nowNext().guide[pl + ':' + tvp.key];
     assert.equal(nn[0].title, 'Evening News');
-    assert.equal(nn[1].title, 'Late Film');
+    assert.equal(nn[1].title, 'Late Film: "Sundown" & More', 'the receiver\'s HTML escapes are undone');
     assert.deepEqual(hits.epg, [POLSKIE], 'one read, of the bouquet the lineup has a channel in');
+    var today = JSON.parse(fs.readFileSync(iptv.schedulePath(pl, tvp.key, utcDay(Date.now() + 1800000)), 'utf8'));
+    assert.ok(today.some(function (p) { return p[3] === 'About Late Film: "Sundown" & More'; }), 'and in the description');
     var week = utcDay(Date.now() + 6 * 86400000);
     var file = iptv.schedulePath(pl, tvp.key, week);
     assert.ok(file, 'a day six days ahead is in the grid');

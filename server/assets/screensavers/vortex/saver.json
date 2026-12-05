@@ -4,22 +4,28 @@
   "name": {
     "en": "Vortex",
     "es": "Vórtice",
+    "fi": "Pyörre",
     "hu": "Örvény",
     "it": "Vortice",
     "pl": "Wir",
     "pt": "Vórtice",
     "pt-br": "Vórtice",
-    "ru": "Вихрь"
+    "ru": "Вихрь",
+    "sv": "Virvel",
+    "vi": "Xoáy sáng"
   },
   "description": {
     "en": "Whirlwinds of light spiraling up swaying funnels on black.",
     "es": "Torbellinos de luz que suben en espiral por embudos que se mecen sobre negro.",
+    "fi": "Valopyörteitä, jotka kiertyvät ylös huojuvia suppiloita pitkin mustalla taustalla.",
     "hu": "Fényforgószelek kúsznak fel spirálban imbolygó tölcsérek mentén, fekete háttéren.",
     "it": "Turbini di luce che salgono a spirale lungo imbuti ondeggianti, sul nero.",
     "pl": "Trąby światła wznoszące się spiralnie w kołyszących się lejach na czerni.",
     "pt": "Remoinhos de luz que sobem em espiral por funis oscilantes, sobre fundo preto.",
     "pt-br": "Redemoinhos de luz que sobem em espiral por funis oscilantes sobre o preto.",
-    "ru": "Световые вихри поднимаются по спирали вдоль качающихся воронок на чёрном фоне."
+    "ru": "Световые вихри поднимаются по спирали вдоль качающихся воронок на чёрном фоне.",
+    "sv": "Virvelvindar av ljus som spiralar upp i svajande trattar på svart.",
+    "vi": "Những cơn lốc ánh sáng xoắn ốc bay lên trong các phễu chao đảo trên nền đen."
   },
   "license": "MIT",
   "uses": [

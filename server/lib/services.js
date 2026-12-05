@@ -178,6 +178,10 @@ var transientDir = '/run/systemd/transient';
 var stubRoot = '';
 var mountsPath = '/proc/mounts';
 var run = execFile;
+var systemctlOverride = undefined;
+var runningFn = null;
+var killFn = null;
+var stopWaitMs = 500;
 
 // LG's list of services run-service refuses to start (webOS 10).
 var BLOCK_FILE = '/var/preferences/servicemanager/blocked-services.json';
@@ -240,17 +244,26 @@ function writeStubFile() {
   } catch (e) { return false; }
 }
 
+function listRunning() {
+  return runningFn ? runningFn() : runningPrograms();
+}
+
+function sendSignal(pid, sig) {
+  if (killFn) return killFn(pid, sig);
+  process.kill(pid, sig);
+}
+
 // Answers once they have gone, so the list read straight after the switch shows it stopped.
 function stopPrograms(item, cb) {
   var tries = 0;
   (function signal() {
-    var pids = runningPrograms()[item.bin] || [];
+    var pids = listRunning()[item.bin] || [];
     if (!pids.length || tries > 6) return cb();
     pids.forEach(function (pid) {
-      try { process.kill(pid, tries === 6 ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
+      try { sendSignal(pid, tries === 6 ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
     });
     tries++;
-    setTimeout(signal, 500);
+    setTimeout(signal, stopWaitMs);
   })();
 }
 
@@ -327,6 +340,7 @@ function startEnforcing() {
 }
 
 function getSystemctl() {
+  if (systemctlOverride !== undefined) return systemctlOverride;
   if (fs.existsSync('/bin/systemctl')) return '/bin/systemctl';
   if (fs.existsSync('/usr/bin/systemctl')) return '/usr/bin/systemctl';
   return null;
@@ -451,6 +465,11 @@ function init(options) {
   if (options && options.stubRoot !== undefined) stubRoot = options.stubRoot;
   if (options && options.mounts) mountsPath = options.mounts;
   if (options && options.run) run = options.run;
+  systemctlOverride = options && options.systemctl !== undefined ? options.systemctl : undefined;
+  if (options && options.transientDir) transientDir = options.transientDir;
+  runningFn = options && typeof options.running === 'function' ? options.running : null;
+  killFn = options && typeof options.kill === 'function' ? options.kill : null;
+  stopWaitMs = options && typeof options.stopWaitMs === 'number' ? options.stopWaitMs : 500;
   if (options && options.initDir) {
     initScriptPath = path.join(options.initDir, path.basename(initScriptPath));
     oldInitScriptPath = path.join(options.initDir, path.basename(oldInitScriptPath));
@@ -651,8 +670,11 @@ function switchService(id, disabled, cb, hiddenToo) {
         if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
         if (!fs.existsSync(maskFile)) fs.symlinkSync('/dev/null', maskFile);
       } catch (e) {}
-      execFile(systemctl, ['daemon-reload'], function () {
-        execFile(systemctl, ['stop', catItem.unit], function () {
+      run(systemctl, ['daemon-reload'], function () {
+        run(systemctl, ['stop', catItem.unit], function () {
+          if (catItem.bin) {
+            return stopPrograms(catItem, function () { cb({ ok: true, id: id, disabled: true, running: false }); });
+          }
           cb({ ok: true, id: id, disabled: true, running: false });
         });
       });
@@ -660,8 +682,8 @@ function switchService(id, disabled, cb, hiddenToo) {
       try {
         if (fs.existsSync(maskFile)) fs.unlinkSync(maskFile);
       } catch (e) {}
-      execFile(systemctl, ['daemon-reload'], function () {
-        execFile(systemctl, ['start', catItem.unit], function () {
+      run(systemctl, ['daemon-reload'], function () {
+        run(systemctl, ['start', catItem.unit], function () {
           cb({ ok: true, id: id, disabled: false, running: true });
         });
       });

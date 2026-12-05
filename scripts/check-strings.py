@@ -43,7 +43,7 @@ import html, html.parser, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'server' / 'assets'
-PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html']
+PAGES = ['ui.html', 'dashboard.html', 'setup.html', 'setup-phone.html', 'home.html', 'home-minimal.html', 'habar.html']
 I18N_JS = ASSETS / 'i18n.js'
 LANG_DIR = ASSETS / 'i18n'
 
@@ -57,7 +57,12 @@ CONVERTED = {
     'setup.html': ['<body>'],
     'setup-phone.html': ['<body>'],
     'home.html': ['<body>'],
+    'home-minimal.html': ['<body>'],
+    'habar.html': ['<body>'],
 }
+
+# Scripts a page adds itself once it needs them, which call its t() too.
+LOADED = {'home.html': ['home-iptv-ui.js']}
 
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$')
 TEXT_ATTRS = ('title', 'aria-label', 'placeholder')
@@ -286,6 +291,8 @@ for page in PAGES:
     # The scripts a page loads from assets/ui/, which the server puts back inline.
     for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
+    for rel in LOADED.get(page, []):
+        code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
     for el_id in rewritten_ids(code) & set(parser.keyed_ids):
         problems.append('%s: #%s is tagged data-t but the script rewrites it; key it in the script instead'
                         % (parser.keyed_ids[el_id], el_id))
@@ -299,7 +306,8 @@ for path in SERVER:
         continue
     name = str(path.relative_to(ROOT))
     code = strip_code(src)
-    for m in re.finditer(r'(?<![\w$.])msg\(', code):
+    # say.textForLocale() takes a key and its English as msg() does.
+    for m in re.finditer(r'(?<![\w$.])(?:msg|say\.textForLocale)\(', code):
         if code[:m.start()].endswith('function '):
             continue   # say.js's definition of msg()
         where = '%s:%d' % (name, 1 + src.count('\n', 0, m.start()))

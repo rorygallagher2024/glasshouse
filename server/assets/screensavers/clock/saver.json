@@ -4,22 +4,28 @@
   "name": {
     "en": "Clock",
     "es": "Reloj",
+    "fi": "Kello",
     "hu": "Óra",
     "it": "Orologio",
     "pl": "Zegar",
     "pt": "Relógio",
     "pt-br": "Relógio",
-    "ru": "Часы"
+    "ru": "Часы",
+    "sv": "Klocka",
+    "vi": "Đồng hồ"
   },
   "description": {
     "en": "A digital clock on black, moving to a new position every minute, with the seconds, weekday and date if picked.",
     "es": "Un reloj digital sobre negro, que cambia de posición cada minuto, con los segundos, el día de la semana y la fecha si se eligen.",
+    "fi": "Digitaalinen kello mustalla taustalla. Se siirtyy uuteen kohtaan joka minuutti ja näyttää valittaessa myös sekunnit, viikonpäivän ja päivämäärän.",
     "hu": "Digitális óra fekete háttéren, amely percenként új helyre kerül, igény szerint másodpercekkel, a hét napjával és a dátummal.",
     "it": "Un orologio digitale sul nero, che cambia posizione ogni minuto, con i secondi, il giorno della settimana e la data se scelti.",
     "pl": "Cyfrowy zegar na czerni, co minutę przenoszony w nowe miejsce, z sekundami, dniem tygodnia i datą, jeśli wybrano.",
     "pt": "Um relógio digital sobre fundo preto, que muda de posição a cada minuto, com os segundos, o dia da semana e a data, se escolhidos.",
     "pt-br": "Um relógio digital sobre o preto, que muda de posição a cada minuto, com os segundos, o dia da semana e a data, se escolhidos.",
-    "ru": "Цифровые часы на чёрном фоне, которые каждую минуту перемещаются на новое место, по выбору с секундами, днём недели и датой."
+    "ru": "Цифровые часы на чёрном фоне, которые каждую минуту перемещаются на новое место, по выбору с секундами, днём недели и датой.",
+    "sv": "En digital klocka på svart, som flyttar till en ny plats varje minut, med sekunder, veckodag och datum om det valts.",
+    "vi": "Đồng hồ kỹ thuật số trên nền đen, đổi vị trí mỗi phút, có thể hiện thêm giây, thứ và ngày."
   },
   "license": "MIT",
   "uses": [
@@ -31,12 +37,15 @@
     "label": {
       "en": "Show",
       "es": "Mostrar",
+      "fi": "Näytä",
       "hu": "Megjelenítés",
       "it": "Mostra",
       "pl": "Pokaż",
       "pt": "Mostrar",
       "pt-br": "Mostrar",
-      "ru": "Показывать"
+      "ru": "Показывать",
+      "sv": "Visa",
+      "vi": "Hiển thị"
     },
     "default": "time",
     "options": [
@@ -45,12 +54,15 @@
         "name": {
           "en": "Time",
           "es": "Hora",
+          "fi": "Aika",
           "hu": "Idő",
           "it": "Ora",
           "pl": "Godzina",
           "pt": "Hora",
           "pt-br": "Hora",
-          "ru": "Время"
+          "ru": "Время",
+          "sv": "Tid",
+          "vi": "Thời gian"
         },
         "value": "false"
       },
@@ -59,12 +71,15 @@
         "name": {
           "en": "Time, seconds and date",
           "es": "Hora, segundos y fecha",
+          "fi": "Aika, sekunnit ja päivämäärä",
           "hu": "Idő, másodpercek és dátum",
           "it": "Ora, secondi e data",
           "pl": "Godzina, sekundy i data",
           "pt": "Hora, segundos e data",
           "pt-br": "Hora, segundos e data",
-          "ru": "Время, секунды и дата"
+          "ru": "Время, секунды и дата",
+          "sv": "Tid, sekunder och datum",
+          "vi": "Thời gian, giây và ngày"
         },
         "value": "true"
       }

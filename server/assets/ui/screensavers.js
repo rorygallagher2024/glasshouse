@@ -9,6 +9,10 @@ let ssPrevBlockedReason = '';
 let ssForceEntityRender = false;
 let ssListItems = [];
 let ssListMax = 100;
+let ssCommunityPreviews = {};
+let ssCommPreviewRequested = false;
+let ssLastData_ = null;
+let ssListKey_ = '';
 
 const SS_SWITCHING = t('ss.switching',
   'The TV is switching screen savers. The screen may stay dark for up to a minute, then it comes back on its own.');
@@ -51,10 +55,12 @@ function pressScreensaver(id) {
 
 // Under a saver added on the TV or an installed app's, who made it, its
 // license and what it does past the screen; under one that cannot be picked,
-// why. Glasshouse's own carry nothing more.
+// why. Built-in savers carry only their author when one is named.
 function ssMeta(m) {
   if (m.note) return `<div class="ss-meta bad">${esc(m.note)}</div>`;
-  if (m.builtin !== false) return '';
+  if (m.builtin !== false) {
+    return m.author ? `<div class="ss-meta">${esc(t('ss.by', 'by {author}', { author: m.author }))}</div>` : '';
+  }
   const bits = [m.fromApp ? t('ss.installedApp', 'Installed app') : t('ss.added', 'Added on this TV')];
   if (m.author) bits.push(t('ss.by', 'by {author}', { author: m.author }));
   if (m.license) bits.push(m.license);
@@ -70,6 +76,107 @@ function ssModeVisible(m, d) {
   return true;
 }
 
+function ssPreviewUrl(m) {
+  if (!m) return '';
+  let url = m.preview || '';
+  if (!url && m.id && m.id.startsWith('user-')) url = ssCommunityPreviews[m.id.slice(5)] || '';
+  if (!url) return '';
+  return url.startsWith('/api/') ? api(url) : url;
+}
+
+function ssFallbackSvg() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l2 2-2 2M13 13h3"/></svg>';
+}
+
+function ssSyncCommunityPreviews(items) {
+  let changed = false;
+  (items || []).forEach(it => {
+    if (it && it.id && it.previewUrl && ssCommunityPreviews[it.id] !== it.previewUrl) {
+      ssCommunityPreviews[it.id] = it.previewUrl;
+      changed = true;
+    }
+  });
+  if (changed && ssLastData_) renderSsGallery(ssLastData_, !ssLastData_.writable || !!ssLastData_.switching);
+}
+
+function renderSsHero(active, d) {
+  const title = q('ss-hero-title');
+  const desc = q('ss-hero-desc');
+  const meta = q('ss-hero-meta');
+  const img = q('ss-hero-img');
+  const empty = q('ss-hero-empty');
+  if (!title) return;
+  if (!active) {
+    setIfChanged(title, 'textContent', d.current || '\u2014');
+    if (desc) setIfChanged(desc, 'textContent', '');
+    if (meta) { meta.hidden = true; meta.innerHTML = ''; }
+    if (img) img.hidden = true;
+    if (empty) { empty.innerHTML = ssFallbackSvg(); empty.hidden = false; }
+    return;
+  }
+  setIfChanged(title, 'textContent', active.label || active.id);
+  if (desc) setIfChanged(desc, 'textContent', active.description || '');
+  if (meta) {
+    const upNext = active.id === 'random' && d.staged
+      ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
+      : '';
+    const extra = upNext + ssMeta(active);
+    if (meta.innerHTML !== extra) meta.innerHTML = extra;
+    meta.hidden = !extra;
+  }
+  const prev = ssPreviewUrl(active);
+  if (img && empty) {
+    if (prev) {
+      if (img.getAttribute('src') !== prev) img.setAttribute('src', prev);
+      img.hidden = false;
+      empty.hidden = true;
+    } else {
+      img.hidden = true;
+      if (img.hasAttribute('src')) img.removeAttribute('src');
+      empty.innerHTML = ssFallbackSvg();
+      empty.hidden = false;
+    }
+  }
+}
+
+function renderSsGallery(d, locked) {
+  const box = q('ss-list');
+  if (!box) return;
+  const visible = d.modes.filter(m => ssModeVisible(m, d));
+  const countEl = q('ss-gallery-count');
+  if (countEl) setIfChanged(countEl, 'textContent', t('ss.galleryCount', '{n} screen savers', { n: visible.length }));
+
+  const key = (locked ? '1' : '0') + '|' + (d.staged || '') + '|' + visible.map(m =>
+    [m.id, m.active ? '1' : '0', m.available ? '1' : '0', ssPreviewUrl(m), m.note || '', m.label, m.description].join(':')
+  ).join('\n');
+  if (key !== ssListKey_) {
+    ssListKey_ = key;
+    box.innerHTML = visible.map(m => {
+      const prev = ssPreviewUrl(m);
+      const upNext = m.id === 'random' && m.active && d.staged
+        ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
+        : '';
+      const meta = upNext + ssMeta(m);
+      return `
+        <button type="button" class="ss-card${m.active ? ' on' : ''}" data-ss="${esc(m.id)}"
+                ${(!m.available || locked) ? 'disabled' : ''}>
+          <div class="ss-thumb">
+            ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
+            <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${ssFallbackSvg()}</div>
+            ${m.active ? `<span class="ss-card-badge"><span class="ss-live-dot" aria-hidden="true"></span>${esc(t('ss.inUse', 'In use'))}</span>` : ''}
+          </div>
+          <div class="ss-card-body">
+            <div class="ss-name">${esc(m.label)}</div>
+            <div class="ss-desc">${esc(m.description)}</div>
+            ${meta}
+          </div>
+        </button>`;
+    }).join('');
+  }
+  const active = d.modes.find(m => m.active);
+  renderSsHero(active, d);
+}
+
 async function loadScreensavers() {
   const box = q('ss-list');
   if (!box) return;
@@ -78,22 +185,17 @@ async function loadScreensavers() {
     d = await (await fetch(api('/api/screensaver'))).json();
   } catch (e) { showErr(e.message); return; }
   if (!d || !d.ok) { showErr((d && d.error) || t('ss.readFailed', 'Could not read the screen savers')); return; }
+  ssLastData_ = d;
   ssCurrent = d.current;
   ssSwitching = !!d.switching;
   renderSsExperimental(d);
   const locked = !d.writable || ssSwitching;
 
-  box.innerHTML = d.modes.filter(m => ssModeVisible(m, d)).map(m => `
-    <button class="ss-card${m.active ? ' on' : ''}" data-ss="${esc(m.id)}"
-            ${(!m.available || locked) ? 'disabled' : ''}>
-      <div class="ss-name"><span>${esc(m.label)}</span>${m.active ? `<span class="ss-tag">${t('ss.inUse', 'In use')}</span>` : ''}</div>
-      <div class="ss-desc">${esc(m.description)}</div>${m.id === 'random' && m.active && d.staged ? `<div class="ss-meta">${t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) })}</div>` : ''}${ssMeta(m)}
-    </button>`).join('');
-  // The one in use in view, once: after that the list stays where it was scrolled to.
-  const inUse = box.querySelector('.ss-card.on');
-  if (inUse && !box.dataset.scrolled) {
-    box.dataset.scrolled = '1';
-    box.scrollTop = Math.max(0, inUse.offsetTop - (box.clientHeight - inUse.offsetHeight) / 2);
+  renderSsGallery(d, locked);
+  if (!ssCommPreviewRequested && typeof loadCommunity === 'function' &&
+      d.modes.some(m => ssModeVisible(m, d) && m.id.startsWith('user-') && !ssPreviewUrl(m))) {
+    ssCommPreviewRequested = true;
+    loadCommunity('screensaver', false);
   }
 
   /* LG's own screen saver is not ours to draw, so brightness is offered only
@@ -120,6 +222,9 @@ async function loadScreensavers() {
     q('ss-color-row').hidden = !(colors && colors.length);
     if (colors && colors.length) renderSsColorPick(colors, active.color, locked);
   }
+
+  q('ss-news-row').hidden = !(active && active.newsFeeds);
+  if (active && active.newsFeeds) renderNewsFeeds('ss-news', active.newsFeeds, !locked);
 
   q('ss-video-row').hidden = !(active && active.videoStyle);
   if (active && active.videoStyle) renderSsVideo(active.videoStyle, locked);
@@ -157,6 +262,10 @@ async function loadScreensavers() {
   if (poolRow) {
     poolRow.hidden = !isRandom;
     if (isRandom) renderSsPool(d, locked);
+  }
+  const extraShelf = q('ss-hero-extra');
+  if (extraShelf) {
+    extraShelf.hidden = q('ss-news-row').hidden && q('ss-video-row').hidden && (!poolRow || poolRow.hidden);
   }
   /* Where LG's screen saver is built differently from ours, the TV has to
      restart its app manager to move between them, and nothing answers until it
@@ -220,37 +329,7 @@ function renderSsColorPick(colors, current, locked) {
 }
 
 let ssEntitiesKey_ = '';
-let ssHaEntities = null;
-let ssHaLoading = false;
-// Why the list could not be read, shown in place of it until the cache is reset.
-let ssHaListError = '';
-
-function resetHaEntitiesCache() {
-  ssHaEntities = null;
-  ssHaListError = '';
-  ssEntitiesKey_ = '';
-}
-
-async function ensureHaEntities(onLoaded) {
-  // A failed read is not retried on each render: the list can be 8 MB.
-  if (ssHaEntities !== null || ssHaLoading || ssHaListError) return;
-  ssHaLoading = true;
-  try {
-    const r = await fetch(api('/api/ha/entities'));
-    const d = await r.json();
-    if (d && d.ok && d.configured && Array.isArray(d.entities)) {
-      ssHaEntities = d.entities;
-      ssEntitiesKey_ = '';
-      if (typeof onLoaded === 'function') onLoaded();
-      else loadScreensavers();
-    } else if (d && d.error) {
-      ssHaListError = d.error;
-      if (typeof onLoaded === 'function') onLoaded();
-    }
-  } catch (e) {} finally {
-    ssHaLoading = false;
-  }
-}
+onHaEntitiesReset(() => { ssEntitiesKey_ = ''; });
 
 function ssHaSlotLabel(e) {
   const m = /^sensor_(\d+)$/.exec(e.id);
@@ -258,8 +337,7 @@ function ssHaSlotLabel(e) {
 }
 
 function ssHaLookup(entityId) {
-  if (!entityId || !ssHaEntities) return null;
-  return ssHaEntities.find(x => x.id === entityId) || null;
+  return haEntityLookup(entityId);
 }
 
 function ssHaFriendlyHint(entityId) {
@@ -280,7 +358,7 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
 
   if (note) {
     if (haConfigured === false) {
-      note.textContent = t('ss.haNotConfigured', 'Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab.');
+      note.textContent = t('ss.haNeedsConnect', 'Home Assistant isn\'t connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab.');
       note.className = 'set-note warn';
     } else {
       note.textContent = t('ss.entities.desc', 'Choose which Home Assistant entities this screen saver reads and optional short display labels. Leave an entity blank to hide it.');
@@ -289,20 +367,22 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
   }
   if (setup) setup.hidden = haConfigured !== false;
 
-  if (haConfigured && ssHaEntities === null) ensureHaEntities();
+  const haState = haEntitiesState();
+  if (haConfigured && !haState.loaded && !haState.error) ensureHaEntities(() => loadScreensavers());
 
   // Do not rebuild inputs while the user is typing in or picking from them,
   // except after a save: a slot given its first entity gains its Label row
   // then (#1446), and focus, with what is being typed, is put back after.
   const active = document.activeElement;
   const inside = !!(active && container.contains(active));
-  if (inside && !ssForceEntityRender) return;
+  const pkOpen = !!(haPickerState.key && haPickerState.key.indexOf('ss:' + saverId + ':') === 0);
+  if ((inside || pkOpen) && !ssForceEntityRender) return;
   ssForceEntityRender = false;
   const keep = inside && active.id ? { id: active.id, value: active.value,
     start: active.selectionStart, end: active.selectionEnd } : null;
 
   const key = (locked ? '1' : '0') + '|' + (haConfigured ? '1' : '0') + '|' +
-    (ssHaEntities ? ssHaEntities.length : -1) + '|' + saverId + '|' +
+    (haState.loaded ? haState.entities.length : -1) + '|' + saverId + '|' +
     entities.map(e => e.id + '=' + e.entity + ':' + (e.customLabel || '')).join(',');
   if (key === ssEntitiesKey_) return;
   ssEntitiesKey_ = key;
@@ -317,6 +397,7 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
     const hit = ssHaLookup(e.entity);
     const hint = ssHaFriendlyHint(e.entity);
     const labelPlaceholder = (hit && hit.name) ? hit.name : labelFallback;
+    const pkKey = 'ss:' + saverId + ':' + e.id;
     html += `
       <div class="ss-entity-field">
         <div class="ss-entity-head">
@@ -326,12 +407,13 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
         <div class="ss-ent-wrap">
           <input type="text" id="ss-ent-${esc(e.id)}" data-slot="${esc(e.id)}" data-saver="${esc(saverId)}"
             value="${esc(e.entity || '')}" placeholder="${esc(hidePlaceholder)}"
-            autocomplete="off" spellcheck="false" ${locked ? 'disabled' : ''}
+            autocomplete="off" spellcheck="false" aria-expanded="false" ${locked ? 'disabled' : ''}
             oninput="ssHaFilter('${esc(saverId)}', '${esc(e.id)}')"
+            onkeydown="haPickerKeydown(event, '${esc(pkKey)}')"
             onchange="saveSsEntity('${esc(saverId)}', '${esc(e.id)}', this.value)">
           ${(haConfigured && !locked) ? `<button type="button" class="ss-ent-btn" title="${esc(chooseTitle)}" aria-label="${esc(chooseTitle)}" onclick="ssHaToggle('${esc(saverId)}', '${esc(e.id)}')">&#9662;</button>` : ''}
           ${(!locked && e.entity) ? `<button type="button" class="ss-ent-btn" title="${esc(clearTitle)}" aria-label="${esc(clearTitle)}" onclick="saveSsEntity('${esc(saverId)}', '${esc(e.id)}', '')">&times;</button>` : ''}
-          <div class="ss-pick-list ss-ha-list" id="ss-ha-list-${esc(e.id)}" hidden></div>
+          <div class="ss-pick-list ss-ha-list ha-picker" id="ss-ha-list-${esc(e.id)}" hidden></div>
         </div>
         ${e.entity ? `<div class="ss-ent-label-row">
           <label for="ss-lbl-${esc(e.id)}">${esc(labelTitle)}</label>
@@ -342,6 +424,16 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
       </div>`;
   });
   container.innerHTML = html;
+  entities.forEach(e => {
+    const slotId = e.id;
+    const currentEntity = e.entity || '';
+    haPickerRegister('ss:' + saverId + ':' + slotId, {
+      listId: 'ss-ha-list-' + slotId,
+      inputId: 'ss-ent-' + slotId,
+      getCurrentId: () => currentEntity,
+      onPick: id => ssHaPick(saverId, slotId, id)
+    });
+  });
   const back = keep && q(keep.id);
   if (back) {
     // A field tabbed to before the save came back keeps what was typed in it.
@@ -354,69 +446,17 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
 }
 
 function ssHaCloseAll() {
-  document.querySelectorAll('.ss-ha-list').forEach(el => { el.hidden = true; });
-}
-
-function ssHaRenderList(saverId, slot, filterText, showAll) {
-  const list = document.getElementById('ss-ha-list-' + slot);
-  if (!list) return;
-  if (ssHaEntities === null && ssHaListError) {
-    list.innerHTML = `<div class="ss-ha-empty">${esc(ssHaListError)}</div>`;
-    list.hidden = false;
-    return;
-  }
-  if (ssHaEntities === null) {
-    list.innerHTML = `<div class="ss-ha-empty">${esc(t('ss.loadingEntities', 'Loading entities...'))}</div>`;
-    list.hidden = false;
-    ensureHaEntities(() => ssHaRenderList(saverId, slot, filterText, showAll));
-    return;
-  }
-  const tokens = showAll ? [] : String(filterText || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = [];
-  for (let i = 0; i < ssHaEntities.length; i++) {
-    const item = ssHaEntities[i];
-    if (tokens.length) {
-      const hay = (item.id + ' ' + (item.name || '')).toLowerCase();
-      if (!tokens.every(tok => hay.indexOf(tok) !== -1)) continue;
-    }
-    matches.push(item);
-    if (matches.length >= 80) break;
-  }
-  if (!matches.length) {
-    list.innerHTML = `<div class="ss-ha-empty">${esc(t('ss.noEntitiesMatch', 'No matching entities'))}</div>`;
-  } else {
-    let html = '';
-    matches.forEach(item => {
-      const sub = item.name ? (item.id + (item.unit ? ' · ' + item.unit : '')) : (item.unit || '');
-      html += `<div class="ss-ha-opt" onmousedown="event.preventDefault(); ssHaPick('${esc(saverId)}', '${esc(slot)}', '${esc(item.id)}')">
-        <div class="ss-ha-opt-n">${esc(item.name || item.id)}</div>
-        ${sub ? `<div class="ss-ha-opt-id">${esc(sub)}</div>` : ''}
-      </div>`;
-    });
-    list.innerHTML = html;
-  }
-  list.hidden = false;
+  haPickerCloseAll();
 }
 
 function ssHaToggle(saverId, slot) {
-  const list = document.getElementById('ss-ha-list-' + slot);
-  if (!list) return;
-  const wasHidden = list.hidden;
-  ssHaCloseAll();
-  if (wasHidden) {
-    ssHaRenderList(saverId, slot, '', true);
-    const input = document.getElementById('ss-ent-' + slot);
-    if (input) input.focus();
-  }
+  haPickerToggle('ss:' + saverId + ':' + slot);
 }
 
 function ssHaFilter(saverId, slot) {
   const input = document.getElementById('ss-ent-' + slot);
-  if (!input || !ssHaEntities) return;
-  ssHaCloseAll();
-  if (input.value.trim().length > 0) {
-    ssHaRenderList(saverId, slot, input.value, false);
-  }
+  if (!input) return;
+  haPickerFilter('ss:' + saverId + ':' + slot, input.value);
 }
 
 function ssHaPick(saverId, slot, entityId) {
@@ -453,7 +493,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
 
   if (note) {
     if (haConfigured === false) {
-      note.textContent = t('ss.haNotConfigured', 'Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab.');
+      note.textContent = t('ss.haNeedsConnect', 'Home Assistant isn\'t connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab.');
       note.className = 'set-note warn';
     } else if (items.length < entityList.min) {
       note.textContent = t('ss.entityList.statusNeedMore',
@@ -469,14 +509,16 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
   }
   if (setup) setup.hidden = haConfigured !== false;
 
-  if (haConfigured && ssHaEntities === null) ensureHaEntities();
+  const haState = haEntitiesState();
+  if (haConfigured && !haState.loaded && !haState.error) ensureHaEntities(() => loadScreensavers());
 
   const active = document.activeElement;
-  if (!ssForceEntityRender && active && container.contains(active)) return;
+  const pkOpen = !!(haPickerState.key && haPickerState.key.indexOf('ss:' + saverId + ':') === 0);
+  if (!ssForceEntityRender && ((active && container.contains(active)) || pkOpen)) return;
   ssForceEntityRender = false;
 
   const key = 'list|' + (locked ? '1' : '0') + '|' + (haConfigured ? '1' : '0') + '|' +
-    (ssHaEntities ? ssHaEntities.length : -1) + '|' + saverId + '|' + ssListMax + '|' +
+    (haState.loaded ? haState.entities.length : -1) + '|' + saverId + '|' + ssListMax + '|' +
     items.map(it => it.entity + ':' + (it.label || '')).join(',');
   if (key === ssEntitiesKey_) return;
   ssEntitiesKey_ = key;
@@ -491,6 +533,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
   const labelTitle = t('ss.entityLabel', 'Label');
   const customPh = t('ss.entityList.customLabelPlaceholder', 'Custom display label (optional)');
   const full = items.length >= ssListMax;
+  const addPkKey = 'ss:' + saverId + ':_add';
 
   let html = `
     <div class="ss-li-head">
@@ -500,11 +543,11 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
     <div class="ss-li-add">
       <div class="ss-ent-wrap">
         <input type="text" id="ss-ent-_add" data-saver="${esc(saverId)}" placeholder="${esc(addPh)}"
-          autocomplete="off" spellcheck="false" ${(locked || full) ? 'disabled' : ''}
+          autocomplete="off" spellcheck="false" aria-expanded="false" ${(locked || full) ? 'disabled' : ''}
           oninput="ssHaFilter('${esc(saverId)}', '_add')"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();addSsListEntity('${esc(saverId)}');}">
+          onkeydown="if(!haPickerKeydown(event,'${esc(addPkKey)}')&&event.key==='Enter'){event.preventDefault();addSsListEntity('${esc(saverId)}');}">
         ${(haConfigured && !locked && !full) ? `<button type="button" class="ss-ent-btn" title="${esc(chooseTitle)}" aria-label="${esc(chooseTitle)}" onclick="ssHaToggle('${esc(saverId)}', '_add')">&#9662;</button>` : ''}
-        <div class="ss-pick-list ss-ha-list" id="ss-ha-list-_add" hidden></div>
+        <div class="ss-pick-list ss-ha-list ha-picker" id="ss-ha-list-_add" hidden></div>
       </div>
       <button type="button" class="ss-li-add-btn" ${(locked || full) ? 'disabled' : ''} onclick="addSsListEntity('${esc(saverId)}')">${esc(addBtnLbl)}</button>
     </div>`;
@@ -543,6 +586,12 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
     html += '</div>';
   }
   container.innerHTML = html;
+  haPickerRegister('ss:' + saverId + ':_add', {
+    listId: 'ss-ha-list-_add',
+    inputId: 'ss-ent-_add',
+    getUsedIds: () => ssListItems.map(it => it.entity),
+    onPick: id => ssHaPick(saverId, '_add', id)
+  });
 }
 
 async function commitSsEntityList(saverId, nextItems, forceRender) {
@@ -562,7 +611,7 @@ function addSsListEntity(saverId, explicitId) {
   const trimmed = raw.trim();
   if (!trimmed) {
     if (input) input.focus();
-    if (ssHaEntities) ssHaToggle(saverId, '_add');
+    if (haEntitiesState().loaded) ssHaToggle(saverId, '_add');
     return;
   }
   if (ssListItems.length >= ssListMax) return;
@@ -1010,7 +1059,7 @@ function ssHaPlaceRows(inDialog) {
 
 // What it reads, for the tab: the entities' labels, or how many a list holds.
 function haSaverSummary(entities, entityList, haConfigured) {
-  if (haConfigured === false) return t('ss.haNotConfigured', 'Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab.');
+  if (haConfigured === false) return t('ss.haNeedsConnect', 'Home Assistant isn\'t connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab.');
   if (entityList) {
     const n = (entityList.items || []).length;
     const count = n === 1 ? t('ss.ha.listOne', '1 entity, one at a time.') : t('ss.ha.listN', '{n} entities, one at a time.', { n });
@@ -1283,7 +1332,6 @@ document.addEventListener('click', async ev => {
   const opt = ev.target.closest('.ss-pick-opt[data-id]');
   if (opt) { pickSsChoice(opt.dataset.id); return; }
   if (!ev.target.closest('#ss-pick') && !q('ss-pick-list').hidden) ssPickOpen(false);
-  if (!ev.target.closest('.ss-ent-wrap')) ssHaCloseAll();
 });
 
 /* Brightness, in 5% steps from 5%, sent on release: each value restages the

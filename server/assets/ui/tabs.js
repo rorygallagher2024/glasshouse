@@ -114,6 +114,7 @@ function showTab(name) {
   if (name === 'control') loadControlBluetooth();
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');
+  soundbarViewChanged();
   if (name === 'picture') loadPicture();
   picturePolling(name === 'picture');
   gamePolling(name === 'game');
@@ -174,6 +175,9 @@ function navIsDrawer() {
 function openNav() {
   const nav = q('sidenav');
   if (!nav || !navIsDrawer()) return;
+  // The remote's modal sits above the menu, and the Android app's menu button
+  // stays in reach while it shows: it is closed rather than left covering it.
+  if (document.documentElement.classList.contains('remote-open')) closeRemote();
   nav.classList.add('open');
   q('nav-backdrop').hidden = false;
   q('nav-toggle').setAttribute('aria-expanded', 'true');

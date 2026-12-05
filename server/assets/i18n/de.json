@@ -1,617 +1,163 @@
 {
-  "home.arrange.done": {
-    "text": "Fertig",
-    "from": "Done"
-  },
-  "home.arrange.emptyRow": {
-    "text": "Diese Reihe ist leer",
-    "from": "This row is empty"
-  },
-  "home.arrange.folder": {
-    "text": "In „Weitere Apps“ oder heraus",
-    "from": "Into or out of More apps"
-  },
-  "home.arrange.folderAppsOnly": {
-    "text": "Nur Apps kommen in „Weitere Apps“",
-    "from": "Only apps go into More apps"
-  },
-  "home.arrange.hide": {
-    "text": "Aus- oder einblenden",
-    "from": "Hide or show"
-  },
-  "home.arrange.isHidden": {
-    "text": "(ausgeblendet)",
-    "from": "(hidden)"
-  },
-  "home.arrange.isInFolder": {
-    "text": "{name} (in „Weitere Apps“)",
-    "from": "{name} (in More apps)"
-  },
-  "home.arrange.keys": {
-    "text": "OK nimmt eine Kachel auf oder legt sie ab. Aufgenommen verschieben die Pfeile sie oder ihre Reihe; abgelegt erreichen Hoch oder Runter diese Leiste. Grün verschiebt eine App in „Weitere Apps“ oder heraus, Rot oder Zurück blendet aus oder entfernt. Links von einer Reihe legt OK die Reihenfolge fest.",
-    "from": "OK picks up or puts down. Held, arrows move it or its row; put down, Up or Down reaches this bar. Green moves an app in or out of More apps, and Red or Back hides or removes it. Left of a row, OK sets its order."
-  },
-  "home.arrange.moving": {
-    "text": "{name} wird verschoben",
-    "from": "Moving {name}"
-  },
-  "home.arrange.nowCustom": {
-    "text": "{row} folgen jetzt deiner Reihenfolge",
-    "from": "{row} are now in your order"
-  },
-  "home.arrange.nowCustomDesc": {
-    "text": "Die Reihenfolge links neben der ersten Kachel stellt sie wieder auf „zuletzt geöffnet“ um",
-    "from": "The row's Order, left of its first tile, puts them back in last opened order"
-  },
-  "home.arrange.orderCustom": {
-    "text": "Reihenfolge: deine",
-    "from": "Order: yours"
-  },
-  "home.arrange.orderRecent": {
-    "text": "Reihenfolge: zuletzt geöffnet",
-    "from": "Order: last opened"
-  },
-  "home.arrange.removeChannel": {
-    "text": "Sender entfernen",
-    "from": "Remove channel"
-  },
-  "home.arrange.reset": {
-    "text": "Zurücksetzen",
-    "from": "Reset"
-  },
-  "home.arrange.resetDesc": {
-    "text": "Apps, Eingänge, dann Sender, in ihrer ursprünglichen Reihenfolge",
-    "from": "Apps, Inputs, then Channels, in their first order"
-  },
-  "home.arrange.resetDone": {
-    "text": "Layout zurückgesetzt",
-    "from": "Layout reset"
-  },
-  "home.arrange.resetFailed": {
-    "text": "Layout konnte nicht zurückgesetzt werden",
-    "from": "Layout could not be reset"
-  },
-  "home.arrange.saveFailed": {
-    "text": "Layout konnte nicht gespeichert werden",
-    "from": "Layout could not be saved"
-  },
-  "home.arrange.saved": {
-    "text": "Layout gespeichert",
-    "from": "Layout saved"
-  },
-  "home.arrange.savedDesc": {
-    "text": "Der Home-Tab im Dashboard zeigt es ebenfalls",
-    "from": "The dashboard's Home tab shows it too"
-  },
-  "home.arrange.sortFocus": {
-    "text": "{row}: OK ändert die Reihenfolge",
-    "from": "{row}: OK changes the order"
-  },
-  "home.arrange.sortedCustom": {
-    "text": "{row}: in deiner Reihenfolge",
-    "from": "{row}: in your order"
-  },
-  "home.arrange.sortedCustomDesc": {
-    "text": "Kachel mit OK aufnehmen, um sie zu verschieben",
-    "from": "Pick a tile up with OK to move it"
-  },
-  "home.arrange.sortedRecent": {
-    "text": "{row}: zuletzt geöffnet zuerst",
-    "from": "{row}: last opened first"
-  },
-  "home.arrange.sortedRecentDesc": {
-    "text": "Jede Kachel rückt beim Öffnen nach vorn",
-    "from": "Each tile moves to the front when it is opened"
-  },
-  "home.arrange.title": {
-    "text": "Anordnen",
-    "from": "Arranging"
-  },
-  "home.ch.add": {
-    "text": "Hinzufügen",
-    "from": "Add"
-  },
-  "home.ch.addTitle": {
-    "text": "Sender hinzufügen",
-    "from": "Add channels"
-  },
-  "home.ch.allAdded": {
-    "text": "Alle Sender sind auf Home.",
-    "from": "Every channel is on Home."
-  },
-  "home.ch.empty": {
-    "text": "Noch keine Sender. Füge sie unten hinzu.",
-    "from": "No channels yet. Add them below."
-  },
-  "home.ch.find": {
-    "text": "Sender suchen",
-    "from": "Find a channel"
-  },
-  "home.ch.loading": {
-    "text": "Sender des TVs werden gelesen…",
-    "from": "Reading the TV’s channels…"
-  },
-  "home.ch.noMatch": {
-    "text": "Kein Sender passt dazu.",
-    "from": "No channel matches that."
-  },
-  "home.ch.none": {
-    "text": "Auf diesem TV sind keine Sender eingerichtet, daher bleibt die Reihe Sender leer.",
-    "from": "This TV has no channels tuned, so the Channels row stays empty."
-  },
-  "home.ch.onHome": {
-    "text": "Auf Home",
-    "from": "On Home"
-  },
-  "home.ch.radio": {
-    "text": "Radio",
-    "from": "Radio"
-  },
-  "home.ch.remove": {
-    "text": "Entfernen",
-    "from": "Remove"
-  },
-  "home.ch.show": {
-    "text": "Sender anzeigen",
-    "from": "Show channels"
-  },
-  "home.ch.addDesc": {
-    "text": "Aus denen, die der TV gespeichert hat.",
-    "from": "From those the TV has tuned."
-  },
-  "home.colours.accent": {
-    "text": "Akzent",
-    "from": "Accent"
-  },
-  "home.colours.custom": {
-    "text": "Eigene",
-    "from": "Custom"
-  },
-  "home.colours.desc": {"from": "The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.", "text": "Der Text auf Glasshouse Home, die Hervorhebung hinter der gewählten Kachel sowie die Akzentfarbe für deren Rahmen und die zuletzt genutzte Quelle. Gedimmter Text ist eine Abstufung der Textfarbe."},
-  "home.colours.glasshouse": {
-    "text": "Glasshouse",
-    "from": "Glasshouse"
-  },
-  "home.colours.ice": {
-    "text": "Eis",
-    "from": "Ice"
-  },
-  "home.colours.lilac": {
-    "text": "Flieder",
-    "from": "Lilac"
-  },
-  "home.colours.reset": {
-    "text": "Standardfarben verwenden",
-    "from": "Use the default colours"
-  },
-  "home.colours.rose": {
-    "text": "Rosé",
-    "from": "Rose"
-  },
-  "home.colours.text": {
-    "text": "Text",
-    "from": "Text"
-  },
-  "home.colours.title": {
-    "text": "Farben",
-    "from": "Colours"
-  },
-  "home.colours.tvHint": {
-    "text": "Schrift und Akzent auf Glasshouse Home. Jede Farbe lässt sich im Home-Tab des Browser-Dashboards wählen.",
-    "from": "The text and accent on Glasshouse Home. Any colour can be picked on the browser dashboard’s Home tab."
-  },
-  "home.colours.warm": {
-    "text": "Warm",
-    "from": "Warm"
-  },
-  "home.colours.white": {
-    "text": "Weiß",
-    "from": "White"
-  },
-  "home.confirmOff": {
-    "text": "Noch einmal drücken, um LG Home zu verwenden",
-    "from": "Press again to use LG Home"
-  },
-  "home.confirmOn": {
-    "text": "Noch einmal drücken zum Einschalten",
-    "from": "Press again to switch on"
-  },
-  "home.date": {
-    "text": "{weekday}, {day}. {month}",
-    "from": "{weekday} {day} {month}"
-  },
-  "home.dev.cec": {
-    "text": "CEC {address}",
-    "from": "CEC {address}"
-  },
-  "home.dev.connected": {
-    "text": "Verbunden",
-    "from": "Connected"
-  },
-  "home.dev.last": {
-    "text": "Zuletzt gesehen",
-    "from": "Last watched"
-  },
-  "home.dev.port": {
-    "text": "HDMI {port}",
-    "from": "HDMI {port}"
-  },
-  "home.dev.through": {
-    "text": "HDMI {port}, über {via}",
-    "from": "HDMI {port}, through {via}"
-  },
-  "home.dev.unused": {
-    "text": "Nichts angeschlossen",
-    "from": "Nothing connected"
-  },
-  "home.earlier": {
-    "text": "Früher",
-    "from": "Earlier"
-  },
-  "home.fault.desc": {
-    "text": "Glasshouse Home kommt zurück, sobald es antwortet. Bleibt es stumm, kommt nach wenigen Minuten LGs Home zurück.",
-    "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."
-  },
-  "home.fault.title": {
-    "text": "Glasshouse antwortet nicht",
-    "from": "Glasshouse is not answering"
-  },
-  "home.folder.label": {
-    "text": "In „Weitere Apps“",
-    "from": "In More apps"
-  },
-  "home.folder.title": {
-    "text": "Weitere Apps",
-    "from": "More apps"
-  },
-  "home.hidden": {
-    "text": "Ausgeblendet",
-    "from": "Hidden"
-  },
-  "home.hideLg": {
-    "text": "LGs Home beim Start des TVs ausblenden",
-    "from": "Hide LG’s Home while the TV starts"
-  },
-  "home.hideLgConfirm": {
-    "text": "Noch einmal drücken zum Ausblenden",
-    "from": "Press again to hide it"
-  },
-  "home.hideLgDesc": {
-    "text": "Etwa 25 Sekunden nach einem Kaltstart, bis Glasshouse Home seinen Platz einnimmt, öffnet sich LGs Home als schwarzer Bildschirm statt mit eigenem Inhalt.",
-    "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."
-  },
-  "home.hint.desc": {
-    "text": "Kacheln und Reihen verschieben oder ausblenden. LG Home ist die letzte Kachel bei Apps.",
-    "from": "Move or hide tiles and rows. LG's Home is the last tile in Apps."
-  },
-  "home.hint.title": {
-    "text": "OK halten zum Anordnen",
-    "from": "Hold OK to arrange"
-  },
-  "home.historyNote": {
-    "text": "Apps stehen in LGs Reihenfolge. Mit eingeschalteter Historie unter Erweitert werden neue Apps nach Nutzung einsortiert.",
-    "from": "Apps are in LG's order. With History switched on in Advanced, new apps are placed by how much each is used."
-  },
-  "home.isOffDesc": {
-    "text": "An LGs Home wird nichts geändert: Glasshouse Home liegt darüber, solange es eingeschaltet ist; Ausschalten nimmt es wieder weg.",
-    "from": "Nothing of LG’s is changed: Glasshouse Home is laid over LG’s Home while on, and switching off takes it away."
-  },
-  "home.isOnDesc": {
-    "text": "Es öffnet sich an LGs Home statt: mit Home- und Zurück-Taste und wenn der TV auf Home aufwacht.",
-    "from": "It opens in LG’s Home’s place: with the Home and Back buttons, and when the TV wakes on Home."
-  },
-  "home.isOnLgOpen": {
-    "text": "LGs Home ist vorerst geöffnet. Glasshouse Home kommt zurück, sobald etwas anderes geöffnet oder Home gedrückt wird.",
-    "from": "LG’s Home is open for now. Glasshouse Home comes back when something else is opened, or Home is pressed."
-  },
-  "home.isOnPending": {
-    "text": "Eingeschaltet, aber LGs Home ist noch an seinem Platz. Aus- und wieder Einschalten versucht es erneut.",
-    "from": "Switched on, but LG’s Home is still in its place. Switching off and on again tries once more."
-  },
-  "home.later": {
-    "text": "Später",
-    "from": "Later"
-  },
-  "home.layout": {
-    "text": "Reihen und Kacheln",
-    "from": "Rows and tiles"
-  },
-  "home.layoutDesc": {
-    "text": "Apps und Eingänge kommen vom TV: unerwünschte ausblenden. Sender sind nur die hier hinzugefügten. OK auf Glasshouse Home halten ordnet dasselbe Layout am TV.",
-    "from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV."
-  },
-  "home.lgHome": {
-    "text": "LG Home",
-    "from": "LG Home"
-  },
-  "home.now.app": {
-    "text": "App auf diesem TV",
-    "from": "App on this TV"
-  },
-  "home.now.channel": {
-    "text": "Sender {number}",
-    "from": "Channel {number}"
-  },
-  "home.now.channelShow": {
-    "text": "Sender {number}: {title}",
-    "from": "Channel {number}: {title}"
-  },
-  "home.now.lastOpened": {
-    "text": "Zuletzt geöffnet",
-    "from": "Last opened"
-  },
-  "home.now.lastWatched": {
-    "text": "Zuletzt gesehen",
-    "from": "Last watched"
-  },
-  "home.openFailed": {
-    "text": "Das ließ sich nicht öffnen",
-    "from": "That did not open"
-  },
-  "home.picture": {
-    "text": "Bilddetails",
-    "from": "Picture details"
-  },
-  "home.pictureDesc": {
-    "text": "Oben rechts auf Glasshouse Home: Auflösung, Bildwiederholrate und HDR des zuletzt Gesehenen sowie Bildmodus und Helligkeit.",
-    "from": "In the top right of Glasshouse Home: the resolution, refresh rate and HDR of what was last on, and the picture mode and brightness it gets."
-  },
-  "home.place": {
-    "text": "Wo sie erscheint",
-    "from": "Where it shows"
-  },
-  "home.plate.allm": {
-    "text": "Geringe Latenz",
-    "from": "Low latency"
-  },
-  "home.plate.backlight": {
-    "text": "Hintergrundlicht",
-    "from": "Backlight"
-  },
-  "home.plate.depth": {
-    "text": "{chroma}, {bits} Bit",
-    "from": "{chroma}, {bits}-bit"
-  },
-  "home.plate.dolby": {
-    "text": "Dolby Vision",
-    "from": "Dolby Vision"
-  },
-  "home.plate.noSignal": {
-    "text": "Kein Bildsignal",
-    "from": "No picture coming in"
-  },
-  "home.plate.oledLight": {
-    "text": "OLED-Licht",
-    "from": "OLED light"
-  },
-  "home.plate.played": {
-    "text": "Zuletzt abgespielt",
-    "from": "Last video"
-  },
-  "home.plate.size": {
-    "text": "{width} × {height} bei {hz} Hz",
-    "from": "{width} × {height} at {hz} Hz"
-  },
-  "home.plate.sizeOnly": {
-    "text": "{width} × {height}",
-    "from": "{width} × {height}"
-  },
-  "home.plate.vrr": {
-    "text": "VRR",
-    "from": "VRR"
-  },
-  "home.recents.allClosed": {
-    "text": "Zuletzt geöffnete Apps geschlossen",
-    "from": "Recent apps closed"
-  },
-  "home.recents.close": {
-    "text": "Schließen",
-    "from": "Close"
-  },
-  "home.recents.closeAll": {
-    "text": "Alle schließen",
-    "from": "Close all"
-  },
-  "home.recents.closeFailed": {
-    "text": "Das ließ sich nicht schließen",
-    "from": "That did not close"
-  },
-  "home.recents.none": {
-    "text": "Nichts ist geöffnet",
-    "from": "Nothing is open"
-  },
-  "home.recents.noneDesc": {
-    "text": "Apps bleiben hier, solange sie geöffnet sind.",
-    "from": "Apps stay here while they are open."
-  },
-  "home.recents.title": {
-    "text": "Zuletzt geöffnete Apps",
-    "from": "Recent apps"
-  },
-  "home.reset": {
-    "text": "Layout zurücksetzen",
-    "from": "Reset the layout"
-  },
-  "home.resetDesc": {
-    "text": "Reihen, Apps und Eingänge kehren in ihre ursprüngliche Reihenfolge zurück, LGs Werbekacheln sind wieder ausgeblendet. Sender bleiben, wie sie sind.",
-    "from": "The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are."
-  },
-  "home.restorePending": {
-    "text": "Wiederherstellung von LG Home unvollständig",
-    "from": "LG Home restoration is incomplete"
-  },
-  "home.restoreRetry": {
-    "text": "LG Home erst wiederherstellen, bevor Glasshouse Home erneut eingeschaltet wird.",
-    "from": "Retry restoring LG Home before switching Glasshouse Home on again."
-  },
-  "home.retryRestore": {
-    "text": "LG Home erneut wiederherstellen",
-    "from": "Retry restoring LG Home"
-  },
-  "home.row.addChannels": {
-    "text": "Sender in den Home-Einstellungen von Glasshouse hinzufügen",
-    "from": "Add channels in Glasshouse’s Home settings"
-  },
-  "home.row.apps": {
-    "text": "Apps",
-    "from": "Apps"
-  },
-  "home.row.appsNote": {
-    "text": "{n} von {total} sichtbar",
-    "from": "{n} of {total} shown"
-  },
-  "home.row.appsNoteFolder": {
-    "text": "{n} von {total} sichtbar, {folder} in „Weitere Apps“",
-    "from": "{n} of {total} shown, {folder} in More apps"
-  },
-  "home.row.channels": {
-    "text": "Sender",
-    "from": "Channels"
-  },
-  "home.row.channelsNote": {
-    "text": "{n} hinzugefügt",
-    "from": "{n} added"
-  },
-  "home.row.inputs": {
-    "text": "Eingänge",
-    "from": "Inputs"
-  },
-  "home.row.inputsNote": {
-    "text": "Geräte an {n} HDMI-Eingängen",
-    "from": "Devices on {n} HDMI inputs"
-  },
-  "home.row.inputsNoteOne": {
-    "text": "Geräte an HDMI {port}",
-    "from": "Devices on HDMI {port}"
-  },
-  "home.row.noTuner": {
-    "text": "Auf diesem TV sind keine Sender eingerichtet",
-    "from": "This TV has no channels tuned"
-  },
-  "home.rowDown": {
-    "text": "Reihe nach unten",
-    "from": "Row down"
-  },
-  "home.rowEmpty": {
-    "text": "In dieser Reihe gibt es noch nichts zu zeigen.",
-    "from": "Nothing to show in this row yet."
-  },
-  "home.rowUp": {
-    "text": "Reihe nach oben",
-    "from": "Row up"
-  },
-  "home.shown": {
-    "text": "Sichtbar",
-    "from": "Shown"
-  },
-  "home.sort": {
-    "text": "Reihenfolge",
-    "from": "Order"
-  },
-  "home.sortCustom": {
-    "text": "Deine Reihenfolge",
-    "from": "Your order"
-  },
-  "home.sortCustomDesc": {
-    "text": "Wie hier angeordnet oder durch Halten von OK auf Glasshouse Home.",
-    "from": "As arranged here, or by holding OK on Glasshouse Home."
-  },
-  "home.sortRecent": {
-    "text": "Zuletzt geöffnet",
-    "from": "Last opened"
-  },
-  "home.sortRecentDesc": {
-    "text": "Die zuletzt geöffnete Kachel steht vorn, egal ob von Glasshouse Home aus geöffnet oder nicht. Noch nicht geöffnete Kacheln folgen in der Reihenfolge dieser Reihe.",
-    "from": "The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order."
-  },
-  "home.title": {
-    "text": "Glasshouse Home",
-    "from": "Glasshouse Home"
-  },
-  "home.wall.chooseImage": {
-    "text": "Ein Bild als JPEG, PNG oder WebP bis 25 MB wählen.",
-    "from": "Choose a JPEG, PNG or WebP image up to 25 MB."
-  },
-  "home.wall.slotAfternoon": {
-    "text": "Nachmittag",
-    "from": "Afternoon"
-  },
-  "home.wall.slotEvening": {
-    "text": "Abend",
-    "from": "Evening"
-  },
-  "home.wall.slotMorning": {
-    "text": "Morgen",
-    "from": "Morning"
-  },
-  "home.wall.slotNight": {
-    "text": "Nacht",
-    "from": "Night"
-  },
-  "home.wall.tooLarge": {
-    "text": "Das aufbereitete Bild ist zu groß. Wähle ein kleineres.",
-    "from": "The prepared image is too large. Choose a smaller image."
-  },
-  "home.wall.unreadable": {
-    "text": "Das Bild konnte nicht geöffnet werden.",
-    "from": "The image could not be opened."
-  },
-  "home.wall.uploadDone": {
-    "text": "Bild hochgeladen. Home aktualisiert sich in wenigen Sekunden.",
-    "from": "Image uploaded. Home updates within a few seconds."
-  },
-  "home.wall.uploadFailed": {
-    "text": "Das Bild konnte nicht hochgeladen werden.",
-    "from": "The image could not be uploaded."
-  },
-  "home.wall.uploadHelp": {
-    "text": "JPEG, PNG oder WebP, bis 25 MB. Bilder werden vor dem Hochladen auf 1920 × 1080 angepasst – die Größe, in der Glasshouse Home gezeichnet wird – und füllen den Bildschirm.",
-    "from": "JPEG, PNG or WebP, up to 25 MB. Images are resized to fit 1920 × 1080, the size Glasshouse Home is drawn at, before upload, and fill the screen."
-  },
-  "home.wall.uploading": {
-    "text": "Wird hochgeladen…",
-    "from": "Uploading…"
-  },
-  "lang.partial": {
-    "text": "{name} (teilweise)",
-    "from": "{name} (partial)"
-  },
-  "home.hideLgWarn": {
-    "text": "Warnung: Läuft Glasshouse nicht mehr (etwa nach einem Firmware-Update, das Root entfernt), bleibt LGs Home schwarz, bis es per SSH zurückgesetzt wird.",
-    "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."
-  },
-  "home.wall.add": {
-    "text": "Bild hinzufügen",
-    "from": "Add a picture"
-  },
-  "home.wall.choose": {
-    "text": "Bild für {name} wählen",
-    "from": "Choose a picture for {name}"
-  },
-  "home.wall.clearAll": {
-    "text": "Alle entfernen",
-    "from": "Remove all"
-  },
-  "home.wall.now": {
-    "text": "Jetzt",
-    "from": "Now"
-  },
-  "home.wall.remove": {
-    "text": "Entfernen",
-    "from": "Remove"
-  },
-  "home.wall.replace": {
-    "text": "Ersetzen",
-    "from": "Replace"
-  },
-  "srv.home.wallSlot": {
-    "text": "unbekannte Tageszeit für das Hintergrundbild",
-    "from": "unknown wallpaper slot"
-  },
-  "home.wall.examplesBusy": {
-    "text": "Wird heruntergeladen…",
-    "from": "Downloading…"
-  },
+ "apps.remoteKeys.observedColor": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann in der aktuellen App weiterhin ihre ursprüngliche Aktion ausführen.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},
+ "apps.remoteKeys.observedChannel": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann weiterhin den Kanal wechseln.", "from": "Glasshouse must be running for this shortcut. The key may still change the channel."},
+ "home.arrange.done": {"text": "Fertig", "from": "Done"},
+ "home.arrange.emptyRow": {"text": "Diese Reihe ist leer", "from": "This row is empty"},
+ "home.arrange.folder": {"text": "In „Weitere Apps“ oder heraus", "from": "Into or out of More apps"},
+ "home.arrange.folderAppsOnly": {"text": "Nur Apps kommen in „Weitere Apps“", "from": "Only apps go into More apps"},
+ "home.arrange.hide": {"text": "Aus- oder einblenden", "from": "Hide or show"},
+ "home.arrange.isHidden": {"text": "(ausgeblendet)", "from": "(hidden)"},
+ "home.arrange.isInFolder": {"text": "{name} (in „Weitere Apps“)", "from": "{name} (in More apps)"},
+ "home.arrange.keys": {"text": "OK nimmt eine Kachel auf oder legt sie ab. Aufgenommen verschieben die Pfeile sie oder ihre Reihe; abgelegt erreichen Hoch oder Runter diese Leiste. Grün verschiebt eine App in „Weitere Apps“ oder heraus, Rot oder Zurück blendet aus oder entfernt. Links von einer Reihe legt OK die Reihenfolge fest.", "from": "OK picks up or puts down. Held, arrows move it or its row; put down, Up or Down reaches this bar. Green moves an app in or out of More apps, and Red or Back hides or removes it. Left of a row, OK sets its order."},
+ "home.arrange.moving": {"text": "{name} wird verschoben", "from": "Moving {name}"},
+ "home.arrange.nowCustom": {"text": "{row} folgen jetzt deiner Reihenfolge", "from": "{row} are now in your order"},
+ "home.arrange.nowCustomDesc": {"text": "Die Reihenfolge links neben der ersten Kachel stellt sie wieder auf „zuletzt geöffnet“ um", "from": "The row's Order, left of its first tile, puts them back in last opened order"},
+ "home.arrange.orderCustom": {"text": "Reihenfolge: deine", "from": "Order: yours"},
+ "home.arrange.orderRecent": {"text": "Reihenfolge: zuletzt geöffnet", "from": "Order: last opened"},
+ "home.arrange.orderShuffle": {"text": "Reihenfolge: zuletzt gesehen, dann zufällig", "from": "Order: last watched, then random"},
+ "home.arrange.removeChannel": {"text": "Sender entfernen", "from": "Remove channel"},
+ "home.arrange.reset": {"text": "Zurücksetzen", "from": "Reset"},
+ "home.arrange.resetDesc": {"text": "Apps, Eingänge, dann Sender, in ihrer ursprünglichen Reihenfolge", "from": "Apps, Inputs, then Channels, in their first order"},
+ "home.arrange.resetDone": {"text": "Layout zurückgesetzt", "from": "Layout reset"},
+ "home.arrange.resetFailed": {"text": "Layout konnte nicht zurückgesetzt werden", "from": "Layout could not be reset"},
+ "home.arrange.saveFailed": {"text": "Layout konnte nicht gespeichert werden", "from": "Layout could not be saved"},
+ "home.arrange.saved": {"text": "Layout gespeichert", "from": "Layout saved"},
+ "home.arrange.savedDesc": {"text": "Der Home-Tab im Dashboard zeigt es ebenfalls", "from": "The dashboard's Home tab shows it too"},
+ "home.arrange.sortFocus": {"text": "{row}: OK ändert die Reihenfolge", "from": "{row}: OK changes the order"},
+ "home.arrange.sortedCustom": {"text": "{row}: in deiner Reihenfolge", "from": "{row}: in your order"},
+ "home.arrange.sortedCustomDesc": {"text": "Kachel mit OK aufnehmen, um sie zu verschieben", "from": "Pick a tile up with OK to move it"},
+ "home.arrange.sortedRecent": {"text": "{row}: zuletzt geöffnet zuerst", "from": "{row}: last opened first"},
+ "home.arrange.sortedRecentDesc": {"text": "Jede Kachel rückt beim Öffnen nach vorn", "from": "Each tile moves to the front when it is opened"},
+ "home.arrange.title": {"text": "Anordnen", "from": "Arranging"},
+ "home.ch.add": {"text": "Hinzufügen", "from": "Add"},
+ "home.ch.addTitle": {"text": "Sender hinzufügen", "from": "Add channels"},
+ "home.ch.allAdded": {"text": "Alle Sender sind auf Home.", "from": "Every channel is on Home."},
+ "home.ch.empty": {"text": "Noch keine Sender. Füge sie unten hinzu.", "from": "No channels yet. Add them below."},
+ "home.ch.find": {"text": "Sender suchen", "from": "Find a channel"},
+ "home.ch.loading": {"text": "Sender des TVs werden gelesen…", "from": "Reading the TV’s channels…"},
+ "home.ch.noMatch": {"text": "Kein Sender passt dazu.", "from": "No channel matches that."},
+ "home.ch.none": {"text": "Auf diesem TV sind keine Sender eingerichtet, daher bleibt die Reihe Sender leer.", "from": "This TV has no channels tuned, so the Channels row stays empty."},
+ "home.ch.onHome": {"text": "Auf Home", "from": "On Home"},
+ "home.ch.radio": {"text": "Radio", "from": "Radio"},
+ "home.ch.remove": {"text": "Entfernen", "from": "Remove"},
+ "home.ch.show": {"text": "Sender anzeigen", "from": "Show channels"},
+ "home.ch.addDesc": {"text": "Aus denen, die der TV gespeichert hat.", "from": "From those the TV has tuned."},
+ "home.colours.accent": {"text": "Akzent", "from": "Accent"},
+ "home.colours.custom": {"text": "Eigene", "from": "Custom"},
+ "home.colours.desc": {"from": "The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.", "text": "Der Text auf Glasshouse Home, die Hervorhebung hinter der gewählten Kachel sowie die Akzentfarbe für deren Rahmen und die zuletzt genutzte Quelle. Gedimmter Text ist eine Abstufung der Textfarbe."},
+ "home.colours.glasshouse": {"text": "Glasshouse", "from": "Glasshouse"},
+ "home.colours.ice": {"text": "Eis", "from": "Ice"},
+ "home.colours.lilac": {"text": "Flieder", "from": "Lilac"},
+ "home.colours.reset": {"text": "Standardfarben verwenden", "from": "Use the default colours"},
+ "home.colours.rose": {"text": "Rosé", "from": "Rose"},
+ "home.colours.text": {"text": "Text", "from": "Text"},
+ "home.colours.title": {"text": "Farben", "from": "Colours"},
+ "home.colours.tvHint": {"text": "Schrift und Akzent auf Glasshouse Home. Jede Farbe lässt sich im Home-Tab des Browser-Dashboards wählen.", "from": "The text and accent on Glasshouse Home. Any colour can be picked on the browser dashboard’s Home tab."},
+ "home.colours.warm": {"text": "Warm", "from": "Warm"},
+ "home.colours.white": {"text": "Weiß", "from": "White"},
+ "home.confirmOff": {"text": "Noch einmal drücken, um LG Home zu verwenden", "from": "Press again to use LG Home"},
+ "home.confirmOn": {"text": "Noch einmal drücken zum Einschalten", "from": "Press again to switch on"},
+ "home.date": {"text": "{weekday}, {day}. {month}", "from": "{weekday} {day} {month}"},
+ "home.dev.cec": {"text": "CEC {address}", "from": "CEC {address}"},
+ "home.dev.connected": {"text": "Verbunden", "from": "Connected"},
+ "home.dev.last": {"text": "Zuletzt gesehen", "from": "Last watched"},
+ "home.dev.port": {"text": "HDMI {port}", "from": "HDMI {port}"},
+ "home.dev.through": {"text": "HDMI {port}, über {via}", "from": "HDMI {port}, through {via}"},
+ "home.dev.unused": {"text": "Nichts angeschlossen", "from": "Nothing connected"},
+ "home.earlier": {"text": "Früher", "from": "Earlier"},
+ "home.fault.desc": {"text": "Glasshouse Home kommt zurück, sobald es antwortet. Bleibt es stumm, kommt nach wenigen Minuten LGs Home zurück.", "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."},
+ "home.fault.title": {"text": "Glasshouse antwortet nicht", "from": "Glasshouse is not answering"},
+ "home.folder.label": {"text": "In „Weitere Apps“", "from": "In More apps"},
+ "home.folder.title": {"text": "Weitere Apps", "from": "More apps"},
+ "home.hidden": {"text": "Ausgeblendet", "from": "Hidden"},
+ "home.hideLg": {"text": "LGs Home beim Start des TVs ausblenden", "from": "Hide LG’s Home while the TV starts"},
+ "home.hideLgConfirm": {"text": "Noch einmal drücken zum Ausblenden", "from": "Press again to hide it"},
+ "home.hideLgDesc": {"text": "Etwa 25 Sekunden nach einem Kaltstart, bis Glasshouse Home seinen Platz einnimmt, öffnet sich LGs Home als schwarzer Bildschirm statt mit eigenem Inhalt.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
+ "home.hint.desc": {"text": "Kacheln und Reihen verschieben oder ausblenden. LG Home ist die letzte Kachel bei Apps.", "from": "Move or hide tiles and rows. LG's Home is the last tile in Apps."},
+ "home.hint.title": {"text": "OK halten zum Anordnen", "from": "Hold OK to arrange"},
+ "home.historyNote": {"text": "Apps stehen in LGs Reihenfolge. Mit eingeschalteter Historie unter Erweitert werden neue Apps nach Nutzung einsortiert.", "from": "Apps are in LG's order. With History switched on in Advanced, new apps are placed by how much each is used."},
+ "home.isOffDesc": {"text": "An LGs Home wird nichts geändert: Glasshouse Home liegt darüber, solange es eingeschaltet ist; Ausschalten nimmt es wieder weg.", "from": "Nothing of LG’s is changed: Glasshouse Home is laid over LG’s Home while on, and switching off takes it away."},
+ "home.isOnDesc": {"text": "Es öffnet sich an LGs Home statt: mit Home- und Zurück-Taste und wenn der TV auf Home aufwacht.", "from": "It opens in LG’s Home’s place: with the Home and Back buttons, and when the TV wakes on Home."},
+ "home.isOnLgOpen": {"text": "LGs Home ist vorerst geöffnet. Glasshouse Home kommt zurück, sobald etwas anderes geöffnet oder Home gedrückt wird.", "from": "LG’s Home is open for now. Glasshouse Home comes back when something else is opened, or Home is pressed."},
+ "home.isOnPending": {"text": "Eingeschaltet, aber LGs Home ist noch an seinem Platz. Aus- und wieder Einschalten versucht es erneut.", "from": "Switched on, but LG’s Home is still in its place. Switching off and on again tries once more."},
+ "home.later": {"text": "Später", "from": "Later"},
+ "home.layout": {"text": "Reihen und Kacheln", "from": "Rows and tiles"},
+ "home.layoutDesc": {"text": "Apps und Eingänge kommen vom TV: unerwünschte ausblenden. Sender sind nur die hier hinzugefügten. OK auf Glasshouse Home halten ordnet dasselbe Layout am TV.", "from": "Apps and inputs come from the TV: hide the ones not wanted. Channels are only the ones added here. Holding OK on Glasshouse Home arranges the same layout on the TV."},
+ "home.lgHome": {"text": "LG Home", "from": "LG Home"},
+ "home.now.app": {"text": "App auf diesem TV", "from": "App on this TV"},
+ "home.now.channel": {"text": "Sender {number}", "from": "Channel {number}"},
+ "home.now.channelShow": {"text": "Sender {number}: {title}", "from": "Channel {number}: {title}"},
+ "home.now.lastOpened": {"text": "Zuletzt geöffnet", "from": "Last opened"},
+ "home.now.lastWatched": {"text": "Zuletzt gesehen", "from": "Last watched"},
+ "home.openFailed": {"text": "Das ließ sich nicht öffnen", "from": "That did not open"},
+ "home.picture": {"text": "Bilddetails", "from": "Picture details"},
+ "home.pictureDesc": {"text": "Oben rechts auf Glasshouse Home: Auflösung, Bildwiederholrate und HDR des zuletzt Gesehenen sowie Bildmodus und Helligkeit.", "from": "In the top right of Glasshouse Home: the resolution, refresh rate and HDR of what was last on, and the picture mode and brightness it gets."},
+ "home.place": {"text": "Wo sie erscheint", "from": "Where it shows"},
+ "home.plate.allm": {"text": "Geringe Latenz", "from": "Low latency"},
+ "home.plate.backlight": {"text": "Hintergrundlicht", "from": "Backlight"},
+ "home.plate.depth": {"text": "{chroma}, {bits} Bit", "from": "{chroma}, {bits}-bit"},
+ "home.plate.dolby": {"text": "Dolby Vision", "from": "Dolby Vision"},
+ "home.plate.noSignal": {"text": "Kein Bildsignal", "from": "No picture coming in"},
+ "home.plate.oledLight": {"text": "OLED-Licht", "from": "OLED light"},
+ "home.plate.played": {"text": "Zuletzt abgespielt", "from": "Last video"},
+ "home.plate.size": {"text": "{width} × {height} bei {hz} Hz", "from": "{width} × {height} at {hz} Hz"},
+ "home.plate.sizeOnly": {"text": "{width} × {height}", "from": "{width} × {height}"},
+ "home.plate.vrr": {"text": "VRR", "from": "VRR"},
+ "home.recents.allClosed": {"text": "Zuletzt geöffnete Apps geschlossen", "from": "Recent apps closed"},
+ "home.recents.close": {"text": "Schließen", "from": "Close"},
+ "home.recents.closeAll": {"text": "Alle schließen", "from": "Close all"},
+ "home.recents.closeFailed": {"text": "Das ließ sich nicht schließen", "from": "That did not close"},
+ "home.recents.none": {"text": "Nichts ist geöffnet", "from": "Nothing is open"},
+ "home.recents.noneDesc": {"text": "Apps bleiben hier, solange sie geöffnet sind.", "from": "Apps stay here while they are open."},
+ "home.recents.title": {"text": "Zuletzt geöffnete Apps", "from": "Recent apps"},
+ "home.reset": {"text": "Layout zurücksetzen", "from": "Reset the layout"},
+ "home.resetDesc": {"text": "Reihen, Apps und Eingänge kehren in ihre ursprüngliche Reihenfolge zurück, LGs Werbekacheln sind wieder ausgeblendet. Sender bleiben, wie sie sind.", "from": "The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are."},
+ "home.restorePending": {"text": "Wiederherstellung von LG Home unvollständig", "from": "LG Home restoration is incomplete"},
+ "home.restoreRetry": {"text": "LG Home erst wiederherstellen, bevor Glasshouse Home erneut eingeschaltet wird.", "from": "Retry restoring LG Home before switching Glasshouse Home on again."},
+ "home.retryRestore": {"text": "LG Home erneut wiederherstellen", "from": "Retry restoring LG Home"},
+ "home.row.addChannels": {"text": "Sender in den Home-Einstellungen von Glasshouse hinzufügen", "from": "Add channels in Glasshouse’s Home settings"},
+ "home.row.apps": {"text": "Apps", "from": "Apps"},
+ "home.row.appsNote": {"text": "{n} von {total} sichtbar", "from": "{n} of {total} shown"},
+ "home.row.appsNoteFolder": {"text": "{n} von {total} sichtbar, {folder} in „Weitere Apps“", "from": "{n} of {total} shown, {folder} in More apps"},
+ "home.row.channels": {"text": "Sender", "from": "Channels"},
+ "home.row.channelsNote": {"text": "{n} hinzugefügt", "from": "{n} added"},
+ "home.row.inputs": {"text": "Eingänge", "from": "Inputs"},
+ "home.row.inputsNote": {"text": "Geräte an {n} HDMI-Eingängen", "from": "Devices on {n} HDMI inputs"},
+ "home.row.inputsNoteOne": {"text": "Geräte an HDMI {port}", "from": "Devices on HDMI {port}"},
+ "home.row.noTuner": {"text": "Auf diesem TV sind keine Sender eingerichtet", "from": "This TV has no channels tuned"},
+ "home.rowDown": {"text": "Reihe nach unten", "from": "Row down"},
+ "home.rowEmpty": {"text": "In dieser Reihe gibt es noch nichts zu zeigen.", "from": "Nothing to show in this row yet."},
+ "home.rowUp": {"text": "Reihe nach oben", "from": "Row up"},
+ "home.shown": {"text": "Sichtbar", "from": "Shown"},
+ "home.sort": {"text": "Reihenfolge", "from": "Order"},
+ "home.sortCustom": {"text": "Deine Reihenfolge", "from": "Your order"},
+ "home.sortCustomDesc": {"text": "Wie hier angeordnet oder durch Halten von OK auf Glasshouse Home.", "from": "As arranged here, or by holding OK on Glasshouse Home."},
+ "home.sortRecent": {"text": "Zuletzt geöffnet", "from": "Last opened"},
+ "home.sortRecentDesc": {"text": "Die zuletzt geöffnete Kachel steht vorn, egal ob von Glasshouse Home aus geöffnet oder nicht. Noch nicht geöffnete Kacheln folgen in der Reihenfolge dieser Reihe.", "from": "The tile opened last comes first, whether it was opened from Glasshouse Home or not. Tiles not yet opened follow in this row’s own order."},
+ "home.sortShuffle": {"text": "Zuletzt gesehen, dann zufällig", "from": "Last watched, then random"},
+ "home.sortShuffleDesc": {"text": "Die zuletzt gesehenen Sender stehen vorn, die übrigen folgen in einer zufälligen Reihenfolge, die sich einmal am Tag ändert. Ist kein Sender hinzugefügt, nimmt die Reihe sie aus allen Sendern außer Radio.", "from": "The channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, the row takes them from all channels but radio."},
+ "home.title": {"text": "Glasshouse Home", "from": "Glasshouse Home"},
+ "home.wall.chooseImage": {"text": "Ein Bild als JPEG, PNG oder WebP bis 25 MB wählen.", "from": "Choose a JPEG, PNG or WebP image up to 25 MB."},
+ "home.wall.slotAfternoon": {"text": "Nachmittag", "from": "Afternoon"},
+ "home.wall.slotEvening": {"text": "Abend", "from": "Evening"},
+ "home.wall.slotMorning": {"text": "Morgen", "from": "Morning"},
+ "home.wall.slotNight": {"text": "Nacht", "from": "Night"},
+ "home.wall.tooLarge": {"text": "Das aufbereitete Bild ist zu groß. Wähle ein kleineres.", "from": "The prepared image is too large. Choose a smaller image."},
+ "home.wall.unreadable": {"text": "Das Bild konnte nicht geöffnet werden.", "from": "The image could not be opened."},
+ "home.wall.uploadDone": {"text": "Bild hochgeladen. Home aktualisiert sich in wenigen Sekunden.", "from": "Image uploaded. Home updates within a few seconds."},
+ "home.wall.uploadFailed": {"text": "Das Bild konnte nicht hochgeladen werden.", "from": "The image could not be uploaded."},
+ "home.wall.uploadHelp": {"text": "JPEG, PNG oder WebP, bis 25 MB. Bilder werden vor dem Hochladen auf 1920 × 1080 angepasst – die Größe, in der Glasshouse Home gezeichnet wird – und füllen den Bildschirm.", "from": "JPEG, PNG or WebP, up to 25 MB. Images are resized to fit 1920 × 1080, the size Glasshouse Home is drawn at, before upload, and fill the screen."},
+ "home.wall.uploading": {"text": "Wird hochgeladen…", "from": "Uploading…"},
+ "lang.partial": {"text": "{name} (teilweise)", "from": "{name} (partial)"},
+ "home.hideLgWarn": {"text": "Warnung: Läuft Glasshouse nicht mehr (etwa nach einem Firmware-Update, das Root entfernt), bleibt LGs Home schwarz, bis es per SSH zurückgesetzt wird.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."},
+ "home.wall.add": {"text": "Bild hinzufügen", "from": "Add a picture"},
+ "home.wall.choose": {"text": "Bild für {name} wählen", "from": "Choose a picture for {name}"},
+ "home.wall.clearAll": {"text": "Alle entfernen", "from": "Remove all"},
+ "home.wall.now": {"text": "Jetzt", "from": "Now"},
+ "home.wall.remove": {"text": "Entfernen", "from": "Remove"},
+ "home.wall.replace": {"text": "Ersetzen", "from": "Replace"},
+ "srv.home.wallSlot": {"text": "unbekannte Tageszeit für das Hintergrundbild", "from": "unknown wallpaper slot"},
+ "home.wall.examplesBusy": {"text": "Wird heruntergeladen…", "from": "Downloading…"},
  "common.am": {"text": "AM", "from": "AM"},
  "common.pm": {"text": "PM", "from": "PM"},
  "ctl.liveTv": {"text": "Live-TV", "from": "Live TV"},
@@ -697,8 +243,118 @@
  "home.tv.guideNone": {"text": "Kein Programm für diese Uhrzeit", "from": "No guide for these hours"},
  "home.tv.onNow": {"text": "Läuft jetzt", "from": "On now"},
  "home.tv.guideVia": {"text": "{name}, {from} bis {to}", "from": "{name}, {from} to {to}"},
- "home.tv.startsAt": {"text": "Beginnt um {time}", "from": "Starts at {time}"},
  "home.tv.finished": {"text": "Bereits beendet", "from": "That has finished"},
+ "home.tv.zone": {"from": "Times in channel names", "text": "Zeiten in Sendernamen"},
+ "home.tv.zoneDesc": {"from": "For Glasshouse Home’s Sport now row: the time zone a provider writes an event’s start in, where the channel’s name gives none. A zone in the name, such as CET or ET, is always kept to.", "text": "Für die Zeile „Sport jetzt“ auf Glasshouse Home: die Zeitzone, in der ein Anbieter den Beginn einer Übertragung schreibt, wenn der Sendername keine nennt. Eine Zeitzone im Namen, etwa CET oder ET, gilt immer."},
+ "home.tv.zoneTv": {"from": "The TV’s own time", "text": "Die Zeit des Fernsehers"},
+ "home.tv.moveUp": {"from": "Move up in {list}", "text": "In {list} nach oben"},
+ "home.tv.moveDown": {"from": "Move down in {list}", "text": "In {list} nach unten"},
+ "home.tv.moveFirst": {"from": "Move first in {list}", "text": "In {list} an den Anfang"},
+ "home.tv.own.up": {"from": "Up", "text": "Nach oben"},
+ "home.tv.own.down": {"from": "Down", "text": "Nach unten"},
+ "home.sport.menu": {"from": "Sport now…", "text": "Sport jetzt…"},
+ "home.row.sport": {"from": "Sport now", "text": "Sport jetzt"},
+ "home.sport.arrange": {"from": "Today’s events on your Internet TV channels", "text": "Heutige Übertragungen auf Ihren Internet-TV-Sendern"},
+ "home.sport.note": {"from": "OK on one to come sets a reminder", "text": "OK auf einer kommenden setzt eine Erinnerung"},
+ "home.sport.live": {"from": "On now, since {time}", "text": "Läuft, seit {time}"},
+ "home.sportRowDesc": {"from": "Today’s events on the Internet TV channels that are named after one, as sport channels often are: those on now first, then those to come. Shown only while there are any.", "text": "Die heutigen Übertragungen auf den Internet-TV-Sendern, die nach einer Übertragung benannt sind, wie es Sportsender oft sind: zuerst, was läuft, dann, was kommt. Nur zu sehen, solange es welche gibt."},
+ "home.tv.groups": {"from": "Groups", "text": "Gruppen"},
+ "home.tv.menuGroups": {"from": "Groups…", "text": "Gruppen…"},
+ "home.tv.own.listsDesc2": {"from": "Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.", "text": "Deine eigenen Senderlisten, über das Menü im Programmführer von Glasshouse Home erstellt (OK halten oder Gelb). Sie sind Reiter im Programmführer und Seiten der Senderliste."},
+ "home.tv.pinNoneDesc2": {"from": "The menu on a channel in Glasshouse Home’s guide (OK held, or Yellow) can lock it: the TV then asks for a PIN, chosen there, before playing it.", "text": "Das Menü auf einem Sender im Programmführer von Glasshouse Home (OK halten oder Gelb) kann ihn sperren: Der Fernseher fragt dann vor dem Abspielen nach einer dort gewählten PIN."},
+ "home.tv.hasSound": {"from": "{n} sound tracks", "text": "{n} Tonspuren"},
+ "home.tv.hasSubtitles": {"from": "Subtitles", "text": "Untertitel"},
+ "home.tv.menuHint": {"from": "Hold OK: menu", "text": "OK halten: Menü"},
+ "home.tv.guideHint": {"from": "Hold OK for the menu", "text": "OK halten für das Menü"},
+ "home.tv.menuPlay": {"from": "Play", "text": "Abspielen"},
+ "home.tv.menuRemove": {"from": "Remove, and its file from the USB stick", "text": "Entfernen, auch die Datei auf dem USB-Stick"},
+ "home.tv.menuResume": {"from": "Play on", "text": "Weiter"},
+ "home.tv.menuPause": {"from": "Pause", "text": "Pause"},
+ "home.tv.menuSound": {"from": "Sound: next track", "text": "Ton: nächste Spur"},
+ "home.tv.menuSubs": {"from": "Subtitles: next, or off", "text": "Untertitel: nächste oder aus"},
+ "home.tv.menuFormat": {"from": "Play as {format}", "text": "Als {format} abspielen"},
+ "home.tv.menuList": {"from": "Channel list", "text": "Senderliste"},
+ "home.tv.menuSearch": {"from": "Search channels and programmes", "text": "Sender und Sendungen suchen"},
+ "home.tv.menuDayBack": {"from": "A day back", "text": "Einen Tag zurück"},
+ "home.tv.menuDayOn": {"from": "A day on", "text": "Einen Tag vor"},
+ "home.tv.recKind2": {"from": "OK plays it, or removes it", "text": "OK spielt sie ab oder entfernt sie"},
+ "home.tv.own.lists": {"from": "Lists", "text": "Listen"},
+ "home.tv.own.list": {"from": "{name} ({n})", "text": "{name} ({n})"},
+ "home.tv.own.rename": {"from": "Rename", "text": "Umbenennen"},
+ "home.tv.own.reminders": {"from": "Reminders", "text": "Erinnerungen"},
+ "home.tv.own.remindersDesc": {"from": "The TV asks a minute before each starts, with Watch.", "text": "Der Fernseher fragt eine Minute vor jedem Beginn, mit Ansehen."},
+ "home.tv.own.recordingsDesc": {"from": "On the USB stick in the TV, in the folder Glasshouse recordings. Removing one deletes its file.", "text": "Auf dem USB-Stick im Fernseher, im Ordner Glasshouse recordings. Entfernen löscht die Datei."},
+ "home.tv.own.renameAsk": {"from": "The list’s name", "text": "Name der Liste"},
+ "home.tv.own.recordingSure": {"from": "Remove the recording and delete its file from the USB stick?", "text": "Aufnahme entfernen und ihre Datei vom USB-Stick löschen?"},
+ "home.tv.recFailed": {"from": "This recording isn’t playing", "text": "Diese Aufnahme lässt sich nicht abspielen"},
+ "home.tv.recFormat": {"from": "This channel has no MPEG-TS stream to record", "text": "Dieser Sender hat keinen MPEG-TS-Stream zum Aufnehmen"},
+ "home.tv.recFull": {"from": "There can be {n} recordings at most", "text": "Es sind höchstens {n} Aufnahmen möglich"},
+ "home.tv.recLong": {"from": "Longer than eight hours", "text": "Länger als acht Stunden"},
+ "home.tv.recNoChannel": {"from": "Its channel is no longer in the lineup", "text": "Ihr Sender ist nicht mehr in der Senderliste"},
+ "home.tv.recNoStick": {"from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free", "text": "Kein USB-Stick mit Platz: einen einstecken, FAT32 oder exFAT, mit 1 GB frei"},
+ "home.tv.recNow": {"from": "Recording to the USB stick, to the programme’s end", "text": "Wird auf den USB-Stick aufgenommen, bis zum Ende der Sendung"},
+ "home.tv.recOff": {"from": "It will not be recorded", "text": "Sie wird nicht aufgenommen"},
+ "home.tv.recOverlap": {"from": "It overlaps another recording: {title}", "text": "Überschneidet sich mit einer anderen Aufnahme: {title}"},
+ "home.tv.recRemoveSure": {"from": "Yellow again removes it from the USB stick", "text": "Gelb noch einmal entfernt sie vom USB-Stick"},
+ "home.tv.recRemoved": {"from": "Removed", "text": "Entfernt"},
+ "home.tv.recSet": {"from": "It will be recorded to the USB stick", "text": "Sie wird auf den USB-Stick aufgenommen"},
+ "home.tv.recStateCut": {"from": "Recorded in part", "text": "Teilweise aufgenommen"},
+ "home.tv.recStateDone": {"from": "Recorded", "text": "Aufgenommen"},
+ "home.tv.recStateFailed": {"from": "Not recorded", "text": "Nicht aufgenommen"},
+ "home.tv.recStateMissed": {"from": "Missed: the TV was off", "text": "Verpasst: Der Fernseher war aus"},
+ "home.tv.recStateOn": {"from": "Recording now", "text": "Wird gerade aufgenommen"},
+ "home.tv.recStateSet": {"from": "To be recorded", "text": "Wird aufgenommen"},
+ "home.tv.recStopped": {"from": "Recording stopped: what was recorded is kept", "text": "Aufnahme gestoppt: Das Aufgenommene bleibt"},
+ "home.tv.recordRow": {"from": "Record: {title}", "text": "Aufnehmen: {title}"},
+ "home.tv.recorded": {"from": "Recording", "text": "Aufnahme"},
+ "home.tv.recordings": {"from": "Recordings", "text": "Aufnahmen"},
+ "home.tv.lockRow": {"from": "Locked with the PIN", "text": "Mit PIN gesperrt"},
+ "home.tv.locked": {"from": "Locked channel", "text": "Gesperrter Sender"},
+ "home.tv.lockedAsk": {"from": "OK asks for the PIN", "text": "OK fragt nach der PIN"},
+ "home.tv.pinNew": {"from": "Choose a PIN of four digits", "text": "Wähle eine vierstellige PIN"},
+ "home.tv.pinAsk": {"from": "The PIN", "text": "Die PIN"},
+ "home.tv.pinKeys": {"from": "Number keys, or Up and Down and OK. Back cancels.", "text": "Zifferntasten, oder Hoch und Runter und OK. Zurück bricht ab."},
+ "home.tv.pinAgain": {"from": "The same PIN again", "text": "Dieselbe PIN noch einmal"},
+ "home.tv.pinDiffer": {"from": "The two weren’t the same. Choose again.", "text": "Die beiden waren nicht gleich. Wähle neu."},
+ "home.tv.pinWait": {"from": "Too many tries. Wait a minute.", "text": "Zu viele Versuche. Warte eine Minute."},
+ "home.tv.pinWrong": {"from": "That isn’t the PIN.", "text": "Das ist nicht die PIN."},
+ "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Gesperrt: er fragt nach der PIN"},
+ "home.tv.unlockedNow": {"from": "No longer locked", "text": "Nicht mehr gesperrt"},
+ "home.tv.pinSetDesc": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.", "text": "Glasshouse Home fragt nach der PIN, bevor ein gesperrter Sender läuft und bevor sich eine Sperre ändert. {n} Sender sind gesperrt."},
+ "home.tv.pinSetDescOne": {"from": "Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.", "text": "Glasshouse Home fragt nach der PIN, bevor ein gesperrter Sender läuft und bevor sich eine Sperre ändert. Ein Sender ist gesperrt."},
+ "home.tv.pinTitle": {"from": "PIN lock", "text": "PIN-Sperre"},
+ "home.tv.pinClear": {"from": "Clear the PIN", "text": "PIN löschen"},
+ "home.tv.pinClearSure": {"from": "Clear the PIN and unlock every channel?", "text": "PIN löschen und alle Sender entsperren?"},
+ "home.tv.pinClearFailed": {"from": "The PIN wasn’t cleared.", "text": "Die PIN wurde nicht gelöscht."},
+ "home.tv.remindersFull": {"from": "There can be {n} reminders at most", "text": "Es sind höchstens {n} Erinnerungen möglich"},
+ "home.tv.reminderSet": {"from": "Reminder set: the TV asks a minute before {time}", "text": "Erinnerung gesetzt: Der Fernseher fragt eine Minute vor {time}"},
+ "home.tv.reminderOff": {"from": "Reminder taken off", "text": "Erinnerung entfernt"},
+ "home.tv.reminderKind": {"from": "Reminder set: OK takes it off", "text": "Erinnerung gesetzt: OK entfernt sie"},
+ "home.tv.remindKind": {"from": "Still to come: OK sets a reminder", "text": "Kommt noch: OK setzt eine Erinnerung"},
+ "home.tv.previous": {"from": "Previous channel", "text": "Vorheriger Sender"},
+ "home.tv.noPrevious": {"from": "No other channel watched yet", "text": "Noch kein anderer Sender angesehen"},
+ "home.tv.listsSub": {"from": "OK puts the channel in a list or takes it out", "text": "OK legt den Sender in eine Liste oder nimmt ihn heraus"},
+ "home.tv.listName": {"from": "New list’s name", "text": "Name der neuen Liste"},
+ "home.tv.listNew": {"from": "New list…", "text": "Neue Liste…"},
+ "home.tv.listsFull": {"from": "There can be {n} lists at most", "text": "Es sind höchstens {n} Listen möglich"},
+ "home.search.tvReady": {"from": "Channels and programmes in Internet TV’s guide", "text": "Sender und Sendungen im Programmführer von Internet-TV"},
+ "home.search.tvPlaceholder": {"from": "Channel or programme", "text": "Sender oder Sendung"},
+ "home.search.tvFoundOne": {"from": "1 hit in Internet TV", "text": "1 Treffer in Internet-TV"},
+ "home.search.tvFound": {"from": "{n} hits in Internet TV", "text": "{n} Treffer in Internet-TV"},
+ "home.search.channel": {"from": "Channel", "text": "Sender"},
+ "home.tv.trackN": {"from": "Track {n}", "text": "Spur {n}"},
+ "home.tv.sound": {"from": "Sound", "text": "Ton"},
+ "home.tv.oneSound": {"from": "This channel has one sound track here", "text": "Dieser Sender hat hier eine Tonspur"},
+ "home.tv.trackOf": {"from": "{name} ({n} of {total})", "text": "{name} ({n} von {total})"},
+ "home.tv.subtitles": {"from": "Subtitles", "text": "Untertitel"},
+ "home.tv.noSubtitles": {"from": "This channel has no subtitles here", "text": "Dieser Sender hat hier keine Untertitel"},
+ "home.tv.subtitlesOff": {"from": "Off", "text": "Aus"},
+ "home.tv.archiveKind": {"from": "From the archive: OK plays it", "text": "Aus dem Archiv: OK spielt es ab"},
+ "home.tv.archiveEnded": {"from": "The programme has ended", "text": "Die Sendung ist zu Ende"},
+ "home.tv.archiveAgain": {"from": "OK plays it again. Back goes to the guide.", "text": "OK spielt sie noch einmal. Zurück führt zum Programmführer."},
+ "home.tv.archiveFailed": {"from": "This programme isn’t playing from the archive", "text": "Diese Sendung lässt sich nicht aus dem Archiv abspielen"},
+ "home.tv.archive": {"from": "Archive", "text": "Archiv"},
+ "home.tv.archiveKeys": {"from": "Left and right: 30 s back and on", "text": "Links und rechts: 30 s zurück und vor"},
  "home.tv.loading": {"text": "Wiedergabelisten werden eingelesen…", "from": "Reading your playlists…"},
  "home.tv.notReady": {"text": "Die Wiedergabeliste wird noch eingelesen. In einer Minute erneut versuchen.", "from": "Your playlist is still being read. Try again in a minute."},
  "home.tv.noPlaylists": {"text": "Zuerst eine Wiedergabeliste im Dashboard unter Home hinzufügen.", "from": "Add a playlist on the dashboard’s Home tab first."},
@@ -782,44 +438,22 @@
  "tv.saver.include": {"text": "Drücken Sie OK, um in die Zufallsrotation aufzunehmen", "from": "Press OK to include in random rotation"},
  "tv.saver.random.hint": {"text": "Wählt jedes Mal einen anderen Bildschirmschoner.", "from": "Picks a different screen saver each time."},
  "tv.saver.random.hintUpNext": {"text": "Wählt jedes Mal einen anderen Bildschirmschoner. Als Nächstes: {name}.", "from": "Picks a different screen saver each time. Up next: {name}."},
-  "adv.huesync.desc": {"text": "Startet oder stoppt die Übertragung der Bildschirmfarbdaten an den ausgewählten Entertainment-Bereich für Ambient Light.", "from": "Starts or stops streaming screen colour data to the selected entertainment area for ambient light."},
-  "adv.piccap.desc": {"text": "Startet oder stoppt die Bildschirmaufnahme für Hyperion oder HyperHDR, um Ambient Light bereitzustellen.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
-  "adv.nightlyRefresh": {
-    "text": "Nächtlicher Neustart",
-    "from": "Nightly refresh reboot"
-  },
-  "adv.nightlyRefresh.desc": {
-    "text": "Richtet den 24-stündigen Wartungsneustart des Fernsehers am nächtlichen Ausschaltfenster aus. Verhindert einen Fehler in der LG-Software, durch den ein Neustart am Tag den Fernseher vier Stunden später vollständig ausschaltet.",
-    "from": "Aligns the TV's 24-hour maintenance reboot with your nightly power-down window. Prevents a bug in LG's software where rebooting during the day causes the TV to power off completely four hours later."
-  },
-  "tv.options.nightlyRefresh.hint": {
-    "text": "Richtet den 24-stündigen Wartungsneustart des Fernsehers am nächtlichen Ausschaltfenster aus, um ein vollständiges Ausschalten nach vier Stunden zu verhindern.",
-    "from": "Aligns the TV's 24-hour maintenance reboot with your nightly power-down window, preventing a bug in LG's software that powers off the TV completely four hours after a daytime reboot."
-  },
-  "tv.flash.nightlyRefreshOn": {
-    "text": "Nächtlicher Neustart aktiviert",
-    "from": "Nightly refresh reboot turned on"
-  },
-  "tv.flash.nightlyRefreshOff": {
-    "text": "Nächtlicher Neustart deaktiviert",
-    "from": "Nightly refresh reboot turned off"
-  },
- "ha.api": {"text": "Home Assistant-API", "from": "Home Assistant API"},
- "ha.api.desc": {"text": "Aktiviert die Home Assistant-Bildschirmschoner (Ambient und Datenanzeige) auf dem Tab Bildschirmschoner zur Anzeige von Live-Entitäten aus Home Assistant. Verbindet sich direkt per HTTP/HTTPS ohne MQTT und speichert ohne Neustart.", "from": "Enables the Home Assistant screen savers (Ambient and Data Display) on the Screensaver tab to show live Home Assistant entities. Connects straight to Home Assistant over HTTP/HTTPS without using MQTT, and saves without restarting."},
+ "adv.huesync.desc": {"text": "Startet oder stoppt die Übertragung der Bildschirmfarbdaten an den ausgewählten Entertainment-Bereich für Ambient Light.", "from": "Starts or stops streaming screen colour data to the selected entertainment area for ambient light."},
+ "adv.piccap.desc": {"text": "Startet oder stoppt die Bildschirmaufnahme für Hyperion oder HyperHDR, um Ambient Light bereitzustellen.", "from": "Starts or stops screen capture for Hyperion or HyperHDR to provide ambient light."},
+ "adv.nightlyRefresh": {"text": "Nächtlicher Neustart", "from": "Nightly refresh reboot"},
+ "adv.nightlyRefresh.desc": {"text": "Richtet den 24-stündigen Wartungsneustart des Fernsehers am nächtlichen Ausschaltfenster aus. Verhindert einen Fehler in der LG-Software, durch den ein Neustart am Tag den Fernseher vier Stunden später vollständig ausschaltet.", "from": "Aligns the TV's 24-hour maintenance reboot with your nightly power-down window. Prevents a bug in LG's software where rebooting during the day causes the TV to power off completely four hours later."},
+ "tv.options.nightlyRefresh.hint": {"text": "Richtet den 24-stündigen Wartungsneustart des Fernsehers am nächtlichen Ausschaltfenster aus, um ein vollständiges Ausschalten nach vier Stunden zu verhindern.", "from": "Aligns the TV's 24-hour maintenance reboot with your nightly power-down window, preventing a bug in LG's software that powers off the TV completely four hours after a daytime reboot."},
+ "tv.flash.nightlyRefreshOn": {"text": "Nächtlicher Neustart aktiviert", "from": "Nightly refresh reboot turned on"},
+ "tv.flash.nightlyRefreshOff": {"text": "Nächtlicher Neustart deaktiviert", "from": "Nightly refresh reboot turned off"},
  "ha.connected": {"text": "Verbunden: {msg}", "from": "Connected: {msg}"},
  "ha.test": {"text": "Verbindung testen", "from": "Test connection"},
  "ha.testFailed": {"text": "Verbindung fehlgeschlagen", "from": "Connection failed"},
  "ha.testing": {"text": "Verbindung wird getestet...", "from": "Testing connection..."},
- "ha.token": {"text": "Langlebiges Zugriffstoken", "from": "Long-Lived Access Token"},
- "ha.token.hint": {"text": "Aus Ihrem Home Assistant-Profil → Langlebige Zugriffstoken.", "from": "From your Home Assistant profile → Long-Lived Access Tokens."},
  "ha.token.set": {"text": "Ein Token ist gesetzt. Leer lassen, um es beizubehalten.", "from": "A token is set. Leave blank to keep it."},
- "ha.url": {"text": "Home Assistant-Adresse", "from": "Home Assistant address"},
- "ha.url.hint": {"text": "Adresse und Port Ihrer Home Assistant-Instanz.", "from": "Address and port of your Home Assistant instance."},
  "srv.saver.badEntities": {"text": "{file}: entities benötigt kurze Namen mit jeweils einer Home Assistant-Entitäts-ID wie sensor.outdoor_temperature, bis zu {max} Stück.", "from": "{file}: entities needs short names, each with a Home Assistant entity id such as sensor.outdoor_temperature, up to {max} of them."},
  "srv.saver.haUses": {"text": "{file}: entities und „ha“ oder „ha-all“ in uses gehören zusammen.", "from": "{file}: entities and \"ha\" or \"ha-all\" in uses go together."},
  "srv.saver.undeclaredHa": {"text": "{main} verwendet {placeholder}, und saver.json nennt diese Entität nicht unter entities.", "from": "{main} uses {placeholder}, and saver.json does not name that entity under entities."},
  "ss.entities.desc": {"text": "Wählen Sie die Home Assistant-Entitäten und optional kurze Anzeigenamen aus. Lassen Sie eine Entität leer, um sie auszublenden.", "from": "Choose which Home Assistant entities this screen saver reads and optional short display labels. Leave an entity blank to hide it."},
- "ss.haNotConfigured": {"text": "Die Home Assistant-API ist nicht konfiguriert. Speichern Sie Adresse und Zugriffstoken im Reiter „HA und MQTT“.", "from": "Home Assistant API is not configured. Save the address and access token in the HA and MQTT tab."},
  "ha.cleared": {"text": "Gelöscht.", "from": "Cleared."},
  "ha.connectedUnsaved": {"text": "Verbunden: {msg} (Zum Übernehmen auf Speichern klicken)", "from": "Connected: {msg} (click Save to apply)"},
  "ha.save": {"text": "Speichern", "from": "Save"},
@@ -834,17 +468,12 @@
  "ss.entityHidden": {"text": "Ausgeblendet", "from": "Hidden"},
  "ss.loadingEntities": {"text": "Entitäten werden geladen...", "from": "Loading entities..."},
  "ss.noEntitiesMatch": {"text": "Keine passenden Entitäten", "from": "No matching entities"},
- "ss.openMqtt": {"text": "HA- und MQTT-Einstellungen öffnen", "from": "Open HA and MQTT settings"},
  "ss.sensorSlot": {"text": "Sensor {n}", "from": "Sensor {n}"},
- "mqtt.entities": {"text": "Veröffentlichte TV-Entitäten", "from": "Published TV entities"},
  "ha.notSet": {"text": "Nicht eingerichtet", "from": "Not set"},
- "mqtt.section": {"text": "MQTT-Bridge", "from": "MQTT bridge"},
- "mqtt.section.desc": {"text": "Diesen Fernseher über Home Assistant oder einen MQTT-Client steuern und überwachen. Sendet Telemetrie, Sensoren und Einstellungen an Ihren Broker.", "from": "Control and observe this TV from Home Assistant or an MQTT client. Publishes TV telemetry, sensors, and settings to your broker and accepts remote commands."},
  "ss.entityLabel": {"text": "Beschriftung", "from": "Label"},
  "ss.entityLabelPlaceholder": {"text": "Home Assistant-Name (optional überschreiben)", "from": "Home Assistant name (optional override)"},
  "srv.saver.badEntityList": {"text": "{file}: entityList benötigt ganzzahlige min (1 bis {max}) und max (min bis {max}).", "from": "{file}: entityList needs integer min (1 to {max}) and max (min to {max})."},
  "srv.saver.haListUses": {"text": "{file}: entityList und \"ha-list\" in uses gehören zusammen.", "from": "{file}: entityList and \"ha-list\" in uses go together."},
- "srv.saver.needsHa": {"text": "Richten Sie zuerst die Home Assistant-API im Tab HA und MQTT ein.", "from": "Configure the Home Assistant API on the HA and MQTT tab first."},
  "srv.saver.tooFewEntities": {"text": "Fügen Sie \"{saver}\" mindestens {min} Home Assistant-Entitäten hinzu, bevor Sie ihn starten (OLED-Einbrennschutz).", "from": "Add at least {min} Home Assistant entities to \"{saver}\" before starting it (OLED burn-in protection)."},
  "ss.entities.tooFew": {"text": "Fügen Sie mindestens {min} Entitäten hinzu, bevor Sie diesen Bildschirmschoner starten (OLED-Einbrennschutz).", "from": "Add at least {min} entities before starting this screen saver (OLED burn-in protection)."},
  "ss.entityList.addBtn": {"text": "Hinzufügen", "from": "Add"},
@@ -856,8 +485,8 @@
  "ss.entityList.remove": {"text": "Entfernen", "from": "Remove"},
  "ss.entityList.statusNeedMore": {"text": "Fügen Sie mindestens {min} Entitäten hinzu ({count} von {max} eingerichtet). Wechselt der Reihe nach und verschiebt Pixel bei jedem Wechsel zum OLED-Schutz.", "from": "Add at least {min} entities ({count} of {max} configured). Cycles in order and shifts pixels on every change to prevent OLED burn-in."},
  "ss.entityList.statusReady": {"text": "Wechselt der Reihe nach durch {count} von {max} Entitäten. Feld leer lassen, um den Home Assistant-Namen zu nutzen.", "from": "Cycling through {count} of {max} entities in order. Leave a label blank to use the Home Assistant name."},
- "ha.enabled.off": {"text": "Ausgeschaltet. Home Assistant-Bildschirmschoner sind deaktiviert, Adresse und Token bleiben gespeichert.", "from": "Turned off. Home Assistant screen savers are disabled while keeping your saved address and token."},
- "ha.enabled.on": {"text": "Bildschirmschoner können eingerichtete Home Assistant-Entitäten lesen.", "from": "Screen savers can read configured Home Assistant entities."},
+ "ha.enabled.off": {"from": "Turned off. The Home Assistant screen savers, control bar and entity values at a glance are unavailable. The saved address and token are kept.", "text": "Ausgeschaltet. Die Home-Assistant-Bildschirmschoner, die Steuerleiste und Entitätswerte auf einen Blick sind nicht verfügbar. Gespeicherte Adresse und Token bleiben erhalten."},
+ "ha.enabled.on": {"from": "Glasshouse can read the Home Assistant entities chosen for its screen savers, control bar and values at a glance on Glasshouse Home.", "text": "Glasshouse kann die für Bildschirmschoner, Steuerleiste und Werte auf einen Blick ausgewählten Home-Assistant-Entitäten lesen."},
  "ha.savedOff": {"text": "Gespeichert (Home Assistant-API ist ausgeschaltet).", "from": "Saved (Home Assistant API is turned off)."},
  "ha.status.checking": {"text": "Wird geprüft...", "from": "Checking..."},
  "srv.saver.color.amber": {"text": "Bernstein", "from": "Amber"},
@@ -870,6 +499,7 @@
  "ctl.pointer": {"text": "Zeiger", "from": "Pointer"},
  "ctl.pointer.sub": {"text": "TV-Cursor bewegen", "from": "Move the TV cursor"},
  "ctl.pointer.hint": {"text": "Zum Bewegen wischen. Zum Klicken tippen. Zum Scrollen das Mausrad nutzen.", "from": "Slide to move. Tap to click. Use the wheel to scroll."},
+ "ctl.pointer.motionHint": {"from": "Hold here and point the phone to move. Let go to stop. Tap to click.", "text": "Hier gedrückt halten und das Handy schwenken, um den Zeiger zu bewegen. Loslassen zum Anhalten. Tippen zum Klicken."},
  "ctl.pointer.transport": {"text": "Verbindung", "from": "Connection"},
  "server.experimental.pointer": {"text": "Zeigereingabe", "from": "Pointer input"},
  "server.experimental.pointer.short": {"text": "Fügt unter „Steuerung“ ein Trackpad zum Bewegen, Klicken und Scrollen des TV-Cursors hinzu.", "from": "Adds a trackpad under Control for moving, clicking and scrolling the TV cursor."},
@@ -955,6 +585,7 @@
  "inputs.kind.av": {"text": "AV", "from": "AV"},
  "inputs.kind.component": {"text": "Component", "from": "Component"},
  "srv.remoteKeys.ok": {"text": "OK", "from": "OK"},
+ "srv.remoteKeys.piccap": {"from": "Ambient light", "text": "Ambient Light"},
  "apps.remoteKeys.buttons": {"text": "Tasten", "from": "Buttons"},
  "home.bg.video": {"text": "Video", "from": "Video"},
  "home.video.help": {"text": "Links zu Videodateien, einer pro Zeile, etwa https://example.com/beach.mp4, oder zu einer Playlist davon. Der Fernseher streamt sie selbst, aus dem Internet oder deinem eigenen Netzwerk.", "from": "Links to video files, one per line, such as https://example.com/beach.mp4, or to a playlist of them. The TV streams them itself, from the internet or your own network."},
@@ -1010,9 +641,12 @@
  "rp.input": {"text": "Eingang", "from": "Input"},
  "rp.buttons": {"text": "Tasten", "from": "Buttons"},
  "rp.touchpad": {"text": "Touchpad", "from": "Touchpad"},
+ "rp.motion": {"text": "Bewegung", "from": "Motion"},
  "rp.standby": {"text": "Der Fernseher ist im Standby. Schalten Sie ihn ein, um die Fernbedienung zu nutzen.", "from": "The TV is in standby. Power on to use the remote."},
  "apps.remoteKeys.guideNative": {"text": "Bei diesem Fernseher braucht die Guide-Taste eine Änderung an LGs Tastenverwaltung. Beim Einstellen startet der Bildschirm einmal neu, danach bei jedem Start des Fernsehers erneut.", "from": "On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts."},
  "apps.remoteKeys.inputNative": {"text": "Bei diesem Fernseher braucht die Input-Taste eine Änderung an LGs Tastenverwaltung. Beim Einstellen und beim Zurücksetzen auf LGs Liste startet der Bildschirm einmal neu, und die Änderung wird bei jedem Start des Fernsehers erneut vorgenommen.", "from": "On this TV the Input key needs a change to LG’s key handler. Setting it, or setting it back to LG’s list, restarts the TV’s screen once, and the change is made again each time the TV starts."},
+ "apps.remoteKeys.channel": {"text": "Kanaltasten", "from": "Channel keys"},
+ "apps.remoteKeys.channelNative": {"text": "Bei diesem Fernseher brauchen die Kanaltasten eine Änderung an LGs Tastenverwaltung. Beim Einstellen einer Taste, oder beim Zurücksetzen einer Taste auf „Wie von LG“, startet der Bildschirm einmal neu, und die Änderung wird bei jedem Start des Fernsehers erneut vorgenommen. Solange sie eingestellt ist, wechselt die Taste keinen Kanal mehr.", "from": "On this TV the channel keys need a change to LG’s key handler. Setting one, or setting one back to As LG has it, restarts the TV’s screen once, and the change is made again each time the TV starts. While set, the key no longer changes the channel."},
  "home.bar.native": {"text": "Bei diesem Fernseher braucht die Home-Taste für Glasshouse Bar eine Änderung an LGs Tastenverwaltung. Das Wählen der Leiste, oder danach eines anderen Launchers, startet den Bildschirm einmal neu, und die Änderung wird bei jedem Start des Fernsehers erneut vorgenommen.", "from": "On this TV the Home key needs a change to LG’s key handler for Glasshouse Bar. Choosing the bar, or any other launcher after it, restarts the TV’s screen once, and the change is made again each time the TV starts."},
  "ss.art.mine": {"text": "Ihre Bilder", "from": "Your pictures"},
  "ss.art.add": {"text": "Bilder hinzufügen", "from": "Add pictures"},
@@ -1124,5 +758,300 @@
  "ss.ha.reads": {"text": "Liest", "from": "Reads"},
  "ss.ha.settings": {"text": "Bildschirmschoner-Einstellungen", "from": "Screen saver settings"},
  "ss.entities2": {"text": "Entitäten", "from": "Entities"},
- "ss.tvOff": {"text": "Der Fernseher ist aus. Schalten Sie ihn ein, um einen Bildschirmschoner zu starten.", "from": "The TV is off. Switch it on to start a screen saver."}
+ "ss.tvOff": {"text": "Der Fernseher ist aus. Schalten Sie ihn ein, um einen Bildschirmschoner zu starten.", "from": "The TV is off. Switch it on to start a screen saver."},
+ "srv.ask.yes": {"from": "Yes", "text": "Ja"},
+ "srv.ask.no": {"from": "No", "text": "Nein"},
+ "home.info.date": {"from": "{day} {month}", "text": "{day}. {month}"},
+ "home.info.today": {"from": "today", "text": "heute"},
+ "home.info.tomorrow": {"from": "tomorrow", "text": "morgen"},
+ "home.info.weekday": {"from": "on {weekday}", "text": "am {weekday}"},
+ "ha.domain.all": {"text": "Alle", "from": "All"},
+ "ha.domain.binarySensor": {"text": "Binärsensoren", "from": "Binary sensors"},
+ "ha.domain.calendar": {"text": "Kalender", "from": "Calendars"},
+ "ha.domain.climate": {"text": "Klima", "from": "Climate"},
+ "ha.domain.counter": {"text": "Zähler", "from": "Counters"},
+ "ha.domain.cover": {"text": "Abdeckungen", "from": "Covers"},
+ "ha.domain.deviceTracker": {"text": "Tracker", "from": "Trackers"},
+ "ha.domain.fan": {"text": "Ventilatoren", "from": "Fans"},
+ "ha.domain.inputBoolean": {"text": "Schalter-Helfer", "from": "Input booleans"},
+ "ha.domain.inputNumber": {"text": "Zahlen-Helfer", "from": "Input numbers"},
+ "ha.domain.inputSelect": {"text": "Auswahl-Helfer", "from": "Input select"},
+ "ha.domain.inputText": {"text": "Text-Helfer", "from": "Input text"},
+ "ha.domain.light": {"text": "Lichter", "from": "Lights"},
+ "ha.domain.lock": {"text": "Schlösser", "from": "Locks"},
+ "ha.domain.mediaPlayer": {"text": "Medien", "from": "Media"},
+ "ha.domain.number": {"text": "Zahlen", "from": "Numbers"},
+ "ha.domain.person": {"text": "Personen", "from": "People"},
+ "ha.domain.sensor": {"text": "Sensoren", "from": "Sensors"},
+ "ha.domain.sun": {"text": "Sonne", "from": "Sun"},
+ "ha.domain.switch": {"text": "Schalter", "from": "Switches"},
+ "ha.domain.timer": {"text": "Timer", "from": "Timers"},
+ "ha.domain.vacuum": {"text": "Staubsauger", "from": "Vacuums"},
+ "ha.domain.weather": {"text": "Wetter", "from": "Weather"},
+ "ha.picker.added": {"text": "Hinzugefügt", "from": "Added"},
+ "ha.picker.countAll": {"text": "{n} Entitäten", "from": "{n} entities"},
+ "ha.picker.countOne": {"text": "1 Entität", "from": "1 entity"},
+ "ha.picker.filterType": {"text": "Nach Typ filtern", "from": "Filter by type"},
+ "ha.picker.reset": {"text": "Zurücksetzen", "from": "Reset"},
+ "ha.picker.searchLabel": {"text": "Entitäten filtern", "from": "Filter entities"},
+ "ha.picker.searchPlaceholder": {"text": "Nach Name, Entitäts-ID oder Einheit suchen…", "from": "Search by name, entity ID, or unit…"},
+ "ha.picker.selected": {"text": "Ausgewählt", "from": "Selected"},
+ "ha.picker.showMore": {"text": "Mehr anzeigen ({n} verbleibend)", "from": "Show more ({n} remaining)"},
+ "ha.picker.showingOf": {"text": "{shown} von {n} Treffern ({total} gesamt)", "from": "Showing {shown} of {n} matching ({total} total)"},
+ "ha.picker.withUnit": {"text": "Mit Einheit", "from": "With unit"},
+ "apps.running.close": {"text": "Schließen", "from": "Close"},
+ "apps.running.closeAll": {"text": "Alle schließen", "from": "Close all"},
+ "apps.running.closeFailed": {"text": "App konnte nicht geschlossen werden: {error}", "from": "Could not close app: {error}"},
+ "apps.running.closing": {"text": "Wird geschlossen…", "from": "Closing…"},
+ "apps.running.desc": {"text": "Apps, die aktuell auf dem TV geöffnet oder im Arbeitsspeicher geladen sind. Das Schließen beendet den Prozess und gibt den Speicher sofort frei.", "from": "Apps currently open or loaded in memory on the TV. Closing an app stops its process and frees its memory right away."},
+ "apps.running.inFront": {"text": "Im Vordergrund", "from": "In front"},
+ "apps.running.mb": {"text": "{mb} MB", "from": "{mb} MB"},
+ "apps.running.none": {"text": "Keine aktiv", "from": "None running"},
+ "apps.running.noneDesc": {"text": "Derzeit sind keine Apps im Speicher aktiv.", "from": "No apps are currently running in memory."},
+ "apps.running.summaryMb": {"text": "{n} Apps · {mb} MB", "from": "{n} apps · {mb} MB"},
+ "apps.running.summaryOneMb": {"text": "1 App · {mb} MB", "from": "1 app · {mb} MB"},
+ "apps.running.title": {"text": "Apps im Speicher", "from": "Apps in memory"},
+ "srv.updateAsk.title": {"from": "Glasshouse {version} is out", "text": "Glasshouse {version} ist da"},
+ "srv.updateAsk.install": {"from": "Update now", "text": "Jetzt aktualisieren"},
+ "srv.updateAsk.later": {"from": "Later", "text": "Später"},
+ "srv.iptv.reminderOn": {"from": "Starts at {time} on {channel}", "text": "Beginnt um {time} auf {channel}"},
+ "srv.iptv.reminderAt": {"from": "Starts at {time}", "text": "Beginnt um {time}"},
+ "srv.iptv.reminderWatch": {"from": "Watch", "text": "Ansehen"},
+ "srv.iptv.reminderNo": {"from": "Not now", "text": "Nicht jetzt"},
+ "ha.verify.desc": {"text": "Für ein selbstsigniertes Zertifikat oder eine per LAN-IP aufgerufene HTTPS-Adresse ausschalten.", "from": "Turn off for a self-signed certificate or an HTTPS address reached by LAN IP."},
+ "server.askOnTv": {"from": "Ask on the TV", "text": "Auf dem Fernseher fragen"},
+ "server.askOnTv.desc": {"from": "When the daily check finds a new release, asks on the TV whether to install it, with Update now and Later, after the TV is next switched on. Each release is asked about until it is answered.", "text": "Findet die tägliche Prüfung eine neue Version, fragt der Fernseher nach dem nächsten Einschalten, ob sie installiert werden soll, mit Jetzt aktualisieren und Später. Zu jeder Version wird gefragt, bis eine Antwort kommt."},
+ "srv.updateAsk.installing": {"from": "Updating Glasshouse to {version}. It restarts when done.", "text": "Glasshouse wird auf {version} aktualisiert. Danach startet es neu."},
+ "srv.updateAsk.failed": {"from": "Glasshouse could not update: {error}", "text": "Glasshouse konnte nicht aktualisiert werden: {error}"},
+ "srv.updateAsk.noReason": {"from": "no reason given", "text": "kein Grund angegeben"},
+ "srv.configUnreadable": {"from": "{file} could not be read, so it was left as it is. Correct it, or remove it to start again, then restart Glasshouse.", "text": "{file} konnte nicht gelesen werden und wurde daher nicht verändert. Korrigiere die Datei oder entferne sie, um neu zu beginnen, und starte Glasshouse dann neu."},
+ "apps.remote.only": {"from": "Display only buttons for your remote", "text": "Nur Tasten deiner Fernbedienung anzeigen"},
+ "apps.remote.desc": {"from": "Folds buttons your remote does not have into Buttons on other remotes. Keys you have changed always stay visible.", "text": "Klappt Tasten, die deine Fernbedienung nicht hat, unter „Tasten auf anderen Fernbedienungen“ ein. Geänderte Tasten bleiben immer sichtbar."},
+ "apps.remote.detected": {"from": "Detected: {name}", "text": "Erkannt: {name}"},
+ "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Tasten auf anderen Fernbedienungen ({n})"},
+ "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Tastaturtasten (F1 bis F12)"},
+ "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "Für eine USB-Tastatur am Fernseher: F1 bis F12, oder Fn mit F1 bis F12 bei einer Tastatur, deren obere Reihe Medientasten sind. Eine hier belegte Taste wird abgefangen, bevor der Fernseher sie sieht."},
+ "srv.remoteKeys.badRemotes": {"from": "Choose whether to show every button", "text": "Wähle aus, ob alle Tasten angezeigt werden sollen"},
+ "home.motion.driftDesc": {"from": "The wallpaper shifts sideways very slowly, so it never sits still on the screen.", "text": "Das Hintergrundbild verschiebt sich sehr langsam seitwärts, sodass es nie still auf dem Bildschirm steht."},
+ "community.disclaimer": {"from": "Community add-ons are created and maintained by their authors, not by Glasshouse.", "text": "Community-Erweiterungen werden von ihren Autoren und nicht von Glasshouse erstellt und gepflegt."},
+ "community.empty": {"from": "No community items are available right now.", "text": "Derzeit sind keine Community-Einträge verfügbar."},
+ "community.install": {"from": "Install", "text": "Installieren"},
+ "community.installFailed": {"from": "Installation failed.", "text": "Installation fehlgeschlagen."},
+ "community.installSize": {"from": "Install ({size})", "text": "Installieren ({size})"},
+ "community.installed": {"from": "Installed", "text": "Installiert"},
+ "community.installing": {"from": "Installing…", "text": "Wird installiert…"},
+ "community.launcher.heading": {"from": "Community launchers", "text": "Community-Launcher"},
+ "community.launcher.urlDesc": {"from": "For testing unlisted web launchers from an https:// GitHub repository or direct archive link.", "text": "Zum Testen nicht gelisteter Web-Launcher aus einem https:// GitHub-Repository oder direkten Archiv-Link."},
+ "community.launcher.urlTitle": {"from": "Install from a GitHub link or .zip URL", "text": "Über GitHub-Link oder .zip-URL installieren"},
+ "community.loadFailed": {"from": "Could not load the community catalog.", "text": "Community-Katalog konnte nicht geladen werden."},
+ "community.refresh": {"from": "Refresh", "text": "Aktualisieren"},
+ "community.refreshing": {"from": "Refreshing catalog…", "text": "Katalog wird aktualisiert…"},
+ "community.removeFailed": {"from": "Could not remove item.", "text": "Eintrag konnte nicht entfernt werden."},
+ "community.source": {"from": "Source", "text": "Quelle"},
+ "community.ss.heading": {"from": "Community screen savers", "text": "Community-Bildschirmschoner"},
+ "community.summaryCount": {"from": "{total} available", "text": "{total} verfügbar"},
+ "community.summaryInstalled": {"from": "{total} available · {installed} installed", "text": "{total} verfügbar · {installed} installiert"},
+ "community.updateTo": {"from": "Update to v{version}", "text": "Auf v{version} aktualisieren"},
+ "community.urlDesc": {"from": "For testing unlisted screen savers from an https:// GitHub repository or direct archive link.", "text": "Zum Testen nicht gelisteter Bildschirmschoner aus einem https:// GitHub-Repository oder direkten Archiv-Link."},
+ "community.urlOff": {"from": "Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.", "text": "Für die Installation per Link muss App über URL oder Datei installieren (Apps-Tab), ein Token oder der Browser des Fernsehers aktiviert sein."},
+ "community.urlTitle": {"from": "Install from a GitHub link or .zip URL", "text": "Über GitHub-Link oder .zip-URL installieren"},
+ "community.use": {"from": "Use", "text": "Verwenden"},
+ "srv.community.badCatalog": {"from": "Catalog format could not be read.", "text": "Katalogformat konnte nicht gelesen werden."},
+ "srv.community.badHash": {"from": "The downloaded package does not match the catalog checksum.", "text": "Das heruntergeladene Paket stimmt nicht mit der Prüfsumme des Katalogs überein."},
+ "srv.community.badKind": {"from": "Choose screensaver, launcher or nosignal.", "text": "Wähle Bildschirmschoner, Launcher oder Kein-Signal-Bildschirm."},
+ "srv.community.badUrl": {"from": "Give an https:// link to a GitHub repository or archive.", "text": "Gib einen https://-Link zu einem GitHub-Repository oder Archiv an."},
+ "srv.community.busy": {"from": "Wait for the current installation to finish.", "text": "Warte, bis die aktuelle Installation abgeschlossen ist."},
+ "srv.community.fetchMissing": {"from": "Download helper is not available", "text": "Download-Hilfsprogramm ist nicht verfügbar"},
+ "srv.community.invalidSaver": {"from": "This package is not a valid screen saver.", "text": "Dieses Paket ist kein gültiger Bildschirmschoner."},
+ "srv.community.launcherUnavailable": {"from": "Launcher installation is not available.", "text": "Launcher-Installation ist nicht verfügbar."},
+ "srv.community.saverUnavailable": {"from": "Screen saver installation is not available.", "text": "Bildschirmschoner-Installation ist nicht verfügbar."},
+ "srv.community.unknown": {"from": "Unknown community item.", "text": "Unbekannter Community-Eintrag."},
+ "community.ss.docs": {"from": "Writing a screen saver", "text": "Bildschirmschoner schreiben"},
+ "community.submit": {"from": "Submit to the catalog", "text": "Zum Katalog hinzufügen"},
+ "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: main muss eine .qml-Datei angeben."},
+ "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Installation von Kein-Signal-Bildschirmen ist nicht verfügbar."},
+ "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Dieses Paket ist kein gültiger Kein-Signal-Bildschirm."},
+ "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Diese Community-Erweiterung wurde aus Sicherheitsgründen entfernt."},
+ "community.ns.heading": {"from": "Community No Signal screens", "text": "Community-Kein-Signal-Bildschirme"},
+ "community.ns.urlDesc": {"from": "For testing unlisted No Signal screens from an https:// GitHub repository or direct archive link.", "text": "Zum Testen nicht gelisteter Kein-Signal-Bildschirme über ein https://-GitHub-Repository oder einen direkten Archivlink."},
+ "community.ns.docs": {"from": "Writing a No Signal screen", "text": "Kein-Signal-Bildschirm schreiben"},
+ "community.summaryUpdates": {"from": "{total} available · {installed} installed · {updates} to update", "text": "{total} verfügbar · {installed} installiert · {updates} Aktualisierung(en)"},
+ "community.revokedDefault": {"from": "Removed from the catalog for safety reasons. Uninstall it now.", "text": "Aus Sicherheitsgründen aus dem Katalog entfernt. Jetzt deinstallieren."},
+ "ha.bar.title": {"from": "Home Assistant control bar", "text": "Home-Assistant-Steuerleiste"},
+ "ha.bar.badEntity": {"from": "Enter an entity ID such as light.living_room.", "text": "Gib eine Entitäts-ID wie light.living_room ein."},
+ "ha.bar.duplicate": {"from": "Already on the bar.", "text": "Bereits in der Leiste."},
+ "ha.bar.labelPlaceholder": {"from": "Optional label", "text": "Optionale Bezeichnung"},
+ "ha.bar.openFailed": {"from": "Could not open on the TV.", "text": "Konnte auf dem Fernseher nicht geöffnet werden."},
+ "ha.bar.openOnTv": {"from": "Open on TV", "text": "Auf dem TV öffnen"},
+ "ha.bar.opened": {"from": "Opened on the TV.", "text": "Auf dem Fernseher geöffnet."},
+ "ha.bar.opening": {"from": "Opening on TV...", "text": "Wird auf dem TV geöffnet..."},
+ "ha.bar.preview": {"from": "Preview", "text": "Vorschau"},
+ "ha.bar.remoteLink": {"from": "Remote tab", "text": "Tab Fernbedienung"},
+ "ha.bar.saved": {"from": "Saved.", "text": "Gespeichert."},
+ "srv.habar.badEntityId": {"from": "invalid entity id: {id}", "text": "ungültige Entitäts-ID: {id}"},
+ "srv.habar.badList": {"from": "entities array expected", "text": "Entitäten-Array erwartet"},
+ "srv.habar.installFailed": {"from": "Could not install the Home Assistant bar app.", "text": "Die Home-Assistant-Leiste-App konnte nicht installiert werden."},
+ "srv.habar.noStep": {"from": "{domain} does not support stepping", "text": "{domain} unterstützt kein schrittweises Ändern"},
+ "srv.habar.notConfigured": {"from": "Home Assistant is not configured", "text": "Home Assistant ist nicht eingerichtet"},
+ "srv.habar.notListed": {"from": "entity is not on the Home Assistant bar", "text": "Entität steht nicht in der Home-Assistant-Leiste"},
+ "srv.habar.openFailed": {"from": "Could not open the Home Assistant bar.", "text": "Die Home-Assistant-Leiste konnte nicht geöffnet werden."},
+ "srv.habar.readFailed": {"from": "could not read entity", "text": "Entität konnte nicht gelesen werden"},
+ "srv.habar.readOnly": {"from": "{domain} is read-only", "text": "{domain} ist schreibgeschützt"},
+ "srv.habar.serviceFailed": {"from": "Home Assistant service call failed", "text": "Home-Assistant-Dienstaufruf fehlgeschlagen"},
+ "srv.habar.tooMany": {"from": "too many entities (max {max})", "text": "zu viele Entitäten (max. {max})"},
+ "srv.remoteKeys.haBar": {"from": "Home Assistant bar", "text": "Home-Assistant-Leiste"},
+ "srv.remoteKeys.haBarInstall": {"from": "The Home Assistant bar could not be put on the TV. Try again in a moment.", "text": "Die Home-Assistant-Leiste konnte nicht auf dem TV installiert werden. Bitte gleich erneut versuchen."},
+ "home.bar.haTile": {"from": "Home Assistant bar tile", "text": "Home-Assistant-Leiste als Kachel"},
+ "home.bar.haTileDesc": {"from": "Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.", "text": "Fügt am Ende der Glasshouse Bar eine Home-Assistant-Kachel hinzu, um die Home-Assistant-Steuerleiste zu öffnen."},
+ "home.ha.activated": {"from": "Activated", "text": "Aktiviert"},
+ "home.ha.decrease": {"from": "Decrease", "text": "Verringern"},
+ "home.ha.failed": {"from": "Action failed", "text": "Aktion fehlgeschlagen"},
+ "home.ha.increase": {"from": "Increase", "text": "Erhöhen"},
+ "home.ha.ran": {"from": "Ran", "text": "Ausgeführt"},
+ "home.haRowDesc": {"from": "Controls {n} entities from the Home Assistant bar.", "text": "Steuert {n} Entitäten aus der Home-Assistant-Leiste."},
+ "home.row.ha": {"from": "Home Assistant", "text": "Home Assistant"},
+ "home.row.haArrange": {"from": "Entities from the Home Assistant bar", "text": "Entitäten aus der Home-Assistant-Leiste"},
+ "home.row.haHint": {"from": "OK to toggle, Ch +/- to adjust", "text": "OK zum Umschalten, Ch +/- zum Anpassen"},
+ "ha.bar.showHints": {"from": "Button hints", "text": "Tastenhinweise"},
+ "srv.habar.badOptions": {"from": "invalid options", "text": "ungültige Optionen"},
+ "audio.bar.title": {"from": "LG Wi-Fi soundbar", "text": "LG WLAN-Soundbar"},
+ "audio.bar.address": {"from": "Soundbar IP address", "text": "IP-Adresse der Soundbar"},
+ "audio.bar.night": {"from": "Night mode", "text": "Nachtmodus"},
+ "audio.bar.woofer": {"from": "Subwoofer", "text": "Subwoofer"},
+ "audio.bar.center": {"from": "Center level", "text": "Center-Pegel"},
+ "audio.bar.height": {"from": "Height level", "text": "Höhenkanalpegel"},
+ "audio.bar.side": {"from": "Side level", "text": "Seitenkanalpegel"},
+ "audio.bar.rear": {"from": "Rear level", "text": "Rear-Pegel"},
+ "audio.bar.dialog": {"from": "Dialogue level", "text": "Dialogpegel"},
+ "audio.bar.bass": {"from": "Bass", "text": "Bässe"},
+ "audio.bar.mid": {"from": "Midrange", "text": "Mitten"},
+ "audio.bar.treble": {"from": "Treble", "text": "Höhen"},
+ "audio.bar.drc": {"from": "Dynamic range control", "text": "Dynamikregelung"},
+ "audio.bar.autoVol": {"from": "Auto volume", "text": "Automatische Lautstärke"},
+ "audio.bar.autoPower": {"from": "Auto power", "text": "Automatisches Ein-/Ausschalten"},
+ "audio.bar.voice": {"from": "Voice feedback", "text": "Sprachrückmeldung"},
+ "audio.bar.delay": {"from": "Audio delay (ms)", "text": "Audioverzögerung (ms)"},
+ "audio.bar.modeId": {"from": "Mode {id}", "text": "Modus {id}"},
+ "audio.bar.inputId": {"from": "Input {id}", "text": "Eingang {id}"},
+ "audio.bar.dim": {"from": "Auto dim", "text": "Automatisch dimmen"},
+ "audio.bar.autoOff": {"from": "Auto off", "text": "Automatisch aus"},
+ "audio.bar.badAddress": {"from": "Enter the local IPv4 address of the soundbar.", "text": "Die lokale IPv4-Adresse der Soundbar eingeben."},
+ "audio.bar.wrong": {"from": "Check the address and reconnect the soundbar.", "text": "Adresse prüfen und die Soundbar erneut verbinden."},
+ "audio.bar.check": {"from": "The soundbar could not confirm this setting.", "text": "Die Soundbar konnte die Einstellung nicht bestätigen."},
+ "audio.bar.saveError": {"from": "Could not save the soundbar connection.", "text": "Die Soundbar-Verbindung konnte nicht gespeichert werden."},
+ "audio.bar.offline": {"from": "Could not read the soundbar. Check its power and IP address.", "text": "Die Soundbar antwortet nicht. Stromversorgung und IP-Adresse prüfen."},
+ "audio.bar.processing": {"from": "Sound processing", "text": "Klangverarbeitung"},
+ "audio.bar.levels": {"from": "Speaker levels", "text": "Lautsprecherpegel"},
+ "audio.bar.tone": {"from": "Tone controls", "text": "Klangregelung"},
+ "audio.bar.device": {"from": "Device settings", "text": "Geräteeinstellungen"},
+ "audio.bar.volume": {"from": "Soundbar volume", "text": "Soundbar-Lautstärke"},
+ "audio.bar.tvVolume": {"from": "TV-reported volume: {value}", "text": "Vom TV gemeldete Lautstärke: {value}"},
+ "srv.updateAsk.progressTitle": {"from": "Updating Glasshouse to {version}", "text": "Glasshouse wird auf {version} aktualisiert"},
+ "srv.updateAsk.checking": {"from": "Checking the release", "text": "Version wird geprüft"},
+ "srv.updateAsk.downloading": {"from": "Downloading the release", "text": "Version wird heruntergeladen"},
+ "srv.updateAsk.unpacking": {"from": "Installing the files", "text": "Dateien werden installiert"},
+ "srv.updateAsk.restarting": {"from": "Restarting Glasshouse", "text": "Glasshouse startet neu"},
+ "srv.updateAsk.done": {"from": "Glasshouse {version} is installed", "text": "Glasshouse {version} ist installiert"},
+ "srv.updateAsk.current": {"from": "Glasshouse is already up to date", "text": "Glasshouse ist bereits aktuell"},
+ "inputs.banner": {"from": "Input banner", "text": "Eingangsbanner"},
+ "inputs.banner.close": {"from": "Close the input banner at once", "text": "Eingangsbanner sofort schließen"},
+ "inputs.banner.closeDesc": {"from": "Switching to an HDMI input shows LG’s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).", "text": "Beim Wechsel auf einen HDMI-Eingang zeigt LG 5 Sekunden lang ein Banner mit seinem Namen, und bis es verschwindet, erreicht die Fernbedienung das Gerät nicht. Ist dies an, schließt Glasshouse es nach 2 Sekunden, sodass die Fernbedienung das Gerät sofort steuert. Nur für Eingänge mit einem Gerät, das der Fernseher über HDMI-CEC (SIMPLINK) steuert."},
+ "oled.slots": {"text": "Gespeicherte Kalibrierdateien", "from": "Stored calibration files"},
+ "oled.slots.note": {"text": "Gespeicherter Zustand, aus den Dateien auf dem Fernseher gelesen. Ein nicht gespeichertes Kalibrierschreiben bleibt im Arbeitsspeicher und erscheint hier nicht; jede Datei gehört zu dem Bildmodus, in dem eine Kalibrierung gestartet wurde, nicht zum angezeigten Modus.", "from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen."},
+ "oled.slots.size": {"text": "{n} Bytes", "from": "{n} bytes"},
+ "oled.slots.badSize": {"text": "unerwartete Größe", "from": "unexpected size"},
+ "ha.connect.desc": {"text": "Glasshouse liest deinen Home Assistant über dein Netzwerk für die Steuerleiste, die Bildschirmschoner und Glasshouse Home. Änderungen hier gelten sofort.", "from": "Glasshouse reads your Home Assistant over your network for the control bar, the screen savers and Glasshouse Home. Changes here take effect at once."},
+ "ha.connect.title": {"text": "Mit Home Assistant verbinden", "from": "Connect to Home Assistant"},
+ "ha.done.connected": {"text": "Verbunden mit Home Assistant unter {address}.", "from": "Connected to Home Assistant at {address}."},
+ "ha.done.off": {"text": "Ausgeschaltet. Adresse und Token für {address} bleiben gespeichert.", "from": "Turned off. The address and token for {address} are kept."},
+ "ha.done.saved": {"text": "Eingerichtet für Home Assistant unter {address}.", "from": "Set up for Home Assistant at {address}."},
+ "ha.editConnection": {"text": "Verbindung ändern", "from": "Change connection"},
+ "ha.goal.brokerError": {"text": "Broker nicht erreichbar", "from": "Cannot reach the broker"},
+ "ha.goal.checking": {"text": "Wird geprüft", "from": "Checking"},
+ "ha.goal.haError": {"text": "Home Assistant nicht erreichbar", "from": "Cannot reach Home Assistant"},
+ "ha.goal.mqtt": {"text": "Home Assistant diesen Fernseher sehen und steuern lassen", "from": "Let Home Assistant see and control this TV"},
+ "ha.goal.mqtt.device": {"text": "Der Fernseher als Gerät: Ein/Aus, Lautstärke, Eingänge, Apps und seine Messwerte", "from": "The TV as a device: power, volume, inputs, apps and its readings"},
+ "ha.goal.mqtt.home": {"text": "Eigene Zeilen, das Wetter und eine Tafel auf Glasshouse Home", "from": "Your own lines, the weather and a board on Glasshouse Home"},
+ "ha.goal.mqtt.needs": {"text": "Braucht einen MQTT-Broker, etwa das Mosquitto-Add-on von Home Assistant.", "from": "Needs an MQTT broker, such as Home Assistant's Mosquitto add-on."},
+ "ha.goal.mqtt.send": {"text": "Benachrichtigungen, Fragen und eine Türklingelkamera auf dem Fernseher aus Automationen", "from": "Notifications, questions and a doorbell camera on the TV from automations"},
+ "ha.goal.notSet": {"text": "Nicht eingerichtet", "from": "Not set up"},
+ "ha.goal.off": {"text": "Ausgeschaltet", "from": "Turned off"},
+ "ha.goal.setUp": {"text": "Einrichten", "from": "Set up"},
+ "ha.goal.settings": {"text": "Einstellungen", "from": "Settings"},
+ "ha.goal.show": {"text": "Home Assistant auf dem Fernseher zeigen", "from": "Show Home Assistant on the TV"},
+ "ha.goal.show.bar": {"text": "Eine Steuerleiste für Licht, Heizung und Rollos über allem, was gerade läuft", "from": "A control bar for lights, heating and blinds over whatever is playing"},
+ "ha.goal.show.home": {"text": "Eine Home-Assistant-Reihe und Werte neben der Uhr auf Glasshouse Home", "from": "A Home Assistant row and values beside the clock on Glasshouse Home"},
+ "ha.goal.show.needs": {"text": "Braucht die Adresse deines Home Assistant und einen Token.", "from": "Needs your Home Assistant's address and a token."},
+ "ha.goal.show.savers": {"text": "Deine Messwerte in den Bildschirmschonern", "from": "Your readings in the screen savers"},
+ "ha.tab.intro": {"text": "Glasshouse und Home Assistant arbeiten auf zwei Arten zusammen. Richte eine oder beide ein: Jede sagt, was sie dir bringt.", "from": "Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you."},
+ "ha.url.how": {"text": "Die Adresse, unter der du ihn im Browser öffnest.", "from": "The address you open it at in a browser."},
+ "ha.use": {"text": "Home Assistant verwenden", "from": "Use Home Assistant"},
+ "home.haRowEditTab": {"text": "Im Tab Home Assistant bearbeiten", "from": "Edit on the Home Assistant tab"},
+ "mqtt.adv": {"text": "Erweitert", "from": "Advanced"},
+ "mqtt.adv.sum": {"text": "Port, Verschlüsselung, Namen und Extras", "from": "Port, encryption, names and extras"},
+ "mqtt.deviceId.how": {"text": "Kleinbuchstaben, Ziffern und Unterstriche. Eine Änderung lässt Home Assistant den Fernseher erneut hinzufügen, als zweites Gerät.", "from": "Lowercase letters, digits and underscores. Changing it makes Home Assistant add the TV again, as a second device."},
+ "mqtt.done.connected": {"text": "Verbunden mit dem Broker unter {broker}. Home Assistant findet den Fernseher als {name}.", "from": "Connected to the broker at {broker}. Home Assistant finds the TV as {name}."},
+ "mqtt.every": {"text": "Aktualisieren alle", "from": "Update every"},
+ "mqtt.every.hint": {"text": "Sekunden zwischen den Aktualisierungen der Messwerte des Fernsehers.", "from": "Seconds between updates of the TV's readings."},
+ "mqtt.gets": {"text": "Was Home Assistant bekommt", "from": "What Home Assistant gets"},
+ "mqtt.gets.desc": {"text": "Wird eine Gruppe ausgeschaltet, werden ihre Entitäten sauber aus Home Assistant entfernt.", "from": "Turning a group off removes its entities from Home Assistant cleanly."},
+ "mqtt.host.how": {"text": "Mit Mosquitto die Adresse deines Home Assistant.", "from": "With Mosquitto, your Home Assistant's address."},
+ "mqtt.net.broker": {"text": "MQTT-Broker", "from": "MQTT broker"},
+ "mqtt.net.sentAge": {"text": "gesendet {age}", "from": "sent {age}"},
+ "mqtt.prefix.how": {"text": "Für jeden Fernseher am selben Broker anders.", "from": "Different for each TV on the same broker."},
+ "mqtt.see.desc": {"text": "Home Assistant spricht mit Geräten wie diesem Fernseher über MQTT, einen kleinen Nachrichtendienst, der Broker heißt. Glasshouse sendet den Zustand des Fernsehers an den Broker und nimmt Befehle von ihm entgegen, und Home Assistant fügt den Fernseher von selbst hinzu.", "from": "Home Assistant talks to devices like this TV through MQTT, a small messaging service called a broker. Glasshouse sends the TV's state to the broker and takes commands from it, and Home Assistant adds the TV by itself."},
+ "mqtt.see.howLink": {"text": "So fügst du sie hinzu", "from": "How to add them"},
+ "mqtt.see.title": {"text": "Home Assistant diesen Fernseher sehen lassen", "from": "Let Home Assistant see this TV"},
+ "mqtt.tls.title": {"text": "Verbindung verschlüsseln (TLS)", "from": "Encrypt the connection (TLS)"},
+ "mqtt.tls.why": {"text": "Ohne sie geht die Broker-Anmeldung lesbar durch dein Netzwerk. Die Anmeldung liegt unverschlüsselt auf dem Fernseher, gib Glasshouse also einen eigenen Broker-Benutzer.", "from": "Without it, the broker login crosses your network readable. The login is kept on the TV unencrypted, so give Glasshouse a broker user of its own."},
+ "mqtt.use": {"text": "Mit dem Broker verbinden", "from": "Connect to the broker"},
+ "mqtt.use.off": {"text": "Home Assistant sieht den Fernseher nicht. Sonst ändert sich nichts.", "from": "Home Assistant does not see the TV. Nothing else is affected."},
+ "mqtt.use.on": {"text": "Home Assistant sieht den Fernseher und kann ihm Befehle senden.", "from": "Home Assistant sees the TV and can send it commands."},
+ "mqtt.user.how": {"text": "Mit Mosquitto ein Home-Assistant-Benutzer. Am besten einer nur für Glasshouse.", "from": "With Mosquitto, a Home Assistant user. One just for Glasshouse is best."},
+ "habar.setUpTab": {"text": "Richte es im Tab Home Assistant ein", "from": "Set it up on the Home Assistant tab"},
+ "habar.emptyHintTab": {"text": "Füge Entitäten im Tab Home Assistant hinzu", "from": "Add entities on the Home Assistant tab"},
+ "ss.haNeedsConnect": {"text": "Home Assistant ist noch nicht verbunden. Gib unter „Mit Home Assistant verbinden“ im Tab Home Assistant seine Adresse und ein Token ein.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
+ "ss.openHaTab": {"text": "Home Assistant-Einstellungen öffnen", "from": "Open Home Assistant settings"},
+ "srv.saver.needsHaConnect": {"text": "Verbinde zuerst Home Assistant im Tab Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} Bildschirmschoner", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Installiert", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Katalog", "from": "Catalog"},
+  "apps.installed.search": {"text": "Installierte Apps filtern", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Updates", "from": "Updates"},
+  "apps.updates.one": {"text": "1 Update", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} Updates", "from": "{n} updates"},
+ "ha.step.url": {"text": "Die Adresse deines Home Assistant", "from": "Your Home Assistant's address"},
+ "ha.step.token": {"text": "Ein Token, damit Glasshouse ihn lesen kann", "from": "A token, so Glasshouse can read it"},
+ "ha.step.token.how": {"text": "Öffne in Home Assistant in deinem Profil die Seite Sicherheit, wähle unter Langlebige Zugangstoken die Option Token erstellen, nenne ihn Glasshouse und füge ihn hier ein.", "from": "In Home Assistant, open your profile's Security page, choose Create token under Long-lived access tokens, name it Glasshouse, and paste it here."},
+ "ha.tokenLink": {"text": "Token-Seite öffnen", "from": "Open the token page"},
+ "ha.tokenLink.needsUrl": {"text": "Gib zuerst die Adresse in Schritt 1 ein.", "from": "Type the address in step 1 first."},
+ "ha.step.connect": {"text": "Verbinden", "from": "Connect"},
+ "ha.step.save.how": {"text": "Speichere, und Glasshouse prüft, ob es Home Assistant mit dem Token erreicht. Verbindung testen prüft, ohne zu speichern.", "from": "Save, and Glasshouse checks it can reach Home Assistant with the token. Test connection checks without saving."},
+ "mqtt.step.broker": {"text": "Ein Broker", "from": "A broker"},
+ "mqtt.step.broker.how": {"text": "Die meisten nutzen das Mosquitto-Broker-Add-on von Home Assistant mit der MQTT-Integration von Home Assistant. Hast du beides, mach weiter.", "from": "Most people use Home Assistant's Mosquitto broker add-on, with Home Assistant's MQTT integration. If you have both, go on."},
+ "mqtt.step.where": {"text": "Wo er ist, und eine Anmeldung dafür", "from": "Where it is, and a login for it"},
+ "mqtt.step.connect.how": {"text": "Der Server von Glasshouse startet neu, und diese Seite verbindet sich von selbst wieder. Danach erscheint der Fernseher in Home Assistant unter Einstellungen, Geräte und Dienste.", "from": "Glasshouse's server restarts, and this page reconnects by itself. The TV then appears in Home Assistant under Settings, Devices & services."},
+ "mqtt.step.needHost": {"text": "Gib zuerst die Broker-Adresse in Schritt 2 ein.", "from": "Type the broker address in step 2 first."},
+ "mqtt.host.fromHa": {"text": "Aus der Adresse deines Home Assistant übernommen. Ändere sie, wenn dein Broker woanders läuft.", "from": "Filled in from your Home Assistant's address. Change it if your broker is somewhere else."},
+ "mqtt.try.title": {"text": "Ausprobieren", "from": "Try it"},
+ "mqtt.try.desc": {"text": "Schick jetzt eins über deinen Broker an den Fernseher, wie Home Assistant es täte, oder kopiere eine Automation dafür, um sie in Home Assistant einzufügen.", "from": "Send one to the TV now through your broker, as Home Assistant would, or copy an automation that does it to paste into Home Assistant."},
+ "mqtt.try.notify": {"text": "Eine Benachrichtigung", "from": "A notification"},
+ "mqtt.try.notify.desc": {"text": "Eine Zeile auf dem Bildschirm, etwa „Die Waschmaschine ist fertig“.", "from": "A line on the screen, such as \"The washing machine is done\"."},
+ "mqtt.try.send": {"text": "Test senden", "from": "Send a test"},
+ "mqtt.try.copy": {"text": "Automation kopieren", "from": "Copy automation"},
+ "mqtt.try.ask": {"text": "Eine Frage", "from": "A question"},
+ "mqtt.try.ask.desc": {"text": "Mit der Fernbedienung beantwortet, etwa „Licht für den Film dimmen?“. Home Assistant bekommt die Antwort.", "from": "Answered with the remote, such as \"Dim the lights for the film?\". Home Assistant gets the answer."},
+ "mqtt.try.camera": {"text": "Eine Türklingelkamera", "from": "A doorbell camera"},
+ "mqtt.try.camera.desc": {"text": "Das Livebild der Kamera über dem laufenden Programm, mit Tasten wie Entriegeln.", "from": "The camera's live picture over what's playing, with buttons such as Unlock."},
+ "mqtt.try.camera.needsHa": {"text": "Braucht oben „Mit Home Assistant verbinden“, darüber kommt das Bild.", "from": "Needs Connect to Home Assistant above, which the picture comes through."},
+ "mqtt.try.sending": {"text": "Wird gesendet...", "from": "Sending..."},
+ "mqtt.try.failed": {"text": "Konnte nicht gesendet werden.", "from": "Could not send it."},
+ "mqtt.try.sentAsk": {"text": "Gesendet. Schau auf den Fernseher und antworte mit der Fernbedienung; Home Assistant bekommt die Antwort.", "from": "Sent. Look at the TV and answer it with the remote; Home Assistant gets the answer."},
+ "mqtt.try.sentNotify": {"text": "Gesendet. Schau auf den Fernseher.", "from": "Sent. Look at the TV."},
+ "mqtt.try.copied": {"text": "Kopiert. Füge in Home Assistant eine Automation hinzu, wähle In YAML bearbeiten, füge sie ein und ersetze die mit # yours markierten Entitäten durch deine eigenen.", "from": "Copied. In Home Assistant, add an automation, choose Edit in YAML, paste it, and change the entities marked # yours to your own."},
+ "mqtt.try.copyHand": {"text": "Markiere die Automation unten und kopiere sie.", "from": "Select the automation below and copy it."},
+ "srv.mqtt.tryOffline": {"text": "Nicht mit dem Broker verbunden.", "from": "Not connected to the broker."},
+ "srv.mqtt.tryAskTitle": {"text": "Siehst du diese Frage?", "from": "Can you see this question?"},
+ "srv.mqtt.tryAskMessage": {"text": "Ein Test von Glasshouse, gesendet über deinen MQTT-Broker. Beantworte ihn mit der Fernbedienung.", "from": "A test from Glasshouse, sent through your MQTT broker. Answer it with the remote."},
+ "srv.mqtt.tryNotify": {"text": "Das kam über deinen MQTT-Broker, so wie eine Nachricht von Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."}
 }

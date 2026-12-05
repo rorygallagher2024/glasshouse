@@ -97,7 +97,6 @@ var ADBLOCK_REGIONAL = [
   'ibsstat.lgappstv.com',
   'cdpbeacon.lgtvcommon.com',
   'cdpbeacon2.lgtvcommon.com',
-  'cdpsvc.lgtvcommon.com',
   'wau.lgtvcommon.com',
   // adlogservice, a Python script LG updates over the air and runs through
   // com.webos.service.lsa, posts app and channel use with the TV's MAC address
@@ -105,7 +104,12 @@ var ADBLOCK_REGIONAL = [
   // gates it on the general terms alone, not on any advertising consent.
   'api.adts.lgtvcommon.com'
 ];
-var ADBLOCK_REGION_PREFIXES = ['aic', 'eic', 'kic', 'eu'];
+/*
+ * LG's service regions, and the macro-regions its SDP names use, which its ad
+ * hosts take too: a C1 (webOS 6.5) looked up eu7.info.lgsmartad.com, which no
+ * tier blocked (#1556).
+ */
+var ADBLOCK_REGION_PREFIXES = ['aic', 'eic', 'kic', 'eu', 'eu7', 'af', 'as', 'la', 'me', 'na'];
 // Until the TV has reported its country, the countries LG is seen using.
 var ADBLOCK_FALLBACK_COUNTRIES = ['us', 'gb', 'au', 'br', 'ca', 'de', 'fr'];
 var COUNTRY_FILE = '/var/lib/tvweb/country';
@@ -212,7 +216,11 @@ var ADBLOCK_PLATFORM_REGIONAL = [
   'push.lgtviot.com',
   'sports.lgtviot.com',
   'buddy.lgtviot.com',
-  'lgeapi.com'
+  'lgeapi.com',
+  // LG Channels' content API (cdp_service_secure): blocked, its /dashboard
+  // and /gnb calls fail and the app shows NH501 (#1662). Its beacons,
+  // cdpbeacon and cdpbeacon2, stay on Ads & telemetry.
+  'cdpsvc.lgtvcommon.com'
 ];
 // Blocking the Content Store's interface and recommendations breaks the store.
 // Their documented variants use country prefixes (TV-RESEARCH.md).
@@ -386,8 +394,13 @@ var CONSENT_BY_DOCUMENT = {
 // adoverlay-service, which places ads over live TV, reads shoppingOnAllowed
 // with customadsAllowed and acrOnAllowed. A C9 (webOS 4.10.2) has no such
 // service, and there acr2 reads acrOnAllowed (#629).
+// additional3Allowed: only sam names it, among additional1 to 5, to hold back
+// an app whose requiredEULA is additional3; no app on a C6 (webOS 11.2.0) asks
+// for it. Where a firmware ties it to an agreement of its own,
+// CONSENT_BY_DOCUMENT names it first.
 var CONSENT_READ_BY = {
-  shoppingOnAllowed: msg('srv.consent.shoppingOn.detail', 'Read by the service that places ads and offers over live TV, alongside personalised advertising')
+  shoppingOnAllowed: msg('srv.consent.shoppingOn.detail', 'Read by the service that places ads and offers over live TV, alongside personalised advertising'),
+  additional3Allowed: msg('srv.consent.additional3.detail', 'Read only by LG\'s app launcher, which holds back an app that asks for it while it is off. No app was found to ask for it.')
 };
 
 function consentByDocument(key) {
@@ -863,38 +876,65 @@ function sinkhole(lines, host) {
 // Heads the lines this table carries over from other tools; 50-tvweb.sh writes it too.
 var KEPT_HEADER = '# Kept from /etc/hosts, where other tools put them';
 
+// The table's own comment lines, never carried over as another tool's.
+var UPDATES_HEADER = '# TV software updates, blocked by the flag the Homebrew Channel also uses';
+function ownComment(line) {
+  return line === ADBLOCK_MARKER || line === ADBLOCK_LEGACY_MARKER || line === KEPT_HEADER || line === UPDATES_HEADER;
+}
+
 /*
  * Lines other tools put in /etc/hosts, such as AmazOff's redirect of Amazon's
  * player to a local nginx, and other blockers' sinkholes (Life's Good Without
- * Spying and LG App Update Blocker write nothing else, #1370). Rewriting the
- * table, or mounting it, would otherwise drop them. In this table's own file,
- * its sinkholes are its own until KEPT_HEADER and another tool's after it; in
- * another tool's file every sinkhole is that tool's. A line is never kept if
- * it is a comment, a localhost line, or a non-sinkhole naming a host the
- * table decides on: the Homebrew Channel points the update servers at
- * 127.0.0.1 and ::1 (a C4 on webOS 10.3.1), and those must not outlive update
- * blocking being switched off. 50-tvweb.sh carries them over at boot the same
- * way.
+ * Spying and LG App Update Blocker, #1370). Rewriting the table, or mounting
+ * it, would otherwise drop them. In this table's own file, its sinkholes are
+ * its own until KEPT_HEADER, or until another tool's comment, as a boot hook
+ * appending its section leaves one; in another tool's file every sinkhole is
+ * that tool's. A line is never kept if it is a localhost line, or a
+ * non-sinkhole naming a host the table decides on: the Homebrew Channel points
+ * the update servers at 127.0.0.1 and ::1 (a C4 on webOS 10.3.1), and those
+ * must not outlive update blocking being switched off.
+ *
+ * Another tool's comments go with the lines after them, in their order: Life's
+ * Good Without Spying looks for its marker in /etc/hosts to know its block is
+ * up (#1716). A comment followed by nothing kept, such as the Homebrew
+ * Channel's over its update lines, is left out, and the table's own never
+ * kept. 50-tvweb.sh carries them over at boot the same way.
  */
 function foreignHostsLines(text) {
   var managed = adBlockAds().concat(adBlockPlatformBase(), adBlockSdp(), HBC_UPDATE_HOSTS);
   var kept = [];
+  var comments = [];
   text = String(text || '');
   var ours = text.indexOf(ADBLOCK_MARKER) !== -1 || text.indexOf(ADBLOCK_LEGACY_MARKER) !== -1;
   var othersSinkholes = !ours;
+  var keep = function (line) {
+    comments.forEach(function (c) { if (kept.indexOf(c) === -1) kept.push(c); });
+    comments = [];
+    if (kept.indexOf(line) === -1) kept.push(line);
+  };
   var lines = text.split('\n');
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
-    if (line === KEPT_HEADER) othersSinkholes = true;
-    if (!line || line.charAt(0) === '#') continue;
-    if (/^(0\.0\.0\.0|::)\s/.test(line)) {
-      if (othersSinkholes && kept.indexOf(line) === -1) kept.push(line);
+    if (!line) continue;
+    if (line.charAt(0) === '#') {
+      if (line === KEPT_HEADER) othersSinkholes = true;
+      if (ownComment(line)) { comments = []; continue; }
+      othersSinkholes = true;
+      comments.push(line);
       continue;
     }
-    if (/localhost|ip6-/.test(line) || isLocalLookupLine(line)) continue;
+    if (/^(0\.0\.0\.0|::)\s/.test(line)) {
+      if (othersSinkholes) keep(line);
+      else comments = [];
+      continue;
+    }
     var names = line.split(/\s+/).slice(1);
-    if (names.some(function (n) { return managed.indexOf(n.toLowerCase()) !== -1; })) continue;
-    if (kept.indexOf(line) === -1) kept.push(line);
+    if (/localhost|ip6-/.test(line) || isLocalLookupLine(line) ||
+        names.some(function (n) { return managed.indexOf(n.toLowerCase()) !== -1; })) {
+      comments = [];
+      continue;
+    }
+    keep(line);
   }
   return kept;
 }
@@ -921,7 +961,7 @@ function adBlockHostsTable(mode, foreign) {
   ];
   for (var i = 0; i < list.length; i++) sinkhole(lines, list[i]);
   if (tvUpdatesBlocked()) {
-    lines.push('', '# TV software updates, blocked by the flag the Homebrew Channel also uses');
+    lines.push('', UPDATES_HEADER);
     for (var u = 0; u < HBC_UPDATE_HOSTS.length; u++) sinkhole(lines, HBC_UPDATE_HOSTS[u]);
   }
   // Kept even where the tier blocks the same name: the tool's line must
@@ -1060,19 +1100,76 @@ function scheduleSdpBlock() {
  * taken for the Homebrew Channel's.
  */
 function hbcLayerOnTop() {
+  var top = topHostsLayer();
+  return !!top && top.fstype === 'tmpfs' && top.root === '/hosts';
+}
+
+// The mount on top of /etc/hosts, from the mount table, or null.
+function topHostsLayer() {
   var info;
-  try { info = fs.readFileSync(MOUNTINFO, 'utf8'); } catch (e) { return false; }
+  try { info = fs.readFileSync(MOUNTINFO, 'utf8'); } catch (e) { return null; }
   var layers = [], parents = {};
   info.split('\n').forEach(function (line) {
     var sides = line.split(' - ');
     var parts = sides[0].split(' ');
     if (sides.length < 2 || parts[4] !== '/etc/hosts') return;
-    layers.push({ id: parts[0], root: parts[3], fstype: sides[1].split(' ')[0] });
+    layers.push({ id: parts[0], root: parts[3], fstype: sides[1].split(' ')[0],
+                  shared: parts.slice(6).some(function (f) { return /^shared:/.test(f); }) });
     parents[parts[1]] = true;
   });
   // The top one is the one no other is mounted on.
-  var top = layers.filter(function (l) { return !parents[l.id]; })[0];
-  return !!top && top.fstype === 'tmpfs' && top.root === '/hosts';
+  return layers.filter(function (l) { return !parents[l.id]; })[0] || null;
+}
+
+/*
+ * Binds the table over /etc/hosts. Where /etc/hosts is itself a mount shared
+ * with others, a mount on it reaches them too: on a B4 (webOS 10.3.2) the
+ * table also covered Life's Good Without Spying's file, which that tool's
+ * layer is bound from (#1571); on a C2 (webOS 9.2) it also covered /tmp/hosts.
+ * Made a slave first, /etc/hosts stops passing the bind on. The table's own
+ * new bind mount still inherits the peer group of /var/lib (shared:39), so
+ * /etc/hosts is made a slave again after binding; otherwise a mount another
+ * tool puts over /etc/hosts later propagates back onto adblock_hosts (#1712).
+ */
+function isOwnHostsLayer(layer) {
+  return !!(layer && layer.root && /\/adblock_hosts$/.test(layer.root));
+}
+
+function makeHostsSlave(cb) {
+  var top = topHostsLayer();
+  if (!top || !top.shared) return cb();
+  execFn('/bin/mount', ['--make-slave', '/etc/hosts'], { timeout: 3000 }, function (err) {
+    if (err) console.log('adblock: could not keep the table to /etc/hosts alone: ' + (err.message || err));
+    cb();
+  });
+}
+
+function mountTable(cb) {
+  makeHostsSlave(function () {
+    execFn('/bin/mount', ['--bind', ADBLOCK_HOSTS_FILE, '/etc/hosts'], { timeout: 3000 }, function (err) {
+      if (err) return cb(err);
+      makeHostsSlave(function () { cb(null); });
+    });
+  });
+}
+
+/*
+ * Puts other tools' lines, written into the table while it was up, into the
+ * /etc/hosts now under it, where that can be written: Life's Good Without
+ * Spying's file on a B4, LG's /tmp/hosts on a C2 (#1571). False where it
+ * cannot, as on a C4 (webOS 10.3.1) where it is the read-only rootfs.
+ */
+function putBackBelow(lines) {
+  try {
+    var below = fs.readFileSync('/etc/hosts', 'utf8');
+    if (below.indexOf(ADBLOCK_MARKER) !== -1 || below.indexOf(ADBLOCK_LEGACY_MARKER) !== -1) return false;
+    var text = below.replace(/\n*$/, '\n') + lines.join('\n') + '\n';
+    fs.writeFileSync('/etc/hosts', text, 'utf8');
+    var now = currentForeignHostsLines();
+    return lines.every(function (line) { return now.indexOf(line) !== -1; });
+  } catch (e) {
+    return false;
+  }
 }
 
 /*
@@ -1081,7 +1178,11 @@ function hbcLayerOnTop() {
  * at boot, under this one; with updates unblocked and nothing of ours to
  * mount, that layer is lifted too, or it would block until the next reboot.
  */
+var hostsBusy = 0;
 function applyHostsTable(cb) {
+  hostsBusy++;
+  var outer = cb;
+  cb = function (err) { hostsBusy--; outer(err); };
   var mode = flagMode();
   var mounted = isTableMounted();
   var done = function () { clearCache(); syncAppHosts(); cb(null); };
@@ -1093,22 +1194,28 @@ function applyHostsTable(cb) {
     }
     if (waitsForSdp(mode)) scheduleSdpBlock();
     else clearSdpTimer();
-    if (mounted) return done();
-    return execFn('/bin/mount', ['--bind', ADBLOCK_HOSTS_FILE, '/etc/hosts'], { timeout: 3000 },
-      function (err) { if (!err) return done(); clearCache(); cb('could not mount the hosts table'); });
+    if (mounted) {
+      var top = topHostsLayer();
+      if (top && top.shared && isOwnHostsLayer(top)) return makeHostsSlave(done);
+      return done();
+    }
+    return mountTable(function (err) { if (!err) return done(); clearCache(); cb('could not mount the hosts table'); });
   }
   clearSdpTimer();
-  // Other tools' lines went into the table while it was up, and the
-  // /etc/hosts underneath can be on the read-only rootfs (a C4 on webOS
-  // 10.3.1), where they cannot go back. Then the table goes back up, blocking
-  // nothing, until the next reboot.
+  // Other tools' lines went into the table while it was up. They go into the
+  // /etc/hosts underneath where it can be written (putBackBelow); where it is
+  // on the read-only rootfs (a C4 on webOS 10.3.1) they cannot, and the table
+  // goes back up, blocking nothing, until the next reboot.
   var foreign = mounted ? currentForeignHostsLines() : [];
   var settle = function () {
     var below = currentForeignHostsLines();
     var lost = foreign.filter(function (line) { return below.indexOf(line) === -1; });
     if (!lost.length) return done();
-    execFn('/bin/mount', ['--bind', ADBLOCK_HOSTS_FILE, '/etc/hosts'], { timeout: 3000 },
-      function (err) { if (!err) return done(); clearCache(); cb('could not mount the hosts table'); });
+    if (putBackBelow(lost)) {
+      console.log('adblock: ' + lost.length + ' line(s) other tools added put back into /etc/hosts under the table');
+      return done();
+    }
+    mountTable(function (err) { if (!err) return done(); clearCache(); cb('could not mount the hosts table'); });
   };
   var liftHbc = function () {
     var hosts = readTrimmed('/etc/hosts') || '';
@@ -1123,8 +1230,7 @@ function applyHostsTable(cb) {
     } catch (e) {
       return cb('could not write the hosts table: ' + e.message);
     }
-    execFn('/bin/mount', ['--bind', ADBLOCK_HOSTS_FILE, '/etc/hosts'], { timeout: 3000 },
-      function (err) { if (!err) return done(); clearCache(); cb('could not mount the hosts table'); });
+    mountTable(function (err) { if (!err) return done(); clearCache(); cb('could not mount the hosts table'); });
   };
   if (!mounted) return liftHbc();
   if (foreign.length) {
@@ -1155,6 +1261,55 @@ function setAdBlock(mode, cb) {
   });
 }
 
+/*
+ * The Homebrew Channel 0.8.0 also stops LG's update check, and its nag on
+ * screen, with the undocumented support.softwareUpdateEnable setting, set by
+ * its own switch and at each boot while blocking is on, and it discards LG's
+ * cached update details then (webosbrew/webos-homebrew-channel#264). The flag
+ * alone, as this switch wrote it, stopped the nag only from the next boot, and
+ * switching blocking off never set it back (#1363). Here it is set with the
+ * flag, whatever the Homebrew Channel's version.
+ */
+var SW_UPDATE_CACHE = ['/mnt/lg/cmn_data/swupdate/Image_Update_Info.xml', '/mnt/lg/cmn_data/swupdate/Package_Update_Info.xml'];
+function setUpdateCheck(enabled, cb) {
+  cb = cb || function () {};
+  if (!enabled) SW_UPDATE_CACHE.forEach(function (f) { try { fs.unlinkSync(f); } catch (e) { /* not there */ } });
+  if (!luna) return cb(false);
+  luna('com.webos.settingsservice/setSystemSettings', { category: 'support', settings: { softwareUpdateEnable: enabled } }, function (r) {
+    if (!(r && r.returnValue)) console.log('privacy: LG\'s update check could not be ' + (enabled ? 'switched back on' : 'switched off'));
+    cb(!!(r && r.returnValue));
+  });
+}
+
+// At start: blocking on, LG's update check off too, as an older Homebrew Channel left it.
+function checkUpdateSetting() {
+  if (!luna || !tvUpdatesBlocked()) return;
+  luna('com.webos.settingsservice/getSystemSettings', { category: 'support', keys: ['softwareUpdateEnable'] }, function (r) {
+    var v = r && r.settings && r.settings.softwareUpdateEnable;
+    if (v === true || v === 'true') {
+      console.log('privacy: TV updates are blocked; LG\'s update check switched off too');
+      setUpdateCheck(false);
+    }
+  });
+}
+
+/*
+ * Another tool can take the table off /etc/hosts while the TV runs: Life's
+ * Good Without Spying unmounts /etc/hosts while it shows that tool's marker,
+ * which the table now carries (#1716). The ad blocker then stopped, and the
+ * Privacy tab said Off with the setting on, until the next start. Asked every
+ * minute: the table is put back where it is wanted and not what /etc/hosts
+ * shows, never while it is being changed here.
+ */
+function keepTable(cb) {
+  cb = cb || function () {};
+  if (hostsBusy || !tableWanted(flagMode())) return cb(false);
+  clearCache();
+  if (isTableMounted()) return cb(false);
+  console.log('adblock: the table was taken off /etc/hosts, as another tool does when it applies its own block; put back');
+  applyHostsTable(function (err) { cb(!err); });
+}
+
 function setTvUpdatesBlocked(on, cb) {
   try {
     if (on) fs.writeFileSync(HBC_BLOCK_UPDATES_FLAG, '', 'utf8');
@@ -1163,6 +1318,7 @@ function setTvUpdatesBlocked(on, cb) {
     if (cb) cb({ ok: false, error: msg('srv.tvUpdates.saveFailed', 'could not save the update setting: {error}', { error: e.message }) });
     return;
   }
+  setUpdateCheck(!on);
   applyHostsTable(function (err) {
     if (cb) cb({ ok: !err, error: err || undefined, tvUpdatesBlocked: tvUpdatesBlocked() });
   });
@@ -1181,14 +1337,18 @@ function checkBootAdBlock(cliMode) {
     var need = tableWanted(mode);
     if (need) writeHostsTable(mode);
     if (need && !isTableMounted()) {
-      execFn('/bin/mount', ['--bind', ADBLOCK_HOSTS_FILE, '/etc/hosts'], { timeout: 3000 }, function (err) {
+      mountTable(function (err) {
         clearCache();
         if (!err) {
           syncAppHosts();
           console.log('adblock: restored /etc/hosts bind-mount from previous boot');
         }
       });
-    } else syncAppHosts();
+    } else {
+      var top = topHostsLayer();
+      if (top && top.shared && isOwnHostsLayer(top)) makeHostsSlave(function () { clearCache(); syncAppHosts(); });
+      else syncAppHosts();
+    }
     if (waitsForSdp(mode)) scheduleSdpBlock();
   } catch (e) {}
 }
@@ -1817,6 +1977,10 @@ function learnCountry() {
 
 module.exports = {
   init: init,
+  keepTable: keepTable,
+  // For tests: earlier tests' real mounts still running count as a change in progress.
+  _hostsIdle: function () { hostsBusy = 0; },
+  checkUpdateSetting: checkUpdateSetting,
   isAdBlockActive: isAdBlockActive,
   adBlockMode: adBlockMode,
   blockedBy: blockedBy,

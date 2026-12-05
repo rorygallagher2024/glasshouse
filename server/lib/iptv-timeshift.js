@@ -286,6 +286,9 @@ function leased(until) {
 // What the dashboard shows: the stick found, with its free space, or null.
 function stick(cb) { findStick(function (v) { cb(v ? { free: v.free } : null); }); }
 
+// The stick's own folder, for recordings kept (lib/iptv-recordings): cb({ root, free }) or cb(null).
+function stickRoot(cb) { findStick(function (v) { cb(v ? { root: path.dirname(v.dir), free: v.free } : null); }); }
+
 // The stick as last looked at, without looking: undefined when not yet.
 function stickNow() { return stickSeen.known ? (stickSeen.value ? { free: stickSeen.value.free } : null) : undefined; }
 
@@ -331,9 +334,12 @@ module.exports = {
   stats: stats,
   leased: leased,
   stick: stick,
+  stickRoot: stickRoot,
+  client: usableClient,
   stickNow: stickNow,
   clean: clean,
   stop: stop,
   _session: function () { return session; },
-  FOLDER: FOLDER
+  FOLDER: FOLDER,
+  UA: UA
 };

@@ -20,6 +20,7 @@ var path = require('path');
 var execFile = require('child_process').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
+var audio = require('./audio');
 var power = require('./power');
 var timers = require('./timers');
 
@@ -32,6 +33,8 @@ var THERMAL_PRESENT = !!THERMAL_SOURCE;
 var EMMC_WEAR_PRESENT = fs.existsSync('/sys/block/mmcblk0/device/life_time');
 
 var lunaFn = null;
+// The luna queue's first lane, for the device detection the start waits on.
+var lunaFirstFn = null;
 var lunaCachedFn = null;
 var configObj = null;
 /** @type {typeof import('./oled')} */
@@ -227,9 +230,23 @@ var SOC_ARCH = {
 };
 
 
+var siliconDeferredTimer = null;
+var SILICON_INFO_TRIES = 3;
+var SILICON_INFO_RETRY_MS = 3000;
+var SILICON_DEFERRED_MS = [15000, 45000];
+var siliconTries = SILICON_INFO_TRIES;
+var siliconRetryMs = SILICON_INFO_RETRY_MS;
+var siliconDeferredMs = SILICON_DEFERRED_MS;
+var onSiliconInfoFn = null;
+
 function init(opts) {
   opts = opts || {};
+  if (siliconDeferredTimer) {
+    clearTimeout(siliconDeferredTimer);
+    siliconDeferredTimer = null;
+  }
   lunaFn = opts.luna;
+  lunaFirstFn = opts.lunaFirst || null;
   lunaCachedFn = opts.lunaCached;
   if (lunaFn) alwaysOnSupported();
   configObj = opts.config;
@@ -241,6 +258,10 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
+  siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
+  siliconRetryMs = typeof opts.siliconInfoRetryMs === 'number' ? opts.siliconInfoRetryMs : SILICON_INFO_RETRY_MS;
+  siliconDeferredMs = Array.isArray(opts.siliconDeferredMs) ? opts.siliconDeferredMs : SILICON_DEFERRED_MS;
   tvwebVersionStr = opts.tvwebVersion || '0.0.0';
   loadHdmiSeen();
   hasMediaState = readTrimmed(MEDIA_SEEN_FILE) !== null;
@@ -949,16 +970,23 @@ function hdmiSources(status, map) {
  * HDMI view uses. cb({ 1: { powered, locked } }); an input whose driver has
  * no +5V field (the HDMI 2.0 driver of webOS 4) is left out.
  */
+/*
+ * Not held for configd: Glasshouse Home's catalogue waits on this, and the
+ * first ask after a start is a luna-send. Right after a C6 (webOS 11.2.0)
+ * booted it took 237 ms of the catalogue's 253, and a reply up to 3.3 s was
+ * seen at a start. Until the map is known the base table is used, which every
+ * board measured matches, and the map is read for next time.
+ */
 function hdmiSignalByInput(cb) {
-  hdmiReceiverMap(function (map) {
-    var status = readHdmiStatus();
-    var out = {};
-    hdmiSources(status, map).forEach(function (src) {
-      var raw = status[src.receiver] || '';
-      out[src.input] = { powered: src.powered, locked: /PHY\s+Lock\[1\]/i.test(raw) || realtekField(raw, 'phy_lock_status') === '1' };
-    });
-    cb(out);
+  if (hdmiReceivers === undefined) hdmiReceiverMap(function () {});
+  var map = hdmiReceivers || HDMI_BASE_MAP;
+  var status = readHdmiStatus();
+  var out = {};
+  hdmiSources(status, map).forEach(function (src) {
+    var raw = status[src.receiver] || '';
+    out[src.input] = { powered: src.powered, locked: /PHY\s+Lock\[1\]/i.test(raw) || realtekField(raw, 'phy_lock_status') === '1' };
   });
+  cb(out);
 }
 
 /*
@@ -1300,7 +1328,7 @@ function pictureModes(cb) {
     });
 }
 
-function refreshInputNames(cb) {
+function refreshInputNames(cb, first) {
   if (Date.now() - lastInputScan < 60000 && Object.keys(inputNameMap).length > 0) {
     if (cb) cb(inputNameMap);
     return;
@@ -1309,7 +1337,7 @@ function refreshInputNames(cb) {
     if (cb) cb(inputNameMap);
     return;
   }
-  lunaFn('com.webos.service.eim/getAllInputStatus', {}, function (res) {
+  ((first && lunaFirstFn) || lunaFn)('com.webos.service.eim/getAllInputStatus', {}, function (res) {
     if (res && res.devices && res.devices.length) {
       for (var i = 0; i < res.devices.length; i++) {
         var d = res.devices[i];
@@ -1360,7 +1388,8 @@ function parseAppList(raw) {
  */
 var APPS_SCAN_MS = 60000;
 
-function refreshInstalledApps(cb) {
+function refreshInstalledApps(cb, first) {
+  var via = (first && lunaFirstFn) || lunaFn;
   var now = Date.now();
   if (installedApps.length > 0 && now >= lastAppsScan && now - lastAppsScan < APPS_SCAN_MS) {
     if (cb) cb(installedApps);
@@ -1370,7 +1399,7 @@ function refreshInstalledApps(cb) {
     if (cb) cb(installedApps);
     return;
   }
-  lunaFn('com.webos.applicationManager/listApps', {}, function (res) {
+  via('com.webos.applicationManager/listApps', {}, function (res) {
     var raw = (res && (res.launchPoints || res.apps)) || null;
     if (Array.isArray(raw) && raw.length > 0) {
       installedApps = parseAppList(raw);
@@ -1378,7 +1407,7 @@ function refreshInstalledApps(cb) {
       if (cb) cb(installedApps);
       return;
     }
-    lunaFn('com.webos.applicationManager/listLaunchPoints', {}, function (lp) {
+    via('com.webos.applicationManager/listLaunchPoints', {}, function (lp) {
       var rawLp = (lp && (lp.launchPoints || lp.apps)) || null;
       if (Array.isArray(rawLp)) {
         installedApps = parseAppList(rawLp);
@@ -1555,10 +1584,13 @@ function hdmiInputs(cb) {
                        devs[d].lastUniqueId !== -1;
           var plugIn = typeof devs[d].hdmiPlugIn === 'boolean' ? devs[d].hdmiPlugIn
             : cableTold && devs[d].connected === true;
-          var seen = !!(hasCec || plugIn || (devs[d].subCount > 0));
-          // HDMI_2 is com.webos.app.hdmi2, for firmware that leaves appId out.
           var appId = devs[d].appId || names.inputAppId(key);
           var portNum = names.hdmiPort(key);
+          var isEarcPort = portNum === earcPort || devs[d].port === earcPort;
+          var arcDeviceSeen = !!(res && res.arcDevice === true && isEarcPort &&
+            devs[d].hdmiPlugIn !== false && devs[d].connected !== false);
+          var seen = !!(hasCec || plugIn || (devs[d].subCount > 0) || arcDeviceSeen);
+          // HDMI_2 is com.webos.app.hdmi2, for firmware that leaves appId out.
           inputs.push({
             id: devs[d].id,
             port: devs[d].port,
@@ -1755,6 +1787,10 @@ function isDummyCell(cell) {
   return !cell || !/[1-9a-zA-Z]/.test(cell);
 }
 
+function isSiliconUnsupported(res) {
+  return !!(res && res.returnValue === false && /not handled|not found|unknown method/i.test(String(res.errorText || '')));
+}
+
 function detectHardwareInfo(sdkVersion, cb) {
   HARDWARE_INFO.webos = detectWebosVersion(sdkVersion);
   var envRaw = readTrimmed('/var/luna/preferences/environmentCondition');
@@ -1782,18 +1818,48 @@ function detectHardwareInfo(sdkVersion, cb) {
     return;
   }
 
-  function readSiliconInfo() {
-    lunaFn('com.webos.service.panelcontroller/getOledCellInfo', {}, function (cellRes) {
-      if (cellRes && cellRes.cellInfo && !isDummyCell(cellRes.cellInfo)) {
-        HARDWARE_INFO.cell = cellRes.cellInfo;
+  function querySiliconInfo(useFirst, onDone) {
+    var via = (useFirst && lunaFirstFn) || lunaFn;
+    via('com.webos.service.panelcontroller/getOledCellInfo', {}, function (cellRes) {
+      if (!(cellRes && cellRes.cellInfo && !isDummyCell(cellRes.cellInfo))) {
+        return onDone(isSiliconUnsupported(cellRes) ? 'unsupported' : 'empty');
       }
-      lunaFn('com.webos.service.panelcontroller/getOledTconInfo', {}, function (tconRes) {
+      HARDWARE_INFO.cell = cellRes.cellInfo;
+      via('com.webos.service.panelcontroller/getOledTconInfo', {}, function (tconRes) {
         if (HARDWARE_INFO.cell && tconRes && tconRes.tconParamForInstart) {
           HARDWARE_INFO.tconFirmware = tconRes.tconParamForInstart.tconFpgaFirmwareVer || null;
           HARDWARE_INFO.tconModule = tconRes.tconParamForInstart.tconModuleInfo || null;
         }
-        if (cb) cb();
+        onDone('ok');
       });
+    });
+  }
+
+  function scheduleSiliconRetry(idx) {
+    if (HARDWARE_INFO.cell || idx >= siliconDeferredMs.length || !lunaFn) return;
+    if (siliconDeferredTimer) clearTimeout(siliconDeferredTimer);
+    siliconDeferredTimer = setTimeout(function () {
+      siliconDeferredTimer = null;
+      if (HARDWARE_INFO.cell || !lunaFn) return;
+      querySiliconInfo(false, function (status) {
+        if (status === 'ok') {
+          if (onSiliconInfoFn) onSiliconInfoFn();
+          return;
+        }
+        if (status === 'empty') scheduleSiliconRetry(idx + 1);
+      });
+    }, siliconDeferredMs[idx]);
+    if (siliconDeferredTimer.unref) siliconDeferredTimer.unref();
+  }
+
+  function readSiliconInfo(triesLeft) {
+    if (triesLeft === undefined) triesLeft = Math.max(0, siliconTries - 1);
+    querySiliconInfo(true, function (status) {
+      if (status === 'empty' && triesLeft > 0) {
+        return setTimeout(function () { readSiliconInfo(triesLeft - 1); }, siliconRetryMs);
+      }
+      if (status === 'empty') scheduleSiliconRetry(0);
+      if (cb) cb();
     });
   }
 
@@ -1821,7 +1887,7 @@ function detectDeviceInfo(cb, triesLeft) {
     return;
   }
   if (triesLeft === undefined) triesLeft = DEVICE_INFO_TRIES - 1;
-  lunaFn('com.webos.service.tv.systemproperty/getSystemProperties',
+  (lunaFirstFn || lunaFn)('com.webos.service.tv.systemproperty/getSystemProperties',
     { keys: ['modelName', 'firmwareVersion', 'boardType', 'sdkVersion'] },
     function (res) {
       if (!(res && res.modelName) && triesLeft > 0) {
@@ -1854,7 +1920,9 @@ function detectDeviceInfo(cb, triesLeft) {
 
 var frontLightsWaiters = null;
 
-function detectFrontLights(cb) {
+// first, here and in the two below: through the luna queue's first lane, for
+// the discovery a start waits on.
+function detectFrontLights(cb, first) {
   if (hasLogoLight !== null) {
     if (cb) cb(hasLogoLight);
     return;
@@ -1868,7 +1936,7 @@ function detectFrontLights(cb) {
     return;
   }
   frontLightsWaiters = cb ? [cb] : [];
-  lunaFn('com.webos.service.tv.systemproperty/getSystemProperties',
+  ((first && lunaFirstFn) || lunaFn)('com.webos.service.tv.systemproperty/getSystemProperties',
        { keys: ['tv.model.logoLight'] }, function (res) {
     var v = res && res['tv.model.logoLight'];
     hasLogoLight = (v === true);
@@ -2130,7 +2198,8 @@ function alwaysReadyShowing(next) {
 
 function readPowerStats(out, done) {
   alwaysReadyShowing(function (showing) {
-    lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
+    // Kept while the power subscription runs, which clears it on a change.
+    lunaCachedFn('com.webos.service.tvpower/power/getPowerState', {}, 2000, function (pw) {
       var rawPower = pw ? (pw.state || pw.processing) : null;
       if (showing && rawPower === 'Active') rawPower = 'Always Ready';
       /*
@@ -2323,10 +2392,20 @@ function readSoundAndMediaStats(out, done) {
           // while nothing plays. The last answer goes out and the next is asked
           // for behind it: waiting on the answer only some collections got it,
           // and the dashboard's line came and went every few seconds.
+          var refreshAmstSoundInput = function () {
+            var amst = audio.amstAudioInput();
+            if (amst.readable) {
+              lastSoundInput = amst.input ? { codec: amst.input.codec, codec_raw: amst.codecRaw } : null;
+            }
+          };
+          if (soundFormatSupported === false) refreshAmstSoundInput();
           if (lastSoundInput) out.sound.input = lastSoundInput;
           lunaCachedFn('com.webos.service.audio/tv/getAudioInputProperty', {}, 3000, function (ap) {
             if (ap && ap.returnValue === false && /Unknown method/i.test(String(ap.errorText || ''))) soundFormatSupported = false;
-            if (!ap || ap.returnValue === false) return;
+            if (!ap || ap.returnValue === false) {
+              if (soundFormatSupported === false) refreshAmstSoundInput();
+              return;
+            }
             soundFormatSupported = true;
             var prop = Array.isArray(ap.audioInputProperty) ? ap.audioInputProperty[0] : null;
             if (!prop || !prop.codec) { lastSoundInput = null; return; }
@@ -2565,6 +2644,8 @@ function getCapabilities(extra) {
     hasRemoteButtons: !!extra.hasRemoteButtons,
     watchHistory: !!extra.watchHistory,
     hasSoundFormat: soundFormatSupported === true,
+    hasGsrStressCount: (oledModule && typeof oledModule.hasGsrStressCount === 'function')
+      ? oledModule.hasGsrStressCount() : null,
     userEntities: extra.userEntities || {}
   };
 }
@@ -2599,6 +2680,9 @@ function getCapabilitySignature() {
     if (powerTimersSeen.on) cap.push('on_timer');
     if (powerTimersSeen.off) cap.push('off_timer');
   }
+  var gsrStress = (oledModule && typeof oledModule.hasGsrStressCount === 'function')
+    ? oledModule.hasGsrStressCount() : null;
+  if (gsrStress !== null) cap.push(gsrStress ? 'gsr_stress' : 'no_gsr_stress');
   return cap.sort().join(',');
 }
 

@@ -297,8 +297,37 @@ function xtreamAccount(doc) {
     maxConnections: parseInt(u.max_connections, 10) || null,
     activeConnections: parseInt(u.active_cons, 10) || 0,
     trial: String(u.is_trial) === '1',
-    formats: formats.map(String).filter(function (f) { return /^(m3u8|ts|rtmp)$/.test(f); })
+    formats: formats.map(String).filter(function (f) { return /^(m3u8|ts|rtmp)$/.test(f); }),
+    utcOffset: xtreamUtcOffset(doc.server_info)
   };
+}
+
+/*
+ * The panel's clock against UTC, in minutes, from its own time and timestamp:
+ * an archive address names its start in the panel's local time. null when
+ * the panel does not say. Rounded to the quarter hour, as time zones are.
+ */
+function xtreamUtcOffset(si) {
+  if (!si || typeof si !== 'object') return null;
+  var ts = parseInt(si.timestamp_now, 10);
+  var m = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)(?::(\d\d))?$/.exec(String(si.time_now || ''));
+  if (!(ts > 0) || !m) return null;
+  var local = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  var off = Math.round((local - ts * 1000) / 900000) * 15;
+  return Math.abs(off) <= 14 * 60 ? off : null;
+}
+
+/*
+ * A programme from a channel's archive (catch-up), as an Xtream panel serves
+ * it: /timeshift/user/pass/minutes/YYYY-MM-DD:HH-MM/stream.ext, the start in
+ * the panel's local time. Minutes are the address's smallest step.
+ */
+function xtreamArchiveUrl(server, user, pass, streamId, startMs, minutes, utcOffset, ext) {
+  var d = new Date(startMs + (utcOffset || 0) * 60000);
+  var two = function (n) { return (n < 10 ? '0' : '') + n; };
+  var at = d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) + ':' + two(d.getUTCHours()) + '-' + two(d.getUTCMinutes());
+  return String(server).replace(/\/+$/, '') + '/timeshift/' + encodeURIComponent(user) + '/' + encodeURIComponent(pass) + '/' +
+    Math.max(1, Math.ceil(minutes)) + '/' + at + '/' + streamId + '.' + (ext === 'ts' ? 'ts' : 'm3u8');
 }
 
 // The output a <video> can take: HLS where the panel allows it.
@@ -488,6 +517,110 @@ XmltvReader.prototype.scan = function (final) {
 };
 
 // Ids and names compared loosely: case, spaces, dots and "HD" set aside.
+/*
+ * Search's own folding: lower case, accents off, so "malmo" finds "Malmö FF"
+ * and "Malmö" finds "MALMO".
+ */
+var FOLD = { a: /[\u00e0-\u00e5]/g, e: /[\u00e8-\u00eb]/g, i: /[\u00ec-\u00ef]/g, o: /[\u00f2-\u00f6\u00f8]/g, u: /[\u00f9-\u00fc]/g,
+  c: /\u00e7/g, n: /\u00f1/g, y: /[\u00fd\u00ff]/g, ae: /\u00e6/g, ss: /\u00df/g };
+function fold(s) {
+  s = String(s || '').toLowerCase();
+  for (var k in FOLD) if (FOLD.hasOwnProperty(k)) s = s.replace(FOLD[k], k);
+  return s;
+}
+
+/*
+ * An event channel: providers of sport name a channel after the one event it
+ * carries, with its start, and rename it for the next. The shapes read, each
+ * seen in a Nordic provider's list:
+ *   "18:00 Nashville - Ottawa | NHL 11/30 [Viaplay SE]"       (month/day)
+ *   "Mosconi Cup @ Nov 30 7:00 PM :Viaplay SE 07"
+ *   "LIVE | CAGLIARI - MILAN | Mon 30 Nov 20:35 CET (SE) | ... | SE: PLAY+ PPV 9"
+ *   "SE: PRIME PPV 7 - COMMANDERS VS. DOLPHINS | Sun 16 Nov 14:57 | ..."
+ *   "Bundesliga 01x: Bayern Munich vs. SC Paderborn 07 | Friday, 04 December 2026 19:30"
+ * A time with no zone named is in the zone given (minutes east of UTC), which
+ * the owner sets, or without one the TV's own; a date with no year is the
+ * one nearest now. The LIVE, NEXT and ENDED some names start with are as old as
+ * the playlist, so the start alone says what is on. { title, start } or null.
+ */
+var MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+var ZONES = { UTC: 0, GMT: 0, WET: 0, BST: 60, WEST: 60, CET: 60, CEST: 120, EET: 120, EEST: 180, MSK: 180,
+  EST: -300, EDT: -240, CST: -360, CDT: -300, MST: -420, MDT: -360, PST: -480, PDT: -420, AEST: 600, AEDT: 660 };
+// North America's zones as they are written all year: standard time, and an hour on in summer.
+var ZONES_US = { ET: -300, CT: -360, MT: -420, PT: -480 };
+
+// Summer time in the United States and Canada: from March's second Sunday to November's first.
+function usSummer(year, month, day) {
+  if (month < 2 || month > 10) return false;
+  if (month > 2 && month < 10) return true;
+  var first = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  var sunday = 1 + (7 - first) % 7 + (month === 2 ? 7 : 0);
+  return month === 2 ? day >= sunday : day < sunday;
+}
+
+// A zone's name as minutes east of UTC on a date, or undefined for one not known.
+function zoneOf(name, year, month, day) {
+  if (ZONES.hasOwnProperty(name)) return ZONES[name];
+  if (ZONES_US.hasOwnProperty(name)) return ZONES_US[name] + (usSummer(year, month, day) ? 60 : 0);
+  return undefined;
+}
+var EVENT_CLOCK_RE = /^(\d{1,2}):(\d{2}) (.+?) (\d{1,2})\/(\d{1,2})(?: ?\[[^\]]*\])?$/;
+var EVENT_AT_RE = /^(.*?) ?@ ?([A-Za-z]{3})[a-z]* (\d{1,2}),? (\d{1,2}):(\d{2}) ?([AP]M)?(?: ([A-Z]{2,4}))?(?: ?:.*)?$/;
+var EVENT_DATE_RE = /^(?:[A-Za-z]+,? )?(\d{1,2}) ([A-Za-z]{3})[a-z]*\.?(?: (\d{4}))? (\d{1,2}):(\d{2})(?: ([A-Z]{2,4})\b)?/;
+
+// zone: a zone's name from the channel's own name, minutes east of UTC, or undefined for the TV's own time.
+function eventTime(now, year, month, day, hour, minute, zone) {
+  if (!(month >= 0 && month < 12) || !(day >= 1 && day <= 31) || !(hour >= 0 && hour <= 23) || !(minute >= 0 && minute <= 59)) return 0;
+  function at(y) {
+    var east = typeof zone === 'string' ? zoneOf(zone, y, month, day) : zone;
+    return east === undefined ? new Date(y, month, day, hour, minute).getTime() : Date.UTC(y, month, day, hour, minute) - east * 60000;
+  }
+  if (year) return at(year);
+  var y0 = new Date(now).getFullYear(), best = 0;
+  [y0 - 1, y0, y0 + 1].forEach(function (y) {
+    var t = at(y);
+    if (!best || Math.abs(t - now) < Math.abs(best - now)) best = t;
+  });
+  return best;
+}
+
+function eventTitle(s) {
+  s = String(s || '').replace(/\s*\|\s*/g, ' · ').replace(/\s+(?:FHD|UHD|HD|SD|4K|HEVC)$/i, '').replace(/^[\s\-:·]+|[\s\-:·]+$/g, '');
+  return /^no event\b/i.test(s) ? '' : clip(s, 120);
+}
+
+function eventOf(name, now, zone) {
+  function named(z) { return z && zoneOf(z, 2000, 0, 1) !== undefined ? z : zone; }
+  name = String(name || '').replace(/\s+/g, ' ').replace(/^ | $/g, '');
+  if (name.length < 8 || name.length > 300) return null;
+  var m = EVENT_CLOCK_RE.exec(name), title = '', start = 0;
+  if (m) {
+    // Month first, as these lists write it; a first number over 12 can only be the day.
+    var a = +m[4], b = +m[5];
+    start = a > 12 ? eventTime(now, 0, b - 1, a, +m[1], +m[2], zone) : eventTime(now, 0, a - 1, b, +m[1], +m[2], zone);
+    title = eventTitle(m[3]);
+  } else if ((m = EVENT_AT_RE.exec(name))) {
+    var hour = +m[4];
+    // "14:00 PM" is written too: only an hour under 12 is moved by it.
+    if (m[6] === 'PM' && hour < 12) hour += 12;
+    else if (m[6] === 'AM' && hour === 12) hour = 0;
+    start = eventTime(now, 0, MONTHS[m[2].toLowerCase()], +m[3], hour, +m[5], named(m[7]));
+    // "Viaplay SE Event 08 Nordic:Generation xG": the slot's own name goes.
+    title = eventTitle(m[1].replace(/^.*\bEvent \d+[^:]*:\s*/i, ''));
+  } else if (name.indexOf('|') !== -1) {
+    var parts = name.split('|').map(function (p) { return p.replace(/^ +| +$/g, ''); });
+    for (var i = 0; i < parts.length && !start; i++) {
+      var d = EVENT_DATE_RE.exec(parts[i]);
+      if (!d) continue;
+      start = eventTime(now, d[3] ? +d[3] : 0, MONTHS[d[2].toLowerCase()], +d[1], +d[4], +d[5], named(d[6]));
+      var first = /^(LIVE|NEXT|ENDED)$/i.test(parts[0]) ? 1 : 0;
+      if (i <= first) return null;
+      title = eventTitle(parts[first].replace(/^.*\bPPV ?\d+ ?- ?/i, '').replace(/^.{0,40}?\b\d{2}[^\w\s:]+: ?/, ''));
+    }
+  }
+  return start && title ? { title: title, start: start } : null;
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -596,10 +729,14 @@ module.exports = {
   XmltvReader: XmltvReader,
   xtreamAccount: xtreamAccount,
   xtreamExtension: xtreamExtension,
+  xtreamUtcOffset: xtreamUtcOffset,
+  xtreamArchiveUrl: xtreamArchiveUrl,
   maybeBase64: maybeBase64,
   unescapeXml: unescapeXml,
   xmltvTime: xmltvTime,
   normalise: normalise,
+  fold: fold,
+  eventOf: eventOf,
   matchGuide: matchGuide,
   urlDigest: urlDigest,
   entryHint: entryHint,
