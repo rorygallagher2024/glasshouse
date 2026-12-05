@@ -28,14 +28,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .camera #card{left:auto;right:56px;bottom:56px;width:700px;margin-left:0;padding:16px 28px 26px 16px;border-radius:24px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;text-align:left}
 .camera #picture{display:block;-webkit-flex:none;flex:none;margin-right:26px}
-.camera #text{-webkit-flex:1;flex:1;min-width:0}
+/* The question at the top of its column, the buttons at the bottom right,
+   level with the picture's lower edge. */
+.camera #text{-webkit-flex:1;flex:1;min-width:0;-webkit-align-self:stretch;align-self:stretch;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding-top:6px}
 .camera #title{font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .camera #message{font-size:21px;margin-top:4px}
 /* Up to four buttons and 40-character labels wrap onto a second line rather
    than run off the card. */
-.camera #buttons{margin-top:6px;white-space:normal}
-.camera .btn{min-width:120px;max-width:100%;margin:10px 12px 0 0;padding:10px 24px;border-radius:12px;font-size:22px;text-align:center;white-space:nowrap}
-.camera .btn.focus{-webkit-transform:scale(1.05);transform:scale(1.05)}
+.camera #buttons{margin-top:auto;padding-top:6px;white-space:normal;text-align:right}
+.camera .btn{min-width:88px;max-width:100%;margin:8px 0 0 10px;padding:0 22px;height:40px;line-height:40px;border:0;border-radius:20px;font-size:18px;font-weight:600;letter-spacing:.2px;text-align:center;white-space:nowrap;background:rgba(255,255,255,.1);color:#e6e6e6}
+.camera .btn.focus{background:#fff;color:#111;-webkit-transform:none;transform:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .camera #bar{left:16px;right:16px;bottom:10px;height:4px}
 #title{font-size:44px;font-weight:600;line-height:1.2}
 #message{font-size:30px;color:#c8c8c8;margin-top:14px;line-height:1.3}
