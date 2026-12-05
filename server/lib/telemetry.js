@@ -230,8 +230,21 @@ var SOC_ARCH = {
 };
 
 
+var siliconDeferredTimer = null;
+var SILICON_INFO_TRIES = 3;
+var SILICON_INFO_RETRY_MS = 3000;
+var SILICON_DEFERRED_MS = [15000, 45000];
+var siliconTries = SILICON_INFO_TRIES;
+var siliconRetryMs = SILICON_INFO_RETRY_MS;
+var siliconDeferredMs = SILICON_DEFERRED_MS;
+var onSiliconInfoFn = null;
+
 function init(opts) {
   opts = opts || {};
+  if (siliconDeferredTimer) {
+    clearTimeout(siliconDeferredTimer);
+    siliconDeferredTimer = null;
+  }
   lunaFn = opts.luna;
   lunaFirstFn = opts.lunaFirst || null;
   lunaCachedFn = opts.lunaCached;
@@ -245,6 +258,10 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
+  siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
+  siliconRetryMs = typeof opts.siliconInfoRetryMs === 'number' ? opts.siliconInfoRetryMs : SILICON_INFO_RETRY_MS;
+  siliconDeferredMs = Array.isArray(opts.siliconDeferredMs) ? opts.siliconDeferredMs : SILICON_DEFERRED_MS;
   tvwebVersionStr = opts.tvwebVersion || '0.0.0';
   loadHdmiSeen();
   hasMediaState = readTrimmed(MEDIA_SEEN_FILE) !== null;
@@ -1770,6 +1787,10 @@ function isDummyCell(cell) {
   return !cell || !/[1-9a-zA-Z]/.test(cell);
 }
 
+function isSiliconUnsupported(res) {
+  return !!(res && res.returnValue === false && /not handled|not found|unknown method/i.test(String(res.errorText || '')));
+}
+
 function detectHardwareInfo(sdkVersion, cb) {
   HARDWARE_INFO.webos = detectWebosVersion(sdkVersion);
   var envRaw = readTrimmed('/var/luna/preferences/environmentCondition');
@@ -1797,18 +1818,48 @@ function detectHardwareInfo(sdkVersion, cb) {
     return;
   }
 
-  function readSiliconInfo() {
-    (lunaFirstFn || lunaFn)('com.webos.service.panelcontroller/getOledCellInfo', {}, function (cellRes) {
-      if (cellRes && cellRes.cellInfo && !isDummyCell(cellRes.cellInfo)) {
-        HARDWARE_INFO.cell = cellRes.cellInfo;
+  function querySiliconInfo(useFirst, onDone) {
+    var via = (useFirst && lunaFirstFn) || lunaFn;
+    via('com.webos.service.panelcontroller/getOledCellInfo', {}, function (cellRes) {
+      if (!(cellRes && cellRes.cellInfo && !isDummyCell(cellRes.cellInfo))) {
+        return onDone(isSiliconUnsupported(cellRes) ? 'unsupported' : 'empty');
       }
-      (lunaFirstFn || lunaFn)('com.webos.service.panelcontroller/getOledTconInfo', {}, function (tconRes) {
+      HARDWARE_INFO.cell = cellRes.cellInfo;
+      via('com.webos.service.panelcontroller/getOledTconInfo', {}, function (tconRes) {
         if (HARDWARE_INFO.cell && tconRes && tconRes.tconParamForInstart) {
           HARDWARE_INFO.tconFirmware = tconRes.tconParamForInstart.tconFpgaFirmwareVer || null;
           HARDWARE_INFO.tconModule = tconRes.tconParamForInstart.tconModuleInfo || null;
         }
-        if (cb) cb();
+        onDone('ok');
       });
+    });
+  }
+
+  function scheduleSiliconRetry(idx) {
+    if (HARDWARE_INFO.cell || idx >= siliconDeferredMs.length || !lunaFn) return;
+    if (siliconDeferredTimer) clearTimeout(siliconDeferredTimer);
+    siliconDeferredTimer = setTimeout(function () {
+      siliconDeferredTimer = null;
+      if (HARDWARE_INFO.cell || !lunaFn) return;
+      querySiliconInfo(false, function (status) {
+        if (status === 'ok') {
+          if (onSiliconInfoFn) onSiliconInfoFn();
+          return;
+        }
+        if (status === 'empty') scheduleSiliconRetry(idx + 1);
+      });
+    }, siliconDeferredMs[idx]);
+    if (siliconDeferredTimer.unref) siliconDeferredTimer.unref();
+  }
+
+  function readSiliconInfo(triesLeft) {
+    if (triesLeft === undefined) triesLeft = Math.max(0, siliconTries - 1);
+    querySiliconInfo(true, function (status) {
+      if (status === 'empty' && triesLeft > 0) {
+        return setTimeout(function () { readSiliconInfo(triesLeft - 1); }, siliconRetryMs);
+      }
+      if (status === 'empty') scheduleSiliconRetry(0);
+      if (cb) cb();
     });
   }
 

@@ -879,6 +879,7 @@ telemetry.init({
   resettime: resettime,
   remoteBattery: remoteBattery,
   home: glasshouseHome,
+  onSiliconInfo: function () { republishDiscovery(); },
   tvwebVersion: TVWEB_DISPLAY_VERSION
 });
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
