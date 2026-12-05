@@ -40,6 +40,12 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     The starred channels of your Internet TV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [Internet TV](#internet-tv).
 
+-   **Sport now**
+
+    ---
+
+    Today's events on the Internet TV channels that are named after the one event they carry, as a sport provider's often are: those on now first, then those still to come. Shown only while there are any. See [Sport now](internet-tv.md#sport-now).
+
 -   **Recommended**
 
     ---

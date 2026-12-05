@@ -612,6 +612,24 @@ function run(sel, action, body, ctx) {
     named.name = nn;
     return { ok: true, list: named.id };
   }
+  if (action === 'list-move') {
+    /*
+     * A list a place earlier or later among the lists (dir -1 or 1, or
+     * 'first'), or with id a channel within its list: past the channels the
+     * lineup does not carry now, which Home does not show.
+     */
+    var moved = listById(sel, body.list), dir = body.dir === 'first' ? 'first' : body.dir === -1 || body.dir === 1 ? body.dir : 0;
+    if (!moved) return fail('list');
+    if (!dir) return fail('move');
+    var inList = body.id !== undefined, row = inList ? moved.channels : sel.lists, carried = ctx.lineup().byId, from = -1;
+    for (i = 0; i < row.length; i++) if (inList ? idOf(row[i]) === body.id : row[i] === moved) from = i;
+    if (from === -1) return fail('channel');
+    var to = dir === 'first' ? 0 : from + dir;
+    while (inList && dir !== 'first' && to >= 0 && to < row.length && !carried[idOf(row[to])]) to += dir;
+    if (to < 0 || to >= row.length) return { ok: true };
+    row.splice(to, 0, row.splice(from, 1)[0]);
+    return { ok: true };
+  }
   if (action === 'list-remove') {
     var count = sel.lists.length;
     sel.lists = sel.lists.filter(function (x) { return x.id !== body.list; });

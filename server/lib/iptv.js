@@ -1375,6 +1375,33 @@ function find(q, cb) {
 }
 
 
+/*
+ * Home's Sport row: the lineup's event channels (iptvParse.eventOf, a channel
+ * named after the one event it carries) whose event is on or starts before
+ * the next 06:00. A name tells no end, so an event counts as on for three
+ * hours. The same event on several channels is listed once, on the first of
+ * them in the lineup. Never a link.
+ */
+var EVENT_LENGTH_MS = 3 * HOUR, EVENTS_MAX = 40;
+function sportEvents() {
+  var now = nowMs(), until = new Date(now);
+  until.setHours(6, 0, 0, 0);
+  if (until.getTime() <= now) until.setDate(until.getDate() + 1);
+  var seen = {}, out = [];
+  getLineup().channels.forEach(function (c) {
+    if (c.missing || c.pending || c.unplayable) return;
+    var e = iptvParse.eventOf(c.renamed ? c.provName : c.name, now);
+    if (!e || e.start + EVENT_LENGTH_MS <= now || e.start >= until.getTime()) return;
+    // What follows the event in a name ("Nashville - Ottawa \u00b7 NHL") is set aside, as lists differ in it.
+    var same = iptvParse.fold(e.title.split('\u00b7')[0]).replace(/\b(vs?|at)\b/g, '').replace(/[^a-z0-9]+/g, '') + '@' + e.start;
+    if (seen[same]) return;
+    seen[same] = true;
+    out.push({ id: c.id, title: e.title, start: e.start, end: e.start + EVENT_LENGTH_MS });
+  });
+  out.sort(function (a, b) { return a.start - b.start; });
+  return { ok: true, events: out.slice(0, EVENTS_MAX) };
+}
+
 // Each result marked with its place in the lineup, if it has one.
 function markAdded(id, list) {
   var lu = getLineup();
@@ -2305,6 +2332,7 @@ module.exports = {
   playUrl: playUrl,
   catchupUrl: catchupUrl,
   find: find,
+  events: sportEvents,
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
   pinAction: pinAction,

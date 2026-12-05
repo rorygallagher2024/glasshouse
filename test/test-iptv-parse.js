@@ -189,4 +189,40 @@ assert.equal(parse.safeDerivedUrl('http://user:pw@l.example/a.png'), false);
 assert.equal(parse.safeDerivedUrl('file:///etc/passwd'), false);
 console.log('  ✓ initials, logo types by their bytes, and derived links without credentials');
 
+// Event channels: the start and the title out of a channel's name.
+(function () {
+  var now = new Date(2026, 10, 30, 22, 40).getTime();
+  function at(y, mo, d, h, mi) { return new Date(y, mo, d, h, mi).getTime(); }
+  var e = parse.eventOf('18:00 Viaplay NHL-måndag: Nashville - Ottawa | NHL 11/30 [Viaplay SE]', now);
+  assert.equal(e.start, at(2026, 10, 30, 18, 0));
+  assert.equal(e.title, 'Viaplay NHL-måndag: Nashville - Ottawa · NHL');
+  e = parse.eventOf('01:30 Houston Rockets - Los Angeles Lakers basket FHD 12/1 [HBO Max SE]', now);
+  assert.equal(e.start, at(2026, 11, 1, 1, 30));
+  assert.equal(e.title, 'Houston Rockets - Los Angeles Lakers basket');
+  e = parse.eventOf('Mosconi Cup @ Nov 30 7:00 PM :Viaplay SE 07', now);
+  assert.deepEqual(e, { title: 'Mosconi Cup', start: at(2026, 10, 30, 19, 0) });
+  e = parse.eventOf('Viaplay SE Event 10 Nordic:Sverige vs Brasilien @ Dec 1 8:00 PM', now);
+  assert.deepEqual(e, { title: 'Sverige vs Brasilien', start: at(2026, 11, 1, 20, 0) });
+  e = parse.eventOf('Snooker: Barry Hawkins vs Tom Ford @ Nov 30 20:00 PM :MAX NO 03', now);
+  assert.deepEqual(e, { title: 'Snooker: Barry Hawkins vs Tom Ford', start: at(2026, 10, 30, 20, 0) });
+  e = parse.eventOf('Basketball: Los Angeles Lakers @ Houston Rockets @ Dec 1 01:30 AM :MAX NO 06', now);
+  assert.deepEqual(e, { title: 'Basketball: Los Angeles Lakers @ Houston Rockets', start: at(2026, 11, 1, 1, 30) });
+  e = parse.eventOf('Olympics: Alpine Skiing @ Feb 7 11:20 AM :MAX NO 04', now);
+  assert.equal(e.start, at(2027, 1, 7, 11, 20), 'no year: the date nearest now');
+  e = parse.eventOf('LIVE | CAGLIARI - MILAN | Mon 30 Nov 20:35 CET (SE) | 8K EXCLUSIVE | SE: PLAY+ PPV 9', now);
+  assert.deepEqual(e, { title: 'CAGLIARI - MILAN', start: Date.UTC(2026, 10, 30, 19, 35) });
+  e = parse.eventOf('ENDED | KORIPALLON EM-KARSINTA | Mon 30 Nov 18:20 EET (FI) | 8K EXCLUSIVE | FI: PLAY+ PPV 2', now);
+  assert.equal(e.start, Date.UTC(2026, 10, 30, 16, 20), 'a named zone is kept to');
+  e = parse.eventOf('SE: PRIME PPV 7 - COMMANDERS VS. DOLPHINS | Sun 16 Nov 14:57 | 8K EXCLUSIVE', now);
+  assert.deepEqual(e, { title: 'COMMANDERS VS. DOLPHINS', start: at(2026, 10, 16, 14, 57) });
+  e = parse.eventOf('Bundesliga 01ⓧ: Bayern Munich vs. SC Paderborn 07 | Friday, 04 December 2026 19:30', now);
+  assert.deepEqual(e, { title: 'Bayern Munich vs. SC Paderborn 07', start: at(2026, 11, 4, 19, 30) });
+  ['- NO EVENT STREAMING - | 8K EXCLUSIVE | SE: MAX PPV 3', 'DK: NORLYSPLAY PPV 1 - NO EVENT STREAMING - 8K EXCLUSIVE', ':MAX NO 07',
+    '-= Reload your playlist =-', 'MAX Extra 1 FHD SE', 'Allsvenskan AIK HD SE', 'TV4 | Sverige', 'Sky Sport Bundesliga 1 HD DE',
+    'Mon 30 Nov 20:35 CET | SE: PPV 1', '25:00 Nobody 11/30', ''].forEach(function (n) {
+    assert.strictEqual(parse.eventOf(n, now), null, n);
+  });
+})();
+console.log('  ✓ event channels: a start and a title from each shape of name, and none from an ordinary channel');
+
 console.log('ALL test-iptv-parse.js assertions passed!\n');

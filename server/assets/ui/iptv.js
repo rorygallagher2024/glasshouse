@@ -167,7 +167,8 @@ function homeTvOwnHtml() {
     cut: t('home.tv.recStateCut', 'Recorded in part') }[r.state] || (r.error === 'missed' ? t('home.tv.recStateMissed', 'Missed: the TV was off') : t('home.tv.recStateFailed', 'Not recorded')));
   const size = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB';
   return section(t('home.tv.own.lists', 'Lists'), t('home.tv.own.listsDesc2', 'Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.'),
-      o.lists.map(l => line(t('home.tv.own.list', '{name} ({n})', { name: l.name, n: l.ids.length }),
+      o.lists.map((l, i) => line(t('home.tv.own.list', '{name} ({n})', { name: l.name, n: l.ids.length }),
+        (o.lists.length > 1 ? `<button type="button" class="pill idle" ${usable || (i ? '' : 'disabled')} onclick="homeTvOwnAct('list-up', '${jsq(l.id)}')">${esc(t('home.tv.own.up', 'Up'))}</button><button type="button" class="pill idle" ${usable || (i < o.lists.length - 1 ? '' : 'disabled')} onclick="homeTvOwnAct('list-down', '${jsq(l.id)}')">${esc(t('home.tv.own.down', 'Down'))}</button>` : '') +
         btn(t('home.tv.own.rename', 'Rename'), `homeTvOwnAct('list-name', '${jsq(l.id)}')`) + btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('list-remove', '${jsq(l.id)}')`)))) +
     section(t('home.tv.own.reminders', 'Reminders'), t('home.tv.own.remindersDesc', 'The TV asks a minute before each starts, with Watch.'),
       o.reminders.map((r, i) => line(`${when(r.start)}  ${r.title}${o.names[r.id] ? ', ' + o.names[r.id] : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('reminder', ${i})`)))) +
@@ -183,7 +184,8 @@ async function homeTvOwnAct(what, ref) {
       const name = prompt(t('home.tv.own.renameAsk', 'The list’s name'), l ? l.name : '');
       if (!name || !name.trim()) return;
       await homePost('/api/iptv/lineup', { action: 'list-name', list: ref, name: name.trim() });
-    } else if (what === 'list-remove') await homePost('/api/iptv/lineup', { action: 'list-remove', list: ref });
+    } else if (what === 'list-up' || what === 'list-down') await homePost('/api/iptv/lineup', { action: 'list-move', list: ref, dir: what === 'list-up' ? -1 : 1 });
+    else if (what === 'list-remove') await homePost('/api/iptv/lineup', { action: 'list-remove', list: ref });
     else if (what === 'reminder') {
       const r = o.reminders[ref];
       if (r) await homePost('/api/iptv/reminder', { id: r.id, start: r.start, end: r.end, title: r.title, on: false });
