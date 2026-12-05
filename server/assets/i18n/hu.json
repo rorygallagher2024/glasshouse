@@ -101,8 +101,6 @@
  "apps.group.apps": {"text": "Alkalmazások", "from": "Apps"},
  "apps.group.apps.desc": {"text": "A TV-n lévő alkalmazások és weboldalak: hozzáadásuk és eltávolításuk.", "from": "The apps and web pages on the TV: adding them and removing them."},
  "apps.group.bg": {"text": "Háttér", "from": "Background"},
- "apps.group.bg.desc": {"text": "A TV által automatikusan futtatott háttérfolyamatok. Egy részük kikapcsolásával memória szabadítható fel.", "from": "What the TV runs without being asked. Switching some of it off frees memory."},
- "apps.heading": {"text": "Alkalmazások és kezdőképernyő", "from": "Apps & Home Screen Launcher"},
  "apps.home": {"text": "Kezdőképernyő elrendezése", "from": "Home screen layout"},
  "apps.home.asLg": {"text": "Ahogy az LG beállította", "from": "As LG has it"},
  "apps.home.desc": {"text": "Az LG Kezdőképernyő mely részei látszanak, és mely bemeneteknek van csempéje az alkalmazások között. A módosítás néhány másodpercig tart, amíg a Kezdőképernyő újraindul.", "from": "Which parts of LG’s Home screen show, and which inputs have a tile among the apps. A change takes a few seconds, while the Home screen starts again."},
@@ -3219,7 +3217,6 @@
  "tv.home.tv.addOnWeb": {"text": "Lejátszási listát a böngészős vezérlőpult Home lapján lehet hozzáadni, ahol beírható a hivatkozása vagy a bejelentkezési adatok.", "from": "A playlist is added on the browser dashboard’s Home tab, where its link or login can be typed."},
  "tv.home.tv.noPlaylist": {"text": "Nincs lejátszási lista", "from": "No playlist"},
  "apps.group.net": {"text": "Hálózat", "from": "Network"},
- "apps.group.net.desc": {"text": "Hogyan érik el az alkalmazások az internetet.", "from": "How apps reach the internet."},
  "apps.dns": {"text": "Alkalmazások DNS-beállítása", "from": "DNS app configuration"},
  "apps.dns.desc": {"text": "Az itt szereplő alkalmazás saját DNS-kiszolgálókkal oldhatja fel a neveket, például 1.1.1.1-gyel vagy egy Pi-hole-lal, miközben a TV minden más része továbbra is a TV DNS-ét használja. A módosítás az alkalmazás következő indításakor lép életbe. Csak azok az alkalmazások jelennek meg, amelyeket az LG saját homokozóban futtat, és csak miután megnyitották őket; a webes alkalmazások egyetlen közös folyamatban futnak, így nem kaphatnak sajátot.", "from": "An app here can look names up with DNS servers of its own, such as 1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been opened; web apps share one process and cannot have their own."},
  "apps.dns.noneSet": {"text": "Nincs beállítva", "from": "None set"},
@@ -4192,5 +4189,11 @@
  "ss.haNeedsConnect": {"text": "A Home Assistant még nincs csatlakoztatva. Add meg a címét és egy tokent a Csatlakozás a Home Assistanthez részben, a Home Assistant lapon.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Home Assistant beállítások megnyitása", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Előbb csatlakozz a Home Assistanthez a Home Assistant lapon.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} képernyővédő", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} képernyővédő", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Telepítve", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Katalógus", "from": "Catalog"},
+  "apps.installed.search": {"text": "Telepített appok szűrése", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Frissítések", "from": "Updates"},
+  "apps.updates.one": {"text": "1 frissítés", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} frissítés", "from": "{n} updates"}
 }

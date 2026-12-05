@@ -9,6 +9,90 @@ let appsData = null;
 const tilePending = {};
 let appsLoading = false;
 let appsAgain = false;
+let appsSubView = 'installed';
+
+function setAppsSubView(view) {
+  const valid = ['installed', 'catalog', 'background', 'network'];
+  appsSubView = valid.includes(view) ? view : 'installed';
+  if (appsSubView === 'network' && q('apps-sub-net') && q('apps-sub-net').hidden) appsSubView = 'installed';
+  const pane = q('appspane');
+  if (pane && typeof pane.setAttribute === 'function') pane.setAttribute('data-apps-view', appsSubView);
+  const nav = q('apps-subnav');
+  if (nav && typeof nav.querySelectorAll === 'function') {
+    const btns = nav.querySelectorAll('button[data-apps-view]');
+    for (let i = 0; i < btns.length; i++) {
+      const on = btns[i].getAttribute('data-apps-view') === appsSubView;
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  const kpiGrid = q('apps-kpi-grid');
+  if (kpiGrid && typeof kpiGrid.querySelectorAll === 'function') {
+    const kpis = kpiGrid.querySelectorAll('button[data-apps-kpi]');
+    for (let i = 0; i < kpis.length; i++) {
+      const on = kpis[i].getAttribute('data-apps-kpi') === appsSubView;
+      kpis[i].classList.toggle('on', on);
+      kpis[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
+}
+
+function updateAppsOverview() {
+  const d = appsData;
+  const cat = typeof catalogData !== 'undefined' ? catalogData : null;
+  if (d) {
+    const inst = d.installed || [];
+    const pages = d.savedPages || [];
+    const totalBytes = inst.reduce((s, a) => s + (a.size || 0), 0);
+    q('apps-kpi-installed-n').textContent = String(inst.length);
+    q('apps-kpi-installed-sub').textContent = [
+      totalBytes && typeof fmtSize === 'function' ? fmtSize(totalBytes) : '',
+      pages.length ? (pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length })) : ''
+    ].filter(Boolean).join(' · ') || t('apps.pages.none', 'None yet');
+
+    const running = d.running || [];
+    const totalMb = running.reduce((s, a) => s + (a.mb || 0), 0);
+    const svcs = d.services || [];
+    const disabledSvcs = svcs.filter(s => s.disabled).length;
+    q('apps-kpi-bg-n').textContent = running.length && totalMb ? totalMb + ' MB' : String(running.length);
+    q('apps-kpi-bg-sub').textContent = running.length
+      ? (running.length === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n: running.length }))
+      : (svcs.length
+        ? (disabledSvcs > 0
+          ? t('apps.services.disabledOf', '{disabled} disabled of {n}', { disabled: disabledSvcs, n: svcs.length })
+          : (svcs.length === 1 ? t('apps.services.one', '1 service') : t('apps.services.count', '{n} services', { n: svcs.length })))
+        : t('apps.running.none', 'None running'));
+
+    const hasDns = Array.isArray(d.appDns);
+    const customDns = hasDns ? d.appDns.filter(a => a.servers.length > 0 || !!a.doh).length : 0;
+    q('apps-kpi-net-n').textContent = hasDns ? String(customDns) : '\u2014';
+    q('apps-kpi-net-sub').textContent = !hasDns ? '' : !customDns ? t('apps.dns.noneSet', 'None set')
+      : customDns === 1 ? t('apps.dns.setOne', '1 app with its own') : t('apps.dns.set', '{n} apps with their own', { n: customDns });
+  }
+  const catCard = q('apps-kpi-catalog');
+  const updPill = q('apps-sub-updates');
+  if (cat && cat.ok) {
+    const allCat = (cat.apps || []).concat(cat.others || []);
+    const updates = allCat.filter(a => a.state === 'update').length;
+    q('apps-kpi-catalog-n').textContent = String((cat.apps || []).length);
+    q('apps-kpi-catalog-sub').textContent = updates > 0
+      ? (updates === 1 ? t('apps.updates.one', '1 update') : t('apps.updates.count', '{n} updates', { n: updates }))
+      : ((cat.repos || []).length
+        ? ((cat.repos || []).length === 1 ? t('apps.catalogs.one', '1 catalog') : t('apps.catalogs.count', '{n} catalogs', { n: (cat.repos || []).length }))
+        : 'Homebrew Channel');
+    if (catCard && catCard.classList) catCard.classList.toggle('has-updates', updates > 0);
+    if (updPill) {
+      updPill.textContent = updates > 0 ? String(updates) : '';
+      updPill.hidden = updates === 0;
+    }
+  } else if (cat && cat.error) {
+    q('apps-kpi-catalog-n').textContent = '\u2014';
+    q('apps-kpi-catalog-sub').textContent = t('common.unavailable', 'Unavailable');
+    if (catCard && catCard.classList) catCard.classList.remove('has-updates');
+    if (updPill) updPill.hidden = true;
+  }
+}
 
 async function loadApps() {
   if (appsLoading) { appsAgain = true; return; }
@@ -39,7 +123,12 @@ function renderSavedPages(d) {
   q('apps-pages-summary').textContent = !pages.length ? t('apps.pages.none', 'None yet')
     : pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length });
   q('page-add').hidden = !d.writable;
-  q('apps-pages-list').innerHTML = pages.map(p => {
+  const pageList = q('apps-pages-list');
+  if (!pages.length) {
+    pageList.innerHTML = `<div class="sub" style="padding:14px 0">${esc(t('apps.pages.none', 'None yet'))}</div>`;
+    return;
+  }
+  pageList.innerHTML = pages.map(p => {
     const id = esc(p.launchPointId);
     const where = pageHost(p.address);
     return `<div class="prot-row" id="page-${id}">
@@ -201,51 +290,65 @@ async function togglePushedApps() {
   }
 }
 
+function renderInstalledApps() {
+  const d = appsData;
+  const instList = q('apps-installed-list');
+  const instSummary = q('apps-installed-summary');
+  const installed = (d && d.installed) || [];
+  const searchWrap = q('apps-installed-search-wrap');
+  const searchEl = q('apps-installed-search');
+  if (searchWrap) searchWrap.hidden = installed.length <= 4 && !(searchEl && searchEl.value);
+  const term = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
+  const shown = term
+    ? installed.filter(a => (a.title || '').toLowerCase().includes(term) || (a.id || '').toLowerCase().includes(term) || (a.vendor || '').toLowerCase().includes(term))
+    : installed;
+
+  const appCount = n => n === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n });
+  if (instSummary) instSummary.textContent = appCount(installed.length);
+  if (!instList) return;
+
+  if (installed.length === 0) {
+    if (instList.classList) instList.classList.remove('catalog-grid');
+    instList.innerHTML = `<div class="sub" style="padding:16px 0">${esc(t('apps.installed.none', 'No removable apps found on the TV.'))}</div>`;
+    return;
+  }
+  if (!shown.length) {
+    if (instList.classList) instList.classList.remove('catalog-grid');
+    instList.innerHTML = `<div class="sub" style="padding:16px 0">${esc(t('apps.install.noMatch', 'No apps match.'))}</div>`;
+    return;
+  }
+  if (instList.classList) instList.classList.add('catalog-grid');
+  instList.innerHTML = shown.map(app => {
+    const title = app.title || app.id;
+    const monogram = esc(String(title).trim().charAt(0).toUpperCase() || '?');
+    const iconUrl = api('/api/apps/icon?id=' + encodeURIComponent(app.id));
+    const meta = [app.version ? 'v' + app.version : '', app.vendor || ''].filter(Boolean).join(' · ') || t('apps.installed.app', 'Installed app');
+    const sizeBadge = (app.size && typeof fmtSize === 'function') ? fmtSize(app.size) : '';
+    return `<div class="catalog-card">
+      <div class="catalog-card-head">
+        <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
+        <div class="catalog-card-main">
+          <div class="catalog-card-title">${esc(title)}</div>
+          <div class="catalog-card-meta">${esc(meta)}</div>
+        </div>
+        ${sizeBadge ? `<span class="app-badge apps-size-pill" title="${esc(t('apps.installed.storageTooltip', 'Storage footprint'))}">${esc(sizeBadge)}</span>` : ''}
+      </div>
+      ${rowErrorNote(app.id)}
+      <div class="prot-status">
+        <button type="button" class="pill good" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(t('apps.launch.button', 'Launch'))}</button>
+        <button type="button" class="pill ${uninstalling[app.id] ? 'busy' : 'bad'}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall'))}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 /* Not renderApps: that one draws the launcher grid in the control tab, and a
    second declaration of the same name in this scope silently replaces it. */
 function renderAppsPanel() {
   if (!appsData) return;
   const d = appsData;
   renderPushedApps(d);
-
-  // Render Installed Apps
-  const instList = q('apps-installed-list');
-  const instSummary = q('apps-installed-summary');
-  const installed = d.installed || [];
-
-  const appCount = n => n === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n });
-  if (instSummary) instSummary.textContent = appCount(installed.length);
-
-  if (instList) {
-    if (installed.length === 0) {
-      instList.classList.remove('catalog-grid');
-      instList.innerHTML = `<div class="sub" style="padding:16px 0">${esc(t('apps.installed.none', 'No removable apps found on the TV.'))}</div>`;
-    } else {
-      instList.classList.add('catalog-grid');
-      instList.innerHTML = installed.map(app => {
-        const title = app.title || app.id;
-        const monogram = esc(String(title).trim().charAt(0).toUpperCase() || '?');
-        const iconUrl = api('/api/apps/icon?id=' + encodeURIComponent(app.id));
-        const meta = [app.version ? 'v' + app.version : '', app.vendor || ''].filter(Boolean).join(' · ') || t('apps.installed.app', 'Installed app');
-        const sizeBadge = (app.size && typeof fmtSize === 'function') ? fmtSize(app.size) : '';
-        return `<div class="catalog-card">
-          <div class="catalog-card-head">
-            <span class="catalog-card-ico-wrap"><span class="catalog-card-monogram" aria-hidden="true">${monogram}</span><img class="catalog-card-ico" src="${iconUrl}" width="46" height="46" loading="lazy" alt="" onerror="this.style.display='none'"></span>
-            <div class="catalog-card-main">
-              <div class="catalog-card-title">${esc(title)}</div>
-              <div class="catalog-card-meta">${esc(meta)}</div>
-            </div>
-          </div>
-          ${sizeBadge ? `<div class="catalog-card-badges"><span class="app-badge" title="${esc(t('apps.installed.storageTooltip', 'Storage footprint'))}">${esc(sizeBadge)}</span></div>` : ''}
-          ${rowErrorNote(app.id)}
-          <div class="prot-status">
-            <button type="button" class="pill good" onclick="sendCommand('launchApp','${jsq(app.id)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(t('apps.launch.button', 'Launch'))}</button>
-            <button type="button" class="pill ${uninstalling[app.id] ? 'busy' : 'bad'}" onclick="confirmUninstall('${jsq(app.id)}', '${jsq(title)}')" ${!d.writable || uninstalling[app.id] ? 'disabled' : ''}>${esc(uninstalling[app.id] ? t('apps.uninstall.working', 'Uninstalling\u2026') : t('apps.uninstall.button', 'Uninstall'))}</button>
-          </div>
-        </div>`;
-      }).join('');
-    }
-  }
+  renderInstalledApps();
 
   renderSavedPages(d);
 
@@ -253,6 +356,7 @@ function renderAppsPanel() {
   renderPreload(d);
   renderBackgroundServices(d);
   renderAppDns(d);
+  updateAppsOverview();
   renderQuickAccess(d);
   renderRemoteKeys(d);
   showRemoteTab();
@@ -1480,7 +1584,12 @@ function renderAppDns(d) {
   const apps = d.appDns;
   if (!disc) return;
   disc.hidden = !apps;
-  if (!apps) return;
+  if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps;
+  if (q('apps-kpi-net')) q('apps-kpi-net').hidden = !apps;
+  if (!apps) {
+    if (appsSubView === 'network') setAppsSubView('installed');
+    return;
+  }
   const own = a => a.servers.length > 0 || !!a.doh;
   const numSet = apps.filter(own).length;
   q('apps-dns-summary').textContent = !numSet ? t('apps.dns.noneSet', 'None set')

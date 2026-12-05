@@ -148,10 +148,7 @@
  "apps.group.apps": {"text": "Ứng dụng", "from": "Apps"},
  "apps.group.apps.desc": {"text": "Các ứng dụng và trang web trên TV: thêm mới và gỡ bỏ.", "from": "The apps and web pages on the TV: adding them and removing them."},
  "apps.group.bg": {"text": "Chạy nền", "from": "Background"},
- "apps.group.bg.desc": {"text": "Những tác vụ TV tự chạy mà không cần bạn mở. Tắt bớt sẽ giúp giải phóng bộ nhớ.", "from": "What the TV runs without being asked. Switching some of it off frees memory."},
  "apps.group.net": {"text": "Mạng", "from": "Network"},
- "apps.group.net.desc": {"text": "Cách các ứng dụng kết nối internet.", "from": "How apps reach the internet."},
- "apps.heading": {"text": "Ứng dụng và Trình khởi chạy Màn hình chính", "from": "Apps & Home Screen Launcher"},
  "apps.home": {"text": "Bố cục Màn hình chính", "from": "Home screen layout"},
  "apps.home.asLg": {"text": "Mặc định của LG", "from": "As LG has it"},
  "apps.home.banner": {"text": "Ảnh biểu ngữ", "from": "Banner picture"},
@@ -4194,5 +4191,11 @@
  "ss.haNeedsConnect": {"text": "Home Assistant chưa được kết nối. Hãy thêm địa chỉ và một token trong mục Kết nối với Home Assistant, ở thẻ Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Mở cài đặt Home Assistant", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Hãy kết nối với Home Assistant trong thẻ Home Assistant trước.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} trình bảo vệ màn hình", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} trình bảo vệ màn hình", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Đã cài", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Kho ứng dụng", "from": "Catalog"},
+  "apps.installed.search": {"text": "Lọc ứng dụng đã cài", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Cập nhật", "from": "Updates"},
+  "apps.updates.one": {"text": "1 bản cập nhật", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} bản cập nhật", "from": "{n} updates"}
 }

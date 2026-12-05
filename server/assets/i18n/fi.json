@@ -142,10 +142,7 @@
  "apps.group.apps": {"from": "Apps", "text": "Sovellukset"},
  "apps.group.apps.desc": {"from": "The apps and web pages on the TV: adding them and removing them.", "text": "TV:n sovellukset ja verkkosivut: niiden lisääminen ja poistaminen."},
  "apps.group.bg": {"from": "Background", "text": "Tausta"},
- "apps.group.bg.desc": {"from": "What the TV runs without being asked. Switching some of it off frees memory.", "text": "Mitä TV ajaa pyytämättä. Osan poistaminen käytöstä vapauttaa muistia."},
  "apps.group.net": {"from": "Network", "text": "Verkko"},
- "apps.group.net.desc": {"from": "How apps reach the internet.", "text": "Miten sovellukset pääsevät internetiin."},
- "apps.heading": {"from": "Apps & Home Screen Launcher", "text": "Sovellukset ja aloitusnäytön käynnistin"},
  "apps.home": {"from": "Home screen layout", "text": "Aloitusnäytön asettelu"},
  "apps.home.asLg": {"from": "As LG has it", "text": "Kuten LG:llä"},
  "apps.home.banner": {"from": "Banner picture", "text": "Bannerikuva"},
@@ -4229,5 +4226,11 @@
  "ss.haNeedsConnect": {"text": "Home Assistantia ei ole vielä yhdistetty. Lisää sen osoite ja tunniste kohdassa Yhdistä Home Assistantiin Home Assistant -välilehdellä.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Avaa Home Assistant -asetukset", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Yhdistä ensin Home Assistantiin Home Assistant -välilehdellä.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} näytönsäästäjää", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} näytönsäästäjää", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Asennetut", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Luettelo", "from": "Catalog"},
+  "apps.installed.search": {"text": "Suodata asennettuja sovelluksia", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Päivitykset", "from": "Updates"},
+  "apps.updates.one": {"text": "1 päivitys", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} päivitystä", "from": "{n} updates"}
 }

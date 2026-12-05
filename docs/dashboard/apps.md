@@ -1,24 +1,32 @@
 # Apps
 
-The **Apps** tab, `/?tab=apps`, has two groups: **Apps**, for installing and removing apps and the web pages saved to the Home screen; and **Background**, for the memory LG's background apps and services take up. What the remote's keys do is on the [Remote](remote.md) tab.
+The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Installed**, **Catalog**, **Background**, and **DNS app configuration** when the TV sandboxes apps) and a segmented bar underneath to switch between the **Installed**, **Catalog**, **Background**, and **Network** views. When catalog updates are available, the Catalog card and tab show how many. What the remote's keys do is on the [Remote](remote.md) tab.
 
-## Apps
-
-### Remove LG-pushed apps
-
-Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalInstallationOnly: true`, `removable: true`) that LG pushes into `/media/cryptofs/apps/usr/palm/applications` in the background, while keeping the LG Content Store working. Switching it on records any existing stub apps as a baseline so they are left alone; only newly pushed stubs, or baseline stubs uninstalled later and then re-pushed by LG, are removed. While the Privacy tab's **Everything** ad blocker is on, forced pushes are already blocked at the network level, and this toggle stays available if you later switch back to **Ads & telemetry**.
+## Installed
 
 ### Manage applications
 
 ![Manage applications, listing each installed app with its size and Launch and Uninstall buttons](../screenshots/apps-manage.png)
 
-Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, and storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead.
+Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, a live filter field when several are installed, and a storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead.
+
+### Remove LG-pushed apps
+
+Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalInstallationOnly: true`, `removable: true`) that LG pushes into `/media/cryptofs/apps/usr/palm/applications` in the background, while keeping the LG Content Store working. Switching it on records any existing stub apps as a baseline so they are left alone; only newly pushed stubs, or baseline stubs uninstalled later and then re-pushed by LG, are removed. While the Privacy tab's **Everything** ad blocker is on, forced pushes are already blocked at the network level, and this toggle stays available if you later switch back to **Ads & telemetry**.
+
+### Saved web pages
+
+![Saved web pages, two pages with Edit and Remove buttons, and the fields for adding another](../screenshots/apps-saved-pages.png)
+
+Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
+
+## Catalog
 
 ### Install homebrew apps
 
 ![Install homebrew apps, with category filters, a search box and the Homebrew Channel catalog, each app with its size and an Install button](../screenshots/apps-install.png)
 
-Lists the Homebrew Channel catalog, with category filters (All, Media, Games, Utilities, Ambilight, Screensavers) and keyword search, and Install, Update or Uninstall for each app, with Launch beside an installed one. The catalog shows 12 apps at a time in a card grid, with **Show 12 more** beneath; a search or category looks through the whole catalog. Downloads are checked against the catalog before they are installed, and the dashboard asks first when something needs a decision, such as replacing a copy installed from the LG store.
+Lists the Homebrew Channel catalog with a unified toolbar holding category filters (All, **Updates** when updates exist, Media, Games, Utilities, Ambilight, Screensavers), keyword search, and a **Refresh** button, with Install, Update or Uninstall for each app and Launch beside an installed one. The catalog shows 12 apps at a time in a card grid, with **Show 12 more** beneath; a search or category looks through the whole catalog. Downloads are checked against the catalog before they are installed, and the dashboard opens a confirmation modal when something needs a decision, such as replacing a copy installed from the LG store.
 
 The outlined **View source** control beside Install, Update or Uninstall opens an app's declared source repository in a new browser tab when its catalog provides a valid absolute HTTPS address. It stays available while installation is disabled, in progress or complete. Apps without a valid source address have no source control.
 
@@ -42,15 +50,9 @@ Adding or removing a catalog needs **Install app from a URL or file** turned on,
 
 ![Install app from a URL or file while it is off, with the button that turns it on](../screenshots/apps-sideload.png)
 
-Installs an `.ipk` package from outside the catalog. **From URL...** downloads one from an http or https address, with an optional sha256 to check it against, and **Upload .ipk** sends one from the browser. Both show the same preview as a catalog install.
+Installs an `.ipk` package from outside the catalog. Side-by-side **From URL...** and **Upload .ipk** panels download an `.ipk` from an http or https address (with an optional sha256 to check it against) or upload one from the browser. Both show the same preview modal as a catalog install.
 
 It is off until it is switched on in this section (after a warning) or a token is set, since a package from outside the catalog can run anything on the TV. A request from the TV itself is always allowed.
-
-### Saved web pages
-
-![Saved web pages, two pages with Edit and Remove buttons, and the fields for adding another](../screenshots/apps-saved-pages.png)
-
-Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
 
 ## Background
 

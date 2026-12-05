@@ -107,8 +107,6 @@
  "apps.group.apps": {"text": "Aplikacje", "from": "Apps"},
  "apps.group.apps.desc": {"text": "Aplikacje i strony internetowe na telewizorze: dodawanie i usuwanie.", "from": "The apps and web pages on the TV: adding them and removing them."},
  "apps.group.bg": {"text": "W tle", "from": "Background"},
- "apps.group.bg.desc": {"text": "To, co telewizor uruchamia bez pytania. Wyłączenie części z tego zwalnia pamięć.", "from": "What the TV runs without being asked. Switching some of it off frees memory."},
- "apps.heading": {"text": "Aplikacje i program uruchamiający ekranu głównego", "from": "Apps & Home Screen Launcher"},
  "apps.home": {"text": "Układ ekranu głównego", "from": "Home screen layout"},
  "apps.home.asLg": {"text": "Tak jak u LG", "from": "As LG has it"},
  "apps.home.desc": {"text": "Które części ekranu głównego LG są widoczne i które wejścia mają kafelek wśród aplikacji. Zmiana trwa kilka sekund, podczas których ekran główny uruchamia się ponownie.", "from": "Which parts of LG’s Home screen show, and which inputs have a tile among the apps. A change takes a few seconds, while the Home screen starts again."},
@@ -3240,7 +3238,6 @@
  "tv.home.tv.addOnWeb": {"text": "Listę odtwarzania dodaje się na karcie Home panelu w przeglądarce, gdzie można wpisać jej adres lub dane logowania.", "from": "A playlist is added on the browser dashboard’s Home tab, where its link or login can be typed."},
  "tv.home.tv.noPlaylist": {"text": "Brak listy odtwarzania", "from": "No playlist"},
  "apps.group.net": {"text": "Sieć", "from": "Network"},
- "apps.group.net.desc": {"text": "Jak aplikacje łączą się z internetem.", "from": "How apps reach the internet."},
  "apps.dns": {"text": "Konfiguracja DNS aplikacji", "from": "DNS app configuration"},
  "apps.dns.desc": {"text": "Aplikacja z tej listy może rozwiązywać nazwy przez własne serwery DNS, np. 1.1.1.1 lub Pi-hole, a reszta telewizora nadal korzysta z serwerów DNS telewizora. Zmiana działa od następnego uruchomienia aplikacji. Na liście są tylko aplikacje, które LG uruchamia we własnej piaskownicy, i to dopiero po ich otwarciu. Aplikacje internetowe dzielą jeden proces i nie mogą mieć własnych.", "from": "An app here can look names up with DNS servers of its own, such as 1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been opened; web apps share one process and cannot have their own."},
  "apps.dns.noneSet": {"text": "Nie ustawiono", "from": "None set"},
@@ -4252,5 +4249,11 @@
  "ss.haNeedsConnect": {"text": "Home Assistant nie jest jeszcze połączony. Dodaj jego adres i token w sekcji Połącz z Home Assistant na karcie Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Otwórz ustawienia Home Assistant", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Najpierw połącz się z Home Assistant na karcie Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} wygaszaczy ekranu", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} wygaszaczy ekranu", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Zainstalowane", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Katalog", "from": "Catalog"},
+  "apps.installed.search": {"text": "Filtruj zainstalowane aplikacje", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Aktualizacje", "from": "Updates"},
+  "apps.updates.one": {"text": "1 aktualizacja", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} aktualizacji", "from": "{n} updates"}
 }

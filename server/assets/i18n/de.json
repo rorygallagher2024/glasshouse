@@ -1003,5 +1003,11 @@
  "ss.haNeedsConnect": {"text": "Home Assistant ist noch nicht verbunden. Gib unter „Mit Home Assistant verbinden“ im Tab Home Assistant seine Adresse und ein Token ein.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Home Assistant-Einstellungen öffnen", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Verbinde zuerst Home Assistant im Tab Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} Bildschirmschoner", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} Bildschirmschoner", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Installiert", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Katalog", "from": "Catalog"},
+  "apps.installed.search": {"text": "Installierte Apps filtern", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Updates", "from": "Updates"},
+  "apps.updates.one": {"text": "1 Update", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} Updates", "from": "{n} updates"}
 }
