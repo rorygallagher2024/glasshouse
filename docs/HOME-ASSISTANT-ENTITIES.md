@@ -38,7 +38,7 @@ Every entity the TV publishes, by category. Which categories are published is se
 | `button` | `button.lg_tv_keyboard_backspace` | Keyboard Backspace | Deletes one character in the focused text field |
 | `event` | `event.lg_tv_remote_button` | Remote Button | Fires when a colored button (red, green, yellow, blue) or a streaming button (Netflix, Prime Video, Disney+, LG Channels, Rakuten TV, Alexa) is pressed on the remote |
 | `event` | `event.lg_tv_question_answer` | Question Answer | Fires with the answer to a question sent to `command/ask`: `answer` with the option in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([how to ask](HOME-ASSISTANT.md#8-ask-a-question-on-the-tv)) |
-| `event` | `event.lg_tv_camera_answer` | Camera Answer | Fires when a camera card sent to `command/haCamera` ends: `answer` with the button in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([a doorbell on the TV](HOME-ASSISTANT.md#3-a-doorbell-notification-on-the-tv)) |
+| `event` | `event.lg_tv_camera_answer` | Camera Answer | Fires when a camera card sent to `command/haCamera` ends: `answer` with the button in `choice`, or `dismissed`, `timeout`, `replaced`, `closed` or `failed` ([a doorbell camera on the TV](HOME-ASSISTANT.md#10-a-doorbell-camera-on-the-tv)) |
 | `button` | `button.lg_tv_play` | Play | Resume media playback |
 | `button` | `button.lg_tv_pause` | Pause | Pause media playback |
 | `button` | `button.lg_tv_play_pause` | Play / Pause | Toggle media playback |
