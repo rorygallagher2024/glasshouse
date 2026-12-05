@@ -67,7 +67,7 @@ var LG_PHOTO = [
 fs.writeFileSync(file, LG);
 fs.writeFileSync(mountinfo, '');
 
-var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], pidOf = {}, kills = [];
+var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null, pidOf = {}, kills = [];
 function exec(cmd, args, opts, cb) {
   execs.push([cmd].concat(args).join(' '));
   if (cmd === '/bin/mount') fs.writeFileSync(mountinfo, '1 2 179:59 ' + state + '/nosignal/Screensaver.qml ' + args[2] + ' rw - ext4 x rw\n');
@@ -76,6 +76,7 @@ function exec(cmd, args, opts, cb) {
 }
 function luna(uri, params, cb) {
   if (uri === 'com.webos.applicationManager/launch') launched.push(params.id);
+  if (uri === 'com.webos.service.eim/getAllInputStatus' && onInputsAsked) onInputsAsked();
   var reply = uri === 'com.webos.service.eim/getAllInputStatus'
     ? { returnValue: true, devices: [{ appId: 'com.webos.app.hdmi1', activate: sending }, { appId: 'com.webos.app.hdmi2', activate: true }] }
     : uri === 'com.webos.applicationManager/running'
@@ -364,6 +365,24 @@ var steps = [
           }, 'the owed restart of the older process', 2000);
         });
       }, 'the owed restart taken up', 2000);
+    });
+  },
+  function (next) {
+    // Home opened over the empty input while the inputs were asked, as on a
+    // wake: the input is not opened again over it, and the restart is made
+    // once Home is in front.
+    execs = []; launched = []; foreground = 'com.webos.app.hdmi1'; sending = false;
+    onInputsAsked = function () { foreground = 'com.webos.app.home'; };
+    nosignal.set(true, function () {
+      waitFor(function () { return nosignal.status().restartPending === false; }, function () {
+        assert.ok(execs.indexOf('/usr/bin/killall com.webos.app.inputcommon') !== -1, 'restarted once Home is in front');
+        assert.deepEqual(launched, [], 'the input is not opened again over Home');
+        console.log('  ✓ Home opening over an empty input while it is checked is not covered by the input again');
+        onInputsAsked = null; sending = true;
+        nosignal.set(false, function () {
+          waitFor(function () { return nosignal.status().restartPending === false && execs.length >= 3; }, next, 'the restart on switching off', 2000);
+        });
+      }, 'the restart with Home in front', 2000);
     });
   },
   function (next) {

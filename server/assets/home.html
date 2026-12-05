@@ -32,7 +32,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #anim.on{display:block}
 #wall .layer{position:absolute;left:-3%;top:-3%;right:-3%;bottom:-3%;background-position:center;background-size:cover;
   background-repeat:no-repeat;opacity:0;-webkit-transition:opacity 2.4s ease;transition:opacity 2.4s ease;
-  -webkit-animation:drift infinite alternate;animation:drift infinite alternate}
+  will-change:transform}
 /* The video is never drawn at partial opacity: on webOS 4 it is a hardware
    plane under the page, seen through a hole the <video> punches, and a hole
    at 70% showed nothing at all (a B8, webOS 4.4.3). It is dimmed and faded
@@ -45,11 +45,6 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #wall-caption{position:absolute;left:4%;top:4%;width:34%;text-align:left;color:#ece7df;
   font-family:'Manrope',sans-serif;font-size:1.65vw;line-height:1.35;white-space:normal;overflow-wrap:break-word;
   text-shadow:0 2px 8px #000,0 0 18px #000;pointer-events:none}
-/* At rest while covered: the wallpaper is not animated under the screen saver or
-   another app. It stays shown, still, so that it is there the moment Home is
-   uncovered rather than coming in over a black screen a beat later; paused, it
-   is not drawn again. */
-html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-state:paused}
 
 #scrim{position:absolute;left:0;top:0;right:0;bottom:0;
   background:radial-gradient(ellipse 34% 30% at 92% 14%,rgba(0,0,0,.55),rgba(0,0,0,0)),
@@ -288,6 +283,52 @@ html.resting #wall .layer{-webkit-animation-play-state:paused;animation-play-sta
 .alternative .dev{width:420px;min-height:128px}
 .alternative .dev .nm{font-size:26px}
 .alternative .dev .path,.alternative .dev .st{font-size:17px}
+/* Clock position (#clockPosition): auto leaves each view's own place, left or
+   (Alternative View) right. In the centre it is taken out of the strip, so
+   Last watched keeps its place on the left and the rest stay on the right. */
+.clock-left #when{-webkit-order:-1;order:-1;text-align:left}
+.clock-right #when{-webkit-order:9;order:9;margin-left:auto;text-align:right}
+.clock-center #when{position:absolute;left:50%;bottom:0;-webkit-transform:translateX(-50%);transform:translateX(-50%);text-align:center}
+.clock-right #source,.clock-center #source{border-left:0;padding-left:0}
+/* The centred clock takes x 700 to 1220 of the 1920 px view (750 to 1170 in
+   Alternative View). Last watched fills the space to its left and its margin
+   keeps the clock's place, so the weather, values at a glance, the board and
+   the preview share the space to its right, about 550 px: nothing runs under
+   the clock. The weather keeps its temperature and its place line ends in an
+   ellipsis; values at a glance and the board narrow to what is left, their
+   lines ending in an ellipsis, down to nothing beside the standard view's
+   large weather. The preview's details beside it have no room there. */
+.clock-center #source{-webkit-flex:0 0 548px;flex:0 0 548px;max-width:548px;margin-right:600px}
+.alternative.clock-center #source{padding-left:0}
+.clock-center #plate,.clock-center #info,.clock-center #board{-webkit-flex-shrink:1;flex-shrink:1;min-width:0;overflow:hidden}
+.clock-center #plate div,.clock-center #info .info-line{overflow:hidden;text-overflow:ellipsis}
+.clock-center #wxLine{max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.clock-center #now #preview,.clock-center #now #preview.info{max-width:492px;margin-left:56px}
+.clock-center #preview.info #pvInfo{display:none}
+/* Centred rows: the room left in a row that fits is shared on both sides. A
+   row longer than the screen starts at the left and scrolls as before, as an
+   auto margin takes nothing when there is no room left. */
+.center-rows .row .track>:first-child{margin-left:auto}
+.center-rows .row .track>:last-child{margin-right:auto}
+.center-rows .row h2{text-align:center}
+/* Icon shape (#iconShape): the outline of the apps' icons, and of their
+   tile too when it holds only the icon, with no name under it. Not with apps
+   as cards, which have their own shape. The shapes and their radii are
+   Hearth's (docs/licenses/hearth-MIT.txt). */
+.shape-square .app img,.shape-square .app .mono,.shape-square .app .fold,.no-app-labels.shape-square .tile.app{border-radius:4%}
+.shape-squircle .app img,.shape-squircle .app .mono,.shape-squircle .app .fold,.no-app-labels.shape-squircle .tile.app{border-radius:34%}
+.shape-circle .app img,.shape-circle .app .mono,.shape-circle .app .fold,.no-app-labels.shape-circle .tile.app{border-radius:50%}
+.shape-leaf .app img,.shape-leaf .app .mono,.shape-leaf .app .fold,.no-app-labels.shape-leaf .tile.app{border-radius:50% 8%}
+.shape-arch .app img,.shape-arch .app .mono,.shape-arch .app .fold,.no-app-labels.shape-arch .tile.app{border-radius:50% 50% 12% 12%}
+.shape-drop .app img,.shape-drop .app .mono,.shape-drop .app .fold,.no-app-labels.shape-drop .tile.app{border-radius:50% 50% 50% 6%}
+/* A shaped tile's focus is a ring of box-shadow: before webOS 6 (Chromium
+   < 94) an outline ignores border-radius and drew a square frame. */
+.no-app-labels.shaped .tile.app.focus:not(.held){outline-color:transparent;box-shadow:0 0 0 2px #ece7df}
+.arranging.no-app-labels.shaped .tile.app.focus:not(.held){box-shadow:0 0 0 2px #e9ad55}
+.recents.no-app-labels.shaped #rows .tile.app.focus,.finding.no-app-labels.shaped #rows .tile.app.focus,.adding.no-app-labels.shaped #rows .tile.app.focus{box-shadow:none}
+/* In Alternative View the tile's own translucent backing would take the
+   shape too, a faint larger copy behind the icon: only the icon stays. */
+.alternative.no-app-labels.shaped .tile.app:not(.focus){background:none}
 .row{-webkit-flex:0 0 auto;flex:0 0 auto}
 .row.empty,.row[data-unavail="1"]{display:none}
 .arranging .row.empty{display:block}
@@ -786,17 +827,14 @@ html.faded #stage{opacity:0}
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
   #band,#chlist,#clItems,#adder,#adItems,#adAsk,#preview.full,#rows{-webkit-transition:none;transition:none}
-  #wall .layer{-webkit-animation:none;animation:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
    On body, as the fade's classes take html's. */
-body.no-drift #wall .layer{-webkit-animation:none;animation:none}
 body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
 html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #recents h2,html[lang="vi"] #recents .empty b,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2,html[lang="vi"] #adQuery{font-family:'Manrope',sans-serif}
 </style>
-<style id="wallDrift"></style>
 </head>
 <body>
 <div id="stage" class="no-search no-clock">
@@ -1090,16 +1128,41 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     st.style.webkitTransform = st.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
     // A step is one device pixel after stage scaling and pixel density. Keep
     // the travel inside the 3% overscan even in a small browser window.
-    var pixels = s * (window.devicePixelRatio || 1);
-    var steps = Math.min(48, Math.floor((1920 * .03 - 1) * pixels));
-    var shift = 'translate3d(' + (steps ? -steps / pixels : 0) + 'px,0,0)';
-    var duration = 'animation-duration:' + (steps || 1) * 3.75 + 's;';
-    var easing = 'animation-timing-function:steps(' + (steps || 1) + ');';
-    var sheet = $('wallDrift');
-    var css = '#wall .layer{-webkit-' + duration + duration + '-webkit-' + easing + easing + '}' +
-      '@-webkit-keyframes drift{from{-webkit-transform:translate3d(0,0,0)}to{-webkit-transform:' + shift + '}}' +
-      '@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:' + shift + '}}';
-    if (sheet.textContent !== css) sheet.textContent = css;
+    drift.pixels = s * (window.devicePixelRatio || 1);
+    drift.steps = Math.min(48, Math.floor((1920 * .03 - 1) * drift.pixels));
+    if (drift.step > drift.steps) drift.step = drift.steps;
+    placeDrift();
+  }
+
+  /*
+   * The wallpaper's drift, one device pixel every 3.75 s and back. A CSS
+   * animation with steps() kept the page drawing 60 frames a second for a
+   * picture that changes once in 225 of them: on a C6 (webOS 11.2.0) the page
+   * and the web app manager took 3.1% and 2.7% of a core with it running, and
+   * 0.3% and 0.5% without. Stepped from a timer, nothing is drawn in between.
+   */
+  var DRIFT_STEP_MS = 3750;
+  var drift = { step: 0, dir: 1, steps: 0, pixels: 1, shown: null };
+  var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function driftOff() {
+    return !drift.steps || reducedMotion || / no-drift /.test(' ' + document.body.className + ' ');
+  }
+  function placeDrift() {
+    var x = driftOff() ? 0 : -drift.step / drift.pixels;
+    var value = x ? 'translate3d(' + x + 'px,0,0)' : '';
+    if (value === drift.shown) return;
+    drift.shown = value;
+    var layers = document.querySelectorAll('#wall .layer');
+    for (var i = 0; i < layers.length; i++) layers[i].style.webkitTransform = layers[i].style.transform = value;
+  }
+  // Still while covered (the screen saver, another app) or hidden, so that it
+  // is not drawn again, and shown where it stopped the moment Home is back.
+  function driftTick() {
+    if (!driftOff() && !document.hidden && !document.documentElement.classList.contains('resting')) {
+      if (drift.step + drift.dir < 0 || drift.step + drift.dir > drift.steps) drift.dir = -drift.dir;
+      drift.step += drift.dir;
+    }
+    placeDrift();
   }
 
   // ---------------------------------------------------------------- items
@@ -1123,8 +1186,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // A whole row switched off in the dashboard's Home settings.
   function rowOff(kind) { return (layout.hiddenRows || []).indexOf(kind) !== -1; }
   function inFolder(kind, id) { return kind === 'app' && (layout.folder || []).indexOf(id) !== -1; }
-  // The server puts a Last opened row in that order; the view shows it as sent.
-  function byRecent(kind) { return !!(layout.sort && layout.sort[kind] === 'recent'); }
+  // The server puts a Last opened row, or Channels as Last watched, then random, in that order; the view shows it as sent.
+  function byRecent(kind) {
+    var sort = layout.sort && layout.sort[kind];
+    return sort === 'recent' || sort === 'shuffle';
+  }
 
   /*
    * A row's items in its saved order. Arranging shows the hidden ones and
@@ -1231,6 +1297,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function sortLabel(kind) {
     if (kind === 'rec' || kind === 'ha') return '';
+    if (layout.sort && layout.sort[kind] === 'shuffle') return t('home.arrange.orderShuffle', 'Order: last watched, then random');
     return byRecent(kind) ? t('home.arrange.orderRecent', 'Order: last opened') : t('home.arrange.orderCustom', 'Order: yours');
   }
 
@@ -1264,6 +1331,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (kind === 'iptv') return tvNote(list);
     if (data.sources.channels === 0) return t('home.row.noTuner', 'This TV has no channels tuned');
+    // Filled from all channels when none were added.
+    if (layout.sort && layout.sort.ch === 'shuffle' && !layout.channels.length && list.length) return t('home.sortShuffle', 'Last watched, then random');
     if (!list.length) return t('home.row.addChannels', 'Add channels in Glasshouse\u2019s Home settings');
     return t('home.row.channelsNote', '{n} added', { n: list.length });
   }
@@ -1804,6 +1873,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         : hidden(rowKey(), it.id) ? itemName(it) + ' ' + t('home.arrange.isHidden', '(hidden)')
         : inFolder(rowKey(), it.id) ? t('home.arrange.isInFolder', '{name} (in More apps)', { name: it.title })
         : itemName(it);
+      // The bar's words can change its height, so measure it again now they are set.
+      rowsAboveBanner();
     }
     followPreview();
   }
@@ -3021,10 +3092,22 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return layout.previewSize === 'medium' ? ' pv-medium' : layout.previewSize === 'large' ? ' pv-large' : '';
   }
 
+  function clockPositionClass() {
+    var pos = layout && layout.clockPosition;
+    return pos === 'left' || pos === 'center' || pos === 'right' ? ' clock-' + pos : '';
+  }
+
+  function iconShapeClass() {
+    var shape = layout && layout.iconShape;
+    if (cardsOn() || !/^(square|squircle|circle|leaf|arch|drop)$/.test(shape || '')) return '';
+    return ' shaped shape-' + shape;
+  }
+
   function stageClass() {
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
+      (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (player.open ? ' playing' : '') + (adder.open ? ' adding' : '') +
@@ -3035,6 +3118,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptvUp !== iptvWasUp) { iptvWasUp = iptvUp; beat(); }
     applyPointer(false);
     followPreview();
+    rowsAboveBanner();
+  }
+
+  /*
+   * While arranging, the rows end above the bar along the bottom (#banner),
+   * which otherwise covered the row in focus with the rows along the bottom.
+   * Its height follows its words (four lines in Spanish, three in English),
+   * so it is measured rather than assumed.
+   */
+  function rowsAboveBanner() {
+    var rows = $('rows'), bar = $('banner');
+    var want = state.arranging && bar.offsetHeight ? (1080 - bar.offsetTop + 16) + 'px' : '';
+    if (rows.style.bottom === want) return;
+    rows.style.bottom = want;
+    keepRowInView(true);
   }
 
   // ---------------------------------------------------------------- preview
@@ -5493,6 +5591,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var it = items(kind)[colOf(kind)];
     if (it && it.add) return openAdder();
     if (!state.held && items(kind).length && byRecent(kind)) {
+      keepShuffled(kind);
       layout.sort[kind] = 'custom';
       movedRows[kind] = true;
       toast(t('home.arrange.nowCustom', '{row} are now in your order', { row: ROW_TITLES[kind] }),
@@ -5503,12 +5602,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     applyFocus();
   }
 
+  // Channels shown as Last watched, then random with none picked stay, picked, in a row put in its own order.
+  function keepShuffled(kind) {
+    if (kind !== 'ch' || layout.sort.ch !== 'shuffle' || layout.channels.length) return;
+    layout.channels = data.order.ch.slice();
+    channelsChanged = true;
+  }
+
   // A row's Order: between its own order and last opened.
   function toggleSort(kind) {
     if (layoutBusy || kind === 'rec') return;
     state.held = false;
     if (!layout.sort) layout.sort = {};
     var recent = !byRecent(kind);
+    if (!recent) keepShuffled(kind);
     layout.sort[kind] = recent ? 'recent' : 'custom';
     saveLayout({}, true, function () {
       toast(recent ? t('home.arrange.sortedRecent', '{row}: last opened first', { row: ROW_TITLES[kind] })
@@ -6967,8 +7074,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * quieter text and the held tile's tint are mixed toward black from the
    * chosen colours, in the proportions the page's own have to #ece7df and
    * #e9ad55. The view's own look frames whatever has focus in its text
-   * colour, always as outline-color:#ece7df; chosen colours frame it in the
-   * accent.
+   * colour, always as outline-color:#ece7df (a shaped tile's ring as
+   * box-shadow:0 0 0 2px #ece7df); chosen colours frame it in the accent.
    */
   var LOOK = $('look').textContent, lookShown = '';
   function hexRgb(hex) {
@@ -6990,6 +7097,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     smoothScroll = l.smoothScroll !== false;
     document.body.className = (l.wallDrift === false ? 'no-drift ' : '') + (l.wallCrossfade === false ? 'no-crossfade ' : '') +
       (l.slidePanels === false ? 'no-slide' : '');
+    placeDrift();
   }
 
   // The wallpaper's darkening, as a share of the scrim's own: 0 leaves the picture as it is.
@@ -7019,6 +7127,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         '50%{' + prop + ':' + accent + ';box-shadow:0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
     }
     var cardFrames = frames('border-color'), tileFrames = frames('outline-color');
+    // A shaped tile's frame is a box-shadow ring (see .shaped), so it breathes as one.
+    var ringFrames = '{0%,100%{box-shadow:0 0 0 2px ' + rgbaStr(rgb, 1, '.55') + ',0 0 6px 0 ' + rgbaStr(rgb, 1, '.15') + '}' +
+      '50%{box-shadow:0 0 0 2px ' + accent + ',0 0 12px 1px ' + rgbaStr(rgb, 1, '.35') + '}}';
     var breathe = ' 1.8s ease-in-out infinite;';
     var el = $('card-look');
     if (!el) {
@@ -7031,8 +7142,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '.cards .app.focus .card:after{border-color:' + accent + '}' +
       '@-webkit-keyframes cardPulse' + cardFrames + '@keyframes cardPulse' + cardFrames +
       '@-webkit-keyframes tilePulse' + tileFrames + '@keyframes tilePulse' + tileFrames +
+      '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
-      '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}';
+      '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
+      '.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
   }
 
   function applyColours(c, highlight) {
@@ -7048,8 +7161,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var swap = { '#ece7df': c.text, '#a39d93': shade(c.text, 0.69), '#6b665e': shade(c.text, 0.45),
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
       // Replace once: a chosen accent may itself be one of the original colours.
-      css = css.replace(/outline-color:#ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
-        function (m) { return m === 'outline-color:#ece7df' ? 'outline-color:' + c.accent : swap[m]; });
+      // The focus frame takes the accent: an outline, or a shaped tile's ring.
+      css = css.replace(/outline-color:#ece7df\b|box-shadow:0 0 0 2px #ece7df\b|#(?:ece7df|a39d93|6b665e|e9ad55|231d12)\b/g,
+        function (m) {
+          if (m === 'outline-color:#ece7df') return 'outline-color:' + c.accent;
+          if (m === 'box-shadow:0 0 0 2px #ece7df') return 'box-shadow:0 0 0 2px ' + c.accent;
+          return swap[m];
+        });
     }
     if (highlight) {
       var hRgb = hexRgb(highlight);
@@ -7586,6 +7704,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (data && !state.arranging) renderWhenStill();
   }, 60000);
   setInterval(function () { if (!state.arranging) load(); }, 5 * 60000);
+  setInterval(driftTick, DRIFT_STEP_MS);
 })();
 </script>
 </body>

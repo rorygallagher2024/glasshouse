@@ -43,6 +43,8 @@ The dashboard's remote, opened from a TV's card or from **Remote** at the top of
 * **A short buzz** on each press.
 * **Motion**, beside Touchpad: hold the pad and point the phone to move the cursor, as a Magic Remote does. See [the remote](../dashboard/control.md#the-remote-on-its-own).
 
+The section menu at the foot of the screen stays in reach while the remote shows, and opening it closes the remote.
+
 These need app version 0.6.0 or later (0.7.0 for Motion), and Glasshouse 0.156.0 or later on the TV for the remote opened from the dashboard.
 
 ## Turning a TV on

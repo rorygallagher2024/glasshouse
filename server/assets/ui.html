@@ -1619,10 +1619,14 @@
     </div>
     <div class="prot-row home-gh-row" id="home-reopen-wake-row" hidden>
       <div class="prot-main">
-        <div class="prot-title" data-t="home.reopenWake">Reopen Home after a wake</div>
-        <div class="prot-desc" data-t="home.reopenWakeDesc">A few seconds after the TV wakes, Glasshouse Home is closed and opened again. On a C5 the remote stopped answering after a wake without it. Switch it off if the remote answers on this TV without it, and Home no longer goes away and comes back. webOS 11 only.</div>
+        <div class="prot-title" data-t="home.reopenWake">Unresponsive remote control after a wake</div>
+        <div class="prot-desc" data-t="home.reopenWakeDesc">On webOS 11 the remote control can stop answering on Glasshouse Home after the TV wakes. Off leaves Home as it is. Reopen Home closes it and opens it again a few seconds later, which brought the remote control back on a C5, and Home goes away and comes back. Refocus Home opens a blank window for a moment and closes it, which hands the remote control back to Home without closing it. webOS 11 only.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-reopen-wake" onclick="homeReopenWake()">&mdash;</button></div>
+      <div class="prot-status"><select class="pill-sel" id="home-reopen-wake" onchange="homeReopenWake(this.value)" aria-label="Unresponsive remote control after a wake" data-t-aria-label="home.reopenWake">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
+        <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
+      </select></div>
     </div>
     <div class="prot-row home-gh-row" id="home-hide-lg-row" hidden>
       <div class="prot-main">
@@ -1662,6 +1666,40 @@
         <div class="prot-desc" data-t="home.rowsBottomDesc">The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-rows-bottom" onclick="homeRowsBottom()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-center-rows-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.centerRows">Centre the rows</div>
+        <div class="prot-desc" data-t="home.centerRowsDesc">The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-center-rows" onclick="homeCenterRows()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-clock-position-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.clockPosition">Clock position</div>
+        <div class="prot-desc" data-t="home.clockPositionDesc">Where the clock and date sit at the top of Glasshouse Home. Default puts them on the left, or on the right in Alternative View.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="home-clock-position-sel" onchange="homeClockPosition(this.value)" aria-label="Clock position" data-t-aria-label="home.clockPosition">
+        <option value="auto" data-t="home.clockPosition.auto">Default</option>
+        <option value="left" data-t="home.clockPosition.left">Left</option>
+        <option value="center" data-t="home.clockPosition.center">Centre</option>
+        <option value="right" data-t="home.clockPosition.right">Right</option>
+      </select></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-icon-shape-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.iconShape">Icon shape</div>
+        <div class="prot-desc" data-t="home.iconShapeDesc">The outline of each app’s icon, and of its tile too when app labels are off. Default is Glasshouse Home’s own rounded square. Not used with apps as cards.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="home-icon-shape-sel" onchange="homeIconShape(this.value)" aria-label="Icon shape" data-t-aria-label="home.iconShape">
+        <option value="auto" data-t="home.iconShape.auto">Default</option>
+        <option value="square" data-t="home.iconShape.square">Square</option>
+        <option value="squircle" data-t="home.iconShape.squircle">Squircle</option>
+        <option value="circle" data-t="home.iconShape.circle">Circle</option>
+        <option value="leaf" data-t="home.iconShape.leaf">Leaf</option>
+        <option value="arch" data-t="home.iconShape.arch">Arch</option>
+        <option value="drop" data-t="home.iconShape.drop">Drop</option>
+      </select></div>
     </div>
   </div>
   </div>

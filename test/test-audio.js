@@ -208,6 +208,22 @@ add('ambiguous audio systems do not select an arbitrary port', function () {
   d.id = 'HDMI_3'; d.port = 3; d.subList[0].portId = 3;
   responses['com.webos.service.eim/getAllInputStatus'].devices.push(d);
 }, function (code, st) { assert.strictEqual(st.receiver.name, null); assert.strictEqual(st.receiver.port, null); });
+add('B8 detects an ARC receiver from top-level arcDevice when subList is empty', function () {
+  c9Setup();
+  delete responses['com.webos.service.arccontroller/getARCState'];
+  delete responses['com.webos.service.arccontroller/getARCEDIDInfo'];
+  responses['com.webos.service.eim/getAllInputStatus'] = {
+    returnValue: true, arcDevice: true, atmosDevice: true,
+    devices: [{ id: 'HDMI_2', port: 2, activate: true, lastUniqueId: 255, subList: [], subCount: 0 }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.receiver.detected, true);
+  assert.strictEqual(st.receiver.name, null);
+  assert.strictEqual(st.receiver.port, null);
+  assert.strictEqual(st.receiver.link, 'unknown');
+});
+
 add('explicit inactive ARC state is preserved despite CEC presence', function () {
   c9ReceiverSetup(); responses['com.webos.service.arccontroller/getARCState'] = { returnValue: true, arcActivation: 'None' };
 }, function (code, st) { assert.strictEqual(st.receiver.name, 'Synthetic soundbar'); assert.strictEqual(st.receiver.connected, false); assert.strictEqual(st.receiver.link, 'inactive'); });
@@ -503,6 +519,23 @@ add('B8 reports no live audio when /proc/lg/amst0 decoders are off', function ()
   assert.strictEqual(code, 200);
   assert.strictEqual(st.live.inputReadable, true);
   assert.strictEqual(st.live.input, null);
+});
+
+add('B8 skips inactive /proc/lg/amst0 decoder and renderer slots', function () {
+  c9Setup();
+  mock.files['/proc/lg/amst0/status'] = 'AUDIO DSP F/W Ver : 04.00.27. .00\nMain Decoder      : 1\n';
+  Object.defineProperty(mock.files, '/proc/lg/amst0/dec0/status', {
+    configurable: true, enumerable: true,
+    get: function () { throw new Error('must not read inactive dec0'); }
+  });
+  Object.defineProperty(mock.files, '/proc/lg/amst0/ren0/status', {
+    configurable: true, enumerable: true,
+    get: function () { throw new Error('must not read inactive ren0'); }
+  });
+  mock.files['/proc/lg/amst0/dec1/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_SYSTEM\ncodec:           AUD_CODEC_AC3\nsamplingFreq:    48000\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital', sampleRate: 48000 });
 });
 
 function restore() {

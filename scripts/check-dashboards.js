@@ -5547,9 +5547,44 @@ async function visitRemoteView(browser, base, problems) {
   }
 }
 
+/*
+ * The Android app's menu button, along the foot of the screen, stays in reach
+ * while the remote's modal covers the page. The menu opened from it closes the
+ * remote, which would otherwise cover the menu, and keeps the focus.
+ */
+async function visitRemoteThenMenu(browser, base, problems) {
+  const fail = what => problems.push('Remote then menu: ' + what);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 Glasshouse-Android/0.7.0' });
+  const page = await context.newPage();
+  page.on('pageerror', e => fail(e.message));
+  try {
+    await page.addInitScript(() => { window.GlasshouseApp = { navState() {}, remoteState() {} }; });
+    await page.goto(base + '/?tab=metrics');
+    await page.waitForFunction(() => !document.getElementById('tab-metrics').hidden);
+    await page.evaluate(() => openRemote());
+    await page.waitForFunction(() => document.getElementById('remote-modal').classList.contains('shown'));
+    // As the app's button does.
+    await page.evaluate(() => openNav());
+    await page.waitForFunction(() => document.getElementById('remote-modal').hidden, null, { timeout: 3000 })
+      .catch(() => fail('the remote stayed open'));
+    const s = await page.evaluate(() => {
+      const nav = document.getElementById('sidenav'), r = nav.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { open: nav.classList.contains('open'), onTop: !!top && nav.contains(top),
+               focus: nav.contains(document.activeElement), remote: !!(history.state && history.state.remote) };
+    });
+    if (!s.open) fail('the menu did not open');
+    if (!s.onTop) fail('the menu is covered');
+    if (!s.focus) fail('the focus left the menu');
+    if (s.remote) fail('the remote\'s step was left in the history');
+  } finally {
+    await context.close();
+  }
+}
+
 function groups(web, tv) {
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
