@@ -4251,5 +4251,6 @@
  "habar.emptyHintTab": {"text": "Dodaj encje na karcie Home Assistant", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "Home Assistant nie jest jeszcze połączony. Dodaj jego adres i token w sekcji Połącz z Home Assistant na karcie Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Otwórz ustawienia Home Assistant", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Najpierw połącz się z Home Assistant na karcie Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Najpierw połącz się z Home Assistant na karcie Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} wygaszaczy ekranu", "from": "{n} screen savers"}
 }

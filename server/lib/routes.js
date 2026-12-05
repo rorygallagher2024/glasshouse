@@ -38,7 +38,7 @@ var MIME = {
   '.otf': 'font/otf', '.ttf': 'font/ttf', '.woff2': 'font/woff2',
   '.css': 'text/css; charset=utf-8', '.js': 'application/javascript',
   '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png', '.svg': 'image/svg+xml'
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml'
 };
 
 /**
@@ -2270,8 +2270,25 @@ function handleRequest(req, res) {
     }, 4096);
   }
 
+  if (pathname === '/api/screensaver/preview' && req.method === 'GET') {
+    var prevHit = screensaversModule.previewFile(String((u.query && u.query.id) || ''));
+    if (!prevHit) return send(res, 404, JSON.stringify({ ok: false, error: 'no preview' }));
+    return sendIconFile(req, res, prevHit.file, function (status, error) {
+      send(res, status, JSON.stringify({ ok: false, error: error }));
+    }, prevHit.mime);
+  }
+
   if (pathname === '/api/screensaver') {
     var ssList = screensaversModule.screensaverList();
+    if (catalogModule && catalogModule.previewUrl && ssList && ssList.modes) {
+      for (var sm = 0; sm < ssList.modes.length; sm++) {
+        var sMode = ssList.modes[sm];
+        if (sMode && !sMode.preview && sMode.id && sMode.id.indexOf('user-') === 0) {
+          var commPrev = catalogModule.previewUrl('screensaver', sMode.id.slice(5));
+          if (commPrev) sMode.preview = commPrev;
+        }
+      }
+    }
     ssList.noSignal = nosignal.status();
     return send(res, 200, JSON.stringify(ssList));
   }

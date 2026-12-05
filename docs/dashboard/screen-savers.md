@@ -2,11 +2,11 @@
 
 The **Screensaver** tab, `/?tab=screensaver`, provides seventeen alternatives to LG's default screen saver, alongside a **Random** rotation mode, support for screen savers added on the TV or bundled with homebrew applications.
 
-![Screensaver tab: screen saver list with Starfield selected, Brightness toggles, Start screen saver, and Power off after](../screenshots/screensaver.png)
+![Screensaver tab: active screen saver controls above the visual screen saver gallery](../screenshots/screensaver.png)
 
 *The Screensaver tab in the web dashboard.*
 
-Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. On a wide screen, the screen saver list sits beside the controls and scrolls within its own box so the controls stay in view; on narrower screens and phones, it flows down the page.
+Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them, followed by **Community screen savers**.
 
 A firmware update restores the LG default.
 

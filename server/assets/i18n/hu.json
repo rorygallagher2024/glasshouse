@@ -4191,5 +4191,6 @@
  "habar.emptyHintTab": {"text": "Adj hozzá entitásokat a Home Assistant lapon", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "A Home Assistant még nincs csatlakoztatva. Add meg a címét és egy tokent a Csatlakozás a Home Assistanthez részben, a Home Assistant lapon.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Home Assistant beállítások megnyitása", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Előbb csatlakozz a Home Assistanthez a Home Assistant lapon.", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Előbb csatlakozz a Home Assistanthez a Home Assistant lapon.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} képernyővédő", "from": "{n} screen savers"}
 }

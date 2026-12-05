@@ -1110,101 +1110,133 @@
       <div class="prot-status"><button type="button" class="pill idle" id="ss-exp-btn" onclick="toggleSsExperimental()">&mdash;</button></div>
     </div>
   </div>
-  <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
-  <div class="ss-split">
-  <div id="ss-list" class="ss-list"></div>
-  <div class="ss-side">
-  <div class="ss-level-row" id="ss-level-row" hidden>
-    <div class="ss-level-lbl"><span data-t="ss.brightness">Brightness</span> &middot; <span id="ss-bright-lbl" class="num">&mdash;</span></div>
-    <div class="vol-row ss-bright-row">
-      <div class="vol-wrap full" id="ss-bright-wrap" role="group" aria-label="Brightness" data-t-aria-label="ss.brightness">
-        <div class="vol-fill" id="ss-bright-fill"></div>
-        <input type="range" id="ss-bright-slider" min="5" max="100" step="5" value="65" aria-label="Brightness" data-t-aria-label="ss.brightness">
+  <div class="ss-hero" id="ss-hero">
+    <div class="ss-hero-main">
+      <div class="ss-hero-visual">
+        <div class="ss-hero-frame">
+          <img class="ss-hero-img" id="ss-hero-img" alt="" hidden onerror="this.hidden=true;q('ss-hero-empty').hidden=false;">
+          <div class="ss-thumb-empty" id="ss-hero-empty" hidden></div>
+          <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+        </div>
+        <div class="ss-hero-act">
+          <button type="button" id="ss-toggle" onclick="pressScreensaver('ss-toggle')">&mdash;</button>
+        </div>
+      </div>
+      <div class="ss-hero-info">
+        <div class="ss-hero-head">
+          <div class="ss-hero-title" id="ss-hero-title">&mdash;</div>
+          <div class="ss-hero-desc" id="ss-hero-desc"></div>
+          <div class="ss-hero-meta" id="ss-hero-meta" hidden></div>
+        </div>
+        <div class="ss-hero-controls">
+          <div class="ss-level-row" id="ss-level-row" hidden>
+            <div class="ss-level-lbl"><span data-t="ss.brightness">Brightness</span> &middot; <span id="ss-bright-lbl" class="num">&mdash;</span></div>
+            <div class="vol-row ss-bright-row">
+              <div class="vol-wrap full" id="ss-bright-wrap" role="group" aria-label="Brightness" data-t-aria-label="ss.brightness">
+                <div class="vol-fill" id="ss-bright-fill"></div>
+                <input type="range" id="ss-bright-slider" min="5" max="100" step="5" value="65" aria-label="Brightness" data-t-aria-label="ss.brightness">
+              </div>
+            </div>
+          </div>
+
+          <div class="ss-level-row" id="ss-choice-row" hidden>
+            <div class="ss-level-lbl" id="ss-choice-lbl"></div>
+            <!-- A list of its own rather than a select: a select's open list takes no
+                 headings worth the name, and some screen savers have hundreds of options. -->
+            <div class="ss-pick" id="ss-pick">
+              <button type="button" class="pill-sel ss-pick-btn" id="ss-choice" aria-haspopup="listbox" aria-expanded="false"
+                aria-labelledby="ss-choice-lbl ss-choice" onclick="ssPickOpen(q('ss-pick-list').hidden)" onkeydown="ssPickKey(event)">&mdash;</button>
+              <div class="ss-pick-list" id="ss-pick-list" role="listbox" aria-labelledby="ss-choice-lbl" tabindex="-1" hidden
+                onkeydown="ssPickKey(event)"></div>
+            </div>
+          </div>
+
+          <div class="ss-level-row" id="ss-color-row" hidden>
+            <div class="ss-level-lbl" id="ss-color-lbl" data-t="ss.valueColor">Value colour</div>
+            <select class="pill-sel ss-sel" id="ss-color" aria-labelledby="ss-color-lbl ss-color" onchange="pickSsColor(this.value)"></select>
+          </div>
+
+          <div class="ss-level-row" id="ss-poweroff-row">
+            <div class="ss-level-lbl" data-t="ss.powerOff">Power off after</div>
+            <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
+              aria-label="Minutes of screen saver before standby" data-t-aria-label="ss.powerOff.input"></select>
+            <div class="pv-sub" id="ss-poweroff-desc"></div>
+          </div>
+
+          <!-- The picture frame (id "art", lib/art): what it shows now, and its settings in their own dialog -->
+          <div class="ss-level-row ss-control-wide" id="ss-art-row" hidden>
+            <div class="ss-level-lbl" data-t="ss.art.now">Now showing</div>
+            <div class="ss-art-now" id="ss-art-now"></div>
+            <p class="prot-desc ss-art-summary" id="ss-art-summary"></p>
+            <div class="set-actions"><button type="button" class="pill idle" id="ss-frame-open" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+          </div>
+
+          <!-- A Home Assistant screen saver: what it reads, and its settings in their own dialog -->
+          <div class="ss-level-row ss-control-wide" id="ss-ha-row" hidden>
+            <div class="ss-level-lbl" data-t="ss.ha.reads">Reads</div>
+            <p class="prot-desc ss-art-summary" id="ss-ha-summary"></p>
+            <div class="set-actions"><button type="button" class="pill idle" id="ss-ha-open" onclick="openHaSaverSettings()" data-t="ss.ha.settings">Screen saver settings</button></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="ss-level-row" id="ss-choice-row" hidden>
-    <div class="ss-level-lbl" id="ss-choice-lbl"></div>
-    <!-- A list of its own rather than a select: a select's open list takes no
-         headings worth the name, and some screen savers have hundreds of options. -->
-    <div class="ss-pick" id="ss-pick">
-      <button type="button" class="pill-sel ss-pick-btn" id="ss-choice" aria-haspopup="listbox" aria-expanded="false"
-        aria-labelledby="ss-choice-lbl ss-choice" onclick="ssPickOpen(q('ss-pick-list').hidden)" onkeydown="ssPickKey(event)">&mdash;</button>
-      <div class="ss-pick-list" id="ss-pick-list" role="listbox" aria-labelledby="ss-choice-lbl" tabindex="-1" hidden
-        onkeydown="ssPickKey(event)"></div>
+    <div class="ss-hero-extra" id="ss-hero-extra" hidden>
+      <!-- The News saver's feeds, the same as the Home tab's news strip -->
+      <div class="ss-level-row" id="ss-news-row" hidden>
+        <div class="ss-level-lbl" data-t="home.news.feeds">News feeds</div>
+        <div class="ss-leagues-box">
+          <div class="sub home-info-note" data-t="home.news.feedsDesc">Up to three RSS or Atom feeds, each read every 10 minutes while the strip or the News screen saver shows. The strip and the News screen saver use the same feeds.</div>
+          <div id="ss-news-feeds"></div>
+        </div>
+      </div>
+
+      <!-- The Video saver's details over the video, kept with Home's playlist -->
+      <div class="ss-level-row" id="ss-video-row" hidden>
+        <div class="ss-video-grid">
+          <div class="ss-video-col">
+            <div class="ss-level-lbl" data-t="ss.video.shown">Shown over the video</div>
+            <div class="ss-pool-box ss-video-box" id="ss-video-show"></div>
+          </div>
+          <div class="ss-video-col">
+            <div class="ss-level-lbl" id="ss-video-info-lbl" data-t="ss.video.info">Clock and weather</div>
+            <select class="pill-sel ss-sel" id="ss-video-info-position" aria-labelledby="ss-video-info-lbl ss-video-info-position" onchange="ssVideoStyle('infoPosition', this.value)"></select>
+            <select class="pill-sel ss-sel" id="ss-video-info-size" aria-labelledby="ss-video-info-lbl ss-video-info-size" onchange="ssVideoStyle('infoSize', Number(this.value))"></select>
+            <select class="pill-sel ss-sel" id="ss-video-clock-font" aria-labelledby="ss-video-info-lbl ss-video-clock-font" onchange="ssVideoStyle('clockFont', this.value)"></select>
+          </div>
+          <div class="ss-video-col">
+            <div class="ss-level-lbl" id="ss-video-text-lbl" data-t="ss.video.text">Date, weather and captions</div>
+            <select class="pill-sel ss-sel" id="ss-video-text-font" aria-labelledby="ss-video-text-lbl ss-video-text-font" onchange="ssVideoStyle('textFont', this.value)"></select>
+            <label class="ss-video-colour"><input type="color" id="ss-video-text-color" onchange="ssVideoStyle('textColor', this.value)"> <span data-t="ss.video.colour">Text colour</span></label>
+            <div class="ss-pool-actions ss-video-actions"><button type="button" class="ss-pool-btn" id="ss-video-reset" onclick="ssVideoReset()" data-t="ss.video.reset">Use the default look</button></div>
+          </div>
+        </div>
+        <div class="pv-sub" data-t="ss.video.where">The videos, their order and the captions are set on the Home tab, under Background.</div>
+      </div>
+
+      <div class="ss-level-row" id="ss-pool-row" hidden>
+        <div class="ss-pool-head">
+          <div class="ss-level-lbl"><span data-t="ss.poolTitle">Included in rotation</span> &middot; <span id="ss-pool-count" class="num">&mdash;</span></div>
+          <div class="ss-pool-actions">
+            <button type="button" class="ss-pool-btn" id="ss-pool-all" onclick="ssPoolSelectAll(true)" data-t="ss.poolSelectAll">Select all</button>
+            <button type="button" class="ss-pool-btn" id="ss-pool-none" onclick="ssPoolSelectAll(false)" data-t="ss.poolDeselectAll">Deselect all</button>
+          </div>
+        </div>
+        <div class="ss-pool-box" id="ss-pool-box"></div>
+      </div>
+    </div>
+
+    <div class="ss-hero-foot">
+      <div class="pv-note" id="ss-note"></div>
     </div>
   </div>
 
-  <div class="ss-level-row" id="ss-color-row" hidden>
-    <div class="ss-level-lbl" id="ss-color-lbl" data-t="ss.valueColor">Value colour</div>
-    <select class="pill-sel ss-sel" id="ss-color" aria-labelledby="ss-color-lbl ss-color" onchange="pickSsColor(this.value)"></select>
-  </div>
-
-  <!-- The News saver's feeds, the same as the Home tab's news strip -->
-  <div class="ss-level-row" id="ss-news-row" hidden>
-    <div class="ss-level-lbl" data-t="home.news.feeds">News feeds</div>
-    <div class="ss-leagues-box">
-      <div class="sub home-info-note" data-t="home.news.feedsDesc">Up to three RSS or Atom feeds, each read every 10 minutes while the strip or the News screen saver shows. The strip and the News screen saver use the same feeds.</div>
-      <div id="ss-news-feeds"></div>
+  <div class="ss-gallery-sec">
+    <div class="ss-gallery-head">
+      <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
+      <span class="ss-gallery-count num" id="ss-gallery-count"></span>
     </div>
-  </div>
-
-  <!-- The Video saver's details over the video, kept with Home's playlist -->
-  <div class="ss-level-row" id="ss-video-row" hidden>
-    <div class="ss-level-lbl" data-t="ss.video.shown">Shown over the video</div>
-    <div class="ss-pool-box ss-video-box" id="ss-video-show"></div>
-    <div class="ss-level-lbl ss-video-lbl" id="ss-video-info-lbl" data-t="ss.video.info">Clock and weather</div>
-    <select class="pill-sel ss-sel" id="ss-video-info-position" aria-labelledby="ss-video-info-lbl ss-video-info-position" onchange="ssVideoStyle('infoPosition', this.value)"></select>
-    <select class="pill-sel ss-sel" id="ss-video-info-size" aria-labelledby="ss-video-info-lbl ss-video-info-size" onchange="ssVideoStyle('infoSize', Number(this.value))"></select>
-    <select class="pill-sel ss-sel" id="ss-video-clock-font" aria-labelledby="ss-video-info-lbl ss-video-clock-font" onchange="ssVideoStyle('clockFont', this.value)"></select>
-    <div class="ss-level-lbl ss-video-lbl" id="ss-video-text-lbl" data-t="ss.video.text">Date, weather and captions</div>
-    <select class="pill-sel ss-sel" id="ss-video-text-font" aria-labelledby="ss-video-text-lbl ss-video-text-font" onchange="ssVideoStyle('textFont', this.value)"></select>
-    <label class="ss-video-colour"><input type="color" id="ss-video-text-color" onchange="ssVideoStyle('textColor', this.value)"> <span data-t="ss.video.colour">Text colour</span></label>
-    <div class="ss-pool-actions ss-video-actions"><button type="button" class="ss-pool-btn" id="ss-video-reset" onclick="ssVideoReset()" data-t="ss.video.reset">Use the default look</button></div>
-    <div class="pv-sub" data-t="ss.video.where">The videos, their order and the captions are set on the Home tab, under Background.</div>
-  </div>
-
-  <!-- The picture frame (id "art", lib/art): what it shows now, and its settings in their own dialog -->
-  <div class="ss-level-row" id="ss-art-row" hidden>
-    <div class="ss-level-lbl" data-t="ss.art.now">Now showing</div>
-    <div class="ss-art-now" id="ss-art-now"></div>
-    <p class="prot-desc ss-art-summary" id="ss-art-summary"></p>
-    <div class="set-actions"><button type="button" class="pill idle" id="ss-frame-open" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
-  </div>
-
-  <!-- A Home Assistant screen saver: what it reads, and its settings in their own dialog -->
-  <div class="ss-level-row" id="ss-ha-row" hidden>
-    <div class="ss-level-lbl" data-t="ss.ha.reads">Reads</div>
-    <p class="prot-desc ss-art-summary" id="ss-ha-summary"></p>
-    <div class="set-actions"><button type="button" class="pill idle" id="ss-ha-open" onclick="openHaSaverSettings()" data-t="ss.ha.settings">Screen saver settings</button></div>
-  </div>
-
-  <div class="ss-level-row" id="ss-pool-row" hidden>
-    <div class="ss-level-lbl"><span data-t="ss.poolTitle">Included in rotation</span> &middot; <span id="ss-pool-count" class="num">&mdash;</span></div>
-    <div class="ss-pool-actions">
-      <button type="button" class="ss-pool-btn" id="ss-pool-all" onclick="ssPoolSelectAll(true)" data-t="ss.poolSelectAll">Select all</button>
-      <button type="button" class="ss-pool-btn" id="ss-pool-none" onclick="ssPoolSelectAll(false)" data-t="ss.poolDeselectAll">Deselect all</button>
-    </div>
-    <div class="ss-pool-box" id="ss-pool-box"></div>
-  </div>
-
-  <div class="ss-level-row">
-    <div class="ss-level-lbl" data-t="ss.showNow">Show it now</div>
-    <div class="btns">
-      <button id="ss-toggle" onclick="pressScreensaver('ss-toggle')">&mdash;</button>
-    </div>
-  </div>
-
-  <div class="ss-level-row" id="ss-poweroff-row">
-    <div class="ss-level-lbl" data-t="ss.powerOff">Power off after</div>
-    <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
-      aria-label="Minutes of screen saver before standby" data-t-aria-label="ss.powerOff.input"></select>
-    <div class="pv-sub" id="ss-poweroff-desc"></div>
-  </div>
-
-  <div class="pv-note" id="ss-note"></div>
-  </div>
+    <div id="ss-list" class="ss-grid"></div>
   </div>
 
   <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">

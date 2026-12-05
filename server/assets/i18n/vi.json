@@ -4193,5 +4193,6 @@
  "habar.emptyHintTab": {"text": "Thêm thực thể trong thẻ Home Assistant", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "Home Assistant chưa được kết nối. Hãy thêm địa chỉ và một token trong mục Kết nối với Home Assistant, ở thẻ Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Mở cài đặt Home Assistant", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Hãy kết nối với Home Assistant trong thẻ Home Assistant trước.", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Hãy kết nối với Home Assistant trong thẻ Home Assistant trước.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} trình bảo vệ màn hình", "from": "{n} screen savers"}
 }

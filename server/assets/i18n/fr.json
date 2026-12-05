@@ -4177,5 +4177,6 @@
  "habar.emptyHintTab": {"text": "Ajoutez des entités dans l'onglet Home Assistant", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "Home Assistant n'est pas encore connecté. Ajoutez son adresse et un jeton sous « Se connecter à Home Assistant », dans l'onglet Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Ouvrir les paramètres Home Assistant", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Connectez-vous d'abord à Home Assistant dans l'onglet Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Connectez-vous d'abord à Home Assistant dans l'onglet Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} économiseurs d’écran", "from": "{n} screen savers"}
 }
