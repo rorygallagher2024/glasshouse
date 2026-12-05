@@ -292,6 +292,12 @@ function tileFor(item, ent, err) {
     return tile;
   }
 
+  if (domain === 'media_player') {
+    tile.active = rawState === 'on';
+    tile.valueText = tile.active ? msg('srv.habar.on', 'On') : msg('srv.habar.off', 'Off');
+    return tile;
+  }
+
   if (domain === 'fan') {
     tile.active = rawState === 'on';
     tile.adjustable = typeof attrs.percentage === 'number' || (typeof attrs.percentage_step === 'number' && attrs.percentage_step > 0);
@@ -456,7 +462,7 @@ function act(entityId, action, value, prevState, cb) {
   var mode = String(action || 'toggle');
 
   if (mode === 'toggle') {
-    if (domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan') {
+    if (domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan' || domain === 'media_player') {
       return haEntityFn.callService(domain, 'toggle', { entity_id: item.id }, function (r) { finishAction(item, r, prevState, cb); });
     }
     if (domain === 'scene' || domain === 'script') {
