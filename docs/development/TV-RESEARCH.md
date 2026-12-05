@@ -4588,7 +4588,8 @@ it receives in `/tmp/var/log/cecmessages` (the same file as
 
 `RX`, from 5 (the audio system) to 0 (the TV), opcode `7A`, and the status
 byte: its low 7 bits the level (`0x1B` = 27, the number on the receiver's
-display), its top bit mute. Pressing a volume key on the remote, or calling
+display), its top bit mute. The CEC specification makes `0x7F` an unknown
+level, which some receivers send while they start, and 101 to 126 reserved. Pressing a volume key on the remote, or calling
 `com.webos.service.audio/master/volumeUp`, produced one within half a second,
 and holding a key one every 0.3 to 0.5 s. What the TV sends is logged as `TX`
 (its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also

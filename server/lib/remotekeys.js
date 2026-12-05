@@ -404,6 +404,8 @@ var KEYS = [
 var lunaFn = null;
 // Told when a key is set to open the input bar (lib/inputbar.js preloads it).
 var keySetFn = null;
+/** @type {function(boolean): void} */
+var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
 var barAppFn = null;
@@ -479,6 +481,7 @@ function init(opts) {
   lunaFn = opts.luna || null;
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
+  speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
   homeBarAppFn = typeof opts.homeBarApp === 'function' ? opts.homeBarApp : null;
@@ -683,6 +686,21 @@ function readStoredBarStyle() {
   }
 }
 
+// Whether an ARC receiver's volume is drawn as the volume bar (lib/speakerbar.js), kept with the keys.
+function readStoredSpeakerBar() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    return !!(j && j.speakerVolumeBar === true);
+  } catch (e) {
+    return false;
+  }
+}
+
+// On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
+function speakerBarOn() {
+  return readStoredSpeakerBar() && barAvailable();
+}
+
 function brightnessBarStyle() {
   return readStoredBarStyle() || 'lg';
 }
@@ -691,7 +709,7 @@ function brightnessBarStyle() {
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters).
 function setSpeakerVolume(level, cb) {
-  if (!barAvailable()) return (cb || function () {})({ ok: false });
+  if (!speakerBarOn()) return (cb || function () {})({ ok: false });
   levelBar.setSpeakerVolume(level, cb);
 }
 
@@ -703,6 +721,27 @@ function levelBarShown() {
 // level bar, which only a TV offered the input bar shows (not webOS 11).
 function needsBarApp(id) {
   return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable());
+}
+
+/*
+ * Switches drawing an ARC receiver's volume as the volume bar on or off. On
+ * puts the filter in the chain, even with no key set; off leaves it as the
+ * keys need it, and the filter stops taking LG's volume bar's place at once.
+ * cb({ ok }).
+ */
+function setSpeakerVolumeBar(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (on && !barAvailable()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
+  } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  applyAny(function (ok) {
+    speakerBarChangedFn(speakerBarOn());
+    cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
+  });
 }
 
 /*
@@ -720,13 +759,14 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style and selection are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection) {
+// step, style, selection and speakerBar are kept as they were in the file unless one is given ('' for the default step or style).
+function writeMap(map, home, starting, step, style, selection, speakerBar) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
   if (selection === undefined) selection = readRemoteSelection();
-  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto') {
+  if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
+  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     return;
   }
@@ -736,6 +776,7 @@ function writeMap(map, home, starting, step, style, selection) {
   if (step) j.brightnessStep = step;
   if (style) j.brightnessBarStyle = style;
   if (selection.mode !== 'auto') j.remotes = selection;
+  if (speakerBar) j.speakerVolumeBar = true;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
 }
 
@@ -1162,6 +1203,7 @@ function writeKeys(map, cb, home, starting) {
   if (levelBarShown() && barAvailable() && Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) value.osd = true;
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
+  if (speakerBarOn()) value.speakerBar = true;
   configs[MAP_KEY] = value;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     cb(!!(r && r.returnValue));
@@ -1248,7 +1290,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain) return applyFilterTable(function () { cb(true); });
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn()) return applyFilterTable(function () { cb(true); });
     var src = filterSource();
     var current = null;
     try { current = fs.readFileSync(filterFile(), 'utf8'); } catch (e) {}
@@ -2578,6 +2620,9 @@ function describeKeys(keys, inChain, cb, native) {
           ok: true, supported: true, keys: out, brightnessStep: brightnessStep(), brightnessBarStyle: brightnessBarStyle(),
           // Where the JavaScript filter runs and the bar's app can be put on the TV, which the level bar needs.
           brightnessBar: !native && barAvailable(),
+          // The receiver's volume as the volume bar: offered where the same bar can draw it.
+          speakerVolumeBar: readStoredSpeakerBar(),
+          speakerBarOffered: !native && barAvailable(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), appChoices(apps)),
           inChain: inChain,
           remotes: {
@@ -3079,6 +3124,8 @@ module.exports = {
   piccapFromFilter: piccapFromFilter,
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
+  setSpeakerVolumeBar: setSpeakerVolumeBar,
+  speakerBarOn: speakerBarOn,
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,

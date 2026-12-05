@@ -42,6 +42,10 @@ step('a received <Report Audio Status> to the TV gives the level and mute; anyth
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX057A1B'), null, 'a report the TV sends');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX5B7A1B'), null, 'a report to another device');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507D01'), null, 'another opcode');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A7F'), null, '0x7F is an unknown level, sent by some receivers while starting');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507AFF'), null, 'muted and unknown');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A65'), null, '101 to 126 are reserved');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A00'), { level: 0, muted: false });
   assert.strictEqual(cecVolume.parseLine('[INFO] [DisplayAudio:852] Flag(0x1 / F:0x2F)'), null);
   done();
 });

@@ -329,6 +329,17 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setBrightnessBarStyle(v, cb); }
   },
   {
+    // Whether an ARC receiver's volume is drawn as the volume bar, kept with the remote keys.
+    id: 'speakerVolumeBar',
+    valid: function (v) { return typeof v === 'boolean'; },
+    read: function (cb) {
+      remoteKeys.getRemoteKeys(function (r) {
+        cb(r && r.supported && r.speakerBarOffered ? !!r.speakerVolumeBar : undefined);
+      });
+    },
+    write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
+  },
+  {
     // Whether the Remote tab is folded to the remote(s) detected: { mode: 'auto' | 'all' }.
     id: 'remoteSelection',
     action: 'remoteSelection',

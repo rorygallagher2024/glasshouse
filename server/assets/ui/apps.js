@@ -825,7 +825,14 @@ function renderRemoteKeys(d) {
       <summary class="rk-grp">${esc(t('apps.remoteKeys.fkeys', 'Keyboard keys (F1 to F12)'))}</summary>
       <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'Remap F1 to F12 on a USB keyboard plugged into the TV. Hold Fn if your top row defaults to media keys.'))}</p>
       <div class="rk-grid">${fkeys.map(tile).join('')}</div></details>` : '';
-  list.innerHTML = groups + more + other + keyboard + brightness;
+  // A receiver's or soundbar's volume over HDMI ARC as the TV's volume bar, where the filter's bar can draw it.
+  const speakerOn = !!rk.speakerVolumeBar;
+  const speaker = rk.speakerBarOffered ? `<div class="rk-grp">${esc(t('apps.remoteKeys.speakerSection', 'Sound system volume'))}</div><div class="prot-table"><div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume'))}</div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'))}</div></div>
+      <div class="prot-status">${renderToggle({ cls: speakerOn ? 'good' : 'idle', label: speakerOn ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div></div>` : '';
+  list.innerHTML = groups + more + other + keyboard + brightness + speaker;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -1027,6 +1034,26 @@ async function rkSetBrightnessBarStyle(value) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ brightnessBarStyle: value })
+    });
+    const r = await res.json();
+    if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');
+  } catch (e) {
+    error = e.message;
+  }
+  if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  await refreshRemoteKeys();
+}
+
+async function rkSetSpeakerBar(btn) {
+  const on = !(btn.dataset.on === '1');
+  btn.disabled = true;
+  btn.classList.add('busy');
+  let error = null;
+  try {
+    const res = await fetch(api('/api/remotekeys'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speakerVolumeBar: on })
     });
     const r = await res.json();
     if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');

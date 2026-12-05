@@ -104,15 +104,16 @@ function watch() {
 // The current picture mode's brightness and the bar's style, for the bar's page to follow while a key is held. cb({ ok, level, style }).
 /*
  * An external speaker's level (a receiver or soundbar on ARC whose level the
- * TV does not follow), pushed from Home Assistant, for the filter to draw on
- * the compositor's bar. One luna-send runs at a time and only the latest level
- * waits behind it, so a held key's levels cannot queue up. cb({ ok }).
+ * TV does not follow), from lib/speakerbar.js, for the filter to draw on the
+ * compositor's bar; -1 clears it, so the filter leaves LG's volume bar alone.
+ * One luna-send runs at a time and only the latest level waits behind it, so
+ * a held key's levels cannot queue up. cb({ ok }).
  */
 function setSpeakerVolume(value, cb) {
   cb = cb || function () {};
   var n = Math.round(parseFloat(value));
   if (!lunaFn || !isFinite(n)) return cb({ ok: false });
-  speakerNext = Math.max(0, Math.min(100, n));
+  speakerNext = n < 0 ? -1 : Math.min(100, n);
   if (!speakerWriting) writeSpeaker();
   cb({ ok: true });
 }
@@ -169,6 +170,34 @@ function getBrightness(cb) {
  * at the next volume change.
  */
 var COMPOSITOR_BAR = 'glasshouseBrightnessBar';
+
+/*
+ * A speaker drawn as a cone and two waves in a square of the given width, for
+ * where this webOS has no ic_speaker.png, and for the pill's white icons. A
+ * plain Canvas, written out where it is used: inline components need Qt 5.15.
+ */
+function drawnSpeaker(indent, width, color, visible) {
+  return [
+    'Canvas {',
+    '    anchors.centerIn: parent',
+    '    width: ' + width,
+    '    height: width',
+    '    visible: ' + visible,
+    '    onWidthChanged: requestPaint()',
+    '    onPaint: {',
+    '        var c = getContext("2d"), u = width / 38;',
+    '        c.reset();',
+    '        c.fillStyle = "' + color + '";',
+    '        c.beginPath(); c.moveTo(4 * u, 14 * u); c.lineTo(11 * u, 14 * u); c.lineTo(20 * u, 6 * u);',
+    '        c.lineTo(20 * u, 32 * u); c.lineTo(11 * u, 24 * u); c.lineTo(4 * u, 24 * u); c.closePath(); c.fill();',
+    '        c.strokeStyle = "' + color + '"; c.lineWidth = 3 * u; c.lineCap = "round";',
+    '        c.beginPath(); c.arc(21 * u, 19 * u, 7 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
+    '        c.beginPath(); c.arc(21 * u, 19 * u, 13 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
+    '    }',
+    '}'
+  ].map(function (line) { return indent + line; });
+}
+
 var COMPOSITOR_BAR_QML = [
   'import QtQuick 2.4',
   'import QtGraphicalEffects 1.0',
@@ -344,7 +373,9 @@ var COMPOSITOR_BAR_QML = [
   '            anchors.rightMargin: bar.iconMargins[bar.digits.length] * bar.s',
   '            layer.enabled: true',
   '            layer.effect: DropShadow { transparentBorder: true; verticalOffset: Math.ceil(2.5 * bar.s); color: "#b3000000"; radius: 8; samples: 17 }',
-  '            Image { anchors.centerIn: parent; source: bar.img + "ic_speaker.png"; visible: bar.kind === "volume" }',
+  '            Image { id: speakerImage; anchors.centerIn: parent; source: bar.img + "ic_speaker.png"; visible: bar.kind === "volume" && status === Image.Ready }',
+  '            // Where this webOS has no ic_speaker.png.',
+].concat(drawnSpeaker('            ', '38 * bar.s', '#E6E5E5', 'bar.kind === "volume" && speakerImage.status !== Image.Ready'), [
   '            Rectangle {',
   '                visible: bar.kind === "brightness"',
   '                anchors.centerIn: parent',
@@ -410,7 +441,7 @@ var COMPOSITOR_BAR_QML = [
   '            x: pill.horizontal ? pill.pad : (pill.width - width) / 2',
   '            y: pill.horizontal ? (pill.height - height) / 2 : pill.pad',
   '            property real u: width / 48',
-  '            Image { anchors.centerIn: parent; source: bar.img + "ic_speaker.png"; visible: bar.kind === "volume"; width: parent.width * 1.5; height: width; fillMode: Image.PreserveAspectFit }',
+].concat(drawnSpeaker('            ', 'parent.width', 'white', 'bar.kind === "volume"'), [
   '            Rectangle { visible: bar.kind === "brightness"; anchors.centerIn: parent; width: 16 * parent.u; height: width; radius: width / 2; color: "white"; antialiasing: true }',
   '            Repeater {',
   '                model: bar.kind === "brightness" ? 4 : 0',
@@ -456,7 +487,7 @@ var COMPOSITOR_BAR_QML = [
   '        }',
   '    }',
   '}'
-].join('\n');
+])).join('\n');
 
 /*
  * The filter's part. filterConfig() reads the two values of the configd
@@ -475,6 +506,9 @@ function filterConfig() {
   return [
     '        glasshouseOsd = value.osd === true;',
     '        glasshouseOsdStyle = value.osdStyle === "horizontal" || value.osdStyle === "vertical" ? value.osdStyle : "lg";',
+    '        glasshouseSpeaker = value.speakerBar === true;',
+    '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
+    '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
     '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0) glasshouseCompositorBar();',
     '        else glasshouseDropBar();'
   ].join('\n');
@@ -499,8 +533,11 @@ function filterShow(inputBarId) {
     'var glasshouseOsdPress = 0;',
     // The compositor's bar: null until tried, false where it cannot be made.
     'var glasshouseOsdBar = null;',
-    // An external speaker's last level from configd (-1: none yet).
+    // An external speaker's last level from configd (-1: none, or cleared), used only while switched on.
     'var glasshouseSpeakerLevel = -1;',
+    'var glasshouseSpeaker = false;',
+    // The value last read, kept for the switch, whose answer may come after it.
+    'var glasshouseSpeakerLast = null;',
     // views is the compositor's key-filter item's own property, reached by
     // name from the filter's scope; its volume view's parent is the layer
     // LG's system UI views share. The compositor keeps an item made here when
@@ -545,17 +582,32 @@ function filterShow(inputBarId) {
     '}',
     // Taken off the compositor again when no Brightness key needs it (keys cleared, Glasshouse restored).
     'function glasshouseDropBar() {',
+    // LG's volume bar is given its size back first, should it be hidden under this one.
+    '    try { if (glasshouseOsdBar && typeof glasshouseOsdBar.hideLg === "function") glasshouseOsdBar.hideLg(false); } catch (e) {}',
     '    try { if (glasshouseOsdBar) glasshouseOsdBar.destroy(); } catch (e) {}',
     '    glasshouseOsdBar = null;',
     '}',
     // The level the server wrote to glasshouse.speakerVolume: kept for LG's volume bar
     // to give way to, and drawn now if it was written just now.
+    'function glasshouseSpeakerClear() {',
+    '    glasshouseSpeakerLevel = -1;',
+    '    try { if (glasshouseOsdBar) glasshouseOsdBar.speakerLevel = -1; } catch (e) {}',
+    '}',
     'function glasshouseSpeakerChanged(payload) {',
     '    try {',
     '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
     '        var v = r && r.configs && r.configs[' + JSON.stringify(SPEAKER_KEY) + '];',
     '        if (!v || typeof v.level !== "number") return;',
-    '        glasshouseSpeakerLevel = Math.max(0, Math.min(100, Math.round(v.level)));',
+    '        glasshouseSpeakerLast = v;',
+    '        glasshouseSpeakerApply(v);',
+    '    } catch (e) {',
+    '        console.warn("glasshouse keyfilter: " + e + "; speaker level not drawn");',
+    '    }',
+    '}',
+    'function glasshouseSpeakerApply(v) {',
+    '    try {',
+    '        if (!glasshouseSpeaker || v.level < 0) return glasshouseSpeakerClear();',
+    '        glasshouseSpeakerLevel = Math.min(100, Math.round(v.level));',
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',

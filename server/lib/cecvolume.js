@@ -42,11 +42,14 @@ var again = false;
 // Bumped by each start and stop: a read still running from before is dropped when it answers.
 var gen = 0;
 
-// A log line's level, { level, muted }, or null where the line is not a <Report Audio Status> to the TV.
+// A log line's level, { level, muted }, or null where the line is not a
+// <Report Audio Status> to the TV, or its level is not one: 0x7F is "unknown",
+// which some receivers send while starting, and 101 to 126 are reserved.
 function parseLine(line) {
   var m = REPORT_RE.exec(line);
   if (!m) return null;
   var b = parseInt(m[2], 16);
+  if ((b & 0x7F) > 100) return null;
   return { level: b & 0x7F, muted: (b & 0x80) !== 0 };
 }
 
