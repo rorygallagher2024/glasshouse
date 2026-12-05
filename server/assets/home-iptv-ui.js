@@ -1645,7 +1645,7 @@
     function guideDay(ms) {
       var d = new Date(ms), today = new Date();
       if (d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate()) return '';
-      var lang = (window.I18N && I18N.lang) ? I18N.lang() : 'en';
+      var lang = typeof I18N !== 'undefined' && I18N.lang ? I18N.lang() : 'en';
       try { return d.toLocaleDateString(lang === 'en' ? 'en-GB' : lang, { weekday: 'short' }); } catch (e) { return ''; }
     }
 
@@ -2110,7 +2110,7 @@
         // The keyboard has the rest.
         return false;
       }
-      var rows = listMenuRows(), row = rows[lmenu.row];
+      var rows = listMenuRows(), row = /** @type {any} */ (rows[lmenu.row]);
       if (k === KEY.back || k === KEY.yellow) { closeListMenu(); return true; }
       if (k === KEY.up) lmenu.row = Math.max(0, lmenu.row - 1);
       else if (k === KEY.down) lmenu.row = Math.min(rows.length - 1, lmenu.row + 1);
