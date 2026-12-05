@@ -2560,6 +2560,7 @@ function startGlasshouseHome() {
     haBar: haBar,
     ensureHaBarApp: function () { tvApp('install', function () {}, 'habar-app'); },
     ensureWakeFocusApp: function () { tvApp('install', function () {}, 'wakefocus-app'); },
+    cardShowing: function () { return askQuestion.busy() || haCamera.busy(); },
     mqttOn: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
     // What the dashboard's Remote section shows: the level, the step it stands
     // in for, and whether it can be read at all. null with no remote paired.

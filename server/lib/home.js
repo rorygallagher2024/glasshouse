@@ -2433,6 +2433,8 @@ var haEntityModule = null;
 var haBarModule = null;
 var haBarAppFn = null;
 var wakeFocusAppFn = null;
+// Whether a question or camera card (lib/ask, lib/hacamera) is up.
+var cardShowingFn = function () { return false; };
 var wakeFocusMs = WAKE_FOCUS_MS;
 var wakeFocusHoldMs = WAKE_FOCUS_HOLD_MS;
 var wakeFocusRelaunchMs = WAKE_FOCUS_RELAUNCH_MS;
@@ -4428,6 +4430,14 @@ function scheduleRemoteWakeFix() {
     if (!powerActive || escaped || switchBusy || recovering || !readConfig().enabled || !takeover.mounted()) return;
     if (foreground !== LG_HOME || otherOpenedAt > since || viewOpenedAt > since) return;
     if (readConfig().remoteWakeFix !== fix) return;
+    /*
+     * A card already up, as from an automation that switches the TV on and
+     * shows a doorbell's camera, is kept: on a C2 (webOS 9.2) the blank window
+     * closed a question or camera card that was showing, and Home Assistant
+     * heard nothing until its timeout. The card is an overlay too, and hands
+     * the remote control back as it closes.
+     */
+    if (fix === 'focus' && cardShowingFn()) return console.log('home: no blank window after the wake, as a card is showing');
     if (fix === 'focus') return openWakeFocus();
     console.log('home: opening Glasshouse Home again after the wake, as webOS 11 leaves it without the remote control; ' +
                 'the view last said ' + describeViewFocus());
@@ -4633,6 +4643,7 @@ function init(opts) {
   haBarModule = opts.haBar || null;
   haBarAppFn = typeof opts.ensureHaBarApp === 'function' ? opts.ensureHaBarApp : null;
   wakeFocusAppFn = typeof opts.ensureWakeFocusApp === 'function' ? opts.ensureWakeFocusApp : null;
+  cardShowingFn = typeof opts.cardShowing === 'function' ? opts.cardShowing : function () { return false; };
   wakeFocusMs = typeof opts.wakeFocusMs === 'number' ? opts.wakeFocusMs : WAKE_FOCUS_MS;
   wakeFocusHoldMs = typeof opts.wakeFocusHoldMs === 'number' ? opts.wakeFocusHoldMs : WAKE_FOCUS_HOLD_MS;
   wakeFocusRelaunchMs = typeof opts.wakeFocusRelaunchMs === 'number' ? opts.wakeFocusRelaunchMs : WAKE_FOCUS_RELAUNCH_MS;

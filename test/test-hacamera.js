@@ -63,6 +63,7 @@ assert.strictEqual(launches[0].id, haCamera.APP);
 var token = tok();
 assert.ok(/^[0-9a-f]{32}$/.test(token));
 assert.strictEqual(haCamera.current(), null, 'no token, no card');
+assert.strictEqual(haCamera.busy(), true, 'a card is up');
 assert.strictEqual(haCamera.current(token).focus, 1);
 assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not told the entity');
 assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
@@ -71,6 +72,7 @@ assert.strictEqual(haCamera.answer(token, 'nope'), false, 'an option the card do
 assert.strictEqual(haCamera.answer(token, 'unlock'), true);
 assert.deepEqual(events, [{ event_type: 'answer', id: 'doorbell', choice: 'unlock', label: 'Unlock' }]);
 assert.strictEqual(haCamera.cameraFor(token), '', 'nothing once the card has ended');
+assert.strictEqual(haCamera.busy(), false, 'and no card is up');
 assert.strictEqual(haCamera.answer(token, 'unlock'), false, 'answered once');
 console.log('  ✓ a button press is published once, and the camera ends with the card');
 

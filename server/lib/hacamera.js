@@ -233,6 +233,8 @@ module.exports = {
   parse: parse,
   show: show,
   current: current,
+  // Whether a card is up.
+  busy: function () { return !!pending; },
   cameraFor: cameraFor,
   answer: answer,
   close: close,

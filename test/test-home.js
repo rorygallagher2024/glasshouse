@@ -4102,6 +4102,34 @@ step('Unresponsive remote control after a wake off skips the reopening', functio
   });
 });
 
+step('a question or camera card showing at the wake keeps it, with no blank window', function (done) {
+  var opts = webos11();
+  var showing = true;
+  opts.cardShowing = function () { return showing; };
+  start({ remoteWakeFix: 'focus' }, opts);
+  home.enable(function () {
+    foreground(LG_HOME);
+    power(false);
+    tv.running = [{ id: 'com.tvweb.wakefocus' }];
+    tv.events = [];
+    tv.launched = [];
+    power(true);
+    wait(600, function () {
+      assert.strictEqual(tv.launched.indexOf('com.tvweb.wakefocus'), -1, 'no blank window over the card');
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home stays open');
+      showing = false;
+      power(false);
+      tv.running = [{ id: 'com.tvweb.wakefocus' }];
+      tv.launched = [];
+      power(true);
+      wait(600, function () {
+        assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'with no card, the next wake gets it');
+        home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
 step('a new TV restores the remote control with a blank window after a wake and does not close Home', function (done) {
   var installed = 0;
   var opts = webos11();
