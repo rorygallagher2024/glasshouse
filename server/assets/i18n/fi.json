@@ -4285,5 +4285,6 @@
  "server.appUpdates.auto": {"text": "Päivitä sovellukset automaattisesti", "from": "Update apps automatically"},
  "server.appUpdates.auto.desc": {"text": "Päivittää LG:n kaupan sovellukset itsestään. Kun Glasshouse Home on käytössä, päivitystä odottava sovellus ei ehkä aukea, koska LG:n aloitusnäyttöä, joka kysyy päivityksestä, ei näytetä. LG ei näytä tätä kytkintä valikoissaan.", "from": "Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus."},
  "srv.appUpdate.notOffered": {"text": "Tässä televisiossa ei ole tätä asetusta", "from": "This TV has no such setting"},
- "srv.appUpdate.refused": {"text": "Televisio ei hyväksynyt muutosta", "from": "The TV did not take the change"}
+ "srv.appUpdate.refused": {"text": "Televisio ei hyväksynyt muutosta", "from": "The TV did not take the change"},
+ "srv.home.updateAsked": {"text": "Sille odottaa päivitys. Vastaa television kysymykseen siitä.", "from": "It has an update waiting. Answer the TV's question about it."}
 }

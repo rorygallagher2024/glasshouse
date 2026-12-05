@@ -4382,5 +4382,6 @@
  "server.appUpdates.auto": {"text": "Uppdatera appar automatiskt", "from": "Update apps automatically"},
  "server.appUpdates.auto.desc": {"text": "Uppdaterar appar från LG:s butik av sig själva. Med Glasshouse Home på kan en app som väntar på en uppdatering låta bli att öppnas, eftersom LG:s startsida, som frågar om uppdateringen, inte visas. LG håller den här inställningen utanför sina menyer.", "from": "Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus."},
  "srv.appUpdate.notOffered": {"text": "Den här TV:n har ingen sådan inställning", "from": "This TV has no such setting"},
- "srv.appUpdate.refused": {"text": "TV:n tog inte emot ändringen", "from": "The TV did not take the change"}
+ "srv.appUpdate.refused": {"text": "TV:n tog inte emot ändringen", "from": "The TV did not take the change"},
+ "srv.home.updateAsked": {"text": "Den har en uppdatering som väntar. Svara på TV:ns fråga om den.", "from": "It has an update waiting. Answer the TV's question about it."}
 }
