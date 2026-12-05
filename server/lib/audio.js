@@ -441,6 +441,19 @@ function build(replies, decoder) {
   // buffer. Its family name also omits DTS even when its native EDID has it.
   var advertised = hawk2 ? nativeInputSads(replies.nativeEdid) :
     inputSads(port, replies.receiverMap) || (chosen ? sads(chosen.SADs) : null);
+  // When no HDMI input is active (for example an internal app), report what
+  // every HDMI port's EDID agrees on and leave differing formats unknown.
+  var hdmiSads = !port && !hawk2 ? edids.filter(function (x) { return x.inputType === 'hdmi'; })
+    .map(function (x) { return sads(x.SADs); }).filter(Boolean) : [];
+  function consensusAdvertised(f) {
+    if (!hdmiSads.length) return null;
+    if (f.id === 'dtsx') {
+      return hdmiSads.every(function (p) { return !!p.dtsx; }) ? true : null;
+    }
+    if (f.sad === null) return null;
+    var first = !!hdmiSads[0][f.sad];
+    return hdmiSads.every(function (p) { return !!p[f.sad] === first; }) ? first : null;
+  }
   var edidType = typeof cfg['tv.model.edidType'] === 'string' ? cfg['tv.model.edidType'] : null;
   var knownType = /^(TrueHD|ac3)(\+dts)?$/.test(edidType || '');
   var receiverFormats = null;
@@ -469,8 +482,9 @@ function build(replies, decoder) {
   var rows = FORMATS.map(function (f) {
     var tv = advertised && f.sad !== null ? !!advertised[f.sad] : null;
     if (f.id === 'dtsx' && advertised && advertised.dtsx) tv = true;
-    if (tv === null && !hawk2 && knownType && f.id === 'dts') tv = /\+dts$/.test(edidType);
-    if (tv === null && !hawk2 && knownType && f.id === 'mat') tv = /^TrueHD/.test(edidType);
+    if (!advertised && hdmiSads.length) tv = consensusAdvertised(f);
+    if (tv === null && !hawk2 && !hdmiSads.length && knownType && f.id === 'dts') tv = /\+dts$/.test(edidType);
+    if (tv === null && !hawk2 && !hdmiSads.length && knownType && f.id === 'mat') tv = /^TrueHD/.test(edidType);
     var declared = declarations ? declarations.filter(function (x) { return f.aliases.indexOf(String(x.name).toUpperCase()) !== -1; }) : [];
     return { id: f.id, name: f.label, advertised: tv,
       receiver: receiverFormats && receiverFormats[f.id] ? true : receiverFormats && receiverComplete ? false : null,
