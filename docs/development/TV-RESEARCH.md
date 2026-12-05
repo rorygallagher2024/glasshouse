@@ -4558,3 +4558,17 @@ DTS:X HDMI passthrough. With the stock service restored, that identifier was
 absent again. The dashboard reports these declarations separately from actual
 playback. The bit interpretation is verified on this LG firmware, not against
 a normative DTS specification.
+
+## Palmbus across webOS versions
+
+Reports collected from the Server tab's compatibility prompts:
+
+- **webOS 5.6.2 (OLED65CXPUA, `#1857`):** worked cleanly across remote navigation, volume, screen/TV power, input switching, picture modes, metrics and MQTT entities, with only `com.webos.service.audio/master/getVolume` falling back (`Message status unknown.`).
+- **webOS 6.5.3 (OLED55C17LB, `#1844`):** worked with 14 calls falling back to `luna-send`: `audio/master/getVolume` and `panelcontroller` (`getPanelUsageTime`, `getOledCellInfo`, `getOledTconInfo`) refused; `admanager/getAdid` and `sdx/getHttpHeaderForServiceRequest` answered with differing shapes; `preloadmanager/setPreloadPolicy`, `applicationManager/listApps` and `getAppInfo`, `oledepl` (`getGlobalStressReduction`, `getTemporalPeakControl`), `settings/getSystemSettings`, `settingsservice/getSystemSettings` and `mrcu/getConnectionStatus` got no answer.
+- **webOS 7.3.0 (OLED55A26LA, `#1873`):** worked for app launches with 13 fallbacks (`panelcontroller`, `audio/master/getVolume`, `apiadapter/tv/getChannelCurrentProgramInfo` refused; `bluetooth2/device/getStatus`, `settings/getSystemSettings`, `settings/getSystemSettingDesc`, `applicationManager/getAppInfo` and `launch`, `oledepl/getGlobalStressReduction`, `utp.boot/getLastChannelId`, `mrcu/getConnectionStatus` unanswered).
+- **webOS 7.3.1 (OLED65C2PSC, `#1874`):** worked with no logged fallbacks, though enabling palmbus switched audio output from HDMI ARC to TV Speakers once.
+- **webOS 10.1.0 (OLED65C54LA, `#1868`):** `audio/master/getVolume` and `panelcontroller/getPanelUsageTime` refused, `settings/getSystemSettingValues` unanswered, and both HDMI ARC and internal speaker audio stopped after ~5 minutes.
+- **webOS 10.2.2 (OLED55CS6LA, `#1871`):** ran 24 hours without issues with 5 fallbacks (`audio/master/getVolume`, `panelcontroller/getPanelUsageTime` and `admanager/getAdid` refused; `tvpower/power/powerOff` and `settings/getSystemSettings` unanswered).
+- **webOS 11.2.0 (55QNED72B6B, `#1869`):** palmbus binding was unavailable on the TV.
+
+Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 9), while `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fell back across webOS 6, 7 and 10. Audio side-effects on 7.3.1 and 10.1.0 hold webOS 7 and 10 out of `tried` until investigated.

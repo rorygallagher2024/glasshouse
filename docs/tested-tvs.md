@@ -1,6 +1,6 @@
 # Tested TVs
 
-Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
@@ -44,13 +44,13 @@ Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | UP81          | 2021 | LCD   | 6.5               | 1       |
     | A2            | 2022 | OLED  | 7.3               | 1       |
     | B2            | 2022 | OLED  | 10.3              | 1       |
-    | C2            | 2022 | OLED  | 9.2, 10.3         | 4       |
+    | C2            | 2022 | OLED  | 7.3, 9.2, 10.3    | 5       |
     | G2            | 2022 | OLED  | 7.4, 10.3         | 2       |
     | QNED82        | 2022, 2025 | LCD   | 7.6, 10.3         | 2       |
     | UQ80          | 2022 | LCD   | 7.6               | 2       |
     | LX3           | 2022 | OLED  | —                 | 1       |
     | SQ700S        | 2022 | LCD   | 7.0               | 1       |
-    | CS            | 2022 | OLED  | 10                | 1       |
+    | CS            | 2022 | OLED  | 10                | 2       |
     | B3            | 2023 | OLED  | 10                | 1       |
     | C3            | 2023 | OLED  | 8.3, 10 – 11      | 4       |
     | G3            | 2023 | OLED  | 8.4, 11           | 2       |
@@ -62,7 +62,7 @@ Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | QNED86        | 2024 | LCD   | 10.3              | 1       |
     | UT73          | 2024 | LCD   | —                 | 1       |
     | UT81          | 2024 | LCD   | 10                | 1       |
-    | C5            | 2025 | OLED  | 10 – 11.2         | 5       |
+    | C5            | 2025 | OLED  | 10 – 11.2         | 6       |
     | G5            | 2025 | OLED  | 10 – 11           | 2       |
     | UA73          | 2025 | LCD   | 10.3.1            | 1       |
     | UA75          | 2025 | LCD   | 10.3              | 2       |
@@ -73,7 +73,7 @@ Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (99)"
+=== "All reports (102)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -107,12 +107,12 @@ Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | OLED77CXAUA | 5.6.0        | 04.60.65 | OLED  | Rooted with faultmanager; SSH install; dashboard and telemetry |
     | 75UN7070PUC | 5.6.1        | 04.63.25 | LCD   | Rooted with slopbro; SSH install; telemetry disabled and ad blocker confirmed |
     | OLED48CXPUB | 5.6.2        | 04.64.00 | OLED  | Rooted with slopbro; dashboard, telemetry and API .ipk installs |
-    | OLED65CXPUA | 5.6.2        | 04.64.00 | OLED  | Rooted with slopbro; dashboard, telemetry and API .ipk installs |
+    | OLED65CXPUA | 5.6.2        | 04.64.00 | OLED  | Rooted with slopbro; dashboard, telemetry and API .ipk installs; palmbus confirmed ([#1857](https://github.com/rorygallagher2024/glasshouse/issues/1857)) |
     | OLED55GX6LA | 5.6.2        | 04.64.00 | OLED  | MQTT bridge and screen savers confirmed                        |
     | 43UN73003LC | 5.6.2        | 04.64.00 | LCD   | Glasshouse Home opened from the Home button, and an app from it ([#931](https://github.com/rorygallagher2024/glasshouse/pull/931)) |
     | OLED48CX8LC | 5.6.2        | 04.74.00 | OLED  | Glasshouse Bar and the input bar confirmed ([#1506](https://github.com/rorygallagher2024/glasshouse/issues/1506), [#1507](https://github.com/rorygallagher2024/glasshouse/issues/1507)) |
     | OLED55CX3LA | 5.6.2        | 04.64.00 | OLED  | Glasshouse Bar confirmed; Back from an app shows LG's Home ([#1500](https://github.com/rorygallagher2024/glasshouse/issues/1500)) |
-    | OLED55C17LB | 6.5.3        | 03.53.45 | OLED  | HDMI 2.1 diagnostics and remote battery reporting ([#1844](https://github.com/rorygallagher2024/glasshouse/issues/1844)) |
+    | OLED55C17LB | 6.5.3        | 03.53.45 | OLED  | HDMI 2.1 diagnostics, remote battery reporting and palmbus confirmed ([#1844](https://github.com/rorygallagher2024/glasshouse/issues/1844)) |
     | OLED55C1PUB | 6.x (6.3+)   | 03.53.45 | OLED  | SSH install and MQTT bridge confirmed                          |
     | OLED65C15LA | 6.5.3        | 03.53.45 | OLED  | In-app updates confirmed, 0.130.0 to 0.141.1                   |
     | OLED55A16LA | 6.5.3        | 03.53.45 | OLED  | Homebrew Channel install; dashboard, MQTT bridge and Glasshouse Home confirmed; in-app updates 0.139.0 to 0.146.2 ([#1418](https://github.com/rorygallagher2024/glasshouse/issues/1418)) |
@@ -122,7 +122,8 @@ Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | 65NANO85APA | 6.5.3        | 03.53.45 | LCD   | SSH install; web and TV dashboards, telemetry, remote navigation, volume/mute and LCD backlight verified |
     | OLED55G19LA | 6.5.3        | 03.53.45 | OLED  | Advertising ID reset accepted without ID change on this firmware |
     | 43SQ700S-WB | 7.0.0        | 03.07.00 | LCD   | Smart Monitor; Glasshouse Bar confirmed ([#1496](https://github.com/rorygallagher2024/glasshouse/issues/1496)) |
-    | OLED55A26LA | 7.3.0        | 03.30.14 | OLED  | Input bar confirmed ([#1508](https://github.com/rorygallagher2024/glasshouse/issues/1508)) |
+    | OLED55A26LA | 7.3.0        | 03.30.14 | OLED  | Input bar confirmed ([#1508](https://github.com/rorygallagher2024/glasshouse/issues/1508)); palmbus confirmed ([#1873](https://github.com/rorygallagher2024/glasshouse/issues/1873)) |
+    | OLED65C2PSC | 7.3.1        | 03.33.65 | OLED  | palmbus works; audio output switched from HDMI ARC to TV Speakers when enabled ([#1874](https://github.com/rorygallagher2024/glasshouse/issues/1874)) |
     | OLED65G29LA | 7.4.0        | 04.40.90 | OLED  | Confirmed working                                              |
     | 55QNED826QB | 7.6.0        | 04.60.90 | LCD   | Installed over SSH; MQTT bridge confirmed                      |
     | 50QNED80UQA | 7.6.0        | 04.60.85 | LCD   | Rooted with slopbro; SSH install; telemetry disabled and ad blocker confirmed |
@@ -135,9 +136,11 @@ Confirmed on **99 TVs across 62 series** running **webOS 2.2 through 11** (LG's 
     | OLED55B46LA | 9.24.8       | 23.23.30 | OLED  | Installed over telnet                                          |
     | OLED55G42LW | 10           | 33.31.68 | OLED  | Rooted with slopbro, not the Homebrew Channel                  |
     | OLED55B3PSA | 10.x         | 33.31.75 | OLED  | Rooted with SlopBro; Glasshouse Home daily for a month ([#1505](https://github.com/rorygallagher2024/glasshouse/issues/1505)) |
+    | OLED65C54LA | 10.1.0       | 33.11.35 | OLED  | palmbus broke audio on HDMI ARC and internal speakers after ~5 min ([#1868](https://github.com/rorygallagher2024/glasshouse/issues/1868)) |
     | OLED55C41LA | 10.2.0       | 33.21.85 | OLED  | OLED Care, remote keys, privacy controls and screen saver confirmed |
     | 50UT81006LA | 10.2.1       | 33.22.56 | LCD   | Partial: blocking works; some settings reported not to apply   |
     | OLED55C31LA | 10.2.2       | 33.22.80 | OLED  | Installed over SSH; in-app updates confirmed                   |
+    | OLED55CS6LA | 10.2.2       | 33.22.80 | OLED  | palmbus confirmed over 24 h ([#1871](https://github.com/rorygallagher2024/glasshouse/issues/1871)) |
     | OLED65CSPSA | 10.3.0       | 33.31.20 | OLED  | Reported working                                               |
     | OLED65C41LA | 10.3.0       | 33.31.24 | OLED  | Rooted with Dangbro; installed with webOS Dev Manager          |
     | OLED48C24LA | 10.3.0       | 33.31.24 | OLED  | Rooted with DualBro / WTFBro; webOS 25 update                  |
@@ -188,7 +191,7 @@ Glasshouse Home and the launchers in its place, and the overlay bars the remote 
 | :------ | :--------------- | :---------------------- | :---------- |
 | Glasshouse Home, Minimal and custom launchers | 2, 3, 4, 5, 6, 7, 9, 10, 11 | 1 and earlier, 8, 12 and later | None |
 | Glasshouse Bar and the input bar | 4, 5, 6, 7, 9, 10 | 8 | 3 and earlier, 11 and later |
-| Faster communication with the TV (palmbus) | 4, 9 | 3 and earlier, 5, 6, 7, 8, 10 and later | None |
+| Faster communication with the TV (palmbus) | 4, 5, 6, 9 | 3 and earlier, 7, 8, 10 and later | None |
 
 [Faster communication with the TV](experimental.md#faster-communication-with-the-tv-palmbus) is on by default where reported working. Elsewhere the Server tab offers it as a switch, off until switched on, with the same links to report how it went.
 
