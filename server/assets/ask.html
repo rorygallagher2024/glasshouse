@@ -25,13 +25,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #picture img{display:block;width:100%;height:100%;object-fit:cover}
 #picture.stale img{opacity:.35}
 .camera #shade{display:none}
-.camera #card{left:auto;right:56px;bottom:56px;width:700px;margin-left:0;padding:16px 28px 26px 16px;border-radius:24px;
+.camera #card{left:auto;right:56px;bottom:56px;width:760px;margin-left:0;padding:16px 28px 26px 16px;border-radius:24px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;text-align:left}
 .camera #picture{display:block;-webkit-flex:none;flex:none;margin-right:26px}
 /* The question at the top of its column, the buttons at the bottom right,
    level with the picture's lower edge. */
 .camera #text{-webkit-flex:1;flex:1;min-width:0;-webkit-align-self:stretch;align-self:stretch;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding-top:6px}
-.camera #title{font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camera #title{font-size:28px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .camera #message{font-size:21px;margin-top:4px}
 /* Up to four buttons and 40-character labels wrap onto a second line rather
    than run off the card. */
