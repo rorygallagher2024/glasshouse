@@ -194,6 +194,8 @@ var WAKE_FOCUS_HOLD_MS = 250;
 var WAKE_FOCUS_RELAUNCH_MS = 1000;
 // After the compositor restarted (lib/guidepatch), how long before the view is closed and opened again: the compositor is up by then.
 var COMPOSITOR_UP_MS = 8000;
+var compositorTimer = null;
+var compositorReopenTimer = null;
 /*
  * Where giving LG's Home its place back restarts sam (webOS 5 and 6), the TV's
  * last-input handler puts the input or app back over LG's Home about 3 s later
@@ -3222,6 +3224,7 @@ function disable(cb) {
   wasEnabled = false;
   escaped = false;
   cancelWake();
+  cancelCompositorReopen();
   stopBeatWatch();
   syncWakeHome();
   switchTo(false, function (r) {
@@ -4470,31 +4473,59 @@ function scheduleRemoteWakeFix() {
  * The compositor was restarted under the open view (lib/guidepatch changing
  * LG's key handler): the view's window went with it, sam still counts it as
  * running, and a launch only brings it to the front, so the view never
- * answers and LG's Home is given the place. It is closed and opened afresh,
- * as after a wake.
+ * answers and LG's Home is given the place. Wait for the compositor to settle,
+ * and reopen Home only if Home is still in front or no app/input is; leave an
+ * HDMI input or other app undisturbed (#1867).
  */
+function cancelCompositorReopen() {
+  if (compositorTimer) clearTimeout(compositorTimer);
+  compositorTimer = null;
+  if (compositorReopenTimer) clearTimeout(compositorReopenTimer);
+  compositorReopenTimer = null;
+}
+
 function reopenAfterCompositor() {
-  // LG's Home is the launcher (Glasshouse Home off, or Glasshouse Bar chosen): the restart left no app, so it is opened.
-  if (!readConfig().enabled || !takeover.mounted()) {
-    return setTimeout(function () {
-      if (readConfig().enabled && takeover.mounted()) return;
-      launch(LG_HOME, null, function (res) {
-        if (!res.ok) console.error('home: could not open LG\'s Home after the compositor restarted');
-      });
-    }, COMPOSITOR_UP_MS);
+  cancelCompositorReopen();
+  var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  var wasFront = foreground;
+  var hadView = viewInFront();
+  if (readConfig().enabled && takeover.mounted()) {
+    stopBeatWatch();
+    stopOpenWatch();
   }
-  stopBeatWatch();
-  stopOpenWatch();
-  setTimeout(function () {
-    if (!readConfig().enabled || !takeover.mounted()) return;
-    luna('com.webos.applicationManager/closeByAppId', { id: isStandalone() ? HOME_APP : LG_HOME }, function () {
-      setTimeout(function () {
-        launch(isStandalone() ? HOME_APP : LG_HOME, null, function (res) {
-          if (!res.ok) return console.error('home: could not open Glasshouse Home again after the compositor restarted');
-          stopBeatWatch();
-          watchOpen(true, FIRST_BEAT_GRACE_MS);
+  compositorTimer = setTimeout(function () {
+    compositorTimer = null;
+    if (!powerActive) return;
+    luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+      if (!powerActive) return;
+      var front = (fg && typeof fg.appId === 'string') ? fg.appId : foreground;
+      var curHome = isStandalone() ? HOME_APP : LG_HOME;
+      var otherInFront = !!(front && front !== LG_HOME && front !== HOME_APP);
+      if (otherInFront) {
+        console.log('home: keeping ' + front + ' in front after the compositor restarted');
+        if (readConfig().enabled && takeover.mounted() && (hadView || wasFront === curHome || wasFront === homeId)) {
+          luna('com.webos.applicationManager/closeByAppId', { id: curHome }, function () {});
+        }
+        return;
+      }
+      if (!readConfig().enabled || !takeover.mounted()) {
+        launch(LG_HOME, null, function (res) {
+          if (!res.ok) console.error('home: could not open LG\'s Home after the compositor restarted');
         });
-      }, WAKE11_CLOSED_MS);
+        return;
+      }
+      luna('com.webos.applicationManager/closeByAppId', { id: curHome }, function () {
+        compositorReopenTimer = setTimeout(function () {
+          compositorReopenTimer = null;
+          if (!powerActive || !readConfig().enabled || !takeover.mounted()) return;
+          if (foreground && foreground !== LG_HOME && foreground !== HOME_APP) return;
+          launch(curHome, null, function (res) {
+            if (!res.ok) return console.error('home: could not open Glasshouse Home again after the compositor restarted');
+            stopBeatWatch();
+            watchOpen(true, FIRST_BEAT_GRACE_MS);
+          });
+        }, WAKE11_CLOSED_MS);
+      });
     });
   }, COMPOSITOR_UP_MS);
 }
@@ -4512,6 +4543,7 @@ function powerChanged(active) {
   }
   if (!was && active && flutterHome() && readConfig().enabled) scheduleRemoteWakeFix();
   if (!active) cancelWake();
+  if (!active) cancelCompositorReopen();
   // Off, the view need not beat. A check its beats set in Active Standby is
   // caught as late when a suspend holds it up (watchBeat).
   if (was && !active) stopBeatWatch();
@@ -4683,6 +4715,7 @@ function init(opts) {
   homeDownInSaver = false;
   lastBeatAt = 0;
   wakeReopen = null;
+  cancelCompositorReopen();
   beats = 0;
   recovering = false;
   guideCache = { at: 0, data: {}, key: '' };
@@ -4923,6 +4956,7 @@ function stop() {
   lgHomeWatch = null;
   lgHomeHeld = false;
   cancelWake();
+  cancelCompositorReopen();
   stopBeatWatch();
   stopOpenWatch();
   if (holdTimer) clearTimeout(holdTimer);
