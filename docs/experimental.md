@@ -29,7 +29,7 @@ On an OLED65B8SLC (webOS 4.4.3):
 
 Ongoing updates the TV sends still use `luna-send`.
 
-It is on by default on webOS 4 and 9, where it has been tried, and off elsewhere. Its switch, **Faster, lighter communication with the TV**, is under **Server** → **Advanced** → **Experimental features**, with **Use the default** to go back to what the TV's webOS version gets, and, on a version not yet tried, links to report that it works or that something went wrong. It can also be set as `"lunaViaPalmbus": true` or `false` in `/var/lib/tvweb/config.json`.
+It is on by default on webOS 4, 5, 6 and 9, where it has been tried, and off elsewhere. Its switch, **Faster, lighter communication with the TV**, is under **Server** → **Advanced** → **Experimental features**, with **Use the default** to go back to what the TV's webOS version gets, and, on a version not yet tried, links to report that it works or that something went wrong. It can also be set as `"lunaViaPalmbus": true` or `false` in `/var/lib/tvweb/config.json`.
 
 LG refuses some calls to palmbus that it answers for `luna-send`, and leaves others unanswered. Glasshouse sends such a call through `luna-send` from then on:
 * **Refused:** checked once with `luna-send`, however LG words the refusal.
