@@ -23,6 +23,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    of the screen stays in view. */
 #picture{display:none;width:320px;height:180px;border-radius:14px;background:#000;overflow:hidden}
 #picture img{display:block;width:100%;height:100%;object-fit:cover}
+#picture.stale img{opacity:.35}
 .camera #shade{display:none}
 .camera #card{left:auto;right:56px;bottom:56px;width:700px;margin-left:0;padding:16px 28px 26px 16px;border-radius:24px;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;text-align:left}
@@ -30,8 +31,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .camera #text{-webkit-flex:1;flex:1;min-width:0}
 .camera #title{font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .camera #message{font-size:21px;margin-top:4px}
-.camera #buttons{margin-top:16px}
-.camera .btn{min-width:120px;max-width:240px;margin:0 12px 0 0;padding:10px 24px;border-radius:12px;font-size:22px;text-align:center}
+/* Up to four buttons and 40-character labels wrap onto a second line rather
+   than run off the card. */
+.camera #buttons{margin-top:6px;white-space:normal}
+.camera .btn{min-width:120px;max-width:100%;margin:10px 12px 0 0;padding:10px 24px;border-radius:12px;font-size:22px;text-align:center;white-space:nowrap}
 .camera .btn.focus{-webkit-transform:scale(1.05);transform:scale(1.05)}
 .camera #bar{left:16px;right:16px;bottom:10px;height:4px}
 #title{font-size:44px;font-weight:600;line-height:1.2}
@@ -87,14 +90,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 (function () {
   var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8 };
   var CHECK_MS = 1000;
-  // How often a question's camera picture is fetched again while it shows.
-  var CAMERA_MS = 2000;
+  var CAMERA_REFRESH_MS = 2000;
+  // Failed fetches in a row before the card gives up on the picture: without
+  // one yet it shows as a plain question, with one it dims it as out of date.
+  var CAMERA_FAILURES = 3;
   // Following an answer: how long a server that went away to restart may
   // take, and how long the last word stays up.
   var RESTART_MAX_MS = 180000, SHOW_DONE_MS = 4000, SHOW_FAILED_MS = 8000;
   var following = null;   // { timer, restarting, since, doneText, ending }
   var q = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
-  var cameraTimer = null, cameraLoading = false;
+  var cameraTimer = null, cameraLoading = false, cameraShown = false, cameraFailures = 0, cameraQuestion = 0;
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -188,27 +193,46 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   // The next picture is loaded out of sight and swapped in once it has
   // arrived, so the card never shows an empty frame between two.
+  // A picture that arrives after its question was replaced is dropped.
   function refreshCamera() {
     if (!q || !q.camera || cameraLoading) return;
     cameraLoading = true;
+    var forQuestion = cameraQuestion;
     var next = new Image();
     next.onload = function () {
+      if (forQuestion !== cameraQuestion) return;
       cameraLoading = false;
+      cameraShown = true;
+      cameraFailures = 0;
       var frame = $('picture');
+      frame.className = '';
       frame.innerHTML = '';
       frame.appendChild(next);
     };
-    next.onerror = function () { cameraLoading = false; };
+    next.onerror = function () {
+      if (forQuestion !== cameraQuestion) return;
+      cameraLoading = false;
+      if (++cameraFailures < CAMERA_FAILURES) return;
+      if (cameraShown) $('picture').className = 'stale';
+      else stopCamera(false);
+    };
     next.src = '/api/ask/camera?token=' + encodeURIComponent(token) + '&t=' + Date.now();
   }
-  function showCamera() {
+  function stopCamera(isCameraLayout) {
     clearInterval(cameraTimer);
-    $('picture').innerHTML = '';
-    document.documentElement.className = q.camera ? 'camera' : '';
-    if (!q.camera) return;
+    cameraQuestion++;
     cameraLoading = false;
+    cameraShown = false;
+    cameraFailures = 0;
+    $('picture').innerHTML = '';
+    $('picture').className = '';
+    document.documentElement.className = isCameraLayout ? 'camera' : '';
+  }
+  function showCamera() {
+    stopCamera(!!q.camera);
+    if (!q.camera) return;
     refreshCamera();
-    cameraTimer = setInterval(refreshCamera, CAMERA_MS);
+    cameraTimer = setInterval(refreshCamera, CAMERA_REFRESH_MS);
   }
 
   function setFocus(i) {

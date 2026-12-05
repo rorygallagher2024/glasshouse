@@ -47,12 +47,19 @@ assert.strictEqual(many.timeout, 600);
 assert.strictEqual(many.focus, 3);
 console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default');
 
-// A camera: only a camera entity id is taken.
+// A camera: only a camera entity id is taken, whole; anything else is left
+// out and the question still shown.
 assert.strictEqual(ask.parse({ title: 'Door', camera: 'camera.front_door' }).question.camera, 'camera.front_door');
 assert.strictEqual(ask.parse({ title: 'Door' }).question.camera, '');
-assert.ok(/not a camera entity id/.test(ask.parse({ title: 'Door', camera: 'sensor.door' }).error));
-assert.ok(ask.parse({ title: 'Door', camera: 'camera.front_door/../x' }).error);
-console.log('  ✓ a question may name a camera, and nothing but a camera');
+var longCamera = 'camera.g4_doorbell_pro_poe_high_resolution_channel';
+assert.strictEqual(ask.parse({ title: 'Door', camera: longCamera }).question.camera, longCamera, 'an id over 40 characters is kept whole');
+['sensor.door', 'camera.front_door/../x', 'Camera.Front_Door', 'camera.' + new Array(250).join('a')].forEach(function (bad) {
+  var parsedBad = ask.parse({ title: 'Door', camera: bad });
+  assert.strictEqual(parsedBad.question.title, 'Door', 'the question stands without its camera');
+  assert.strictEqual(parsedBad.question.camera, '');
+  assert.ok(/not a camera entity id/.test(parsedBad.warning), parsedBad.warning);
+});
+console.log('  ✓ a question may name a camera, kept whole; anything else is left out and the question shown');
 
 // First question: installed, then launched; the answer is published once.
 var result = null;
@@ -137,6 +144,17 @@ assert.strictEqual(ask.current(tok()).camera, false);
 assert.strictEqual(ask.cameraFor(tok()), null);
 ask.close('plain');
 console.log('  ✓ a question\'s camera is served to its own page only');
+
+// With Home Assistant's API not set up, the question shows as a plain one.
+var isCameraReady = false;
+ask.init({ cameraReady: function () { return isCameraReady; } });
+ask.ask({ id: 'door2', title: 'Doorbell', camera: 'camera.front_door' });
+assert.strictEqual(ask.current(tok()).camera, false);
+assert.strictEqual(ask.cameraFor(tok()), null);
+isCameraReady = true;
+assert.strictEqual(ask.current(tok()).camera, true);
+ask.close('door2');
+console.log('  ✓ without Home Assistant\'s API, a camera question shows without the picture');
 
 // A launch the TV refuses ends the question as failed.
 events = [];

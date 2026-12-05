@@ -988,14 +988,25 @@ function updateSummary() {
   return s;
 }
 
-// The picture of the camera the question with token names, from Home Assistant.
+// The page asks every 2 seconds: a camera that fails is logged once per question.
+var askCameraFailureLogged = '';
+
 function sendAskCamera(res, token) {
   var cameraId = askModule.cameraFor(token);
   if (!cameraId) return send(res, 404, JSON.stringify({ ok: false, error: 'no camera for this question' }));
   if (!haEntityModule) return send(res, 503, JSON.stringify({ ok: false, error: 'Home Assistant is not configured' }));
   haEntityModule.cameraImage(cameraId, function (r) {
-    if (!r.ok) return send(res, 502, JSON.stringify({ ok: false, error: r.error }));
-    res.writeHead(200, { 'Content-Type': r.type, 'Content-Length': r.body.length, 'Cache-Control': 'no-store' });
+    if (!r.ok) {
+      if (askCameraFailureLogged !== token) {
+        askCameraFailureLogged = token;
+        console.log('ask: no picture from ' + cameraId + ': ' + r.error);
+      }
+      return send(res, 502, JSON.stringify({ ok: false, error: r.error }));
+    }
+    res.writeHead(200, {
+      'Content-Type': r.type, 'Content-Length': r.body.length,
+      'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'
+    });
     res.end(r.body);
   });
 }

@@ -7,10 +7,13 @@
  *    "options": [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}],
  *    "timeout": 25}
  *
- * "camera": "camera.front_door" adds that camera's picture above the title,
- * fetched from Home Assistant by this server with the token in config.json and
- * handed to the page at /api/ask/camera with the question's token, so the
- * token never travels in the question and the page reaches nothing else.
+ * "camera": "camera.front_door" adds that camera's picture beside the
+ * question, fetched from Home Assistant by this server with the token in
+ * config.json and handed to the page at /api/ask/camera with the question's
+ * token, so the token never travels in the question and the page reaches
+ * nothing else. A camera that is not a camera entity id is left out and the
+ * question shown without it: a doorbell's question matters more than its
+ * picture.
  *
  * The question app (assets/ask-app/), an overlay like the input bar, shows it
  * over the picture with a button for each option. The answer goes back on
@@ -43,7 +46,9 @@ var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
-var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
+var CAMERA_ID = require('./haentity').CAMERA_ID;
+// Home Assistant's own limit on an entity id.
+var MAX_ENTITY_ID = 255;
 // The server answers "timeout" itself this long after the page should have,
 // for a page that never opened or never got its answer back.
 var GRACE_MS = 5000;
@@ -52,6 +57,8 @@ var lunaFn = null;
 var tvAppFn = null;
 /** @type {function(Object): void} */
 var publishFn = function () {};
+/** @type {function(): boolean} */
+var cameraReadyFn = function () { return true; };
 var installed = null;   // whether the app is on the TV, once looked at
 var pending = null;     // { id, title, message, options, timeout, seq, token }
 var backstop = null;
@@ -97,8 +104,12 @@ function parse(raw) {
   if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
   var focus = parseInt(q.focus, 10);
   if (!(focus >= 0 && focus < options.length)) focus = 0;
-  var camera = trimmed(q.camera, MAX_LABEL);
-  if (camera && !CAMERA_ID.test(camera)) return { error: 'not a camera entity id: ' + camera };
+  var camera = String(q.camera == null ? '' : q.camera).trim();
+  var warning = '';
+  if (camera && (camera.length > MAX_ENTITY_ID || !CAMERA_ID.test(camera))) {
+    warning = 'not a camera entity id, shown without it: ' + camera.substring(0, 60);
+    camera = '';
+  }
   return {
     question: {
       id: trimmed(q.id, MAX_LABEL) || 'question',
@@ -108,7 +119,8 @@ function parse(raw) {
       focus: focus,
       timeout: timeout,
       camera: camera
-    }
+    },
+    warning: warning
   };
 }
 
@@ -138,6 +150,7 @@ function ask(raw, cb) {
   cb = cb || function () {};
   var parsed = parse(raw);
   if (!parsed.question) return cb({ ok: false, error: parsed.error });
+  if (parsed.warning) console.log('ask: ' + parsed.warning);
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
   finish('replaced');
   var q = parsed.question;
@@ -197,13 +210,13 @@ function current(token) {
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message,
     options: pending.options, focus: pending.focus, timeout: pending.timeout,
-    camera: !!pending.camera
+    camera: !!pending.camera && cameraReadyFn()
   };
 }
 
 // The camera whose picture the page holding token shows, or null.
 function cameraFor(token) {
-  if (!tokenMatches(token) || !pending.camera) return null;
+  if (!tokenMatches(token) || !pending.camera || !cameraReadyFn()) return null;
   return pending.camera;
 }
 
@@ -257,13 +270,15 @@ function progressFor(token) {
 
 /*
  * opts: luna (call), tvApp(action, cb) the app's install script,
- * publish(event) the answer to MQTT.
+ * publish(event) the answer to MQTT, cameraReady() whether a camera's picture
+ * can be fetched, that is whether Home Assistant's API is set up.
  */
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
   if (typeof opts.tvApp === 'function') tvAppFn = opts.tvApp;
   if (typeof opts.publish === 'function') publishFn = opts.publish;
+  if (typeof opts.cameraReady === 'function') cameraReadyFn = opts.cameraReady;
 }
 
 // The app is reinstalled by a release; it is looked at again before the next question.

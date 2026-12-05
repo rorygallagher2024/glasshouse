@@ -1745,9 +1745,11 @@ function createMockRes(cb) {
       cameraImage: function (entityId, cb) { fetched.push(entityId); cb(haAnswer); }
     }
   });
-  routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=abc', remoteAddress: '192.168.1.50' }), createMockRes(function (r) {
-    assert.ok(r.statusCode === 401 || r.statusCode === 403, 'not from the network');
+  var networkStatus = null;
+  routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=abc&k=secret', remoteAddress: '192.168.1.50' }), createMockRes(function (r) {
+    networkStatus = r.statusCode;
   }));
+  assert.strictEqual(networkStatus, 403, 'not from the network, even with the dashboard token');
   routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=abc' }), createMockRes(function (r) {
     assert.strictEqual(r.statusCode, 200);
     assert.strictEqual(r.headers['Content-Type'], 'image/jpeg');

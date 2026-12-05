@@ -760,6 +760,7 @@ var onAskAnswer = null;
 askQuestion.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'ask-app'); },
+  cameraReady: function () { return haEntity.configured(); },
   publish: function (ev) {
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.

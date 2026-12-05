@@ -64,21 +64,31 @@ var server = http.createServer(function (req, res) {
   res.end('{}');
 });
 
-// 10. updateMode "polling" (config.json only): no socket is opened, and
-// every read is a REST request.
-// 11. A camera's picture comes back as its bytes, for camera entities only.
+// 11. A camera's picture comes back as its bytes, for camera entities and
+// common picture types only, within the size limit.
 function testCameraImage(done) {
   var JPEG = new Buffer([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
   var cameraHits = [];
   var cameraServer = http.createServer(function (req, res) {
     cameraHits.push({ url: req.url, auth: req.headers.authorization });
-    if (req.url === '/api/camera_proxy/camera.front_door') {
+    if (req.url === '/api/camera_proxy/camera.front_door?width=640') {
       res.writeHead(200, { 'Content-Type': 'image/jpeg' });
       return res.end(JPEG);
     }
-    if (req.url === '/api/camera_proxy/camera.not_a_picture') {
+    if (req.url === '/api/camera_proxy/camera.not_a_picture?width=640') {
       res.writeHead(200, { 'Content-Type': 'text/html' });
       return res.end('<html></html>');
+    }
+    if (req.url === '/api/camera_proxy/camera.svg?width=640') {
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      return res.end('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    }
+    if (req.url === '/api/camera_proxy/camera.huge?width=640') {
+      res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+      var chunk = new Buffer(1024 * 1024);
+      chunk.fill(0);
+      for (var c = 0; c < 4; c++) res.write(chunk);
+      return res.end();
     }
     res.writeHead(404);
     res.end('{}');
@@ -90,7 +100,7 @@ function testCameraImage(done) {
       assert.strictEqual(r1.ok, true, r1.error);
       assert.strictEqual(r1.type, 'image/jpeg');
       assert.strictEqual(r1.body.toString('hex'), JPEG.toString('hex'));
-      assert.deepEqual(cameraHits, [{ url: '/api/camera_proxy/camera.front_door', auth: 'Bearer tok' }]);
+      assert.deepEqual(cameraHits, [{ url: '/api/camera_proxy/camera.front_door?width=640', auth: 'Bearer tok' }]);
       haEntity.cameraImage('sensor.outdoor_temperature', function (r2) {
         assert.strictEqual(r2.ok, false);
         assert.ok(/not a camera entity id/.test(r2.error), r2.error);
@@ -101,10 +111,17 @@ function testCameraImage(done) {
           haEntity.cameraImage('camera.missing', function (r4) {
             assert.strictEqual(r4.ok, false);
             assert.ok(/404/.test(r4.error), r4.error);
-            console.log('  \u2713 a camera\'s picture comes back as its bytes, and only a camera\'s');
-            haEntity.init({ config: {} });
-            cameraServer.close();
-            done();
+            haEntity.cameraImage('camera.svg', function (r5) {
+              assert.strictEqual(r5.ok, false, 'an SVG is a document, not a picture to pass on');
+              haEntity.cameraImage('camera.huge', function (r6) {
+                assert.strictEqual(r6.ok, false);
+                assert.ok(/more than/.test(r6.error), r6.error);
+                console.log('  \u2713 a camera\'s picture comes back as its bytes, and only a camera\'s picture within the limit');
+                haEntity.init({ config: {} });
+                cameraServer.close();
+                done();
+              });
+            });
           });
         });
       });
@@ -112,6 +129,8 @@ function testCameraImage(done) {
   });
 }
 
+// 10. updateMode "polling" (config.json only): no socket is opened, and
+// every read is a REST request.
 function testPollingOnly(done) {
   var pollState = { state: 'on' };
   var pollHits = 0;

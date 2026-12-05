@@ -19,6 +19,11 @@ var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
 var MAX_BYTES = 65536;
 var MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
+// Twice the 320 px frame the question page shows it in.
+var CAMERA_WIDTH = 640;
+// Pictures a browser shows inertly; an SVG is left out, as it is a document.
+var PICTURE_TYPE = /^image\/(jpeg|png|webp|gif)\b/;
 // Every entity with all its attributes: 2.2 MB for one install, under 4 MB for
 // 4,557 entities in another. Parsed whole, so it is held in memory at once.
 var MAX_LIST_BYTES = 8 * 1024 * 1024;
@@ -156,7 +161,9 @@ function formatRequestError(e, host, isHttps, verifyTls) {
 }
 
 /**
- * Performs a bounded GET request against Home Assistant's REST API and parses JSON.
+ * Performs a bounded request against Home Assistant's REST API and parses JSON,
+ * or with opts.binary hands back the bytes and their type, refused as soon as
+ * the headers show a type opts.binaryType does not match.
  */
 function requestHaJson(targetUrl, token, opts, cb) {
   var maxBytes = (opts && opts.maxBytes) || MAX_BYTES;
@@ -202,6 +209,12 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var req = lib.request(reqOpts, function (res) {
     var chunks = [];
     var bytes = 0;
+    var isWanted = res.statusCode < 200 || res.statusCode >= 300 || !isBinary || !opts.binaryType ||
+      opts.binaryType.test(String(res.headers['content-type'] || ''));
+    if (!isWanted) {
+      fail(label + ' did not answer a picture');
+      return req.abort();
+    }
     res.on('data', function (chunk) {
       bytes += chunk.length;
       if (bytes <= maxBytes) return chunks.push(chunk);
@@ -304,14 +317,15 @@ function fetchAndCache(entityId, cb) {
  */
 function cameraImage(entityId, cb) {
   cb = cb || function () {};
-  if (!/^camera\.[a-z0-9_]+$/.test(String(entityId || ''))) {
+  if (!CAMERA_ID.test(String(entityId || ''))) {
     return cb({ ok: false, error: 'not a camera entity id: ' + String(entityId).slice(0, 60) });
   }
   if (!configured()) return cb({ ok: false, error: msg('srv.ha.notConfigured', 'Home Assistant is not configured') });
-  requestHaJson(cfg.url + '/api/camera_proxy/' + entityId, cfg.token,
-    { binary: true, maxBytes: MAX_IMAGE_BYTES, label: entityId, entityId: entityId }, function (r) {
+  // width is passed on to the camera's integration, which may send a smaller
+  // still; Reolink and Frigate answer their full stream size regardless.
+  requestHaJson(cfg.url + '/api/camera_proxy/' + entityId + '?width=' + CAMERA_WIDTH, cfg.token,
+    { binary: true, binaryType: PICTURE_TYPE, maxBytes: MAX_IMAGE_BYTES, label: entityId, entityId: entityId }, function (r) {
       if (!r.ok) return cb(r);
-      if (!/^image\//.test(r.type)) return cb({ ok: false, error: entityId + ' did not answer a picture' });
       cb({ ok: true, body: r.body, type: r.type });
     });
 }
@@ -830,6 +844,7 @@ module.exports = {
   list: list,
   callService: callService,
   cameraImage: cameraImage,
+  CAMERA_ID: CAMERA_ID,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,

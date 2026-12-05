@@ -410,7 +410,7 @@ The answer fires `event.lg_tv_question_answer`: its event type is `answer` with 
 
 Sending the question's `id` to `<topicPrefix>/command/askClose` takes it off the screen, with `closed`, as when the same question was answered in a phone notification. An empty payload closes whichever question is up.
 
-`camera`, a Home Assistant camera entity such as `camera.front_door`, shows that camera's picture above the title, fetched again every 2 seconds while the question is up. Such a question is a banner in the bottom right corner, the picture beside the question, so the rest of the screen stays in view. Glasshouse asks Home Assistant for it with the address and token set under [Configuring the Home Assistant API](#configuring-the-home-assistant-api), so the token is never in the question. A doorbell, shown for a minute with a single button:
+`camera`, a Home Assistant camera entity such as `camera.front_door`, shows that camera's picture beside the question, fetched again every 2 seconds while it is up. Such a question is a banner in the bottom right corner, so the rest of the screen stays in view. Glasshouse asks Home Assistant for the picture with the address and token set under [Configuring the Home Assistant API](#configuring-the-home-assistant-api), so the token is never in the question; without them, the question shows as a plain one. Anything but a lowercase `camera.` entity id is left out, with a line in the log, and the question shown without a picture. A picture that stops coming is dimmed after 3 failed tries; one that never came gives way to the plain question. A doorbell, shown for 5 seconds with a single button:
 
 ```yaml
 alias: "Doorbell on the TV"
@@ -424,7 +424,7 @@ action:
       topic: lgtv/command/ask
       payload: >-
         {{ {'id': 'doorbell', 'title': 'Someone at the door', 'camera': 'camera.front_door',
-            'options': [{'id': 'ok', 'label': 'OK'}], 'timeout': 60} | to_json }}
+            'options': [{'id': 'ok', 'label': 'OK'}], 'timeout': 5} | to_json }}
 ```
 
 ```yaml
