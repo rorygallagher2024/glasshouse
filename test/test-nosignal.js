@@ -67,7 +67,7 @@ var LG_PHOTO = [
 fs.writeFileSync(file, LG);
 fs.writeFileSync(mountinfo, '');
 
-var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null;
+var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null, pidOf = {}, kills = [];
 function exec(cmd, args, opts, cb) {
   execs.push([cmd].concat(args).join(' '));
   if (cmd === '/bin/mount') fs.writeFileSync(mountinfo, '1 2 179:59 ' + state + '/nosignal/Screensaver.qml ' + args[2] + ' rw - ext4 x rw\n');
@@ -81,12 +81,36 @@ function luna(uri, params, cb) {
     ? { returnValue: true, devices: [{ appId: 'com.webos.app.hdmi1', activate: sending }, { appId: 'com.webos.app.hdmi2', activate: true }] }
     : uri === 'com.webos.applicationManager/running'
       // SAM's list: the app in front, the input app, and any left open behind it.
-      ? { returnValue: true, running: [{ id: foreground }, { id: 'com.webos.app.inputcommon' }, { id: 'airplay' }].concat(behind.map(function (id) { return { id: id }; })) }
+      // processid only where a test gives one (pidOf), as SAM lists it on a C3.
+      ? { returnValue: true, running: [{ id: foreground }, { id: 'com.webos.app.inputcommon' }, { id: 'airplay' }].concat(behind.map(function (id) { return { id: id }; })).map(function (a) {
+        if (pidOf[a.id]) a.processid = pidOf[a.id];
+        return a;
+      }) }
       : { returnValue: true, appId: foreground };
   setTimeout(function () { cb(reply); }, 0);
 }
-nosignal.init({ luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20,
-  config: { port: 8080, token: 'a b' }, inputNames: { hdmi2: 'Apple TV' } });
+// A /proc of our own: none at first, so the input app is restarted whole.
+var proc = path.join(root, 'proc');
+function opts(procDir) {
+  return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20,
+    config: { port: 8080, token: 'a b' }, inputNames: { hdmi2: 'Apple TV' }, procDir: procDir || path.join(root, 'noproc'),
+    kill: function (pid) { kills.push(pid); noProcess(pid); } };
+}
+function uptime(s) { mkdirs(proc); fs.writeFileSync(path.join(proc, 'uptime'), s + '.00 10.00\n'); }
+// A process gone: its fake /proc entry taken away (fs.rmSync is not in Node 0.10).
+function noProcess(pid) {
+  var d = path.join(proc, String(pid));
+  ['cmdline', 'stat'].forEach(function (f) { try { fs.unlinkSync(path.join(d, f)); } catch (e) { /* not there */ } });
+  try { fs.rmdirSync(d); } catch (e) { /* not there */ }
+}
+// An input app process started s seconds after boot, as on a C3.
+function inputProcess(pid, s) {
+  var d = path.join(proc, String(pid)); mkdirs(d);
+  fs.writeFileSync(path.join(d, 'cmdline'), '/usr/bin/com.webos.app.inputcommon\u0000{"reason":"preload"}\u0000');
+  var fields = ['S']; for (var i = 0; i < 18; i++) fields.push('0');
+  fs.writeFileSync(path.join(d, 'stat'), pid + ' (com.webos.app.i) ' + fields.concat([String(s * 100), '0', '0']).join(' ') + '\n');
+}
+nosignal.init(opts());
 
 // The patch.
 var plain = nosignal.patch(LG, 'plain');
@@ -211,7 +235,7 @@ var steps = [
       foreground = 'com.webos.app.hdmi1';
       nosignal.set(false, function () {
         assert.strictEqual(nosignal.status().restartPending, true);
-        nosignal.init({ luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20 });
+        nosignal.init(opts());
         assert.strictEqual(nosignal.status().restartPending, false);
         execs = []; foreground = 'com.webos.app.home';
         nosignal.set(true, function () {
@@ -251,6 +275,102 @@ var steps = [
           waitFor(function () { return execs.length === 4; }, next, 'the restart on switching off', 2000);
         });
       }, 'the restart over an empty input', 2000);
+    });
+  },
+  function (next) {
+    // A C3 after a boot: the boot's input app process (4 s) has HDMI 1 in
+    // front with nothing coming in; live TV, preloaded after the mount (76 s),
+    // is open behind. It already has the new screen, so it holds nothing back,
+    // and only the boot's process is stopped.
+    fs.mkdirSync(proc); uptime(30); inputProcess(2509, 4);
+    nosignal.init(opts(proc));
+    execs = []; launched = []; kills = []; foreground = 'com.webos.app.hdmi1'; sending = false;
+    pidOf = { 'com.webos.app.hdmi1': 2509 };
+    nosignal.set(true, function () {
+      inputProcess(3100, 76); uptime(80);
+      behind = ['com.webos.app.livetv']; pidOf['com.webos.app.livetv'] = 3100;
+      waitFor(function () { return launched.length === 1; }, function () {
+        assert.deepEqual(kills, [2509], 'only the process started before the mount');
+        assert.deepEqual(execs, ['/bin/mount --bind ' + state + '/nosignal/Screensaver.qml ' + file], 'no killall');
+        assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'the input in front opened again');
+        assert.strictEqual(nosignal.status().restartPending, false);
+        console.log('  ✓ an input opened after the change does not hold the restart, and only older processes are stopped');
+        next();
+      }, 'the restart of the old process', 2000);
+    });
+  },
+  function (next) {
+    // An input whose process started before the change still holds it back
+    // (#1755); one started after does not, and is not stopped.
+    noProcess(3100);   // live TV closed meanwhile
+    inputProcess(2600, 90); uptime(200);
+    execs = []; launched = []; kills = []; foreground = 'com.webos.app.browser'; sending = true;
+    behind = ['com.webos.app.hdmi2', 'com.webos.app.livetv']; pidOf['com.webos.app.hdmi2'] = 2600;
+    nosignal.set('icon', function () {
+      inputProcess(3300, 250); uptime(260);
+      pidOf['com.webos.app.livetv'] = 3300;
+      setTimeout(function () {
+        assert.deepEqual(kills, [], 'held while an older input is open behind');
+        assert.strictEqual(nosignal.status().heldBy, 'Apple TV');
+        behind = ['com.webos.app.livetv'];
+        waitFor(function () { return kills.length === 1; }, function () {
+          assert.deepEqual(kills, [2600], 'live TV, opened after the change, is left as it is');
+          assert.deepEqual(execs, []);
+          console.log('  ✓ an input opened before the change still holds the restart back');
+          next();
+        }, 'the restart once the older input is closed', 2000);
+      }, 100);
+    });
+  },
+  function (next) {
+    // An input SAM lists with no process found: not known, so held as before.
+    execs = []; kills = []; foreground = 'com.webos.app.home';
+    behind = ['com.webos.app.hdmi3']; pidOf['com.webos.app.hdmi3'] = 9999;
+    nosignal.set('plain', function () {
+      setTimeout(function () {
+        assert.deepEqual(execs, [], 'held as before');
+        assert.deepEqual(kills, []);
+        // And with the time since boot not readable, restarted whole.
+        behind = []; fs.unlinkSync(path.join(proc, 'uptime'));
+        waitFor(function () { return execs.length === 1; }, function () {
+          assert.deepEqual(execs, ['/usr/bin/killall com.webos.app.inputcommon']);
+          assert.deepEqual(kills, []);
+          console.log('  ✓ where a process is not known, the input app is restarted whole');
+          next();
+        }, 'the whole restart', 2000);
+      }, 100);
+    });
+  },
+  function (next) {
+    // A restart owed by the last server, with the change's time: none of the
+    // processes now running is older, so nothing is restarted.
+    fs.writeFileSync(path.join(root, 'pending'), 'changed 245\n');
+    noProcess(9999);
+    nosignal.init(opts(proc));
+    execs = []; kills = []; behind = ['com.webos.app.livetv']; uptime(300);
+    nosignal.apply(function () {
+      waitFor(function () { return !nosignal.status().restartPending; }, function () {
+        assert.deepEqual(kills, []); assert.deepEqual(execs, []);
+        assert.strictEqual(fs.existsSync(path.join(root, 'pending')), false);
+        // With an older time, the older process is stopped (live TV, now
+        // closed, would otherwise hold it back).
+        behind = [];
+        fs.writeFileSync(path.join(root, 'pending'), 'changed 251\n');
+        nosignal.init(opts(proc));
+        nosignal.apply(function () {
+          waitFor(function () { return kills.length === 1; }, function () {
+            assert.deepEqual(kills, [3300]); assert.deepEqual(execs, []);
+            // Back to no /proc, and off, for the steps after.
+            behind = []; pidOf = {}; nosignal.init(opts());
+            nosignal.set(false, function () {
+              waitFor(function () { return execs.length === 2; }, function () {
+                console.log('  ✓ an owed restart keeps the change\'s time, and restarts only what is older');
+                next();
+              }, 'the restart on switching off', 2000);
+            });
+          }, 'the owed restart of the older process', 2000);
+        });
+      }, 'the owed restart taken up', 2000);
     });
   },
   function (next) {
