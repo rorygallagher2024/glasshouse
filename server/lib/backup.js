@@ -62,7 +62,8 @@ var GLASSHOUSE = {
   inputs: { closeBanner: isBool },
   screenTime: screentime.VALID,
   prometheus: { enabled: isBool },
-  update: { check: isBool, askOnTv: isBool }
+  update: { check: isBool, askOnTv: isBool },
+  screenshots: { maxMiB: function (v) { return typeof v === 'number' && v > 0 && isFinite(v * 1024 * 1024); } }
 };
 
 /** @type {typeof import('./lgsettings')} */

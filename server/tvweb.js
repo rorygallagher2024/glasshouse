@@ -154,6 +154,7 @@ var backupParts = require('./lib/backup-parts');
 var resettime = require('./lib/resettime');
 var power = require('./lib/power');
 var names = require('./lib/names');
+var screenshots = require('./lib/screenshots');
 var msg = say.msg;
 var luna = lunaTransport.call;
 
@@ -411,7 +412,10 @@ var CONFIG = {
      * in the usual places. Set it when a rooted client lives somewhere else.
      */
     client: ''
-  }
+  },
+
+  // Screenshot retention target in MiB; the newest capture is always kept.
+  screenshots: { enabled: false, maxMiB: 32 }
 };
 
 /* Scanned before loadConfig so --config can point at an alternative file:
@@ -716,8 +720,21 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
-remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+// Set up screenshot settings before the remote keys start following them.
+screenshots.init({
+  maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
+  enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
+  luna: luna,
+  toast: function (message) {
+    doControl('toast', say.forLocale(message, clockFormat.qtLocale()), function () {});
+  },
+  writeSettings: routes.writeSettings,
+  onChange: remoteKeys.screenshotsChanged
+});
+remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   port: CONFIG.port,
+  takeScreenshot: screenshots.take,
+  watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
@@ -943,6 +960,7 @@ var onRemoteButton = function (button, code) {
 };
 
 remotebuttons.init({
+  onPhysicalKey: remoteKeys.handleScreenshotKey,
   onButton: function (button, code) {
     remoteKeys.handleColorButton(button, code);
     remoteKeys.handleChannelButton(button, code);
@@ -1368,7 +1386,8 @@ routes.init({
   appsChanged: appsChanged,
   logs: logsModule,
   version: TVWEB_VERSION,
-  displayVersion: TVWEB_DISPLAY_VERSION
+  displayVersion: TVWEB_DISPLAY_VERSION,
+  screenshots: screenshots
 });
 
 backupParts.init({
@@ -2462,6 +2481,7 @@ var BEAT_FILE = '/var/run/tvweb.beat';
    32-bit, and a 13-digit millisecond stamp overflows it into nonsense. */
 function heartbeat() {
   fs.writeFile(BEAT_FILE, String(Math.floor(Date.now() / 1000)), function () {});
+  screenshots.cleanup();
 }
 
 /*

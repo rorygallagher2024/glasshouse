@@ -307,6 +307,37 @@ write permissions. Both dashboards hide the Ambient Light tab when neither
 integration is available; saved links then open Control on the web or Metrics
 in the TV app.
 
+Screenshots are off until switched on in the TV app or on the Tools tab
+(`screenshots.enabled`). Switching off stops the screenshot
+listener, puts screenshot keys back as LG has them and deletes the saved images.
+If either step fails, the gallery stays hidden and the switch offers a retry.
+
+Screenshot assignments write PNGs only under `/tmp/capture_*.png`.
+Captures disappear when the TV restarts.
+
+While the server runs, cleanup targets `screenshots.maxMiB` in `config.json`
+(32 MiB by default), deleting the oldest matching regular files first.
+Cleanup runs after each successful capture, at startup and every 20 seconds.
+It keeps the newest completed capture, skips ongoing writes and gives
+unconfirmed files 15 seconds from their last change. Errors are logged and
+retried later.
+
+The screenshot API lists and reads these temporary images on the TV or with a
+dashboard token. Changing the switch, deleting a selected image or clearing
+all images requires the same access, controls enabled and the existing JSON
+and Origin guards. Read access remains
+available with controls disabled. Image reads refuse symlinks and keep the
+opened file descriptor through serving, with private, uncached responses.
+The Tools gallery deletes a selected image or clears all listed screenshots
+after a second press within five seconds. Clearing uses the same file checks
+as individual deletion; other files, symlinks and directories are left alone.
+A failed deletion reports the error and refreshes the remaining images.
+
+A screenshot assignment stores its capture method and size in the existing
+remote-key mapping. The filter consumes the key and the running server captures
+once per press from an identified IR or Magic Remote evdev device. The TV shows
+a notice pointing to the gallery or reporting an error. **As LG has it** or
+`tvwebctl restore-keys` removes the assignment.
 ### Color shortcuts on webOS 11
 
 Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.json`, included in settings backups and retained by the updater. While a color is assigned, the existing remote-button worker reads the physical key and the server launches the saved app or input. No native library, LG mapping or filter chain is changed. The original key still reaches LG and the foreground app. **As LG has it** removes that shortcut; `tvwebctl restore-keys` clears all shortcuts and releases the reader when no other feature needs it.

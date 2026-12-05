@@ -1929,6 +1929,29 @@ app in front. Remote Keys puts its own filter first.
   `com.webos.service.networkinput/test/sendKeyCode` with a Linux key code (the
   `IR_KEY_*` value in `/usr/share/X11/xkb/keycodes/lg` less 8: Blue 401, TV 377)
   reached a mapped key's filter like the remote's own press.
+  Without a source check, a paired SSAP WebSocket controller's input socket
+  also triggered a Blue screenshot mapping with `type:button` / `name:BLUE`,
+  producing a complete 960×540 PNG without calling a capture API.
+- **LG's filters can check the input source.** The inspected compositor passes
+  a fourth `deviceId` argument. LG's `preProcess.js` calls
+  `global.getDeviceType(deviceId)` and permits long-press handling only for
+  `RCU` and `MRCU`, rejecting device ID `-1`. IR Blue presses reported `RCU`
+  (device ID `1`); Magic Remote presses reported `MRCU` (device ID `2`). Each
+  of two IR and two Magic Remote Blue presses produced a complete 960×540 PNG
+  through the deployed filter. Four paired WebSocket presses (empty device
+  type, device ID `10`) reached the TV's button listener but produced no
+  screenshots. Device IDs are observations, not constants to match. Older
+  compositor versions remain untested.
+- **Evdev distinguishes the three Blue inputs on webOS 10.** Two presses each
+  from the IR remote, Magic Remote and a paired WebSocket controller all sent
+  code `401`. The devices were `LGE RCU`, `LGE M-RCU - Builtin [0]` and
+  `Smart Remote RCU Input`, respectively. All three appeared under the virtual
+  input tree in sysfs. The paired controller's events appeared only on its own
+  device.
+- **The second 4K capture sampled a later frame.** On webOS 10.3.1, two
+  `executeOneShot` requests for 3840×2160 `DISPLAY` PNGs started 53 ms apart.
+  The clock drawn on the second captured frame was 96 ms later than the first
+  request's successful reply. Both PNGs were complete.
 - **A filter can send keys over the network.** On a C3 (webOS 10.2.2) the
   filter's own `lunaCall.send` to `networkinput/test/sendKeyCode` with play
   207, pause 119, stop 128, rewind 168, fast forward 208, volume up 115, volume

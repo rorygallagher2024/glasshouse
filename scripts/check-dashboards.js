@@ -4054,6 +4054,71 @@ async function visitTvPictureWrites(browser, base, problems) {
   }
 }
 
+async function visitTvScreenshots(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('TV screenshots: ' + e.message));
+  const id = 'capture_test.png', otherId = 'capture_other.png';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  let enabled = false;
+  let screenshots = [];
+  try {
+    await page.route('**/api/screenshots', route => {
+      const write = route.request().method() === 'POST';
+      if (write) enabled = route.request().postDataJSON().on;
+      return route.fulfill({ json: { ok: true, enabled, supported: true, here: true, writable: true,
+        screenshots: enabled ? screenshots : [] } });
+    });
+    const imageRequests = [];
+    await page.route('**/api/screenshots/image?*', route => {
+      imageRequests.push(new URL(route.request().url()).searchParams.get('id'));
+      return route.fulfill({ contentType: 'image/png', body: png });
+    });
+    await page.goto(base + '/assets/dashboard.html?tab=screenshots');
+    const prompt = page.locator('#hintAct'), preview = page.locator('#hintScreenshot');
+    await page.locator('#rows .sel .val').getByText('Off', { exact: true }).waitFor();
+    await prompt.getByText('Press OK to switch on', { exact: true }).waitFor();
+    await page.keyboard.press('Enter');
+    await page.locator('#rows .lbl').getByText('Screenshots', { exact: true }).waitFor();
+    await prompt.getByText('Press OK to switch off', { exact: true }).waitFor();
+    const undefinedValue = page.locator('#rows .val').filter({ hasText: /^undefined$/ });
+    if (await undefinedValue.count()) problems.push('TV screenshots: undefined value in the empty gallery');
+    const refresh = page.locator('#rows .row').filter({ has: page.getByText('Refresh', { exact: true }) });
+    await refresh.locator('.val').getByText('0 saved', { exact: true }).waitFor();
+
+    screenshots = [
+      { id, modified: '2026-01-01T00:00:00Z', size: 1572864 },
+      { id: otherId, modified: '2025-12-31T00:00:00Z', size: 524288 }
+    ];
+    await page.keyboard.press('ArrowDown');
+    await prompt.getByText('Press OK to refresh', { exact: true }).waitFor();
+    await page.keyboard.press('Enter');
+    await refresh.locator('.val').getByText('2 saved', { exact: true }).waitFor();
+    if (imageRequests.length) problems.push('TV screenshots: images loaded before a screenshot was focused');
+    const capture = page.locator('#rows .row').filter({ has: page.getByText('Screenshot from', { exact: false }) });
+    await capture.locator('.val').getByText('1.5 MB', { exact: true }).waitFor();
+    await page.keyboard.press('ArrowDown');
+    await prompt.getByText('Press OK to open', { exact: true }).waitFor();
+    await preview.waitFor({ state: 'visible' });
+    const aboveTitle = await preview.evaluate(image =>
+      image.getBoundingClientRect().bottom <= document.getElementById('hintTitle').getBoundingClientRect().top);
+    if (!aboveTitle) problems.push('TV screenshots: the preview is not above the title');
+    if (imageRequests.join() !== id) problems.push('TV screenshots: preview did not load just the focused screenshot');
+
+    await page.keyboard.press('ArrowDown');
+    await preview.and(page.locator('img[src$="' + otherId + '"]')).waitFor({ state: 'visible' });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('shot-image').naturalWidth === 1);
+    await page.keyboard.press('Escape');
+    await page.locator('#shot-viewer').waitFor({ state: 'hidden' });
+    if (await page.locator('#shot-image').getAttribute('src')) problems.push('TV screenshots: closing holds the image source');
+    await refresh.click();
+    await preview.waitFor({ state: 'hidden' });
+    if (await preview.getAttribute('src')) problems.push('TV screenshots: leaving a screenshot holds the preview source');
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitTvNonOled(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV non-OLED: ' + e.message));
@@ -5551,7 +5616,7 @@ function groups(web, tv) {
   return [
     { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
+      visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitHomeRecents, visitHomeGuide,

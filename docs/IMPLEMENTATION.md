@@ -2472,6 +2472,83 @@ state and write permissions with Ambient Light. Status callbacks check the appsâ
 install paths before calling Luna, and unavailable integrations are hidden as
 complete categories and shortcuts.
 
+## One-shot screenshots
+
+The server takes PNG captures through
+`com.webos.service.capture/executeOneShot`. Methods are `DISPLAY` (video and
+graphics), `VIDEO` or `GRAPHIC`; sizes are 3840x2160, 1920x1080 (default),
+or 960x540. Glasshouse always passes `width` and `height`; LG's service defaults
+to 960x540 when they are omitted. The server writes
+`/tmp/capture_<timestamp>.png`, using a UTC ISO timestamp with milliseconds
+and colons and dots replaced by hyphens.
+Files are lost on restart. Only non-empty regular files appear in the gallery.
+
+Screenshots are off by default. The switch in the TV app or web dashboard
+writes `screenshots.enabled`. Switching off removes
+screenshot mappings, reapplies the key filter and clears saved images after
+pending captures and cleanup finish. If either step fails, the gallery stays
+hidden and the dashboard offers to retry.
+
+Cleanup targets `screenshots.maxMiB` in `config.json` (32 MiB by default).
+The value must be a positive finite number; missing or invalid values use the
+default. Changes take effect after a server restart. Cleanup deletes the oldest
+through the same file checks as manual deletion. It runs after successful
+captures, at startup and on the existing 20-second heartbeat. It skips writes
+in progress and gives unconfirmed files 15 seconds from their last change.
+The newest completed capture is kept even if it alone exceeds the budget.
+Failures are logged and retried on later passes.
+
+Remote capture requires a compositor key filter and a key with a known evdev
+code. Assignments hold `capture:<method>:<resolution>` in the existing
+mapping. The compositor filter consumes the assigned key. The server captures
+once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
+controllers report Blue with the same code on `Smart Remote RCU Input`, so the
+evdev device name is checked before the worker's general button events. LG's
+XKB key table supplements the worker's key-code map. The server remembers the
+legacy capture service after a missing-service reply and shows a localized toast.
+
+`GET /api/screenshots` returns switch state and access flags. When the gallery
+is available it also returns `maxBytes` (the effective budget in bytes) and
+`screenshots` entries with `id`, `size` and `modified`, newest first. Only
+non-empty regular `/tmp/capture_*.png` files are included. `GET` or
+`HEAD` on
+`/api/screenshots/image?id=<basename>` serves a private, uncached PNG using an
+opened descriptor, so replacing its path cannot redirect the read. Traversal,
+symlinks, directories and empty files are refused; disconnected clients release
+the descriptor. The gallery and switch require a local request from the TV or
+authentication with a configured dashboard token.
+
+`POST /api/screenshots` takes `{action: "enable", on}`, `{action: "delete", id}`
+or `{action: "clear"}`.
+Capture requests are refused. Clear lists the saved images once and removes
+them through the same checked deletion path, stopping and reporting an error
+if a deletion fails. Writes require controls enabled and the usual JSON and
+Origin guards; authenticated listing and image reads remain available with
+controls disabled.
+
+The Tools gallery (`assets/ui/screenshots.js`) polls every three seconds only
+while its section and the browser are visible, pausing during deletion.
+Unchanged lists and removals keep the surviving cards and decoded
+images, including on manual Refresh, which retries failed previews.
+Loaded PNGs keep their blob URLs across refreshes and visibility
+changes while the filename, size and modification time match. Removed or changed
+images release their URLs; the page otherwise retains them until closed.
+Hiding or replacing the gallery aborts pending work; request identities discard
+late replies. Image requests send the in-memory token in an Authorization
+header. Downloads use local blob URLs and the original filename.
+
+Loaded previews open a basic modal using their existing blob URL, with no new
+image request or conversion. Opening clears deletion confirmation and aborts
+list refreshes until closing. The close button, outside clicks and Escape
+dismiss it; Tab stays on Close and focus returns to the preview. Gallery cleanup
+closes the popup before revoking preview URLs.
+
+Gallery deletion and Clear all require two presses within five seconds,
+with one confirmation at a time. Hiding the gallery, losing write access or
+removing the target from the list clears it. Clear all is disabled when the
+gallery is empty. Deletion uses one busy state to prevent overlapping writes.
+Delete buttons stay disabled during a write without temporarily dimming.
+Changed lists preserve focus on a surviving card's button.
 ### Color-key shortcuts on webOS 11
 
 `remotekeys.js` offers the four colors when the native key-filter path and the existing remote-button input reader are available. Assignments use the same `remotekeys.json` map, picker and backup part as other keys. `tvweb.js` passes physical button events to `handleColorButton`; `startColorButtons` restores the worker owner before the periodic native-key check. Only Linux codes 398â€“401 launch a target: the delayed Qt copies from `inputcommon` are ignored. The worker is wanted independently of MQTT while any color is set and released after the last shortcut is cleared or all keys restored. Nothing is offered because observing a press cannot consume its original action. No native library or LG key assignment is changed.

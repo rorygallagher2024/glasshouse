@@ -82,6 +82,7 @@ body{font-family:'Manrope',sans-serif;color:#fff;
 .h-act{font-family:'Manrope',sans-serif;font-weight:600;font-size:1.7vh;letter-spacing:.14em;
   text-transform:uppercase;margin-top:2.4vh;color:#1ec15f}
 .h-act.ro{color:rgba(255,255,255,.50)}
+.h-screenshot:not([hidden]){display:block;width:100%;max-height:28vh;object-fit:contain;object-position:left center;margin-bottom:2vh}
 
 /* For the few rows that can only be changed in a browser: a code to scan and
    the address under it, so the dashboard can be opened without typing an
@@ -228,6 +229,9 @@ body.light #msg .msg-detail{color:rgba(0,0,0,.65)}
 body.light #msg .msg-url{color:rgba(0,0,0,.85)}
 body.light .more{color:rgba(0,0,0,.50)}
 body.light #flash{color:rgba(0,0,0,.88)}
+#shot-viewer{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;z-index:10}
+#shot-image{max-width:100vw;max-height:100vh;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+#shot-close{position:absolute;top:2vh;right:2vh;z-index:1;width:6vh;height:6vh;border:0;border-radius:50%;background:#222;color:#fff;font:4vh/1 sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
@@ -246,6 +250,7 @@ body.light #flash{color:rgba(0,0,0,.88)}
       <div class="more" id="moreDown">&#9660;</div>
     </div>
     <aside id="hint">
+      <img class="h-screenshot" id="hintScreenshot" alt="" hidden onload="if (this.naturalWidth) this.hidden = false">
       <div class="h-title" id="hintTitle"></div>
       <div class="h-body" id="hintBody"></div>
       <div class="h-peek" id="hintPeek"></div>
@@ -255,6 +260,10 @@ body.light #flash{color:rgba(0,0,0,.88)}
     </aside>
   </div>
   <div id="flash"></div>
+</div>
+<div id="shot-viewer" role="dialog" aria-modal="true" hidden>
+  <button type="button" id="shot-close" onclick="closeScreenshot()">&times;</button>
+  <img id="shot-image" alt="" onerror="if (closeScreenshot()) flash(t('tools.screenshots.imageFailed', 'Could not load screenshot.'))">
 </div>
 <script src="/assets/qr.js"></script>
 <script src="/assets/i18n.js"></script>
@@ -432,8 +441,68 @@ var TABS = [
   { key: 'service', label: t('tv.tab.serviceMenu', 'Service Menu'), url: '/api/servicemenu', build: svcRows },
   { key: 'options', label: t('tv.tab.system', 'System'),       url: '/api/stats?with=settings', build: optionRows, poll: 5000 },
   { key: 'update',  label: t('tv.tab.updates', 'Updates'),      url: '/api/update',      build: updateRows },
-  { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows }
+  { key: 'settings', label: t('tv.tab.settings', 'Settings'),    url: '/api/setup',       build: settingsRows },
+  { key: 'screenshots', label: t('tools.screenshots.title', 'Screenshots'), url: '/api/screenshots', build: screenshotRows, optional: true }
 ];
+
+function screenshotRows(d) {
+  if (d.ok === false) return [];
+  var r = [{
+    label: t('tools.screenshots.allow', 'Take screenshots with a remote key'),
+    value: d.disablePending ? t('tv.apps.install.retry', 'Retry') : d.enabled ? t('common.on', 'On') : t('common.off', 'Off'),
+    act: d.writable ? 'screenshotSwitch' : '',
+    press: d.disablePending ? t('tv.apps.install.press.retry', 'Press OK to try again')
+      : d.enabled ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+    on: d.enabled, pending: d.disablePending
+  }];
+  if (!d.enabled) return r;
+  var count = d.screenshots.length;
+  r.push({ label: t('tools.screenshots.refresh', 'Refresh'), value: t('tools.screenshots.count', '{n} saved', { n: count }),
+    act: 'screenshotRefresh', press: t('tv.press.refresh', 'Press OK to refresh') });
+  if (!count) {
+    r.push({ label: t('tools.screenshots.title', 'Screenshots'), value: '', hint: t('tools.screenshots.empty', 'No screenshots yet. Press a physical remote key assigned to screenshots.') });
+  }
+  return r.concat(d.screenshots.map(function (shot) {
+    return { label: t('tools.screenshots.image', 'Screenshot from {date}', { date: new Date(shot.modified).toLocaleString() }),
+      value: fmtSize(shot.size), key: shot.id, act: 'screenshotView', press: t('tv.home.openList', 'Press OK to open') };
+  }));
+}
+
+function screenshotImageUrl(id) {
+  return '/api/screenshots/image?id=' + encodeURIComponent(id);
+}
+
+var screenshotPreviewUrl = '', screenshotPreviewTimer;
+function renderScreenshotPreview(row) {
+  var url = row && row.act === 'screenshotView' && !document.hidden ? screenshotImageUrl(row.key) : '';
+  if (url === screenshotPreviewUrl) return;
+  screenshotPreviewUrl = url;
+  clearTimeout(screenshotPreviewTimer);
+  var image = document.getElementById('hintScreenshot');
+  image.hidden = true;
+  image.removeAttribute('src');
+  // Wait for focus to settle before fetching a PNG during remote-key scrolling.
+  if (url) screenshotPreviewTimer = setTimeout(function () { image.src = url; }, 150);
+}
+
+function viewScreenshot(row) {
+  var viewer = document.getElementById('shot-viewer'), image = document.getElementById('shot-image');
+  var close = document.getElementById('shot-close');
+  viewer.setAttribute('aria-label', t('tools.screenshots.previewTitle', 'Screenshot preview'));
+  close.setAttribute('aria-label', t('tools.screenshots.close', 'Close screenshot'));
+  viewer.hidden = false;
+  image.alt = row.label;
+  image.src = screenshotImageUrl(row.key);
+  close.focus();
+}
+
+function closeScreenshot() {
+  var viewer = document.getElementById('shot-viewer');
+  if (viewer.hidden) return false;
+  viewer.hidden = true;
+  document.getElementById('shot-image').removeAttribute('src');
+  return true;
+}
 
 var tab = 0, sel = 0, busy = false, ROW_VH = 7.6, TALL_VH = 10.2, HEAD_VH = 5.4;
 var initialSel = null;
@@ -3137,6 +3206,7 @@ function isTall(r) { return subLines(r).length > 1; }
 function render() {
   var box = document.getElementById('rows'), msg = document.getElementById('msg');
   if (!rows.length) {
+    renderScreenshotPreview(null);
     box.innerHTML = '';
     msg.style.display = 'block';
     var d = data[T().key];
@@ -3204,6 +3274,7 @@ function valClass(r) {
 function renderHint() {
   var el = document.getElementById('hint');
   var r = rows[sel];
+  renderScreenshotPreview(r);
   if (!r || r.head) { el.className = ''; return; }
   document.getElementById('hintTitle').textContent = r.label;
   // The scan prompt is added only when there is a code to scan.
@@ -3517,6 +3588,13 @@ function activate() {
   if (!r || !r.act) return;
   if (adjustInFlight && (r.act === 'huesync' || r.act === 'huesyncSetting' || r.act === 'huesyncAdjust')) return;
   switch (r.act) {
+    case 'screenshotSwitch':
+      if (r.on && confirmFirst(r, t('tools.screenshots.confirmClear', 'Press again to delete all screenshots'))) return;
+      return sendPost('/api/screenshots', { action: 'enable', on: !r.on && !r.pending });
+    case 'screenshotRefresh':
+      return fetchTab(true);
+    case 'screenshotView':
+      return viewScreenshot(r);
     case 'audioRefresh':
       return fetchTab(true);
     case 'audioOverride':
@@ -4057,7 +4135,9 @@ function activate() {
 document.addEventListener('webOSRelaunch', reloadPage);
 // Back in front by any other way, ask at once rather than at the next sixth tick.
 document.addEventListener('visibilitychange', function () {
-  if (!document.hidden) refreshCaps();
+  renderScreenshotPreview(rows[sel]);
+  if (document.hidden) closeScreenshot();
+  else refreshCaps();
 });
 
 function leaveApp() {
@@ -4093,6 +4173,14 @@ function startSaverAfterRelease() {
 
 document.addEventListener('keydown', function (e) {
   var k = e.key, c = e.keyCode;
+
+  if (!document.getElementById('shot-viewer').hidden) {
+    if (c === 13 || c === 27 || c === 461 || k === 'Enter' || k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') {
+      closeScreenshot();
+      e.preventDefault();
+    }
+    return;
+  }
 
   // Inside a list opened from a row, Left goes back up to it rather than to
   // another tab, and Right has nowhere to go.
@@ -4153,8 +4241,8 @@ openTab(initTab, initialSel !== null);
 function removeUnavailableTab(section, d) {
   var i = TABS.indexOf(section);
   if (!d || i < 0) return false;
-  var unavailable = section.key === 'ambient'
-    ? d.ok === true && !d.piccapCapture && !d.huesyncStreaming : d.available === false;
+  var unavailable = section.key === 'ambient' ? d.ok === true && !d.piccapCapture && !d.huesyncStreaming
+    : section.key === 'screenshots' ? d.here === false : d.available === false;
   if (!unavailable) return false;
   var cur = T();
   TABS.splice(i, 1);

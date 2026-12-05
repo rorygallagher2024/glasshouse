@@ -71,7 +71,10 @@ function luna(uri, params, cb) {
   }
   process.nextTick(function () { cb(r); });
 }
-rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+// Screenshots, off until switched on (lib/screenshots.js).
+var shotsOn = false;
+rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+          screenshots: function () { return shotsOn; } });
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
 
@@ -590,6 +593,53 @@ step(function (next) {
       rk.setRemoteKey('red', 'lg', '', guard(function () {
         console.log('  ✓ Power off requests standby once on release, including with a blank panel, and does not undo a wake');
         next();
+      }));
+    }));
+  }));
+});
+
+step(function (next) {
+  var captures = [], watching = false, keyTablePath = path.join(stateDir, 'capture-keys');
+  fs.writeFileSync(keyTablePath, '<IR_KEY_GUIDE> = 370; // Qt::Key_webOS_TVGuide=0x01200039\n');
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir, keyTablePath: keyTablePath,
+    screenshots: function () { return shotsOn; },
+    takeScreenshot: function (id) { captures.push(id); },
+    watchScreenshotKeys: function (on) { watching = on; }
+  });
+  rk.getRemoteKeys(guard(function (off) {
+    assert.strictEqual(off.choices.some(function (c) { return c.kind === 'capture'; }), false);
+    shotsOn = true;
+    var red = 'capture:DISPLAY:1920x1080', guide = 'capture:VIDEO:960x540';
+    rk.setRemoteKey('red', 'open', 'capture:DISPLAY:1280x720', guard(function (invalid) {
+      assert.strictEqual(invalid.ok, false);
+      rk.setRemoteKey('red', 'open', red, guard(function (set) {
+        assert.strictEqual(set.ok, true);
+        assert.strictEqual(watching, true);
+        assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).keys.red, red);
+        var f = loadFilter();
+        assert.strictEqual(f.handle(1004, true, false), 'accepted');
+        assert.deepEqual(f.sent, [], 'the compositor consumes the mapping without capturing');
+        rk.handleScreenshotKey(401);
+        rk.handleScreenshotKey(398);
+        assert.deepEqual(captures, [red], 'reuse the existing mapping for the color key');
+        rk.setRemoteKey('guide', 'open', guide, guard(function (setGuide) {
+          assert.strictEqual(setGuide.ok, true);
+          rk.handleScreenshotKey(362);
+          assert.deepEqual(captures, [red, guide], 'reuse the LG key table for other buttons');
+          shotsOn = false;
+          rk.screenshotsChanged(false, guard(function (disabled) {
+            assert.strictEqual(disabled.ok, true);
+            assert.strictEqual(watching, false);
+            rk.handleScreenshotKey(398);
+            assert.deepEqual(captures, [red, guide]);
+            var savedKeys = JSON.parse(fs.readFileSync(MAP, 'utf8')).keys;
+            assert.strictEqual(savedKeys.red, undefined);
+            assert.strictEqual(savedKeys.guide, undefined);
+            fs.unlinkSync(keyTablePath);
+            console.log('  ✓ physical screenshot bindings use evdev codes, consume the mapped key and stop when switched off');
+            next();
+          }));
+        }));
       }));
     }));
   }));
