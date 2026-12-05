@@ -22,7 +22,7 @@ var nowMs = Date.now;
 /** @type {function(Object): void} */
 var fireFn = function () {};
 var list = [];
-var timer = null;
+var timer = null, started = false;
 
 function init(opts) {
   opts = opts || {};
@@ -65,7 +65,7 @@ function set(body) {
   if (!valid(r) || !(r.start > 0)) return { ok: false, error: 'reminder' };
   var had = list.some(function (x) { return same(x, r); });
   if (body.on === false) {
-    if (had) { list = list.filter(function (x) { return !same(x, r); }); save(); }
+    if (had) { list = list.filter(function (x) { return !same(x, r); }); save(); arm(); }
     return { ok: true, reminders: all() };
   }
   if (r.start <= nowMs()) return { ok: false, error: 'started' };
@@ -75,6 +75,7 @@ function set(body) {
     list.sort(function (a, b) { return a.start - b.start; });
     save();
   }
+  arm();
   return { ok: true, reminders: all() };
 }
 
@@ -96,21 +97,36 @@ function check() {
   if (keep.length === list.length) return;
   list = keep;
   save();
+  arm();
   due.forEach(function (r) {
     try { fireFn(r); } catch (e) { console.error('iptv: reminder: ' + e.message); }
   });
 }
 
+/*
+ * The check runs only while a reminder is waiting: a TV with none, as most
+ * are, has no timer for them.
+ */
+function arm() {
+  if (started && list.length && !timer) {
+    timer = setInterval(check, CHECK_MS);
+    if (timer.unref) timer.unref();
+  } else if ((!started || !list.length) && timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+}
+
 function start() {
   stop();
+  started = true;
   check();
-  timer = setInterval(check, CHECK_MS);
-  if (timer.unref) timer.unref();
+  arm();
 }
 
 function stop() {
-  clearInterval(timer);
-  timer = null;
+  started = false;
+  arm();
 }
 
 module.exports = {
@@ -119,6 +135,7 @@ module.exports = {
   set: set,
   all: all,
   check: check,
+  armed: function () { return !!timer; },
   start: start,
   stop: stop
 };
