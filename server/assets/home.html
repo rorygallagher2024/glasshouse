@@ -1873,6 +1873,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         : hidden(rowKey(), it.id) ? itemName(it) + ' ' + t('home.arrange.isHidden', '(hidden)')
         : inFolder(rowKey(), it.id) ? t('home.arrange.isInFolder', '{name} (in More apps)', { name: it.title })
         : itemName(it);
+      // The bar's words can change its height, so measure it again now they are set.
+      rowsAboveBanner();
     }
     followPreview();
   }
@@ -3116,6 +3118,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptvUp !== iptvWasUp) { iptvWasUp = iptvUp; beat(); }
     applyPointer(false);
     followPreview();
+    rowsAboveBanner();
+  }
+
+  /*
+   * While arranging, the rows end above the bar along the bottom (#banner),
+   * which otherwise covered the row in focus with the rows along the bottom.
+   * Its height follows its words (four lines in Spanish, three in English),
+   * so it is measured rather than assumed.
+   */
+  function rowsAboveBanner() {
+    var rows = $('rows'), bar = $('banner');
+    var want = state.arranging && bar.offsetHeight ? (1080 - bar.offsetTop + 16) + 'px' : '';
+    if (rows.style.bottom === want) return;
+    rows.style.bottom = want;
+    keepRowInView(true);
   }
 
   // ---------------------------------------------------------------- preview
