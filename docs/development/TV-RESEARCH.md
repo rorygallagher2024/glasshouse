@@ -10,6 +10,15 @@ A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker st
 
 The framing is documented in [python-temescal](https://github.com/google/python-temescal) and the level offsets in [LG Soundbar Plus](https://github.com/diogolccsilva/ha-lg-soundbar/blob/main/custom_components/lg_soundbar_plus/number.py).
 
+## LG SK10Y over Wi-Fi with HDMI ARC (webOS 4.4.3)
+
+An SK10Y connected to an OLED65B8PUA (`05.50.70`) answered the five views on TCP port 9741, with several differences from the DS90TR:
+
+- `PRODUCT_INFO` returned only `i_network_type`, `i_model_no`, and `i_model_type`, omitting `s_model_name` and `s_uuid`. `MAC_INFO_DEV` provided `s_uuid`, `FUNC_VIEW_INFO.s_bt_name` reported `"LG SK10(BD:64)"`, and `SPK_LIST_VIEW_INFO.s_user_name` reported `"Sound Bar"`.
+- `SETTING_VIEW_INFO` used `b_night_mode` in place of `b_night_time`, and `b_auto_display` in place of `i_back_light`.
+- `EQ_VIEW_INFO` reported `i_bass: 5` and `i_treble: 5` without `_min`/`_max` bounds; setting `i_bass` and `i_treble` accepted `0`–`10` and rejected `11` (`"set data fail"`), corresponding to `-5`–`+5`.
+- `FUNC_VIEW_INFO` reported `i_curr_func: 7` (ARC) while `ai_func_list` listed `15` (`OPT / HDMI ARC`).
+
 ## Native DTS playback on the G5 (webOS 10.3.1)
 
 OLED83G54LW.BEKYLJP, firmware 33.31.68, read and tested on 26 October 2026.
