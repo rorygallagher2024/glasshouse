@@ -103,6 +103,9 @@ function parse(raw) {
   };
 }
 
+// Called as a question goes up: the TV shows one overlay of this kind at a time.
+var onShowFn = function () {};
+
 function finish(eventType, choice) {
   if (!pending) return false;
   var q = pending;
@@ -130,6 +133,7 @@ function ask(raw, cb) {
   var parsed = parse(raw);
   if (!parsed.question) return cb({ ok: false, error: parsed.error });
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
+  onShowFn();
   finish('replaced');
   var q = parsed.question;
   q.seq = ++seq;
@@ -241,13 +245,14 @@ function progressFor(token) {
 
 /*
  * opts: luna (call), tvApp(action, cb) the app's install script,
- * publish(event) the answer to MQTT.
+ * publish(event) the answer to MQTT, onShow() as a question goes up.
  */
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
   if (typeof opts.tvApp === 'function') tvAppFn = opts.tvApp;
   if (typeof opts.publish === 'function') publishFn = opts.publish;
+  if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
 }
 
 // The app is reinstalled by a release; it is looked at again before the next question.
@@ -267,5 +272,7 @@ module.exports = {
   progress: progress,
   progressFor: progressFor,
   close: close,
+  // The question up gives way to another overlay: 'replaced'.
+  replace: function () { return finish('replaced'); },
   forgetInstalled: forgetInstalled
 };

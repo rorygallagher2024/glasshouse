@@ -298,6 +298,54 @@ action:
       value: "Motion detected at front door"
 ```
 
+To see who is there, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it, and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
+
+```yaml
+alias: "Doorbell on the TV"
+triggers:
+  - trigger: state
+    entity_id: event.front_doorbell
+conditions:
+  - condition: state
+    entity_id: event.front_doorbell
+    attribute: event_type
+    state: ring
+actions:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/haCamera
+      payload: >-
+        {{ {'id': 'doorbell', 'title': 'Someone is at the door', 'message': 'Front door',
+            'camera': 'camera.front_doorbell',
+            'options': [{'id': 'unlock', 'label': 'Unlock'}, {'id': 'dismiss', 'label': 'Dismiss'}],
+            'focus': 1, 'timeout': 30} | to_json }}
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: event.lg_tv_camera_answer
+    timeout: "00:00:35"
+  - condition: template
+    value_template: >-
+      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'doorbell'
+         and wait.trigger.to_state.attributes.choice == 'unlock' }}
+  - action: lock.unlock
+    target:
+      entity_id: lock.front_door
+```
+
+| Field | What it does |
+| :---- | :----------- |
+| `camera` | The `camera.*` entity to show. Required. |
+| `id` | Named in the answer, so an automation can tell its own card's answer from another's. `camera` unless given. |
+| `title`, `message` | The lines under the picture, up to 200 characters each. Both optional. |
+| `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
+| `focus` | The button focused at first, counted from 0. Focusing Dismiss keeps a stray OK from unlocking the door. |
+| `position` | `top-right` (unless given), `top-left`, `bottom-right` or `bottom-left`. |
+| `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
+
+`event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
+
+The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **HA & MQTT** tab, so those must be set up: without them the card is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
+
 ### 4. A notification with an icon
 
 `<topicPrefix>/command/notify/<type>` shows its text as one of LG's three toasts:
@@ -406,7 +454,7 @@ Its form asks what puts the question up, the question and its buttons, how long 
 
 The rest of this section is for writing the automation by hand, for more than two answers or a question that needs more than the form has.
 
-The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question came first), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
+The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question, or a camera card, took its place), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
 
 Sending the question's `id` to `<topicPrefix>/command/askClose` takes it off the screen, with `closed`, as when the same question was answered in a phone notification. An empty payload closes whichever question is up.
 
