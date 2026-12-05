@@ -94,9 +94,15 @@ var proc = path.join(root, 'proc');
 function opts(procDir) {
   return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20,
     config: { port: 8080, token: 'a b' }, inputNames: { hdmi2: 'Apple TV' }, procDir: procDir || path.join(root, 'noproc'),
-    kill: function (pid) { kills.push(pid); fs.rmSync(path.join(proc, String(pid)), { recursive: true, force: true }); } };
+    kill: function (pid) { kills.push(pid); noProcess(pid); } };
 }
 function uptime(s) { mkdirs(proc); fs.writeFileSync(path.join(proc, 'uptime'), s + '.00 10.00\n'); }
+// A process gone: its fake /proc entry taken away (fs.rmSync is not in Node 0.10).
+function noProcess(pid) {
+  var d = path.join(proc, String(pid));
+  ['cmdline', 'stat'].forEach(function (f) { try { fs.unlinkSync(path.join(d, f)); } catch (e) { /* not there */ } });
+  try { fs.rmdirSync(d); } catch (e) { /* not there */ }
+}
 // An input app process started s seconds after boot, as on a C3.
 function inputProcess(pid, s) {
   var d = path.join(proc, String(pid)); mkdirs(d);
@@ -296,7 +302,7 @@ var steps = [
   function (next) {
     // An input whose process started before the change still holds it back
     // (#1755); one started after does not, and is not stopped.
-    fs.rmSync(path.join(proc, '3100'), { recursive: true, force: true });   // live TV closed meanwhile
+    noProcess(3100);   // live TV closed meanwhile
     inputProcess(2600, 90); uptime(200);
     execs = []; launched = []; kills = []; foreground = 'com.webos.app.browser'; sending = true;
     behind = ['com.webos.app.hdmi2', 'com.webos.app.livetv']; pidOf['com.webos.app.hdmi2'] = 2600;
@@ -339,7 +345,7 @@ var steps = [
     // A restart owed by the last server, with the change's time: none of the
     // processes now running is older, so nothing is restarted.
     fs.writeFileSync(path.join(root, 'pending'), 'changed 245\n');
-    fs.rmSync(path.join(proc, '9999'), { recursive: true, force: true });
+    noProcess(9999);
     nosignal.init(opts(proc));
     execs = []; kills = []; behind = ['com.webos.app.livetv']; uptime(300);
     nosignal.apply(function () {
