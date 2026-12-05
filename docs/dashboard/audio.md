@@ -41,7 +41,7 @@ audio, or in the TV app.
 
 On the web dashboard, open **LG Wi-Fi soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
 
-The DS90TR has been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
+The DS90TR and SK10Y have been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
 
 ![LG Wi-Fi soundbar settings on a DS90TR](../screenshots/audio-ds90tr.png)
 
@@ -69,7 +69,9 @@ does not mean the sound has stopped.
 
 Below it, each format as the TV advertises it to the current HDMI source, and
 as the ARC or eARC receiver advertises it. Unknown stays unknown when the TV
-does not report a value. A DTS-HD entry does not establish DTS:X. A listed
+does not report a value. DTS:X is shown when explicitly advertised by the
+receiver or when the HDMI declaration includes the DTS:X Profile 1 bit;
+a DTS-HD entry alone does not establish DTS:X. A listed
 format is not proof of working pass-through; the receiver's incoming-signal
 display confirms what arrives.
 

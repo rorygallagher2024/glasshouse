@@ -91,32 +91,27 @@ function amstDecoderCodec(d) {
 // exposing the active DSP decoder and renderer state under /proc/lg/amst0 instead.
 function amstAudioInput() {
   var status = colonValues(util.readTrimmed('/proc/lg/amst0/status'));
-  var decs = [0, 1].map(function (n) { return colonValues(util.readTrimmed('/proc/lg/amst0/dec' + n + '/status')); });
-  var readable = Object.keys(status).length > 0 || decs.some(function (d) { return Object.keys(d).length > 0; });
-  if (!readable) return { readable: false, input: null, codecRaw: null };
+  if (!Object.keys(status).length) return { readable: false, input: null, codecRaw: null };
   var main = /^[01]$/.test(status['Main Decoder'] || '') ? Number(status['Main Decoder']) : -1;
-  var order = main === 1 ? [decs[1], decs[0]] : [decs[0], decs[1]];
-  for (var i = 0; i < order.length; i++) {
-    var codec = amstDecoderCodec(order[i]);
-    if (codec) {
-      var rate = Number(order[i].samplingFreq);
-      var sampleRate = rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
-      var input = { codec: names.audioCodec(codec).display };
-      if (sampleRate > 0) input.sampleRate = sampleRate;
-      return { readable: true, input: input, codecRaw: codec.toLowerCase() };
-    }
+  // Reading an inactive decN or renN slot triggers AUDIO_GetDevInfo errors in dmesg on M16P.
+  if (main < 0) return { readable: true, input: null, codecRaw: null };
+  var dec = colonValues(util.readTrimmed('/proc/lg/amst0/dec' + main + '/status'));
+  var codec = amstDecoderCodec(dec);
+  if (codec) {
+    var rate = Number(dec.samplingFreq);
+    var sampleRate = rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
+    var input = { codec: names.audioCodec(codec).display };
+    if (sampleRate > 0) input.sampleRate = sampleRate;
+    return { readable: true, input: input, codecRaw: codec.toLowerCase() };
   }
-  var rens = [0, 1].map(function (n) { return colonValues(util.readTrimmed('/proc/lg/amst0/ren' + n + '/status')); });
-  for (var j = 0; j < rens.length; j++) {
-    var r = rens[j];
-    var renRate = Number(r.samplingFreq);
-    if (r.bStarted === 'ON' && r.bSetMainRen === '1' && renRate > 0 && /^AUD_INPUT_HDMI/i.test(r.input || '')) {
-      return {
-        readable: true,
-        input: { codec: 'PCM', sampleRate: renRate < 1000 ? renRate * 1000 : renRate },
-        codecRaw: 'pcm'
-      };
-    }
+  var r = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
+  var renRate = Number(r.samplingFreq);
+  if (r.bStarted === 'ON' && r.bSetMainRen === '1' && renRate > 0 && /^AUD_INPUT_HDMI/i.test(r.input || '')) {
+    return {
+      readable: true,
+      input: { codec: 'PCM', sampleRate: renRate < 1000 ? renRate * 1000 : renRate },
+      codecRaw: 'pcm'
+    };
   }
   return { readable: true, input: null, codecRaw: null };
 }
@@ -135,6 +130,9 @@ function sads(text) {
     var code = (bytes[i] >> 3) & 15;
     if (!code) return null;
     out[code] = Math.max(out[code] || 0, (bytes[i] & 7) + 1);
+    // Reverse engineering, see:
+    // https://www.avsforum.com/threads/lg-c9-earc-info-thread.3072900/post-61795538
+    if (code === 11 && (bytes[i + 2] & 2)) out.dtsx = 1;
   }
   return out;
 }
@@ -173,6 +171,9 @@ function edidSads(bytes) {
         for (var j = pos; j < pos + len; j += 3) {
           var code = (bytes[at + j] >> 3) & 15;
           if (code) formats[code] = Math.max(formats[code] || 0, (bytes[at + j] & 7) + 1);
+          // Reverse engineering, see:
+          // https://www.avsforum.com/threads/lg-c9-earc-info-thread.3072900/post-61795538
+          if (code === 11 && (bytes[at + j + 2] & 2)) formats.dtsx = 1;
         }
       }
       pos += len;
@@ -235,12 +236,12 @@ function hdmiChannelInfo(port, map) {
 }
 
 function formatId(raw) {
-  var key = String(raw || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return ({ pcm: 'pcm', lpcm: 'pcm', ac3: 'ac3', dolbydigital: 'ac3',
-    eac3: 'eac3', ddp: 'eac3', dolbydigitalplus: 'eac3',
-    mat: 'mat', truehd: 'mat', dolbytruehd: 'mat', mlp: 'mat',
+  var key = String(raw || '').toLowerCase().replace(/[^a-z0-9+]/g, '');
+  return ({ pcm: 'pcm', lpcm: 'pcm', ac3: 'ac3', dd: 'ac3', dolbydigital: 'ac3',
+    eac3: 'eac3', ddp: 'eac3', 'dd+': 'eac3', dolbydigitalplus: 'eac3',
+    mat: 'mat', mat2pcm: 'mat', truehd: 'mat', dolbytruehd: 'mat', mlp: 'mat',
     dts: 'dts', dtsh: 'dtshd', dtshd: 'dtshd', dtshdma: 'dtshd',
-    dtsx: 'dtsx' })[key] || null;
+    dtsx: 'dtsx', dtsxp1: 'dtsx' })[key] || null;
 }
 
 function records(value) {
@@ -252,10 +253,11 @@ function records(value) {
 function detectedReceiver(reply) {
   if (!reply || reply.returnValue !== true || reply.arcDevice !== true) return null;
   var candidates = [];
-  records(reply.devices).forEach(function (d) {
+  var allDevs = records(reply.devices);
+  allDevs.forEach(function (d) {
     var port = Number(d.port);
     if (port < 1 || port > 4 || port !== Math.floor(port) || d.id !== 'HDMI_' + port ||
-        d.connected !== true || d.hdmiPlugIn === false) return;
+        d.connected === false || d.hdmiPlugIn === false) return;
     var devices = records(d.subList).filter(function (device) {
       return device.id === 'SIMPLINK' && device.cecpDevType === 5 &&
         (device.portId === undefined || Number(device.portId) === port);
@@ -263,7 +265,14 @@ function detectedReceiver(reply) {
     if (devices.length === 1) candidates.push({ port: port,
       name: typeof devices[0].osdName === 'string' && devices[0].osdName ? devices[0].osdName : null });
   });
-  return candidates.length === 1 ? candidates[0] : null;
+  if (candidates.length === 1) return candidates[0];
+  if (candidates.length > 1) return null;
+  // webOS 4 (e.g. B8) omits connected/hdmiPlugIn and leaves subList empty while
+  // still reporting top-level arcDevice: true.
+  var hasLinkOrSub = allDevs.some(function (d) {
+    return typeof d.connected === 'boolean' || records(d.subList).length > 0;
+  });
+  return hasLinkOrSub ? null : { port: null, name: null };
 }
 
 function inspectDts(cb) {
@@ -459,6 +468,7 @@ function build(replies, decoder) {
   var declarations = file && Array.isArray(file.audioCodecs) ? records(file.audioCodecs).filter(function (x) { return typeof x.name === 'string' && x.name.length > 0; }) : null;
   var rows = FORMATS.map(function (f) {
     var tv = advertised && f.sad !== null ? !!advertised[f.sad] : null;
+    if (f.id === 'dtsx' && advertised && advertised.dtsx) tv = true;
     if (tv === null && !hawk2 && knownType && f.id === 'dts') tv = /\+dts$/.test(edidType);
     if (tv === null && !hawk2 && knownType && f.id === 'mat') tv = /^TrueHD/.test(edidType);
     var declared = declarations ? declarations.filter(function (x) { return f.aliases.indexOf(String(x.name).toUpperCase()) !== -1; }) : [];
@@ -492,7 +502,8 @@ function build(replies, decoder) {
   var detected = detectedReceiver(replies.devices);
   var arcPort = edid && Number(edid.arcHDMIPort) || (detected ? detected.port : null);
   var devices = records(replies.devices && replies.devices.devices);
-  var receiverName = detected && detected.port === arcPort ? detected.name : null;
+  var detectedMatches = !!(detected && (detected.port === null || detected.port === arcPort));
+  var receiverName = detectedMatches ? detected.name : null;
   devices.forEach(function (d) {
     if (Number(d.port) !== arcPort) return;
     records(d.subList).forEach(function (s) {
@@ -505,7 +516,7 @@ function build(replies, decoder) {
       firmware: info.firmwareVersion || null, webos: info.sdkVersion || null, kernel: os.release() },
     tv: { edidType: edidType, input: port, dtsDecoder: decoder, formats: rows,
       playbackDeclarations: declarations ? declarations.map(function (x) { return { name: String(x.name), channels: x.channels || null }; }) : null },
-    receiver: { name: receiverName, detected: detected && detected.port === arcPort ? true : null,
+    receiver: { name: receiverName, detected: detectedMatches ? true : null,
       connected: arc ? arcActive : null, link: link, port: arcPort,
       formatsKnown: receiverFormats !== null },
     settings: settings,

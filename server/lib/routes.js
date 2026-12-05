@@ -122,6 +122,8 @@ var inputBarModule = null;
 var inputBannerModule = null;
 /** @type {typeof import('./ask')} */
 var askModule = null;
+/** @type {typeof import('./hacamera')} */
+var haCameraModule = null;
 /** @type {typeof import('./updater')} */
 var updaterModule = null;
 /** @type {typeof import('./logs')} */
@@ -1529,6 +1531,11 @@ function handleHomeRoute(req, res, u, pathname) {
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
     if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened() });
+    if (pathname === '/api/home/wake-focus') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+      if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();
+      return send(res, 200, JSON.stringify({ ok: true }));
+    }
     if (pathname === '/api/home/weather') return homeModule.weather(reply);
     if (pathname === '/api/home/info') return homeModule.info(reply);
     if (pathname === '/api/home/weather/places') {
@@ -1947,6 +1954,7 @@ function handleRequest(req, res) {
     if (!file) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     var ext = path.extname(file).toLowerCase();
     var mime = MIME[ext] || 'application/octet-stream';
+    var playlistAsset = ext === '.m3u' || ext === '.m3u8';
     // Node 0.10 has no gzipSync, and there nothing is compressed or varies.
     var compressible = (ext === '.html' || ext === '.css' || ext === '.js' || ext === '.json' || ext === '.svg') &&
       typeof zlib.gzipSync === 'function';
@@ -1955,10 +1963,10 @@ function handleRequest(req, res) {
     // longer has, or miss text it now does.
     // So is the script a custom launcher is given: a launcher written for a
     // newer one calls what an older copy lacks, and the playlist order Home calls.
-    var fresh = ext === '.html' || ext === '.json' || /(^|\/)(i18n|home-kit|video-order)\.js$/.test(file);
+    var fresh = playlistAsset || ext === '.html' || ext === '.json' || /(^|\/)(i18n|home-kit|video-order)\.js$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
-      var etag = '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
+      var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
       var assetHeaders = { 'ETag': etag, 'Cache-Control': cacheHdr };
       // Packaged TV overlay apps (file://) load bundled fonts over loopback.
       if (ext === '.ttf' && fromTV(req)) assetHeaders['Access-Control-Allow-Origin'] = '*';
@@ -1984,15 +1992,18 @@ function handleRequest(req, res) {
       res.writeHead(200, assetHeaders);
       res.end(outBuf);
     };
-    if (ASSET_CACHE[file]) {
+    if (!playlistAsset && ASSET_CACHE[file]) {
       return respondWithEntry(ASSET_CACHE[file]);
     }
     return fs.readFile(file, function (e, buf) {
       if (e) return send(res, 500, JSON.stringify({ ok: false, error: 'read failed' }));
       // gz: undefined until a request from the network wants it, then the
       // compressed copy, or null where gzip saves nothing.
-      var entry = { raw: buf, gz: undefined };
-      ASSET_CACHE[file] = entry;
+      // A local playlist may change without a release or a server restart.
+      // Its length alone cannot distinguish replacement stream addresses.
+      var entry = { raw: buf, gz: undefined,
+        etag: playlistAsset ? '"' + crypto.createHash('sha256').update(buf).digest('hex') + '"' : null };
+      if (!playlistAsset) ASSET_CACHE[file] = entry;
       respondWithEntry(entry);
     });
   }
@@ -3068,6 +3079,38 @@ function handleRequest(req, res) {
     });
   }
 
+  // The camera app (lib/hacamera.js), only from the TV and only with the
+  // card's token. The stream is Home Assistant's, asked for with the token
+  // in config.json, which the page never sees.
+  if (pathname.indexOf('/api/hacamera/') === 0 && haCameraModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    var camToken = String((u.query || {}).token || '');
+    if (pathname === '/api/hacamera/current') {
+      return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken) }));
+    }
+    if (pathname === '/api/hacamera/stream') {
+      var camEntity = haCameraModule.cameraFor(camToken);
+      if (!camEntity) return send(res, 404, JSON.stringify({ ok: false, error: 'no camera for this card' }));
+      if (!haEntityModule) return send(res, 503, JSON.stringify({ ok: false, error: 'Home Assistant API not set up' }));
+      // Ended with its card, should the page be slow to close.
+      var camWatch = setInterval(function () {
+        if (haCameraModule.cameraFor(camToken) !== camEntity) { clearInterval(camWatch); res.end(); }
+      }, 2000);
+      res.on('close', function () { clearInterval(camWatch); });
+      res.on('finish', function () { clearInterval(camWatch); });
+      return haEntityModule.streamCamera(camEntity, req, res, function (err) {
+        if (err) { clearInterval(camWatch); console.log('hacamera: ' + camEntity + ': ' + err); }
+      });
+    }
+    if (pathname === '/api/hacamera/answer') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var taken = haCameraModule.answer(String(body.token || ''), String(body.choice || ''), String(body.how || ''));
+        send(res, 200, JSON.stringify({ ok: true, taken: taken }));
+      });
+    }
+  }
+
   if (pathname.indexOf('/api/home/') === 0 || pathname === '/api/home') {
     if (homeModule) return handleHomeRoute(req, res, u, pathname);
   }
@@ -3406,6 +3449,7 @@ function init(opts) {
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;
+  if (opts.haCamera) haCameraModule = opts.haCamera;
   if (opts.updater) updaterModule = opts.updater;
   if (opts.logs) logsModule = opts.logs;
   if (opts.tvApp) tvAppFn = opts.tvApp;

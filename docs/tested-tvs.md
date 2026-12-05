@@ -1,6 +1,6 @@
 # Tested TVs
 
-Confirmed on **95 TVs across 61 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **96 TVs across 61 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
@@ -23,7 +23,7 @@ Confirmed on **95 TVs across 61 series** running **webOS 2.2 through 11** (LG's 
     | UJ63          | 2017 | LCD   | 3.9               | 1       |
     | UJ65          | 2017 | LCD   | 3.9               | 1       |
     | UJ75          | 2017 | LCD   | 3.9               | 1       |
-    | B8            | 2018 | OLED  | 4.4               | 1       |
+    | B8            | 2018 | OLED  | 4.4               | 2       |
     | C8            | 2018 | OLED  | 4.4               | 2       |
     | LK61          | 2018 | LCD   | 4.4               | 1       |
     | UK63          | 2018 | LCD   | 4.4               | 1       |
@@ -72,7 +72,7 @@ Confirmed on **95 TVs across 61 series** running **webOS 2.2 through 11** (LG's 
     | NU80          | 2026 | LCD   | 11                | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (95)"
+=== "All reports (96)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -91,6 +91,7 @@ Confirmed on **95 TVs across 61 series** running **webOS 2.2 through 11** (LG's 
     | 43UJ750V-ZB | 3.9.3        | 06.10.65 | LCD   | Glasshouse Home, Minimal, photos, weather and the Magic Remote confirmed ([#1573](https://github.com/rorygallagher2024/glasshouse/issues/1573)) |
     | OLED65C8PUA | 4.4.0        | 05.50.15 | OLED  | No `getAdid` on this firmware                                  |
     | OLED65B8SLC | 4.4.3        | 05.50.70 | OLED  | Everything works. Misses a few metrics found on newer versions |
+    | OLED65B8PUA | 4.4.3        | 05.50.70 | OLED  | Rooted; SSH install, live audio, HDMI ARC and SK10Y Wi-Fi soundbar confirmed ([#1841](https://github.com/rorygallagher2024/glasshouse/issues/1841)) |
     | OLED65C8PJA | 4.4.3        | 05.50.70 | OLED  | Working fine; adblock and screen saver confirmed               |
     | 32LK6100PLB | 4.4.3        | 05.50.70 | LCD   | Rooted with faultmanager; dashboard, apps and SSH confirmed    |
     | 55UK6300PVB | 4.4.3        | 05.50.70 | LCD   | Working; the Privacy tab's consents come back on after a restart ([#1145](https://github.com/rorygallagher2024/glasshouse/issues/1145)) |

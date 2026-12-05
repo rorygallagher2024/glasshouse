@@ -248,6 +248,23 @@ function unanswered() {
   }));
 }
 
+// Home's catalogue is not held for configd: the base table answers at once,
+// and the map is asked for behind it. The C4's files, as the C9's driver has
+// no +5V field to read.
+function signalWithoutWaiting() {
+  var files = statusFiles('c4');
+  for (var f in files) mockEnv.files[f] = files[f];
+  var t = load(null);
+  var got = null;
+  t.hdmiSignalByInput(function (byInput) { got = byInput; });
+  assert.ok(got, 'answered before configd');
+  assert.strictEqual(got[4].locked, true, 'the PC on HDMI 4, by the base table');
+  assert.strictEqual(got[1].locked, true, 'the streamer on HDMI 1');
+  assert.strictEqual(configdCalls, 1, 'the map asked for meanwhile');
+  console.log('  ✓ the signal by input answers at once, without waiting for configd');
+  mockEnv.restore();
+}
+
 function absentInput() {
   var t = load({
     returnValue: true,
@@ -258,7 +275,7 @@ function absentInput() {
     statsOn(t, 'com.webos.app.hdmi4', function (s4) {
       assert.strictEqual(s4.signal, null, 'an input the board does not have has no receiver');
       console.log('  ✓ an input the map marks none has no signal');
-      mockEnv.restore();
+      signalWithoutWaiting();
     });
   }));
 }
