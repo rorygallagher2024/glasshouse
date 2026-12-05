@@ -103,6 +103,7 @@ var homeLauncher = null;
 // Internet TV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
 /** @type {typeof import('./lib/iptv')} */
 var iptv = null;
+var iptvMultiview = require('./lib/iptv-multiview');
 var iptvLineupChanged = function () {};   // set once MQTT is up
 var iptvFrontChanged = function () {};
 try {
@@ -838,7 +839,7 @@ screensavers.init({
 });
 idlesaver.init({ luna: luna, mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
-  watching: function () { return !!(iptv && iptv.watching()); } });
+  watching: function () { return !!(iptv && iptv.watching()) || iptvMultiview.watching(); } });
 // The Art screen saver's settings and the paintings it fetched ahead.
 require('./lib/art').init({
   // The remote's left and right step the pictures on the No Signal screen.

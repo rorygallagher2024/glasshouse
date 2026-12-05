@@ -16,6 +16,14 @@ let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, an
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
+  const multiview = q('home-mv');
+  try {
+    const wasHidden = multiview.hidden;
+    multiview.hidden = (await homeGet('/api/iptv/multiview')).available !== true;
+    if (wasHidden && !multiview.hidden && multiview.open && new URLSearchParams(location.search).get('open') === 'multiview') {
+      requestAnimationFrame(() => multiview.scrollIntoView({ block: 'start' }));
+    }
+  } catch (e) { multiview.hidden = true; }
   try {
     const rk = await homeGet('/api/remotekeys');
     const key = rk.supported && (rk.keys || []).find(k => k.key === 'guide');

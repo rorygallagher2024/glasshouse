@@ -1,0 +1,14 @@
+{
+  "id": "com.tvweb.multiviewprobe",
+  "version": "1.0.0",
+  "vendor": "tvweb",
+  "type": "web",
+  "main": "index.html",
+  "title": "IPTV Multiview",
+  "icon": "assets/icon80.png",
+  "largeIcon": "assets/icon130.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "spinnerOnLaunch": false,
+  "bgColor": "#000000"
+}

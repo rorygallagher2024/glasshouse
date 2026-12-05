@@ -105,6 +105,7 @@ dismisses a Glasshouse screen saver, as movement of the Magic Remote does.
 | Install job and services run as root | `install-job.json` and `elevated.json` in `/var/lib/tvweb` | Uninstalling |
 | Internet TV playing full screen while **Pause live Internet TV** is on in the Home tab | `glasshouse-timeshift` on the USB stick under `/tmp/usb`: the channel as it plays, unencrypted, up to 2 GB | Deleted when the channel stops, changes or its lease runs out (standby), and at the next start after a crash; switching it off deletes it at once |
 | Internet TV playlists, their logins, the lineup chosen from them, the channels read for it, logos and guides | `/var/lib/tvweb/iptv`, mode 700, a folder for each playlist. The playlist settings also keep each channel's HLS or MPEG-TS choice. Each read writes a new copy beside the last, and the one no longer used is deleted a minute after. A playlist of 50,000 channels takes about 15 MB; a lineup of 231 channels with their guide about 4 MB more | Removing the playlist on the Home tab, which deletes its folder at once, or uninstalling |
+| Multiview, when the experimental TV app is installed | `/var/lib/tvweb/iptv-multiview.json`, mode 600. It stores four channel IDs and the TV-player choice. While a pane is playing, Glasshouse leaves LG’s idle screen saver policy in place | Uninstalling Glasshouse and removing its data folder |
 
 Installed from the Homebrew Channel, uninstalling the app stops the server
 starting at boot straight away, and within a few minutes the server removes the

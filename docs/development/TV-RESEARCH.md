@@ -454,6 +454,15 @@ theme's `themePlayInfo[0].previewPath` for its Qt Multimedia player. Hero's
 player takes the advert's `assetData.contentData`. Neither is the Recent
 Input preview.
 
+**Home App View accepts one eligible guest.** In the G3 (webOS 9.2.2)
+and G5 (webOS 10.3.1) firmware, `multiviewcontroller` rejects
+`createAppView` while an App View is opening or active. The guest check
+accepts LG's Live TV app or an HDMI app ID when the corresponding Home
+PiP capability is set. The service also reads separate two-, three- and
+four-screen combinations for system Multi View from
+`multiview.recommendedAppsMulti`. These findings are from the controller's
+code. No custom app was launched through either path.
+
 ## An input or channel playing in a web page (G3, webOS 9.2.2)
 
 Measured on 29 October 2026 from a test web app and from Glasshouse Home, a
@@ -595,6 +604,97 @@ The same master with its subtitles removed, with English audio only, or one
 video variant alone failed the same way, and both TVs' OpenSSL verified
 `live.rte.ie`'s certificate (GlobalSign ECC Root CA - R5, in both TVs' store).
 Their other Irish channels in the list carried no key.
+
+On 13 November 2026, a separate web app on the same G3 started four public
+HLS streams in four `<video>` elements, six seconds apart. Starting each
+stream paused the preceding one. A single HLS stream carrying a four-picture
+mosaic from the Mac played for two minutes. That run used just one stream
+from the Xtream account. A separate connection test returned HTTP 509 on
+extra streams after about a minute. The web app exposed WebCodecs
+`VideoDecoder`. Concurrent decoding through that API was untested.
+
+### TV-local IPTV multiview (G3, webOS 9.2.2)
+
+On 29 November 2026 a separate web app on the office G3 fetched four
+360p H.264/AAC HLS feeds from their origins and drew decoded frames to one
+canvas. All four pictures played. The WebCodecs H.264 configuration was
+supported with `prefer-software`. The same configuration with
+`prefer-hardware` reported unsupported. Remote arrows moved focus and OK
+switched the Web Audio output between distinct test tones while the
+pictures advanced.
+
+One native 720p IPTV feed also played beside three 360p software-decoded
+feeds. Over 151 s between samples, the native player's time advanced by
+151 s and each software pane drew about 3,490 frames, about 23 per second.
+The Mac's debugger tunnel was closed for most of that interval. Pressing
+OK on a software pane muted the native video without pausing it and the
+selected pane's audio reached Web Audio. The TV was muted at the system
+level during the measured audio switch.
+
+The same layout also opened a native 3840×2160 feed. On one run it stopped
+after about 69 s while the three 360p panes continued. With reconnects
+enabled it reopened while those panes kept playing.
+
+Two four-channel layouts from the same Xtream account each produced
+pictures in all four panes briefly. Both had stalls and the native player
+reported media error 3. Several of the software feeds were 1080p or 720p
+and drew well below their source frame rates. The account reported a
+one-stream limit. The run did not isolate the cause of individual failures.
+
+In a four-feed 360p run, blocking requests to one origin exhausted only
+that pane's buffer. Its last picture stayed in place and its requests
+retried. After the block was lifted the pane skipped three older segments in
+the rolling playlist and resumed picture and sound closer to live. The
+other three panes advanced throughout.
+
+In a follow-up on the same G3, two IPTV variants
+carried 3840×2160 at 50 fps, HEVC Main 10, in MPEG-TS. The browser's
+`VideoDecoder.isConfigSupported()` returned true for their codec string
+with `prefer-software`. Configuring the decoder returned
+`OperationError: Unsupported configuration` and produced zero frames.
+Each played when assigned to the TV's native player in a separate run.
+Another feed labelled UHD delivered 1920×1080 H.264. Its native picture
+was black and the Y samples from 26 software-decoded frames were all code
+value 16.
+
+An isolated 1920×1080 H.264 sample decoded 100 frames in 0.77 s. Drawing
+those pictures at 640×360 through Canvas 2D took a median 298 ms per
+frame. Uploading the packed frame directly to WebGL was slower at 397 ms.
+Copying its three I420 planes and uploading them separately to the
+Mali-G52 took a median 6.7 ms, including completion of the draw. With the
+new compositor the 1080p50 pane in the live layout drew about 29 frames
+per second, up from about three. The prototype can assign the TV's native
+player to a chosen pane and reports unsupported codecs on the other panes.
+One 4K native feed and three 360p feeds each advanced throughout a 70 s
+run with the new compositor. A repeat of the one-feed network interruption
+still recovered that pane while its neighbours played.
+
+A 1080p50 H.264 fixture served over the G3’s loopback interface compared
+the two playback paths on the same source. Over 12.3 s the native
+player’s media clock advanced 12.2 s. The browser and WebGL path
+presented about 24 frames per second. The native frame counters read
+zero. In separate 12 s snapshots, the whole set spent 8.7 CPU-seconds
+with the native player and 17.1 CPU-seconds with the browser path. These
+figures sum active CPU time. The G3 took a core offline during the
+native run, so the aggregate idle counter jumped and could not be used
+to calculate CPU load. This supports keeping the native slot for the
+highest-resolution feed and using the browser path for the extra panes.
+
+The four live IPTV feeds tested on the G3 used HLS segment targets of
+11–13 s. In two matched 12 s fixture runs, moving the packet parser to a
+worker reduced the worst gap between rendered frames from 254 and 197 ms
+to 98 and 116 ms. The three software panes still averaged about 31–32 fps.
+Moving the WebGL surface to a worker reduced it to about 22 fps.
+
+In 36 s runs of the same four live channels on the G3, the original
+software panes presented 17.7–18.4 fps and the worst gap was 975 ms.
+Worker parsing and reference-frame pacing brought that to 20.3–21.0 fps
+and a 167 ms worst gap. Gaps over 100 ms fell from 128 to 49 across the
+three panes. Pacing kept every reference picture and skipped 1,153
+disposable pictures in the 59.94 fps feed. The two 25 fps feeds kept all
+their pictures in the decoder input. LG’s player ran the same feed in
+both trials. The final deployed build repeated the live test at
+20.7–21.2 fps, with a 208 ms worst gap and 57 gaps over 100 ms.
 
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
