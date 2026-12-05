@@ -811,3 +811,9 @@ before closing each page, so pending stats replies cannot outlive the page.
 `test-remotekeys-colors.js` checks webOS 11 color shortcuts: the four dashboard keys and launch choices, physical presses without delayed Qt duplicates, app and HDMI targets, persistence across initialization, removal and restore, operation without MQTT, no native key-handling changes, and omission where the input reader or native filters are unavailable. Its temporary files and assertions use APIs available on Node 0.10, as do the other remote-key suites.
 
 `test-remotekeys-channels.js` checks the webOS 11 fallback for Channel up and Channel down when `lib/guidepatch` has no build for the TV: both keys offered with app and HDMI choices only (`observedChannel`), physical evdev launch (`402`/`403`) ignoring mismatched codes, refusal of Nothing and logged actions, persistence across initialization, removal and restore, and omission where the input reader or native filters are unavailable.
+
+`test-externalpq-route.js` exercises the stored calibration POST route: missing
+and wrong bearer tokens are refused before reading files, malformed JSON is
+rejected, and authenticated DPG and cube replies preserve the stored bytes and
+metadata with controls disabled. `test-lutslots.js` covers refusal when multiple
+color spaces match and no `colorSpace` is supplied.
