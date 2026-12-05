@@ -501,6 +501,47 @@ step(function (next) {
   }));
 });
 
+// Without genericTimer (or when genericTimer.set fails), autoRepeat events continue stepping brightness (#1815).
+step(function (next) {
+  rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
+    var posts = [];
+    function ServerXhr() {}
+    ServerXhr.prototype.open = function (method, url) { this.method = method; this.url = url; };
+    ServerXhr.prototype.setRequestHeader = function () {};
+    ServerXhr.prototype.send = function (body) {
+      var x = this, b = JSON.parse(body);
+      posts.push({ url: x.url, body: b });
+      rk.brightnessFromFilter(b.delta, b.from, function (r) {
+        x.readyState = 4;
+        x.status = r && r.ok ? 200 : 502;
+        x.responseText = JSON.stringify(r);
+        x.onreadystatechange();
+      });
+    };
+    var f = loadFilter('timer', { XMLHttpRequest: ServerXhr });
+    tv.backlight = 80;
+    f.handle(1004, true, false);
+    setTimeout(guard(function () {
+      assert.strictEqual(tv.backlight, 90, 'initial press steps to 90');
+      f.handle(1004, true, true);
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.backlight, 100, 'autoRepeat steps to 100 when timer is absent');
+        assert.strictEqual(posts[1].body.from, 90, 'uses last written level');
+        var beforeEnd = posts.length;
+        f.handle(1004, true, true);
+        setTimeout(guard(function () {
+          assert.strictEqual(posts.length, beforeEnd, 'stops autoRepeat at 100');
+          f.handle(1004, false, false);
+          rk.setRemoteKey('red', 'lg', '', guard(function () {
+            console.log('  ✓ Held brightness keys fall back to autoRepeat when genericTimer is unavailable (#1815)');
+            next();
+          }));
+        }), 30);
+      }), 30);
+    }), 30);
+  }));
+});
+
 step(function (next) {
   rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
     rk.getRemoteKeys(guard(function (before) {
