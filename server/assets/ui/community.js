@@ -55,6 +55,7 @@ function renderCommunity(kind) {
   if (!box || !d) return;
 
   const items = Array.isArray(d.items) ? d.items : [];
+  if (kind === 'screensaver' && typeof ssSyncCommunityPreviews === 'function') ssSyncCommunityPreviews(items);
   const installedCount = items.filter(x => x.installed).length;
   const updateCount = items.filter(x => x.updateAvailable && !x.revoked).length;
   const sum = q(ids.summary);

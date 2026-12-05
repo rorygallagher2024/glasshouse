@@ -4228,5 +4228,6 @@
  "habar.emptyHintTab": {"text": "Lisää entiteettejä Home Assistant -välilehdellä", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "Home Assistantia ei ole vielä yhdistetty. Lisää sen osoite ja tunniste kohdassa Yhdistä Home Assistantiin Home Assistant -välilehdellä.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Avaa Home Assistant -asetukset", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Yhdistä ensin Home Assistantiin Home Assistant -välilehdellä.", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Yhdistä ensin Home Assistantiin Home Assistant -välilehdellä.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} näytönsäästäjää", "from": "{n} screen savers"}
 }

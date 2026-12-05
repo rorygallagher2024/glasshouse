@@ -9,6 +9,10 @@ let ssPrevBlockedReason = '';
 let ssForceEntityRender = false;
 let ssListItems = [];
 let ssListMax = 100;
+let ssCommunityPreviews = {};
+let ssCommPreviewRequested = false;
+let ssLastData_ = null;
+let ssListKey_ = '';
 
 const SS_SWITCHING = t('ss.switching',
   'The TV is switching screen savers. The screen may stay dark for up to a minute, then it comes back on its own.');
@@ -72,6 +76,107 @@ function ssModeVisible(m, d) {
   return true;
 }
 
+function ssPreviewUrl(m) {
+  if (!m) return '';
+  let url = m.preview || '';
+  if (!url && m.id && m.id.startsWith('user-')) url = ssCommunityPreviews[m.id.slice(5)] || '';
+  if (!url) return '';
+  return url.startsWith('/api/') ? api(url) : url;
+}
+
+function ssFallbackSvg() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l2 2-2 2M13 13h3"/></svg>';
+}
+
+function ssSyncCommunityPreviews(items) {
+  let changed = false;
+  (items || []).forEach(it => {
+    if (it && it.id && it.previewUrl && ssCommunityPreviews[it.id] !== it.previewUrl) {
+      ssCommunityPreviews[it.id] = it.previewUrl;
+      changed = true;
+    }
+  });
+  if (changed && ssLastData_) renderSsGallery(ssLastData_, !ssLastData_.writable || !!ssLastData_.switching);
+}
+
+function renderSsHero(active, d) {
+  const title = q('ss-hero-title');
+  const desc = q('ss-hero-desc');
+  const meta = q('ss-hero-meta');
+  const img = q('ss-hero-img');
+  const empty = q('ss-hero-empty');
+  if (!title) return;
+  if (!active) {
+    setIfChanged(title, 'textContent', d.current || '\u2014');
+    if (desc) setIfChanged(desc, 'textContent', '');
+    if (meta) { meta.hidden = true; meta.innerHTML = ''; }
+    if (img) img.hidden = true;
+    if (empty) { empty.innerHTML = ssFallbackSvg(); empty.hidden = false; }
+    return;
+  }
+  setIfChanged(title, 'textContent', active.label || active.id);
+  if (desc) setIfChanged(desc, 'textContent', active.description || '');
+  if (meta) {
+    const upNext = active.id === 'random' && d.staged
+      ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
+      : '';
+    const extra = upNext + ssMeta(active);
+    if (meta.innerHTML !== extra) meta.innerHTML = extra;
+    meta.hidden = !extra;
+  }
+  const prev = ssPreviewUrl(active);
+  if (img && empty) {
+    if (prev) {
+      if (img.getAttribute('src') !== prev) img.setAttribute('src', prev);
+      img.hidden = false;
+      empty.hidden = true;
+    } else {
+      img.hidden = true;
+      if (img.hasAttribute('src')) img.removeAttribute('src');
+      empty.innerHTML = ssFallbackSvg();
+      empty.hidden = false;
+    }
+  }
+}
+
+function renderSsGallery(d, locked) {
+  const box = q('ss-list');
+  if (!box) return;
+  const visible = d.modes.filter(m => ssModeVisible(m, d));
+  const countEl = q('ss-gallery-count');
+  if (countEl) setIfChanged(countEl, 'textContent', t('ss.galleryCount', '{n} screen savers', { n: visible.length }));
+
+  const key = (locked ? '1' : '0') + '|' + (d.staged || '') + '|' + visible.map(m =>
+    [m.id, m.active ? '1' : '0', m.available ? '1' : '0', ssPreviewUrl(m), m.note || '', m.label, m.description].join(':')
+  ).join('\n');
+  if (key !== ssListKey_) {
+    ssListKey_ = key;
+    box.innerHTML = visible.map(m => {
+      const prev = ssPreviewUrl(m);
+      const upNext = m.id === 'random' && m.active && d.staged
+        ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
+        : '';
+      const meta = upNext + ssMeta(m);
+      return `
+        <button type="button" class="ss-card${m.active ? ' on' : ''}" data-ss="${esc(m.id)}"
+                ${(!m.available || locked) ? 'disabled' : ''}>
+          <div class="ss-thumb">
+            ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
+            <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${ssFallbackSvg()}</div>
+            ${m.active ? `<span class="ss-card-badge"><span class="ss-live-dot" aria-hidden="true"></span>${esc(t('ss.inUse', 'In use'))}</span>` : ''}
+          </div>
+          <div class="ss-card-body">
+            <div class="ss-name">${esc(m.label)}</div>
+            <div class="ss-desc">${esc(m.description)}</div>
+            ${meta}
+          </div>
+        </button>`;
+    }).join('');
+  }
+  const active = d.modes.find(m => m.active);
+  renderSsHero(active, d);
+}
+
 async function loadScreensavers() {
   const box = q('ss-list');
   if (!box) return;
@@ -80,22 +185,17 @@ async function loadScreensavers() {
     d = await (await fetch(api('/api/screensaver'))).json();
   } catch (e) { showErr(e.message); return; }
   if (!d || !d.ok) { showErr((d && d.error) || t('ss.readFailed', 'Could not read the screen savers')); return; }
+  ssLastData_ = d;
   ssCurrent = d.current;
   ssSwitching = !!d.switching;
   renderSsExperimental(d);
   const locked = !d.writable || ssSwitching;
 
-  box.innerHTML = d.modes.filter(m => ssModeVisible(m, d)).map(m => `
-    <button class="ss-card${m.active ? ' on' : ''}" data-ss="${esc(m.id)}"
-            ${(!m.available || locked) ? 'disabled' : ''}>
-      <div class="ss-name"><span>${esc(m.label)}</span>${m.active ? `<span class="ss-tag">${t('ss.inUse', 'In use')}</span>` : ''}</div>
-      <div class="ss-desc">${esc(m.description)}</div>${m.id === 'random' && m.active && d.staged ? `<div class="ss-meta">${t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) })}</div>` : ''}${ssMeta(m)}
-    </button>`).join('');
-  // The one in use in view, once: after that the list stays where it was scrolled to.
-  const inUse = box.querySelector('.ss-card.on');
-  if (inUse && !box.dataset.scrolled) {
-    box.dataset.scrolled = '1';
-    box.scrollTop = Math.max(0, inUse.offsetTop - (box.clientHeight - inUse.offsetHeight) / 2);
+  renderSsGallery(d, locked);
+  if (!ssCommPreviewRequested && typeof loadCommunity === 'function' &&
+      d.modes.some(m => ssModeVisible(m, d) && m.id.startsWith('user-') && !ssPreviewUrl(m))) {
+    ssCommPreviewRequested = true;
+    loadCommunity('screensaver', false);
   }
 
   /* LG's own screen saver is not ours to draw, so brightness is offered only
@@ -162,6 +262,10 @@ async function loadScreensavers() {
   if (poolRow) {
     poolRow.hidden = !isRandom;
     if (isRandom) renderSsPool(d, locked);
+  }
+  const extraShelf = q('ss-hero-extra');
+  if (extraShelf) {
+    extraShelf.hidden = q('ss-news-row').hidden && q('ss-video-row').hidden && (!poolRow || poolRow.hidden);
   }
   /* Where LG's screen saver is built differently from ours, the TV has to
      restart its app manager to move between them, and nothing answers until it

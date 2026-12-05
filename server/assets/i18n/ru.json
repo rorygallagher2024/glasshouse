@@ -4316,5 +4316,6 @@
  "habar.emptyHintTab": {"text": "Добавьте сущности на вкладке «Home Assistant»", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "Home Assistant ещё не подключён. Укажите его адрес и токен в разделе «Подключение к Home Assistant» на вкладке «Home Assistant».", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Открыть настройки Home Assistant", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Сначала подключитесь к Home Assistant на вкладке «Home Assistant».", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Сначала подключитесь к Home Assistant на вкладке «Home Assistant».", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} заставок", "from": "{n} screen savers"}
 }

@@ -4325,5 +4325,6 @@
  "habar.emptyHintTab": {"text": "Lägg till entiteter på fliken Home Assistant", "from": "Add entities on the Home Assistant tab"},
  "ss.haNeedsConnect": {"text": "Home Assistant är inte anslutet än. Lägg till adressen och en token under Anslut till Home Assistant, på fliken Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Öppna inställningar för Home Assistant", "from": "Open Home Assistant settings"},
- "srv.saver.needsHaConnect": {"text": "Anslut till Home Assistant på fliken Home Assistant först.", "from": "Connect to Home Assistant on the Home Assistant tab first."}
+ "srv.saver.needsHaConnect": {"text": "Anslut till Home Assistant på fliken Home Assistant först.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
+  "ss.galleryCount": {"text": "{n} skärmsläckare", "from": "{n} screen savers"}
 }
