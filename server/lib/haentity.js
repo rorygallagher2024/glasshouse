@@ -68,9 +68,12 @@ var wsSubscribed = {};
 var wsPending = null;
 var wsResubTimer = null;
 // A change to the watched ids while a subscription is unanswered waits for
-// it; a refused one is not asked again until the socket reconnects.
+// it; a refused one is not asked again until the socket reconnects. Where
+// subscribe_trigger is refused as unauthorized (non-admin token), the socket
+// falls back to subscribe_events (state_changed) once for its lifetime.
 var wsResubAgain = false;
 var wsRefused = false;
+var wsEventsFallback = false;
 // Home Assistant's own ping, for the Connection box's response time where
 // reads come from the push and no longer measure it, and to notice a
 // connection that died without closing.
@@ -538,6 +541,7 @@ function wsStop() {
   wsPending = null;
   wsResubAgain = false;
   wsRefused = false;
+  wsEventsFallback = false;
   // Changes made while the socket was down never arrive, so nothing cached
   // before it is trusted after it: reads go to REST until it is back.
   cache = {};
@@ -565,7 +569,9 @@ function wsScheduleReconnect() {
  * a change to one of those (its state or any attribute) and nothing else. The
  * new subscription is asked for before the old one is dropped, so no change
  * falls between them. subscribe_trigger is in Home Assistant's documented
- * WebSocket API; "platform" is accepted by every version that has it.
+ * WebSocket API (admin-only in Home Assistant); on an unauthorized refusal the
+ * socket falls back to subscribe_events (state_changed) and filters locally to
+ * watched ids.
  */
 function wsResubscribe() {
   wsResubTimer = null;
@@ -581,8 +587,22 @@ function wsResubscribe() {
     wsPending = null;
     return;
   }
+  if (wsEventsFallback && old) {
+    var prev = wsSubscribed;
+    wsSubscribed = {};
+    for (var i = 0; i < ids.length; i++) {
+      wsSubscribed[ids[i]] = true;
+      if (!prev[ids[i]]) fetchAndCache(ids[i], function () {});
+    }
+    return;
+  }
   var id = wsNextId++;
-  wsPending = { id: id, ids: ids, old: old };
+  if (wsEventsFallback) {
+    wsPending = { id: id, ids: ids, old: 0, mode: 'events' };
+    wsSend(ws, { id: id, type: 'subscribe_events', event_type: 'state_changed' });
+    return;
+  }
+  wsPending = { id: id, ids: ids, old: old, mode: 'trigger' };
   wsSend(ws, { id: id, type: 'subscribe_trigger', trigger: { platform: 'state', entity_id: ids } });
 }
 
@@ -592,13 +612,19 @@ function wsScheduleResubscribe() {
   if (wsResubTimer.unref) wsResubTimer.unref();
 }
 
-// Home Assistant's answer to a subscribe_trigger.
+// Home Assistant's answer to subscribe_trigger or subscribe_events.
 function wsSubscribeResult(message) {
   var pending = wsPending;
   wsPending = null;
   var again = wsResubAgain;
   wsResubAgain = false;
   if (!message.success) {
+    if (pending.mode === 'trigger' && message.error && message.error.code === 'unauthorized') {
+      console.log('haentity: subscribe_trigger is unauthorized (non-admin token); falling back to state_changed events');
+      wsEventsFallback = true;
+      wsResubscribe();
+      return;
+    }
     var why = message.error && message.error.message ? message.error.message : 'no reason given';
     console.error('haentity: Home Assistant refused the state subscription (' + why + '); reads stay with REST');
     wsRefused = true;
@@ -617,12 +643,19 @@ function wsSubscribeResult(message) {
   }
 }
 
-// cache[entity_id] from a state trigger's to_state, for a watched id.
+// cache[entity_id] from a state trigger's to_state or state_changed's new_state, for a watched id.
 function wsHandleEvent(message) {
-  var trigger = message && message.event && message.event.variables && message.event.variables.trigger;
-  var entityId = trigger && trigger.entity_id;
+  var ev = message && message.event;
+  if (!ev) return;
+  var entityId, newState;
+  if (ev.variables && ev.variables.trigger) {
+    entityId = ev.variables.trigger.entity_id;
+    newState = ev.variables.trigger.to_state;
+  } else if (ev.event_type === 'state_changed' && ev.data) {
+    entityId = ev.data.entity_id;
+    newState = ev.data.new_state;
+  }
   if (typeof entityId !== 'string' || !Object.prototype.hasOwnProperty.call(watchedAt, entityId)) return;
-  var newState = trigger.to_state;
   if (!newState || typeof newState.state !== 'string') { delete cache[entityId]; return; }
   cache[entityId] = {
     state: newState.state,

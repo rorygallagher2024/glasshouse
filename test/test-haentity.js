@@ -349,6 +349,111 @@ function testRefusedSubscription(done) {
   });
 }
 
+// Non-admin tokens are refused subscribe_trigger with unauthorized; the
+// socket falls back to subscribe_events (state_changed), keeps the cache
+// live, pushes updates for watched entities only, and covers new watches
+// without subscribing again.
+function testNonAdminFallback(done) {
+  var triggers = 0, eventSubs = 0, eventSubId = 0, wsSock = null;
+  var restHits = { 'light.nonadmin': 0, 'sensor.extra': 0 };
+  var srv = http.createServer(function (req, res) {
+    if (req.url === '/api/states/light.nonadmin') {
+      restHits['light.nonadmin']++;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ entity_id: 'light.nonadmin', state: 'on', attributes: {}, last_updated: '2026-12-05T10:00:00Z' }));
+    }
+    if (req.url === '/api/states/sensor.extra') {
+      restHits['sensor.extra']++;
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ entity_id: 'sensor.extra', state: '20', attributes: {}, last_updated: '2026-12-05T10:00:00Z' }));
+    }
+    res.writeHead(404);
+    res.end('{}');
+  });
+  srv.on('upgrade', function (req, socket) {
+    var accept = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    wsSock = socket;
+    var buffer = new Buffer(0);
+    socket.write(wsServerFrame({ type: 'auth_required' }));
+    socket.on('data', function (chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      for (;;) {
+        var decoded = wsServerDecodeNext(buffer);
+        if (!decoded) break;
+        buffer = decoded.rest;
+        var message = decoded.message;
+        if (!message) continue;
+        if (message.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (message.type === 'subscribe_trigger') {
+          triggers++;
+          socket.write(wsServerFrame({ id: message.id, type: 'result', success: false, error: { code: 'unauthorized', message: 'Unauthorized' } }));
+        } else if (message.type === 'subscribe_events' && message.event_type === 'state_changed') {
+          eventSubs++;
+          eventSubId = message.id;
+          socket.write(wsServerFrame({ id: message.id, type: 'result', success: true }));
+        }
+      }
+    });
+    socket.on('error', function () {});
+  });
+  srv.listen(0, '127.0.0.1', function () {
+    var base = 'http://127.0.0.1:' + srv.address().port;
+    var errors = [];
+    var origError = console.error;
+    console.error = function (m) { errors.push(String(m)); };
+    haEntity.init({ config: { homeAssistant: { url: base, token: 'tok' } }, wsBackoffMs: 20 });
+    haEntity.read('light.nonadmin', function (first) {
+      assert.strictEqual(first.state, 'on');
+      waitFor(function () { return triggers === 1 && eventSubs === 1 && restHits['light.nonadmin'] >= 2; }, function () {
+        var hitsAfterSeed = restHits['light.nonadmin'];
+        wsSock.write(wsServerFrame({
+          id: eventSubId,
+          type: 'event',
+          event: { event_type: 'state_changed', data: { entity_id: 'sensor.unwatched', new_state: { state: '99', attributes: {} } } }
+        }));
+        wsSock.write(wsServerFrame({
+          id: eventSubId,
+          type: 'event',
+          event: { event_type: 'state_changed', data: { entity_id: 'light.nonadmin', new_state: { state: 'off', attributes: { brightness: 0 }, last_updated: '2026-12-05T10:01:00Z' } } }
+        }));
+        waitFor(function () {
+          var liveState = '';
+          haEntity.read('light.nonadmin', function (r) { liveState = r.state; });
+          return liveState === 'off';
+        }, function () {
+          assert.strictEqual(restHits['light.nonadmin'], hitsAfterSeed, 'read served from cache after state_changed push');
+          haEntity.read('sensor.extra', function (extraFirst) {
+            assert.strictEqual(extraFirst.state, '20');
+            waitFor(function () { return restHits['sensor.extra'] >= 2; }, function () {
+              assert.strictEqual(triggers, 1, 'subscribe_trigger not retried after fallback');
+              assert.strictEqual(eventSubs, 1, 'state_changed subscription reused for newly watched entities');
+              wsSock.write(wsServerFrame({
+                id: eventSubId,
+                type: 'event',
+                event: { event_type: 'state_changed', data: { entity_id: 'sensor.extra', new_state: { state: '25', attributes: {}, last_updated: '2026-12-05T10:02:00Z' } } }
+              }));
+              waitFor(function () {
+                var extraLive = '';
+                haEntity.read('sensor.extra', function (r) { extraLive = r.state; });
+                return extraLive === '25';
+              }, function () {
+                console.error = origError;
+                assert.strictEqual(errors.length, 0, 'no error logged on non-admin fallback: ' + errors.join(' | '));
+                assert.strictEqual(restHits['sensor.extra'], 2, 'newly watched entity uses cache after fallback');
+                console.log('  ✓ unauthorized subscribe_trigger falls back to state_changed events for non-admin tokens');
+                haEntity.init({ config: {} });
+                srv.close();
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
 server.listen(0, '127.0.0.1', function () {
   var base = 'http://127.0.0.1:' + server.address().port;
 
@@ -594,10 +699,13 @@ server.listen(0, '127.0.0.1', function () {
                                                         console.log('  \u2713 HTTPS passes rejectUnauthorized and turns socket/TLS errors into readable messages');
                                                         server.close(function () {
                                                           testPollingOnly(function () {
-                                                            testWebSocket(function () { testRefusedSubscription(function () {
-                                                              console.log('ALL test-haentity.js assertions passed!');
+                                                            testWebSocket(function () {
+                                                            testRefusedSubscription(function () {
+                                                              testNonAdminFallback(function () {
+                                                                console.log('ALL test-haentity.js assertions passed!');
+                                                              });
                                                             });
-                                                            });
+                                                          });
                                                           });
                                                         });
                                                       });
