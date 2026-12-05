@@ -655,7 +655,7 @@ function renderRemoteKeys(d) {
   const keyboard = fkeys.length ? `<details class="rk-more" id="apps-rk-fkeys"${fOpen ? ' open' : ''} ontoggle="rkFKeysOpen = this.open">
       <summary class="rk-grp">${esc(t('apps.remoteKeys.fkeys', 'Keyboard keys (F1 to F12)'))} <span class="cur">${esc(fChanged
         ? t('apps.remoteKeys.count', '{n} changed', { n: fChanged }) : t('apps.remoteKeys.asLg', 'As LG has it'))}</span></summary>
-      <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.'))}</p>
+      <p class="sub">${esc(t('apps.remoteKeys.fkeysDesc', 'Remap F1 to F12 on a USB keyboard plugged into the TV. Hold Fn if your top row defaults to media keys.'))}</p>
       <div class="rk-grid">${fkeys.map(tile).join('')}</div></details>` : '';
   list.innerHTML = groups + more + other + keyboard + brightness;
   rkDirty = false;

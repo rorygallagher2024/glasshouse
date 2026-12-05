@@ -2011,6 +2011,7 @@ button.tools-jump:active{background:var(--w80)}
 .rk-more>summary::-webkit-details-marker{display:none}
 .rk-more>summary::before{content:'▸';font-size:12px;transition:transform .15s}
 .rk-more[open]>summary::before{transform:rotate(90deg)}
+.rk-more>.sub{margin:0 0 14px}
 .rk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:820px){.rk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rk-key{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:84px;padding:14px 16px;
