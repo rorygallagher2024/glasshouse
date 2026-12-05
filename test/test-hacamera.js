@@ -88,6 +88,13 @@ assert.strictEqual(haCamera.busy(), false, 'and no card is up');
 assert.strictEqual(haCamera.answer(token, 'unlock'), false, 'answered once');
 console.log('  ✓ a button press is published once, and the camera ends with the card');
 
+// A compact card reaches the page as compact.
+haCamera.show({ id: 'compact', camera: 'camera.front', size: 'compact' });
+assert.strictEqual(haCamera.current(tok()).size, 'compact');
+haCamera.answer(tok(), '', 'dismissed');
+events = [];
+console.log('  ✓ the page is told the card\'s size');
+
 // Installed already: launched at once. A newer card replaces it.
 events = [];
 appActions = [];
