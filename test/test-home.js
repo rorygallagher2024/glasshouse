@@ -5169,4 +5169,73 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
   });
 });
 
+step('compositor restart reopens Home only when Home or nothing is in front, leaving HDMI inputs alone', function (done) {
+  start(null, webos11());
+  home.enable(function () {
+    // 1. Cold boot onto an HDMI input (Home enabled): never launches or closes Home.
+    tv.front = 'com.webos.app.hdmi2';
+    foreground('com.webos.app.hdmi2');
+    tv.launched = [];
+    tv.events = [];
+    home.reopenAfterCompositor();
+    wait(11000, function () {
+      assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'does not pull Home over an HDMI input when enabled');
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'does not close Home when it was not open');
+
+      // 2. Home previously open when restart began, then switched to an HDMI input before settle: closes dead Home without launching.
+      foreground(LG_HOME);
+      tv.launched = [];
+      tv.events = [];
+      home.reopenAfterCompositor();
+      tv.front = 'com.webos.app.hdmi2';
+      foreground('com.webos.app.hdmi2');
+      wait(11000, function () {
+        assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes stale Home window in the background');
+        assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'leaves HDMI input in front');
+
+        // 3. Blank screen / Home left after restart (enabled): closes and relaunches Home.
+        tv.front = '';
+        foreground('');
+        tv.launched = [];
+        tv.events = [];
+        home.reopenAfterCompositor();
+        wait(11000, function () {
+          assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
+          assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
+
+          // 4. Power off before settle cancels pending reopen.
+          tv.front = '';
+          tv.launched = [];
+          tv.events = [];
+          home.reopenAfterCompositor();
+          power(false);
+          wait(11000, function () {
+            assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'standby cancels compositor reopen');
+            power(true);
+
+            // 5. Glasshouse Home disabled: keeps HDMI input alone, reopens LG Home when blank.
+            home.disable(function () {
+              tv.front = 'com.webos.app.hdmi2';
+              foreground('com.webos.app.hdmi2');
+              tv.launched = [];
+              home.reopenAfterCompositor();
+              wait(9000, function () {
+                assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'does not open LG Home over an HDMI input when disabled');
+                tv.front = '';
+                foreground('');
+                tv.launched = [];
+                home.reopenAfterCompositor();
+                wait(9000, function () {
+                  assert.deepEqual(tv.launched, [LG_HOME], 'opens LG Home when restart left no app');
+                  done();
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 next();
