@@ -1539,6 +1539,20 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .hint.ha-from{color:var(--w80)}
 @media (prefers-reduced-motion:reduce){.ha-step-num{transition:none}}
+/* Try it: a card for each thing Home Assistant can send the TV. */
+.ha-try{max-width:980px}
+.ha-try-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px;margin-top:16px}
+.ha-try-card{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02)}
+.ha-try-n{font-size:15px;font-weight:600;color:var(--w90)}
+.ha-try-d{font-size:14px;color:var(--w60);line-height:1.5}
+.ha-try-note{color:var(--w80)}
+.ha-try-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:10px}
+.ha-try-msg{display:block;margin-top:12px;min-height:1.4em}
+.ha-yaml{margin:10px 0 0;padding:14px 16px;border:1px solid var(--w12);border-radius:var(--r-sm);background:rgba(var(--fg),.03);
+  font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--w90);white-space:pre;overflow-x:auto;user-select:all}
+.ha-yaml[hidden]{display:none}
+/* The groups Home Assistant gets line up with the rows above and below them. */
+#cfg-ents{max-width:980px}
 .ha-adv{margin-top:26px;max-width:980px;border-top:1px solid var(--w10)}
 .ha-adv>summary{padding:14px 0;font-family:'Manrope';font-size:13px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--w80)}
 .ha-adv>summary .cur{text-transform:none;letter-spacing:.02em}
