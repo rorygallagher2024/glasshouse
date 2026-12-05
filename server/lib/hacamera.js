@@ -5,7 +5,7 @@
  * Home Assistant sends the card to <prefix>/command/haCamera as JSON:
  *
  *   {"id": "doorbell", "title": "Someone's at the door", "message": "Front door",
- *    "camera": "camera.front_door", "position": "top-right",
+ *    "camera": "camera.front_door", "position": "top-right", "size": "large",
  *    "options": [{"id": "unlock", "label": "Unlock"}], "focus": 0, "timeout": 30}
  *
  * The camera app (assets/hacamera-app/), an overlay like the question app,
@@ -18,6 +18,10 @@
  * one of the two at a time, "closed" when
  * <prefix>/command/haCameraClose took it away, or "failed" when the TV would
  * not show it.
+ *
+ * "size": "compact" makes the card a short banner, the picture beside the
+ * text rather than over it, for a ring that should not cover a third of the
+ * screen.
  *
  * The page reads the picture from /api/hacamera/stream with the card's
  * random token, handed to the app in its launch parameters: the server asks
@@ -35,6 +39,7 @@ var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
 var POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
+var SIZES = ['large', 'compact'];
 var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 // The server ends the card itself this long after the page should have, for
 // a page that never opened or never got its answer back.
@@ -49,7 +54,7 @@ var onShowFn = function () {};
 /** @type {function(Object): void} */
 var publishFn = function () {};
 var installed = null;   // whether the app is on the TV, once looked at
-var pending = null;     // { id, title, message, camera, position, options, focus, timeout, seq, token }
+var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, seq, token }
 var backstop = null;
 var seq = 0;
 
@@ -89,6 +94,8 @@ function parse(raw) {
   if (!(focus >= 0 && focus < options.length)) focus = 0;
   var position = trimmed(c.position, 20).toLowerCase();
   if (POSITIONS.indexOf(position) === -1) position = 'top-right';
+  var size = trimmed(c.size, 20).toLowerCase();
+  if (SIZES.indexOf(size) === -1) size = 'large';
   var title = trimmed(c.title, MAX_TEXT), message = trimmed(c.message, MAX_TEXT);
   if (!camera && !title && !message) return { error: warning + ', and no title or message' };
   return {
@@ -99,6 +106,7 @@ function parse(raw) {
       message: message,
       camera: camera,
       position: position,
+      size: size,
       options: options,
       focus: focus,
       timeout: timeout
@@ -193,7 +201,7 @@ function current(token) {
   if (!tokenMatches(token)) return null;
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
-    position: pending.position, options: pending.options, focus: pending.focus, timeout: pending.timeout
+    position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout
   };
 }
 

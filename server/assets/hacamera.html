@@ -30,14 +30,30 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
 #bar{position:absolute;left:20px;right:20px;bottom:12px;height:6px;border-radius:3px;background:#333;overflow:hidden}
 #left{height:100%;width:100%;background:#8e8e93}
+/* size "compact": a short banner, the picture beside the text and the
+   buttons at the bottom right, level with the picture's lower edge. */
+#card.compact{width:760px;padding:16px 28px 26px 16px;border-radius:24px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.compact #cam{-webkit-flex:none;flex:none;width:320px;height:180px;margin:0 26px 0 0;border-radius:14px}
+.compact #text{-webkit-flex:1;flex:1;min-width:0;-webkit-align-self:stretch;align-self:stretch;
+  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding-top:6px}
+.compact #title{font-size:28px;padding:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.compact #message{font-size:21px;margin-top:4px;padding:0}
+.compact #buttons{margin-top:auto;padding:6px 0 0;white-space:normal;text-align:right}
+.compact .btn{min-width:88px;max-width:100%;margin:8px 0 0 10px;padding:0 22px;height:40px;line-height:40px;border:0;border-radius:20px;
+  font-size:18px;font-weight:600;text-align:center;white-space:nowrap;background:rgba(255,255,255,.1);color:#e6e6e6}
+.compact .btn.focus{background:#fff;color:#111;-webkit-transform:none;transform:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.compact #bar{left:16px;right:16px;bottom:10px;height:4px}
 </style>
 </head>
 <body>
 <div id="card" class="top-right">
   <img id="cam" alt="">
-  <div id="title"></div>
-  <div id="message"></div>
-  <div id="buttons"></div>
+  <div id="text">
+    <div id="title"></div>
+    <div id="message"></div>
+    <div id="buttons"></div>
+  </div>
   <div id="bar"><div id="left"></div></div>
 </div>
 <script>
@@ -136,7 +152,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
-    $('card').className = c.position || 'top-right';
+    $('card').className = (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '');
     $('title').textContent = c.title || '';
     $('message').textContent = c.message || '';
     var html = '';

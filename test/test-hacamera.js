@@ -42,6 +42,10 @@ assert.strictEqual(p.timeout, 30);
 assert.strictEqual(p.id, 'camera');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'bottom-left' }).card.position, 'bottom-left');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'middle' }).card.position, 'top-right');
+// Large unless compact is asked for.
+assert.strictEqual(p.size, 'large');
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'Compact' }).card.size, 'compact');
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'tiny' }).card.size, 'large');
 // A missing or wrong camera leaves the card without a picture, not unsent.
 var typo = haCamera.parse({ title: 'Door', camera: 'Camera.Front Door' });
 assert.strictEqual(typo.card.camera, '');
@@ -73,6 +77,7 @@ assert.strictEqual(haCamera.current(), null, 'no token, no card');
 assert.strictEqual(haCamera.busy(), true, 'a card is up');
 assert.strictEqual(haCamera.current(token).focus, 1);
 assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not told the entity');
+assert.strictEqual(haCamera.current(token).size, 'large', 'the page is told the size');
 assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
 assert.strictEqual(haCamera.cameraFor('0000'), '');
 assert.strictEqual(haCamera.answer(token, 'nope'), false, 'an option the card does not have');
