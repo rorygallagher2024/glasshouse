@@ -1804,6 +1804,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         : hidden(rowKey(), it.id) ? itemName(it) + ' ' + t('home.arrange.isHidden', '(hidden)')
         : inFolder(rowKey(), it.id) ? t('home.arrange.isInFolder', '{name} (in More apps)', { name: it.title })
         : itemName(it);
+      // The bar's words can change its height, so measure it again now they are set.
+      rowsAboveBanner();
     }
     followPreview();
   }
