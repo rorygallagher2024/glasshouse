@@ -293,8 +293,14 @@ function tileFor(item, ent, err) {
   }
 
   if (domain === 'media_player') {
-    tile.active = rawState === 'on';
-    tile.valueText = tile.active ? msg('srv.habar.on', 'On') : msg('srv.habar.off', 'Off');
+    tile.active = rawState !== 'off' && rawState !== 'standby' && rawState !== 'unavailable' && rawState !== 'unknown' && rawState !== '';
+    if (rawState === 'on') tile.valueText = msg('srv.habar.on', 'On');
+    else if (rawState === 'off') tile.valueText = msg('srv.habar.off', 'Off');
+    else tile.valueText = rawState || msg('srv.habar.unknown', 'Unknown');
+    // Home Assistant TURN_ON (128) | TURN_OFF (256); players without either cannot power toggle.
+    if (typeof attrs.supported_features === 'number' && (attrs.supported_features & (128 | 256)) === 0) {
+      tile.readOnly = true;
+    }
     return tile;
   }
 
