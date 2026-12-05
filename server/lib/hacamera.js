@@ -57,7 +57,9 @@ function trimmed(v, max) {
   return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().substring(0, max);
 }
 
-// The card as sent, or { error } with what was wrong in it.
+// The card as sent, or { error } with what was wrong in it. A camera name
+// that is missing or not a camera entity, a typo in an automation, leaves the
+// card without a picture, with why in "warning", so the alert still shows.
 function parse(raw) {
   var c = raw;
   if (typeof raw === 'string') {
@@ -65,8 +67,12 @@ function parse(raw) {
   }
   if (!c || typeof c !== 'object') return { error: 'not an object' };
   var camera = trimmed(c.camera, 255).toLowerCase();
-  if (!camera) return { error: 'no camera' };
-  if (!CAMERA_ID.test(camera)) return { error: 'camera is not a camera entity' };
+  var warning = '';
+  if (!camera) warning = 'no camera';
+  else if (!CAMERA_ID.test(camera)) {
+    warning = 'camera ' + JSON.stringify(trimmed(c.camera, 80)) + ' is not a camera entity';
+    camera = '';
+  }
   var options = [];
   (Array.isArray(c.options) ? c.options : []).forEach(function (o, i) {
     if (options.length >= MAX_OPTIONS) return;
@@ -83,11 +89,14 @@ function parse(raw) {
   if (!(focus >= 0 && focus < options.length)) focus = 0;
   var position = trimmed(c.position, 20).toLowerCase();
   if (POSITIONS.indexOf(position) === -1) position = 'top-right';
+  var title = trimmed(c.title, MAX_TEXT), message = trimmed(c.message, MAX_TEXT);
+  if (!camera && !title && !message) return { error: warning + ', and no title or message' };
   return {
+    warning: warning,
     card: {
       id: trimmed(c.id, MAX_LABEL) || 'camera',
-      title: trimmed(c.title, MAX_TEXT),
-      message: trimmed(c.message, MAX_TEXT),
+      title: title,
+      message: message,
       camera: camera,
       position: position,
       options: options,
@@ -124,9 +133,10 @@ function show(raw, cb) {
   var parsed = parse(raw);
   if (!parsed.card) return cb({ ok: false, error: parsed.error });
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
+  if (parsed.warning) console.log('hacamera: ' + parsed.card.id + ': ' + parsed.warning + ', shown without a picture');
   // Without Home Assistant's API the card would open with no picture: it is
   // refused here, and Home Assistant told, instead.
-  if (!haReadyFn()) {
+  if (parsed.card.camera && !haReadyFn()) {
     publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
   }
@@ -182,7 +192,7 @@ function tokenMatches(token) {
 function current(token) {
   if (!tokenMatches(token)) return null;
   return {
-    seq: pending.seq, id: pending.id, title: pending.title, message: pending.message,
+    seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
     position: pending.position, options: pending.options, focus: pending.focus, timeout: pending.timeout
   };
 }
