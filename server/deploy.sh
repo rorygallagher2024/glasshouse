@@ -77,6 +77,7 @@ assets/inputbar-app/assets/icon80.png assets/inputbar-app/assets/icon130.png \
 assets/ask-app/appinfo.json assets/ask-app/index.html assets/ask-app/packageinfo.json assets/ask.html \
 assets/hacamera-app/appinfo.json assets/hacamera-app/index.html assets/hacamera-app/packageinfo.json assets/hacamera.html \
 assets/habar-app/appinfo.json assets/habar-app/index.html assets/habar-app/packageinfo.json assets/habar.html \
+assets/wakefocus-app/appinfo.json assets/wakefocus-app/index.html assets/wakefocus-app/packageinfo.json \
 assets/habar-app/assets/icon80.png assets/habar-app/assets/icon130.png \
 assets/home-app/appinfo.json assets/home-app/index.html assets/home-app/packageinfo.json \
 assets/home-app/assets/icon80.png assets/home-app/assets/icon130.png \

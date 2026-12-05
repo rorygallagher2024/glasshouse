@@ -1619,10 +1619,14 @@
     </div>
     <div class="prot-row home-gh-row" id="home-reopen-wake-row" hidden>
       <div class="prot-main">
-        <div class="prot-title" data-t="home.reopenWake">Reopen Home after a wake</div>
-        <div class="prot-desc" data-t="home.reopenWakeDesc">A few seconds after the TV wakes, Glasshouse Home is closed and opened again. On a C5 the remote stopped answering after a wake without it. Switch it off if the remote answers on this TV without it, and Home no longer goes away and comes back. webOS 11 only.</div>
+        <div class="prot-title" data-t="home.reopenWake">Unresponsive remote control after a wake</div>
+        <div class="prot-desc" data-t="home.reopenWakeDesc">On webOS 11 the remote control can stop answering on Glasshouse Home after the TV wakes. Off leaves Home as it is. Reopen Home closes it and opens it again a few seconds later, which brought the remote control back on a C5, and Home goes away and comes back. Refocus Home opens a blank window for a moment and closes it, which hands the remote control back to Home without closing it. webOS 11 only.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-reopen-wake" onclick="homeReopenWake()">&mdash;</button></div>
+      <div class="prot-status"><select class="pill-sel" id="home-reopen-wake" onchange="homeReopenWake(this.value)" aria-label="Unresponsive remote control after a wake" data-t-aria-label="home.reopenWake">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
+        <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
+      </select></div>
     </div>
     <div class="prot-row home-gh-row" id="home-hide-lg-row" hidden>
       <div class="prot-main">

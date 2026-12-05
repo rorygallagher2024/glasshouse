@@ -1531,6 +1531,11 @@ function handleHomeRoute(req, res, u, pathname) {
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
     if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened() });
+    if (pathname === '/api/home/wake-focus') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+      if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();
+      return send(res, 200, JSON.stringify({ ok: true }));
+    }
     if (pathname === '/api/home/weather') return homeModule.weather(reply);
     if (pathname === '/api/home/info') return homeModule.info(reply);
     if (pathname === '/api/home/weather/places') {

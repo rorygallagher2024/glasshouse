@@ -247,6 +247,7 @@ else:
                 assets / 'devicons.js', assets / 'inputbar-app' / 'index.html', assets / 'homebar-app' / 'index.html', assets / 'ask-app' / 'index.html', assets / 'ask.html',
                 assets / 'hacamera-app' / 'index.html', assets / 'hacamera.html',
                 assets / 'habar-app' / 'index.html', assets / 'habar.html',
+                assets / 'wakefocus-app' / 'index.html',
                 root / 'docs' / 'development' / 'example-launcher.html']
 
 sys.exit(1 if sum(check(t) for t in targets) else 0)
