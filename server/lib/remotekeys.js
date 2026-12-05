@@ -688,6 +688,13 @@ function brightnessBarStyle() {
 }
 
 // A Brightness key shows a level bar unless the style is 'none'.
+// An external speaker's level, for the filter's bar: only where that bar can be
+// drawn (the filter in the compositor, not webOS 11's native filters).
+function setSpeakerVolume(level, cb) {
+  if (!barAvailable()) return (cb || function () {})({ ok: false });
+  levelBar.setSpeakerVolume(level, cb);
+}
+
 function levelBarShown() {
   return brightnessBarStyle() !== 'none';
 }
@@ -1046,6 +1053,7 @@ function filterSource() {
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; no keys set");',
     '    }',
+    levelBar.filterInit(),
     '    try {',
     '        lunaCall.subscribe("com.webos.service.tvpower", "/power/getPowerState",',
     '            JSON.stringify({ "subscribe": true }), glasshousePowerChanged, true);',
@@ -3072,6 +3080,7 @@ module.exports = {
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
   getBrightness: levelBar.getBrightness,
+  setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,
   setRemoteSelection: setRemoteSelection,
   setStarting: setStarting,

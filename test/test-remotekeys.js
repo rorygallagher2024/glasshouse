@@ -97,6 +97,8 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
+        // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
+        if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
       },
       // sam answers for LG's Home with the type tv.homeType gives.
