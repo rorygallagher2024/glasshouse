@@ -155,6 +155,13 @@ var FULL_HOME_REASONS = ['aiKey', 'lastPowerOn', 'localKey', 'remoteKey', 'senio
  * 2 s and was then covered, so it is opened after that.
  */
 var WAKE_SETTLE_MS = 4500;
+/*
+ * webOS 5 and 6: how long LG's Home, which bootd opens itself at a wake from
+ * Quick Start+, stays in front before Glasshouse Home is opened over it
+ * (lgHomeAtWake). Nothing takes the screen back from it there as the input
+ * does elsewhere, so the wait for the input is not needed.
+ */
+var LG_HOME_WAKE_MS = 1000;
 // How long after opening it Home is opened once more if the input comes back in front.
 var WAKE_REOPEN_MS = 4000;
 // After a wake on webOS 11, how long the view is left before it is opened
@@ -448,6 +455,7 @@ var wakeOpen = null;
 // Home opened over the input after a wake, until the input has had its chance to take it back.
 var wakeReopen = null;
 var wakeSettleMs = WAKE_SETTLE_MS;
+var lgHomeWakeMs = LG_HOME_WAKE_MS;
 var guideCache = { at: 0, data: {}, key: '' };
 var listCache = {};
 var changing = false;
@@ -3908,6 +3916,60 @@ function barOpened() {
 
 function isLgHome(id) { return id === LG_HOME || id === LG_FULLHOME; }
 
+/*
+ * On webOS 5 and 6 the TV's Home is still LG's, and with auto launch on bootd
+ * opens it at a wake from Quick Start+ where it does not go back to the last
+ * input (a C1 on 6.5.3; a 50NANO776PA on 6.4.0 went back to HDMI 3, with a
+ * Chromecast, and not to HDMI 1). It comes to the front before the screen is
+ * reported on, so the cover for LG's Home opened on its own (foregroundChanged)
+ * does not see it, and it stayed until Home was pressed (#1592). After a wake
+ * it counts as the input Glasshouse Home is opened over.
+ */
+function lgHomeAtWake(id) { return lgHomeOpensOnClose() && isLgHome(id); }
+
+/*
+ * What a wake opens Glasshouse Home over: the input in front, or LG's Home.
+ * getForegroundAppInfo did not name LG's Home on the 50NANO776PA, and kept
+ * naming the app or input before it, while sam's life events did (lifeFront).
+ */
+function wakeFront() {
+  if (lgHomeAtWake(lifeFront)) return lifeFront;
+  return isInputApp(foreground) ? foreground : '';
+}
+
+function wakeAfter(request, ms) {
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(request.settle, ms);
+}
+
+/*
+ * What comes to the front while a wake waits. LG's Home is covered sooner
+ * than an input (LG_HOME_WAKE_MS). An input after it takes its place, with the
+ * full wait, as bootd or eim may put the input there yet; anything else ends
+ * the wait.
+ */
+function wakeSeen(id) {
+  var request = wakeRequest;
+  if (!request || !id || !request.settle) return;
+  if (lgHomeAtWake(id)) {
+    request.input = id;
+    if (!request.sooner && wakeTimer) {
+      request.sooner = true;
+      wakeAfter(request, lgHomeWakeMs);
+    }
+    return;
+  }
+  if (isInputApp(id) && (!request.input || lgHomeAtWake(request.input))) {
+    request.input = id;
+    if (request.sooner && wakeTimer) {
+      request.sooner = false;
+      wakeAfter(request, wakeSettleMs);
+    }
+    return;
+  }
+  if (request.input !== id) cancelWake();
+}
+
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
@@ -3915,10 +3977,7 @@ function foregroundChanged(id) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   if (wakeReopen) reopenAfterWake(was, id);
   if (id && id !== homeId && id !== was) otherOpenedAt = nowMs();
-  if (wakeRequest && id && id !== was) {
-    if (!wakeRequest.input && isInputApp(id)) wakeRequest.input = id;
-    else if (wakeRequest.input !== id) cancelWake();
-  }
+  if (id !== was) wakeSeen(id);
   if (legacyAppPending) tryRemoveLegacyApp();
   if (appRefreshPending && id !== HOME_APP) tryRefreshApp();
   if (id && !SKIP_CARD_APPS[id]) lastCard = id;
@@ -4203,7 +4262,9 @@ function syncWakeHome(cb) {
  * does with auto launch on and Quick Start+ on (a C4, webOS 10.3.1). Where the
  * owner has auto launch on, Glasshouse Home is opened over that input, as
  * bootd would have opened it. Where bootd opens Home itself, Home coming to
- * the front cancels this, and an open that still goes out finds it there.
+ * the front cancels this, and an open that still goes out finds it there. On
+ * webOS 5 and 6 the Home bootd opens is LG's, and Glasshouse Home is opened
+ * over it as over an input (lgHomeAtWake).
  */
 function powerStateChanged(raw) {
   var was = powerState;
@@ -4221,15 +4282,22 @@ function powerStateChanged(raw) {
   cancelWake();
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
-  var request = { input: isInputApp(foreground) ? foreground : '' };
+  var request = { input: wakeFront() };
   wakeRequest = request;
   function canOpen() {
     return wakeRequest === request && readConfig().enabled &&
       names.powerState(powerState).systemOn && powerActive && !escaped && isHomeInPlace() &&
-      isInputApp(foreground) && foreground === request.input;
+      !!request.input && wakeFront() === request.input;
   }
-  wakeTimer = setTimeout(function () {
+  request.settle = function () {
     wakeTimer = null;
+    // LG's Home covered sooner while the screen is still reported off: the
+    // rest of the wait is given once.
+    if (request.sooner && !request.waited && !powerActive && wakeRequest === request) {
+      request.waited = true;
+      wakeAfter(request, Math.max(wakeSettleMs - lgHomeWakeMs, 0));
+      return;
+    }
     if (!canOpen()) return cancelWake();
     homeAtPowerOn(function (wanted) {
       if (wakeRequest !== request) return;
@@ -4241,7 +4309,7 @@ function powerStateChanged(raw) {
         var homeId = isStandalone() ? HOME_APP : LG_HOME;
         var over = request.input;
         cancelWake();
-        console.log('home: opening Glasshouse Home over ' + foreground + ' after a wake by ' + reason);
+        console.log('home: opening Glasshouse Home over ' + over + ' after a wake by ' + reason);
         // Set after cancelWake, which drops a close still in flight.
         var mine = wakeOpen = { over: over };
         function opened(res) {
@@ -4266,7 +4334,9 @@ function powerStateChanged(raw) {
         luna('com.palm.webappmanager/killApp', { appId: homeId }, openNow);
       });
     });
-  }, wakeSettleMs);
+  };
+  wakeTimer = setTimeout(request.settle, wakeSettleMs);
+  if (lgHomeAtWake(request.input)) wakeSeen(request.input);
 }
 
 /*
@@ -4462,6 +4532,7 @@ function init(opts) {
   webosVersion = opts.webosVersion || null;
   lgHomeWatchMs = opts.lgHomeWatchMs || LG_HOME_WATCH_MS;
   wakeSettleMs = typeof opts.wakeSettleMs === 'number' ? opts.wakeSettleMs : WAKE_SETTLE_MS;
+  lgHomeWakeMs = typeof opts.lgHomeWakeMs === 'number' ? opts.lgHomeWakeMs : LG_HOME_WAKE_MS;
   revalidateDelayMs = typeof opts.revalidateDelayMs === 'number' ? opts.revalidateDelayMs : REVALIDATE_DELAY_MS;
   Object.keys(revalidating).forEach(function (k) { clearTimeout(revalidating[k]); });
   revalidating = {};
@@ -4596,7 +4667,12 @@ function appLifeEvent(r) {
   // An overlay (a volume popup, say) is drawn over the app in front and
   // closes back to it, so it never becomes the app in front.
   if (ev === 'foreground' && r.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY') overlays[id] = true;
-  else if (ev === 'foreground') { lifeFront = id; delete overlays[id]; }
+  else if (ev === 'foreground') {
+    lifeFront = id;
+    delete overlays[id];
+    // LG's Home after a wake is seen only here (wakeFront).
+    if (lgHomeAtWake(id) || isInputApp(id)) wakeSeen(id);
+  }
   if (ev !== 'close' || overlays[id] || id !== (lifeFront || foreground)) return;
   if (id === HOME_APP || isLgHome(id) || id === SAVER_APP) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;

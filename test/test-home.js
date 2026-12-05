@@ -2223,6 +2223,125 @@ step('on webOS 5 and 6, LG\'s Home opened by the TV is covered by Glasshouse Hom
 });
 
 /*
+ * With Quick Start+ and auto launch on, a C1 (webOS 6.5.3) and a 50NANO776PA
+ * (webOS 6.4.0) woke on LG's Home, put in front by bootd before the screen was
+ * reported on, and it stayed until Home was pressed (#1592). On the
+ * 50NANO776PA only sam's life events named it; on the C1 getForegroundAppInfo
+ * did too.
+ */
+step('on webOS 5 and 6, LG\'s Home that bootd opens at a wake is covered by Glasshouse Home', function (done) {
+  var subs = [];
+  function FakeSub(uri, payload, appId, handlers) { this.uri = uri; this.handlers = handlers || {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  function life(id, windowType) {
+    subs.filter(function (s) { return s.started && /getAppLifeEvents/.test(s.uri); }).forEach(function (s) {
+      s.handlers.message({ appId: id, event: 'foreground', windowType: windowType || '_WEBOS_WINDOW_TYPE_CARD' });
+    });
+  }
+  function startOn(version) {
+    subs = [];
+    start(null, {
+      webosVersion: version,
+      lgHomeWakeMs: 50,
+      lgHomeSettleMs: 20,
+      Subscription: FakeSub,
+      allowExperimental: function () { return true; },
+      installApp: function (action, cb) { tv.oldAppInstalled = true; cb({ ok: true }); },
+      setHomeKey: function (id, cb) { cb({ ok: true }); },
+      injectKey: function (code, cb) { if (cb) cb(true); }
+    });
+    tv.settings.homeAutoLaunch = 'on';
+    tv.settings.quickStartMode = 'on';
+  }
+  // Switched off on an app and woken by the remote: LG's Home comes to the
+  // front, named by getForegroundAppInfo only where named is set.
+  function wake(screenOnAfter, named) {
+    foreground('netflix');
+    life('netflix');
+    powerState('Active');
+    power(true);
+    power(false);
+    powerState('Suspend');
+    tv.launched = [];
+    life(LG_HOME, '_WEBOS_WINDOW_TYPE_HOME');
+    if (named) foreground(LG_HOME);
+    powerState('Active');
+    wait(screenOnAfter, function () { power(true); });
+  }
+  function homeOpened() {
+    foreground(OLD_APP);
+    life(OLD_APP);
+  }
+  startOn('6.4.0');
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    wake(10);
+    wait(200, function () {
+      assert.deepEqual(tv.launched, [OLD_APP], 'covered well inside the wait for an input');
+      homeOpened();
+      // The screen reported on only after the shorter wait: the rest is waited.
+      wake(300);
+      wait(200, function () {
+        assert.deepEqual(tv.launched, [], 'not while the screen is off');
+        wait(1500, function () {
+          assert.deepEqual(tv.launched, [OLD_APP], 'opened once the wait for an input is over');
+          homeOpened();
+          // bootd or eim putting an input in front after LG's Home: Home is
+          // opened over the input, after the full wait.
+          wake(10);
+          life('com.webos.app.hdmi3');
+          foreground('com.webos.app.hdmi3');
+          wait(200, function () {
+            assert.deepEqual(tv.launched, [], 'the input is given the full wait');
+            wait(1500, function () {
+              assert.deepEqual(tv.launched, [OLD_APP], 'opened over the input');
+              homeOpened();
+              // An app chosen on LG's Home before the wait is over stays,
+              // although getForegroundAppInfo still names it from before.
+              wake(10);
+              life('netflix');
+              wait(200, function () {
+                assert.deepEqual(tv.launched, [], 'the app chosen is left');
+                // Auto launch off: the owner does not have Home at power-on.
+                tv.settings.homeAutoLaunch = 'off';
+                wake(10);
+                wait(200, function () {
+                  assert.deepEqual(tv.launched, [], 'nothing opened with auto launch off');
+                  home.disable(function () {
+                    // Named by getForegroundAppInfo, as on the C1.
+                    startOn('6.5.3');
+                    home.enable(function (r2) {
+                      assert.ok(r2.ok, r2.error);
+                      wake(10, true);
+                      wait(200, function () {
+                        assert.deepEqual(tv.launched, [OLD_APP], 'covered on the C1 too');
+                        home.disable(function () {
+                          // webOS 4 shows LG's ribbon over the input, which is not covered.
+                          startOn('4.4.3');
+                          home.enable(function (r3) {
+                            assert.ok(r3.ok, r3.error);
+                            wake(10, true);
+                            wait(200, function () {
+                              assert.deepEqual(tv.launched, [], 'webOS 4 left as it was');
+                              home.disable(function () { done(); });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+/*
  * A C1 (webOS 6.5.3) brought LG's Home back over Glasshouse Home within about
  * 0.5 s of each launch while LG's Home was still starting, and each launch in
  * answer drew another: up to seven swaps after one app closed (#1454).
