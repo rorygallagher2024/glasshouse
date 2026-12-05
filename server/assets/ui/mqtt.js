@@ -235,6 +235,14 @@ function renderMqttGoal(st, isEnabled) {
   const done = q('mqtt-done'), form = q('mqtt-form');
   if (done) done.hidden = !works;
   if (form) form.hidden = works;
+  const tryEl = q('mqtt-try');
+  if (tryEl) tryEl.hidden = !works;
+  const camNote = q('mqtt-try-cam-note');
+  if (camNote) {
+    const haSet = !!(cfgHaUrl && cfgHaTokenSet);
+    camNote.hidden = haSet;
+    camNote.textContent = haSet ? '' : t('mqtt.try.camera.needsHa', 'Needs Connect to Home Assistant above, which the picture comes through.');
+  }
   const msgEl = q('mqtt-done-msg');
   if (msgEl && works) {
     msgEl.textContent = t('mqtt.done.connected', 'Connected to the broker at {broker}. Home Assistant finds the TV as {name}.', {
@@ -473,6 +481,137 @@ function cfgToggleEnt(cb) {
   }
   cfgEntities.disabled = Array.from(dis);
   renderEntitiesUI();
+}
+
+/*
+ * Try it: Send a test publishes to the TV's own command topic through the
+ * broker (/api/mqtt/try), so it arrives as one from Home Assistant would.
+ * Copy automation copies one for Home Assistant, with this TV's topic prefix
+ * and entity IDs in it, and shows it under the cards to copy by hand.
+ */
+async function mqttTry(kind) {
+  const m = q('mqtt-try-msg');
+  const btn = q('mqtt-try-' + kind);
+  m.className = 'cfg-msg ha-try-msg';
+  m.textContent = t('mqtt.try.sending', 'Sending...');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch(api('/api/mqtt/try'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: kind })
+    });
+    const j = await r.json();
+    if (!j.ok) {
+      m.className = 'cfg-msg ha-try-msg bad';
+      m.textContent = j.error || t('mqtt.try.failed', 'Could not send it.');
+      return;
+    }
+    m.className = 'cfg-msg ha-try-msg good';
+    m.textContent = kind === 'ask'
+      ? t('mqtt.try.sentAsk', 'Sent. Look at the TV and answer it with the remote; Home Assistant gets the answer.')
+      : t('mqtt.try.sentNotify', 'Sent. Look at the TV.');
+  } catch (e) {
+    m.className = 'cfg-msg ha-try-msg bad';
+    m.textContent = e.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// Home Assistant suggests entity IDs from the device ID, as lib/ha.js's defaultEntityId.
+function mqttEntityPrefix() {
+  const id = (q('cfg-devid').value || 'lg_tv').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '');
+  return id ? id + '_' : '';
+}
+
+function mqttAutomationYaml(kind) {
+  const pfx = (q('cfg-prefix').value || 'lgtv').trim();
+  const dev = mqttEntityPrefix();
+  if (kind === 'notify') {
+    return [
+      'alias: "Washing machine done, on the TV"',
+      'triggers:',
+      '  - trigger: state',
+      '    entity_id: binary_sensor.washing_machine_running  # yours',
+      '    to: "off"',
+      'actions:',
+      '  - action: mqtt.publish',
+      '    data:',
+      '      topic: ' + pfx + '/command/notify',
+      '      payload: "The washing machine is done"'
+    ].join('\n');
+  }
+  if (kind === 'ask') {
+    return [
+      'alias: "Dim the lights for the film?"',
+      'triggers:',
+      '  - trigger: state',
+      '    entity_id: media_player.apple_tv  # yours',
+      '    to: playing',
+      'actions:',
+      '  - action: mqtt.publish',
+      '    data:',
+      '      topic: ' + pfx + '/command/ask',
+      '      payload: >-',
+      "        {{ {'id': 'film', 'title': 'Dim the lights for the film?', 'timeout': 30} | to_json }}",
+      '  - wait_for_trigger:',
+      '      - trigger: state',
+      '        entity_id: event.' + dev + 'question_answer',
+      '    timeout: "00:00:40"',
+      '  - condition: template',
+      '    value_template: >-',
+      "      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'film'",
+      "         and wait.trigger.to_state.attributes.choice == 'yes' }}",
+      '  - action: light.turn_on',
+      '    target:',
+      '      entity_id: light.living_room  # yours',
+      '    data:',
+      '      brightness_pct: 20'
+    ].join('\n');
+  }
+  return [
+    'alias: "Doorbell on the TV"',
+    'triggers:',
+    '  - trigger: state',
+    '    entity_id: event.front_doorbell  # yours',
+    'actions:',
+    '  # yours: camera.front_doorbell in the payload',
+    '  - action: mqtt.publish',
+    '    data:',
+    '      topic: ' + pfx + '/command/haCamera',
+    '      payload: >-',
+    "        {{ {'id': 'doorbell', 'title': 'Someone is at the door',",
+    "            'camera': 'camera.front_doorbell',",
+    "            'options': [{'id': 'unlock', 'label': 'Unlock'}, {'id': 'dismiss', 'label': 'Dismiss'}],",
+    "            'focus': 1, 'timeout': 30} | to_json }}",
+    '  - wait_for_trigger:',
+    '      - trigger: state',
+    '        entity_id: event.' + dev + 'camera_answer',
+    '    timeout: "00:00:35"',
+    '  - condition: template',
+    '    value_template: >-',
+    "      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'doorbell'",
+    "         and wait.trigger.to_state.attributes.choice == 'unlock' }}",
+    '  - action: lock.unlock',
+    '    target:',
+    '      entity_id: lock.front_door  # yours'
+  ].join('\n');
+}
+
+function mqttCopyAutomation(kind) {
+  const yaml = mqttAutomationYaml(kind);
+  const pre = q('mqtt-try-yaml');
+  pre.textContent = yaml;
+  pre.hidden = false;
+  const m = q('mqtt-try-msg');
+  const said = function (ok) {
+    m.className = 'cfg-msg ha-try-msg' + (ok ? ' good' : '');
+    m.textContent = ok
+      ? t('mqtt.try.copied', 'Copied. In Home Assistant, add an automation, choose Edit in YAML, paste it, and change the entities marked # yours to your own.')
+      : t('mqtt.try.copyHand', 'Select the automation below and copy it.');
+  };
+  if (typeof copyToClipboard === 'function') copyToClipboard(yaml).then(function () { said(true); }, function () { said(false); });
+  else said(false);
 }
 
 async function loadSettings(keepMsg) {

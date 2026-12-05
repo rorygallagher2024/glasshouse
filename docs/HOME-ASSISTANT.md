@@ -49,6 +49,11 @@ The server saves `config.json` on the TV and restarts itself; the dashboard reco
 
 A live strip from Glasshouse to the broker animates each update, shows the round-trip ping time and reports a refused login or an unreachable broker at once. Once the TV is connected, the settings fold away behind a line naming the broker and the TV's name in Home Assistant, and **Change connection** shows them again.
 
+Once it is connected, **Try it** shows what Home Assistant can do with the TV:
+
+- **Send a test** sends a [notification](#4-a-notification-with-an-icon) or a [question](#8-ask-a-question-on-the-tv) to the TV through your broker, on the TV's own command topic, as an automation in Home Assistant would. A question's answer reaches Home Assistant as usual.
+- **Copy automation** copies one for Home Assistant that sends a notification, asks a question, or shows a [doorbell camera](#10-a-doorbell-camera-on-the-tv), with this TV's topic prefix and entity IDs already in it. In Home Assistant, add an automation, choose **Edit in YAML**, paste it, and change the entities marked `# yours` to your own. Where copying isn't allowed, the automation is shown under the cards to copy by hand.
+
 ### Setting it up from a config file
 
 For setting up multiple TVs from one computer or keeping settings under version control, configure `config.json` directly:

@@ -2763,6 +2763,39 @@
     <button type="button" class="pill idle" id="mqtt-edit-btn" onclick="haShowForm('mqtt')" data-t="ha.editConnection">Change connection</button>
   </div>
 
+  <div class="ha-try" id="mqtt-try" hidden>
+    <div class="pv-h ha-sub-h" data-t="mqtt.try.title">Try it</div>
+    <div class="pv-sub" data-t="mqtt.try.desc">Send one to the TV now through your broker, as Home Assistant would, or copy an automation that does it to paste into Home Assistant.</div>
+    <div class="ha-try-cards">
+      <div class="ha-try-card">
+        <div class="ha-try-n" data-t="mqtt.try.notify">A notification</div>
+        <div class="ha-try-d" data-t="mqtt.try.notify.desc">A line on the screen, such as "The washing machine is done".</div>
+        <div class="ha-try-acts">
+          <button type="button" class="pill idle" id="mqtt-try-notify" onclick="mqttTry('notify')" data-t="mqtt.try.send">Send a test</button>
+          <button type="button" class="pill idle" onclick="mqttCopyAutomation('notify')" data-t="mqtt.try.copy">Copy automation</button>
+        </div>
+      </div>
+      <div class="ha-try-card">
+        <div class="ha-try-n" data-t="mqtt.try.ask">A question</div>
+        <div class="ha-try-d" data-t="mqtt.try.ask.desc">Answered with the remote, such as "Dim the lights for the film?". Home Assistant gets the answer.</div>
+        <div class="ha-try-acts">
+          <button type="button" class="pill idle" id="mqtt-try-ask" onclick="mqttTry('ask')" data-t="mqtt.try.send">Send a test</button>
+          <button type="button" class="pill idle" onclick="mqttCopyAutomation('ask')" data-t="mqtt.try.copy">Copy automation</button>
+        </div>
+      </div>
+      <div class="ha-try-card">
+        <div class="ha-try-n" data-t="mqtt.try.camera">A doorbell camera</div>
+        <div class="ha-try-d" data-t="mqtt.try.camera.desc">The camera's live picture over what's playing, with buttons such as Unlock.</div>
+        <div class="ha-try-d ha-try-note" id="mqtt-try-cam-note" hidden></div>
+        <div class="ha-try-acts">
+          <button type="button" class="pill idle" onclick="mqttCopyAutomation('camera')" data-t="mqtt.try.copy">Copy automation</button>
+        </div>
+      </div>
+    </div>
+    <div class="cfg-msg ha-try-msg" id="mqtt-try-msg" role="status" aria-live="polite"></div>
+    <pre class="ha-yaml" id="mqtt-try-yaml" translate="no" hidden></pre>
+  </div>
+
   <ol class="ha-steps" id="mqtt-form">
     <li class="ha-step" id="mqtt-step-broker">
       <span class="ha-step-num" aria-hidden="true">1</span>

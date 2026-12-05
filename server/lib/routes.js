@@ -170,6 +170,7 @@ var assetPathFn = null;
 var assetDirsList = [];
 var lunaFn = null;
 var getMqttStatusFn = null;
+var mqttTryFn = null;
 var piccapStatusFn = function (cb) { cb(null); };
 var huesyncStatusFn = function (cb) { cb(null); };
 // Whether LG's on-screen keyboard is up: true, false, or null where the TV does not say.
@@ -2410,6 +2411,21 @@ function handleRequest(req, res) {
     });
   }
 
+  // The Home Assistant tab's Try it buttons: a notification or a question sent
+  // through the broker to this TV's own command topic, as Home Assistant would.
+  if (pathname === '/api/mqtt/try' && req.method === 'POST') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      var kind = body && body.kind;
+      if (kind !== 'notify' && kind !== 'ask') return send(res, 400, JSON.stringify({ ok: false, error: 'unknown kind' }));
+      if (!mqttTryFn) return send(res, 503, JSON.stringify({ ok: false, error: msg('srv.mqtt.tryOffline', 'Not connected to the broker.') }));
+      mqttTryFn(kind, function (r) { send(res, r.ok ? 200 : 409, JSON.stringify(r)); });
+    });
+  }
+
   if (pathname === '/api/ha/test' && req.method === 'POST') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     if (!config.allowControl) {
@@ -3580,6 +3596,7 @@ function init(opts) {
   if (opts.stateDir) uiCacheDir = opts.stateDir;
   if (opts.luna) lunaFn = opts.luna;
   if (opts.getMqttStatus) getMqttStatusFn = opts.getMqttStatus;
+  if (opts.mqttTry) mqttTryFn = opts.mqttTry;
   if (opts.appsChanged) appsChangedFn = opts.appsChanged;
   if (opts.version) versionStr = displayVersionStr = opts.version;
   if (opts.displayVersion) displayVersionStr = opts.displayVersion;

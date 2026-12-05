@@ -1397,6 +1397,27 @@ routes.init({
     }
     return MQTT_STATUS;
   },
+  // The Home Assistant tab's Try it: a notification or a question published to
+  // this TV's own command topic, so it comes back through the broker as one
+  // from Home Assistant would.
+  mqttTry: function (kind, cb) {
+    var c = activeMqttClient;
+    if (!c || !c.connected || !activeMqttTopics) {
+      return cb({ ok: false, error: msg('srv.mqtt.tryOffline', 'Not connected to the broker.') });
+    }
+    if (kind === 'ask') {
+      c.publish(activeMqttTopics.command('ask'), JSON.stringify({
+        id: 'glasshouse-test',
+        title: msg('srv.mqtt.tryAskTitle', 'Can you see this question?'),
+        message: msg('srv.mqtt.tryAskMessage', 'A test from Glasshouse, sent through your MQTT broker. Answer it with the remote.'),
+        timeout: 30
+      }), false);
+    } else {
+      c.publish(activeMqttTopics.command('notify'),
+        msg('srv.mqtt.tryNotify', 'This came through your MQTT broker, as one from Home Assistant would.'), false);
+    }
+    cb({ ok: true });
+  },
   appsChanged: appsChanged,
   logs: logsModule,
   version: TVWEB_VERSION,
@@ -1577,6 +1598,7 @@ var MQTT_STATUS = {
   lastPublish: 0
 };
 var activeMqttClient = null;
+var activeMqttTopics = null;
 
 function mqttStatus(state, detail) {
   if (MQTT_STATUS.state !== state) MQTT_STATUS.since = Date.now();
@@ -1632,6 +1654,7 @@ function setupHomeAssistant() {
     }
   });
   activeMqttClient = mqttClient;
+  activeMqttTopics = mqttTopics;
   piccap.attachMqtt({ client: mqttClient, prefix: pfx, allowControl: CONFIG.allowControl });
   huesync.attachMqtt({ client: mqttClient, prefix: pfx, allowControl: CONFIG.allowControl });
   piccapChanged = function () {
