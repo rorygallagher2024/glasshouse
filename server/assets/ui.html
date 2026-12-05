@@ -1239,6 +1239,20 @@
     <div class="apps-grp-h" data-t="apps.group.apps">Apps</div>
     <div class="pv-sub apps-grp-d" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
 
+    <div class="prot-table" id="apps-pushed-wrap">
+      <div class="prot-row row-alone">
+        <div class="prot-main">
+          <div class="prot-title" data-t="apps.pushed.title">Remove LG-pushed apps</div>
+          <div class="prot-desc" data-t="apps.pushed.desc">Automatically uninstalls new promotional stub apps LG pushes to the TV in the background, while keeping the LG Content Store working. Existing apps are left alone.</div>
+          <div class="prot-desc" id="apps-pushed-adblock-note" hidden></div>
+          <div class="prot-desc" id="apps-pushed-status" hidden></div>
+        </div>
+        <div class="prot-status">
+          <button type="button" class="pill idle" id="btn_apps_pushed" onclick="togglePushedApps()" aria-pressed="false">&mdash;</button>
+        </div>
+      </div>
+    </div>
+
     <details class="pv-d" id="disc-installed-apps">
       <summary><span data-t="apps.manage">Manage applications</span> <span class="cur" id="apps-installed-summary"></span></summary>
       <div class="pv-sub" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
@@ -2282,7 +2296,7 @@
       the LG ThinQ app can no longer control the TV, and the app store, software updates and LG
       Channels may stop working.</b> <span data-t="pv.adblock.full.search">Where it blocks LG's search, Glasshouse Home's
       search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
-      updates in the Advanced tab.</span></div>
+      updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
   </div>
 
   <div class="pv-adid-sec">

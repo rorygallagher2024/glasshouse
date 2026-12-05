@@ -56,6 +56,7 @@ var haEntity = require('./lib/haentity');
 var idlesaver = require('./lib/idlesaver');
 var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
+var pushedApps = require('./lib/pushedapps');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
@@ -1300,6 +1301,15 @@ function appsChanged() {
   telemetry.refreshInstalledApps(function () { publishNow(); });
 }
 
+pushedApps.init({
+  luna: luna,
+  config: CONFIG,
+  stateDir: __dirname,
+  uninstall: appsModule.uninstallApp,
+  isProtected: appsModule.isProtected,
+  onRemoved: function () { appsChanged(); }
+});
+
 pointer.init({ luna: luna, hasService: lunaTransport.hasService, config: CONFIG,
   onActivity: function () { screensavers.pointerUsed(); },
   authed: function (req) { return routes.authed(url.parse(req.url || '/', true).query, req); } });
@@ -1353,6 +1363,7 @@ routes.init({
   lgSettings: lgSettings,
   game: game,
   apps: appsModule,
+  pushedApps: pushedApps,
   services: servicesModule,
   preload: preload,
   appDns: appDns,
@@ -1457,6 +1468,7 @@ if (!CLI_MODE) {
 if (!CLI_MODE) servicesModule.startEnforcing();
 if (!CLI_MODE) appDns.start();
 if (!CLI_MODE) appsModule.syncLauncherPort(CONFIG.port);
+if (!CLI_MODE) pushedApps.start();
 // Discovery carries the icons' address once the server is listening.
 if (!CLI_MODE) iconServer.start(function (err, started) { if (started) republishDiscovery(); });
 // Late, so configd is up after a boot.
@@ -2694,12 +2706,14 @@ if (!CLI_MODE) {
     history.flush();
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
+    pushedApps.stop();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
   process.on('SIGINT', function () {
     history.flush();
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
+    pushedApps.stop();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });
 

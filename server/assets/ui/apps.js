@@ -137,11 +137,76 @@ async function savePage(lpId) {
   loadApps();
 }
 
+let pushedAppsBusy = false;
+let pushedAppsError = '';
+
+function renderPushedApps(d) {
+  const wrap = q('apps-pushed-wrap');
+  if (!wrap) return;
+  const pa = d && d.pushedApps;
+  wrap.hidden = !pa;
+  if (!pa) return;
+  const on = !!pa.enabled;
+  updateToggle('btn_apps_pushed', {
+    cls: (pushedAppsBusy ? 'busy ' : '') + (on ? 'good' : 'idle'),
+    label: on ? t('common.on', 'On') : t('common.off', 'Off'),
+    on: on,
+    disabled: !d.writable || pushedAppsBusy
+  });
+  const btn = q('btn_apps_pushed');
+  if (btn) btn.setAttribute('aria-pressed', String(on));
+  const note = q('apps-pushed-adblock-note');
+  if (note) {
+    note.hidden = !pa.adblockFull;
+    note.textContent = pa.adblockFull
+      ? t('apps.pushed.adblockFull', 'Already blocked at the network level while Everything ad blocking is on.')
+      : '';
+  }
+  const st = q('apps-pushed-status');
+  if (!st) return;
+  const removed = Array.isArray(pa.removed) ? pa.removed : [];
+  if (pushedAppsError) {
+    st.textContent = pushedAppsError;
+    st.hidden = false;
+  } else if (removed.length > 0) {
+    const names = removed.slice(0, 5).map(r => r.title || r.id).join(', ');
+    st.textContent = t('apps.pushed.removed', 'Removed: {names}', { names: names });
+    st.hidden = false;
+  } else {
+    st.textContent = '';
+    st.hidden = true;
+  }
+}
+
+async function togglePushedApps() {
+  if (!appsData || !appsData.pushedApps || pushedAppsBusy) return;
+  pushedAppsBusy = true;
+  pushedAppsError = '';
+  const want = !appsData.pushedApps.enabled;
+  renderPushedApps(appsData);
+  try {
+    const r = await fetch(api('/api/apps/pushed-apps'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: want })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok || !j.status) throw new Error((j && j.error) || t('common.unknownError', 'unknown error'));
+    appsData.pushedApps = j.status;
+  } catch (e) {
+    pushedAppsError = e.message;
+  } finally {
+    pushedAppsBusy = false;
+    renderPushedApps(appsData);
+  }
+}
+
 /* Not renderApps: that one draws the launcher grid in the control tab, and a
    second declaration of the same name in this scope silently replaces it. */
 function renderAppsPanel() {
   if (!appsData) return;
   const d = appsData;
+  renderPushedApps(d);
 
   // Render Installed Apps
   const instList = q('apps-installed-list');

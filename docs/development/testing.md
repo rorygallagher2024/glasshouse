@@ -294,6 +294,8 @@ The state-push suite checks `keyboard_visible` from the window list: pushed on c
 
 `test-home-picture.js` reads a G3's receiver files with Glasshouse Home on screen: the signal and HDR of the input behind it, the picture mode asked for with both input and dynamic range, an empty input, and HDR from the receiver's packets (PQ, HLG, none, Dolby Vision). Only the mode for the range coming in is asked for, none without a signal, and a channel's SDR mode. It also checks that tracking runs only while Glasshouse Home, picture details and the TV are all on, that it retains an app's first video before any app plate is read, and that standby or switching either off stops it and leaves the recorded video available.
 
+`test-pushedapps.js` checks **Remove LG-pushed apps**: switching it on snapshots existing removable internal stub apps into the baseline without removing them, newly appearing stubs under the apps folder are automatically removed while regular apps, non-removable stubs, system-folder stubs and protected app IDs are untouched, forgotten or manually uninstalled baseline stubs are removed if re-pushed, failed removals stop after three tries per session, `allowControl: false` refuses toggling and skips removal, and state persists across restarts.
+
 The same suite checks the preview's HDMI signal read and a channel's decoded
 format through the public picture read, including SDR, HLG, HDR10, Dolby
 Vision and Technicolor HDR selecting their stored picture modes, and another
