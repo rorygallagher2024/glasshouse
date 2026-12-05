@@ -6,6 +6,8 @@ let audioRevision = 0;
 let audioChanging = false;
 let audioArmed = false;
 let audioArmTimer = null;
+let audioCapture = null;
+let audioCaptureSamples = [];
 
 function audioPolling(on) {
   clearTimeout(audioTimer);
@@ -13,9 +15,10 @@ function audioPolling(on) {
   if (!on) {
     audioArmed = false;
     clearTimeout(audioArmTimer);
+    if (audioCapture) audioCapture.abort();
     return;
   }
-  audioTimer = setTimeout(() => loadAudio(true), 8000);
+  if (!audioCapture) audioTimer = setTimeout(() => loadAudio(true), 8000);
 }
 
 // As the page's other error banners (.err-note): what failed in bold, then why.
@@ -26,7 +29,7 @@ function audioError(message) {
 }
 
 async function audioRequest(body) {
-  const res = await fetch(api(body ? '/api/audio' : '/api/audio?with=settings'), body ? {
+  const res = await fetch(api(body ? '/api/audio' : '/api/audio?with=settings&sonos=c9'), body ? {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   } : { cache: 'no-store' });
   const r = await res.json();
@@ -36,7 +39,7 @@ async function audioRequest(body) {
 
 // A poll (fromPoll true) leaves the Refresh button and any shown error alone.
 async function loadAudio(fromPoll) {
-  if (audioChanging) return;
+  if (audioChanging || audioCapture) return;
   clearTimeout(audioTimer);
   audioTimer = null;
   const revision = ++audioRevision;
@@ -78,6 +81,114 @@ async function loadAudio(fromPoll) {
 function audioDeclaration(value) {
   return value === true ? t('audio.advertised', 'Advertised') :
     value === false ? t('audio.notAdvertised', 'Not advertised') : t('audio.unknown', 'Unknown');
+}
+
+function c9PcmLabel(info) {
+  if (info.state === 'recovery') return t('audio.c9.recovery', 'Recovery needed');
+  if (info.state === 'pending') return t('audio.c9.pending', 'Checking or restoring the profile');
+  if (info.state === 'off') return t('common.off', 'Off');
+  if (!info.port || info.selected.indexOf(info.port) === -1) return t('audio.c9.none', 'No profile for this input');
+  return info.verified.indexOf(info.port) !== -1 ? 'PCM 5.1 · 48 kHz' : t('audio.c9.waiting', 'Waiting for verification');
+}
+
+function c9HdmiReading(hdmi) {
+  if (!hdmi) return t('audio.unknown', 'Unknown');
+  return [
+    t('audio.channels', '{count} channels', { count: hdmi.channels }),
+    hdmi.sampleRate ? hdmi.sampleRate / 1000 + ' kHz' : '',
+    Number.isInteger(hdmi.channelAllocation) ? t('audio.c9.allocation', 'Allocation {code}',
+      { code: '0x' + hdmi.channelAllocation.toString(16).padStart(2, '0') }) : ''
+  ].filter(Boolean).join(' · ');
+}
+
+function c9SonosReading(st) {
+  const bar = st.sonos && st.sonos.device;
+  return bar && bar.source === 'tv' && bar.format ? bar.format : t('audio.unknown', 'Unknown');
+}
+
+function c9CaptureReading(st, timestamp) {
+  if (!st) return timestamp + ' · ' + t('audio.c9.captureUnavailable', 'Sample unavailable');
+  const port = st.tv && st.tv.input;
+  return [
+    timestamp,
+    port ? t('audio.receiverPort', 'HDMI {port}', { port }) : t('audio.unknown', 'Unknown'),
+    t('audio.c9.captureHdmi', 'HDMI: {reading}', { reading: c9HdmiReading(st.live && st.live.hdmi) }),
+    t('audio.c9.captureSonos', 'Sonos: {reading}', { reading: c9SonosReading(st) })
+  ].join(' · ');
+}
+
+function renderC9Capture() {
+  q('audio-c9-capture').textContent = audioCapture
+    ? t('audio.c9.captureStop', 'Stop capture') : t('audio.c9.captureStart', 'Capture audio readings');
+  const results = q('audio-c9-capture-results');
+  results.hidden = audioCaptureSamples.length === 0;
+  results.textContent = audioCaptureSamples.join('\n');
+}
+
+async function requestC9Reading(signal) {
+  const response = await fetch(api('/api/audio?with=reading'), { cache: 'no-store', signal });
+  return response.ok ? response.json() : null;
+}
+
+async function captureC9Audio() {
+  if (audioCapture) {
+    audioCapture.abort();
+    return;
+  }
+  if (!audioState || !audioState.c9Pcm || audioChanging) return;
+  const controller = new AbortController();
+  audioCapture = controller;
+  audioCaptureSamples = [];
+  clearTimeout(audioTimer);
+  ++audioRevision;
+  q('audio-refresh').disabled = true;
+  q('audio-c9-capture-status').textContent = t('audio.c9.captureRunning', 'Capturing audio readings…');
+  renderC9Capture();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    while (!controller.signal.aborted && !document.hidden && audioCaptureSamples.length < 8) {
+      let st = null;
+      try { st = await requestC9Reading(controller.signal); }
+      catch (e) { /* Record a gap when a read fails. */ }
+      if (controller.signal.aborted) break;
+      audioCaptureSamples.push(c9CaptureReading(st, new Date().toISOString()));
+      renderC9Capture();
+      if (audioCaptureSamples.length < 8) await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+  } finally {
+    clearTimeout(timeout);
+    audioCapture = null;
+    q('audio-refresh').disabled = false;
+    q('audio-c9-capture-status').textContent = audioCaptureSamples.length
+      ? t('audio.c9.captureFinished', 'Audio capture finished.')
+      : t('audio.c9.captureEmpty', 'No readings captured.');
+    renderC9Capture();
+    if (activeTab === 'audio') audioPolling(true);
+  }
+}
+
+async function copyC9Audio() {
+  const st = audioState;
+  if (!st || !st.c9Pcm) return;
+  const port = st.c9Pcm.port;
+  const label = t('audio.unknown', 'Unknown');
+  const lines = [
+    [t('tv.system.model', 'Model'), [st.identity.model, st.identity.firmware].filter(Boolean).join(' · ')],
+    [t('audio.c9.input', 'Selected input'), port ? 'HDMI ' + port : label],
+    [t('audio.c9.profile', 'C9 PCM profile'), c9PcmLabel(st.c9Pcm)],
+    [t('audio.hdmiChannels', 'HDMI channel information'), c9HdmiReading(st.live.hdmi)],
+    [t('audio.sonos.signal', 'Audio format reported by Sonos'), c9SonosReading(st)],
+    [t('audio.receiverNow', 'Return channel'), st.receiver.link === 'ARC' || st.receiver.link === 'eARC' ? st.receiver.link : label]
+  ];
+  try {
+    const snapshot = lines.map(line => line.join(': '));
+    const capture = audioCaptureSamples.length
+      ? ['', t('audio.c9.captureLog', 'Audio capture (UTC)'), ...audioCaptureSamples] : [];
+    await copyToClipboard(snapshot.concat(capture).join('\n'));
+    q('audio-c9-copy-status').textContent = t('audio.c9.copied', 'Audio diagnostics copied');
+  } catch (error) {
+    q('audio-c9-copy-status').textContent = t('compat.copyFailed', 'Could not copy');
+  }
 }
 
 function renderAudio() {
@@ -123,6 +234,19 @@ function renderAudio() {
     item(t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'), st.live.output || '') +
     item(t('audio.receiverNow', 'Return channel'), linkText, [linkDetail, receiver.name, receiver.port
       ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '));
+  const profile = st.c9Pcm;
+  q('audio-c9-copy').hidden = !profile;
+  if (profile) {
+    renderC9Capture();
+    const bar = st.sonos && st.sonos.device;
+    const active = profile.port ? 'HDMI ' + profile.port : '';
+    const profiles = profile.verified.map(port => 'HDMI ' + port).join(', ');
+    q('audio-path').insertAdjacentHTML('beforeend',
+      item(t('audio.c9.profile', 'C9 PCM profile'), c9PcmLabel(profile), active) +
+      (profiles ? item(t('audio.c9.verified', 'Verified inputs'), profiles, '') : '') +
+      (st.sonos ? item(t('audio.sonos.signal', 'Audio format reported by Sonos'),
+        (bar && bar.source === 'tv' && bar.format) || t('audio.unavailable', 'Unavailable'), '') : ''));
+  }
   q('audio-formats').innerHTML = tv.formats.map(f => '<tr><th scope="row">' + esc(f.name) + '</th>' +
     '<td class="' + (f.advertised === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.advertised)) + '</td>' +
     '<td class="' + (f.receiver === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.receiver)) + '</td></tr>').join('');

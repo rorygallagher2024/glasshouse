@@ -28,6 +28,8 @@ var nosignal = require('./nosignal');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
+var sonos = require('./sonos');
+var sonosChanging = false;
 
 var HA_CATEGORIES = ha.HA_CATEGORIES;
 var HA_ENTITIES = ha.HA_ENTITIES;
@@ -374,6 +376,49 @@ function handleSoundbar(req, res) {
       done(err, current);
     });
   });
+}
+
+function handleSonos(req, res) {
+  function reply(status, reason, device) {
+    var paired = config.sonos || {};
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
+  }
+  function status(target) {
+    if (!target.id) return reply(200);
+    sonos.status(target, function (err, device) { reply(err ? 502 : 200, err, device); });
+  }
+  if (req.method === 'GET') return status(config.sonos || {});
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    var target = config.sonos || {};
+    if (body.id !== (target.id || '') || sonosChanging) return reply(409, 'busy');
+    function save(next) {
+      writeSettings({ sonos: next }, function (err) {
+        sonosChanging = false;
+        if (err) return reply(500, 'save');
+        config.sonos = next;
+        status(next || {});
+      });
+    }
+    if (body.action === 'forget') return save(null);
+    if (body.action === 'connect') {
+      sonosChanging = true;
+      return sonos.identify(body.host, function (err, info) {
+        if (!err) return save({ host: info.host, id: info.id });
+        sonosChanging = false;
+        reply(err === 'address' ? 400 : 502, err);
+      });
+    }
+    if (body.action !== 'set' || !target.id) return reply(400, 'invalid');
+    sonosChanging = true;
+    sonos.setMode(target, body.mode, body.enabled, function (err) {
+      sonosChanging = false;
+      if (err) return reply(err === 'invalid' ? 400 : 502, err);
+      status(target);
+    });
+  }, 512);
 }
 
 function trimmedString(v) { return typeof v === 'string' ? v.trim() : ''; }
@@ -2041,18 +2086,35 @@ function handleRequest(req, res) {
     });
   }
 
+  if (pathname === '/api/audio/sonos') return handleSonos(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
       return audioModule.status(function (r) {
+        if (u.query.with === 'reading') {
+          var reading = { tv: { input: r.tv.input }, live: { hdmi: r.live.hdmi }, sonos: null };
+          var paired = config.sonos;
+          if (!r.c9Pcm || !paired || !paired.id) return send(res, 200, JSON.stringify(reading));
+          return sonos.signal(paired, function (err, device) {
+            if (!err) reading.sonos = { device: device };
+            send(res, 200, JSON.stringify(reading));
+          });
+        }
         r.writable = !!config.allowControl;
         if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
         // The Audio tabs show LG's sound settings beside the readings.
         lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
           r.lgSettings = ls.rows;
           r.inputs = telemetryModule.inputNameMap;
+          var target = config.sonos;
+          if ((u.query.sonos === '1' || (u.query.sonos === 'c9' && r.c9Pcm)) && target && target.id) {
+            return sonos.status(target, function (err, device) {
+              r.sonos = { id: target.id, device: err ? null : device };
+              send(res, 200, JSON.stringify(r));
+            });
+          }
           send(res, 200, JSON.stringify(r));
         });
       });

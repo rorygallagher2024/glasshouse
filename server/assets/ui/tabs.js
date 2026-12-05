@@ -115,6 +115,7 @@ function showTab(name) {
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');
   soundbarViewChanged();
+  sonosViewChanged();
   if (name === 'picture') loadPicture();
   picturePolling(name === 'picture');
   gamePolling(name === 'game');

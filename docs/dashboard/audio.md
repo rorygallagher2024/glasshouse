@@ -89,6 +89,10 @@ identify the codec, establish active playback or confirm the receiver's audio.
 media configuration for apps on the TV. They describe playback, not what
 reaches a receiver.
 
+On a compatible C9 with the separate PCM helper installed, the live audio path also shows the selected input's PCM profile and which HDMI ports the helper verified. Sonos reception, when paired, is shown alongside the TV's channel metadata. **Copy audio diagnostics** copies the model, firmware, input, profile and reported formats. Network addresses, device identifiers and logs are excluded.
+
+In the web dashboard, **Capture audio readings** collects up to eight timestamped samples over a 15-second window. Each sample shows the selected input, the HDMI channel count, any reported sample rate and channel allocation, and the format Sonos reports for TV audio. A reading can be unavailable during a handshake. **Copy audio diagnostics** includes the captured readings with their UTC times. The capture lives in the current page and stops when you leave the Audio tab.
+
 ## Experimental DTS forwarding
 
 The section shows only on a TV with one of the helpers below installed, or the
@@ -159,3 +163,17 @@ capture from a G5 or evidence of DTS reaching a receiver.
 
 A failed reading removes the web tab's controls until a successful refresh.
 Readings started before a forwarding change cannot replace its result.
+
+
+## Sonos Arc
+
+Open **Sonos Arc** on the Audio tab and enter the soundbar's private IPv4
+address. Glasshouse remembers the first-generation Arc's identity and verifies
+it before sending a command. The card shows the TV audio format reported by
+the soundbar and offers **Night Sound**, **Speech Enhancement** and **Loudness**. Once
+connected, the same controls appear under Audio in the Glasshouse TV app.
+Use **Remove** on the web dashboard to disconnect it. A new address after a
+network change can be entered using **Connect**.
+
+Glasshouse uses the Arc's local interface, so the Sonos UPnP option must be
+enabled. Other players are outside the current pairing support.
