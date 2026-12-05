@@ -3149,6 +3149,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function navTick() { playNavSound(layout && (soundFrom === 'pointer' ? layout.pointerSound : layout.navSound)); }
   // OK and Back always sound, once per press: a move may not follow.
   var okSoundDown = false, backSoundDown = false;
+  // Repeats of a held OK come faster than this; a second press seldom does.
+  var OK_REPEAT_MS = 450, okPressedAt = 0;
 
   // Medium or Large beside the clock; in the tile, the tile sets its size.
   function previewSizeClass() {
@@ -5345,8 +5347,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * is up as a long press would not: both come as their own events.
    */
   var OK_MENU_MS = 550;
-  // Repeats of a held OK come faster than this; a second press seldom does.
-  var OK_REPEAT_MS = 450, okPressedAt = 0;
   var okHeld = { timer: null, short: null };
   function okHold(short, long) {
     clearTimeout(okHeld.timer);
