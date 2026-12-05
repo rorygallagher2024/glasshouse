@@ -80,6 +80,8 @@ var btAudioModule = null;
 var gameModule = null;
 /** @type {typeof import('./apps')} */
 var appsModule = null;
+/** @type {typeof import('./pushedapps') | null} */
+var pushedAppsModule = null;
 /** @type {typeof import('./services')} */
 var servicesModule = null;
 /** @type {typeof import('./preload')} */
@@ -2895,6 +2897,8 @@ function handleRequest(req, res) {
       if (!d.tileHidingAvailable) { d.systemTiles = []; d.tileHidingEnabled = false; d.hiddenCount = 0; }
       d.tileHidingHeld = false;
       d.tileHidingOverridden = false;
+      d.pushedApps = pushedAppsModule ? pushedAppsModule.status() : null;
+      if (d.pushedApps && privacyModule) d.pushedApps.adblockFull = privacyModule.adBlockMode() === 'full';
       servicesModule.getServices(function (sRes) {
         if (sRes && sRes.services) d.services = sRes.services;
         if (!preloadModule) return send(res, 200, JSON.stringify(d));
@@ -2956,7 +2960,20 @@ function handleRequest(req, res) {
   if (pathname === '/api/apps/uninstall' && req.method === 'POST') {
     return readJsonBody(req, res, function (body) {
       appsModule.uninstallApp(body.id, function (r) {
-        if (r && r.ok) appsChangedFn();
+        if (r && r.ok) {
+          if (pushedAppsModule) pushedAppsModule.forget(body.id);
+          appsChangedFn();
+        }
+        send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+      });
+    });
+  }
+
+  if (pathname === '/api/apps/pushed-apps' && req.method === 'POST') {
+    return readJsonBody(req, res, function (body) {
+      if (!pushedAppsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'pushed apps module unavailable' }));
+      pushedAppsModule.setEnabled(!!(body && body.enabled), function (r) {
+        if (r && r.ok && r.status && privacyModule) r.status.adblockFull = privacyModule.adBlockMode() === 'full';
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
       });
     });
@@ -3427,6 +3444,7 @@ function init(opts) {
   if (opts.btAudio) btAudioModule = opts.btAudio;
   if (opts.game) gameModule = opts.game;
   if (opts.apps) appsModule = opts.apps;
+  if (opts.pushedApps) pushedAppsModule = opts.pushedApps;
   if (opts.services) servicesModule = opts.services;
   if (opts.preload) preloadModule = opts.preload;
   if (opts.appDns) appDnsModule = opts.appDns;

@@ -2481,7 +2481,7 @@ compositor a new chain destroys the loader, not what it made.
   pressed or an app opened: the screen stayed black after one, LG's Home showed
   after another.
 
-## Promoted stub apps (G3, webOS 9.2.2)
+## Promoted stub apps (G3, webOS 9.2.2; C2, webOS 9.2)
 
 On 18 October 2026, with a network-wide ad blocker in the house switched off,
 two apps appeared within 3 s of each other: `webos.day` (LG Streaming Week)
@@ -2492,6 +2492,17 @@ and `com.miniclip.eightballpool` (8 Ball Pool). Both have `type: "stub"`,
 14 September and 6 October, their `appinfo.json` the minute they arrived. The
 notification list showed "Some apps are available for update" the same
 minute. Neither name is on Glasshouse's ad-blocking list.
+
+On 4 December 2026 at 16:45:09 UTC, during a background `rebootByOnRegular`
+reboot on an OLED42C24LA (webOS 9.2, fw 23.25.55), LG pushed `com.fvp.uktv`
+(`U`, `type: "stub"`, `internalInstallationOnly: true`, `removable: true`,
+vendor `tech-smart@digitaluk.co.uk`) into
+`/media/cryptofs/apps/usr/palm/applications/com.fvp.uktv` even though
+`appUpdateMode` was `"manual"` and `contentminer.service` was inactive;
+`appinstalld` downloads and installs stubs from the configured SDP server
+(`GB.nextlgsdp.com` in `/var/palm/data/com.webos.appInstallService/serverInfo`,
+`&stub=Y`). Calling `com.webos.appInstallService/remove` removed
+`com.fvp.uktv` cleanly from both `listApps` and disk.
 
 ## LG's placeholder for YouTube (UM7290, webOS 4.10.2)
 
