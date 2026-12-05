@@ -561,7 +561,7 @@ function palmbusInfo() {
   var c = compat.info('palmbus', tv);
   st.standing = c.standing;
   st.webos = c.webos;
-  if (c.report) st.report = c.report;
+  if (st.available && c.report) st.report = c.report;
   return st;
 }
 
