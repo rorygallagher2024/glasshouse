@@ -1264,35 +1264,68 @@
   </details>
 </section>
 
-<section class="priv panel" id="appspane" role="tabpanel" hidden>
-  <div class="lbl" data-t="apps.heading">Apps &amp; Home Screen Launcher</div>
+<section class="priv panel" id="appspane" role="tabpanel" data-apps-view="installed" hidden>
+  <div class="apps-top-head">
+    <div class="lbl" data-t="apps.group.apps">Apps</div>
+    <div class="pv-sub apps-top-sub" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
+  </div>
 
-  <div class="apps-grp" id="apps-grp-apps">
-    <div class="apps-grp-h" data-t="apps.group.apps">Apps</div>
-    <div class="pv-sub apps-grp-d" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
+  <div class="apps-kpi-grid" id="apps-kpi-grid">
+    <button type="button" class="apps-kpi on" id="apps-kpi-installed" data-apps-kpi="installed" aria-pressed="true" onclick="setAppsSubView('installed')">
+      <span class="apps-kpi-lbl" data-t="apps.sub.installed">Installed</span>
+      <span class="apps-kpi-val num" id="apps-kpi-installed-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-installed-sub">&mdash;</span>
+    </button>
+    <button type="button" class="apps-kpi" id="apps-kpi-catalog" data-apps-kpi="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')">
+      <span class="apps-kpi-lbl" data-t="apps.sub.catalog">Catalog</span>
+      <span class="apps-kpi-val num" id="apps-kpi-catalog-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-catalog-sub">&mdash;</span>
+    </button>
+    <button type="button" class="apps-kpi" id="apps-kpi-bg" data-apps-kpi="background" aria-pressed="false" onclick="setAppsSubView('background')">
+      <span class="apps-kpi-lbl" data-t="apps.group.bg">Background</span>
+      <span class="apps-kpi-val num" id="apps-kpi-bg-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-bg-sub">&mdash;</span>
+    </button>
+    <button type="button" class="apps-kpi" id="apps-kpi-net" data-apps-kpi="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden>
+      <span class="apps-kpi-lbl" data-t="apps.dns">DNS app configuration</span>
+      <span class="apps-kpi-val num" id="apps-kpi-net-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-net-sub">&mdash;</span>
+    </button>
+  </div>
 
-    <div class="prot-table" id="apps-pushed-wrap">
-      <div class="prot-row row-alone">
-        <div class="prot-main">
-          <div class="prot-title" data-t="apps.pushed.title">Remove LG-pushed apps</div>
-          <div class="prot-desc" data-t="apps.pushed.desc">Automatically uninstalls new promotional stub apps LG pushes to the TV in the background, while keeping the LG Content Store working. Existing apps are left alone.</div>
-          <div class="prot-desc" id="apps-pushed-adblock-note" hidden></div>
-          <div class="prot-desc" id="apps-pushed-status" hidden></div>
-        </div>
-        <div class="prot-status">
-          <button type="button" class="pill idle" id="btn_apps_pushed" onclick="togglePushedApps()" aria-pressed="false">&mdash;</button>
-        </div>
+  <div class="catalog-seg home-subnav apps-subnav" id="apps-subnav" role="group" aria-label="Apps" data-t-aria-label="apps.group.apps">
+    <button type="button" class="home-sub-btn on" data-apps-view="installed" aria-pressed="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
+    <button type="button" class="home-sub-btn" data-apps-view="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
+    <button type="button" class="home-sub-btn" data-apps-view="background" aria-pressed="false" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
+    <button type="button" class="home-sub-btn" id="apps-sub-net" data-apps-view="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
+  </div>
+
+  <div id="install-modal" class="modal-backdrop" hidden onclick="if(event.target===this)cancelInstall()">
+    <div class="modal-card" id="install-panel" hidden>
+      <div class="prot-title" id="inst-title">&mdash;</div>
+      <div class="prot-desc" id="inst-meta">&mdash;</div>
+      <div class="prot-desc" id="inst-apps"></div>
+      <div id="inst-services-row" hidden>
+        <div class="prot-desc" id="inst-services"></div>
+        <label class="cfg-ent-chk"><input type="checkbox" id="inst-root"><span data-t="apps.install.root">Run services as root (needs the Homebrew Channel)</span></label>
+        <div class="prot-desc" id="inst-root-note" hidden></div>
+      </div>
+      <div class="prot-desc" id="inst-cpu" hidden></div>
+      <div class="prot-desc" id="inst-screensaver" hidden></div>
+      <div class="prot-desc" id="inst-space"></div>
+      <div class="prot-desc" id="inst-hash" hidden></div>
+      <div id="inst-store-row" hidden>
+        <div class="prot-desc" data-t="apps.install.store.warn">This app was installed from the LG store. Replacing it stops store updates for it.</div>
+        <label class="cfg-ent-chk"><input type="checkbox" id="inst-replace"><span data-t="apps.install.store.replace">Replace the store version</span></label>
+      </div>
+      <div class="btns" style="margin-top:16px;max-width:420px">
+        <button type="button" id="inst-confirm" onclick="confirmInstall()" data-t="apps.install.confirm">Install</button>
+        <button type="button" id="inst-cancel" onclick="cancelInstall()" data-t="common.cancel">Cancel</button>
       </div>
     </div>
+  </div>
 
-    <details class="pv-d" id="disc-installed-apps">
-      <summary><span data-t="apps.manage">Manage applications</span> <span class="cur" id="apps-installed-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
-      <div class="prot-table catalog-grid" id="apps-installed-list">
-        <div class="sub" style="padding:16px 0" data-t="apps.loadingInstalled">Loading installed apps&hellip;</div>
-      </div>
-    </details>
-
+  <div class="apps-view" data-apps-sub="installed">
     <div class="pv-note restore-apps" id="restore-apps" hidden>
       <div class="pv-sub" id="restore-apps-text"></div>
       <div class="btns backup-btns">
@@ -1300,108 +1333,51 @@
         <button type="button" id="restore-apps-dismiss" onclick="dismissRestoredApps()" data-t="apps.restore.dismiss">Dismiss</button>
       </div>
     </div>
-    <details class="pv-d" id="disc-install-apps">
-      <summary><span data-t="apps.install">Install homebrew apps</span> <span class="cur" id="apps-catalog-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.install.desc">Apps from the Homebrew Channel catalog.</div>
-      <div class="catalog-seg" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
-        <button type="button" class="catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
-        <button type="button" class="catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
-        <button type="button" class="catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
-        <button type="button" class="catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
-        <button type="button" class="catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
-        <button type="button" class="catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
-      </div>
-      <form class="toast-form" onsubmit="event.preventDefault();">
-        <input type="search" id="catalog-search" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
-          autocomplete="off" spellcheck="false" oninput="renderCatalog()">
-      </form>
-      <div class="sub page-add-msg" id="catalog-msg" role="alert"></div>
-      <div class="pv-note" id="install-status" hidden>
-        <div class="upd-prog" id="inst-prog">
-          <div class="upd-step" id="inst-step"></div>
-          <div class="track" id="inst-track" hidden><b id="inst-bar"></b></div>
+
+    <div class="apps-sec" id="disc-installed-apps">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.manage">Manage applications</div>
+          <span class="apps-sec-count num" id="apps-installed-summary"></span>
+        </div>
+        <div class="apps-sec-acts" id="apps-installed-search-wrap" hidden>
+          <input type="search" id="apps-installed-search" class="apps-filter-in" placeholder="Filter installed apps" data-t-placeholder="apps.installed.search" maxlength="60"
+            autocomplete="off" spellcheck="false" oninput="renderInstalledApps()">
         </div>
       </div>
-      <div id="install-modal" class="modal-backdrop" hidden onclick="if(event.target===this)cancelInstall()">
-        <div class="modal-card" id="install-panel" hidden>
-          <div class="prot-title" id="inst-title">&mdash;</div>
-          <div class="prot-desc" id="inst-meta">&mdash;</div>
-          <div class="prot-desc" id="inst-apps"></div>
-          <div id="inst-services-row" hidden>
-            <div class="prot-desc" id="inst-services"></div>
-            <label class="cfg-ent-chk"><input type="checkbox" id="inst-root"><span data-t="apps.install.root">Run services as root (needs the Homebrew Channel)</span></label>
-            <div class="prot-desc" id="inst-root-note" hidden></div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
+      <div class="prot-table catalog-grid" id="apps-installed-list">
+        <div class="sub" style="padding:16px 0" data-t="apps.loadingInstalled">Loading installed apps&hellip;</div>
+      </div>
+    </div>
+
+    <div class="apps-sec" id="apps-pushed-wrap">
+      <div class="prot-table apps-surface">
+        <div class="prot-row row-alone">
+          <div class="prot-main">
+            <div class="prot-title" data-t="apps.pushed.title">Remove LG-pushed apps</div>
+            <div class="prot-desc" data-t="apps.pushed.desc">Automatically uninstalls new promotional stub apps LG pushes to the TV in the background, while keeping the LG Content Store working. Existing apps are left alone.</div>
+            <div class="prot-desc" id="apps-pushed-adblock-note" hidden></div>
+            <div class="prot-desc" id="apps-pushed-status" hidden></div>
           </div>
-          <div class="prot-desc" id="inst-cpu" hidden></div>
-          <div class="prot-desc" id="inst-screensaver" hidden></div>
-          <div class="prot-desc" id="inst-space"></div>
-          <div class="prot-desc" id="inst-hash" hidden></div>
-          <div id="inst-store-row" hidden>
-            <div class="prot-desc" data-t="apps.install.store.warn">This app was installed from the LG store. Replacing it stops store updates for it.</div>
-            <label class="cfg-ent-chk"><input type="checkbox" id="inst-replace"><span data-t="apps.install.store.replace">Replace the store version</span></label>
-          </div>
-          <div class="btns" style="margin-top:16px;max-width:420px">
-            <button type="button" id="inst-confirm" onclick="confirmInstall()" data-t="apps.install.confirm">Install</button>
-            <button type="button" id="inst-cancel" onclick="cancelInstall()" data-t="common.cancel">Cancel</button>
+          <div class="prot-status">
+            <button type="button" class="pill idle" id="btn_apps_pushed" onclick="togglePushedApps()" aria-pressed="false">&mdash;</button>
           </div>
         </div>
       </div>
-      <div id="apps-catalog-list">
-        <div class="sub" style="padding:16px 0" data-t="apps.install.loading">Loading the catalog&hellip;</div>
-      </div>
-    </details>
+    </div>
 
-    <details class="pv-d" id="disc-other-catalogs">
-      <summary><span data-t="apps.catalogs">Other app catalogs</span> <span class="cur" id="apps-catalogs-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.catalogs.desc">Catalogs other than the Homebrew Channel's, such as one a developer keeps for their own app. Their apps are listed here and checked for updates, as the Homebrew Channel's are.</div>
-      <div class="pv-note" id="catalogs-off" hidden>
-        <div class="prot-desc" data-t="apps.catalogs.off">Adding a catalog needs Install app from a URL or file turned on, or a token, since whoever runs a catalog chooses what it offers to install.</div>
+    <div class="apps-sec" id="disc-saved-pages">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.pages">Saved web pages</div>
+          <span class="apps-sec-count num" id="apps-pages-summary"></span>
+        </div>
       </div>
-      <form class="toast-form page-add" id="catalog-add-form" hidden onsubmit="event.preventDefault();addCatalog();">
-        <input type="text" id="catalog-url" placeholder="Catalog address, or its GitHub page" data-t-placeholder="apps.catalogs.placeholder" maxlength="2048"
-          autocomplete="off" spellcheck="false">
-        <button type="submit" id="catalog-add-btn" data-t="apps.catalogs.add">Add catalog</button>
-      </form>
-      <div class="sub page-add-msg" id="catalogs-msg" role="alert"></div>
-      <div class="prot-table" id="apps-catalogs-repos"></div>
-      <form class="toast-form" id="others-search-form" hidden onsubmit="event.preventDefault();">
-        <input type="search" id="others-search" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
-          autocomplete="off" spellcheck="false" oninput="renderOtherCatalogs()">
-      </form>
-      <div id="apps-others-list"></div>
-    </details>
-    <details class="pv-d" id="disc-sideload-apps">
-      <summary><span data-t="apps.sideload.heading">Install app from a URL or file</span> <span class="cur" id="apps-sideload-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.sideload.desc">Install an application package (.ipk) directly from a download link or by uploading a file from your computer.</div>
-      <div class="pv-note" id="sideload-off" hidden>
-        <div class="prot-title" data-t="apps.sideload.off.title">Install from a URL or a file</div>
-        <div class="prot-desc" data-t="apps.sideload.off.desc">This is off, because a package from outside the catalog can run anything on the TV. You can turn it on below, or by setting a token.</div>
-        <div style="margin-top:10px"><button type="button" class="pill warn" id="btn-sideload-enable" onclick="toggleSideload(true)" data-t="apps.sideload.enable">Turn on install from URL or file&hellip;</button></div>
-      </div>
-      <div id="sideload-box" hidden>
-        <div class="prot-title" data-t="apps.sideload.url.title">From URL&hellip;</div>
-        <form class="toast-form page-add" id="sl-url-form" onsubmit="event.preventDefault();startUrlInstall();">
-          <input type="text" id="sl-url" placeholder="Address of an .ipk, such as https://example.org/app.ipk" data-t-placeholder="apps.sideload.url.placeholder" maxlength="2048"
-            autocomplete="off" spellcheck="false">
-          <input type="text" id="sl-sha" placeholder="sha256 (optional)" data-t-placeholder="apps.sideload.sha.placeholder" maxlength="64"
-            autocomplete="off" spellcheck="false">
-          <button type="submit" id="sl-url-btn" data-t="apps.sideload.url.go">Download and check</button>
-        </form>
-        <div class="prot-title" data-t="apps.sideload.file.title">Upload .ipk</div>
-        <form class="toast-form page-add" id="sl-file-form" onsubmit="event.preventDefault();uploadIpk();">
-          <input type="file" id="sl-file" accept=".ipk" aria-label="Package file" data-t-aria-label="apps.sideload.file.label">
-          <button type="submit" id="sl-file-btn" data-t="apps.sideload.file.go">Upload and check</button>
-        </form>
-        <div style="margin-top:12px"><button type="button" class="pill idle" id="btn-sideload-disable" onclick="toggleSideload(false)" data-t="apps.sideload.disable">Turn off install from URL or file</button></div>
-      </div>
-    </details>
-
-    <details class="pv-d" id="disc-saved-pages">
-      <summary><span data-t="apps.pages">Saved web pages</span> <span class="cur" id="apps-pages-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.pages.desc">Web pages on the TV's home screen, each opening in its browser. A page saved
+      <div class="pv-sub apps-sec-desc" data-t="apps.pages.desc">Web pages on the TV's home screen, each opening in its browser. A page saved
         from the browser takes its whole title as its name, so a long one can be given a shorter name
         here. Pages can also be added, pointed at a new address, or removed.</div>
-      <div class="prot-table" id="apps-pages-list"></div>
+      <div class="prot-table apps-surface" id="apps-pages-list"></div>
       <form class="toast-form page-add" id="page-add" onsubmit="event.preventDefault();addPage();">
         <input type="text" id="page-add-url" placeholder="Web address, such as bbc.co.uk/weather" data-t-placeholder="apps.pages.urlPlaceholder" maxlength="2048"
           autocomplete="off" spellcheck="false">
@@ -1409,55 +1385,167 @@
         <button type="submit" id="page-add-btn" data-t="apps.pages.add">Add to home screen</button>
       </form>
       <div class="sub page-add-msg" id="page-add-msg" role="alert"></div>
+    </div>
+  </div>
+
+  <div class="apps-view" data-apps-sub="catalog">
+    <div class="apps-sec" id="disc-install-apps">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.install">Install homebrew apps</div>
+          <span class="apps-sec-count num" id="apps-catalog-summary"></span>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle apps-refresh-btn" id="apps-catalog-refresh" onclick="loadCatalog(true)" data-t="community.refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.install.desc">Apps from the Homebrew Channel catalog.</div>
+      <div class="apps-catalog-toolbar">
+        <div class="catalog-seg" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
+          <button type="button" class="catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
+          <button type="button" class="catalog-cat-btn" id="catalog-cat-updates" data-cat="updates" onclick="setCatalogCategory('updates')" hidden data-t="apps.cat.updates">Updates</button>
+          <button type="button" class="catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
+          <button type="button" class="catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
+          <button type="button" class="catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
+          <button type="button" class="catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
+          <button type="button" class="catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
+        </div>
+        <form class="apps-catalog-search" onsubmit="event.preventDefault();">
+          <input type="search" id="catalog-search" class="apps-filter-in" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
+            autocomplete="off" spellcheck="false" oninput="renderCatalog()">
+        </form>
+      </div>
+      <div class="sub page-add-msg" id="catalog-msg" role="alert"></div>
+      <div class="pv-note" id="install-status" hidden>
+        <div class="upd-prog" id="inst-prog">
+          <div class="upd-step" id="inst-step"></div>
+          <div class="track" id="inst-track" hidden><b id="inst-bar"></b></div>
+        </div>
+      </div>
+      <div id="apps-catalog-list">
+        <div class="sub" style="padding:16px 0" data-t="apps.install.loading">Loading the catalog&hellip;</div>
+      </div>
+    </div>
+
+    <details class="pv-d apps-fold" id="disc-other-catalogs">
+      <summary><span data-t="apps.catalogs">Other app catalogs</span> <span class="cur" id="apps-catalogs-summary"></span></summary>
+      <div class="apps-fold-body">
+        <div class="pv-sub" data-t="apps.catalogs.desc">Catalogs other than the Homebrew Channel's, such as one a developer keeps for their own app. Their apps are listed here and checked for updates, as the Homebrew Channel's are.</div>
+        <div class="pv-note" id="catalogs-off" hidden>
+          <div class="prot-desc" data-t="apps.catalogs.off">Adding a catalog needs Install app from a URL or file turned on, or a token, since whoever runs a catalog chooses what it offers to install.</div>
+        </div>
+        <form class="toast-form page-add" id="catalog-add-form" hidden onsubmit="event.preventDefault();addCatalog();">
+          <input type="text" id="catalog-url" placeholder="Catalog address, or its GitHub page" data-t-placeholder="apps.catalogs.placeholder" maxlength="2048"
+            autocomplete="off" spellcheck="false">
+          <button type="submit" id="catalog-add-btn" data-t="apps.catalogs.add">Add catalog</button>
+        </form>
+        <div class="sub page-add-msg" id="catalogs-msg" role="alert"></div>
+        <div class="prot-table" id="apps-catalogs-repos"></div>
+        <form class="toast-form" id="others-search-form" hidden onsubmit="event.preventDefault();">
+          <input type="search" id="others-search" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
+            autocomplete="off" spellcheck="false" oninput="renderOtherCatalogs()">
+        </form>
+        <div id="apps-others-list"></div>
+      </div>
+    </details>
+
+    <details class="pv-d apps-fold" id="disc-sideload-apps">
+      <summary><span data-t="apps.sideload.heading">Install app from a URL or file</span> <span class="cur" id="apps-sideload-summary"></span></summary>
+      <div class="apps-fold-body">
+        <div class="pv-sub" data-t="apps.sideload.desc">Install an application package (.ipk) directly from a download link or by uploading a file from your computer.</div>
+        <div class="pv-note" id="sideload-off" hidden>
+          <div class="prot-title" data-t="apps.sideload.off.title">Install from a URL or a file</div>
+          <div class="prot-desc" data-t="apps.sideload.off.desc">This is off, because a package from outside the catalog can run anything on the TV. You can turn it on below, or by setting a token.</div>
+          <div style="margin-top:10px"><button type="button" class="pill warn" id="btn-sideload-enable" onclick="toggleSideload(true)" data-t="apps.sideload.enable">Turn on install from URL or file&hellip;</button></div>
+        </div>
+        <div id="sideload-box" hidden>
+          <div class="apps-sideload-grid">
+            <div class="apps-sideload-card">
+              <div class="prot-title" data-t="apps.sideload.url.title">From URL&hellip;</div>
+              <form class="toast-form page-add" id="sl-url-form" onsubmit="event.preventDefault();startUrlInstall();">
+                <input type="text" id="sl-url" placeholder="Address of an .ipk, such as https://example.org/app.ipk" data-t-placeholder="apps.sideload.url.placeholder" maxlength="2048"
+                  autocomplete="off" spellcheck="false">
+                <input type="text" id="sl-sha" placeholder="sha256 (optional)" data-t-placeholder="apps.sideload.sha.placeholder" maxlength="64"
+                  autocomplete="off" spellcheck="false">
+                <button type="submit" id="sl-url-btn" data-t="apps.sideload.url.go">Download and check</button>
+              </form>
+            </div>
+            <div class="apps-sideload-card">
+              <div class="prot-title" data-t="apps.sideload.file.title">Upload .ipk</div>
+              <form class="toast-form page-add" id="sl-file-form" onsubmit="event.preventDefault();uploadIpk();">
+                <input type="file" id="sl-file" accept=".ipk" aria-label="Package file" data-t-aria-label="apps.sideload.file.label">
+                <button type="submit" id="sl-file-btn" data-t="apps.sideload.file.go">Upload and check</button>
+              </form>
+            </div>
+          </div>
+          <div class="apps-sideload-foot"><button type="button" class="pill idle" id="btn-sideload-disable" onclick="toggleSideload(false)" data-t="apps.sideload.disable">Turn off install from URL or file</button></div>
+        </div>
+      </div>
     </details>
   </div>
 
-  <div class="apps-grp" id="apps-grp-bg">
-    <div class="apps-grp-h" data-t="apps.group.bg">Background</div>
-    <div class="pv-sub apps-grp-d" data-t="apps.group.bg.desc">What the TV runs without being asked. Switching some of it off frees memory.</div>
-
-    <details class="pv-d" id="disc-running-apps" ontoggle="if(this.open)loadApps()">
-      <summary><span data-t="apps.running.title">Apps in memory</span> <span class="cur" id="apps-running-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.running.desc">Apps currently open or loaded in memory on the TV. Closing an app stops its process and frees its memory right away.</div>
-      <div id="apps-running-actions" style="display:none; margin-top:12px;">
-        <button type="button" class="pill bad" id="btn-close-all-running" onclick="closeAllRunningApps()" data-t="apps.running.closeAll">Close all</button>
+  <div class="apps-view" data-apps-sub="background">
+    <div class="apps-sec" id="disc-running-apps">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.running.title">Apps in memory</div>
+          <span class="apps-sec-count num" id="apps-running-summary"></span>
+        </div>
+        <div class="apps-sec-acts" id="apps-running-actions" style="display:none">
+          <button type="button" class="pill bad" id="btn-close-all-running" onclick="closeAllRunningApps()" data-t="apps.running.closeAll">Close all</button>
+        </div>
       </div>
-      <div class="prot-table catalog-grid" id="apps-running-list" style="margin-top:14px"></div>
-    </details>
+      <div class="pv-sub apps-sec-desc" data-t="apps.running.desc">Apps currently open or loaded in memory on the TV. Closing an app stops its process and frees its memory right away.</div>
+      <div class="prot-table catalog-grid" id="apps-running-list"></div>
+    </div>
 
-    <details class="pv-d" id="disc-preload" hidden>
-      <summary><span data-t="apps.preload">Apps kept ready in the background</span> <span class="cur" id="apps-preload-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.preload.desc">LG keeps these apps loaded in the background so they open
+    <div class="apps-sec" id="disc-preload" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.preload">Apps kept ready in the background</div>
+          <span class="apps-sec-count num" id="apps-preload-summary"></span>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.preload.desc">LG keeps these apps loaded in the background so they open
         faster, including ones that are never used, and each takes up memory. An app switched off frees its
         memory once it is next closed or the TV restarts, and takes a few seconds longer to open.</div>
-      <div id="apps-preload-list" style="margin-top:16px"></div>
-    </details>
+      <div id="apps-preload-list"></div>
+    </div>
 
-    <details class="pv-d" id="disc-system-services" hidden>
-      <summary><span data-t="apps.services">Turn off background services</span> <span class="cur" id="apps-services-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.services.desc">Non-essential background services discovered on this TV. Disable unnecessary services to reduce memory usage, eliminate background telemetry, and speed up boot times.</div>
-      <div class="prot-table" id="apps-services-list">
+    <div class="apps-sec" id="disc-system-services" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.services">Turn off background services</div>
+          <span class="apps-sec-count num" id="apps-services-summary"></span>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.services.desc">Non-essential background services discovered on this TV. Disable unnecessary services to reduce memory usage, eliminate background telemetry, and speed up boot times.</div>
+      <div class="prot-table apps-surface" id="apps-services-list">
         <div class="sub" style="padding:16px 0" data-t="apps.loadingServices">Loading background services&hellip;</div>
       </div>
-    </details>
+    </div>
   </div>
 
-  <div class="apps-grp" id="apps-grp-net">
-    <div class="apps-grp-h" data-t="apps.group.net">Network</div>
-    <div class="pv-sub apps-grp-d" data-t="apps.group.net.desc">How apps reach the internet.</div>
-
-    <details class="pv-d" id="disc-appdns" hidden>
-      <summary><span data-t="apps.dns">DNS app configuration</span> <span class="cur" id="apps-dns-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.dns.desc">An app here can look names up with DNS servers of its own, such as
-        1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the
-        next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been
-        opened; web apps share one process and cannot have their own.</div>
-      <div class="pv-sub" data-t="apps.dns.doh.desc">Instead of addresses, an app can be given one https:// address for
-        DNS over HTTPS, such as https://dns.nextdns.io/ followed by a NextDNS profile ID. Glasshouse then answers
-        the app's lookups on the TV and sends each on over HTTPS, so the app finds nothing while Glasshouse is not
-        running, as in the first minute after the TV starts.</div>
-      <div class="prot-table" id="apps-dns-list"></div>
-    </details>
+  <div class="apps-view" data-apps-sub="network">
+    <div class="apps-sec" id="disc-appdns" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.dns">DNS app configuration</div>
+          <span class="apps-sec-count num" id="apps-dns-summary"></span>
+        </div>
+      </div>
+      <div class="apps-dns-notes">
+        <div class="pv-note" data-t="apps.dns.desc">An app here can look names up with DNS servers of its own, such as
+          1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the
+          next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been
+          opened; web apps share one process and cannot have their own.</div>
+        <div class="pv-note" data-t="apps.dns.doh.desc">Instead of addresses, an app can be given one https:// address for
+          DNS over HTTPS, such as https://dns.nextdns.io/ followed by a NextDNS profile ID. Glasshouse then answers
+          the app's lookups on the TV and sends each on over HTTPS, so the app finds nothing while Glasshouse is not
+          running, as in the first minute after the TV starts.</div>
+      </div>
+      <div class="prot-table apps-surface" id="apps-dns-list"></div>
+    </div>
   </div>
 </section>
 

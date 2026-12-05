@@ -107,8 +107,6 @@
  "apps.group.apps": {"text": "التطبيقات", "from": "Apps"},
  "apps.group.apps.desc": {"text": "التطبيقات وصفحات الويب على التلفاز: إضافتها وإزالتها.", "from": "The apps and web pages on the TV: adding them and removing them."},
  "apps.group.bg": {"text": "العمليات الخلفية", "from": "Background"},
- "apps.group.bg.desc": {"text": "البرامج التي يشغلها التلفاز في الخلفية تلقائياً. إيقاف بعضها يوفر مساحة في الذاكرة العشوائية (RAM).", "from": "What the TV runs without being asked. Switching some of it off frees memory."},
- "apps.heading": {"text": "التطبيقات ومشغّل الشاشة الرئيسية", "from": "Apps & Home Screen Launcher"},
  "apps.home": {"text": "تخطيط الشاشة الرئيسية", "from": "Home screen layout"},
  "apps.home.asLg": {"text": "على وضع LG الافتراضي", "from": "As LG has it"},
  "apps.home.desc": {"text": "تحديد الأجزاء التي تظهر في شاشة LG الرئيسية، وأي المداخل يظهر كأيقونة بين التطبيقات. يستغرق التغيير بضع ثوانٍ ريثما تعيد الشاشة الرئيسية التشغيل.", "from": "Which parts of LG’s Home screen show, and which inputs have a tile among the apps. A change takes a few seconds, while the Home screen starts again."},
@@ -3220,7 +3218,6 @@
  "tv.home.tv.addOnWeb": {"text": "تُضاف قائمة التشغيل من تبويب Home في لوحة المتصفح، حيث يمكن كتابة الرابط أو بيانات الدخول.", "from": "A playlist is added on the browser dashboard’s Home tab, where its link or login can be typed."},
  "tv.home.tv.noPlaylist": {"text": "لا توجد قائمة تشغيل", "from": "No playlist"},
  "apps.group.net": {"text": "الشبكة", "from": "Network"},
- "apps.group.net.desc": {"text": "كيف تصل التطبيقات إلى الإنترنت.", "from": "How apps reach the internet."},
  "apps.dns": {"text": "إعداد DNS للتطبيقات", "from": "DNS app configuration"},
  "apps.dns.desc": {"text": "يمكن للتطبيق المدرج هنا أن يستخدم خوادم DNS خاصة به، مثل 1.1.1.1 أو Pi-hole، بينما يستمر باقي التلفاز في استخدام خوادم DNS الخاصة بالتلفاز. يسري التغيير عند تشغيل التطبيق في المرة التالية. لا تظهر هنا إلا التطبيقات التي تشغّلها LG في بيئة معزولة خاصة بها، وذلك بعد فتحها؛ أما تطبيقات الويب فتعمل كلها في عملية واحدة مشتركة ولا يمكن أن تكون لها خوادم خاصة.", "from": "An app here can look names up with DNS servers of its own, such as 1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been opened; web apps share one process and cannot have their own."},
  "apps.dns.noneSet": {"text": "لم يُضبط شيء", "from": "None set"},
@@ -4178,5 +4175,11 @@
  "ss.haNeedsConnect": {"text": "Home Assistant غير متصل بعد. أضف عنوانه ورمز وصول في «الاتصال بـ Home Assistant» في علامة تبويب Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "فتح إعدادات Home Assistant", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "اتصل بـ Home Assistant في علامة تبويب Home Assistant أولاً.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} شاشة توقف", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} شاشة توقف", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "المثبتة", "from": "Installed"},
+  "apps.sub.catalog": {"text": "الدليل", "from": "Catalog"},
+  "apps.installed.search": {"text": "تصفية التطبيقات المثبتة", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "التحديثات", "from": "Updates"},
+  "apps.updates.one": {"text": "تحديث واحد", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} تحديثات", "from": "{n} updates"}
 }

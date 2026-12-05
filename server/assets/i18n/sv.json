@@ -148,10 +148,7 @@
  "apps.group.apps": {"from": "Apps", "text": "Appar"},
  "apps.group.apps.desc": {"from": "The apps and web pages on the TV: adding them and removing them.", "text": "Apparna och webbsidorna på TV:n: lägga till och ta bort dem."},
  "apps.group.bg": {"from": "Background", "text": "Bakgrund"},
- "apps.group.bg.desc": {"from": "What the TV runs without being asked. Switching some of it off frees memory.", "text": "Det TV:n kör utan att bli ombedd. Att stänga av en del av det frigör minne."},
  "apps.group.net": {"from": "Network", "text": "Nätverk"},
- "apps.group.net.desc": {"from": "How apps reach the internet.", "text": "Hur appar når internet."},
- "apps.heading": {"from": "Apps & Home Screen Launcher", "text": "Appar och hemskärm"},
  "apps.home": {"from": "Home screen layout", "text": "Hemskärmens layout"},
  "apps.home.asLg": {"from": "As LG has it", "text": "Som LG har det"},
  "apps.home.banner": {"from": "Banner picture", "text": "Bannerbild"},
@@ -4326,5 +4323,11 @@
  "ss.haNeedsConnect": {"text": "Home Assistant är inte anslutet än. Lägg till adressen och en token under Anslut till Home Assistant, på fliken Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Öppna inställningar för Home Assistant", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Anslut till Home Assistant på fliken Home Assistant först.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} skärmsläckare", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} skärmsläckare", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Installerade", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Katalog", "from": "Catalog"},
+  "apps.installed.search": {"text": "Filtrera installerade appar", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Uppdateringar", "from": "Updates"},
+  "apps.updates.one": {"text": "1 uppdatering", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} uppdateringar", "from": "{n} updates"}
 }

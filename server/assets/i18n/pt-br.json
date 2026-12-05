@@ -107,8 +107,6 @@
  "apps.group.apps": {"text": "Apps", "from": "Apps"},
  "apps.group.apps.desc": {"text": "Os apps e as páginas da web na TV: adicionar e remover.", "from": "The apps and web pages on the TV: adding them and removing them."},
  "apps.group.bg": {"text": "Segundo plano", "from": "Background"},
- "apps.group.bg.desc": {"text": "O que a TV executa sem que ninguém peça. Desligar parte disso libera memória.", "from": "What the TV runs without being asked. Switching some of it off frees memory."},
- "apps.heading": {"text": "Apps e inicializador da tela inicial", "from": "Apps & Home Screen Launcher"},
  "apps.home": {"text": "Layout da tela inicial", "from": "Home screen layout"},
  "apps.home.asLg": {"text": "Como a LG deixou", "from": "As LG has it"},
  "apps.home.banner": {"text": "Imagem do banner", "from": "Banner picture"},
@@ -3219,7 +3217,6 @@
  "tv.home.tv.addOnWeb": {"text": "A lista de reprodução é adicionada na aba Home do painel no navegador, onde é possível digitar o link ou os dados de acesso.", "from": "A playlist is added on the browser dashboard’s Home tab, where its link or login can be typed."},
  "tv.home.tv.noPlaylist": {"text": "Sem lista de reprodução", "from": "No playlist"},
  "apps.group.net": {"text": "Rede", "from": "Network"},
- "apps.group.net.desc": {"text": "Como os apps acessam a internet.", "from": "How apps reach the internet."},
  "apps.dns": {"text": "Configuração de DNS dos apps", "from": "DNS app configuration"},
  "apps.dns.desc": {"text": "Um app desta lista pode resolver nomes com servidores DNS próprios, como 1.1.1.1 ou um Pi-hole, enquanto todo o resto da TV continua usando os da TV. Uma alteração vale a partir da próxima vez que o app iniciar. Só aparecem os apps que a LG executa em uma sandbox própria, depois de terem sido abertos; apps web compartilham um único processo e não podem ter os seus.", "from": "An app here can look names up with DNS servers of its own, such as 1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been opened; web apps share one process and cannot have their own."},
  "apps.dns.noneSet": {"text": "Nenhum definido", "from": "None set"},
@@ -4178,5 +4175,11 @@
  "ss.haNeedsConnect": {"text": "O Home Assistant ainda não está conectado. Adicione o endereço e um token em Conectar ao Home Assistant, na aba Home Assistant.", "from": "Home Assistant isn't connected yet. Add its address and a token under Connect to Home Assistant, on the Home Assistant tab."},
  "ss.openHaTab": {"text": "Abrir configurações do Home Assistant", "from": "Open Home Assistant settings"},
  "srv.saver.needsHaConnect": {"text": "Primeiro conecte-se ao Home Assistant na aba Home Assistant.", "from": "Connect to Home Assistant on the Home Assistant tab first."},
-  "ss.galleryCount": {"text": "{n} protetores de tela", "from": "{n} screen savers"}
+  "ss.galleryCount": {"text": "{n} protetores de tela", "from": "{n} screen savers"},
+  "apps.sub.installed": {"text": "Instalados", "from": "Installed"},
+  "apps.sub.catalog": {"text": "Catálogo", "from": "Catalog"},
+  "apps.installed.search": {"text": "Filtrar apps instalados", "from": "Filter installed apps"},
+  "apps.cat.updates": {"text": "Atualizações", "from": "Updates"},
+  "apps.updates.one": {"text": "1 atualização", "from": "1 update"},
+  "apps.updates.count": {"text": "{n} atualizações", "from": "{n} updates"}
 }

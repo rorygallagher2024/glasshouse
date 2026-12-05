@@ -271,7 +271,7 @@
 
   // 3. Index discrete section headings and detail summaries.
   function indexSections(seen) {
-    const sectionSelectors = ['.pv-sec', '.col-sec', 'summary', '.apps-grp-h', '.grp'];
+    const sectionSelectors = ['.pv-sec', '.col-sec', 'summary', '.apps-grp-h', '.apps-sec-title', '.grp'];
     document.querySelectorAll(sectionSelectors.join(',')).forEach(el => {
       if (isExcluded(el) || el.closest('#sidenav')) return;
       const tab = tabFor(el);
@@ -532,6 +532,8 @@
     if (item.target && item.target.closest && item.target.closest('.sidenav') && typeof openNav === 'function') openNav();
     const homeSub = item.target && item.target.closest ? item.target.closest('[data-home-sub]') : null;
     if (homeSub && typeof setHomeSubView === 'function') setHomeSubView(homeSub.getAttribute('data-home-sub'));
+    const appsSub = item.target && item.target.closest ? item.target.closest('[data-apps-sub]') : null;
+    if (appsSub && typeof setAppsSubView === 'function') setAppsSubView(appsSub.getAttribute('data-apps-sub'));
     const metricsSub = item.target && item.target.closest ? item.target.closest('[data-metrics-sub]') : null;
     if (metricsSub && typeof setMetricsSubView === 'function') setMetricsSubView(metricsSub.getAttribute('data-metrics-sub'));
     if (item.target && item.target !== document.body) {
