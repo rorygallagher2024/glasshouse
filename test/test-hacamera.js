@@ -42,15 +42,22 @@ assert.strictEqual(p.timeout, 30);
 assert.strictEqual(p.id, 'camera');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'bottom-left' }).card.position, 'bottom-left');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'middle' }).card.position, 'top-right');
-assert.ok(haCamera.parse({ title: 'Door' }).error, 'a camera is needed');
-assert.ok(haCamera.parse({ camera: 'light.porch' }).error, 'only a camera entity');
-assert.ok(haCamera.parse({ camera: 'camera.x/../../api' }).error);
+// A missing or wrong camera leaves the card without a picture, not unsent.
+var typo = haCamera.parse({ title: 'Door', camera: 'Camera.Front Door' });
+assert.strictEqual(typo.card.camera, '');
+assert.ok(/not a camera entity/.test(typo.warning));
+assert.strictEqual(haCamera.parse({ title: 'Door' }).card.camera, '');
+assert.strictEqual(haCamera.parse({ title: 'Door' }).warning, 'no camera');
+assert.strictEqual(haCamera.parse({ title: 'Door', camera: 'light.porch' }).card.camera, '', 'only a camera entity');
+assert.strictEqual(haCamera.parse({ title: 'Door', camera: 'camera.x/../../api' }).card.camera, '');
+assert.strictEqual(haCamera.parse({ title: 'Door', camera: 'camera.x' }).warning, '');
+assert.ok(haCamera.parse({ camera: 'light.porch' }).error, 'nothing to show at all');
 assert.ok(haCamera.parse('{nope').error);
 var many = haCamera.parse({ camera: 'camera.x', options: ['a', 'b', 'c', 'd', 'e'], timeout: 9999, focus: 3 }).card;
 assert.strictEqual(many.options.length, 4);
 assert.strictEqual(many.timeout, 600);
 assert.strictEqual(many.focus, 3);
-console.log('  ✓ a card needs a camera, has no default buttons and sits top-right unless told');
+console.log('  ✓ a wrong camera leaves the card without a picture; no default buttons; top-right unless told');
 
 // First card: installed, then launched; the camera is for its token only.
 var result = null;
@@ -131,5 +138,20 @@ assert.strictEqual(result.ok, false);
 assert.strictEqual(launches.length, 0);
 assert.deepEqual(events, [{ event_type: 'failed', id: 'noha' }]);
 console.log('  ✓ a card is refused while Home Assistant\'s API is not set up');
+
+// A wrong camera name still shows the card, without a picture: Home
+// Assistant's API is not needed for it, and the stream has nothing to serve.
+events = [];
+launches = [];
+haCamera.show({ id: 'typo', title: 'Door', camera: 'camera.Front Door', options: ['Unlock'] }, function (r) { result = r; });
+assert.strictEqual(result.ok, true);
+assert.strictEqual(launches.length, 1);
+var typoToken = launches[0].params.token;
+assert.strictEqual(haCamera.current(typoToken).picture, false);
+assert.strictEqual(haCamera.current(typoToken).title, 'Door');
+assert.strictEqual(haCamera.cameraFor(typoToken), '');
+assert.strictEqual(haCamera.answer(typoToken, 'Unlock'), true);
+assert.deepEqual(events, [{ event_type: 'answer', id: 'typo', choice: 'Unlock', label: 'Unlock' }]);
+console.log('  ✓ a card with a wrong camera name is shown without a picture and answered as usual');
 
 console.log('\nALL test-hacamera.js assertions passed!\n');

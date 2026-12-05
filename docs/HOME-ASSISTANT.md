@@ -508,7 +508,7 @@ actions:
 
 | Field | What it does |
 | :---- | :----------- |
-| `camera` | The `camera.*` entity to show. Required. |
+| `camera` | The `camera.*` entity to show. A name that is missing or not a camera entity, such as a typo, leaves the card without a picture, with a line in the TV's log, so the alert still shows. |
 | `id` | Named in the answer, so an automation can tell its own card's answer from another's. `camera` unless given. |
 | `title`, `message` | The lines under the picture, up to 200 characters each. Both optional. |
 | `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
@@ -518,7 +518,7 @@ actions:
 
 `event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
 
-The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **HA & MQTT** tab, so those must be set up: without them the card is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
+The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **HA & MQTT** tab, so those must be set up: without them a card with a camera is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
 
 ![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card.jpg)
 

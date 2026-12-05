@@ -87,6 +87,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function startCamera() {
     var img = $('cam');
+    img.style.display = '';
     img.style.visibility = 'visible';
     img.onerror = function () { img.style.visibility = 'hidden'; };
     img.src = '/api/hacamera/stream?token=' + encodeURIComponent(token) + '&s=' + c.seq;
@@ -144,7 +145,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(c.focus || 0);
-    startCamera();
+    if (c.picture) startCamera();
+    else { stopCamera(); $('cam').style.display = 'none'; }
     deadline = Date.now() + c.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);
