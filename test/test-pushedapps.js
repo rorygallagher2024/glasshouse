@@ -17,7 +17,8 @@ var waitFor = require('./wait-for').waitFor;
 console.log('Running test-pushedapps.js ...');
 
 var tmpDir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'pushedapps-'))
-  : path.join(os.tmpdir(), 'pushedapps-' + process.pid);
+  : path.join(os.tmpdir(), 'pushedapps-' + process.pid + '-' + Date.now());
+if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir);
 var stateDir = path.join(tmpDir, 'state');
 var appsDir = path.join(tmpDir, 'apps');
 fs.mkdirSync(stateDir);
@@ -203,6 +204,35 @@ step('state persists across stop, init, and start and turns off cleanly', functi
       done();
     });
   }, 'start removes unbaselined stub');
+});
+
+step('falls back to appinfo.json when listApps omits internalInstallationOnly', function (done) {
+  var dirFallback = path.join(appsDir, 'com.fallback.stub');
+  var dirFalse = path.join(appsDir, 'com.fallback.false');
+  fs.mkdirSync(dirFallback);
+  fs.mkdirSync(dirFalse);
+  fs.writeFileSync(path.join(dirFallback, 'appinfo.json'), JSON.stringify({ id: 'com.fallback.stub', type: 'stub', internalInstallationOnly: true }), 'utf8');
+  fs.writeFileSync(path.join(dirFalse, 'appinfo.json'), JSON.stringify({ id: 'com.fallback.false', type: 'stub', internalInstallationOnly: false }), 'utf8');
+
+  var omittedTrue = makeStub('com.fallback.stub', 'Fallback Stub');
+  delete omittedTrue.internalInstallationOnly;
+  var omittedFalse = makeStub('com.fallback.false', 'Fallback False');
+  delete omittedFalse.internalInstallationOnly;
+  var omittedMissing = makeStub('com.fallback.missing', 'Fallback Missing');
+  delete omittedMissing.internalInstallationOnly;
+
+  currentApps = [];
+  setup();
+  pushedApps.setEnabled(true, function (r) {
+    assert.strictEqual(r.ok, true);
+    currentApps = [omittedTrue, omittedFalse, omittedMissing];
+    pushedApps.checkNow(function () {
+      assert.deepEqual(uninstallCalls, ['com.fallback.stub']);
+      assert.ok(currentApps.some(function (a) { return a.id === 'com.fallback.false'; }));
+      assert.ok(currentApps.some(function (a) { return a.id === 'com.fallback.missing'; }));
+      done();
+    });
+  });
 });
 
 next();

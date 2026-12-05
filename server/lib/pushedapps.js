@@ -161,12 +161,14 @@ function isPushedStub(app) {
   if (!app || typeof app !== 'object') return false;
   if (!validId(app.id)) return false;
   if (app.type !== 'stub') return false;
-  if (app.internalInstallationOnly !== true) return false;
   if (app.removable !== true) return false;
   var prefix = normalizeDirPrefix(appsDir);
   if (typeof app.folderPath !== 'string' || app.folderPath.indexOf(prefix) !== 0) return false;
   if (isProtectedFn(app.id)) return false;
-  return true;
+  if (app.internalInstallationOnly === true) return true;
+  if (app.internalInstallationOnly === false) return false;
+  var info = util.readJson(path.join(app.folderPath, 'appinfo.json'), null);
+  return !!(info && info.internalInstallationOnly === true);
 }
 
 function listStubs(cb) {
