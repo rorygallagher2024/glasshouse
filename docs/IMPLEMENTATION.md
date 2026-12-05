@@ -125,6 +125,18 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
+- **Home loads its Internet TV part only where a playlist is set up.** The
+  row's channels, the player, the guide and adding channels are in
+  `assets/home-iptv-ui.js` and `assets/home-iptv.css`, beside the stream
+  player `assets/home-iptv.js`. `home.html` starts on all three once the
+  catalogue says a playlist is set up (`sources.iptv`), or at once where the
+  last load said so (`glasshouse.iptv.on` in local storage), and draws that
+  catalogue when they are in. Until then, and for good if they fail to load
+  in 10 s, `iptv` in `home.html` holds stand-ins that do nothing, so a TV
+  without a playlist never fetches or parses them. `install(h)` is handed what
+  the module uses of the page and returns what the page calls. The three are
+  served `no-cache`, as `home.html` is, so a new Home never meets a day-old
+  module.
 - **A stream that fails** is reconnected with a fresh URL, which opens a live
   channel at the live point. A stall is the picture's `currentTime` not
   moving for 8 s, whatever events the `<video>` sent, or for 3 s with under
