@@ -334,6 +334,13 @@ function iconBlock(indent) {
 // An input on screen, which restarting the input app would blank.
 var INPUT_IN_FRONT = /^com\.webos\.app\.(hdmi|externalinput|livetv|inputcommon|livemenuplayer|livezoom|acrhdmi|adhdmi)/;
 var RETRY_MS = 60000;
+// After the restart on webOS 9, SAM learns the input closed about 1 s later and
+// opens Home; an input launched before then is closed with it (a C2). So the
+// input is opened again once Home is in front, or after REOPEN_WAIT_MS where
+// it stays (webOS 4).
+var HOME_IN_FRONT = /^com\.(webos\.app|tvweb)\.home$/;
+var REOPEN_POLL_MS = 250;
+var REOPEN_WAIT_MS = 5000;
 
 var luna = null;
 var execFn = execFile;
@@ -341,6 +348,8 @@ var stateDir = '/var/lib/tvweb';
 var userNoSignalsDir = USER_NOSIGNALS_DIR;
 var appQml = APP_QML;
 var retryMs = RETRY_MS;
+var reopenPollMs = REOPEN_POLL_MS;
+var reopenWaitMs = REOPEN_WAIT_MS;
 var mountinfo = '/proc/self/mountinfo';
 var procDir = '/proc';
 // USER_HZ, the unit of a process's start time in /proc/<pid>/stat: 100 on
@@ -598,6 +607,8 @@ function init(opts) {
   userNoSignalsDir = opts.userNoSignalsDir || (opts.stateDir && opts.stateDir !== '/var/lib/tvweb' ? path.join(stateDir, 'nosignals') : USER_NOSIGNALS_DIR);
   appQml = opts.appQml || APP_QML;
   retryMs = opts.retryMs || RETRY_MS;
+  reopenPollMs = opts.reopenPollMs || REOPEN_POLL_MS;
+  reopenWaitMs = opts.reopenWaitMs || REOPEN_WAIT_MS;
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
   procDir = opts.procDir || '/proc';
   killFn = opts.kill || function (pid) { process.kill(pid); };
@@ -836,8 +847,28 @@ function restartWhenFree() {
     if (retryTimer.unref) retryTimer.unref();
   };
   // reopen: the input in front. On webOS 9 (a C2) the input closes with the
-  // input app and Home opens; on webOS 4 (a B8) it stays, and opening it again
-  // changes nothing.
+  // input app and Home opens about 1 s later; an input launched before that is
+  // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
+  // stays, and opening it again after the wait changes nothing. Where another
+  // app comes to the front meanwhile, it is left there.
+  var reopenOnceClosed = function (reopen) {
+    var waited = 0;
+    var look = function () {
+      ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+        var front = r && typeof r.appId === 'string' ? r.appId : '';
+        if (HOME_IN_FRONT.test(front) || waited >= reopenWaitMs) {
+          return ask('com.webos.applicationManager/launch', { id: reopen }, function () {});
+        }
+        if (front && front !== reopen && front !== INPUT_APP) {
+          return console.log('nosignal: ' + reopen + ' is not opened again, as ' + front + ' came in front');
+        }
+        waited += reopenPollMs;
+        var t = setTimeout(look, reopenPollMs);
+        if (t.unref) t.unref();
+      });
+    };
+    look();
+  };
   var done = function () {
     restartPending = false;
     heldBy = '';
@@ -849,7 +880,7 @@ function restartWhenFree() {
     var after = function () {
       console.log('nosignal: the input app restarted' + (old ? ' (' + Object.keys(old.pids).join(', ') + ')' : '') +
         ', so its No Signal screen is ' + modeLabel(wanted()));
-      if (reopen) ask('com.webos.applicationManager/launch', { id: reopen }, function () {});
+      if (reopen) reopenOnceClosed(reopen);
     };
     if (!old) return execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, after);
     Object.keys(old.pids).forEach(function (pid) {

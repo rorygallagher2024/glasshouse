@@ -67,15 +67,16 @@ var LG_PHOTO = [
 fs.writeFileSync(file, LG);
 fs.writeFileSync(mountinfo, '');
 
-var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null, pidOf = {}, kills = [];
+var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null, onKillall = null, pidOf = {}, kills = [];
 function exec(cmd, args, opts, cb) {
   execs.push([cmd].concat(args).join(' '));
   if (cmd === '/bin/mount') fs.writeFileSync(mountinfo, '1 2 179:59 ' + state + '/nosignal/Screensaver.qml ' + args[2] + ' rw - ext4 x rw\n');
   if (cmd === '/bin/umount') fs.writeFileSync(mountinfo, '');
+  if (cmd === '/usr/bin/killall' && onKillall) onKillall();
   setTimeout(function () { cb(null, '', ''); }, 0);
 }
 function luna(uri, params, cb) {
-  if (uri === 'com.webos.applicationManager/launch') launched.push(params.id);
+  if (uri === 'com.webos.applicationManager/launch') launched.push(params.id + (foreground === 'com.webos.app.home' ? ' over Home' : ''));
   if (uri === 'com.webos.service.eim/getAllInputStatus' && onInputsAsked) onInputsAsked();
   var reply = uri === 'com.webos.service.eim/getAllInputStatus'
     ? { returnValue: true, devices: [{ appId: 'com.webos.app.hdmi1', activate: sending }, { appId: 'com.webos.app.hdmi2', activate: true }] }
@@ -92,7 +93,7 @@ function luna(uri, params, cb) {
 // A /proc of our own: none at first, so the input app is restarted whole.
 var proc = path.join(root, 'proc');
 function opts(procDir) {
-  return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20,
+  return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20, reopenPollMs: 5, reopenWaitMs: 60,
     config: { port: 8080, token: 'a b' }, inputNames: { hdmi2: 'Apple TV' }, procDir: procDir || path.join(root, 'noproc'),
     kill: function (pid) { kills.push(pid); noProcess(pid); } };
 }
@@ -268,7 +269,7 @@ var steps = [
     nosignal.set(true, function () {
       waitFor(function () { return launched.length === 1; }, function () {
         assert.strictEqual(execs[1], '/usr/bin/killall com.webos.app.inputcommon');
-        assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'the input is opened again, as webOS 9 closes it');
+        assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'the input is opened again after the wait where it stays, as on webOS 4');
         console.log('  ✓ an input with nothing coming in does not hold the restart back, and is opened again');
         foreground = 'com.webos.app.home'; sending = true;
         nosignal.set(false, function () {
@@ -371,6 +372,46 @@ var steps = [
           }, 'the owed restart of the older process', 2000);
         });
       }, 'the owed restart taken up', 2000);
+    });
+  },
+  function (next) {
+    // webOS 9 closes the input with the input app and opens Home about 1 s
+    // later, closing an input launched before then: it is launched once Home
+    // is in front.
+    execs = []; launched = []; foreground = 'com.webos.app.hdmi1'; sending = false;
+    onKillall = function () {
+      foreground = '';
+      setTimeout(function () {
+        assert.deepEqual(launched, [], 'not launched while SAM has nothing in front');
+        foreground = 'com.webos.app.home';
+      }, 30);
+    };
+    nosignal.set(true, function () {
+      waitFor(function () { return launched.length === 1; }, function () {
+        assert.deepEqual(launched, ['com.webos.app.hdmi1 over Home'], 'the input is opened again once Home is in front');
+        console.log('  ✓ an empty input closed with the input app is opened again once Home has opened');
+        onKillall = null; foreground = 'com.webos.app.home'; sending = true;
+        nosignal.set(false, function () {
+          waitFor(function () { return execs.length === 4; }, next, 'the restart on switching off', 2000);
+        });
+      }, 'the input opened again over Home', 2000);
+    });
+  },
+  function (next) {
+    // Another app opened after the restart: the input is not put over it.
+    execs = []; launched = []; foreground = 'com.webos.app.hdmi1'; sending = false;
+    onKillall = function () { foreground = 'netflix'; };
+    nosignal.set(true, function () {
+      waitFor(function () { return execs.length === 2; }, function () {
+        setTimeout(function () {
+          assert.deepEqual(launched, [], 'the input is not opened over the app');
+          console.log('  ✓ an app opened after the restart is not covered by the input');
+          onKillall = null; foreground = 'com.webos.app.home'; sending = true;
+          nosignal.set(false, function () {
+            waitFor(function () { return execs.length === 4; }, next, 'the restart on switching off', 2000);
+          });
+        }, 120);
+      }, 'the restart over an empty input', 2000);
     });
   },
   function (next) {
