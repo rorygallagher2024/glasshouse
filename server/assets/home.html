@@ -640,6 +640,10 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .chip img,.chip .mono{display:block;width:46px;height:46px;border-radius:8px;margin-right:12px}
 .chip .mono{background:#2a2825;text-align:center;line-height:46px;font-family:'Outfit',sans-serif;font-size:22px;font-weight:300}
 .hit.on .chip.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
+/* Internet TV's hits: the channel's logo on the poster's place, OK plays. */
+.hit .poster.glyph{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.hit .poster.glyph img{width:auto;height:auto;max-width:200px;max-height:96px;object-fit:contain}
+.hit .meta .live{color:#e9ad55}
 /* Above the keyboard: a line each, the year and the apps' icons. */
 .typing .hit{height:76px;opacity:.75}
 .typing .hit .poster,.typing .hit .meta span,.typing .chip .nm{display:none}
@@ -769,7 +773,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   };
   var LG_HOME_TILE = 'lg-home';
   // The remote's keys as webOS reports them to a page.
-  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, red: 403, green: 404, yellow: 405,
+  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, red: 403, green: 404, yellow: 405, blue: 406,
     chUp: 33, chDown: 34, info: 457, play: 415, pause: 19, stop: 413 };
   // The Internet TV row's last tile while it has channels: the guide.
   var GUIDE_TILE = 'iptv-guide';
@@ -799,22 +803,37 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     clearGuideCache: noop,
     closeAdder: noop,
     closeGuide: noop,
+    closePin: noop,
     closePlayer: noop,
     focusAd: noop,
     formatText: function () { return ''; },
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
     guideClick: noop,
+    guideDay: function () { return ''; },
     guideKey: function () { return false; },
     guidePointer: noop,
     hasLogo: function () { return false; },
+    hasReminder: function () { return false; },
+    inArchive: function () { return false; },
     judgeLogo: noop,
     lineupItems: function () { return []; },
+    listMenuClick: noop,
+    listMenuKey: function () { return false; },
+    lmenu: { open: false, okDown: false, typing: false, row: 0 },
     loadLineup: noop,
+    loadReminders: noop,
+    lockedNow: function () { return false; },
+    okHold: noop,
+    okRelease: noop,
     openAdder: noop,
     openGuide: noop,
     openPlayer: noop,
+    openPlayerMenu: noop,
     pctOf: function () { return 0; },
+    pin: { token: '', until: 0 },
+    pinKey: function () { return false; },
+    pinpad: { open: false, okDown: false, digits: [] },
     playTvStream: noop,
     playable: function () { return false; },
     player: { open: false, list: false, band: false, okDown: false },
@@ -829,6 +848,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderList: noop,
     stopTvStream: noop,
     tidyItem: noop,
+    toggleReminder: noop,
     tvNext: function () { return null; },
     tvNow: function () { return null; },
     tvStream: { item: null, claim: 0, gen: -1, muted: false },
@@ -892,6 +912,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       applyFocus: function () { return applyFocus.apply(null, arguments); },
       byId: byId,
       esc: esc,
+      finder: finder,
       followPreview: function () { return followPreview.apply(null, arguments); },
       getJson: getJson,
       hm: hm,
@@ -899,6 +920,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       load: function () { return load.apply(null, arguments); },
       navTick: navTick,
       openAskedGuide: openAskedGuide,
+      openSearch: openSearch,
       pad: pad,
       parkPreview: parkPreview,
       postJson: postJson,
@@ -910,6 +932,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       renderTvPreviewInfo: renderTvPreviewInfo,
       renderWhenStill: renderWhenStill,
       rowChanged: rowChanged,
+      showHits: showHits,
       stageClass: function () { return stageClass.apply(null, arguments); },
       state: state,
       stopPreview: stopPreview,
@@ -2813,6 +2836,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Off screen: the stream lets go of the provider at once (an account may
   // allow one), and Home goes dark so that it comes back dark and fades in.
   function leaveScreen() {
+    // Home left for an app, an input or standby: locked channels ask for the PIN again.
+    iptv.pin.token = '';
+    if (iptv.pinpad.open) iptv.closePin();
     if (iptv.player.open) iptv.closePlayer();
     if (iptv.guide.open) iptv.closeGuide();
     stopPreview();
@@ -3029,6 +3055,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function navTick() { playNavSound(layout && (soundFrom === 'pointer' ? layout.pointerSound : layout.navSound)); }
   // OK and Back always sound, once per press: a move may not follow.
   var okSoundDown = false, backSoundDown = false;
+  // Repeats of a held OK come faster than this; a second press seldom does.
+  var OK_REPEAT_MS = 450, okPressedAt = 0;
 
   // Medium or Large beside the clock; in the tile, the tile sets its size.
   function previewSizeClass() {
@@ -3134,7 +3162,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return ch && ch.id && !hidden('dev', it.id) ? { key: 'ch' + ch.id, row: row, col: col, item: ch, port: 0 } : null;
     }
     if (row === 'dev' && !it.unused && it.port >= 1 && it.port <= 4) return { key: 'hdmi' + it.port, row: row, col: col, item: it, port: it.port };
-    if (row === 'iptv' && !it.add && !it.guide && !iptv.tvUnplayable(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
+    if (row === 'iptv' && !it.add && !it.guide && !iptv.tvUnplayable(it) && !iptv.lockedNow(it)) return { key: 'tv' + it.id, row: row, col: col, item: it, port: 0, tv: true };
     if (row === 'ch' && !it.radio && it.id) return { key: 'ch' + it.id, row: row, col: col, item: it, port: 0 };
     return null;
   }
@@ -3165,7 +3193,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.guide.open) {
       var gi = iptv.guide.list[iptv.guide.row];
       // As on the row: a channel that cannot play is not previewed.
-      return gi && iptv.playable(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
+      return gi && iptv.playable(gi) && !iptv.lockedNow(gi) ? { key: 'tv' + gi.id, row: 'iptv', item: gi, port: 0, tv: true } : null;
     }
     if (state.arranging || recents.open || finder.open || folder.open || iptv.adder.open) {
       tilePreview.opened = null;
@@ -3287,7 +3315,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function releaseVideo(keepWall) {
     var v = $('pvVideo');
     iptv.releaseMse();
-    v.onplaying = v.onerror = v.onwaiting = v.onstalled = v.ontimeupdate = v.onloadedmetadata = v.onended = null;
+    v.onplaying = v.onerror = v.onwaiting = v.onstalled = v.ontimeupdate = v.onloadedmetadata = v.onended = v.onseeked = null;
     try { v.pause(); } catch (e) {}
     while (v.firstChild) v.removeChild(v.firstChild);
     // Hiding the element keeps the input, tuner or stream; emptied and loaded, it lets it go.
@@ -3767,18 +3795,28 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // commit: Enter was pressed, so the titles take the focus once they come.
   // leftAt and leftSleeps: when an app was opened from the panel, and the
   // heartbeat's sleeps then.
+  // tv: Internet TV's hits, above LG's titles; tvOnly: opened from the guide, Internet TV alone.
   var finder = { open: false, typing: false, commit: false, okDown: false, loading: false, opening: false, query: '', results: [], row: 0, col: 0,
-    revision: 0, timer: null, leftAt: 0, leftSleeps: null, shown: '' };
+    revision: 0, timer: null, leftAt: 0, leftSleeps: null, shown: '', tv: [], tvOnly: false };
 
-  function openSearch() {
+  function readyText() {
+    return finder.tvOnly ? t('home.search.tvReady', 'Channels and programmes in Internet TV\u2019s guide')
+      : t('home.search.ready', 'Films and series on this TV\u2019s apps, from LG\u2019s search');
+  }
+
+  function openSearch(tvOnly) {
     if (finder.open) return;
+    iptv.loadReminders();
     finder.open = true;
+    finder.tvOnly = tvOnly === true;
     finder.results = [];
+    finder.tv = [];
     finder.query = '';
     finder.commit = false;
     finder.okDown = false;
     $('query').value = '';
-    setStatus(t('home.search.ready', 'Films and series on this TV\u2019s apps, from LG\u2019s search'));
+    $('query').setAttribute('placeholder', finder.tvOnly ? t('home.search.tvPlaceholder', 'Channel or programme') : t('home.search.placeholder', 'Film or series'));
+    setStatus(readyText());
     showHits();
     applyFocus();
     startTyping();
@@ -3794,10 +3832,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finder.opening = false;
     finder.leftAt = 0;
     finder.leftSleeps = null;
+    finder.tv = [];
     $('query').blur();
     $('query').value = '';
     $('hits').innerHTML = '';
-    state.rail = true;
+    // Opened from the guide, Back leaves it for the rows: the rail may have no search of its own.
+    state.rail = !finder.tvOnly;
     stageClass();
     applyFocus();
   }
@@ -3850,6 +3890,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finder.revision++;
     finder.query = null;
     finder.results = [];
+    finder.tv = [];
     finder.loading = false;
     finder.commit = false;
     showHits();
@@ -3863,11 +3904,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finder.query = q;
     var revision = ++finder.revision;
     finder.results = [];
+    finder.tv = [];
     finder.loading = false;
     showHits();
-    if (q.length < 2) {
-      return setStatus(t('home.search.ready', 'Films and series on this TV\u2019s apps, from LG\u2019s search'));
-    }
+    if (q.length < 2) return setStatus(readyText());
+    findTv(q, revision);
+    if (finder.tvOnly) return;
     finder.loading = true;
     setStatus(t('home.search.looking', 'Looking for \u201c{query}\u201d', { query: q }));
     postJson('/api/home/search', { query: q }, function (r, status, refused) {
@@ -3886,6 +3928,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       showHits();
       committed();
       var n = r.results.length;
+      if (!n && finder.tv.length) return setStatus(tvFoundText());
       if (!n) {
         setStatus(r.elsewhere ? t('home.search.onlyElsewhere', 'Nothing for \u201c{query}\u201d on this TV\u2019s apps. {n} more on apps it does not have.', { query: q, n: r.elsewhere })
           : t('home.search.none', 'Nothing for \u201c{query}\u201d', { query: q }));
@@ -3901,7 +3944,83 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function committed() {
     if (!finder.commit) return;
     finder.commit = false;
-    if (finder.results.length) stopTyping();
+    if (rowCount()) stopTyping();
+  }
+
+  // Rows in the panel: Internet TV's hits, then LG's titles.
+  function rowCount() { return finder.tv.length + finder.results.length; }
+  function lgHit(row) { return finder.results[row - finder.tv.length]; }
+
+  /*
+   * Internet TV's side of a search (lib/iptv find): the lineup's channels by
+   * name and the guide's programmes by title, each tied to its channel in
+   * the lineup. A programme gone by is there only where the archive has it.
+   */
+  function findTv(q, revision) {
+    var all = iptv.lineupItems();
+    if (!all.length) {
+      if (finder.tvOnly) setStatus(t('home.search.none', 'Nothing for \u201c{query}\u201d', { query: q }));
+      return;
+    }
+    if (finder.tvOnly) setStatus(t('home.search.looking', 'Looking for \u201c{query}\u201d', { query: q }));
+    getJson('/api/iptv/find?q=' + encodeURIComponent(q), function (r) {
+      if (revision !== finder.revision || !finder.open) return;
+      var byId = {};
+      all.forEach(function (it) { byId[it.id] = it; });
+      var out = [], rest = [], now = Date.now();
+      (r && r.ok && r.programmes || []).forEach(function (p) {
+        var it = byId[p.id];
+        if (!it || !(p.end > p.start)) return;
+        var when = p.end <= now ? 'past' : p.start <= now ? 'live' : 'ahead';
+        (when === 'live' ? out : rest).push({ it: it, prog: { start: p.start, end: p.end, title: String(p.title || ''), desc: '' }, when: when });
+      });
+      // On now, then the channels by name, then what is to come and the archive's.
+      (r && r.ok && r.channels || []).forEach(function (id) { if (byId[id]) out.push({ it: byId[id], prog: null, when: 'channel' }); });
+      out = out.concat(rest);
+      // The LG titles' focus stays on its title as these come in above it.
+      var wasLg = finder.row - finder.tv.length;
+      finder.tv = out.slice(0, 70);
+      if (finder.results.length && !finder.typing) finder.row = Math.max(0, wasLg) + finder.tv.length;
+      showHits();
+      committed();
+      if (finder.tvOnly || !finder.results.length && !finder.loading) {
+        setStatus(out.length ? tvFoundText() : t('home.search.none', 'Nothing for \u201c{query}\u201d', { query: q }));
+      }
+    });
+  }
+
+  function tvFoundText() {
+    return finder.tv.length === 1 ? t('home.search.tvFoundOne', '1 hit in Internet TV') : t('home.search.tvFound', '{n} hits in Internet TV', { n: finder.tv.length });
+  }
+
+  // On now, a day and time to come, or from the archive.
+  function tvWhen(h) {
+    if (h.when === 'channel') return '<span class="yr">' + esc(t('home.search.channel', 'Channel')) + '</span>';
+    var p = h.prog, day = iptv.guideDay(p.start);
+    var span = (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end));
+    if (h.when === 'live') return '<span class="yr live">' + esc(t('home.tv.onNow', 'On now')) + '</span><span>' + esc(span) + '</span>';
+    if (h.when === 'past') return '<span class="yr">' + esc(t('home.tv.archive', 'Archive')) + '</span><span>' + esc(span) + '</span>';
+    return '<span class="yr' + (iptv.hasReminder(h.it, p) ? ' live' : '') + '">' + esc(span) + '</span>';
+  }
+
+  function tvHitsHtml() {
+    return finder.tv.map(function (h, i) {
+      var g = iptv.glyphHtml(h.it);
+      return '<div class="hit tvhit" data-r="' + i + '"><div class="poster glyph">' + (g || '<span class="mono">' + esc(String(h.it.name).charAt(0)) + '</span>') + '</div>' +
+        '<div class="info"><div class="ttl">' + esc(h.prog ? h.prog.title : h.it.name) + '</div><div class="meta">' + tvWhen(h) +
+        (h.prog ? '<span>' + esc(h.it.name) + '</span>' : h.it.group ? '<span>' + esc(h.it.group) + '</span>' : '') + '</div></div></div>';
+    }).join('');
+  }
+
+  // OK on a hit: a channel or a programme on now plays live, one from the archive plays from it, one to come sets a reminder.
+  function openTvHit(h) {
+    var now = Date.now();
+    if (h.prog && h.prog.start > now) return iptv.toggleReminder(h.it, h.prog);
+    var archived = h.prog && h.prog.end <= now;
+    if (archived && !iptv.inArchive(h.it, h.prog)) return toast(h.prog.title, t('home.tv.finished', 'That has finished'));
+    closeSearch();
+    state.rail = false;
+    iptv.openPlayer(h.it, archived ? h.prog : null);
   }
 
   function minutesText(m) {
@@ -3911,8 +4030,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function showHits() {
-    var html = '';
-    finder.results.forEach(function (hit, i) {
+    var html = tvHitsHtml(), tvn = finder.tv.length;
+    finder.results.forEach(function (hit, n) {
+      var i = n + tvn;
       var meta = [hit.kind === 'film' ? t('home.search.film', 'Film') : t('home.search.series', 'Series')];
       if (hit.year) meta.push({ yr: String(hit.year) });
       if (hit.minutes) meta.push(minutesText(hit.minutes));
@@ -3929,8 +4049,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         '<div class="where">' + chips + '</div></div></div>';
     });
     $('hits').innerHTML = html;
+    iptv.wireGlyphs($('hits'));
     // A poster LG no longer serves, or one blocked, leaves the title's initial.
-    var imgs = $('hits').querySelectorAll('.poster img');
+    var imgs = $('hits').querySelectorAll('.hit:not(.tvhit) .poster img');
     for (var j = 0; j < imgs.length; j++) {
       imgs[j].onerror = function () {
         var span = document.createElement('span');
@@ -3949,7 +4070,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     finder.row = Math.max(0, Math.min(finder.row, hits.length - 1));
     for (var i = 0; i < hits.length; i++) {
       var on = i === finder.row && !finder.typing;
-      hits[i].className = 'hit' + (on ? ' on' : '');
+      hits[i].className = 'hit' + (i < finder.tv.length ? ' tvhit' : '') + (on ? ' on' : '');
       var chips = hits[i].querySelectorAll('.chip');
       if (on) finder.col = Math.max(0, Math.min(finder.col, chips.length - 1));
       for (var c = 0; c < chips.length; c++) chips[c].className = 'chip' + (on && c === finder.col ? ' focus' : '');
@@ -3963,8 +4084,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function openHit() {
+    if (finder.row < finder.tv.length) return openTvHit(finder.tv[finder.row]);
     if (finder.opening || finder.loading) return;
-    var hit = finder.results[finder.row], app = hit && hit.apps[finder.col];
+    var hit = lgHit(finder.row), app = hit && hit.apps[finder.col];
     if (!app) return;
     finder.opening = true;
     var revision = finder.revision;
@@ -3992,7 +4114,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (k === KEY.back) {
       if (backDown) return true;
       backDown = true;
-      if (finder.typing && finder.results.length) stopTyping();
+      if (finder.typing && rowCount()) stopTyping();
       else closeSearch();
       return true;
     }
@@ -4004,14 +4126,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         runSearch();
         return true;
       }
-      if (k === KEY.down && finder.results.length) { stopTyping(); return true; }
+      if (k === KEY.down && rowCount()) { stopTyping(); return true; }
       return false;
     }
     finder.commit = false;
-    if (!finder.results.length && (k === KEY.ok || k === KEY.up)) { startTyping(); return true; }
+    if (!rowCount() && (k === KEY.ok || k === KEY.up)) { startTyping(); return true; }
     if (k === KEY.left) finder.col--;
     else if (k === KEY.right) finder.col++;
-    else if (k === KEY.down) { if (finder.row < finder.results.length - 1) { finder.row++; finder.col = 0; } }
+    else if (k === KEY.down) { if (finder.row < rowCount() - 1) { finder.row++; finder.col = 0; } }
     else if (k === KEY.up) {
       if (finder.row === 0) { startTyping(); return true; }
       finder.row--; finder.col = 0;
@@ -4301,17 +4423,56 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // OK or Back held repeats on webOS: the sound is made once, at the first press.
     if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !iptv.adder.typing) { okSoundDown = true; navTick(); }
     if (e.keyCode === KEY.back && !backSoundDown) { backSoundDown = true; navTick(); }
+    /*
+     * OK held repeats on webOS, and one press can outlast the view it was
+     * for: the PIN's last digit closed the pad, and the same press, still
+     * down, was OK on the menu's row under it, which took the lock off again
+     * (a C6). A repeat is an OK within OK_REPEAT_MS of the last, with no
+     * release between; by time as well, as a keyboard's Enter has no release.
+     */
+    var okRepeat = false;
+    if (e.keyCode === KEY.ok) {
+      okRepeat = okPressedAt > 0 && Date.now() - okPressedAt < OK_REPEAT_MS;
+      okPressedAt = Date.now();
+    }
+    if (okRepeat && (iptv.pinpad.open || iptv.player.open || iptv.guide.open || (iptv.lmenu.open && !iptv.lmenu.typing))) { e.preventDefault(); return; }
+    if (iptv.pinpad.open) {
+      e.preventDefault();
+      if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
+      if (e.keyCode === KEY.ok) { if (iptv.pinpad.okDown) return; iptv.pinpad.okDown = true; }
+      return iptv.pinKey(e.keyCode);
+    }
+    if (iptv.lmenu.open) {
+      if (e.keyCode === KEY.back) { e.preventDefault(); if (backDown) return; backDown = true; }
+      // OK held repeats, and the press that opened the menu is still down.
+      if (e.keyCode === KEY.ok && !iptv.lmenu.typing) { e.preventDefault(); if (iptv.lmenu.okDown) return; iptv.lmenu.okDown = true; }
+      if (iptv.listMenuKey(e.keyCode)) e.preventDefault();
+      return;
+    }
+    /*
+     * OK in Internet TV's views is acted on at its release, and held it opens
+     * the menu: a Magic Remote from 2025 on has no colour keys, nor pause.
+     */
     if (iptv.player.open) {
       e.preventDefault();
-      // OK held repeats on webOS: acted on once, at its first press.
-      if (e.keyCode === KEY.ok) { if (iptv.player.okDown) return; iptv.player.okDown = true; }
+      if (e.keyCode === KEY.ok) {
+        if (iptv.player.okDown) return;
+        iptv.player.okDown = true;
+        if (iptv.player.askLive || iptv.player.list || iptv.player.failed) return iptv.playerKey(KEY.ok);
+        return iptv.okHold(function () { iptv.playerKey(KEY.ok); }, iptv.openPlayerMenu);
+      }
       if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
       return iptv.playerKey(e.keyCode);
     }
     if (iptv.guide.open) {
       e.preventDefault();
       if (e.keyCode === KEY.back) { if (backDown) return; backDown = true; }
-      if (e.keyCode === KEY.ok) { if (iptv.guide.okDown) return; iptv.guide.okDown = true; }
+      if (e.keyCode === KEY.ok) {
+        if (iptv.guide.okDown) return;
+        iptv.guide.okDown = true;
+        if (iptv.guide.tabs) return iptv.guideKey(KEY.ok);
+        return iptv.okHold(function () { iptv.guideKey(KEY.ok); }, function () { iptv.guideKey(KEY.yellow); });
+      }
       return iptv.guideKey(e.keyCode);
     }
     // The remote's Guide button never reaches the page: webOS opens LG's own guide (G3, webOS 9.2.2).
@@ -4384,7 +4545,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   function onKeyUp(e) {
     if (e.keyCode === KEY.back) { backDown = false; backSoundDown = false; return; }
-    if (e.keyCode === KEY.ok) { okSoundDown = false; finder.okDown = false; iptv.player.okDown = false; iptv.adder.okDown = false; iptv.guide.okDown = false; }
+    if (e.keyCode === KEY.ok) {
+      okSoundDown = false; finder.okDown = false; iptv.player.okDown = false; iptv.adder.okDown = false; iptv.guide.okDown = false; iptv.pinpad.okDown = false;
+      iptv.lmenu.okDown = false;
+      okPressedAt = 0;
+      iptv.okRelease();
+    }
     if (iptv.player.open || iptv.adder.open || iptv.guide.open) return;
     if (e.keyCode !== KEY.ok || !okDownAt) return;
     e.preventDefault();
@@ -4467,6 +4633,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!data || !layout || layoutBusy) return;
     if (pointerOff()) return clickAsOk();
     if (iptv.player.open) return iptv.playerClick(e.target);
+    if (iptv.pinpad.open) return;
+    if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
     if (iptv.guide.open) return iptv.guideClick(e.target);
     if (iptv.adder.open) return iptv.adderClick(e.target);
     if (folder.open) {

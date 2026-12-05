@@ -109,6 +109,8 @@
 #gTabs span.on{color:#ece7df;border-bottom-color:#ece7df}
 #gTabs.focus span.on{color:#ece7df;border-bottom-color:#e9ad55}
 #gTimes{position:relative;height:50px;margin-left:300px;overflow:hidden}
+/* How the menu is reached, where the remote has no colour keys. */
+#gHint{position:absolute;right:112px;top:18px;font-size:20px;color:#6b665e}
 #gTimes span{position:absolute;top:14px;font-size:21px;color:#a39d93;padding-left:8px;border-left:1px solid #2a2825;height:36px}
 #gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
 .gr{display:-webkit-flex;display:flex;height:78px;border-top:1px solid #0c0b0a}
@@ -118,16 +120,54 @@
 .gr .gnm{font-size:22px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gr.focus .gnm{color:#ece7df}
 .gr .gnm em{font-style:normal;color:#6b665e;margin-right:12px;font-variant-numeric:tabular-nums}
+/* A channel locked with the PIN. */
+.gr .gnm em.lk{margin:0 0 0 10px;font-size:15px;letter-spacing:.5px;border:1px solid #3a3732;border-radius:4px;padding:1px 6px;vertical-align:2px}
 .gr .lane{position:relative;-webkit-flex:1 1 auto;flex:1 1 auto;overflow:hidden}
 .gc{position:absolute;top:5px;bottom:5px;padding:9px 14px 0;background:#100f0d;border-radius:4px;overflow:hidden;outline:2px solid transparent;outline-offset:-2px;white-space:nowrap;
   -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
 .gc.past{background:#080807}
 .gc.past b{color:#6b665e}
+/* A programme gone by that the archive still has: OK plays it. */
+.gc.arch{background:#0f0e0c}
+.gc.arch b{color:#a39d93}
+/* Drawn, not a character: the TV's font has no arrow for it (a C6 showed a blue box). */
+.gc.arch b:before{content:"";display:inline-block;border-style:solid;border-width:7px 0 7px 11px;border-color:transparent transparent transparent #e9ad55;margin-right:10px}
+/* A programme being recorded, or set to be: a red dot after its title. */
+.gc.recm b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#d8443a;margin-left:10px;vertical-align:3px}
+.gc.rcd i em{font-style:normal;color:#a39d93;margin-left:18px}
+.gc.rcd.live i em{color:#d8443a}
+/* A programme to come with a reminder set: an amber dot after its title. */
+.gc.rem b:after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#e9ad55;margin-left:10px;vertical-align:3px}
 .gc.live{background:#1a1814}
 .gc.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{display:block;font-style:normal;font-size:17px;color:#6b665e;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
 .gc.none b{font-weight:400;color:#6b665e}
+/* The PIN, over everything: four digits from the number keys, or Up and Down. */
+#pinpad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:10;background:rgba(0,0,0,.88);display:none;text-align:center;padding-top:300px}
+#pinpad.on{display:block}
+#ppTitle{font-family:'Outfit',sans-serif;font-size:52px;font-weight:300;margin:0 0 50px}
+#ppDigits{display:-webkit-flex;display:flex;-webkit-justify-content:center;justify-content:center}
+#ppDigits span{width:110px;height:140px;line-height:140px;margin:0 14px;border-radius:8px;background:#141310;font-family:'Outfit',sans-serif;font-size:72px;
+  outline:2px solid transparent;outline-offset:-2px;color:#ece7df}
+#ppDigits span.focus{outline-color:#ece7df}
+#ppHint{font-size:24px;color:#a39d93;margin-top:44px}
+#ppHint.bad{color:#e9ad55}
+/* The owner's lists for a channel, over the guide's right. */
+#lmenu{position:absolute;right:0;top:0;bottom:0;width:720px;padding:96px 112px 0 72px;z-index:9;
+  background:linear-gradient(270deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);display:none}
+#lmenu.on{display:block}
+#lmTitle{font-family:'Outfit',sans-serif;font-size:48px;font-weight:300;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lmSub{font-size:22px;color:#a39d93;margin:10px 0 30px}
+.lm{position:relative;height:76px;line-height:76px;padding:0 24px 0 64px;font-size:28px;border-radius:6px;outline:2px solid transparent;outline-offset:-2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a39d93}
+.lm.focus{outline-color:#ece7df;color:#ece7df}
+.lm.in:before{content:"\2713";position:absolute;left:22px;color:#e9ad55}
+.lm.add{color:#6b665e}
+.lm.add.focus{color:#ece7df}
+#lmAsk{display:none;border-bottom:2px solid #ece7df;margin-top:20px}
+#lmenu.typing #lmAsk{display:block}
+#lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;color:#ece7df;caret-color:#ece7df}
 /* Over the programmes, softly: the time now reads through their titles. */
 #gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.6;display:none}
 #gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}

@@ -96,6 +96,18 @@ assert.equal(parse.xtreamExtension(acct.formats), 'm3u8');
 assert.equal(parse.xtreamExtension(['ts']), 'ts');
 console.log('  ✓ an Xtream login is checked by auth and status, whatever the HTTP status said');
 
+assert.equal(parse.xtreamUtcOffset({ timestamp_now: 1795000000, time_now: '2026-11-18 12:06:40' }), 60);
+assert.equal(parse.xtreamUtcOffset({ timestamp_now: 1795000000, time_now: '2026-11-18 06:36:41' }), -270, 'to the quarter hour, seconds apart');
+assert.strictEqual(parse.xtreamUtcOffset({ timestamp_now: 1795000000 }), null);
+assert.strictEqual(parse.xtreamUtcOffset(null), null);
+assert.equal(parse.xtreamAccount({ user_info: { auth: 1, status: 'Active' }, server_info: { timestamp_now: '1795000000', time_now: '2026-11-18 11:06:40' } }).utcOffset, 0);
+// 23:30 UTC is half past midnight the next day on a panel an hour ahead.
+assert.equal(parse.xtreamArchiveUrl('http://p.test:8080/', 'u s', 'p/w', '101', Date.UTC(2026, 10, 18, 23, 30), 44.5, 60, 'm3u8'),
+  'http://p.test:8080/timeshift/u%20s/p%2Fw/45/2026-11-19:00-30/101.m3u8');
+assert.equal(parse.xtreamArchiveUrl('http://p.test', 'u', 'p', '7', Date.UTC(2026, 0, 2, 3, 4), 60, null, 'ts'),
+  'http://p.test/timeshift/u/p/60/2026-01-02:03-04/7.ts');
+console.log('  ✓ an archive address names its start in the panel\'s own time, from its clock');
+
 assert.equal(parse.maybeBase64('TGl2ZTogTGVlZHMgdiBGdWxoYW0='), 'Live: Leeds v Fulham');
 assert.equal(parse.maybeBase64('News'), 'News');
 assert.equal(parse.maybeBase64('Sport'), 'Sport');
