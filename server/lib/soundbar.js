@@ -7,6 +7,8 @@ var iv = util.toBuffer("'%^Ur7gy$~t+f)%@", 'ascii');
 var productView = 'PRODUCT_INFO', macView = 'MAC_INFO_DEV', speakerView = 'SPK_LIST_VIEW_INFO', settingsView = 'SETTING_VIEW_INFO';
 var eqView = 'EQ_VIEW_INFO', inputsView = 'FUNC_VIEW_INFO';
 var views = [productView, speakerView, settingsView, eqView, inputsView];
+// Dolby Atmos (15) and DTS:X (18) are active decoding states rather than selectable sound effects.
+var NON_SELECTABLE_EQ = { 15: true, 18: true };
 var connectTo = net.connect;
 
 function init(options) {
@@ -69,7 +71,9 @@ function controls(state) {
   var speaker = state[speakerView], settings = state[settingsView], eq = state[eqView];
   addRangeRow(speakerView, 'i_vol', speaker.i_vol_min, speaker.i_vol_max, 0, 1);
   addToggleRow(speakerView, 'b_mute');
-  addChoiceRow(eqView, 'i_curr_eq', eq.ai_eq_list);
+  addChoiceRow(eqView, 'i_curr_eq', Array.isArray(eq.ai_eq_list)
+    ? eq.ai_eq_list.filter(function (id) { return !NON_SELECTABLE_EQ[id]; })
+    : eq.ai_eq_list);
   addChoiceRow(inputsView, 'i_curr_func', state[inputsView].ai_func_list);
   if (settings.b_nighttime_enable !== false) {
     if (typeof settings.b_night_time === 'boolean') addToggleRow(settingsView, 'b_night_time');

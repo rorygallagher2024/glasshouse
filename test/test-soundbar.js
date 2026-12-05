@@ -152,8 +152,28 @@ simulate({ host: target.host }, null, false, function (err, device) {
   assert.strictEqual(row(device, 'i_bass').min, -5);
   assert.strictEqual(row(device, 'i_bass').max, 5);
   assert.strictEqual(row(device, 'i_treble').value, 0);
+  assert.deepEqual(row(device, 'i_curr_eq').options, [14, 0, 13, 6, 12, 5]);
   assert.strictEqual(row(device, 'i_curr_func').value, 7);
 }, configureSk10y);
+simulate({ host: target.host, id: 'soundbar-under-test' }, null, false, function (err, device) {
+  assert.ifError(err);
+  assert.strictEqual(row(device, 'i_curr_eq').value, 15);
+  assert.deepEqual(row(device, 'i_curr_eq').options, [0, 19]);
+}, function (mock) {
+  mock.views.EQ_VIEW_INFO = { ai_eq_list: [0, 15, 18, 19], i_curr_eq: 15 };
+});
+simulate({ host: target.host, id: 'soundbar-under-test' }, { key: 'i_curr_eq', value: 15 }, false, function (err, device, writes) {
+  assert.strictEqual(err, 'invalid');
+  assert.deepEqual(writes, []);
+}, function (mock) {
+  mock.views.EQ_VIEW_INFO = { ai_eq_list: [0, 15, 18, 19], i_curr_eq: 0 };
+});
+simulate({ host: target.host, id: 'soundbar-under-test' }, { key: 'i_curr_eq', value: 18 }, false, function (err, device, writes) {
+  assert.strictEqual(err, 'invalid');
+  assert.deepEqual(writes, []);
+}, function (mock) {
+  mock.views.EQ_VIEW_INFO = { ai_eq_list: [0, 15, 18, 19], i_curr_eq: 0 };
+});
 simulate({ host: target.host, id: 'sk10y-uuid' }, { key: 'i_bass', value: 2 }, false, function (err, device, writes) {
   assert.ifError(err);
   assert.deepEqual(writes, [{ i_bass: 7 }]);
