@@ -393,8 +393,13 @@ var CONSENT_BY_DOCUMENT = {
 // adoverlay-service, which places ads over live TV, reads shoppingOnAllowed
 // with customadsAllowed and acrOnAllowed. A C9 (webOS 4.10.2) has no such
 // service, and there acr2 reads acrOnAllowed (#629).
+// additional3Allowed: only sam names it, among additional1 to 5, to hold back
+// an app whose requiredEULA is additional3; no app on a C6 (webOS 11.2.0) asks
+// for it. Where a firmware ties it to an agreement of its own,
+// CONSENT_BY_DOCUMENT names it first.
 var CONSENT_READ_BY = {
-  shoppingOnAllowed: msg('srv.consent.shoppingOn.detail', 'Read by the service that places ads and offers over live TV, alongside personalised advertising')
+  shoppingOnAllowed: msg('srv.consent.shoppingOn.detail', 'Read by the service that places ads and offers over live TV, alongside personalised advertising'),
+  additional3Allowed: msg('srv.consent.additional3.detail', 'Read only by LG\'s app launcher, which holds back an app that asks for it while it is off. No app was found to ask for it.')
 };
 
 function consentByDocument(key) {

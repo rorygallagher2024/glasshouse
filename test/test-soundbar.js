@@ -130,6 +130,44 @@ simulate(target, null, false, function (error, device) {
   }, function (mock) { mock.views.PRODUCT_INFO.s_model_name = model; });
 });
 
+// Older LG soundbars (e.g. SK10Y) omit s_model_name and s_uuid from PRODUCT_INFO,
+// reporting s_uuid in MAC_INFO_DEV, model in FUNC_VIEW_INFO.s_bt_name, and b_night_mode / b_auto_display.
+function configureSk10y(mock) {
+  mock.views.PRODUCT_INFO = { i_network_type: 1, i_model_no: 3, i_model_type: 0 };
+  mock.views.MAC_INFO_DEV = { s_uuid: 'sk10y-uuid' };
+  mock.views.SPK_LIST_VIEW_INFO = { i_vol: 20, i_vol_min: 0, i_vol_max: 40, i_curr_func: 7, b_mute: false, s_user_name: 'Sound Bar' };
+  mock.views.SETTING_VIEW_INFO = { b_drc: true, b_auto_display: false, b_auto_vol: false, b_night_mode: false,
+    i_woofer_level: 15, i_woofer_min: -15, i_woofer_max: 6, s_user_name: 'Sound Bar' };
+  mock.views.EQ_VIEW_INFO = { i_curr_eq: 13, i_bass: 5, i_treble: 5, ai_eq_list: [14, 0, 13, 6, 12, 5, 15] };
+  mock.views.FUNC_VIEW_INFO = { ai_func_list: [0, 15, 1, 12, 6, 10, 2], s_bt_name: 'LG SK10(BD:64)', i_curr_func: 7 };
+}
+simulate({ host: target.host }, null, false, function (err, device) {
+  assert.ifError(err);
+  assert.strictEqual(device.id, 'sk10y-uuid');
+  assert.strictEqual(device.model, 'LG SK10(BD:64)');
+  assert.strictEqual(device.name, 'Sound Bar');
+  assert.strictEqual(row(device, 'b_night_mode').value, false);
+  assert.strictEqual(row(device, 'b_auto_display').value, false);
+  assert.strictEqual(row(device, 'i_bass').value, 0);
+  assert.strictEqual(row(device, 'i_bass').min, -5);
+  assert.strictEqual(row(device, 'i_bass').max, 5);
+  assert.strictEqual(row(device, 'i_treble').value, 0);
+  assert.strictEqual(row(device, 'i_curr_func').value, 7);
+}, configureSk10y);
+simulate({ host: target.host, id: 'sk10y-uuid' }, { key: 'i_bass', value: 2 }, false, function (err, device, writes) {
+  assert.ifError(err);
+  assert.deepEqual(writes, [{ i_bass: 7 }]);
+  assert.strictEqual(row(device, 'i_bass').value, 2);
+}, configureSk10y);
+simulate({ host: target.host, id: 'sk10y-uuid' }, { key: 'b_night_mode', value: true }, false, function (err, device, writes) {
+  assert.ifError(err);
+  assert.deepEqual(writes, [{ b_night_mode: true }]);
+  assert.strictEqual(row(device, 'b_night_mode').value, true);
+}, configureSk10y);
+simulate({ host: target.host, id: 'other-device' }, null, false, function (err) {
+  assert.strictEqual(err, 'identity');
+}, configureSk10y);
+
 // The dashboard's write and both live viewers share the same connection.
 var complete = false;
 step(function (done) {

@@ -1078,8 +1078,17 @@ function guideJob(cb) {
     [parse.normalise(w.epgId), parse.normalise(w.name)].forEach(function (n) { if (n) wantedNorms[n] = true; });
   });
   var map = null, byGuide = {}, matched = 0, anyOk = false, lastErr = null, i = 0;
+  var dirty = true, sourceStarts = {};
   function resolve() {
-    map = parse.matchGuide(wanted, guideIds);
+    var next = parse.matchGuide(wanted, guideIds);
+    if (map) {
+      // Drop programmes from this feed if a later channel changes the match.
+      Object.keys(map).forEach(function (k) {
+        if (map[k] !== next[k]) progs[k].length = sourceStarts[k];
+      });
+    }
+    map = next;
+    dirty = false;
     byGuide = {};
     Object.keys(map).forEach(function (k) { (byGuide[map[k]] = byGuide[map[k]] || []).push(k); });
     matched = Object.keys(map).length;
@@ -1103,19 +1112,28 @@ function guideJob(cb) {
     }
     var g = urls[i++];
     map = null;
+    dirty = true;
+    Object.keys(progs).forEach(function (k) { sourceStarts[k] = progs[k].length; });
     var reader = new parse.XmltvReader(function (c) {
       if (!c.id) return;
-      if (wantedIds[c.id]) guideIds.ids[c.id] = true;
+      // Some XMLTV feeds interleave each channel with its programmes.
+      if (wantedIds[c.id] && !guideIds.ids[c.id]) {
+        guideIds.ids[c.id] = true;
+        dirty = true;
+      }
       var norms = [parse.normalise(c.id)].concat(c.names.map(parse.normalise));
       var seen = {};
       norms.forEach(function (n) {
         if (!n || seen[n] || !wantedNorms[n]) return;
         seen[n] = true;
         var l = guideIds.byNorm[n] = guideIds.byNorm[n] || [];
-        if (l.indexOf(c.id) === -1 && l.length < 3) l.push(c.id);
+        if (l.indexOf(c.id) === -1 && l.length < 3) {
+          l.push(c.id);
+          dirty = true;
+        }
       });
     }, function (p) {
-      if (!map) resolve();
+      if (dirty) resolve();
       var keys = byGuide[p.channel];
       if (!keys || p.start === null) return;
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
@@ -1132,7 +1150,7 @@ function guideJob(cb) {
     });
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
       if (err) { lastErr = err; return nextUrl(); }
-      if (!map) resolve();
+      if (dirty) resolve();
       anyOk = true;
       say({ progress: { guide: i, programmes: reader.programmes } });
       nextUrl();
@@ -1395,7 +1413,9 @@ function enigma2EpgJob(cb) {
       }
       var start = parseInt(ev.begin_timestamp, 10) * 1000, length = parseInt(ev.duration_sec, 10) * 1000;
       if (!(start > 0) || !(length > 0) || start > to || start + length < from || list.length >= ENIGMA2_EVENTS_MAX) return;
-      list.push({ start: start, stop: start + length, title: String(ev.title || ''), desc: String(ev.longdesc || ev.shortdesc || '') });
+      // OpenWebif HTML-escapes a programme's title and descriptions (&quot;, &amp;) in its JSON.
+      list.push({ start: start, stop: start + length, title: parse.unescapeXml(ev.title || ''),
+        desc: parse.unescapeXml(ev.longdesc || ev.shortdesc || '') });
     });
     var url = enigma2Url(src, '/api/epgmulti?bRef=' + encodeURIComponent(bouquet.ref) + '&time=' + Math.floor(from / 1000) +
       '&endTime=' + Math.floor(to / 1000));

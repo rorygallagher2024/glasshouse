@@ -29,6 +29,17 @@
  * boot, 7 s into a B8's), so an input with nothing coming in does not hold the
  * restart back: its No Signal screen is drawn again, plain, with nothing lost.
  *
+ * On a C3 (webOS 11.2) each input runs its own input app process, and LG's
+ * preload manager opens some in the background by itself (HDMI 1 and live TV,
+ * about 76 s and some minutes into a boot), after the server has mounted the
+ * file, so they load the new screen already. So where /proc shows which
+ * process is which and when it started, only processes started before the
+ * file last changed are restarted, by their pid, and only an input of one of
+ * those holds the restart back; with none left nothing is restarted. A
+ * preloaded input no longer holds it back for good, and an input that already
+ * has the new screen is not touched. Where any of that is not known, the
+ * input app is restarted whole, as before.
+ *
  * Art mode draws the picture frame's pictures (lib/art) full screen under
  * LG's drifting box, which fades once the first picture is in, so until then,
  * or with nothing to show, LG's "No Signal" stays. It asks Art's address only
@@ -323,6 +334,13 @@ function iconBlock(indent) {
 // An input on screen, which restarting the input app would blank.
 var INPUT_IN_FRONT = /^com\.webos\.app\.(hdmi|externalinput|livetv|inputcommon|livemenuplayer|livezoom|acrhdmi|adhdmi)/;
 var RETRY_MS = 60000;
+// After the restart on webOS 9, SAM learns the input closed about 1 s later and
+// opens Home; an input launched before then is closed with it (a C2). So the
+// input is opened again once Home is in front, or after REOPEN_WAIT_MS where
+// it stays (webOS 4).
+var HOME_IN_FRONT = /^com\.(webos\.app|tvweb)\.home$/;
+var REOPEN_POLL_MS = 250;
+var REOPEN_WAIT_MS = 5000;
 
 var luna = null;
 var execFn = execFile;
@@ -330,7 +348,18 @@ var stateDir = '/var/lib/tvweb';
 var userNoSignalsDir = USER_NOSIGNALS_DIR;
 var appQml = APP_QML;
 var retryMs = RETRY_MS;
+var reopenPollMs = REOPEN_POLL_MS;
+var reopenWaitMs = REOPEN_WAIT_MS;
 var mountinfo = '/proc/self/mountinfo';
+var procDir = '/proc';
+// USER_HZ, the unit of a process's start time in /proc/<pid>/stat: 100 on
+// Linux on ARM and x86. A start later than now, read with it, means it is not,
+// and the whole input app is restarted as before.
+var CLOCK_TICKS = 100;
+var killFn = function (pid) { process.kill(pid); };
+// Seconds after boot the file the input app loads last changed, or null when
+// not known (a restart taken up from an earlier server without it).
+var changedAt = null;
 // A restart still owed, kept where a reboot clears it, so a server restart takes it up again.
 var pendingFile = '/var/run/tvweb-nosignal-restart';
 var retryTimer = null;
@@ -578,7 +607,12 @@ function init(opts) {
   userNoSignalsDir = opts.userNoSignalsDir || (opts.stateDir && opts.stateDir !== '/var/lib/tvweb' ? path.join(stateDir, 'nosignals') : USER_NOSIGNALS_DIR);
   appQml = opts.appQml || APP_QML;
   retryMs = opts.retryMs || RETRY_MS;
+  reopenPollMs = opts.reopenPollMs || REOPEN_POLL_MS;
+  reopenWaitMs = opts.reopenWaitMs || REOPEN_WAIT_MS;
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
+  procDir = opts.procDir || '/proc';
+  killFn = opts.kill || function (pid) { process.kill(pid); };
+  changedAt = null;
   pendingFile = opts.pendingFile || '/var/run/tvweb-nosignal-restart';
   webosMajor = opts.webos ? parseInt(String(opts.webos), 10) : 0;
   customCache = null;
@@ -722,10 +756,77 @@ function nothingComingIn(reply, appId) {
 }
 
 // An input SAM lists as running other than the one in front, or ''.
-function inputsBehind(running, front) {
+// old: from oldInputs; an input whose process already has the new screen is left out.
+function inputsBehind(running, front, old) {
   for (var i = 0; i < running.length; i++) {
     var id = running[i] && running[i].id;
-    if (typeof id === 'string' && id !== INPUT_APP && id !== front && INPUT_IN_FRONT.test(id)) return id;
+    if (typeof id === 'string' && id !== INPUT_APP && id !== front && INPUT_IN_FRONT.test(id)) {
+      if (old && !old.pids[String(running[i].processid)]) continue;
+      return id;
+    }
+  }
+  return '';
+}
+
+// Seconds since boot, or null.
+function uptimeNow() {
+  try {
+    var s = parseFloat(fs.readFileSync(path.join(procDir, 'uptime'), 'utf8'));
+    return isFinite(s) && s > 0 ? s : null;
+  } catch (e) { return null; }
+}
+
+// The file the input app loads has just changed.
+function changedNow() { changedAt = uptimeNow(); }
+
+// The input app's processes, pid to seconds after boot it started, or null
+// where /proc cannot be read.
+function inputProcesses() {
+  var names, out = {};
+  try { names = fs.readdirSync(procDir); } catch (e) { return null; }
+  for (var i = 0; i < names.length; i++) {
+    if (!/^\d+$/.test(names[i])) continue;
+    var cmd, stat;
+    try {
+      cmd = fs.readFileSync(path.join(procDir, names[i], 'cmdline'), 'utf8');
+      if (path.basename(cmd.split('\u0000')[0]) !== INPUT_APP) continue;
+      stat = fs.readFileSync(path.join(procDir, names[i], 'stat'), 'utf8');
+    } catch (e) { continue; }   // gone meanwhile
+    // Field 22, counted from the one after the name, which may hold spaces.
+    var fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+    var start = parseInt(fields[19], 10);
+    if (!(start >= 0)) return null;
+    out[names[i]] = start / CLOCK_TICKS;
+  }
+  return out;
+}
+
+/*
+ * The input app processes started before the file last changed, as
+ * { pids: { pid: true }, count }, or null where that is not known: the change
+ * not timed, /proc not readable, or an input SAM lists with no process found.
+ */
+function oldInputs(running) {
+  if (changedAt === null) return null;
+  var procs = inputProcesses(), now = uptimeNow();
+  if (!procs || now === null) return null;
+  var pids = {}, count = 0;
+  for (var pid in procs) {
+    if (procs[pid] > now + 1) return null;
+    if (procs[pid] <= changedAt) { pids[pid] = true; count++; }
+  }
+  for (var i = 0; i < running.length; i++) {
+    var id = running[i] && running[i].id;
+    // The input app's own entry hosts the inputs and holds nothing back itself.
+    if (typeof id !== 'string' || id === INPUT_APP || !INPUT_IN_FRONT.test(id)) continue;
+    if (!Object.prototype.hasOwnProperty.call(procs, String(running[i].processid))) return null;
+  }
+  return { pids: pids, count: count };
+}
+
+function processOf(running, appId) {
+  for (var i = 0; i < running.length; i++) {
+    if (running[i] && running[i].id === appId) return String(running[i].processid);
   }
   return '';
 }
@@ -736,7 +837,9 @@ function inputsBehind(running, front) {
  */
 function restartWhenFree() {
   restartPending = true;
-  try { fs.writeFileSync(pendingFile, '1\n', 'utf8'); } catch (e) { /* asked again only until the server restarts */ }
+  // With the change's time, which a server started again in the same boot (the
+  // file is gone after a reboot) takes up with the restart.
+  try { fs.writeFileSync(pendingFile, changedAt === null ? '1\n' : 'changed ' + changedAt + '\n', 'utf8'); } catch (e) { /* asked again only until the server restarts */ }
   if (retryTimer) return;
   var ask = luna ? luna : function (uri, params, cb) { cb(null); };
   var later = function () {
@@ -744,16 +847,46 @@ function restartWhenFree() {
     if (retryTimer.unref) retryTimer.unref();
   };
   // reopen: the input in front. On webOS 9 (a C2) the input closes with the
-  // input app and Home opens; on webOS 4 (a B8) it stays, and opening it again
-  // changes nothing.
-  var restart = function (reopen) {
+  // input app and Home opens about 1 s later; an input launched before that is
+  // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
+  // stays, and opening it again after the wait changes nothing. Where another
+  // app comes to the front meanwhile, it is left there.
+  var reopenOnceClosed = function (reopen) {
+    var waited = 0;
+    var look = function () {
+      ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+        var front = r && typeof r.appId === 'string' ? r.appId : '';
+        if (HOME_IN_FRONT.test(front) || waited >= reopenWaitMs) {
+          return ask('com.webos.applicationManager/launch', { id: reopen }, function () {});
+        }
+        if (front && front !== reopen && front !== INPUT_APP) {
+          return console.log('nosignal: ' + reopen + ' is not opened again, as ' + front + ' came in front');
+        }
+        waited += reopenPollMs;
+        var t = setTimeout(look, reopenPollMs);
+        if (t.unref) t.unref();
+      });
+    };
+    look();
+  };
+  var done = function () {
     restartPending = false;
     heldBy = '';
     try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
-    execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, function () {
-      console.log('nosignal: the input app restarted, so its No Signal screen is ' + modeLabel(wanted()));
-      if (reopen) ask('com.webos.applicationManager/launch', { id: reopen }, function () {});
+  };
+  // old: from oldInputs; then only its processes are stopped, else all of them.
+  var restart = function (reopen, old) {
+    done();
+    var after = function () {
+      console.log('nosignal: the input app restarted' + (old ? ' (' + Object.keys(old.pids).join(', ') + ')' : '') +
+        ', so its No Signal screen is ' + modeLabel(wanted()));
+      if (reopen) reopenOnceClosed(reopen);
+    };
+    if (!old) return execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, after);
+    Object.keys(old.pids).forEach(function (pid) {
+      try { killFn(parseInt(pid, 10)); } catch (e) { /* gone meanwhile */ }
     });
+    setTimeout(after, 0);
   };
   var check = function () {
     retryTimer = null;
@@ -764,23 +897,48 @@ function restartWhenFree() {
         if (!restartPending) return;
         // Not known which apps run: asked again later, as one may be an input.
         if (!rr || !Array.isArray(rr.running)) return later();
-        var behind = inputsBehind(rr.running, appId);
+        var old = oldInputs(rr.running);
+        if (old && !old.count) {
+          done();
+          console.log('nosignal: each input app process started after the change, so the No Signal screen is ' + modeLabel(wanted()) + ' without a restart');
+          return;
+        }
+        var behind = inputsBehind(rr.running, appId, old);
         if (behind) {
           if (behind !== heldBy) console.log('nosignal: the input app restarts once ' + behind + ', open behind ' + (appId || 'another app') + ', is closed');
           heldBy = behind;
           return later();
         }
         heldBy = '';
-        if (!INPUT_IN_FRONT.test(appId)) return restart(null);
+        if (!INPUT_IN_FRONT.test(appId)) return restart(null, old);
+        // The input in front already has the new screen: nothing on screen blanks.
+        if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
         ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
           if (!restartPending) return;
-          if (nothingComingIn(inputs, appId)) restart(appId);
-          else later();
+          if (!nothingComingIn(inputs, appId)) return later();
+          // Asked again just before: on a wake, Glasshouse Home opens over the
+          // input a few seconds in, and reopening the input then puts it back
+          // over Home, which a webOS 11.2 C3 left unable to open until the
+          // TV restarted.
+          ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
+            if (!restartPending) return;
+            var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
+            if (stillFront === appId) restart(appId, old);
+            else later();
+          });
         });
       });
     });
   };
   check();
+}
+
+// A restart the last server still owed, with the change's time where it kept it.
+function takeUpOwed() {
+  var m = null;
+  try { m = /^changed (\d+(?:\.\d+)?)\s*$/.exec(fs.readFileSync(pendingFile, 'utf8')); } catch (e) { /* asked as before */ }
+  changedAt = m ? parseFloat(m[1]) : null;
+  restartWhenFree();
 }
 
 /*
@@ -810,6 +968,7 @@ function mountOwn(file, mode, cb) {
     else {
       lastProblem = '';
       console.log('nosignal: the ' + modeLabel(mode) + ' No Signal screen is mounted');
+      changedNow();
       restartWhenFree();
     }
     cb(status());
@@ -870,20 +1029,21 @@ function apply(cb) {
       if (!writePatched(origText, mode, false)) return cb(status());
       lastProblem = '';
       console.log('nosignal: switched to the ' + modeLabel(mode) + ' No Signal screen');
+      changedNow();
       restartWhenFree();
     } else if (!restartPending && fs.existsSync(pendingFile)) {
-      restartWhenFree();
+      takeUpOwed();
     }
     return cb(status());
   }
   if (!on && isMounted) {
     return execFn('/bin/umount', [file], { timeout: 5000 }, function (err) {
       if (err) problem('could not unmount the No Signal screen: ' + err.message);
-      else { lastProblem = ''; console.log('nosignal: LG\'s No Signal screen is back'); restartWhenFree(); }
+      else { lastProblem = ''; console.log('nosignal: LG\'s No Signal screen is back'); changedNow(); restartWhenFree(); }
       cb(status());
     });
   }
-  if (!restartPending && fs.existsSync(pendingFile)) restartWhenFree();
+  if (!restartPending && fs.existsSync(pendingFile)) takeUpOwed();
   cb(status());
 }
 

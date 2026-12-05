@@ -385,6 +385,10 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
   background:transparent;border:0;border-radius:var(--r-sm);text-align:left;
   font-family:'Manrope';font-weight:500;font-size:13.5px;letter-spacing:.10em;text-transform:uppercase;
   color:var(--w60);padding:10px 12px;cursor:pointer;white-space:nowrap;position:relative;transition:background .12s ease,color .12s ease}
+/* About 150px for the label: Защита OLED-экрана and OLED-panelkarbantartás
+   run past the sidebar on one line, so a label wraps, hyphenated in the page's
+   language where the browser can, and broken anywhere as a last resort. */
+.tabs button>span{min-width:0;white-space:normal;overflow-wrap:anywhere;hyphens:auto;line-height:1.35}
 .tabs button[hidden]{display:none}
 .tabs button:hover{color:var(--w90);background:var(--w06)}
 .tabs button:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
@@ -2007,6 +2011,7 @@ button.tools-jump:active{background:var(--w80)}
 .rk-more>summary::-webkit-details-marker{display:none}
 .rk-more>summary::before{content:'▸';font-size:12px;transition:transform .15s}
 .rk-more[open]>summary::before{transform:rotate(90deg)}
+.rk-more>.sub{margin:0 0 14px}
 .rk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media (max-width:820px){.rk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rk-key{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:84px;padding:14px 16px;
@@ -2120,11 +2125,11 @@ button.tools-jump:active{background:var(--w80)}
    top-to-bottom on narrow viewports. */
 /* The fold's title with what it is for beneath it, both seen while it is closed. */
 .audio-now{margin:0 0 clamp(26px,3.6vw,38px)}
-.audio-fold{display:flex;flex-direction:column;gap:6px;min-width:0}
+.audio-fold{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .audio-fold .pv-sub{font-family:'Manrope';font-weight:400;margin:0}
 .audio-more{margin-top:clamp(34px,4.5vw,48px)}
 .audio-more[open]>summary{margin-bottom:6px}
-#audio-bar > summary{justify-content:space-between}
+#audiopane .pv-d>summary{justify-content:space-between}
 .soundbar-head,.soundbar-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .soundbar-head{justify-content:space-between;margin:12px 0 16px}
 #audio-bar-status{margin:0;flex:1;overflow-wrap:anywhere}
@@ -2379,6 +2384,18 @@ button.hm-card.warn .hm-name{color:var(--cand)}
 .hm-gh-pip i{position:absolute;right:3px;bottom:3px;width:3px;height:3px;border-radius:50%;background:#30de61}
 .hm-gh-rows{display:flex;flex-direction:column;gap:2.5px;margin:auto 0}
 .hm-s-gh.bottom .hm-gh-rows{margin:auto 0 0}
+.hm-s-gh.centred .hm-gh-row{justify-content:center}
+.hm-s-gh.centred .hm-gh-lbl{text-align:center}
+.hm-s-gh.clock-left .hm-gh-head{flex-direction:row}
+.hm-s-gh.clock-right .hm-gh-head{flex-direction:row-reverse}
+.hm-s-gh.clock-center .hm-gh-head{position:relative;flex-direction:row;justify-content:flex-end}
+.hm-s-gh.clock-center .hm-gh-clock{position:absolute;left:50%;transform:translateX(-50%)}
+.hm-s-gh.shape-square .hm-gh-tile:not(.inp){border-radius:4%}
+.hm-s-gh.shape-squircle .hm-gh-tile:not(.inp){border-radius:34%}
+.hm-s-gh.shape-circle .hm-gh-tile:not(.inp){border-radius:50%}
+.hm-s-gh.shape-leaf .hm-gh-tile:not(.inp){border-radius:50% 8%}
+.hm-s-gh.shape-arch .hm-gh-tile:not(.inp){border-radius:50% 50% 12% 12%}
+.hm-s-gh.shape-drop .hm-gh-tile:not(.inp){border-radius:50% 50% 50% 6%}
 .hm-gh-lbl{font-size:5.5px;letter-spacing:.05em;line-height:1.1;color:var(--look-text,#ece7df);opacity:.65}
 .hm-s-gh.alt .hm-gh-lbl{display:none}
 .hm-gh-row{display:flex;gap:3.5px}

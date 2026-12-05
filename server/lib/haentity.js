@@ -243,6 +243,81 @@ function requestHaJson(targetUrl, token, opts, cb) {
   req.end();
 }
 
+/*
+ * Relays a camera's live picture to res, as Home Assistant's MJPEG stream
+ * (/api/camera_proxy_stream), so the TV's page gets it without the token.
+ * Ends when either side does. cb(error) once, with '' when the stream
+ * started; a stream that never starts is answered 502 here.
+ *
+ * The doorbell of the first install measured (a UniFi G4 Doorbell Pro) sent
+ * 2 frames a second of about 108 KB, its first byte 0.1 s after the request.
+ */
+function streamCamera(entityId, req, res, cb) {
+  cb = cb || function () {};
+  if (!configured()) {
+    res.writeHead(503, { 'Content-Type': 'text/plain' });
+    res.end('Home Assistant API not set up');
+    return cb('not configured');
+  }
+  var parsed = url.parse(cfg.url + '/api/camera_proxy_stream/' + encodeURIComponent(entityId));
+  var isHttps = parsed.protocol === 'https:';
+  var lib = isHttps ? https : http;
+  var done = false;
+  var piped = null;
+  /** @type {https.RequestOptions} */
+  var reqOpts = {
+    hostname: parsed.hostname,
+    port: parsed.port || (isHttps ? 443 : 80),
+    path: parsed.path,
+    method: 'GET',
+    headers: { 'Authorization': 'Bearer ' + cfg.token }
+  };
+  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  function fail(code, text) {
+    if (done) return;
+    done = true;
+    if (!res.headersSent) {
+      res.writeHead(code, { 'Content-Type': 'text/plain' });
+      res.end(text);
+    } else {
+      res.end();
+    }
+    cb(text);
+  }
+  var upstream = lib.request(reqOpts, function (up) {
+    if (up.statusCode !== 200) {
+      up.resume();
+      return fail(502, 'Home Assistant answered ' + up.statusCode + ' for ' + entityId);
+    }
+    done = true;
+    upstream.setTimeout(0);
+    res.writeHead(200, {
+      'Content-Type': up.headers['content-type'] || 'multipart/x-mixed-replace',
+      'Cache-Control': 'no-store'
+    });
+    piped = up;
+    up.pipe(res);
+    cb('');
+  });
+  upstream.setTimeout(TIMEOUT_MS, function () {
+    upstream.abort();
+    fail(504, 'Home Assistant did not start the camera within ' + TIMEOUT_MS + ' ms');
+  });
+  upstream.on('error', function (e) {
+    fail(502, formatRequestError(e, parsed.hostname, isHttps, cfg.tlsRejectUnauthorized !== false));
+  });
+  // The page closed, or the response was ended here: nothing more is read
+  // from Home Assistant.
+  function stop() {
+    if (piped) piped.unpipe(res);
+    upstream.abort();
+  }
+  req.on('close', stop);
+  res.on('close', stop);
+  res.on('finish', stop);
+  upstream.end();
+}
+
 // A cache entry as read() hands it back, or null for one not yet seeded.
 function fromCache(entityId) {
   var hit = cache[entityId];
@@ -803,6 +878,7 @@ module.exports = {
   readMany: readMany,
   list: list,
   callService: callService,
+  streamCamera: streamCamera,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,
