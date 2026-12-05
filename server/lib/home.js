@@ -770,11 +770,18 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
-  // Until it is first saved, the switch before it: reopenAfterWake, true or false.
-  // Neither, as in a home.json saved before that switch, is the default: the reopen ran there.
+  /*
+   * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
+   * as true, its default, so true says nothing of a choice; false was one and
+   * stays Off. 0.164.0 took true for Reopen Home, which so came to almost
+   * every TV: a Reopen Home saved without remoteWakeFixSettled is moved to
+   * Refocus Home once, and one chosen after that is kept (#1122).
+   */
   var wakeFix = raw.remoteWakeFix;
-  if (wakeFix === undefined && typeof raw.reopenAfterWake === 'boolean') wakeFix = raw.reopenAfterWake ? 'reopen' : 'off';
+  if (wakeFix === undefined && raw.reopenAfterWake === false) wakeFix = 'off';
+  if (wakeFix === 'reopen' && raw.remoteWakeFixSettled !== true) wakeFix = 'focus';
   if (WAKE_FIXES.indexOf(wakeFix) !== -1) d.remoteWakeFix = wakeFix;
+  d.remoteWakeFixSettled = true;
   d.view = raw.view === 'alternative' ? 'alternative' : 'standard';
   d.previewAlways = raw.previewAlways === true;
   d.previewInTile = raw.previewInTile === true;
@@ -1014,6 +1021,7 @@ function setLayout(body, cb) {
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
     remoteWakeFix: WAKE_FIXES.indexOf(body.remoteWakeFix) !== -1 ? body.remoteWakeFix : c.remoteWakeFix,
+    remoteWakeFixSettled: true,
     // showWeather is the switch an older dashboard still sends.
     weather: body.weather !== undefined ? body.weather
       : typeof body.showWeather === 'boolean' ? (body.showWeather ? 'ha' : 'off') : c.weather,
@@ -4448,7 +4456,10 @@ function wakeFocusReported() {
 function preloadWakeFocus() {
   if (!flutterHome() || !readConfig().enabled || readConfig().remoteWakeFix !== 'focus') return;
   luna('com.webos.applicationManager/launch', { id: WAKE_FOCUS_APP, preload: 'full' }, function (r) {
-    if (!r || !r.returnValue) console.log('home: the TV would not load the blank window before the standby');
+    if (r && r.returnValue) return;
+    // Not installed where Refocus Home came by the move from Reopen Home, not by a choice made here.
+    console.log('home: the TV would not load the blank window before the standby; installing it');
+    ensureWakeFocusApp();
   });
 }
 
