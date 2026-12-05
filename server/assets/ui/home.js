@@ -739,10 +739,11 @@ function renderHomeRows() {
       const titleHtml = kind === 'app'
         ? `<input type="text" class="inp-name inp-name-in home-app-name" translate="no" maxlength="60" value="${esc(it.title)}" placeholder="${esc(it.defTitle)}" data-app-name="${esc(id)}" data-cur="${esc(it.title)}" data-def="${esc(it.defTitle)}" aria-label="${esc(t('home.appNameLabel', 'App name'))}" ${editable ? '' : 'disabled'} onkeydown="homeAppNameKey(event, this)" onblur="homeRenameApp(this)">`
         : `<span translate="no">${esc(it.title)}</span>`;
-      return `<div class="prot-row home-tile${hidden || folded ? ' home-hidden' : ''}">
+      return `<div class="prot-row home-tile${hidden || folded ? ' home-hidden' : ''}"${kind === 'app' ? ` data-home-app="${esc(id)}"` : ''}>
         <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
           ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
         <div class="prot-status">
+          ${kind === 'app' ? homeAppGrip(movable) : ''}
           <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
           <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
           ${kind === 'app' ? homePlaceSelect(id, hidden, folded, usable) :
@@ -857,6 +858,113 @@ function homeMoveTile(kind, i, d) {
   if (j < 0 || j >= order.length) return;
   [order[i], order[j]] = [order[j], order[i]];
   // Only this row: the others keep following their own default order.
+  homeSaveLayout({ order: { [kind]: order } });
+}
+
+// The grip at an app card's bottom left: a pointer drag works with a mouse and
+// a finger alike, where the native drag events would leave a phone behind.
+const HOME_APP_GRIP = '<svg viewBox="0 0 16 16" width="12" height="16" aria-hidden="true"><circle cx="5" cy="4" r="1.1" fill="currentColor"/><circle cx="11" cy="4" r="1.1" fill="currentColor"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="11" cy="12" r="1.1" fill="currentColor"/></svg>';
+
+function homeAppGrip(movable) {
+  return `<span class="home-grip${movable ? '' : ' off'}"${movable ? ' onpointerdown="homeAppDragStart(event)"' : ''}>${HOME_APP_GRIP}</span>`;
+}
+
+let homeAppDrag = null;
+
+function homeAppDragStart(e) {
+  if (!homeWritable() || homeSort('app') !== 'custom' || e.button !== 0) return;
+  const card = e.currentTarget.closest('.home-tile[data-home-app]');
+  if (!card) return;
+  e.preventDefault();
+  homeAppDrag = {
+    id: card.dataset.homeApp, pointerId: e.pointerId, card,
+    x: e.clientX, y: e.clientY, target: null, after: false, frame: 0
+  };
+  card.classList.add('home-dragging');
+  document.body.classList.add('home-app-dragging');
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) { /* not every engine */ }
+  document.addEventListener('pointermove', homeAppDragMove);
+  document.addEventListener('pointerup', homeAppDragDrop);
+  document.addEventListener('pointercancel', homeAppDragCancel);
+  homeAppDrag.frame = requestAnimationFrame(homeAppDragScroll);
+}
+
+function homeAppDragMove(e) {
+  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
+  homeAppDrag.x = e.clientX;
+  homeAppDrag.y = e.clientY;
+  homeAppDragHover();
+}
+
+// The card under the pointer marks one side of itself as where the app would
+// land: the half it is over decides which.
+function homeAppDragHover() {
+  const drag = homeAppDrag;
+  if (!drag) return;
+  document.querySelectorAll('#home-rows .home-drop-before, #home-rows .home-drop-after')
+    .forEach(c => c.classList.remove('home-drop-before', 'home-drop-after'));
+  drag.target = null;
+  const el = document.elementFromPoint(drag.x, drag.y);
+  const card = el && el.closest ? el.closest('.home-tile[data-home-app]') : null;
+  if (!card || card === drag.card) return;
+  const rect = card.getBoundingClientRect();
+  drag.after = drag.x > rect.left + rect.width / 2;
+  drag.target = card.dataset.homeApp;
+  card.classList.add(drag.after ? 'home-drop-after' : 'home-drop-before');
+}
+
+// A long row scrolls while the pointer rests near the window's edge.
+function homeAppDragScroll() {
+  const drag = homeAppDrag;
+  if (!drag) return;
+  const edge = 64;
+  let by = 0;
+  if (drag.y < edge) by = -Math.max(4, Math.round((edge - drag.y) / 4));
+  else if (drag.y > window.innerHeight - edge) by = Math.max(4, Math.round((drag.y - (window.innerHeight - edge)) / 4));
+  if (by) {
+    window.scrollBy(0, by);
+    homeAppDragHover();
+  }
+  drag.frame = requestAnimationFrame(homeAppDragScroll);
+}
+
+function homeAppDragDrop(e) {
+  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
+  const drag = homeAppDrag;
+  homeAppDragEnd();
+  if (drag.target) homeDropTile('app', drag.id, drag.target, drag.after);
+}
+
+function homeAppDragCancel(e) {
+  if (!homeAppDrag || e.pointerId !== homeAppDrag.pointerId) return;
+  homeAppDragEnd();
+}
+
+function homeAppDragEnd() {
+  const drag = homeAppDrag;
+  if (!drag) return;
+  homeAppDrag = null;
+  cancelAnimationFrame(drag.frame);
+  document.removeEventListener('pointermove', homeAppDragMove);
+  document.removeEventListener('pointerup', homeAppDragDrop);
+  document.removeEventListener('pointercancel', homeAppDragCancel);
+  drag.card.classList.remove('home-dragging');
+  document.body.classList.remove('home-app-dragging');
+  document.querySelectorAll('#home-rows .home-drop-before, #home-rows .home-drop-after')
+    .forEach(c => c.classList.remove('home-drop-before', 'home-drop-after'));
+}
+
+// The dragged app goes before or after the card it was dropped on, in the
+// whole row's order, hidden and folded tiles included.
+function homeDropTile(kind, id, targetId, after) {
+  if (!homeWritable() || id === targetId) return;
+  const order = homeCat.order[kind].slice();
+  const from = order.indexOf(id);
+  if (from < 0) return;
+  order.splice(from, 1);
+  const at = order.indexOf(targetId);
+  order.splice(at < 0 ? order.length : at + (after ? 1 : 0), 0, id);
+  if (order.every((v, i) => v === homeCat.order[kind][i])) return;
   homeSaveLayout({ order: { [kind]: order } });
 }
 

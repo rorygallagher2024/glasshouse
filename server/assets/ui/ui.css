@@ -2539,8 +2539,20 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 #home-rows .prot-table>.prot-row:not(.home-tile),.home-ch-add>.prot-row,.home-dark .vol-row{max-width:540px}
 #home-rows .prot-row.home-tile,#home-recents .prot-row.home-tile,#home-ch-list .prot-row{
   padding:12px 14px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
-#home-rows .prot-row.home-tile{flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px}
+#home-rows .prot-row.home-tile{position:relative;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px}
 #home-rows .prot-row.home-tile .prot-status{justify-content:flex-end;padding-top:10px;border-top:1px solid var(--w06)}
+/* The grip sits at the card's bottom left, the arrows at its right. */
+.home-grip{display:flex;align-items:center;margin-inline-end:auto;padding-inline-end:8px;color:var(--w35);
+  cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.home-grip:hover{color:var(--w90)}
+.home-grip.off{opacity:.35;cursor:default}
+.home-grip.off:hover{color:var(--w35)}
+.home-tile.home-dragging{opacity:.4}
+.home-tile.home-drop-before::after,.home-tile.home-drop-after::after{content:'';position:absolute;top:8px;bottom:8px;
+  width:3px;border-radius:2px;background:var(--w100)}
+.home-tile.home-drop-before::after{inset-inline-start:-9px}
+.home-tile.home-drop-after::after{inset-inline-end:-9px}
+body.home-app-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}
 #home-recents .prot-row.home-tile,#home-ch-list .prot-row{align-items:center}
 #home-rows .prot-row.home-tile.home-hidden,#home-recents .prot-row.home-tile.home-hidden{border-style:dashed}
 span.pill.home-fixed-pill{min-width:116px;padding:0 12px;justify-content:center;text-align:center}

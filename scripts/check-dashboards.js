@@ -2901,6 +2901,23 @@ async function visitHomeOrder(browser, base, problems) {
     await saved;
     if (saves[saves.length - 1].sort.app !== 'custom') problems.push('Home order: the Home tab did not save Your order');
 
+    // A card's grip drags it into the row's order, after the card it is dropped on.
+    // Reloaded first, so the save's own reload has finished drawing the cards.
+    await page.goto(base + '/?tab=home');
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .home-grip');
+    const appCards = page.locator('#home-rows .home-row[data-kind="app"] .home-tile[data-home-app]');
+    const cardCount = await appCards.count();
+    if (cardCount !== 3) problems.push('Home order: the Apps row showed ' + cardCount + ' cards with a grip');
+    const dropBox = await appCards.nth(1).boundingBox();
+    saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout');
+    await appCards.nth(0).locator('.home-grip').dragTo(appCards.nth(1), { targetPosition: { x: dropBox.width - 12, y: 20 } });
+    await saved;
+    const dragged = saves[saves.length - 1].order && saves[saves.length - 1].order.app;
+    if (JSON.stringify(dragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
+      problems.push('Home order: dragging an app card did not save its new place: ' + JSON.stringify(dragged));
+    }
+
     layout.folder = ['two'];
     layout.hiddenRows = ['ch'];
     await page.goto(base + '/assets/dashboard.html?tab=home');
