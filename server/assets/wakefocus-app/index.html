@@ -27,7 +27,7 @@ html,body{margin:0;background:transparent}
 
   document.addEventListener('webOSRelaunch', function () {
     var x = new XMLHttpRequest();
-    x.open('GET', 'http://localhost:' + PORT + '/api/home/wake-focus?shown=1', true);
+    x.open('GET', 'http://localhost:' + PORT + '/api/home/wake-focus', true);
     x.timeout = 800;
     x.send();
     setTimeout(function () { window.close(); }, CLOSE_MS);

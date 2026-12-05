@@ -61,4 +61,8 @@ television(6, true, 'level', 'HDMI ARC');
 speaker(9, false, 1);
 television(20, true, 'level', 'HDMI ARC');
 readings(9, false); // The selected bar is playing Bluetooth.
+assert.strictEqual(context.soundbarChoice('i_curr_eq', 5), 'User');
+assert.strictEqual(context.soundbarChoice('i_curr_eq', 12), 'Adaptive Sound Control');
+assert.strictEqual(context.soundbarChoice('i_curr_eq', 13), 'Movie');
+assert.strictEqual(context.soundbarChoice('i_curr_func', 2), 'Portable');
 console.log('test-soundbar-ui.js passed');

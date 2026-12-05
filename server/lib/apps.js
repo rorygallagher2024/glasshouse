@@ -47,6 +47,7 @@ var PROTECTED_APP_IDS = {
   'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true,
   'com.tvweb.ask': true,
+  'com.tvweb.hacamera': true,
   'com.tvweb.habar': true,
   'com.tvweb.wakefocus': true,
   'org.webosbrew.hbchannel': true,
