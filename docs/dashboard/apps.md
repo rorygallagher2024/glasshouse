@@ -30,6 +30,8 @@ After a [settings backup](server.md#glasshouse) is restored, the apps it listed 
 
 Catalogs other than the Homebrew Channel's, such as the one a developer keeps for a fork of an app. Pasting a catalog's address and choosing **Add catalog** lists its apps here, each with Install, Update or Uninstall (and Launch, once installed) and the catalog it is from, and they are checked for updates with the rest. A GitHub repository's page can be pasted in place of the address, and the dashboard reads the `repo.json` it keeps, as many such catalogs do. Each catalog shows how many apps it offers, or why it could not be read, and **Remove** takes it off the list; apps installed from it stay on the TV. Their apps show 12 at a time in a card grid, as the Homebrew Channel's do, with a search box once there are more than 12.
 
+A catalog can include an app's manifest directly or link to a separate HTTPS manifest. If an app's manifest cannot be read, that app is skipped and the rest of the catalog still loads.
+
 These apps are listed apart from the Homebrew Channel's, so an app both list, such as YouTube AdFree and a fork of it, shows in each, and Install or Update installs the one in that list. Where the TV has an LG store app under the same id, as YouTube is for YouTube AdFree and its forks, the catalog's app shows as not installed, and installing it asks before replacing the store's. An app from an added catalog is never given root without asking, as for an install from a URL.
 
 Apps here also show **View source** when their catalog declares a valid HTTPS source address, regardless of where the repository is hosted.
