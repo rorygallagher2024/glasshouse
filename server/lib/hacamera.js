@@ -14,7 +14,8 @@
  * dismisses it. What became of it goes back on <prefix>/events/haCamera, the
  * event entity's topic: event_type "answer" with the option's id in
  * "choice", "dismissed" for Back, "timeout" when left alone, "replaced" when
- * another card came before it was answered, "closed" when
+ * another card or a question (lib/ask.js) took its place, as the TV shows
+ * one of the two at a time, "closed" when
  * <prefix>/command/haCameraClose took it away, or "failed" when the TV would
  * not show it.
  *
@@ -41,6 +42,10 @@ var GRACE_MS = 5000;
 
 var lunaFn = null;
 var tvAppFn = null;
+// Whether Home Assistant's API is set up, which the camera's picture needs.
+var haReadyFn = function () { return true; };
+// Called as a card goes up: the TV shows one overlay of this kind at a time.
+var onShowFn = function () {};
 /** @type {function(Object): void} */
 var publishFn = function () {};
 var installed = null;   // whether the app is on the TV, once looked at
@@ -119,6 +124,13 @@ function show(raw, cb) {
   var parsed = parse(raw);
   if (!parsed.card) return cb({ ok: false, error: parsed.error });
   if (!lunaFn) return cb({ ok: false, error: 'not ready' });
+  // Without Home Assistant's API the card would open with no picture: it is
+  // refused here, and Home Assistant told, instead.
+  if (!haReadyFn()) {
+    publishFn({ event_type: 'failed', id: parsed.card.id });
+    return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
+  }
+  onShowFn();
   finish('replaced');
   var c = parsed.card;
   c.seq = ++seq;
@@ -197,13 +209,16 @@ function answer(token, choice, how) {
 
 /*
  * opts: luna (call), tvApp(action, cb) the app's install script,
- * publish(event) what became of the card, to MQTT.
+ * publish(event) what became of the card, to MQTT, haReady() whether Home
+ * Assistant's API is set up, onShow() as a card goes up.
  */
 function init(opts) {
   opts = opts || {};
   if (opts.luna) lunaFn = opts.luna;
   if (typeof opts.tvApp === 'function') tvAppFn = opts.tvApp;
   if (typeof opts.publish === 'function') publishFn = opts.publish;
+  if (typeof opts.haReady === 'function') haReadyFn = opts.haReady;
+  if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
 }
 
 // The app is reinstalled by a release; it is looked at again before the next card.
@@ -221,5 +236,7 @@ module.exports = {
   cameraFor: cameraFor,
   answer: answer,
   close: close,
+  // The card up gives way to another overlay: 'replaced'.
+  replace: function () { return finish('replaced'); },
   forgetInstalled: forgetInstalled
 };

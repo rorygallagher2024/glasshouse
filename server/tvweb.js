@@ -761,6 +761,8 @@ var onAskAnswer = null;
 askQuestion.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'ask-app'); },
+  // A question opening closes the camera card's window: tell Home Assistant now.
+  onShow: function () { haCamera.replace(); },
   publish: function (ev) {
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
@@ -775,6 +777,9 @@ var onCameraEvent = null;
 haCamera.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
+  haReady: function () { return haEntity.configured(); },
+  // A camera card opening closes the question's window: tell Home Assistant now.
+  onShow: function () { askQuestion.replace(); },
   publish: function (ev) {
     console.log('hacamera: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     if (onCameraEvent) onCameraEvent(ev);

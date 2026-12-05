@@ -107,4 +107,27 @@ assert.strictEqual(result.ok, false);
 assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }, { event_type: 'failed', id: 'nope' }]);
 console.log('  ✓ haCameraClose takes the card away, and a refused launch is failed');
 
+// A question going up ends the card at once, as the TV closes its window.
+events = [];
+refuseLaunch = false;
+var shown = 0;
+haCamera.init({ onShow: function () { shown++; } });
+haCamera.show({ id: 'door', camera: 'camera.a' });
+assert.strictEqual(shown, 1, 'the question up is told to give way');
+assert.strictEqual(haCamera.replace(), true);
+assert.strictEqual(haCamera.replace(), false);
+assert.deepEqual(events, [{ event_type: 'replaced', id: 'door' }]);
+console.log('  ✓ a card gives way to a question with replaced');
+
+// Without Home Assistant's API there would be no picture: refused, and told.
+events = [];
+launches = [];
+refuseLaunch = false;
+haCamera.init({ haReady: function () { return false; } });
+haCamera.show({ id: 'noha', camera: 'camera.a' }, function (r) { result = r; });
+assert.strictEqual(result.ok, false);
+assert.strictEqual(launches.length, 0);
+assert.deepEqual(events, [{ event_type: 'failed', id: 'noha' }]);
+console.log('  ✓ a card is refused while Home Assistant\'s API is not set up');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');
