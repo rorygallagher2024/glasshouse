@@ -308,7 +308,7 @@ step('a speaker level is written to configd one at a time, only the latest waiti
 step('the filter draws a speaker level written just now, keeps an old one without drawing it, and makes the bar with no Brightness key set', function (done) {
   var shown = [], made = 0, subscribed = [];
   var volumeBar = { restartClosingTimer: function () {}, closeView: function () {} };
-  var volumeView = { children: [volumeBar], exterior: true };
+  var volumeView = { children: [volumeBar] };
   volumeView.parent = { children: [volumeView] };
   var sandbox = vm.createContext({
     console: console,
@@ -329,7 +329,7 @@ step('the filter draws a speaker level written just now, keeps an old one withou
   assert.strictEqual(made, 1, 'the bar is made for a speaker level');
   assert.deepEqual(shown, [], 'an old level is kept, not drawn');
   assert.strictEqual(vm.runInContext('glasshouseOsdBar.speakerLevel', sandbox), 30);
-  assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeView', sandbox), volumeView, 'told LG\'s volume view, to see when the sound goes out over ARC');
+  assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeBar', sandbox), volumeBar, 'told LG\'s volume bar, whose exterior says the sound goes out over ARC');
   sandbox.p = payload(28, Date.now());
   vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
   assert.deepEqual(shown, [[28, 'lg', 'volume']], 'a level written just now is drawn as a volume');
@@ -342,8 +342,14 @@ step('the filter draws a speaker level written just now, keeps an old one withou
 
 step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it otherwise', function (done) {
   var qml = levelBar.COMPOSITOR_BAR_QML;
-  assert.ok(/property bool speakerOwns: speakerLevel >= 0 && volumeView !== null && volumeView\.exterior === true/.test(qml));
+  assert.ok(/property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar\.exterior === true/.test(qml));
   assert.ok(/onOpening: bar\.lgVolume\(false\); onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
+  assert.ok(/onClosed: bar\.hideLg\(false\)/.test(qml), 'LG\'s bar gets its content back as it closes');
+  var flat = qml.replace(/\n/g, ' ');
+  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume"\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
+  assert.ok(!/volumeBar\.closeView\(\); \}\s*'?,?\s*'?\s*else show\(speakerLevel/.test(flat), 'LG\'s bar is no longer closed against its own reopening');
+  assert.ok(/volumeBar\.isOpen && !lgHidden\) volumeBar\.closeView\(\)/.test(flat), 'a hidden LG bar is left to close by itself');
+  assert.ok(/lgScale = volumeBar\.scale; volumeBar\.scale = 0;/.test(flat) && /else volumeBar\.scale = lgScale;/.test(flat), 'hidden by its scale, which LG\'s open animation leaves alone, and put back');
   assert.ok(/function lgVolume\(done\) \{\s*'?,?\s*'?\s*if \(!speakerOwns\) \{ giveWay\(done\); return; \}/.test(qml.replace(/\n/g, ' ')), 'without a speaker level it gives way as before');
   assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
   assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume"/.test(qml), 'a volume shows LG\'s speaker');
