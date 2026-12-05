@@ -4248,5 +4248,6 @@
  "server.appUpdates.auto": {"text": "Alkalmazások automatikus frissítése", "from": "Update apps automatically"},
  "server.appUpdates.auto.desc": {"text": "Az LG áruházából származó alkalmazásokat magától frissíti. Ha a Glasshouse Home be van kapcsolva, egy frissítésre váró alkalmazás nem biztos, hogy megnyílik, mert az LG kezdőképernyője, amely a frissítésről kérdez, nem jelenik meg. Az LG ezt a kapcsolót nem mutatja a menüiben.", "from": "Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus."},
  "srv.appUpdate.notOffered": {"text": "Ezen a tévén nincs ilyen beállítás", "from": "This TV has no such setting"},
- "srv.appUpdate.refused": {"text": "A tévé nem fogadta el a változtatást", "from": "The TV did not take the change"}
+ "srv.appUpdate.refused": {"text": "A tévé nem fogadta el a változtatást", "from": "The TV did not take the change"},
+ "srv.home.updateAsked": {"text": "Frissítés vár rá. Válaszolj a tévé ezzel kapcsolatos kérdésére.", "from": "It has an update waiting. Answer the TV's question about it."}
 }

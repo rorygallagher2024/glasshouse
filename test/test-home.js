@@ -210,6 +210,8 @@ function luna(uri, p, cb) {
   } else if (uri === 'airplay.service/showAirplayPage') {
     tv.order.push('airplay page');
     if (tv.airplayPageRefused) r = { returnValue: false, errorText: 'Denied method call' };
+  } else if (uri === 'com.webos.service.pkgUpdate/statusAll') {
+    r.status = { apps: tv.updates || [] };
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.order.push('launch ' + p.id);
     tv.launched.push(p.id);
@@ -2943,6 +2945,34 @@ step('LG\'s notifications and search are on the Apps row where the TV has them',
         assert.ok(r.ok, r.error);
         assert.deepEqual(tv.launched, ['com.webos.app.voice']);
         done();
+      });
+    });
+  });
+});
+
+step('an app with an update waiting is launched for the TV to ask about it, and the view answered at once (#1927)', function (done) {
+  var held = [];
+  start(null, { lunaHeld: function (uri, payload, waitMs, cb) { held.push({ uri: uri, payload: payload, waitMs: waitMs, cb: cb }); } });
+  tv.updates = [{ nsu: 'N', status: 'F', prohibit: 'N', id: 'netflix', type: 'A' }];
+  home.open({ kind: 'app', id: 'youtube.leanback.v4' }, function (yt) {
+    assert.ok(yt.ok, yt.error);
+    assert.deepEqual(tv.launched, ['youtube.leanback.v4'], 'an app with no update opens as before');
+    assert.strictEqual(held.length, 0);
+    home.open({ kind: 'app', id: 'netflix' }, function (r) {
+      assert.strictEqual(r.ok, false);
+      assert.strictEqual(r.asking, true, 'the view is told the TV asks, not that it failed');
+      assert.strictEqual(held.length, 1);
+      assert.strictEqual(held[0].uri, 'com.webos.applicationManager/launch');
+      assert.deepEqual(held[0].payload, { id: 'netflix', checkUpdateOnLaunch: true });
+      assert.ok(held[0].waitMs >= 60000, 'waits as long as someone may take to answer');
+      held[0].cb({ returnValue: false, errorCode: -313, errorText: 'canceled to launch' });
+      assert.deepEqual(tv.launched, ['youtube.leanback.v4'], 'declined: nothing more is launched');
+      home.open({ kind: 'app', id: 'netflix' }, function () {
+        held[1].cb({ returnValue: false, errorCode: -1, errorText: 'Could not validate json message against schema' });
+        setTimeout(function () {
+          assert.deepEqual(tv.launched, ['youtube.leanback.v4', 'netflix'], 'a TV that does not know the flag opens it as before');
+          done();
+        }, 20);
       });
     });
   });

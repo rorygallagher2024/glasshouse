@@ -328,6 +328,8 @@ var LIST_TTL_MS = 30000;
 var CHANNELS_TTL_MS = 600000;
 
 var lunaFn = null;
+// lib/luna's callHeld, for a launch sam holds while it asks about an update; null where not given.
+var lunaHeldFn = null;
 // lib/privacy's blockedBy: whether the Privacy tab's blocker stops a host.
 var blockedByFn = null;
 /** @type {null | function(): {calls: Object<string, number>, subscriptions: Object<string, number>}} */
@@ -2752,6 +2754,45 @@ function launch(id, params, cb) {
 }
 
 /*
+ * An app opened from Home, asking about its update where one waits (#1927).
+ * sam asks whether to update an app that has one waiting only when the launch
+ * says checkUpdateOnLaunch, which LG's Home sends and a plain launch does not:
+ * without it a C5 (webOS 11.2) did not open YouTube, with no question shown,
+ * until LG's Home was opened. The apps with one waiting are those LG's own
+ * apps screen reads, com.webos.service.pkgUpdate/statusAll (a C2, webOS 9.2.2).
+ * sam holds that launch until its question is answered, so it is made apart
+ * and the view is answered at once: Home comes back under the question, as
+ * LG's does. Every other app is launched as before.
+ */
+var UPDATE_ASK_MS = 10 * 60000;
+function launchApp(id, cb) {
+  updatesWaiting(function (ids) {
+    if (!ids[id] || !lunaHeldFn) return launch(id, null, cb);
+    console.log('home: ' + id + ' has an update waiting; the TV asks about it');
+    lunaHeldFn('com.webos.applicationManager/launch', { id: id, checkUpdateOnLaunch: true }, UPDATE_ASK_MS, function (r) {
+      if (r && r.returnValue) return console.log('home: ' + id + ' opened after the TV asked about its update');
+      if (r && r.errorCode === -313) return console.log('home: ' + id + ' not opened: its update was declined');
+      // Not answered, or the flag not known here: opened as before.
+      console.error('home: ' + id + ': the TV did not ask about its update (' +
+        (r ? [r.errorCode, r.errorText].join(' ') : 'no answer') + '); opening it as it is');
+      launch(id, null, function () {});
+    });
+    cb({ ok: false, asking: true, error: msg('srv.home.updateAsked', 'It has an update waiting. Answer the TV\'s question about it.') });
+  });
+}
+
+// The apps with an update waiting, as { id: true }; none where the TV does not say.
+function updatesWaiting(cb) {
+  if (!lunaFn) return cb({});
+  lunaFn('com.webos.service.pkgUpdate/statusAll', {}, function (r) {
+    var out = {};
+    var apps = r && r.returnValue !== false && r.status && Object.prototype.toString.call(r.status.apps) === '[object Array]' ? r.status.apps : [];
+    apps.forEach(function (a) { if (a && typeof a.id === 'string') out[a.id] = true; });
+    cb(out);
+  });
+}
+
+/*
  * A tile drawn before the TV's list of its port changed, as hdmi4 once a CEC
  * device on it (hdmi4:xbox) is listed, or the other way round: the input on
  * the same port, and nothing else, until the view draws its tiles again
@@ -2841,7 +2882,7 @@ function open(body, cb) {
       // A saved page opens as LG's tile opens it: the browser, at its address.
       if (hit.page) return launch(BROWSER_APP, { target: hit.page }, opened('app', id, cb));
       if (id === AIRPLAY_APP) return openAirPlay(opened('app', id, cb));
-      launch(id, null, opened('app', id, cb));
+      launchApp(id, opened('app', id, cb));
     });
   }
   if (kind === 'dev' && id === TUNER_TILE) {
@@ -4619,6 +4660,7 @@ function init(opts) {
   opts = opts || {};
   screensaversModule = opts.screensavers || null;
   lunaFn = opts.luna || null;
+  lunaHeldFn = typeof opts.lunaHeld === 'function' ? opts.lunaHeld : null;
   blockedByFn = typeof opts.blockedBy === 'function' ? opts.blockedBy : null;
   lunaStatsFn = opts.lunaStats || null;
   lunaStatsAtBeat = null;
@@ -4633,7 +4675,7 @@ function init(opts) {
   wallpapers.init(stateDir);
   bootwake.init({ copyFile: path.join(stateDir, 'bootd-wake.json'), lgConf: opts.bootdConf, ownConf: opts.bootdOwnConf });
   recent.init(stateDir, opts.now);
-  recentApps.init({ luna: lunaFn, excluded: function () { return readConfig().excludedRecents; } });
+  recentApps.init({ luna: lunaFn, launch: launchApp, excluded: function () { return readConfig().excludedRecents; } });
   recommended.init({ luna: lunaFn });
   search.init({ luna: lunaFn, Subscription: opts.Subscription, apps: launchPoints,
     opened: function (id) { noteOpened('app', id); }, enabled: function () { return readConfig().search; },

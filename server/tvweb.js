@@ -2678,6 +2678,8 @@ function startGlasshouseHome() {
     },
     iptv: iptv,
     luna: luna,
+    // A launch sam holds while it asks about the app's update.
+    lunaHeld: lunaTransport.callHeld,
     lunaStats: lunaTransport.stats,
     Subscription: lunaTransport.Subscription,
     blockedBy: privacy.blockedBy,
