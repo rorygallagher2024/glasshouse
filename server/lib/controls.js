@@ -84,6 +84,15 @@ var ENERGY_SAVING_VALUES = names.ENERGY_SAVING_STEPS;
 var LOGO_DIMMING_VALUES = Object.keys(names.LOGO_DIMMING);
 
 var luna = null;
+/*
+ * LG's own switch for updating store apps by themselves, option.appUpdateMode,
+ * 'auto' or 'manual' ('manual' as LG ships it). LG's menus hide it; its apps
+ * screen reads it (com.webos.app.homeconnect, a C2 on webOS 9.2.2). null where
+ * not read yet or where the TV has no such setting. With Glasshouse Home in
+ * LG's Home's place, LG's Home cannot ask about a pending update when an app
+ * is opened (#1927), so updating by themselves keeps them from waiting.
+ */
+var appUpdateMode = null;
 // luna's callUrgent: remote key presses go ahead of telemetry's queued reads.
 var lunaUrgent = null;
 var clearLunaCache = function () {};
@@ -279,6 +288,22 @@ function sendMediaKey(cmd, cb) {
 // at the call, where it shows, rather than answering as though it had worked.
 function isFromHbc() { return fromHbcFn(); }
 function getUpdateSummary() { return updateSummaryFn(); }
+
+function readAppUpdateMode(cb) {
+  cb = typeof cb === 'function' ? cb : function () {};
+  if (!luna) return cb(appUpdateMode);
+  luna('com.webos.settingsservice/getSystemSettings', { category: 'option', keys: ['appUpdateMode'] }, function (r) {
+    var v = r && r.settings && r.settings.appUpdateMode;
+    appUpdateMode = v === 'auto' || v === 'manual' ? v : null;
+    cb(appUpdateMode);
+  });
+}
+
+// Whether store apps update by themselves, as last read (read again for the next ask); null where unknown.
+function appAutoUpdate() {
+  readAppUpdateMode();
+  return appUpdateMode === null ? null : appUpdateMode === 'auto';
+}
 
 /*
  * Writes ntp settings and restarts the client with them. The answer waits for
@@ -1335,6 +1360,17 @@ function doControl(action, value, cb) {
         cb((r && r.ok) ? getUpdateSummary() : r);
       });
 
+    case 'appAutoUpdate':
+      var appAuto = value === true || value === 'on' || value === 'true';
+      if (appUpdateMode === null) return cb({ ok: false, error: msg('srv.appUpdate.notOffered', 'This TV has no such setting') });
+      return luna('com.webos.settingsservice/setSystemSettings',
+                  { category: 'option', settings: { appUpdateMode: appAuto ? 'auto' : 'manual' } }, function (r) {
+        if (!(r && r.returnValue)) return cb({ ok: false, error: msg('srv.appUpdate.refused', 'The TV did not take the change') });
+        appUpdateMode = appAuto ? 'auto' : 'manual';
+        console.log('controls: store apps ' + (appAuto ? 'update by themselves' : 'wait to be updated'));
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : { ok: true });
+      });
+
     case 'updateAutoCheck':
       return updater.setAutoCheck(value === true || value === 'on' || value === 'true', function (r) {
         if (r && !r.ok) return cb(r);
@@ -1657,6 +1693,8 @@ function init(opts) {
 
 module.exports = {
   init: init,
+  readAppUpdateMode: readAppUpdateMode,
+  appAutoUpdate: appAutoUpdate,
   doControl: doControl,
   injectKey: injectKey,
   sendMediaKey: sendMediaKey,

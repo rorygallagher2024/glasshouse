@@ -1512,6 +1512,9 @@ if (!CLI_MODE) {
   if (keysTimer.unref) keysTimer.unref();
   var heldTimer = setTimeout(function () { lgSettings.reapply(); privacy.reapplyHeld(); }, 60000);
   if (heldTimer.unref) heldTimer.unref();
+  // LG's switch for store apps updating by themselves, for the Advanced tab.
+  var appUpdateTimer = setTimeout(function () { controls.readAppUpdateMode(); }, 5000);
+  if (appUpdateTimer.unref) appUpdateTimer.unref();
   var heldRecheck = setInterval(function () { lgSettings.reapply(); privacy.reapplyHeld(); resettime.apply(); }, 60 * 60000);
   if (heldRecheck.unref) heldRecheck.unref();
   var keysRecheck = setInterval(function () { remoteKeys.recheckNative(); }, remoteKeys.RECHECK_MS);

@@ -4230,5 +4230,9 @@
  "srv.mqtt.tryOffline": {"text": "Sem conexão com o broker.", "from": "Not connected to the broker."},
  "srv.mqtt.tryAskTitle": {"text": "Você está vendo esta pergunta?", "from": "Can you see this question?"},
  "srv.mqtt.tryAskMessage": {"text": "Um teste do Glasshouse, enviado pelo seu broker MQTT. Responda com o controle.", "from": "A test from Glasshouse, sent through your MQTT broker. Answer it with the remote."},
- "srv.mqtt.tryNotify": {"text": "Isto chegou pelo seu broker MQTT, como chegaria algo do Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."}
+ "srv.mqtt.tryNotify": {"text": "Isto chegou pelo seu broker MQTT, como chegaria algo do Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."},
+ "server.appUpdates.auto": {"text": "Atualizar apps automaticamente", "from": "Update apps automatically"},
+ "server.appUpdates.auto.desc": {"text": "Atualiza sozinhos os apps da loja da LG. Com o Glasshouse Home ligado, um app que espera uma atualização pode não abrir, porque a Home da LG, que pergunta sobre a atualização, não é mostrada. A LG deixa esta opção fora dos seus menus.", "from": "Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus."},
+ "srv.appUpdate.notOffered": {"text": "Esta TV não tem essa configuração", "from": "This TV has no such setting"},
+ "srv.appUpdate.refused": {"text": "A TV não aceitou a mudança", "from": "The TV did not take the change"}
 }

@@ -2742,7 +2742,12 @@ function launch(id, params, cb) {
   var payload = { id: id };
   if (params) payload.params = params;
   luna('com.webos.applicationManager/launch', payload, function (r) {
-    cb({ ok: !!(r && r.returnValue), error: r && r.returnValue ? undefined : msg('srv.home.launchRefused', 'the TV would not open it') });
+    if (r && r.returnValue) return cb({ ok: true });
+    // The TV's own reason, as an app waiting for an update in LG's store may be
+    // refused, and Glasshouse Home has the place where LG's Home would ask (#1927).
+    var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : 'no answer';
+    console.error('home: ' + id + ' not opened: ' + (why || 'refused'));
+    cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') });
   });
 }
 

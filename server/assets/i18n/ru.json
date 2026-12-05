@@ -4369,5 +4369,9 @@
  "srv.mqtt.tryOffline": {"text": "Нет подключения к брокеру.", "from": "Not connected to the broker."},
  "srv.mqtt.tryAskTitle": {"text": "Вы видите этот вопрос?", "from": "Can you see this question?"},
  "srv.mqtt.tryAskMessage": {"text": "Тест от Glasshouse, отправленный через ваш MQTT-брокер. Ответьте пультом.", "from": "A test from Glasshouse, sent through your MQTT broker. Answer it with the remote."},
- "srv.mqtt.tryNotify": {"text": "Это пришло через ваш MQTT-брокер, как пришло бы сообщение от Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."}
+ "srv.mqtt.tryNotify": {"text": "Это пришло через ваш MQTT-брокер, как пришло бы сообщение от Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."},
+ "server.appUpdates.auto": {"text": "Обновлять приложения автоматически", "from": "Update apps automatically"},
+ "server.appUpdates.auto.desc": {"text": "Обновляет приложения из магазина LG самостоятельно. При включённом Glasshouse Home приложение, ожидающее обновления, может не открыться, потому что главный экран LG, который спрашивает об обновлении, не показывается. LG не показывает этот переключатель в своих меню.", "from": "Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus."},
+ "srv.appUpdate.notOffered": {"text": "У этого телевизора нет такой настройки", "from": "This TV has no such setting"},
+ "srv.appUpdate.refused": {"text": "Телевизор не принял изменение", "from": "The TV did not take the change"}
 }
