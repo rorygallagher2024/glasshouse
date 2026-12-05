@@ -69,7 +69,9 @@ does not mean the sound has stopped.
 
 Below it, each format as the TV advertises it to the current HDMI source, and
 as the ARC or eARC receiver advertises it. Unknown stays unknown when the TV
-does not report a value. A DTS-HD entry does not establish DTS:X. A listed
+does not report a value. DTS:X is shown when explicitly advertised by the
+receiver or when the HDMI declaration includes the DTS:X Profile 1 bit;
+a DTS-HD entry alone does not establish DTS:X. A listed
 format is not proof of working pass-through; the receiver's incoming-signal
 display confirms what arrives.
 

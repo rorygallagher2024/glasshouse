@@ -4529,3 +4529,16 @@ them (215622 bytes).
 Not yet confirmed on a TV: that a stored upload changes the file each time.
 The prefix is the mode name for SDR (`filmMaker`) and snake case for HDR
 (`hdr_cinema`, while the app sends `hdrCinema`).
+
+## HDMI audio capability reporting on the C4 (webOS 10.3.1)
+
+On OLED77C47LA.DVSQLJP firmware 33.31.68 with an SN8Y over HDMI 2 eARC,
+`getARCState` reported `DD`, `DD+`, `MAT2PCM` and `DTSHD_MA`. The receiver
+DTS-HD SAD was `5f5401`; `getARCEDIDInfo` reported `5f7e07` for the TV.
+LG's capability parser interprets bit 1 of the third DTS-HD SAD byte as
+DTS:X Profile 1. In a separate experimental capability override, changing
+`5f5401` to `5f5403` produced the explicit `DTSX_P1` identifier and enabled
+DTS:X HDMI passthrough. With the stock service restored, that identifier was
+absent again. The dashboard reports these declarations separately from actual
+playback. The bit interpretation is verified on this LG firmware, not against
+a normative DTS specification.
