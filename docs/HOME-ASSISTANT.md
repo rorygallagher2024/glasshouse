@@ -282,7 +282,7 @@ action:
 ```
 
 ### 3. A doorbell notification on the TV
-Display a notification directly on the TV when a doorbell rings:
+Display a notification directly on the TV when a doorbell rings. To show the doorbell's camera too, ask a question with a `camera` ([8](#8-ask-a-question-on-the-tv)):
 
 ```yaml
 alias: "Notify TV on Doorbell"
@@ -409,6 +409,23 @@ The rest of this section is for writing the automation by hand, for more than tw
 The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question came first), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
 
 Sending the question's `id` to `<topicPrefix>/command/askClose` takes it off the screen, with `closed`, as when the same question was answered in a phone notification. An empty payload closes whichever question is up.
+
+`camera`, a Home Assistant camera entity such as `camera.front_door`, shows that camera's picture above the title, fetched again every 2 seconds while the question is up. Such a question is a banner in the bottom right corner, the picture beside the question, so the rest of the screen stays in view. Glasshouse asks Home Assistant for it with the address and token set under [Configuring the Home Assistant API](#configuring-the-home-assistant-api), so the token is never in the question. A doorbell, shown for a minute with a single button:
+
+```yaml
+alias: "Doorbell on the TV"
+trigger:
+  - platform: state
+    entity_id: binary_sensor.front_doorbell_visitor
+    to: "on"
+action:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/ask
+      payload: >-
+        {{ {'id': 'doorbell', 'title': 'Someone at the door', 'camera': 'camera.front_door',
+            'options': [{'id': 'ok', 'label': 'OK'}], 'timeout': 60} | to_json }}
+```
 
 ```yaml
 alias: "Cinema lights?"

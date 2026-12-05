@@ -66,6 +66,52 @@ var server = http.createServer(function (req, res) {
 
 // 10. updateMode "polling" (config.json only): no socket is opened, and
 // every read is a REST request.
+// 11. A camera's picture comes back as its bytes, for camera entities only.
+function testCameraImage(done) {
+  var JPEG = new Buffer([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  var cameraHits = [];
+  var cameraServer = http.createServer(function (req, res) {
+    cameraHits.push({ url: req.url, auth: req.headers.authorization });
+    if (req.url === '/api/camera_proxy/camera.front_door') {
+      res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+      return res.end(JPEG);
+    }
+    if (req.url === '/api/camera_proxy/camera.not_a_picture') {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      return res.end('<html></html>');
+    }
+    res.writeHead(404);
+    res.end('{}');
+  });
+  cameraServer.listen(0, '127.0.0.1', function () {
+    var base = 'http://127.0.0.1:' + cameraServer.address().port;
+    haEntity.init({ config: { homeAssistant: { url: base, token: 'tok', updateMode: 'polling' } } });
+    haEntity.cameraImage('camera.front_door', function (r1) {
+      assert.strictEqual(r1.ok, true, r1.error);
+      assert.strictEqual(r1.type, 'image/jpeg');
+      assert.strictEqual(r1.body.toString('hex'), JPEG.toString('hex'));
+      assert.deepEqual(cameraHits, [{ url: '/api/camera_proxy/camera.front_door', auth: 'Bearer tok' }]);
+      haEntity.cameraImage('sensor.outdoor_temperature', function (r2) {
+        assert.strictEqual(r2.ok, false);
+        assert.ok(/not a camera entity id/.test(r2.error), r2.error);
+        assert.strictEqual(cameraHits.length, 1, 'nothing but a camera is asked for');
+        haEntity.cameraImage('camera.not_a_picture', function (r3) {
+          assert.strictEqual(r3.ok, false);
+          assert.ok(/did not answer a picture/.test(r3.error), r3.error);
+          haEntity.cameraImage('camera.missing', function (r4) {
+            assert.strictEqual(r4.ok, false);
+            assert.ok(/404/.test(r4.error), r4.error);
+            console.log('  \u2713 a camera\'s picture comes back as its bytes, and only a camera\'s');
+            haEntity.init({ config: {} });
+            cameraServer.close();
+            done();
+          });
+        });
+      });
+    });
+  });
+}
+
 function testPollingOnly(done) {
   var pollState = { state: 'on' };
   var pollHits = 0;
@@ -594,9 +640,9 @@ server.listen(0, '127.0.0.1', function () {
                                                         console.log('  \u2713 HTTPS passes rejectUnauthorized and turns socket/TLS errors into readable messages');
                                                         server.close(function () {
                                                           testPollingOnly(function () {
-                                                            testWebSocket(function () { testRefusedSubscription(function () {
+                                                            testWebSocket(function () { testRefusedSubscription(function () { testCameraImage(function () {
                                                               console.log('ALL test-haentity.js assertions passed!');
-                                                            });
+                                                            }); });
                                                             });
                                                           });
                                                         });

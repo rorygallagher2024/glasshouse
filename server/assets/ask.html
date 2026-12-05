@@ -18,6 +18,22 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #shade,.on #card{opacity:1}
 .on #card{-webkit-transform:none;transform:none}
+/* A question with a camera, as from a doorbell, is a banner in the bottom
+   right corner: the picture on the left, the question beside it, so the rest
+   of the screen stays in view. */
+#picture{display:none;width:320px;height:180px;border-radius:14px;background:#000;overflow:hidden}
+#picture img{display:block;width:100%;height:100%;object-fit:cover}
+.camera #shade{display:none}
+.camera #card{left:auto;right:56px;bottom:56px;width:700px;margin-left:0;padding:16px 28px 26px 16px;border-radius:24px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;text-align:left}
+.camera #picture{display:block;-webkit-flex:none;flex:none;margin-right:26px}
+.camera #text{-webkit-flex:1;flex:1;min-width:0}
+.camera #title{font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camera #message{font-size:21px;margin-top:4px}
+.camera #buttons{margin-top:16px}
+.camera .btn{min-width:120px;max-width:240px;margin:0 12px 0 0;padding:10px 24px;border-radius:12px;font-size:22px;text-align:center}
+.camera .btn.focus{-webkit-transform:scale(1.05);transform:scale(1.05)}
+.camera #bar{left:16px;right:16px;bottom:10px;height:4px}
 #title{font-size:44px;font-weight:600;line-height:1.2}
 #message{font-size:30px;color:#c8c8c8;margin-top:14px;line-height:1.3}
 #message:empty{display:none}
@@ -41,10 +57,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <body>
 <div id="shade"></div>
 <div id="card">
-  <div id="title"></div>
-  <div id="message"></div>
-  <div id="buttons"></div>
-  <div id="progress"><div id="fill"></div></div>
+  <div id="picture"></div>
+  <div id="text">
+    <div id="title"></div>
+    <div id="message"></div>
+    <div id="buttons"></div>
+    <div id="progress"><div id="fill"></div></div>
+  </div>
   <div id="bar"><div id="left"></div></div>
 </div>
 <script>
@@ -68,11 +87,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 (function () {
   var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8 };
   var CHECK_MS = 1000;
+  // How often a question's camera picture is fetched again while it shows.
+  var CAMERA_MS = 2000;
   // Following an answer: how long a server that went away to restart may
   // take, and how long the last word stays up.
   var RESTART_MAX_MS = 180000, SHOW_DONE_MS = 4000, SHOW_FAILED_MS = 8000;
   var following = null;   // { timer, restarting, since, doneText, ending }
   var q = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
+  var cameraTimer = null, cameraLoading = false;
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -99,6 +121,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     closing = true;
     clearInterval(tick);
     clearInterval(check);
+    clearInterval(cameraTimer);
     if (following) clearInterval(following.timer);
     document.body.className = '';
     // Left open a moment longer than the fade: a newer question's relaunch
@@ -110,6 +133,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (answered || !q) return close();
     answered = true;
     clearInterval(tick);
+    clearInterval(cameraTimer);
     // Closed whether or not the answer's reply gets back.
     var closer = setTimeout(close, 1500);
     request('POST', '/api/ask/answer', { token: token, choice: choice || '', how: choice ? '' : how }, function (j) {
@@ -162,6 +186,31 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     poll();
   }
 
+  // The next picture is loaded out of sight and swapped in once it has
+  // arrived, so the card never shows an empty frame between two.
+  function refreshCamera() {
+    if (!q || !q.camera || cameraLoading) return;
+    cameraLoading = true;
+    var next = new Image();
+    next.onload = function () {
+      cameraLoading = false;
+      var frame = $('picture');
+      frame.innerHTML = '';
+      frame.appendChild(next);
+    };
+    next.onerror = function () { cameraLoading = false; };
+    next.src = '/api/ask/camera?token=' + encodeURIComponent(token) + '&t=' + Date.now();
+  }
+  function showCamera() {
+    clearInterval(cameraTimer);
+    $('picture').innerHTML = '';
+    document.documentElement.className = q.camera ? 'camera' : '';
+    if (!q.camera) return;
+    cameraLoading = false;
+    refreshCamera();
+    cameraTimer = setInterval(refreshCamera, CAMERA_MS);
+  }
+
   function setFocus(i) {
     if (!q) return;
     var n = q.options.length;
@@ -189,6 +238,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(q.focus || 0);
+    showCamera();
     deadline = Date.now() + q.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);

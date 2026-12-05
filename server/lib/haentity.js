@@ -18,6 +18,7 @@ var allocBuffer = require('./util').allocBuffer;
 var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
 var MAX_BYTES = 65536;
+var MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 // Every entity with all its attributes: 2.2 MB for one install, under 4 MB for
 // 4,557 entities in another. Parsed whole, so it is held in memory at once.
 var MAX_LIST_BYTES = 8 * 1024 * 1024;
@@ -178,9 +179,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
 
   var method = (opts && opts.method) || 'GET';
   var payload = (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : null;
+  var isBinary = !!(opts && opts.binary);
   var headers = {
     'Authorization': 'Bearer ' + token,
-    'Accept': 'application/json'
+    'Accept': isBinary ? '*/*' : 'application/json'
   };
   if (payload !== null) {
     headers['Content-Type'] = 'application/json';
@@ -219,6 +221,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
             : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''));
       }
       if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
+      if (isBinary) {
+        answered = true;
+        return cb({ ok: true, body: Buffer.concat(chunks), type: String(res.headers['content-type'] || ''), ms: Date.now() - startedAt });
+      }
       var body;
       try {
         // Joined as bytes first: a character split across two chunks would
@@ -288,6 +294,26 @@ function fetchAndCache(entityId, cb) {
     cache[entityId] = { state: entity.state, attributes: entity.attributes, updated: entity.updated };
     cb(entity);
   });
+}
+
+/*
+ * cameraImage(entityId, cb) - cb({ ok: true, body, type }) with the camera's
+ * current picture from Home Assistant's camera proxy, or cb({ ok: false,
+ * error }). Only camera entities are asked for, so the token reaches nothing
+ * else through it.
+ */
+function cameraImage(entityId, cb) {
+  cb = cb || function () {};
+  if (!/^camera\.[a-z0-9_]+$/.test(String(entityId || ''))) {
+    return cb({ ok: false, error: 'not a camera entity id: ' + String(entityId).slice(0, 60) });
+  }
+  if (!configured()) return cb({ ok: false, error: msg('srv.ha.notConfigured', 'Home Assistant is not configured') });
+  requestHaJson(cfg.url + '/api/camera_proxy/' + entityId, cfg.token,
+    { binary: true, maxBytes: MAX_IMAGE_BYTES, label: entityId, entityId: entityId }, function (r) {
+      if (!r.ok) return cb(r);
+      if (!/^image\//.test(r.type)) return cb({ ok: false, error: entityId + ' did not answer a picture' });
+      cb({ ok: true, body: r.body, type: r.type });
+    });
 }
 
 /*
@@ -803,6 +829,7 @@ module.exports = {
   readMany: readMany,
   list: list,
   callService: callService,
+  cameraImage: cameraImage,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,

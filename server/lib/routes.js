@@ -988,6 +988,18 @@ function updateSummary() {
   return s;
 }
 
+// The picture of the camera the question with token names, from Home Assistant.
+function sendAskCamera(res, token) {
+  var cameraId = askModule.cameraFor(token);
+  if (!cameraId) return send(res, 404, JSON.stringify({ ok: false, error: 'no camera for this question' }));
+  if (!haEntityModule) return send(res, 503, JSON.stringify({ ok: false, error: 'Home Assistant is not configured' }));
+  haEntityModule.cameraImage(cameraId, function (r) {
+    if (!r.ok) return send(res, 502, JSON.stringify({ ok: false, error: r.error }));
+    res.writeHead(200, { 'Content-Type': r.type, 'Content-Length': r.body.length, 'Cache-Control': 'no-store' });
+    res.end(r.body);
+  });
+}
+
 function send(res, code, body, type) {
   if (!type || type.indexOf('application/json') === 0) {
     body = say.translateBody(body, res && res.glasshouseLang);
@@ -3048,8 +3060,10 @@ function handleRequest(req, res) {
   // The question app (lib/ask.js), only from the TV and only with the
   // question's token. The card is worded in the TV's language: it shows over
   // the picture, not on a dashboard that says which it wants.
-  if ((pathname === '/api/ask/current' || pathname === '/api/ask/answer' || pathname === '/api/ask/progress') && askModule) {
+  if ((pathname === '/api/ask/current' || pathname === '/api/ask/answer' || pathname === '/api/ask/progress' ||
+      pathname === '/api/ask/camera') && askModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    if (pathname === '/api/ask/camera') return sendAskCamera(res, String((u.query || {}).token || ''));
     if (pathname === '/api/ask/current' || pathname === '/api/ask/progress') {
       var askLang = tvLang();
       if (askLang) /** @type {any} */ (res).glasshouseLang = askLang;

@@ -1730,6 +1730,41 @@ function createMockRes(cb) {
   console.log('  ✓ the question app reads with its token, answers with a JSON POST and follows the answer, from the TV only');
 })();
 
+// A question's camera picture: from the TV only, for the question's token,
+// fetched from Home Assistant with no token of Home Assistant's in the URL.
+(function testAskCameraRoute() {
+  var fetched = [];
+  var haAnswer = { ok: true, body: new Buffer('jpeg bytes'), type: 'image/jpeg' };
+  routes.init({
+    config: { allowControl: true, token: 'secret', web: { enabled: true } },
+    ask: {
+      current: function () { return null; },
+      cameraFor: function (token) { return token === 'abc' ? 'camera.front_door' : null; }
+    },
+    haEntity: {
+      cameraImage: function (entityId, cb) { fetched.push(entityId); cb(haAnswer); }
+    }
+  });
+  routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=abc', remoteAddress: '192.168.1.50' }), createMockRes(function (r) {
+    assert.ok(r.statusCode === 401 || r.statusCode === 403, 'not from the network');
+  }));
+  routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=abc' }), createMockRes(function (r) {
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(r.headers['Content-Type'], 'image/jpeg');
+    assert.strictEqual(r.headers['Cache-Control'], 'no-store');
+    assert.strictEqual(r.body, 'jpeg bytes');
+  }));
+  routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=zzz' }), createMockRes(function (r) {
+    assert.strictEqual(r.statusCode, 404, 'another token gets no picture');
+  }));
+  haAnswer = { ok: false, error: 'Home Assistant answered 500 for camera.front_door' };
+  routes.handleRequest(createMockReq({ url: '/api/ask/camera?token=abc' }), createMockRes(function (r) {
+    assert.strictEqual(r.statusCode, 502);
+  }));
+  assert.deepEqual(fetched, ['camera.front_door', 'camera.front_door'], 'Home Assistant is asked only for a question\'s own camera');
+  console.log('  ✓ a question\'s camera picture is served to the TV for its token only');
+})();
+
 // Switching from Glasshouse Bar to Glasshouse Home: on takeover TVs, Glasshouse
 // Home takes com.webos.app.home's place before the Home key returns to it.
 (function testHomeEnableFromBarOrder() {

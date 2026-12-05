@@ -47,6 +47,13 @@ assert.strictEqual(many.timeout, 600);
 assert.strictEqual(many.focus, 3);
 console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default');
 
+// A camera: only a camera entity id is taken.
+assert.strictEqual(ask.parse({ title: 'Door', camera: 'camera.front_door' }).question.camera, 'camera.front_door');
+assert.strictEqual(ask.parse({ title: 'Door' }).question.camera, '');
+assert.ok(/not a camera entity id/.test(ask.parse({ title: 'Door', camera: 'sensor.door' }).error));
+assert.ok(ask.parse({ title: 'Door', camera: 'camera.front_door/../x' }).error);
+console.log('  ✓ a question may name a camera, and nothing but a camera');
+
 // First question: installed, then launched; the answer is published once.
 var result = null;
 ask.ask(JSON.stringify({ id: 'cinema', title: 'Cinema?', options: [{ id: 'ja', label: 'Ja' }, { id: 'nej', label: 'Nej' }], timeout: 25 }),
@@ -115,6 +122,21 @@ assert.deepEqual(events, [{ event_type: 'closed', id: 'phone' }]);
 assert.strictEqual(ask.current(tok()), null);
 assert.strictEqual(ask.close(''), false);
 console.log('  ✓ askClose takes the question away and the page closes');
+
+// The camera's picture is for the page holding the question's token only.
+ask.ask({ id: 'door', title: 'Doorbell', camera: 'camera.front_door', options: ['OK'] });
+var doorToken = tok();
+assert.strictEqual(ask.current(doorToken).camera, true);
+assert.strictEqual(ask.current(doorToken).cameraId, undefined, 'the page is not told which camera');
+assert.strictEqual(ask.cameraFor(doorToken), 'camera.front_door');
+assert.strictEqual(ask.cameraFor(''), null);
+assert.strictEqual(ask.cameraFor('0000'), null);
+ask.ask({ id: 'plain', title: 'Plain' });
+assert.strictEqual(ask.cameraFor(doorToken), null, 'a replaced question\'s camera is no longer served');
+assert.strictEqual(ask.current(tok()).camera, false);
+assert.strictEqual(ask.cameraFor(tok()), null);
+ask.close('plain');
+console.log('  ✓ a question\'s camera is served to its own page only');
 
 // A launch the TV refuses ends the question as failed.
 events = [];

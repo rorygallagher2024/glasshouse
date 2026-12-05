@@ -7,6 +7,11 @@
  *    "options": [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}],
  *    "timeout": 25}
  *
+ * "camera": "camera.front_door" adds that camera's picture above the title,
+ * fetched from Home Assistant by this server with the token in config.json and
+ * handed to the page at /api/ask/camera with the question's token, so the
+ * token never travels in the question and the page reaches nothing else.
+ *
  * The question app (assets/ask-app/), an overlay like the input bar, shows it
  * over the picture with a button for each option. The answer goes back on
  * <prefix>/events/ask, the event entity's topic: event_type "answer" with the
@@ -38,6 +43,7 @@ var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
+var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 // The server answers "timeout" itself this long after the page should have,
 // for a page that never opened or never got its answer back.
 var GRACE_MS = 5000;
@@ -91,6 +97,8 @@ function parse(raw) {
   if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
   var focus = parseInt(q.focus, 10);
   if (!(focus >= 0 && focus < options.length)) focus = 0;
+  var camera = trimmed(q.camera, MAX_LABEL);
+  if (camera && !CAMERA_ID.test(camera)) return { error: 'not a camera entity id: ' + camera };
   return {
     question: {
       id: trimmed(q.id, MAX_LABEL) || 'question',
@@ -98,7 +106,8 @@ function parse(raw) {
       message: message,
       options: options,
       focus: focus,
-      timeout: timeout
+      timeout: timeout,
+      camera: camera
     }
   };
 }
@@ -187,8 +196,15 @@ function current(token) {
   if (!tokenMatches(token)) return null;
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message,
-    options: pending.options, focus: pending.focus, timeout: pending.timeout
+    options: pending.options, focus: pending.focus, timeout: pending.timeout,
+    camera: !!pending.camera
   };
+}
+
+// The camera whose picture the page holding token shows, or null.
+function cameraFor(token) {
+  if (!tokenMatches(token) || !pending.camera) return null;
+  return pending.camera;
 }
 
 /*
@@ -262,6 +278,7 @@ module.exports = {
   parse: parse,
   ask: ask,
   current: current,
+  cameraFor: cameraFor,
   busy: busy,
   answer: answer,
   progress: progress,
