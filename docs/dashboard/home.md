@@ -148,7 +148,7 @@ The **Recommended** row surfaces content cards provided by installed streaming a
 
 ## Home Assistant row
 
-When the **Home Assistant API** is enabled and at least one entity is configured in the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar) on the **HA & MQTT** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
+When Glasshouse is connected to Home Assistant and at least one entity is configured in the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar) on the **Home Assistant** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
 
 * **Shared entity list:** Displays and controls the same entities configured for the control bar (`habar.json`), without maintaining a separate list.
 * **Sensors:** a temperature, humidity, power or other sensor shows its reading, with an icon for what it measures, and is not toggled.
@@ -302,7 +302,7 @@ rows are labelled **Hidden**.
 
 === "Web dashboard"
 
-    ![Rows and tiles on the Home tab in the browser dashboard: each row with its Shown or Hidden switch, Row up and Row down, and + to open its tiles, with the Home Assistant row's entities edited on HA & MQTT](../screenshots/home-dashboard.png)
+    ![Rows and tiles on the Home tab in the browser dashboard: each row with its Shown or Hidden switch, Row up and Row down, and + to open its tiles, with the Home Assistant row's entities edited on the Home Assistant tab](../screenshots/home-dashboard.png)
 
 === "TV app"
 
@@ -419,7 +419,7 @@ The badge appears once data is received, is kept when the TV restarts, and is hi
 
 #### Home Assistant: values at a glance
 
-Up to four lines of your own after the weather unless [another order](#order-beside-the-clock) is chosen, or before the clock in the Alternative View, each an icon, a name and a value: *Bin 1 · collected on Wednesday*, *PostNord · arrives tomorrow*, *Viscaria · 14.58 SEK*. For Home Assistant users. The setting chooses where they come from, and offers only what is set up: **Entities you pick** needs the [Home Assistant API](../HOME-ASSISTANT.md#reading-home-assistant-entities) on the HA & MQTT tab, and **Sent by an automation** needs MQTT. With neither, the setting is not shown.
+Up to four lines of your own after the weather unless [another order](#order-beside-the-clock) is chosen, or before the clock in the Alternative View, each an icon, a name and a value: *Bin 1 · collected on Wednesday*, *PostNord · arrives tomorrow*, *Viscaria · 14.58 SEK*. For Home Assistant users. The setting chooses where they come from, and offers only what is set up: **Entities you pick** needs the [Home Assistant API](../HOME-ASSISTANT.md#reading-home-assistant-entities) on the Home Assistant tab, and **Sent by an automation** needs MQTT. With neither, the setting is not shown.
 
 * **Entities you pick (default):** each line reads a Home Assistant entity, every 30 seconds while Home is on screen. **Add a line** uses the Home Assistant entity picker (search by name, entity ID or unit, filter by entity type such as `Sensors` or `Weather`, and load more results on scroll), up to four, and says what it added, or why it could not. Each line can be moved or removed, and **Customise** gives it, all optional:
   * **Name:** shown in place of the entity's own name.

@@ -91,7 +91,7 @@
     <button type="button" role="tab" data-tab="privacy"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/></svg><span data-t="tab.privacy">Privacy</span></button>
     <button type="button" role="tab" data-tab="advanced"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-t="tab.system">System</span></button>
     <div class="nav-grp" role="presentation" translate="no">Glasshouse</div>
-    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">HA &amp; MQTT</span></button>
+    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">Home Assistant</span></button>
     <button type="button" role="tab" data-tab="server"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg><span data-t="tab.server">Server</span></button>
     <button type="button" role="tab" data-tab="tools"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15h4"/></svg><span data-t="tab.tools">Tools</span></button>
   </nav>
@@ -2390,268 +2390,127 @@
 </section>
 
 <section class="priv panel" id="mqttpane" role="tabpanel" hidden>
-  <div class="lbl" translate="no">HA &amp; MQTT</div>
+  <div class="lbl" translate="no">Home Assistant</div>
+  <div class="pv-sub ha-intro" data-t="ha.tab.intro">Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you.</div>
 
-  <div id="mqtt-section">
-  <div class="pv-h" style="margin-top:0" data-t="mqtt.section">MQTT bridge</div>
-  <div class="pv-sub" data-t="mqtt.section.desc">Control and observe this TV from Home Assistant or an MQTT client. Publishes TV telemetry, sensors, and settings to your broker and accepts remote commands.</div>
-
-  <div class="cfg-cols">
-  <div class="cfg-side">
-    <div class="cfg-toggles" style="margin-top:0">
-      <button id="cfg-enabled" onclick="cfgToggle('cfg-enabled')" data-t="mqtt.bridge">MQTT bridge</button>
-    </div>
-    <div class="sub" id="cfg-enabled-note" style="margin-top:8px"></div>
-
-    <div class="mqtt-net" id="mqtt-net">
-      <div class="mqtt-net-header">
-        <span class="mqtt-net-title" data-t="mqtt.net.title">Connection</span>
+  <div class="ha-goals">
+    <div class="ha-goal">
+      <div class="ha-goal-h" data-t="ha.goal.show">Show Home Assistant on the TV</div>
+      <ul class="ha-goal-what">
+        <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
+        <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
+        <li data-t="ha.goal.show.savers">Your readings in the screen savers</li>
+      </ul>
+      <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
+      <div class="ha-goal-st">
+        <span class="mqtt-dot idle" id="ha-goal-dot"></span>
+        <span class="ha-goal-txt" id="ha-goal-txt">&mdash;</span>
+        <button type="button" class="pill idle" id="ha-goal-btn" onclick="haGoTo('ha-api-section')">&mdash;</button>
       </div>
+    </div>
+    <div class="ha-goal">
+      <div class="ha-goal-h" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
+      <ul class="ha-goal-what">
+        <li data-t="ha.goal.mqtt.device">The TV as a device: power, volume, inputs, apps and its readings</li>
+        <li data-t="ha.goal.mqtt.send">Notifications, questions and a doorbell camera on the TV from automations</li>
+        <li data-t="ha.goal.mqtt.home">Your own lines, the weather and a board on Glasshouse Home</li>
+      </ul>
+      <div class="ha-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
+      <div class="ha-goal-st">
+        <span class="mqtt-dot idle" id="mqtt-goal-dot"></span>
+        <span class="ha-goal-txt" id="mqtt-goal-txt">&mdash;</span>
+        <button type="button" class="pill idle" id="mqtt-goal-btn" onclick="haGoTo('mqtt-section')">&mdash;</button>
+      </div>
+    </div>
+  </div>
 
+  <div class="ha-api-section" id="ha-api-section">
+    <div class="pv-h" data-t="ha.connect.title">Connect to Home Assistant</div>
+    <div class="pv-sub" data-t="ha.connect.desc">Glasshouse reads your Home Assistant over your network for the control bar, the screen savers and Glasshouse Home. Changes here take effect at once.</div>
+
+    <div class="mqtt-net" id="ha-net">
       <div class="mqtt-net-flow">
-        <div class="mqtt-net-node" id="mqtt-node-tv">
+        <div class="mqtt-net-node">
           <div class="mqtt-net-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>
           </div>
           <div class="mqtt-net-body">
-            <div class="mqtt-net-name" id="mqtt-node-tv-name">&mdash;</div>
+            <div class="mqtt-net-name" id="ha-node-tv-name">&mdash;</div>
             <div class="mqtt-net-sub" translate="no">Glasshouse</div>
           </div>
           <div class="mqtt-net-state">
-            <span class="mqtt-dot good" id="mqtt-dot-tv"></span>
+            <span class="mqtt-dot good" id="ha-dot-tv"></span>
           </div>
         </div>
 
-        <div class="mqtt-net-link" id="mqtt-link-tv-broker">
+        <div class="mqtt-net-link">
           <div class="mqtt-net-track">
-            <div class="mqtt-packet" id="mqtt-packet-pub"></div>
+            <div class="mqtt-packet back" id="ha-packet-read"></div>
           </div>
           <div class="mqtt-net-meta">
-            <span class="mqtt-net-metric" id="mqtt-net-last-pub">&mdash;</span>
+            <span class="mqtt-net-metric" id="ha-net-metric">&mdash;</span>
           </div>
         </div>
 
-        <div class="mqtt-net-node" id="mqtt-node-broker">
+        <div class="mqtt-net-node" id="ha-node-server">
           <div class="mqtt-net-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14" r="2"/></svg>
           </div>
           <div class="mqtt-net-body">
-            <div class="mqtt-net-name" id="mqtt-node-broker-name">&mdash;</div>
-            <div class="mqtt-net-sub"><span id="mqtt-node-broker-sub">&mdash;</span><span class="mqtt-tls-tag" id="mqtt-node-broker-tls" hidden translate="no">TLS</span></div>
+            <div class="mqtt-net-name" data-t="ha.net.server">Home Assistant</div>
+            <div class="mqtt-net-sub"><span id="ha-node-server-sub">&mdash;</span><span class="mqtt-tls-tag" id="ha-node-server-tls" hidden translate="no">HTTPS</span></div>
           </div>
           <div class="mqtt-net-state">
-            <span class="mqtt-dot idle" id="mqtt-dot-broker"></span>
+            <span class="mqtt-dot idle" id="ha-dot-server"></span>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="cfg-main">
-  <div class="pv-h" style="margin-top:0" data-t="mqtt.broker">Broker</div>
-  <div class="pv-sub" data-t="mqtt.broker.desc">Where this TV publishes its telemetry. Home Assistant picks the
-    entities up automatically once the broker is reachable.</div>
-
-  <div class="cfg-grid">
-    <div class="cfg-f">
-      <label for="cfg-host" data-t="mqtt.host">Broker address</label>
-      <input type="text" id="cfg-host" placeholder="192.168.1.10" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.host.hint">Hostname or IP of the MQTT broker.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-port" data-t="mqtt.port">Port</label>
-      <input type="number" id="cfg-port" placeholder="auto" data-t-placeholder="mqtt.port.auto" min="1" max="65535" autocomplete="off">
-      <div class="hint" data-t="mqtt.port.hint">Left blank: 1883, or 8883 with TLS.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-user" data-t="mqtt.user">Username</label>
-      <input type="text" id="cfg-user" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.user.hint">Blank for an anonymous broker.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-pass" data-t="mqtt.password">Password</label>
-      <input type="password" id="cfg-pass" autocomplete="new-password">
-      <div class="hint" id="cfg-pass-hint"></div>
-    </div>
-  </div>
-
-  <div class="pv-table" style="margin-top:8px">
-    <div class="pv-row">
-      <div>
-        <div class="n" translate="no">TLS</div>
-        <div class="d" data-t="mqtt.tls.note">Without TLS the username and password cross the network in
-          cleartext. The config file is readable by anything with root on this TV, so use a
-          broker account restricted to these topics rather than a shared one.</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-tls" onclick="cfgToggle('cfg-tls')">&mdash;</button>
-    </div>
-    <div class="pv-row">
-      <div>
-        <div class="n" data-t="mqtt.verify">Verify certificate</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-verify" onclick="cfgToggle('cfg-verify')">&mdash;</button>
-    </div>
-  </div>
-
-  <div class="pv-h" data-t="mqtt.topics">Topics &amp; identity</div>
-  <div class="pv-sub" data-t="mqtt.topics.desc">Changing the device ID orphans any entities Home Assistant has
-    already created &mdash; it appears as a second device rather than renaming the first.</div>
-
-  <div class="cfg-grid">
-    <div class="cfg-f">
-      <label for="cfg-prefix" data-t="mqtt.prefix">Topic prefix</label>
-      <input type="text" id="cfg-prefix" placeholder="lgtv" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.prefix.hint">Must differ per TV. Telemetry goes to this prefix followed by /telemetry.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-disc" data-t="mqtt.discovery">Discovery prefix</label>
-      <input type="text" id="cfg-disc" placeholder="homeassistant" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.discovery.hint">Only change if Home Assistant was reconfigured.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-devid" data-t="mqtt.deviceId">Device ID</label>
-      <input type="text" id="cfg-devid" placeholder="lg_tv" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.deviceId.hint">Lowercase letters, digits and underscores.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-interval" data-t="mqtt.interval">Telemetry interval</label>
-      <input type="number" id="cfg-interval" placeholder="10000" translate="no" min="1000" max="600000" autocomplete="off">
-      <div class="hint" data-t="mqtt.interval.hint">Milliseconds between publishes.</div>
-    </div>
-  </div>
-
-  <div class="pv-h" data-t="mqtt.icons">App icons</div>
-  <div class="pv-table">
-    <div class="pv-row">
-      <div>
-        <div class="n" data-t="mqtt.icons.toggle">Share app icons</div>
-        <div class="d" data-t="mqtt.icons.desc">Lets a launcher or dashboard on another device show this TV's apps with their own
-          icons. Launch App in Home Assistant then lists each icon's address. Anyone on the network can
-          fetch the icons, and so tell which apps are installed.</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-icons" onclick="cfgToggleIcons()">&mdash;</button>
-    </div>
-  </div>
-
-  <div class="pv-h" data-t="mqtt.entities">Published TV entities</div>
-  <div class="pv-sub" data-t="mqtt.entities.desc">Choose which entity categories are published over MQTT Discovery.
-    Disabling an entity removes it cleanly from Home Assistant without leaving an orphaned state.</div>
-
-  <div class="pv-table" id="cfg-ents"></div>
-  <div class="pv-table">
-    <div class="pv-row">
-      <div>
-        <div class="n" data-t="mqtt.mediaPlayer.toggle">Media player</div>
-        <div class="d" data-t="mqtt.mediaPlayer.desc">One media player entity with power, volume, sound output, playback, the TV's inputs and apps as sources and the
-          current app's icon as its cover. Home Assistant shows it only with the MQTT Media Player integration
-          (grzegorz914/homeassistant-mqtt-media-player) installed. The icons need Share app icons on.</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-mediaplayer" onclick="cfgToggleMediaPlayer()">&mdash;</button>
-    </div>
-  </div>
-
-  <details class="pv-d" id="cfg-fine" style="margin-top:16px">
-    <summary>
-      <span data-t="mqtt.fineTune">Fine-tune individual entities</span>
-      <span class="cur" id="cfg-fine-count">&mdash;</span>
-    </summary>
-    <div id="cfg-subents" style="padding:10px 0 20px"></div>
-  </details>
-
-  <div class="cfg-save">
-    <button id="cfg-save-btn" onclick="saveSettings()" data-t="mqtt.save">Save &amp; restart</button>
-    <span class="cfg-msg" id="cfg-msg"></span>
-  </div>
-  </div>
-  </div>
-  </div>
-
-  <div class="ha-api-section" id="ha-api-section">
-    <div class="pv-h" style="margin-top:0" data-t="ha.api">Home Assistant API</div>
-    <div class="pv-sub" data-t="ha.api.desc">Reads live Home Assistant entities for the Home Assistant screen savers (Ambient and Data Display) on the Screensaver tab, values at a glance beside Glasshouse Home's clock, and the Home Assistant control bar. Connects straight to Home Assistant over HTTP/HTTPS without using MQTT, and saves without restarting.</div>
-
-    <div class="cfg-cols">
-      <div class="cfg-side">
-        <div class="cfg-toggles" style="margin-top:0">
-          <button type="button" id="cfg-ha-enabled" onclick="toggleHaEnabled()" data-t="ha.api">Home Assistant API</button>
+    <div class="pv-table ha-use">
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.use">Use Home Assistant</div>
+          <div class="d" id="cfg-ha-enabled-note"></div>
         </div>
-        <div class="sub" id="cfg-ha-enabled-note" style="margin-top:8px"></div>
+        <button type="button" class="pill idle" id="cfg-ha-enabled" onclick="toggleHaEnabled()">&mdash;</button>
+      </div>
+    </div>
 
-        <div class="mqtt-net" id="ha-net">
-          <div class="mqtt-net-header">
-            <span class="mqtt-net-title" data-t="mqtt.net.title">Connection</span>
-          </div>
+    <div class="ha-done" id="ha-done" hidden>
+      <span class="cfg-msg" id="ha-done-msg"></span>
+      <button type="button" class="pill idle" id="ha-edit-btn" onclick="haShowForm('ha')" data-t="ha.editConnection">Change connection</button>
+    </div>
 
-          <div class="mqtt-net-flow">
-            <div class="mqtt-net-node">
-              <div class="mqtt-net-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>
-              </div>
-              <div class="mqtt-net-body">
-                <div class="mqtt-net-name" id="ha-node-tv-name">&mdash;</div>
-                <div class="mqtt-net-sub" translate="no">Glasshouse</div>
-              </div>
-              <div class="mqtt-net-state">
-                <span class="mqtt-dot good" id="ha-dot-tv"></span>
-              </div>
-            </div>
-
-            <div class="mqtt-net-link">
-              <div class="mqtt-net-track">
-                <div class="mqtt-packet" id="ha-packet-read"></div>
-              </div>
-              <div class="mqtt-net-meta">
-                <span class="mqtt-net-metric" id="ha-net-metric">&mdash;</span>
-              </div>
-            </div>
-
-            <div class="mqtt-net-node" id="ha-node-server">
-              <div class="mqtt-net-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14" r="2"/></svg>
-              </div>
-              <div class="mqtt-net-body">
-                <div class="mqtt-net-name" data-t="ha.net.server">Home Assistant</div>
-                <div class="mqtt-net-sub"><span id="ha-node-server-sub">&mdash;</span><span class="mqtt-tls-tag" id="ha-node-server-tls" hidden translate="no">HTTPS</span></div>
-              </div>
-              <div class="mqtt-net-state">
-                <span class="mqtt-dot idle" id="ha-dot-server"></span>
-              </div>
-            </div>
-          </div>
+    <div id="ha-form">
+      <div class="cfg-grid">
+        <div class="cfg-f">
+          <label for="cfg-ha-url" data-t="ha.url">Home Assistant address</label>
+          <input type="text" id="cfg-ha-url" placeholder="http://homeassistant.local:8123" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="ha.url.how">The address you open it at in a browser.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-ha-token" data-t="ha.token.label">Access token</label>
+          <input type="password" id="cfg-ha-token" autocomplete="new-password">
+          <div class="hint" id="cfg-ha-token-hint">&mdash;</div>
         </div>
       </div>
-
-      <div class="cfg-main">
-        <div class="cfg-grid">
-          <div class="cfg-f">
-            <label for="cfg-ha-url" data-t="ha.url">Home Assistant address</label>
-            <input type="text" id="cfg-ha-url" placeholder="http://192.168.1.10:8123" translate="no" autocomplete="off" spellcheck="false">
-            <div class="hint" data-t="ha.url.hint">Address and port of your Home Assistant instance.</div>
+      <div class="pv-table" id="cfg-ha-verify-row" style="margin-top:8px" hidden>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.verify">Verify certificate</div>
+            <div class="d" data-t="ha.verify.desc">Turn off for a self-signed certificate or an HTTPS address reached by LAN IP.</div>
           </div>
-          <div class="cfg-f">
-            <label for="cfg-ha-token" data-t="ha.token">Long-Lived Access Token</label>
-            <input type="password" id="cfg-ha-token" autocomplete="new-password">
-            <div class="hint" id="cfg-ha-token-hint" data-t="ha.token.hint">From your Home Assistant profile &rarr; Long-Lived Access Tokens.</div>
-          </div>
+          <button type="button" class="pill idle" id="cfg-ha-verify" onclick="toggleHaVerify()">&mdash;</button>
         </div>
-        <div class="pv-table" id="cfg-ha-verify-row" style="margin-top:8px" hidden>
-          <div class="pv-row">
-            <div>
-              <div class="n" data-t="mqtt.verify">Verify certificate</div>
-              <div class="d" data-t="ha.verify.desc">Turn off for a self-signed certificate or an HTTPS address reached by LAN IP.</div>
-            </div>
-            <button type="button" class="pill idle" id="cfg-ha-verify" onclick="toggleHaVerify()">&mdash;</button>
-          </div>
-        </div>
-        <div class="cfg-save" style="margin-top:14px">
-          <button type="button" id="cfg-ha-save-btn" onclick="saveHaSettings()" data-t="ha.save">Save</button>
-          <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
-          <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
-        </div>
-        <div class="err-note" id="cfg-ha-error" role="alert" hidden></div>
+      </div>
+      <div class="cfg-save" style="margin-top:14px">
+        <button type="button" id="cfg-ha-save-btn" onclick="saveHaSettings()" data-t="ha.save">Save</button>
+        <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
+        <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
       </div>
     </div>
-
+    <div class="err-note" id="cfg-ha-error" role="alert" hidden></div>
     <div class="ha-bar-section" id="ha-bar-section" hidden>
       <div class="pv-h" data-t="ha.bar.title">Home Assistant control bar</div>
       <div class="pv-sub" data-t="ha.bar.intro">A row of Home Assistant controls over the picture, opened with a remote key: lights, switches, climate, fans, covers, locks, scenes and scripts.</div>
@@ -2708,6 +2567,174 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="mqtt-see" id="mqtt-section">
+  <div class="pv-h" data-t="mqtt.see.title">Let Home Assistant see this TV</div>
+  <div class="pv-sub" data-t="mqtt.see.desc">Home Assistant talks to devices like this TV through MQTT, a small messaging service called a broker. Glasshouse sends the TV's state to the broker and takes commands from it, and Home Assistant adds the TV by itself.</div>
+  <div class="pv-sub">
+    <span data-t="mqtt.see.mosquitto">Most people use Home Assistant's Mosquitto broker add-on, with its MQTT integration.</span>
+    <a href="https://www.home-assistant.io/integrations/mqtt/" target="_blank" rel="noopener" data-t="mqtt.see.howLink">How to add them</a>
+  </div>
+
+  <div class="mqtt-net" id="mqtt-net">
+    <div class="mqtt-net-flow">
+      <div class="mqtt-net-node" id="mqtt-node-tv">
+        <div class="mqtt-net-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>
+        </div>
+        <div class="mqtt-net-body">
+          <div class="mqtt-net-name" id="mqtt-node-tv-name">&mdash;</div>
+          <div class="mqtt-net-sub" translate="no">Glasshouse</div>
+        </div>
+        <div class="mqtt-net-state">
+          <span class="mqtt-dot good" id="mqtt-dot-tv"></span>
+        </div>
+      </div>
+
+      <div class="mqtt-net-link" id="mqtt-link-tv-broker">
+        <div class="mqtt-net-track">
+          <div class="mqtt-packet" id="mqtt-packet-pub"></div>
+        </div>
+        <div class="mqtt-net-meta">
+          <span class="mqtt-net-metric" id="mqtt-net-last-pub">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="mqtt-net-node" id="mqtt-node-broker">
+        <div class="mqtt-net-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg>
+        </div>
+        <div class="mqtt-net-body">
+          <div class="mqtt-net-name" id="mqtt-node-broker-name">&mdash;</div>
+          <div class="mqtt-net-sub"><span id="mqtt-node-broker-sub">&mdash;</span><span class="mqtt-tls-tag" id="mqtt-node-broker-tls" hidden translate="no">TLS</span></div>
+        </div>
+        <div class="mqtt-net-state">
+          <span class="mqtt-dot idle" id="mqtt-dot-broker"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pv-table ha-use">
+    <div class="pv-row">
+      <div>
+        <div class="n" data-t="mqtt.use">Connect to the broker</div>
+        <div class="d" id="cfg-enabled-note"></div>
+      </div>
+      <button type="button" class="pill idle" id="cfg-enabled" onclick="cfgToggle('cfg-enabled')">&mdash;</button>
+    </div>
+  </div>
+
+  <div class="ha-done" id="mqtt-done" hidden>
+    <span class="cfg-msg" id="mqtt-done-msg"></span>
+    <button type="button" class="pill idle" id="mqtt-edit-btn" onclick="haShowForm('mqtt')" data-t="ha.editConnection">Change connection</button>
+  </div>
+
+  <div class="cfg-grid" id="mqtt-form">
+    <div class="cfg-f">
+      <label for="cfg-host" data-t="mqtt.host">Broker address</label>
+      <input type="text" id="cfg-host" placeholder="192.168.1.10" translate="no" autocomplete="off" spellcheck="false">
+      <div class="hint" data-t="mqtt.host.how">With Mosquitto, your Home Assistant's address.</div>
+    </div>
+    <div class="cfg-f">
+      <label for="cfg-user" data-t="mqtt.user">Username</label>
+      <input type="text" id="cfg-user" autocomplete="off" spellcheck="false">
+      <div class="hint" data-t="mqtt.user.how">With Mosquitto, a Home Assistant user. One just for Glasshouse is best.</div>
+    </div>
+    <div class="cfg-f">
+      <label for="cfg-pass" data-t="mqtt.password">Password</label>
+      <input type="password" id="cfg-pass" autocomplete="new-password">
+      <div class="hint" id="cfg-pass-hint"></div>
+    </div>
+  </div>
+
+  <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
+  <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
+  <div class="pv-table" id="cfg-ents"></div>
+
+  <details class="pv-d ha-adv" id="cfg-adv">
+    <summary>
+      <span data-t="mqtt.adv">Advanced</span>
+      <span class="cur" data-t="mqtt.adv.sum">Port, encryption, names and extras</span>
+    </summary>
+    <div class="ha-adv-body">
+      <div class="cfg-grid">
+        <div class="cfg-f">
+          <label for="cfg-port" data-t="mqtt.port">Port</label>
+          <input type="number" id="cfg-port" placeholder="auto" data-t-placeholder="mqtt.port.auto" min="1" max="65535" autocomplete="off">
+          <div class="hint" data-t="mqtt.port.hint">Left blank: 1883, or 8883 with TLS.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-interval" data-t="mqtt.every">Update every</label>
+          <input type="number" id="cfg-interval" placeholder="10" translate="no" min="1" max="600" step="1" autocomplete="off">
+          <div class="hint" data-t="mqtt.every.hint">Seconds between updates of the TV's readings.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-prefix" data-t="mqtt.prefix">Topic prefix</label>
+          <input type="text" id="cfg-prefix" placeholder="lgtv" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="mqtt.prefix.how">Different for each TV on the same broker.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-devid" data-t="mqtt.deviceId">Device ID</label>
+          <input type="text" id="cfg-devid" placeholder="lg_tv" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="mqtt.deviceId.how">Lowercase letters, digits and underscores. Changing it makes Home Assistant add the TV again, as a second device.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-disc" data-t="mqtt.discovery">Discovery prefix</label>
+          <input type="text" id="cfg-disc" placeholder="homeassistant" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="mqtt.discovery.hint">Only change if Home Assistant was reconfigured.</div>
+        </div>
+      </div>
+
+      <div class="pv-table" style="margin-top:14px">
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.tls.title">Encrypt the connection (TLS)</div>
+            <div class="d" data-t="mqtt.tls.why">Without it, the broker login crosses your network readable. The login is kept on the TV unencrypted, so give Glasshouse a broker user of its own.</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-tls" onclick="cfgToggle('cfg-tls')">&mdash;</button>
+        </div>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.verify">Verify certificate</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-verify" onclick="cfgToggle('cfg-verify')">&mdash;</button>
+        </div>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.icons.toggle">Share app icons</div>
+            <div class="d" data-t="mqtt.icons.desc">Lets a launcher or dashboard on another device show this TV's apps with their own
+              icons. Launch App in Home Assistant then lists each icon's address. Anyone on the network can
+              fetch the icons, and so tell which apps are installed.</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-icons" onclick="cfgToggleIcons()">&mdash;</button>
+        </div>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.mediaPlayer.toggle">Media player</div>
+            <div class="d" data-t="mqtt.mediaPlayer.desc">One media player entity with power, volume, sound output, playback, the TV's inputs and apps as sources and the
+              current app's icon as its cover. Home Assistant shows it only with the MQTT Media Player integration
+              (grzegorz914/homeassistant-mqtt-media-player) installed. The icons need Share app icons on.</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-mediaplayer" onclick="cfgToggleMediaPlayer()">&mdash;</button>
+        </div>
+      </div>
+
+      <details class="pv-d" id="cfg-fine" style="margin-top:16px">
+        <summary>
+          <span data-t="mqtt.fineTune">Fine-tune individual entities</span>
+          <span class="cur" id="cfg-fine-count">&mdash;</span>
+        </summary>
+        <div id="cfg-subents" style="padding:10px 0 20px"></div>
+      </details>
+    </div>
+  </details>
+
+  <div class="cfg-save">
+    <button id="cfg-save-btn" onclick="saveSettings()" data-t="mqtt.save">Save &amp; restart</button>
+    <span class="cfg-msg" id="cfg-msg"></span>
+  </div>
   </div>
 </section>
 
@@ -3073,7 +3100,7 @@
         <p class="set-note ha-ents-note" id="ss-entities-note"></p>
         <div id="ss-entities-list"></div>
         <div class="set-actions" id="ss-entities-setup" hidden>
-          <button type="button" class="pill idle" onclick="closeHaSaverSettings();openHaSettings()" data-t="ss.openMqtt">Open HA and MQTT settings</button>
+          <button type="button" class="pill idle" onclick="closeHaSaverSettings();openHaSettings()" data-t="ss.openHaTab">Open Home Assistant settings</button>
         </div>
       </section>
     </div>

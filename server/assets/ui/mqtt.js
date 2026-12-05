@@ -37,10 +37,14 @@ function cfgToggle(id) {
 // The switch is part of the form, so it means nothing until the save restarts
 // the server. Saying so beats a switch that looks like it has already acted.
 function cfgSyncEnabled() {
-  const on = q('cfg-enabled').classList.contains('on');
+  const btn = q('cfg-enabled');
+  const on = btn.classList.contains('on');
+  // The 'on' class is the switch's state, kept through the pill's restyling.
+  btn.className = 'pill pill-toggle ' + (on ? 'good on' : 'idle');
+  btn.textContent = on ? t('common.on', 'On') : t('common.off', 'Off');
   q('cfg-enabled-note').textContent = on
-    ? t('mqtt.enabled.on', 'The TV publishes telemetry and accepts commands over MQTT.')
-    : t('mqtt.enabled.off', 'Nothing is published. The dashboard is unaffected.');
+    ? t('mqtt.use.on', 'Home Assistant sees the TV and can send it commands.')
+    : t('mqtt.use.off', 'Home Assistant does not see the TV. Nothing else is affected.');
 }
 
 // Certificate verification is meaningless without TLS, so it follows it.
@@ -49,12 +53,12 @@ function cfgSyncTls() {
   const verOn = !!cfgVerify;
   updateToggle('cfg-tls', {
     cls: tlsOn ? 'good' : 'idle',
-    label: tlsOn ? t('mqtt.cat.enabled', 'Enabled') : t('mqtt.cat.disabled', 'Disabled'),
+    label: tlsOn ? t('common.on', 'On') : t('common.off', 'Off'),
     on: tlsOn
   });
   updateToggle('cfg-verify', {
     cls: tlsOn && verOn ? 'good' : 'idle',
-    label: verOn ? t('mqtt.cat.enabled', 'Enabled') : t('mqtt.cat.disabled', 'Disabled'),
+    label: verOn ? t('common.on', 'On') : t('common.off', 'Off'),
     on: verOn,
     disabled: !tlsOn
   });
@@ -94,7 +98,7 @@ function formatMqttLinkMetric(st, isEnabled) {
   if (st.state === 'connected') {
     let metric = t('mqtt.net.reachable', 'Reachable');
     if (st.latencyMs != null) metric += ' · ' + t('mqtt.net.latency', '{ms} ms', { ms: st.latencyMs });
-    if (st.lastPublishMs != null) metric += ' · ' + t('mqtt.net.pubAge', 'pub {age}', { age: cfgAge(st.lastPublishMs) });
+    if (st.lastPublishMs != null) metric += ' · ' + t('mqtt.net.sentAge', 'sent {age}', { age: cfgAge(st.lastPublishMs) });
     return { text: metric, title: '' };
   }
   if (st.state === 'connecting') {
@@ -137,7 +141,7 @@ function renderMqttTvNode(isEnabled) {
 function renderMqttBrokerNode(st, isEnabled) {
   const brokerText = resolveBrokerAddress(st);
   const nameEl = q('mqtt-node-broker-name');
-  if (nameEl) nameEl.textContent = t('mqtt.net.server', 'MQTT server');
+  if (nameEl) nameEl.textContent = t('mqtt.net.broker', 'MQTT broker');
   const subEl = q('mqtt-node-broker-sub');
   if (subEl) {
     subEl.textContent = brokerText || t('mqtt.net.noBroker', 'No broker configured');
@@ -170,6 +174,7 @@ function renderMqttTopology(st) {
   if (netEl) {
     netEl.classList.toggle('off', !isEnabled);
     netEl.classList.toggle('error', isErr);
+    netEl.classList.toggle('on', isEnabled && st.state === 'connected');
   }
 
   renderMqttTvNode(isEnabled);
@@ -183,6 +188,60 @@ function renderMqttTopology(st) {
   updateMqttPublishPulse(st, isEnabled);
 
   renderMqttBrokerNode(st, isEnabled);
+  renderMqttGoal(st, isEnabled);
+}
+
+/*
+ * The two cards at the top of the tab, each saying how its half stands, and
+ * the line that takes the place of a half's connection fields once it works.
+ * The fields come back with Change connection, or by themselves on an error.
+ */
+const haEditing = { ha: false, mqtt: false };
+
+function haGoTo(id) {
+  const el = q(id);
+  if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function haShowForm(which) {
+  haEditing[which] = true;
+  if (which === 'ha') renderHaStatus(null);
+  else renderMqttTopology(cfgLastStatus);
+  const first = q(which === 'ha' ? 'cfg-ha-url' : 'cfg-host');
+  if (first && first.focus) first.focus();
+}
+
+function setGoal(prefix, dot, text, configured) {
+  const d = q(prefix + '-goal-dot');
+  if (d) d.className = 'mqtt-dot ' + dot;
+  const tx = q(prefix + '-goal-txt');
+  if (tx) tx.textContent = text;
+  const b = q(prefix + '-goal-btn');
+  if (b) b.textContent = configured ? t('ha.goal.settings', 'Settings') : t('ha.goal.setUp', 'Set up');
+}
+
+// Saved settings, as loadSettings last read them: the switch on the page means nothing until saved.
+let cfgMqttSaved = { enabled: false, host: '' };
+
+function renderMqttGoal(st, isEnabled) {
+  const saved = cfgMqttSaved.enabled && !!cfgMqttSaved.host;
+  const state = st && st.state;
+  if (!saved) setGoal('mqtt', 'idle', cfgMqttSaved.host ? t('ha.goal.off', 'Turned off') : t('ha.goal.notSet', 'Not set up'), !!cfgMqttSaved.host);
+  else if (state === 'connected') setGoal('mqtt', 'good', t('mqtt.state.connected', 'Connected'), true);
+  else if (state === 'error') setGoal('mqtt', 'bad', t('ha.goal.brokerError', 'Cannot reach the broker'), true);
+  else setGoal('mqtt', 'warn', t('mqtt.state.connecting', 'Connecting'), true);
+
+  const works = saved && isEnabled && state === 'connected' && !haEditing.mqtt;
+  const done = q('mqtt-done'), form = q('mqtt-form');
+  if (done) done.hidden = !works;
+  if (form) form.hidden = works;
+  const msgEl = q('mqtt-done-msg');
+  if (msgEl && works) {
+    msgEl.textContent = t('mqtt.done.connected', 'Connected to the broker at {broker}. Home Assistant finds the TV as {name}.', {
+      broker: resolveBrokerAddress(st) || cfgMqttSaved.host,
+      name: (cfgDevice && cfgDevice.name) || 'LG webOS TV'
+    });
+  }
 }
 
 function renderCfgStatus(st) {
@@ -250,7 +309,7 @@ function renderEntitiesUI() {
         ${renderToggle({
           id: 'cfg-cat-' + cat.id,
           cls: catOn ? 'good' : 'idle',
-          label: catOn ? t('mqtt.cat.enabled', 'Enabled') : t('mqtt.cat.disabled', 'Disabled'),
+          label: catOn ? t('common.on', 'On') : t('common.off', 'Off'),
           onclick: "cfgToggleCat('" + cat.id + "')"
         })}
       </div>`;
@@ -291,7 +350,7 @@ let cfgIcons = false;
 function renderCfgIcons() {
   updateToggle('cfg-icons', {
     cls: cfgIcons ? 'good' : 'idle',
-    label: cfgIcons ? t('mqtt.cat.enabled', 'Enabled') : t('mqtt.cat.disabled', 'Disabled')
+    label: cfgIcons ? t('common.on', 'On') : t('common.off', 'Off')
   });
 }
 
@@ -306,7 +365,7 @@ let cfgMediaPlayer = false;
 function renderCfgMediaPlayer() {
   updateToggle('cfg-mediaplayer', {
     cls: cfgMediaPlayer ? 'good' : 'idle',
-    label: cfgMediaPlayer ? t('mqtt.cat.enabled', 'Enabled') : t('mqtt.cat.disabled', 'Disabled')
+    label: cfgMediaPlayer ? t('common.on', 'On') : t('common.off', 'Off')
   });
 }
 
@@ -342,6 +401,7 @@ async function loadSettings(keepMsg) {
     if (j.status) renderCfgStatus(j.status);
     const m = j.mqtt, d = j.device;
     cfgDevice = d;
+    haEditing.mqtt = false;
     q('cfg-host').value = m.host;
     q('cfg-port').value = m.port == null ? '' : m.port;
     q('cfg-user').value = m.username;
@@ -353,8 +413,10 @@ async function loadSettings(keepMsg) {
     q('cfg-prefix').value = m.topicPrefix;
     q('cfg-disc').value = m.discoveryPrefix;
     q('cfg-devid').value = d.id;
-    q('cfg-interval').value = m.telemetryIntervalMs;
+    // Shown in seconds; config.json keeps milliseconds.
+    q('cfg-interval').value = m.telemetryIntervalMs ? Math.round(m.telemetryIntervalMs / 1000) : '';
     q('cfg-enabled').classList.toggle('on', m.enabled);
+    cfgMqttSaved = { enabled: !!m.enabled, host: m.host || '' };
     cfgSyncEnabled();
     cfgIcons = !!j.iconServer;
     renderCfgIcons();
@@ -388,7 +450,7 @@ async function loadSettings(keepMsg) {
     if (haTokenHint) {
       haTokenHint.textContent = cfgHaTokenSet
         ? t('ha.token.set', 'A token is set. Leave blank to keep it.')
-        : t('ha.token.hint', 'From your Home Assistant profile → Long-Lived Access Tokens.');
+        : t('ha.token.how', 'In Home Assistant, open your profile, then Security, and create a long-lived access token named Glasshouse.');
     }
     const haSaveBtn = q('cfg-ha-save-btn');
     if (haSaveBtn) haSaveBtn.disabled = !j.writable;
@@ -432,6 +494,12 @@ async function loadSettings(keepMsg) {
   } catch (e) { cfgMsg(e.message, 'bad'); }
 }
 
+// The interval field is in seconds; a blank one keeps the default.
+function cfgIntervalMs(v) {
+  const sec = parseFloat(v);
+  return sec > 0 ? Math.round(sec * 1000) : 10000;
+}
+
 async function saveSettings() {
   const body = {
     mqtt: {
@@ -443,7 +511,7 @@ async function saveSettings() {
       username: q('cfg-user').value,
       topicPrefix: q('cfg-prefix').value,
       discoveryPrefix: q('cfg-disc').value,
-      telemetryIntervalMs: q('cfg-interval').value || 10000,
+      telemetryIntervalMs: cfgIntervalMs(q('cfg-interval').value),
       universalMediaPlayer: cfgMediaPlayer,
       entities: {
         controls: cfgEntities.controls !== false,
@@ -503,7 +571,13 @@ function openHaSettings() {
 function renderHaEnabledToggle() {
   const btn = q('cfg-ha-enabled');
   const note = q('cfg-ha-enabled-note');
-  if (btn) btn.classList.toggle('on', cfgHaEnabled);
+  if (btn) {
+    updateToggle(btn, {
+      cls: cfgHaEnabled ? 'good' : 'idle',
+      label: cfgHaEnabled ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: cfgHaEnabled
+    });
+  }
   if (note) {
     note.textContent = cfgHaEnabled
       ? t('ha.enabled.on', 'Glasshouse can read the Home Assistant entities chosen for its screen savers, control bar and values at a glance on Glasshouse Home.')
@@ -517,7 +591,7 @@ function renderHaVerifyToggle() {
   if (row) row.hidden = !/^https:/i.test(urlVal);
   updateToggle('cfg-ha-verify', {
     cls: cfgHaVerify ? 'good' : 'idle',
-    label: cfgHaVerify ? t('mqtt.cat.enabled', 'Enabled') : t('mqtt.cat.disabled', 'Disabled'),
+    label: cfgHaVerify ? t('common.on', 'On') : t('common.off', 'Off'),
     on: cfgHaVerify,
     disabled: !cfgHaWritable
   });
@@ -646,6 +720,7 @@ function renderHaStatus(statusObj) {
   if (netEl) {
     netEl.classList.toggle('off', !isOn);
     netEl.classList.toggle('error', st === 'error');
+    netEl.classList.toggle('on', st === 'connected');
   }
   const tvName = q('ha-node-tv-name');
   if (tvName) tvName.textContent = (cfgDevice && cfgDevice.name) || 'LG webOS TV';
@@ -675,6 +750,30 @@ function renderHaStatus(statusObj) {
   if (serverDot) {
     const dot = st === 'connected' ? 'good' : st === 'error' ? 'bad' : st === 'checking' ? 'warn' : 'idle';
     serverDot.className = 'mqtt-dot ' + dot;
+  }
+  renderHaGoal(st, address);
+}
+
+function renderHaGoal(st, address) {
+  const configured = !!(cfgHaUrl && cfgHaTokenSet);
+  if (!configured) setGoal('ha', 'idle', t('ha.goal.notSet', 'Not set up'), false);
+  else if (st === 'disabled') setGoal('ha', 'idle', t('ha.goal.off', 'Turned off'), true);
+  else if (st === 'connected') setGoal('ha', 'good', t('mqtt.state.connected', 'Connected'), true);
+  else if (st === 'error') setGoal('ha', 'bad', t('ha.goal.haError', 'Cannot reach Home Assistant'), true);
+  else setGoal('ha', 'warn', t('ha.goal.checking', 'Checking'), true);
+
+  // Once it is set up and not failing, a line stands for the address and token.
+  const works = configured && st !== 'error' && !haEditing.ha;
+  const done = q('ha-done'), form = q('ha-form');
+  if (done) done.hidden = !works;
+  if (form) form.hidden = works;
+  const msgEl = q('ha-done-msg');
+  if (msgEl && works) {
+    msgEl.textContent = st === 'disabled'
+      ? t('ha.done.off', 'Turned off. The address and token for {address} are kept.', { address: address })
+      : st === 'connected'
+        ? t('ha.done.connected', 'Connected to Home Assistant at {address}.', { address: address })
+        : t('ha.done.saved', 'Set up for Home Assistant at {address}.', { address: address });
   }
 }
 
@@ -732,6 +831,7 @@ async function saveHaSettings() {
     cfgHaEnabled = j.enabled !== false;
     cfgHaUrl = j.url || '';
     cfgHaTokenSet = !!j.tokenSet;
+    haEditing.ha = false;
     cfgHaVerify = j.tlsRejectUnauthorized !== false;
     cfgHaSavedVerify = cfgHaVerify;
     renderHaEnabledToggle();
@@ -742,7 +842,7 @@ async function saveHaSettings() {
     if (tokenHint) {
       tokenHint.textContent = cfgHaTokenSet
         ? t('ha.token.set', 'A token is set. Leave blank to keep it.')
-        : t('ha.token.hint', 'From your Home Assistant profile → Long-Lived Access Tokens.');
+        : t('ha.token.how', 'In Home Assistant, open your profile, then Security, and create a long-lived access token named Glasshouse.');
     }
     if (typeof resetHaEntitiesCache === 'function') resetHaEntitiesCache();
     if (typeof loadScreensavers === 'function') loadScreensavers();

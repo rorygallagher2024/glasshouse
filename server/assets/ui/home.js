@@ -707,10 +707,10 @@ function renderHomeRows() {
           <button type="button" class="pill idle" ${usable && vi > 0 ? '' : 'disabled'} onclick="event.preventDefault(); homeMoveRow(${ri}, -1)">${esc(t('home.rowUp', 'Row up'))}</button>
           <button type="button" class="pill idle" ${usable && vi < visibleRows.length - 1 ? '' : 'disabled'} onclick="event.preventDefault(); homeMoveRow(${ri}, 1)">${esc(t('home.rowDown', 'Row down'))}</button>
         </span>`;
-    // The Home Assistant row shares habar.json; entity management lives on the HA & MQTT tab.
+    // The Home Assistant row shares habar.json; entity management lives on the Home Assistant tab.
     if (kind === 'ha') {
       const haDesc = t('home.haRowDesc', 'Controls {n} entities from the Home Assistant bar.', { n: (homeStatus && homeStatus.haBarCount) || 0 });
-      return `<div class="home-row" data-kind="ha"><div class="home-row-head"><span class="prot-title">${esc(HOME_ROWS.ha())}</span>${rowMove}</div><div class="sub" style="padding:2px 0 6px">${esc(haDesc)} <a href="?tab=mqtt" onclick="event.preventDefault(); showTab('mqtt');">${esc(t('home.haRowEdit', 'Edit on HA & MQTT'))}</a></div></div>`;
+      return `<div class="home-row" data-kind="ha"><div class="home-row-head"><span class="prot-title">${esc(HOME_ROWS.ha())}</span>${rowMove}</div><div class="sub" style="padding:2px 0 6px">${esc(haDesc)} <a href="?tab=mqtt" onclick="event.preventDefault(); showTab('mqtt');">${esc(t('home.haRowEditTab', 'Edit on the Home Assistant tab'))}</a></div></div>`;
     }
     // The apps' cards come and go with their lists, so the row has its switch rather than tiles.
     if (kind === 'rec') {
@@ -1368,7 +1368,7 @@ function renderHomeInfo(st) {
   const sel = q('home-info-sel');
   if (!sel) return;
   // Each source only where it can work: entities with the Home Assistant API
-  // set up on the HA & MQTT tab, sent lines with MQTT. With neither, no row.
+  // set up on the Home Assistant tab, sent lines with MQTT. With neither, no row.
   const can = st.haLines || { api: false, mqtt: false };
   const row = q('home-info-row');
   if (row) row.hidden = !st.supported.ok || !(can.api || can.mqtt);

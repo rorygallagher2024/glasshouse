@@ -410,7 +410,7 @@ console.log('Running test-screensavers.js ...');
 
       screensavers.setScreensaver('ha-display', 'dim', function (res) {
         assert.strictEqual(res.ok, false);
-        assert.ok(res.error.indexOf('Home Assistant API') !== -1);
+        assert.ok(res.error.indexOf('Connect to Home Assistant') !== -1);
 
         configured = true;
         var listOn = screensavers.screensaverList();
