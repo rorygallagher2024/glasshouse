@@ -13,7 +13,7 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Netflix | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Prime Video | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Disney+ | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N |
-| LG Channels | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23 |
+| LG Channels | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23 |
 | Rakuten TV | yes | yes (where listed) | yes | MR25GA, MR23, MR22N |
 | Movies | yes | yes (where listed) | yes | MR20 |
 | Hulu | yes | yes (where listed) | – | – |
@@ -22,21 +22,23 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Sling TV | yes | yes (where listed) | – | – |
 | Globoplay | yes | yes (where listed) | – | – |
 | Shahid | yes | yes (where listed) | – | – |
-| Ivi | – | yes (where listed) | – | – |
-| Okko | – | yes (where listed) | – | – |
+| Ivi | – | yes (where listed) | – | MR26GA |
+| Okko | – | yes (where listed) | – | MR26GA |
 | Kinopoisk | – | yes (where listed) | – | – |
-| LG Shop | – | yes (where listed) | – | – |
+| LG Shop | – | yes (where listed) | – | MR26GA |
 | Stan | – | yes (where listed) | – | MR26GC |
 | YouTube | – | yes (where listed) | – | MR26GC |
+| VK Video | – | yes (where listed) | – | MR26GA |
+| Premier | – | yes (where listed) | – | MR26GA |
 | Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23, MR22N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N |
-| Microphone | yes | yes (where listed) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Microphone | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
-| Home Hub | yes (key table checked) | yes | – | MR26GC, MR25GA |
-| AI | – | yes (turns off voice) | – | MR26GC, MR25GA, MR23 |
-| ? button | yes | yes | – | MR26GC, MR25GA |
-| ? button, held | – | yes | – | MR26GC, MR25GA |
-| 123 button | yes (incl. webOS 4) | – | – | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GC, MR25GA |
+| AI | – | yes (turns off voice) | – | MR26GA, MR26GC, MR25GA, MR23 |
+| ? button | yes | yes | – | MR26GA, MR26GC, MR25GA |
+| ? button, held | – | yes | – | MR26GA, MR26GC, MR25GA |
+| 123 button | yes (incl. webOS 4) | – | – | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Text | yes (incl. webOS 4) | – | – | MR18 |
 | T.Opt | yes (incl. webOS 4) | – | – | MR18 |
 | Live Zoom | yes (incl. webOS 4) | – | – | MR18 |
@@ -51,9 +53,9 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | 8 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 9 | yes | – | – | MR23, MR22N, MR20, MR18 |
 | 0 | yes | – | – | MR23, MR22N, MR20, MR18 |
-| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
-| Guide | yes | yes | – | MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel up | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Channel down | yes (incl. webOS 4) | yes (key handler patch, or observes presses) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
+| Guide | yes | yes | – | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Input | yes | yes (key handler patch) | – | MR23, MR22N, MR20, MR18 |
 | TV | yes | yes (where listed) | – | – |
 | Search | yes | yes (where listed) | – | – |
@@ -63,6 +65,18 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Green | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
 | Yellow | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
 | Blue | yes | yes (observes presses) | yes | MR23, MR22N, MR20, MR18 |
+| F1 | yes | – | – | – |
+| F2 | yes | – | – | – |
+| F3 | yes | – | – | – |
+| F4 | yes | – | – | – |
+| F5 | yes | – | – | – |
+| F6 | yes | – | – | – |
+| F7 | yes | – | – | – |
+| F8 | yes | – | – | – |
+| F9 | yes | – | – | – |
+| F10 | yes | – | – | – |
+| F11 | yes | – | – | – |
+| F12 | yes | – | – | – |
 
 ## Technical reference
 
@@ -101,6 +115,8 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `shop` | – | – | – | – | `mapping_info` |
 | `stan` | – | – | – | – | `mapping_info` |
 | `youtube` | – | – | – | – | `mapping_info` |
+| `vkvideo` | – | – | – | – | `mapping_info` |
+| `premier` | – | – | – | – | `mapping_info` |
 | `alexa` | `IR_KEY_ALEXA` | 1094 (1086) | `Key_webOS_ALEXA` | `KEY_ALEXAVOICE` | blocking `amazon.alexa.view` |
 | `googleassistant` | `IR_KEY_GOOGLEVOICE` | 1125 (1117) | `Key_webOS_GoogleVoice` | – | `mapping_info` |
 | `voice` | `RF_KEY_VOICE` | 436 (428) | `Key_webOS_Voice` | `KEY_VOICE` | `mapping_info` |
@@ -136,6 +152,18 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `green` | `IR_KEY_GREEN` | 407 (399) | `Key_webOS_Green` | – | observed evdev press |
 | `yellow` | `IR_KEY_YELLOW` | 408 (400) | `Key_webOS_Yellow` | – | observed evdev press |
 | `blue` | `IR_KEY_BLUE` | 409 (401) | `Key_webOS_Blue` | – | observed evdev press |
+| `kbdF1` | – | – | `Key_F1` | – | – |
+| `kbdF2` | – | – | `Key_F2` | – | – |
+| `kbdF3` | – | – | `Key_F3` | – | – |
+| `kbdF4` | – | – | `Key_F4` | – | – |
+| `kbdF5` | – | – | `Key_F5` | – | – |
+| `kbdF6` | – | – | `Key_F6` | – | – |
+| `kbdF7` | – | – | `Key_F7` | – | – |
+| `kbdF8` | – | – | `Key_F8` | – | – |
+| `kbdF9` | – | – | `Key_F9` | – | – |
+| `kbdF10` | – | – | `Key_F10` | – | – |
+| `kbdF11` | – | – | `Key_F11` | – | – |
+| `kbdF12` | – | – | `Key_F12` | – | – |
 
 ## Reading keys on a rooted TV
 

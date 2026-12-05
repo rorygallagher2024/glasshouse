@@ -4604,6 +4604,82 @@ async function visitInputsAndRemote(browser, base, problems) {
 }
 
 /*
+ * The keyboard's F-keys: a folded section at the end of Remote keys, open when
+ * one is set and shut when none is, counting its own changes while Remote keys
+ * counts the remote's, and left out where the server offers no F-keys.
+ */
+async function visitKeyboardKeys(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = message => problems.push('Keyboard keys: ' + message);
+  page.on('pageerror', error => fail(error.message));
+  let fKeys = true;
+  let kbdChanged = true;
+  let remoteChanged = false;
+  const keysNow = () => {
+    const out = [];
+    if (fKeys) {
+      for (let i = 1; i <= 12; i++) {
+        const changed = i === 1 && kbdChanged;
+        out.push({ key: 'kbdF' + i, title: 'F' + i, action: changed ? 'open' : 'lg',
+          id: changed ? 'netflix' : '', opens: changed ? 'Netflix' : '' });
+      }
+    }
+    out.push({ key: 'netflix', title: 'Netflix', action: remoteChanged ? 'open' : 'lg',
+      id: remoteChanged ? 'youtube.leanback.v4' : '', opens: remoteChanged ? 'YouTube' : '' });
+    return out;
+  };
+  const answer = () => ({ ok: true, supported: true, writable: true, keys: keysNow(),
+    choices: [{ id: 'netflix', kind: 'app', title: 'Netflix' }, { id: 'youtube.leanback.v4', kind: 'app', title: 'YouTube' }] });
+  const text = sel => page.locator(sel).first().textContent().then(t => (t || '').trim());
+  const sectionOpen = () => page.locator('#apps-rk-fkeys').evaluate(el => el.open);
+  const load = async () => {
+    await page.goto(base + '/?tab=remote');
+    await page.locator('#apps-rk-list .rk-key').first().waitFor({ state: 'attached' });
+  };
+  try {
+    await page.route('**/api/remote/available', route => route.fulfill({ json: { ok: true, available: true } }));
+    await page.route('**/api/apps', async route => {
+      // The page may close with this still on its way.
+      try {
+        const apps = await (await route.fetch()).json();
+        apps.writable = true;
+        apps.quickAccess = null;
+        apps.remoteKeys = answer();
+        await route.fulfill({ json: apps });
+      } catch (e) { /* closed */ }
+    });
+    await page.route('**/api/remotekeys', route => route.fulfill({ json: answer() }));
+
+    // An F-key set: the section is open, holds the twelve keys and counts its own change.
+    await load();
+    if (await page.locator('#tab-btn-keyboard').count()) fail('a Keyboard tab is still offered');
+    if (await page.locator('#apps-rk-fkeys .rk-key').count() !== 12) fail('the section does not hold twelve keys');
+    if (await page.locator('#apps-rk-fkeys .rk-key[data-key="netflix"]').count()) fail('the section holds a remote key');
+    if (!await sectionOpen()) fail('the section is shut while an F-key is set');
+    if (!/1 changed/.test(await text('#apps-rk-fkeys summary'))) fail('the section does not count its changed F-key');
+    if (await text('#apps-rk-summary') !== 'As LG has it') fail('Remote keys counts a keyboard key');
+
+    // A remote key set and no F-key: the section is shut, and each counts its own.
+    kbdChanged = false;
+    remoteChanged = true;
+    await load();
+    if (await sectionOpen()) fail('the section is open while no F-key is set');
+    if (!/As LG has it/.test(await text('#apps-rk-fkeys summary'))) fail('the section counts a remote key');
+    if (await text('#apps-rk-summary') !== '1 changed') fail('Remote keys does not count the changed remote key');
+
+    // Where the server offers no F-keys there is no section.
+    fKeys = false;
+    await load();
+    if (await page.locator('#apps-rk-fkeys').count()) fail('the section is shown where the server offers no F-keys');
+  } catch (e) {
+    fail(e.message);
+  } finally {
+    await page.unrouteAll({ behavior: 'wait' });
+    await page.close();
+  }
+}
+
+/*
  * Brightness key settings: a section of its own on the Remote tab, there only
  * while a key is set to Brightness up or down. Brightness step and Level bar
  * style are its rows, the style offering LG's bar, a horizontal one, a vertical
@@ -5473,7 +5549,7 @@ async function visitRemoteView(browser, base, problems) {
 
 function groups(web, tv) {
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

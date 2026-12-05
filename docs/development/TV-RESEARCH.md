@@ -822,6 +822,28 @@ at 43 s, over HDMI 1, which bootd had put in front at 20.5 s. LG's own Home
 stays hidden when launched that way; Glasshouse Home's page opened as a card
 window over the input. A 48C11LB (6.5.3) showed the same (#1231).
 
+## LG's Home at a wake from Quick Start+ (webOS 6.4.0)
+
+On a 50NANO776PA (webOS 6.4.0, firmware 03.40.82) with Quick Start+ and Open
+Home at power-on on, bootd put either LG's Home or the last input in front at
+a wake by the remote. In eight wakes tried on 1 December it opened LG's Home three
+times (with HDMI 1 last, switched off on an app, on Glasshouse Home or on HDMI
+1 itself), HDMI 3 four times (where a Chromecast answers over HDMI-CEC as
+"Google OTT", whatever was in front at the switch-off), and HDMI 1 once
+(switched off on an app). What decides it was not found. Opening LG's Home,
+`SAM NL_APP_LAUNCH_BEGIN
+{"app_id":"com.webos.app.home","caller_id":"com.webos.bootManager"}` and
+`NL_HOME_SHOWN {"launch_type":"bootingHome"}` came 0.3 s before tvpowerd's
+`Suspend -> Active`, and surface-manager showed LG's Home 1.3 s after that.
+
+`applicationManager/getForegroundAppInfo` named no new app when LG's Home came
+to the front, and kept naming the app or input from before the switch-off.
+`applicationManager/getAppLifeEvents` sent `"event": "foreground"` for
+`com.webos.app.home` with `"windowType": "_WEBOS_WINDOW_TYPE_HOME"`. Of 18
+wakes between 16 November and 1 December, Glasshouse Home opened after two,
+both switched off on an input; after the rest LG's Home stayed until Home was
+pressed (#1592).
+
 ## Taking over Home (G3, webOS 9.2.2)
 
 - The Home button opens `com.webos.app.home` whatever `general.defaultApps`
@@ -1325,6 +1347,32 @@ G3 in the UK.
 - `com.webos.service.utp.boot/getLastChannelId` names the channel Live TV is
   on, including one reached with the remote's Channel Up within Live TV, which
   changes nothing in sam's foreground. Measured on 18 October 2026.
+
+## IP channels and the channel on now (50NANO816PA, webOS 6.5.3)
+
+Measured on 30 November 2026, with only LG Channels' IP channels (Pluto TV
+among them) tuned and no aerial, cable or satellite channels:
+
+- `com.webos.service.apiadapter/tv/getChannelList` answered with no channels,
+  also while an IP channel played in Live TV. So did
+  `com.webos.service.iepg/getChannelList {}`.
+- `com.webos.service.iepg/getChannelList { "channelMode": "IP" }` listed 182
+  IP channels with the adapter's fields (`channelId` such as
+  `11_3_686_65535_0_0_0`, `channelNumber`, `channelName`, `Radio`, `skipped`,
+  `Invisible`), and `imgUrl`, a local logo path, on 181 of them.
+- `tv/openChannel { channelId }` with one of those ids tuned it and brought
+  Live TV to the front, from Glasshouse Home too.
+- `com.webos.service.utp.boot/getLastChannelId` named `3_0_1_0_0_0_0`, an
+  empty cable channel 1, while an IP channel played.
+- `com.webos.service.apiadapter/tv/getCurrentChannel` named the IP channel
+  playing while Live TV was in front, and answered "There is no active
+  broadcast" from about 0.5 s after Live TV left. With `subscribe: true` it
+  answered at once and again on each channel change within Live TV (686, 910,
+  686).
+- A subscription made in the same moment Live TV came to the front answered
+  once with `returnValue: false`, `errorCode: -1000` and "com.webos.service.utp/bind
+  returns invalid result(response error)", and then stayed silent through
+  channel changes. A new subscription a second later worked.
 
 ## Glasshouse Home's view and the foreground (G3, webOS 9.2.2)
 
@@ -2955,6 +3003,25 @@ Tested on an OLED65B8SLC (webOS 4.4.3, firmware 05.50.70) in October 2026.
 - **Dismissal on Back:** `window.PalmSystem.platformBack()` is a no-op on standalone web apps on webOS 4; `window.close()` cleanly dismisses the app.
 - **Chromium 53 ICU locale:** `Date#toLocaleDateString(undefined, ...)` defaults to Korean (`ko`) in Chromium 53 on webOS 4; passing `'en-US'` explicitly produces English date strings.
 
+## A CSS animation with `steps()` draws every frame (webOS 11.2.0, C6)
+
+Measured on an OLED55C6RLA (firmware 43.21.69) on 29 November 2026, with
+Glasshouse Home in front and idle, each over 60 s from `/proc/<pid>/stat`.
+
+- The wallpaper's drift was a CSS animation of `transform` with
+  `steps(48)` over 180 s: the picture moves one pixel every 3.75 s. With it
+  running, Home's renderer took 3.1% of a core and WebAppMgr's main process
+  2.7%. With the drift switched off, 0.3% and 0.5%. So the web app manager
+  draws the page at its full frame rate while a stepped animation runs,
+  although the picture changes once in 225 frames.
+- Stepped from a 3.75 s timer instead, setting the same `transform`, the
+  two took 0.4% and 0.5%, and screen captures 4 s apart showed the picture
+  one pixel along each time.
+- The page is kept loaded: `closeByAppId` on `com.webos.app.home` answers
+  `returnValue: true` and the renderer stays, and the Home key shows the
+  page as it was. It is loaded afresh after a boot, an update or a crash,
+  one to four times a day on this TV.
+
 ## What the TV opens as it starts (G5, webOS 10.3.1)
 
 Measured on 19 October 2026 on an OLED55G56LS, Quick Start+ off.
@@ -3199,6 +3266,26 @@ IMPLEMENTATION.md; this is what two more firmwares showed.
   `chpAllowed` went off with the terms and stayed off after they came back.
 - `general.launchEulaByHome` was already false on a CX and the C5; on the C5
   only the first-use app names it. Not tried.
+
+## What `additional3Allowed` does (webOS 11.2.0, C6)
+
+On an OLED55C6RLA (Russia, firmware 43.21.69), `additional3Allowed` is on and
+the privacy tab had no description for it.
+
+- `eulaInfoNetwork.json` maps the `additional3` group to `S_SVC` and `S_PRG`
+  only, the same as `generalTermsAllowed` and `chpAllowed`.
+- Of everything under `/usr` and `/etc`, only `/usr/sbin/sam` names it. It
+  is one of `additional1Allowed` to `additional5Allowed`, which sam reads in
+  its launch-time EULA check (`check_eula_from_cache`,
+  `eula_is_not_allowed`). The check holds back an app whose `appinfo.json`
+  names a group in `requiredEULA` that is off.
+- No app asks for `additional3`. In `requiredEULA`, LG's apps in
+  `/usr/palm/applications` and `/mnt/otncabi` name `generalTerms` (21) or
+  `acrOn` (12). The store apps installed (Okko, VK Video, Kinopoisk,
+  Rakuten TV, Deezer, Lampa) name `generalTerms`.
+
+So on this firmware the flag allows and blocks nothing. Whether it comes back
+on at boot here, as it did on the C5, was not tried.
 
 ## Privacy settings and what reads them (webOS 10.3.1, C5)
 
@@ -4229,6 +4316,33 @@ can name them. With CH+ set to open the browser, a CH+ press written to the
 remote's input device (`LGE RCU`, event1) brought the browser to the front over
 HDMI 2; set back to As LG has it, the same press left HDMI 2 in front.
 
+## A USB keyboard's F-keys (43UR78006LK, webOS 10.3.2)
+
+The F-keys reach the key filter as Qt's own keys, `Qt.Key_F1` to
+`Qt.Key_F12`: on this compact keyboard with Fn held, as a full-size keyboard's
+top row sends them on its own. LG's `systemUi.js` answers eight of them in
+`handleKeyboardKeys`, before any other handler:
+
+- `Qt.Key_Escape`, `Qt.Key_F2`, `Qt.Key_F4` and `Qt.Key_F5` are mapped to
+  native keys: Back, `WebOS.Key_webOS_InputSource` (the inputs panel), Meta with
+  the Home scan code, and `WebOS.Key_webOS_Settings` (quick settings).
+- `Qt.Key_F7` launches `com.webos.app.lgchannels`.
+- `Qt.Key_F10` mutes, and a press or release of `Qt.Key_F11` and `Qt.Key_F12`
+  turns the volume down or up.
+
+F1, F3, F6, F8 and F9 have no case there. A filter placed first in
+`com.webos.surfacemanager.keyFilters` therefore takes its own keys before LG
+does, and a key it has no setting for returns `KeyPolicy.NextPolicy`, so LG's
+handling still happens: a filter that sets F1 leaves Fn+F5 opening quick
+settings.
+
+On this compact keyboard, the top row without Fn is not these keys. It sends
+browser and media codes, which the TV renames before the filter sees them: a bare F1 arrived at
+the filter as `WebOS.Key_webOS_CursorHide`.
+
+Ctrl chords do not reach the filter as chords. Measured on the same TV, Ctrl+F6
+arrives as Meta followed by the letter D, and Ctrl+F5 as a single code of its
+own, so the F-key is never there to take.
 ## Color-key observation on a C3 with webOS 11.2
 
 An OLED65C31LA on webOS 11.2.0, firmware 43.21.71, reports physical Red, Green, Yellow and Blue presses to Glasshouse’s existing remote-button worker as Linux codes 398, 399, 400 and 401. `inputcommon` can repeat a press later as Qt codes 18874385–18874388; Red was observed again 685 ms after the physical event. A launch shortcut uses only the physical event so a delayed copy cannot reselect a previous input. Local shortcuts from those four events to HDMI 1–4 were confirmed with the physical remote. Reading the event does not consume it or suppress an app’s own use of the color key.
