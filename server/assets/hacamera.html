@@ -30,14 +30,30 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
 #bar{position:absolute;left:20px;right:20px;bottom:12px;height:6px;border-radius:3px;background:#333;overflow:hidden}
 #left{height:100%;width:100%;background:#8e8e93}
+#card.compact{width:700px;padding:16px 28px 26px 16px;border-radius:24px;
+  display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end}
+.compact #cam{-webkit-flex:none;flex:none;width:240px;height:180px;margin:0 26px 0 0;border-radius:14px}
+.compact #text{-webkit-flex:1;flex:1;min-width:0;-webkit-align-self:stretch;align-self:stretch;
+  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding-top:6px}
+.compact #title,.compact #message{padding:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.compact #title:empty,.compact #message:empty{display:none}
+.compact #title{font-size:28px}
+.compact #message{font-size:21px;margin-top:4px}
+.compact #buttons{margin-top:auto;padding:6px 0 0;white-space:normal;text-align:right}
+.compact .btn{min-width:88px;max-width:calc(100% - 10px);margin:8px 0 0 10px;padding:0 22px;height:40px;line-height:40px;border:0;border-radius:20px;
+  font-size:18px;font-weight:600;text-align:center;white-space:nowrap;background:rgba(255,255,255,.1);color:#e6e6e6}
+.compact .btn.focus{background:#fff;color:#111;-webkit-transform:none;transform:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.compact #bar{left:16px;right:16px;bottom:10px;height:4px}
 </style>
 </head>
 <body>
 <div id="card" class="top-right">
   <img id="cam" alt="">
-  <div id="title"></div>
-  <div id="message"></div>
-  <div id="buttons"></div>
+  <div id="text">
+    <div id="title"></div>
+    <div id="message"></div>
+    <div id="buttons"></div>
+  </div>
   <div id="bar"><div id="left"></div></div>
 </div>
 <script>
@@ -45,7 +61,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * A Home Assistant camera (lib/hacamera.js) in a corner over the picture,
  * as for a doorbell: its live picture, an MJPEG stream the server relays
  * from Home Assistant for this page's token, with a title, a message and a
- * button for each option under it. Left and Right move, OK answers, Back
+ * button for each option under it, or beside it in a compact card. Left and Right move, OK answers, Back
  * dismisses, and it closes itself when its time runs out; without buttons,
  * OK dismisses too. The pointer works as well. It asks the server every
  * second whether its card still stands, and closes when it was taken away
@@ -89,7 +105,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var img = $('cam');
     img.style.display = '';
     img.style.visibility = 'visible';
-    img.onerror = function () { img.style.visibility = 'hidden'; };
+    // A compact card is a banner: a picture that fails gives its place to the
+    // text rather than leave a hole in it.
+    img.onerror = function () {
+      if (c && c.size === 'compact') img.style.display = 'none';
+      else img.style.visibility = 'hidden';
+    };
     img.src = '/api/hacamera/stream?token=' + encodeURIComponent(token) + '&s=' + c.seq;
   }
 
@@ -136,7 +157,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
-    $('card').className = c.position || 'top-right';
+    $('card').className = (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '');
     $('title').textContent = c.title || '';
     $('message').textContent = c.message || '';
     var html = '';
