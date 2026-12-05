@@ -54,7 +54,7 @@ var statusMs = 0;
 
 var list = [];
 var active = null;   // { rec, proc }
-var timer = null;
+var timer = null, started = false;
 
 function noop() {}
 
@@ -104,6 +104,23 @@ function fileName(r) {
 function partPath(r, n) {
   if (!r.dir || !r.file) return null;
   return path.join(r.dir, n > 1 ? r.file.replace(/\.ts$/, '.part' + n + '.ts') : r.file);
+}
+
+/*
+ * What is on the stick, read when a recording is stopped before its worker
+ * says: its last count can be 5 s old, and a part it had just begun is not in
+ * it at all.
+ */
+function measure(r) {
+  var bytes = 0, parts = 0;
+  for (var n = 1; n <= (r.parts || 1) + 1; n++) {
+    var f = partPath(r, n), size = 0;
+    try { size = f ? fs.statSync(f).size : 0; } catch (e) {}
+    if (!size) break;
+    bytes += size;
+    parts = n;
+  }
+  if (parts) { r.bytes = bytes; r.parts = parts; }
 }
 
 function out(r) {
@@ -162,6 +179,7 @@ function remove(body) {
   if (!r) return { ok: false, error: 'recording' };
   if (active && active.rec === r) killActive();
   list = list.filter(function (x) { return x !== r; });
+  arm();
   for (var n = 1; n <= Math.max(1, r.parts || 1) + 1; n++) {
     var f = partPath(r, n);
     if (f) fs.unlink(f, noop);
@@ -175,8 +193,9 @@ function remove(body) {
 function stopNow(body) {
   var r = body && byRid(String(body.rid || ''));
   if (!r || !active || active.rec !== r) return { ok: false, error: 'recording' };
-  finish(r, 'end');
   killActive();
+  measure(r);
+  finish(r, 'end');
   return { ok: true, recordings: all() };
 }
 
@@ -266,6 +285,22 @@ function check() {
     if (r.start - LEAD_MS <= t && !active) begin(r);
   });
   if (dirty) { save(); changedFn(); }
+  arm();
+}
+
+/*
+ * The check runs only while a recording is waiting to start: a TV with none
+ * set, as most are, has no timer for them.
+ */
+function arm() {
+  var waiting = started && list.some(function (r) { return r.state === 'scheduled'; });
+  if (waiting && !timer) {
+    timer = setInterval(check, CHECK_MS);
+    if (timer.unref) timer.unref();
+  } else if (!waiting && timer) {
+    clearInterval(timer);
+    timer = null;
+  }
 }
 
 // A part's file for Home's player, or null: only inside the recording's own folder.
@@ -278,18 +313,22 @@ function filePath(rid, part) {
 
 function start() {
   stop();
+  started = true;
   check();
-  timer = setInterval(check, CHECK_MS);
-  if (timer.unref) timer.unref();
 }
 
 function stop() {
-  clearInterval(timer);
-  timer = null;
+  started = false;
+  arm();
   if (active) {
     var r = active.rec;
     killActive();
-    if (r.state === 'recording') { r.state = r.bytes > 0 ? 'cut' : 'failed'; r.error = 'stopped'; save(); }
+    if (r.state === 'recording') {
+      measure(r);
+      r.state = r.bytes > 0 ? 'cut' : 'failed';
+      r.error = 'stopped';
+      save();
+    }
   }
 }
 
@@ -327,6 +366,7 @@ module.exports = {
   stopNow: stopNow,
   filePath: filePath,
   check: check,
+  armed: function () { return !!timer; },
   start: start,
   stop: stop
 };
