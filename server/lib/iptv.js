@@ -206,6 +206,8 @@ function loadState() {
   var c = readSmall(file('config.json'), MB);
   config = { playlists: c && isArray(c.playlists) ? c.playlists.filter(validStored) : [] };
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
+  eventsRead = null;
   if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
   selection = lineupLib.normalise(readSmall(file('selection.json'), 4 * MB));
   current = {};
@@ -1170,6 +1172,7 @@ function status() {
     memory: { mode: memoryMode(), fallback: !!(lastPlan && lastPlan.fallback),
       available: memoryRead.available, needed: lastPlan ? lastPlan.needed : null },
     timeshift: { on: config.timeshift === true, stick: timeshift.stickNow() },
+    eventZone: typeof config.eventZone === 'number' ? config.eventZone : null,
     revision: revision
   };
 }
@@ -1374,6 +1377,89 @@ function find(q, cb) {
   })(0);
 }
 
+
+/*
+ * Home's Sport row: the lineup's event channels (iptvParse.eventOf, a channel
+ * named after the one event it carries) whose event is on or starts before
+ * the next 06:00. An event ends with the guide's programme on its channel at
+ * its start, where the guide has one; a name tells no end, so otherwise it
+ * counts as on for three hours. The same event on several channels is
+ * listed once, on the first of them in the lineup. Never a link.
+ *
+ * The names are read once for each lineup, and again each hour, as a date
+ * with no year is placed by the day it is read; a request between only
+ * picks by the clock.
+ */
+var EVENT_LENGTH_MS = 3 * HOUR, EVENT_LENGTH_MAX_MS = 8 * HOUR, EVENTS_MAX = 40, EVENTS_READ_MS = HOUR;
+// A guide's programme is the event's where it has begun within this of the start in the name.
+var EVENT_GUIDE_SLACK_MS = 20 * 60000;
+var eventsRead = null;
+
+// The zone of a time in a channel's name that names none: minutes east of UTC, or undefined for the TV's own.
+function eventZone() { return typeof config.eventZone === 'number' ? config.eventZone : undefined; }
+
+function namedEvents(now) {
+  if (eventsRead && eventsRead.revision === lineupRevision && eventsRead.zone === eventZone() &&
+      now - eventsRead.at < EVENTS_READ_MS && now >= eventsRead.at) return eventsRead.list;
+  var list = [];
+  getLineup().channels.forEach(function (c) {
+    if (c.missing || c.pending || c.unplayable) return;
+    var e = iptvParse.eventOf(c.renamed ? c.provName : c.name, now, eventZone());
+    if (e) list.push({ id: c.id, pl: c.pl, key: c.key, title: e.title, start: e.start });
+  });
+  list.sort(function (a, b) { return a.start - b.start; });
+  eventsRead = { revision: lineupRevision, zone: eventZone(), at: now, list: list };
+  return list;
+}
+
+// When an event ends: with the guide's programme on its channel that is on at its start, else after three hours.
+function eventEnd(e) {
+  var nn = cache.nownext[e.pl], progs = nn && nn.ch && nn.ch[e.key];
+  if (progs) {
+    for (var i = 0; i < progs.length; i++) {
+      var p = progs[i];
+      if (p[0] <= e.start + EVENT_GUIDE_SLACK_MS && p[1] > e.start + EVENT_GUIDE_SLACK_MS && p[1] - e.start <= EVENT_LENGTH_MAX_MS) return p[1];
+    }
+  }
+  return e.start + EVENT_LENGTH_MS;
+}
+
+function sportEvents() {
+  var now = nowMs(), until = new Date(now);
+  until.setHours(6, 0, 0, 0);
+  if (until.getTime() <= now) until.setDate(until.getDate() + 1);
+  var seen = {}, out = [];
+  namedEvents(now).forEach(function (e) {
+    if (out.length >= EVENTS_MAX || e.start >= until.getTime()) return;
+    var end = eventEnd(e);
+    if (end <= now) return;
+    // What follows the event in a name ("Nashville - Ottawa · NHL") is set aside, as lists differ in it.
+    var same = iptvParse.fold(e.title.split('·')[0]).replace(/\b(vs?|at)\b/g, '').replace(/[^a-z0-9]+/g, '') + '@' + e.start;
+    if (seen[same]) return;
+    seen[same] = true;
+    out.push({ id: e.id, title: e.title, start: e.start, end: end });
+  });
+  return { ok: true, events: out, zone: eventZone() === undefined ? null : eventZone() };
+}
+
+/*
+ * { zone }: the zone of the times in channel names that name none, in
+ * minutes east of UTC by the quarter hour, or 'tv' for the TV's own, as it
+ * is until set.
+ */
+function setEvents(body) {
+  var zone = body && body.zone, before = config.eventZone;
+  if (zone === 'tv') delete config.eventZone;
+  else if (typeof zone === 'number' && zone >= -720 && zone <= 840 && zone % 15 === 0) config.eventZone = zone;
+  else return { ok: false, error: 'zone' };
+  try { saveConfig(); } catch (e) {
+    if (before === undefined) delete config.eventZone; else config.eventZone = before;
+    return { ok: false, error: 'save' };
+  }
+  console.log('iptv: times in channel names are ' + (zone === 'tv' ? 'the TV\'s own' : 'UTC' + (zone < 0 ? '-' : '+') + Math.abs(zone) / 60));
+  changed();
+  return { ok: true, zone: zone === 'tv' ? null : zone };
+}
 
 // Each result marked with its place in the lineup, if it has one.
 function markAdded(id, list) {
@@ -2305,6 +2391,8 @@ module.exports = {
   playUrl: playUrl,
   catchupUrl: catchupUrl,
   find: find,
+  events: sportEvents,
+  setEvents: setEvents,
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
   pinAction: pinAction,

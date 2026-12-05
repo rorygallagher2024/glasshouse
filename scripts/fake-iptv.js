@@ -62,6 +62,9 @@ const GROUPS = ['UK | Sport', 'UK | News', 'UK | Entertainment', 'Kids', 'Docume
 const COUNTRIES = ['DE', 'FR', 'ES', 'IT', 'NL', 'PT', 'PL', 'TR', 'AR', 'IN', 'PK', 'CA', 'AU', 'IE', 'SE', 'NO', 'DK', 'GR', 'RO', 'BR'];
 const KINDS = ['Sport', 'News', 'Entertainment', 'Movies', 'Kids', 'Music'];
 const ALL_GROUPS = GROUPS.concat([].concat(...COUNTRIES.map(c => KINDS.map(k => `${c} | ${k}`))).slice(0, Math.max(0, moreGroups)));
+// Channels named after the one event each carries, as a sport provider's are: Home's Sport row reads these.
+const EVENT_GROUP = 'Sport | Events';
+ALL_GROUPS.push(EVENT_GROUP);
 const NAMES = {
   'UK | Sport': ['Harbour Sport 1', 'Harbour Sport 2', 'Harbour Sport News', 'Northlight Arena', 'Velo Channel', 'Racing Live', 'Fight Night'],
   'UK | News': ['Harbour News', 'World Today', 'Parliament Live', 'Market Watch'],
@@ -97,6 +100,22 @@ function channelList() {
     out.push({ id: n, num: n, name: `${g.split('|').pop().trim()} ${n}`, group: g, epg: `filler${n}.fake` });
     n++;
   }
+  // Event channels, in the shapes providers write them: two on now, three to come, and ones that are not today's.
+  const pad = v => (v < 10 ? '0' : '') + v, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const at = min => new Date(Math.floor(Date.now() / 60000) * 60000 + min * 60000);
+  const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const twelve = d => `${d.getHours() % 12 || 12}:${pad(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+  const a = at(-50), b = at(-20), c = at(12), d = at(45), e = at(90), old = at(-5 * 1440);
+  [`${clock(a)} Northlight - Harbour | Premier Hockey ${a.getMonth() + 1}/${a.getDate()} [Fake SE]`,
+    `Riverside vs Eastfield @ ${MON[b.getMonth()]} ${b.getDate()} ${twelve(b)} :Fake SE 02`,
+    `Northlight vs Harbour @ ${MON[a.getMonth()]} ${a.getDate()} ${twelve(a)} :Fake SE 03`,
+    `NEXT | VELO CLASSIC STAGE 4 | ${DAY[c.getDay()]} ${pad(c.getDate())} ${MON[c.getMonth()]} ${clock(c)} | 8K EXCLUSIVE | SE: FAKE PPV 4`,
+    `${clock(d)} Fight Night: Main Card FHD ${d.getMonth() + 1}/${d.getDate()} [Fake SE]`,
+    `SE: FAKE PPV 6 - GRIDIRON: EAST VS. WEST | ${DAY[e.getDay()]} ${pad(e.getDate())} ${MON[e.getMonth()]} ${clock(e)} | 8K EXCLUSIVE`,
+    `SE: FAKE PPV 7 - LAST WEEK'S FINAL | ${DAY[old.getDay()]} ${pad(old.getDate())} ${MON[old.getMonth()]} ${clock(old)} | 8K EXCLUSIVE`,
+    '- NO EVENT STREAMING - | 8K EXCLUSIVE | SE: FAKE PPV 8', '-= Reload your playlist =-'
+  ].forEach((name) => { out.push({ id: n, num: n, name, group: EVENT_GROUP, epg: '' }); n++; });
   return out;
 }
 const LIST = channelList();
