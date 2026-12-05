@@ -97,6 +97,8 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
+        // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
+        if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
       },
       // sam answers for LG's Home with the type tv.homeType gives.
@@ -1381,6 +1383,45 @@ step(function (next) {
                   console.log('  ✓ the level bar style is LG\'s by default, horizontal or vertical when chosen, refused when unknown, and reaches the filter and the page');
                   next();
                 }));
+              }));
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// The receiver's volume bar: on puts the filter in the chain even with no key set, and reaches the filter.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.setSpeakerVolumeBar('yes', guard(function (bad) {
+    assert.strictEqual(bad.ok, false, 'only true or false');
+    rk.setSpeakerVolumeBar(true, guard(function (on) {
+      assert.ok(on.ok, on.error);
+      assert.ok(ours(), 'the filter goes in with no key set');
+      assert.strictEqual(tv.keys.speakerBar, true, 'and is told');
+      assert.strictEqual(rk.speakerBarOn(), true);
+      rk.getRemoteKeys(guard(function (r) {
+        assert.strictEqual(r.speakerVolumeBar, true);
+        assert.strictEqual(r.speakerBarOffered, true);
+        rk.setSpeakerVolume(25, guard(function (w) {
+          assert.ok(w.ok, 'a level is written while on');
+          bar.allowed = false;
+          assert.strictEqual(rk.speakerBarOn(), false, 'not where the filter\'s bar cannot draw it');
+          rk.setSpeakerVolume(26, guard(function (w2) {
+            assert.strictEqual(w2.ok, false, 'and no level is written there');
+            rk.setSpeakerVolumeBar(true, guard(function (refused) {
+              assert.strictEqual(refused.ok, false, 'nor can it be switched on');
+              bar.allowed = true;
+              rk.setSpeakerVolumeBar(false, guard(function (off) {
+                assert.ok(off.ok, off.error);
+                assert.strictEqual(tv.keys.speakerBar, undefined, 'off, the filter is told');
+                assert.strictEqual(rk.speakerBarOn(), false);
+                console.log('  ✓ the receiver\'s volume bar is switched on and off, puts the filter in with no key set, and writes levels only where the filter\'s bar can draw them');
+                next();
               }));
             }));
           }));
