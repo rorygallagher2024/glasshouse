@@ -39,9 +39,11 @@ Connecting Glasshouse to Home Assistant takes only a few minutes.
 
 ### Setting it up from the dashboard
 
-1. Open the dashboard in a browser, then go to the **Home Assistant** tab (`/?tab=mqtt`) and find **Let Home Assistant see this TV**.
-2. Fill in the broker address and credentials. The port is under **Advanced**: left blank, it is `1883`, or `8883` with TLS.
-3. Switch **Connect to the broker** on and click **Save & restart**.
+Open the dashboard in a browser, go to the **Home Assistant** tab (`/?tab=mqtt`) and find **Let Home Assistant see this TV**. It takes three steps:
+
+1. **A broker:** have one running, such as Home Assistant's Mosquitto add-on with the MQTT integration.
+2. **Where it is, and a login for it:** the broker address and credentials. If Home Assistant's address is already set above, the broker address is filled in from it, which is right for Mosquitto; change it if your broker runs elsewhere. The port is under **Advanced**: left blank, it is `1883`, or `8883` with TLS.
+3. **Connect:** switches **Connect to the broker** on and saves, as the switch and **Save & restart** would.
 
 The server saves `config.json` on the TV and restarts itself; the dashboard reconnects automatically after a few seconds. Home Assistant discovers the TV within seconds of the bridge connecting under **Settings** → **Devices & Services** → **MQTT**.
 
@@ -123,10 +125,13 @@ The **Home Assistant** tab (`/?tab=mqtt`) sets up two separate connections. A ca
 
 #### Configuring the Home Assistant API
 
-1. In Home Assistant, open your profile (bottom-left) → **Security** → **Long-Lived Access Tokens** → **Create Token** and copy the token.
-2. Open Glasshouse in a browser, go to the **Home Assistant** tab and find **Connect to Home Assistant**.
-3. Enter your **Home Assistant address** (for example `http://192.168.1.10:8123` or `http://homeassistant.local:8123`) and paste the token as the **Access token** (or set `homeAssistant.url` and `homeAssistant.token` in `config.json`). If your address uses `https://` with a self-signed certificate or a LAN IP address, switch **Verify certificate** off (or set `homeAssistant.tlsRejectUnauthorized` to `false` in `config.json`).
-4. Click **Save**. The settings apply at once, without restarting the server, and Glasshouse checks the connection. A live strip draws Glasshouse and Home Assistant as the MQTT section's strip draws Glasshouse and its broker: it reads **Reachable** with Home Assistant's response time and how long ago Glasshouse last read an entity, **Off**, or **Unreachable** with the reason. Once connected, the address and token fold away behind a line saying where Glasshouse is connected, and **Change connection** shows them again. You can switch **Use Home Assistant** off at any time to disable Home Assistant screen savers while keeping your saved address and token.
+Open Glasshouse in a browser, go to the **Home Assistant** tab and find **Connect to Home Assistant**. It takes three steps (or set `homeAssistant.url` and `homeAssistant.token` in `config.json`):
+
+1. **Your Home Assistant's address:** the one you open it at in a browser, for example `http://192.168.1.10:8123` or `http://homeassistant.local:8123`.
+2. **A token:** **Open the token page** opens your profile's **Security** page at that address. There, under **Long-lived access tokens**, choose **Create token**, name it Glasshouse, copy the token and paste it into Glasshouse.
+3. **Connect:** if your address uses `https://` with a self-signed certificate or a LAN IP address, switch **Verify certificate** off (or set `homeAssistant.tlsRejectUnauthorized` to `false` in `config.json`). Then click **Save**. The settings apply at once, without restarting the server, and Glasshouse checks the connection. **Test connection** checks without saving.
+
+A live strip draws Glasshouse and Home Assistant as the MQTT section's strip draws Glasshouse and its broker: it reads **Reachable** with Home Assistant's response time and how long ago Glasshouse last read an entity, **Off**, or **Unreachable** with the reason. Once connected, the address and token fold away behind a line saying where Glasshouse is connected, and **Change connection** shows them again. You can switch **Use Home Assistant** off at any time to disable Home Assistant screen savers while keeping your saved address and token.
 
 Glasshouse keeps a connection open to Home Assistant's WebSocket API, `/api/websocket`, and Home Assistant sends it each change to the entities the control bar, Glasshouse Home and the screen savers use, as it happens. A change made elsewhere, such as a wall switch or another app, shows on the open control bar and Glasshouse Home's Home Assistant row within about a second. Until the connection is up, and while it reconnects after a drop, Glasshouse asks over HTTP instead, every five seconds on the bar and every ten on Glasshouse Home. The strip adds **pushing changes** or **reconnecting…**.
 

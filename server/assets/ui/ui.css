@@ -1518,6 +1518,27 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 .ha-done .cfg-msg{flex:1 1 260px;color:var(--w80)}
 #ha-form,#mqtt-form{margin-top:14px}
 .ha-sub-h{font-size:19px;margin-top:34px}
+/* Setting a connection up: numbered steps down a thin line, each number
+   turning green once its step is done. */
+.ha-steps{list-style:none;margin:20px 0 0;padding:0;max-width:980px}
+.ha-step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:16px;padding:0 0 28px;position:relative}
+.ha-step:last-child{padding-bottom:6px}
+.ha-step:not(:last-child)::before{content:'';position:absolute;left:16px;top:40px;bottom:6px;width:1px;background:var(--w12)}
+.ha-step-num{width:33px;height:33px;border-radius:50%;border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--w90);font-variant-numeric:tabular-nums;transition:border-color .2s,color .2s}
+.ha-step.done .ha-step-num{border-color:var(--green);color:var(--green)}
+.ha-step-body{min-width:0}
+.ha-step-body.cfg-f{max-width:560px}
+.ha-step-body.cfg-f>.ha-step-h,.ha-step-h{display:block;margin:6px 0 0;font-family:inherit;font-size:15px;font-weight:600;letter-spacing:.01em;
+  text-transform:none;color:var(--w90)}
+.ha-step-d{margin:4px 0 12px;font-size:14px;color:var(--w60);line-height:1.5;max-width:64ch}
+.ha-step-d a{color:var(--w80)}
+.ha-step-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.ha-step .cfg-grid,.ha-step .cfg-save{margin-top:6px}
+.ha-step-row a.pill{text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
+.hint.ha-from{color:var(--w80)}
+@media (prefers-reduced-motion:reduce){.ha-step-num{transition:none}}
 .ha-adv{margin-top:26px;max-width:980px;border-top:1px solid var(--w10)}
 .ha-adv>summary{padding:14px 0;font-family:'Manrope';font-size:13px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--w80)}
 .ha-adv>summary .cur{text-transform:none;letter-spacing:.02em}
