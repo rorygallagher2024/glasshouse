@@ -4746,13 +4746,13 @@ async function visitKeyboardKeys(browser, base, problems) {
     });
     await page.route('**/api/remotekeys', route => route.fulfill({ json: answer() }));
 
-    // An F-key set: the section is open, holds the twelve keys and counts its own change.
+    // An F-key set: the section is open, holds the twelve keys and is not counted in Remote keys.
     await load();
     if (await page.locator('#tab-btn-keyboard').count()) fail('a Keyboard tab is still offered');
     if (await page.locator('#apps-rk-fkeys .rk-key').count() !== 12) fail('the section does not hold twelve keys');
     if (await page.locator('#apps-rk-fkeys .rk-key[data-key="netflix"]').count()) fail('the section holds a remote key');
     if (!await sectionOpen()) fail('the section is shut while an F-key is set');
-    if (!/1 changed/.test(await text('#apps-rk-fkeys summary'))) fail('the section does not count its changed F-key');
+    if (await text('#apps-rk-fkeys summary') !== 'Keyboard keys (F1 to F12)') fail('the section summary has extra status text');
     if (await text('#apps-rk-summary') !== 'As LG has it') fail('Remote keys counts a keyboard key');
 
     // A remote key set and no F-key: the section is shut, and each counts its own.
@@ -4760,7 +4760,7 @@ async function visitKeyboardKeys(browser, base, problems) {
     remoteChanged = true;
     await load();
     if (await sectionOpen()) fail('the section is open while no F-key is set');
-    if (!/As LG has it/.test(await text('#apps-rk-fkeys summary'))) fail('the section counts a remote key');
+    if (await text('#apps-rk-fkeys summary') !== 'Keyboard keys (F1 to F12)') fail('the section summary has extra status text');
     if (await text('#apps-rk-summary') !== '1 changed') fail('Remote keys does not count the changed remote key');
 
     // Where the server offers no F-keys there is no section.
