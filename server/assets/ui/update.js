@@ -87,6 +87,20 @@ function renderUpdate(d) {
     });
   }
 
+  // LG's switch for store apps updating by themselves: only where the TV has it.
+  const appRow = q('upd-appauto-row');
+  if (appRow && d.appAutoUpdate !== undefined) {
+    appRow.hidden = typeof d.appAutoUpdate !== 'boolean';
+    if (typeof d.appAutoUpdate === 'boolean') {
+      updateToggle('upd-appauto', {
+        cls: d.appAutoUpdate ? 'good' : 'idle',
+        label: d.appAutoUpdate ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: d.appAutoUpdate,
+        disabled: !d.writable
+      });
+    }
+  }
+
   // null until the server's first attempt ends; absent from older servers.
   const dt = q('srv-devtools');
   if (dt && d.devtools !== undefined) {
@@ -524,6 +538,13 @@ async function toggleTvUpdates() {
   const b = q('upd-tvblock');
   b.disabled = true;
   const r = await sendCommand('blockTvUpdates', !b.dataset.on);
+  if (r && r.ok) renderUpdate(r); else loadUpdate();
+}
+
+async function toggleAppAutoUpdate() {
+  const b = q('upd-appauto');
+  b.disabled = true;
+  const r = await sendCommand('appAutoUpdate', !b.dataset.on);
   if (r && r.ok) renderUpdate(r); else loadUpdate();
 }
 

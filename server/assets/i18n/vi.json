@@ -4246,5 +4246,9 @@
  "srv.mqtt.tryOffline": {"text": "Chưa kết nối với broker.", "from": "Not connected to the broker."},
  "srv.mqtt.tryAskTitle": {"text": "Bạn có thấy câu hỏi này không?", "from": "Can you see this question?"},
  "srv.mqtt.tryAskMessage": {"text": "Một thử nghiệm từ Glasshouse, gửi qua MQTT broker của bạn. Hãy trả lời bằng điều khiển.", "from": "A test from Glasshouse, sent through your MQTT broker. Answer it with the remote."},
- "srv.mqtt.tryNotify": {"text": "Thông báo này đến qua MQTT broker của bạn, như một thông báo từ Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."}
+ "srv.mqtt.tryNotify": {"text": "Thông báo này đến qua MQTT broker của bạn, như một thông báo từ Home Assistant.", "from": "This came through your MQTT broker, as one from Home Assistant would."},
+ "server.appUpdates.auto": {"text": "Tự động cập nhật ứng dụng", "from": "Update apps automatically"},
+ "server.appUpdates.auto.desc": {"text": "Tự cập nhật các ứng dụng từ cửa hàng LG. Khi bật Glasshouse Home, một ứng dụng đang chờ cập nhật có thể không mở được, vì màn hình chính của LG, nơi hỏi về bản cập nhật, không được hiển thị. LG không đưa công tắc này vào các menu của mình.", "from": "Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus."},
+ "srv.appUpdate.notOffered": {"text": "TV này không có cài đặt đó", "from": "This TV has no such setting"},
+ "srv.appUpdate.refused": {"text": "TV không nhận thay đổi", "from": "The TV did not take the change"}
 }

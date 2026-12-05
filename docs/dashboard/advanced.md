@@ -65,6 +65,7 @@ The limits are counted by [watch time](metrics.md#watch-time), so they apply onl
 ![System updates: Block TV software updates, set to Blocked](../screenshots/advanced-updates.png)
 
 * **Block TV software updates:** Stops the TV installing LG's system updates, which can take away the access Glasshouse runs with. Apps and Glasshouse's own updates are unaffected.
+* **Update apps automatically:** Updates apps from LG's store by themselves, LG's `option.appUpdateMode` set to `auto` (`manual` as LG ships it). LG keeps this switch out of its settings menus. With Glasshouse Home on, an app waiting for an update may not open from Home, because LG's Home, which normally asks about the update, is not shown; opening LG's Home from its tile brings the question back. Shown only where the TV has the setting.
 
 ## Display
 
