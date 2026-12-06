@@ -119,6 +119,10 @@ EDID flag does not promote ARC, stale driver values do not become live audio,
 and corrupt or missing evidence remains unknown. LG capability aliases and
 DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
+Live channel counts carry no HDMI port name and no downmix flag; speakers come
+only from an InfoFrame allocation that agrees with the live count; the TV audio
+delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`
+heading in `/proc/lg/amst0/status`, for those two outputs alone.
 
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output
@@ -250,7 +254,7 @@ before its first read.
 
 `test-home.js` also checks that a port whose tile changes once a CEC device on it is listed has the view draw its tiles again, and that the tile drawn before still opens that port, and only that port.
 
-`test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio reported`, CEC detection vs `ARC`/`eARC`, speaker-map rendering for `2.0 Stereo` and `5.1 Surround`, downmix notices, output pipeline delay, and omitting the speaker map when channel counts are absent.
+`test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio reported`, CEC detection vs `ARC`/`eARC`, a channel count given as a number, speakers drawn and named only from the ones the source lists (left, centre and right is 3.0, not 2.1), and the TV audio delay.
 
 `test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby.
 

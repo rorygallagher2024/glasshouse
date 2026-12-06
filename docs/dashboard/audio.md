@@ -69,11 +69,15 @@ in, not that ARC or eARC is working or which formats it takes.
 
 **No audio reported** means nothing is playing that the TV can see. **Live
 audio status unavailable** means the TV cannot report what audio comes in; it
-does not mean the sound has stopped. When the TV reports active channel counts
-or HDMI Audio InfoFrame speaker allocations, **Incoming audio** also shows a
-channel-layout diagram (such as **2.0 Stereo** or **5.1 Surround**), notes if
-the TV's DSP is downmixing a multichannel stream, and **Sound output** adds any
-output codec, channel count and pipeline delay the driver reports.
+does not mean the sound has stopped. Where the TV reports how many channels
+come in, **Incoming audio** gives the number. Where the HDMI source also says
+which speakers they are for, it draws them and names the layout, such as
+**5.1 Surround**.
+
+On the B8 (webOS 4.4), with the sound on the TV speakers or headphones,
+**Sound output** also shows **TV audio delay**: how long the TV holds back its
+own sound, AV sync included. It is not the whole delay: the picture's
+processing and a receiver's own delay are not part of it.
 
 Below it, each format as the TV advertises it to the current HDMI source (or, when no HDMI input is active, what all HDMI inputs agree on, keeping differing ports unknown), and
 as the ARC or eARC receiver advertises it. Unknown stays unknown when the TV

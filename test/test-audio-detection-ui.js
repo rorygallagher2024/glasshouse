@@ -46,49 +46,34 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   state.settings = { soundOutput: 'external_arc' }; state.outputName = 'HDMI ARC'; render();
   assert(q('audio-path').innerHTML.indexOf('No active ARC link') !== -1, 'with the sound on ARC, an inactive link says so');
 
-  // Stereo signal with speaker map and output delay, without false downmix badge.
-  state.live = {
-    input: { codec: 'PCM', sampleRate: 44100 },
-    inputReadable: true,
-    signal: { channels: 2, channelAllocation: 0, source: 'HDMI 2' },
-    hdmi: null,
-    output: null,
-    outputDetail: { delayMs: 45 }
-  };
+  // A count alone: no layout name and no diagram.
+  state.live = { input: { codec: 'PCM', sampleRate: 44100 }, inputReadable: true, signal: { channels: 2 }, hdmi: null, output: null, tvDelayMs: 45 };
   state.settings = { soundOutput: 'headphone' }; state.outputName = 'Headphone / AUX';
   render();
   var html = q('audio-path').innerHTML;
-  assert(html.indexOf('PCM · 2.0 · 44.1 kHz') !== -1, 'incoming audio includes channel shorthand and rate');
-  assert(html.indexOf('HDMI 2') !== -1, 'incoming detail names HDMI source');
-  assert(html.indexOf('2.0 Stereo') !== -1, 'speaker map names stereo layout');
-  assert(html.indexOf('data-spk="FL" class="audio-spk on"') !== -1 && html.indexOf('data-spk="FR" class="audio-spk on"') !== -1);
-  assert(html.indexOf('data-spk="FC" class="audio-spk on"') === -1);
-  assert(html.indexOf('Downmixed to stereo') === -1);
-  assert(html.indexOf('45 ms delay') !== -1, 'output card shows pipeline delay');
+  assert(html.indexOf('PCM · 2 channels · 44.1 kHz') !== -1, 'incoming audio gives the count it read');
+  assert(html.indexOf('audio-chmap') === -1, 'no diagram without the source naming its speakers');
+  assert(html.indexOf('TV audio delay: 45 ms') !== -1);
 
-  // 5.1 surround with downmix flag lights all 6 speakers and shows the notice.
-  state.live = {
-    input: { codec: 'Dolby Digital', sampleRate: 48000 },
-    inputReadable: true,
-    signal: { channels: 6, source: 'HDMI 1', downmix: true },
-    hdmi: null,
-    output: null,
-    outputDetail: null
-  };
+  // The source's own speakers: drawn, and named from them.
+  state.live = { input: { codec: 'Dolby Digital', sampleRate: 48000 }, inputReadable: true,
+    signal: { channels: 6, speakers: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'] }, hdmi: null, output: null, tvDelayMs: null };
   render();
   html = q('audio-path').innerHTML;
-  assert(html.indexOf('Dolby Digital · 5.1 · 48 kHz') !== -1);
+  assert(html.indexOf('Dolby Digital · 6 channels · 48 kHz') !== -1);
   assert(html.indexOf('5.1 Surround') !== -1);
   ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'].forEach(function (id) {
     assert(html.indexOf('data-spk="' + id + '" class="audio-spk on"') !== -1, id + ' active for 5.1');
   });
   assert(html.indexOf('data-spk="RL" class="audio-spk on"') === -1);
-  assert(html.indexOf('Downmixed to stereo') !== -1);
+  assert(html.indexOf('TV audio delay') === -1);
 
-  // When channels are absent, speaker map is omitted cleanly.
-  state.live = { input: { codec: 'AAC', sampleRate: 44100 }, inputReadable: true, signal: null, hdmi: null, output: null, outputDetail: null };
+  // Left, centre and right is 3.0, not 2.1.
+  state.live.signal = { channels: 3, speakers: ['FL', 'FC', 'FR'] };
   render();
-  assert(q('audio-path').innerHTML.indexOf('audio-chmap') === -1);
+  html = q('audio-path').innerHTML;
+  assert(html.indexOf('audio-chmap-label">3.0<') !== -1);
+  assert(html.indexOf('data-spk="LFE" class="audio-spk on"') === -1);
 
   console.log('test-audio-detection-ui.js passed');
 }
