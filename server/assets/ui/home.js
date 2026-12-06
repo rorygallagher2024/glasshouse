@@ -114,8 +114,8 @@ function homePresetMeta() {
       desc: t('home.preset.dockDesc', 'Centred clock and app dock along the bottom')
     },
     cards: {
-      name: t('home.preset.cards', 'Cinema Cards'),
-      desc: t('home.preset.cardsDesc', 'Wide media cards with focus glow')
+      name: t('home.preset.cards', 'App Cards'),
+      desc: t('home.preset.cardsDesc', 'Wide app cards with focus glow')
     },
     full: {
       name: t('home.preset.full', 'Full Dashboard'),

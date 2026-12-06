@@ -324,7 +324,7 @@ Four presets apply layout and appearance bundles in one click without changing y
 
 * **Classic:** Left clock, all rows, app labels on, and full darkening.
 * **Bottom Dock:** Centred clock and squircle app icons docked along the bottom with lighter darkening (`45%`) and no input or channel rows.
-* **Cinema Cards:** Wide app cards with `40%` card transparency and focus pulse glow, leaving the channel and recommended rows off.
+* **App Cards:** Wide app cards with `40%` card transparency and focus pulse glow, leaving the channel and recommended rows off.
 * **Full Dashboard:** Live preview, picture details and every row switched on (including the Home Assistant row where entities are set up).
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
