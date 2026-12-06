@@ -34,7 +34,7 @@ var b8Files = {
 var b8 = pictureLive.read({ input: 'hdmi2', pictureMode: 'dolbyHdrCinema', dynamicRange: 'dolbyHdr' }, mockReader(b8Files));
 assert.deepEqual(b8.signal, {
   width: 3840, height: 2160, refreshHz: 60, bitDepth: 8,
-  pixelClockMhz: 595, colorSpace: 'RGB', quantization: 'full'
+  colorSpace: 'RGB', quantization: 'full'
 });
 assert.strictEqual(b8.scaling, undefined);
 assert.strictEqual(b8.latency, undefined);
@@ -55,9 +55,7 @@ var c2Files = {
     'color_depth:30',
     'allm_mode:1',
     'drm_eotf_type:2',
-    'drm_max_display_mastering_luminance:1000',
     'drm_maximum_content_light_level:800',
-    'drm_maximum_frame_average_light_level:240',
     'spd_vendor_name:"Sony"',
     'spd_product_description:"PS5"',
     'avi_mode:1',
@@ -77,23 +75,16 @@ var c2Files = {
   ].join('\n'),
   '/proc/lgtv-driver/vpq/pq-status': [
     'MEMC_MOTION_COMP={memc_type:0,blur_level:0,judder_level:0}',
-    'FILM_DETECTION={enable:true,detected_film_freq:24,cadence:INVALID}',
-    'MEMC_MOTION_PRO=0',
-    'VPQ_LOW_DELAY_MODE=1',
-    'VPQ_REAL_CINEMA=0',
-    'VPQ_PICTURE_CTRL={picture_ui_value:{85,50,55,0},chipData_contrast:471,chipData_brightness:512,chipData_saturation:131,chipData_hue:128}',
-    'VPQ_COLORTEMP_DATA={gain:{192, 180, 160}, offset:{64, 64, 64}}',
-    'VPQ_GAMUT_MATRIX_POST={gamma:1, degamma:1, matrix:{10000, 0, 0}}',
-    'VPQ_PQ_MODE_INFO={hdrStatus:hdr10,colorimetry:bt2020,peakLuminance:1000}'
+    'VPQ_LOW_DELAY_MODE=1'
   ].join('\n'),
-  '/proc/lgtv-driver/vbe/vbe-status': 'vbe_outputFrameRate=120\nvbe_orbit_on=1\nvbe_cpc=112\n'
+  '/proc/lgtv-driver/vbe/vbe-status': 'vbe_outputFrameRate=120\n'
 };
 
 var c2 = pictureLive.read({ input: 'hdmi1', pictureMode: 'game', dynamicRange: 'hdr' }, mockReader(c2Files));
 assert.deepEqual(c2.signal, {
   width: 3840, height: 2160, refreshHz: 120, bitDepth: 10, allm: true,
   colorSpace: 'RGB', quantization: 'limited', eotf: 'HDR10',
-  maxCll: 800, maxFall: 240, maxMasteringNits: 1000, deviceName: 'Sony PS5'
+  maxCll: 800, deviceName: 'Sony PS5'
 });
 assert.deepEqual(c2.scaling, {
   sourceW: 1920, sourceH: 1080, outW: 3840, outH: 2160,
@@ -102,16 +93,7 @@ assert.deepEqual(c2.scaling, {
 assert.deepEqual(c2.latency, { lowDelay: true, hdmi444: true, frameDelay: 2 });
 assert.deepEqual(c2.engine, {
   memc: { type: 0, blur: 0, judder: 0 },
-  motionPro: false,
-  realCinema: false,
-  film: { enabled: true, freq: 24 },
-  chipCtrl: { contrast: 471, brightness: 512, saturation: 131, hue: 128 },
-  colorTempGain: [192, 180, 160],
-  gamut: { gamma: 1, degamma: 1 },
-  peakNits: 1000,
-  panelHz: 120,
-  orbitOn: true,
-  cpc: 112
+  panelHz: 120
 });
 
 console.log('ALL test-picture-live.js assertions passed!');

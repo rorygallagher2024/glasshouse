@@ -77,7 +77,6 @@ function truMotionIsActive(rows, live) {
 function pictureProfile(rows, dim, live) {
   const modeId = String((dim && dim.pictureMode) || picVal(rows, 'pictureMode') || '');
   const isGame = /game/i.test(modeId);
-  const isAccurateMode = /(filmMaker|cinema|expert|isf|technicolor)/i.test(modeId);
 
   const memc = live && live.engine && live.engine.memc;
   const truMotionActive = truMotionIsActive(rows, live);
@@ -115,13 +114,6 @@ function pictureProfile(rows, dim, live) {
   else if (!drivers.length) latencyLevel = 'fast';
   else if (truMotionActive || picActiveStr(nr) || picActiveStr(mpegNr) || drivers.length >= 4) latencyLevel = 'buffered';
 
-  let accuracy = 'balanced';
-  if (!truMotionActive && !picActiveStr(nr) && !picActiveStr(mpegNr) && !picActiveStr(dynContrast) && !picActiveStr(dynColor) && sharp <= 10 && (isAccurateMode || color <= 55)) {
-    accuracy = 'high';
-  } else if (picActiveStr(dynContrast) === true && (dynContrast === 'high' || dynColor === 'high' || sharp >= 25 || color >= 65)) {
-    accuracy = 'enhanced';
-  }
-
   let brightness = 'moderate';
   if (dynContrast === 'high' || peak === 'high' || (dim && dim.dynamicRange === 'dolbyHdr' ? backlight >= 45 : backlight >= 80)) {
     brightness = 'high';
@@ -140,7 +132,7 @@ function pictureProfile(rows, dim, live) {
   else if (sig.quantization === 'limited' && blackLevel === 'high') rangeMismatch = 'limitedOnFull';
 
   return {
-    accuracy, brightness, motion, latencyLevel, drivers, lowDelay, rangeMismatch,
+    brightness, motion, latencyLevel, drivers, lowDelay, rangeMismatch,
     truMotionActive, realCinema, motionPro, sharp, nr, mpegNr, smoothGrad, superRes, dynContrast, dynColor, dtm, isGame
   };
 }
@@ -149,9 +141,6 @@ function renderPictureFingerprint(rows, dim, live) {
   const host = q('pic-fp');
   if (!host) return;
   const p = pictureProfile(rows, dim, live);
-  const accText = p.accuracy === 'high'
-    ? t('pic.fp.accHigh', 'Neutral')
-    : p.accuracy === 'enhanced' ? t('pic.fp.accEnhanced', 'Vivid / boosted') : t('pic.fp.accBalanced', 'Balanced');
   const brText = p.brightness === 'high'
     ? t('pic.fp.brHigh', 'High luminance')
     : p.brightness === 'subdued' ? t('pic.fp.brSubdued', 'Dim-room') : t('pic.fp.brModerate', 'Moderate');
@@ -165,7 +154,6 @@ function renderPictureFingerprint(rows, dim, live) {
       : p.latencyLevel === 'buffered' ? t('pic.fp.latBuffered', 'Extra buffering') : t('pic.fp.latStandard', 'Standard processing');
 
   const pills = [
-    [t('pic.fp.accuracy', 'Accuracy'), accText, p.accuracy === 'high' ? 'good' : ''],
     [t('pic.fp.brightness', 'Brightness'), brText, ''],
     [t('pic.fp.motion', 'Motion'), motText, ''],
     [t('pic.fp.latency', 'Latency path'), latText, p.latencyLevel === 'bypass' ? 'good' : '']
@@ -264,10 +252,10 @@ function renderPictureCards(rows, dim, live) {
   if (p.latencyLevel === 'bypass') {
     latTitle = t('pic.lat.bypass', 'Low-latency bypass');
     latCls = ' good';
-    latMeta.push(t('pic.lat.bypassDesc', 'Low-delay hardware path is engaged; multi-frame smoothing is bypassed.'));
+    latMeta.push(t('pic.lat.bypassDesc', 'Low-latency mode is active and multi-frame smoothing is off.'));
   } else if (p.latencyLevel === 'fast') {
     latTitle = t('pic.lat.fast', 'Fast path');
-    latMeta.push(t('pic.lat.fastDesc', 'No frame-buffering filters active. Dedicated PQE silicon keeps CPU load minimal.'));
+    latMeta.push(t('pic.lat.fastDesc', 'No frame-buffering filters are switched on.'));
   } else if (p.latencyLevel === 'buffered') {
     latTitle = t('pic.lat.buffered', 'Buffered path');
   } else {
@@ -343,7 +331,7 @@ function picturePipelineStages(rows, dim, live) {
   if (gamma) toneActive.push(t('srv.lgs.gamma', 'Gamma') + ': ' + gamma);
 
   let toneLevel = 'clean';
-  if (dynContrast === 'high' || (eng && eng.chipCtrl && eng.chipCtrl.contrast > 500)) toneLevel = 'heavy';
+  if (dynContrast === 'high') toneLevel = 'heavy';
   else if (picActiveStr(dynContrast) || dtm === 'on' || picActiveStr(peak)) toneLevel = 'subtle';
 
   // 4. Colour & White Balance
@@ -361,7 +349,7 @@ function picturePipelineStages(rows, dim, live) {
   if (lat && lat.hdmi444) colourActive.push('4:4:4 chroma');
 
   let colourLevel = 'clean';
-  if (dynColor === 'high' || (eng && eng.chipCtrl && eng.chipCtrl.saturation >= 145) || (Number(color) >= 65)) colourLevel = 'heavy';
+  if (dynColor === 'high' || Number(color) >= 65) colourLevel = 'heavy';
   else if (picActiveStr(dynColor) || eyeComfort || (temp !== null && Number(temp) > 20)) colourLevel = 'subtle';
 
   // 5. Motion (FRC)
@@ -410,7 +398,7 @@ function picturePipelineStages(rows, dim, live) {
       level: scaleLevel,
       items: sc && sc.sourceW ? [sc.sourceW + '\u00d7' + sc.sourceH + ' \u2192 ' + sc.outW + '\u00d7' + sc.outH] : [picChoiceLabel(rows, 'aspectRatio') || t('pic.badge.native', '1:1')],
       effect: scaleEffect,
-      lag: scaleLevel === 'clean' ? t('pic.lag.none', 'Zero extra latency.') : t('pic.lag.line', 'Uses the hardware scaler line buffer.')
+      lag: scaleLevel === 'clean' ? t('pic.lag.none', 'Zero extra latency.') : t('pic.lag.line', 'Scales the picture as it arrives with minimal delay.')
     },
     {
       id: 'clarity',
@@ -447,7 +435,7 @@ function picturePipelineStages(rows, dim, live) {
       effect: colourLevel === 'clean'
         ? t('pic.stage.colour.clean', 'Colour saturation and white point stay close to the mastered standard without dynamic expansion.')
         : t('pic.stage.colour.active', 'Colour temperature, gamut mapping, or saturation boost is shifting hues and skin tones for extra punch or cooler whites.'),
-      lag: t('pic.lag.matrix', 'Applied in real-time colour matrix silicon with negligible delay.')
+      lag: t('pic.lag.matrix', 'Applied in real time with no noticeable delay.')
     },
     {
       id: 'motion',
@@ -497,84 +485,6 @@ function renderPicturePipeline(rows, dim, live) {
 function selectPictureStage(id) {
   pictureSelectedStage = pictureSelectedStage === id ? '' : id;
   if (pictureLastData) renderPicturePipeline(pictureLastData.rows || [], pictureLastData.dimension || {}, pictureLastData.live || null);
-}
-
-function engineChip(label, on) {
-  return '<span class="pic-eng-chip' + (on ? ' on' : '') + '">' + esc(label) + ': ' + esc(on ? t('common.on', 'On') : t('common.off', 'Off')) + '</span>';
-}
-
-function engineFold(live) {
-  if (!live) return '';
-  const eng = live.engine || {};
-  const lat = live.latency || {};
-  const sig = live.signal || {};
-  const cells = [];
-
-  if (lat.lowDelay !== undefined || lat.hdmi444 || eng.realCinema !== undefined || eng.motionPro !== undefined || eng.bypass !== undefined) {
-    const chips = [];
-    if (lat.lowDelay !== undefined) chips.push(engineChip(t('pic.eng.lowDelay', 'Low-delay bypass'), lat.lowDelay));
-    if (lat.hdmi444) chips.push(engineChip('4:4:4 chroma', true));
-    if (eng.realCinema !== undefined) chips.push(engineChip(t('srv.lgs.realCinema', 'Real Cinema'), eng.realCinema));
-    if (eng.motionPro !== undefined) chips.push(engineChip(t('srv.lgs.motionPro', 'Motion Pro'), eng.motionPro));
-    if (eng.bypass !== undefined) chips.push(engineChip(t('pic.eng.vpqBypass', 'VPQ bypass'), eng.bypass));
-    if (chips.length) {
-      cells.push('<div class="pic-eng-card"><div class="audio-label">' + esc(t('pic.eng.blocks', 'Hardware blocks')) + '</div>' +
-        '<div class="pic-eng-chips">' + chips.join('') + '</div></div>');
-    }
-  }
-
-  if (eng.chipCtrl) {
-    const c = eng.chipCtrl;
-    cells.push('<div class="pic-eng-card"><div class="audio-label">' + esc(t('pic.eng.registers', 'Silicon picture registers')) + '</div>' +
-      '<div class="pic-eng-kv">' +
-      '<span>' + esc(t('srv.lgs.contrast', 'Contrast')) + ': <b>' + esc(String(c.contrast)) + '</b></span>' +
-      '<span>' + esc(t('srv.lgs.saturation', 'Saturation')) + ': <b>' + esc(String(c.saturation)) + '</b></span>' +
-      (c.brightness != null ? '<span>' + esc(t('srv.lgs.brightness', 'Black level')) + ': <b>' + esc(String(c.brightness)) + '</b></span>' : '') +
-      (c.hue != null ? '<span>' + esc(t('pic.cms.hue', 'Hue')) + ': <b>' + esc(String(c.hue)) + '</b></span>' : '') +
-      '</div></div>');
-  }
-
-  if (eng.colorTempGain && eng.colorTempGain.length === 3) {
-    const names = [t('pic.cms.red', 'Red'), t('pic.cms.green', 'Green'), t('pic.cms.blue', 'Blue')];
-    const bars = eng.colorTempGain.map((g, idx) => {
-      const pct = Math.max(0, Math.min(100, Math.round((g / 255) * 100)));
-      return '<div class="pic-rgb-row"><span>' + esc(names[idx]) + '</span><div class="pic-rgb-track"><div class="pic-rgb-fill c' + idx + '" style="width:' + pct + '%"></div></div><span class="num">' + g + '</span></div>';
-    }).join('');
-    cells.push('<div class="pic-eng-card"><div class="audio-label">' + esc(t('pic.eng.wbGains', 'White-balance RGB gains')) + '</div>' +
-      '<div class="pic-rgb-bars">' + bars + '</div></div>');
-  }
-
-  if (eng.memc || eng.film || eng.panelHz) {
-    const items = [];
-    if (eng.panelHz) items.push(t('pic.panelHz', '{hz} Hz panel', { hz: eng.panelHz }));
-    if (eng.memc) {
-      if (eng.memc.name) items.push(eng.memc.name);
-      if (eng.memc.blur != null || eng.memc.judder != null) items.push(t('pic.memcActive', 'MEMC blur {blur}, judder {judder}', { blur: eng.memc.blur || 0, judder: eng.memc.judder || 0 }));
-    }
-    if (eng.film && eng.film.freq) items.push(t('pic.eng.filmFreq', '{hz} fps detected', { hz: eng.film.freq }));
-    if (eng.orbitOn !== undefined) items.push(t('pic.eng.orbit', 'Pixel Shift: {state}', { state: eng.orbitOn ? t('common.on', 'On') : t('common.off', 'Off') }));
-    if (eng.cpc != null) items.push('CPC: ' + eng.cpc);
-    if (items.length) {
-      cells.push('<div class="pic-eng-card"><div class="audio-label">' + esc(t('pic.eng.motionPanel', 'Motion and panel')) + '</div>' +
-        '<div class="prot-desc">' + esc(items.join(' \u00b7 ')) + '</div></div>');
-    }
-  }
-
-  if (sig && (sig.pixelClockMhz || sig.maxMasteringNits || sig.maxFall || sig.deviceName)) {
-    const hdmi = [];
-    if (sig.deviceName) hdmi.push(sig.deviceName);
-    if (sig.pixelClockMhz) hdmi.push(sig.pixelClockMhz + ' MHz');
-    if (sig.maxMasteringNits) hdmi.push(t('pic.eng.mastering', 'Mastering {nits} nits', { nits: sig.maxMasteringNits }));
-    if (sig.maxCll) hdmi.push('MaxCLL ' + sig.maxCll);
-    if (sig.maxFall) hdmi.push('MaxFALL ' + sig.maxFall);
-    cells.push('<div class="pic-eng-card"><div class="audio-label">' + esc(t('pic.eng.hdmi', 'HDMI InfoFrame')) + '</div>' +
-      '<div class="prot-desc">' + esc(hdmi.join(' \u00b7 ')) + '</div></div>');
-  }
-
-  if (!cells.length) return '';
-  return '<details class="pv-d pic-fold" data-fold="engine"><summary><span class="pic-fold-t"><span>' + esc(t('pic.engine', 'Hardware engine')) + '</span>' +
-    '<span class="pv-sub">' + esc(t('pic.engine.desc', 'Live silicon pipeline blocks, colour gains, and motion state read from the video driver. Picture processing runs in fixed-function PQE and FRC hardware, so changing picture modes has minimal effect on the TV’s Linux CPU or GPU.')) + '</span></span></summary>' +
-    '<div class="pic-eng-grid">' + cells.join('') + '</div></details>';
 }
 
 async function loadPicture(fromPoll) {
@@ -706,8 +616,6 @@ function renderPicture(d, fromPoll) {
   }
   const cms = rows.filter(r => r.group === 'cms');
   if (cms.length) html += cmsFold(cms);
-  const eng = engineFold(d.live || null);
-  if (eng) html += eng;
   // Keep open folds open across a redraw.
   const open = [...q('pic-groups').querySelectorAll('details[open]')].map(x => x.dataset.fold);
   q('pic-groups').innerHTML = html;

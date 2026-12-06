@@ -22,10 +22,9 @@ the tab shows within a few seconds.
 
 Under the mode header, the web dashboard shows:
 
-* **Mode fingerprint**: four summary pills (**Accuracy**, **Brightness**, **Motion**, and **Latency path**) calculated from the live settings and hardware state, plus a **Range mismatch** warning when an active HDMI source sends Full RGB into a Limited Video range (or the reverse).
+* **Mode fingerprint**: three summary pills (**Brightness**, **Motion**, and **Latency path**) derived from live settings and hardware state, plus a **Range mismatch** warning when an active HDMI source sends Full RGB into a Limited Video range (or the reverse).
 * **Incoming signal, scaling & motion, and latency path**: three pipeline cards combining HDMI InfoFrames, scaler windows (`1:1 Native` vs scaled) where reported, panel refresh rate, MEMC interpolation state, and hardware low-delay bypass flags (`VPQ_LOW_DELAY_MODE` / ALLM) with the specific settings adding processing or frame buffering.
 * **Picture pipeline**: five interactive stages (**Scale and crop**, **Clarity and NR**, **Tone and contrast**, **Colour and white balance**, **Motion (FRC)**). Selecting any stage explains in plain language what those active settings are changing and whether they add latency.
-* **Hardware engine**: a collapsible inspector at the bottom of the tab (shown when the TV's video driver exposes live `/proc/lgtv-driver` or `/proc/lg/hdmi20` data) displaying active hardware flags, silicon picture registers, white-balance RGB gain bars, film cadence detection, HDMI mastering metadata, and Pixel Shift / CPC state.
 
 A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**
 puts it back.

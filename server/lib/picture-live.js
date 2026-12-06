@@ -126,10 +126,6 @@ function parseHdmiStatusText(text) {
   if (eotf) out.eotf = eotf;
   var maxCll = parseIntStrict(m.drm_maximum_content_light_level);
   if (maxCll && maxCll > 0) out.maxCll = maxCll;
-  var maxFall = parseIntStrict(m.drm_maximum_frame_average_light_level);
-  if (maxFall && maxFall > 0) out.maxFall = maxFall;
-  var maxMast = parseIntStrict(m.drm_max_display_mastering_luminance);
-  if (maxMast && maxMast > 0) out.maxMasteringNits = maxMast;
 
   var vendor = unquoteTrim(m.spd_vendor_name);
   var prod = unquoteTrim(m.spd_product_description);
@@ -158,8 +154,6 @@ function parseHdmi20PortText(text) {
 
   var bpc = bitDepthFromValue(m['deep-color-mode']);
   if (bpc) out.bitDepth = bpc;
-  var pclk = parseIntStrict(m['pixel-clock']);
-  if (pclk && pclk > 0) out.pixelClockMhz = Math.round(pclk / 1000);
   var devId = parseIntStrict(m['device-id']);
   if (devId !== null) out.deviceId = devId;
 
@@ -285,55 +279,8 @@ function readEngine(pqMap, vbeMap) {
     }
   }
 
-  if (pqMap.MEMC_MOTION_PRO !== undefined) {
-    out.motionPro = parseIntStrict(pqMap.MEMC_MOTION_PRO) === 1;
-  }
-  if (pqMap.VPQ_REAL_CINEMA !== undefined) {
-    out.realCinema = parseIntStrict(pqMap.VPQ_REAL_CINEMA) === 1;
-  }
-  if (pqMap.FILM_DETECTION) {
-    var fd = parseBracedFields(pqMap.FILM_DETECTION);
-    var freq = parseIntStrict(fd.detected_film_freq);
-    var film = { enabled: fd.enable === 'true' };
-    if (freq && freq > 0) film.freq = freq;
-    if (fd.cadence && fd.cadence !== 'INVALID') film.cadence = fd.cadence;
-    out.film = film;
-  }
-  if (pqMap.VPQ_PICTURE_CTRL) {
-    var pc = parseBracedFields(pqMap.VPQ_PICTURE_CTRL);
-    var cc = parseIntStrict(pc.chipData_contrast);
-    var cb = parseIntStrict(pc.chipData_brightness);
-    var cs = parseIntStrict(pc.chipData_saturation);
-    var ch = parseIntStrict(pc.chipData_hue);
-    if (cc !== null && cs !== null) {
-      out.chipCtrl = { contrast: cc, brightness: cb, saturation: cs, hue: ch };
-    }
-  }
-  if (pqMap.VPQ_COLORTEMP_DATA) {
-    var ct = String(pqMap.VPQ_COLORTEMP_DATA).match(/gain:\{(\d+),\s*(\d+),\s*(\d+)\}/);
-    if (ct) out.colorTempGain = [parseInt(ct[1], 10), parseInt(ct[2], 10), parseInt(ct[3], 10)];
-  }
-  if (pqMap.VPQ_GAMUT_MATRIX_POST) {
-    var gm = parseBracedFields(pqMap.VPQ_GAMUT_MATRIX_POST);
-    var g = parseIntStrict(gm.gamma);
-    var dg = parseIntStrict(gm.degamma);
-    if (g !== null || dg !== null) out.gamut = { gamma: g, degamma: dg };
-  }
-  if (pqMap.VPQ_PQ_MODE_INFO) {
-    var mi = parseBracedFields(pqMap.VPQ_PQ_MODE_INFO);
-    var pn = parseIntStrict(mi.peakLuminance);
-    if (pn && pn > 0) out.peakNits = pn;
-  }
-  if (pqMap.VPQ_BYPASS_BLOCK) {
-    var bp = parseBracedFields(pqMap.VPQ_BYPASS_BLOCK);
-    if (parseIntStrict(bp.bOnOff) === 1) out.bypass = true;
-  }
-
   var panelHz = parseIntStrict(vbeMap.vbe_outputFrameRate);
   if (panelHz && panelHz > 0) out.panelHz = panelHz;
-  if (vbeMap.vbe_orbit_on !== undefined) out.orbitOn = parseIntStrict(vbeMap.vbe_orbit_on) === 1;
-  var cpc = parseIntStrict(vbeMap.vbe_cpc);
-  if (cpc !== null) out.cpc = cpc;
 
   return Object.keys(out).length ? out : null;
 }
