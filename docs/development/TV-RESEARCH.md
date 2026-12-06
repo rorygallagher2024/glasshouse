@@ -453,6 +453,18 @@ and `avSyncWisa`. Both store `dobyDigitalPlus` without the second `l`, and both
 launch LG's speaker test via `com.webos.applicationManager/launch` on
 `com.webos.app.customersupport` with `{ target: 'soundTest' }`.
 
+Factory defaults for `audioBalance` and the `avSync*` delay keys read back from
+`getSystemSettings` as strings (`"0"`), but LG's own Settings app writes them as
+JSON numbers on both webOS 4.4.3 (B8) and webOS 9.2.2 (C2). On the C2,
+`com.webos.service.audio` forwards `audioBalance` and `avSync*` changes verbatim
+to `com.webos.service.audiooutput/quality/setSettings`, where `libumi.so.1.0.0`
+(`umiTVAmplifier::setAmpAudioBalance` and `umiTVDelay::updateUserDelayValues`)
+extracts them with `pbnjson::JValue::asNumber<int>()`. Writing a JSON string
+logs `PBNJSON ... Trying to access 3 as a number` in `audiooutputd` and applies
+`0` to the I2C amplifier (`aal_amp::AALAmplifier::setAmpBalance`) and delay
+driver instead of the requested value; writing a JSON number produces no pbnjson
+error and applies cleanly.
+
 ## Homebrew Channel screen saver apps
 
 Read from their sources on 28 October 2026 (#1067). Custom Screensaver

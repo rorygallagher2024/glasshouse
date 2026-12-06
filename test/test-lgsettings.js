@@ -71,7 +71,8 @@ assert.deepEqual(writes.slice(1), [
 ]);
 console.log('  ✓ choices and numbers write only values the setting takes');
 
-// 4. Choices and ranges follow what the TV describes; text numbers stay text
+// 4. Choices and ranges follow what the TV describes; sound numbers write as
+// JSON numbers even when factory defaults read back as text.
 stored.sound = { soundMode: 'standard', audioBalance: '0' };
 described.sound = [
   { key: 'soundMode', values: { arrayExt: [{ value: 'standard' }, { value: 'movie' }, { value: 'news', visible: false }] } },
@@ -84,8 +85,8 @@ lgs.collect(['sound'], function (r) {
   assert.strictEqual(by.audioBalance.value, 0);
 });
 lgs.set('audioBalance', -5, function (r) { assert.strictEqual(r.ok, true); });
-assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { audioBalance: '-5' } });
-console.log('  ✓ choices are the TV\'s own, and numbers kept as text are written as text');
+assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { audioBalance: -5 } });
+console.log('  ✓ choices are the TV\'s own, and sound numbers write as JSON numbers');
 
 // A value set outside the list is kept, by its own name
 stored.sound.soundOutput = 'wisa_speaker';
@@ -546,7 +547,7 @@ lgs.reapply(function () {
   fresh.set('digitalAudioPriority', 'dolbyDigital', function (r) { assert.strictEqual(r.ok, true); });
   fresh.set('tvPowerSound', true, function (r) { assert.strictEqual(r.ok, false, 'hidden tvPowerSound write refused'); });
   assert.deepEqual(written, [
-    { category: 'sound', settings: { avSyncSpeaker: '8' } },
+    { category: 'sound', settings: { avSyncSpeaker: 8 } },
     { category: 'sound', settings: { digitalAudioPriority: 'dolbyDigital' } }
   ]);
   console.log('  ✓ extended sound tuning and AV sync controls follow TV descriptions');

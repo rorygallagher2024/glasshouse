@@ -4,7 +4,7 @@
  * A row names the key in LG's settings service, its category, and the values
  * LG stores: for a switch, those for on and off; for a choice, each value
  * with its label; for a number, the range. store: 'string' is for a number
- * LG keeps as text, as it does the sound settings.
+ * LG expects written back as text.
  *
  * port and column place an HDMI input's rows in the dashboard's table.
  *
@@ -195,7 +195,10 @@ var ROWS = [
   { id: 'supportATMOS', section: 'sound', category: 'sound', key: 'supportATMOS', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.supportATMOS', 'Dolby Atmos'),
     desc: msg('srv.lgs.supportATMOS.desc', 'Enables Dolby Atmos processing for the TV’s built-in speakers.') },
-  { id: 'audioBalance', section: 'sound', category: 'sound', key: 'audioBalance', type: 'number', min: -50, max: 50, store: 'string',
+  // Factory defaults read back as "0", but LG's Settings app writes numbers
+  // (webOS 4.4.3 and 9.2.2) and webOS 9 audiooutputd (libumi) calls
+  // pbnjson::JValue::asNumber<int>() — strings are rejected and applied as 0.
+  { id: 'audioBalance', section: 'sound', category: 'sound', key: 'audioBalance', type: 'number', min: -50, max: 50,
     title: msg('srv.lgs.audioBalance', 'Balance'),
     desc: msg('srv.lgs.audioBalance.desc', 'Between the left and right TV speakers, and only those. At 0 both play at the same level.') },
   { id: 'autoVolume', section: 'sound', category: 'sound', key: 'autoVolume', on: 'on', off: 'off',
@@ -278,16 +281,17 @@ var ROWS = [
   { id: 'avSync', group: 'avsync', section: 'sound', category: 'sound', key: 'avSync', on: 'on', off: 'off', hideable: true,
     title: msg('srv.lgs.avSync', 'AV sync adjustment'),
     desc: msg('srv.lgs.avSync.desc', 'Enables manual lip-sync delay adjustments for the current input.') },
-  { id: 'avSyncSpeaker', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncSpeaker', type: 'number', min: 0, max: 60, store: 'string', hideable: true,
+  // Written as JSON numbers for the same reason as audioBalance above.
+  { id: 'avSyncSpeaker', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncSpeaker', type: 'number', min: 0, max: 60, hideable: true,
     title: msg('srv.lgs.avSyncSpeaker', 'TV speaker delay'),
     desc: msg('srv.lgs.avSyncSpeaker.desc', 'Adjusts the lip-sync delay for the TV speakers on the current input.') },
-  { id: 'avSyncSpdif', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncSpdif', type: 'number', min: 0, max: 60, store: 'string', hideable: true,
+  { id: 'avSyncSpdif', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncSpdif', type: 'number', min: 0, max: 60, hideable: true,
     title: msg('srv.lgs.avSyncSpdif', 'Optical & HDMI ARC delay'),
     desc: msg('srv.lgs.avSyncSpdif.desc', 'Adjusts the lip-sync delay for Optical and HDMI ARC on the current input.') },
-  { id: 'avSyncBtSurround', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncBtSurround', type: 'number', min: 0, max: 60, store: 'string', hideable: true,
+  { id: 'avSyncBtSurround', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncBtSurround', type: 'number', min: 0, max: 60, hideable: true,
     title: msg('srv.lgs.avSyncBtSurround', 'Bluetooth surround delay'),
     desc: msg('srv.lgs.avSyncBtSurround.desc', 'Adjusts the lip-sync delay for Bluetooth surround speakers on the current input.') },
-  { id: 'avSyncWisa', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncWisa', type: 'number', min: 0, max: 60, store: 'string', hideable: true,
+  { id: 'avSyncWisa', group: 'avsync', section: 'sound', category: 'sound', key: 'avSyncWisa', type: 'number', min: 0, max: 60, hideable: true,
     title: msg('srv.lgs.avSyncWisa', 'WiSA speakers delay'),
     desc: msg('srv.lgs.avSyncWisa.desc', 'Adjusts the lip-sync delay for WiSA speakers on the current input.') },
 
