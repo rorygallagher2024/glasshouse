@@ -1,5 +1,5 @@
 /*
- * lib/iptv-lineup.js - the owner's Internet TV lineup: which of a
+ * lib/iptv-lineup.js - the owner's IPTV lineup: which of a
  * subscription's channels the TV carries, in what order and under what
  * numbers, and which of them make Home's row
  *

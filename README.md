@@ -57,7 +57,7 @@ https://github.com/user-attachments/assets/a1efd451-681d-4c3b-87d7-8358ff3d19f3
 
 This project is intended to give a rooted webOS TV a useful local control surface instead of requiring the owner to work around the TV's built-in menus, vendor services and cloud dependencies.
 
-1. **[Cleaner Home screens](https://rorygallagher2024.github.io/glasshouse/dashboard/home/).** A choice of replacement home screens to choose from, all with full control, and no ads. Features include using your own pictures or videos as the background, Internet TV channels (from your own IPTV playlist or satellite tuner) and control of your home via Home Assistant.
+1. **[Cleaner Home screens](https://rorygallagher2024.github.io/glasshouse/dashboard/home/).** A choice of replacement home screens to choose from, all with full control, and no ads. Features include using your own pictures or videos as the background, IPTV channels (from your own IPTV playlist or satellite tuner) and control of your home via Home Assistant.
 
 2. **[Controlling the TV without the cloud](https://rorygallagher2024.github.io/glasshouse/dashboard/control/).** A remote that comes up over any tab or sits on a phone's Home Screen, with a D-pad, touchpad and keyboard, plus volume, inputs, power, sleep timer, comprehensive picture and sound settings, Game Optimizer, and much more.
 
@@ -69,7 +69,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
 6. **[Replacing the screen saver](https://rorygallagher2024.github.io/glasshouse/dashboard/screen-savers/).** Over a dozen screensavers to choose from, community screensavers to download, and customisable settings including brightness control. The picture frame turns the TV into a frame for your own photos, a folder on your NAS, or openly licensed paintings and space photography.
 
-7. **[Integrating the TV with a smart home](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/).** The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and Internet TV channels together, and button press events let your TV remote control your smart home.
+7. **[Integrating the TV with a smart home](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/).** The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and IPTV channels together, and button press events let your TV remote control your smart home.
 
 8. **[Controlling your home from the TV](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar).** A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock.
 

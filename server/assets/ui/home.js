@@ -22,7 +22,7 @@ const HOME_ROWS = {
   dev: () => t('home.row.inputs', 'Inputs'),
   ch: () => t('home.row.channels', 'Channels'),
   rec: () => t('home.row.recommended', 'Recommended'),
-  iptv: () => t('home.row.iptv', 'Internet TV'),
+  iptv: () => t('home.row.iptv', 'IPTV'),
   sport: () => t('home.row.sport', 'Sport now'),
   ha: () => t('home.row.ha', 'Home Assistant')
 };
@@ -107,7 +107,7 @@ function homePresetMeta() {
   return {
     classic: {
       name: t('home.preset.classic', 'Classic'),
-      desc: t('home.preset.classicDesc', 'Left clock, all rows and balanced darkening')
+      desc: t('home.preset.classicDesc', 'Glasshouse Home as it comes')
     },
     dock: {
       name: t('home.preset.dock', 'Bottom Dock'),
@@ -119,7 +119,7 @@ function homePresetMeta() {
     },
     full: {
       name: t('home.preset.full', 'Full Dashboard'),
-      desc: t('home.preset.fullDesc', 'Live preview, picture details and all rows')
+      desc: t('home.preset.fullDesc', 'Live preview and picture details')
     }
   };
 }
@@ -128,11 +128,11 @@ function homePresetMatches(preset, lay) {
   if (!preset || !preset.settings || !lay) return false;
   const s = preset.settings;
   for (const k of Object.keys(s)) {
-    if (k === 'hiddenRows') {
-      const a = Array.isArray(s.hiddenRows) ? s.hiddenRows : [];
-      const b = Array.isArray(lay.hiddenRows) ? lay.hiddenRows : [];
-      if (a.length !== b.length || a.some(id => !b.includes(id))) return false;
-    } else if (k === 'clockPosition' || k === 'iconShape') {
+    if (k === 'clockPosition') {
+      // The standard view's own clock place is the left, so auto and left look the same there.
+      const own = pos => (pos || 'auto') === 'auto' && lay.view !== 'alternative' ? 'left' : (pos || 'auto');
+      if (own(lay[k]) !== own(s[k])) return false;
+    } else if (k === 'iconShape') {
       if ((lay[k] || 'auto') !== s[k]) return false;
     } else if (lay[k] !== s[k]) {
       return false;
@@ -153,7 +153,6 @@ function renderHomePresetPreview(preset, st) {
   const cards = s.appCards === true;
   const pulse = s.focusPulse === true;
   const brightWall = typeof s.darkening === 'number' && s.darkening <= 55;
-  const hideDev = Array.isArray(s.hiddenRows) && s.hiddenRows.includes('dev');
   const clockAt = ['left', 'center', 'right'].includes(s.clockPosition) ? ` clock-${s.clockPosition}` : '';
   const shape = !cards && ['square', 'squircle', 'circle', 'leaf', 'arch', 'drop'].includes(s.iconShape) ? ` shape-${s.iconShape}` : '';
   const apps = homePreviewTiles(4);
@@ -180,7 +179,7 @@ function renderHomePresetPreview(preset, st) {
     <span class="hm-gh-rows">
       <span class="hm-gh-lbl">${esc(t('home.row.apps', 'Apps'))}</span>
       <span class="hm-gh-row">${tiles}</span>
-      ${hideDev ? '' : `<span class="hm-gh-lbl">${esc(t('home.row.inputs', 'Inputs'))}</span><span class="hm-gh-row">${inputs}</span>`}
+      <span class="hm-gh-lbl">${esc(t('home.row.inputs', 'Inputs'))}</span><span class="hm-gh-row">${inputs}</span>
     </span>
   </span>`;
 }
@@ -224,7 +223,8 @@ async function homeApplyPreset(id) {
     renderHome();
     try {
       const r = await homePost('/api/home/layout', { preset: id });
-      if (!homePresetUndo && r.previous) homePresetUndo = r.previous;
+      // Undo goes back one step: to the layout just before this preset.
+      if (r.previous) homePresetUndo = r.previous;
       homeLayout = r.layout;
       homeStatus.layout = r.layout;
     } catch (e) { showErr(e.message); }
@@ -861,9 +861,9 @@ function renderHomeRows() {
       <div class="prot-table">${homeRecRow(usable)}</div>
     </details>`;
     }
-    // The Sport row fills itself from the names of Internet TV's event channels.
+    // The Sport row fills itself from the names of IPTV's event channels.
     if (kind === 'sport') {
-      return `<div class="home-row" data-kind="sport"><div class="home-row-head"><span class="prot-title">${esc(HOME_ROWS.sport())}</span>${rowMove}</div><div class="sub" style="padding:2px 0 6px">${esc(t('home.sportRowDesc', 'Today\u2019s events on the Internet TV channels that are named after one, as sport channels often are: those on now first, then those to come. Shown only while there are any.'))}</div></div>`;
+      return `<div class="home-row" data-kind="sport"><div class="home-row-head"><span class="prot-title">${esc(HOME_ROWS.sport())}</span>${rowMove}</div><div class="sub" style="padding:2px 0 6px">${esc(t('home.sportRowDesc', 'Today\u2019s events on the IPTV channels that are named after one, as sport channels often are: those on now first, then those to come. Shown only while there are any.'))}</div></div>`;
     }
     // Inputs are configured on the Inputs tab; only row order and visibility stay here.
     if (kind === 'dev') {
@@ -908,7 +908,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them in Internet TV below, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them in IPTV below, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');

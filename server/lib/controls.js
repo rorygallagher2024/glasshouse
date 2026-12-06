@@ -34,7 +34,7 @@ var RCU_KEY_CODES = {
   fastForward: 208,
   fastforward: 208,
   rewind: 168,
-  // The remote's CH+ and CH-: Live TV changes channel, and so does Internet TV in Home.
+  // The remote's CH+ and CH-: Live TV changes channel, and so does IPTV in Home.
   channelUp: 402,
   channelDown: 403
 };
@@ -1401,6 +1401,12 @@ function doControl(action, value, cb) {
     case 'closeInputBanner':
       if (!inputBanner) return cb({ ok: false, error: 'not available' });
       return inputBanner.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
+      });
+
+    case 'hideInputBanner':
+      if (!inputBanner) return cb({ ok: false, error: 'not available' });
+      return inputBanner.setHideEnabled(value === true || value === 'on' || value === 'true', function (r) {
         cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
       });
 

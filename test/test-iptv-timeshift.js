@@ -1,5 +1,5 @@
 /*
- * test/test-iptv-timeshift.js - pausing live Internet TV: lib/iptv-timeshift
+ * test/test-iptv-timeshift.js - pausing live IPTV: lib/iptv-timeshift
  * starting the real worker, which records a local provider's MPEG-TS stream
  * through curl into a folder standing in for a USB stick and serves it back
  *

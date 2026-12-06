@@ -131,9 +131,10 @@ function amstAudioInput() {
   var ren = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
   var renDelayMs = ren.bStarted === 'ON' ? wholeMs(ren.delay) : 0;
   var codec = amstDecoderCodec(dec);
-  if (codec) {
+  var codecInfo = codec ? names.audioCodec(codec) : null;
+  if (codecInfo) {
     var sampleRate = normaliseRate(dec.samplingFreq);
-    var input = { codec: names.audioCodec(codec).display };
+    var input = { codec: codecInfo.display };
     if (sampleRate > 0) input.sampleRate = sampleRate;
     return { readable: true, input: input, codecRaw: codec.toLowerCase(), channels: validChannels(dec.channels),
       sections: sections, renDelayMs: renDelayMs };
@@ -144,6 +145,95 @@ function amstAudioInput() {
       channels: validChannels(ren.channels), sections: sections, renDelayMs: renDelayMs };
   }
   return none;
+}
+
+var lastAaudioBitrate = null;
+
+// Minimum decoded PCM bytes needed from /proc/aaudio/dsp0/dot_registry (~43 ms
+// at 8 ch x 32-bit x 48 kHz) before computing an in0/out0 bitrate ratio.
+var AAUDIO_MIN_OUT_BYTES = 65536;
+
+// webOS 9+ (O22/C2) exposes the active DSP decoder graph under
+// /proc/aaudio/dsp0/dot_registry. LG's getAudioInputProperty returns "(null)"
+// for some media pipelines (such as HLS/MSE streams in Glasshouse Home) even
+// while the DSP is actively decoding AAC/AC3/etc. The same dec_* cluster also
+// exposes per-read compressed (in0) and decoded PCM (out0) byte counts, from
+// which the live compressed bitrate follows without a timer.
+function aaudioDecoderInput(withBitrate) {
+  var text = util.readTrimmed('/proc/aaudio/dsp0/dot_registry');
+  if (!text) { if (withBitrate) lastAaudioBitrate = null; return null; }
+  var clusterRe = /subgraph\s+cluster_(dec_[a-z0-9_]+)\s*\{([\s\S]*?)\n\s*\}/gi;
+  var cm;
+  while ((cm = clusterRe.exec(text)) !== null) {
+    var body = cm[2];
+    var idMatch = /label="([^"]+)"/.exec(body);
+    var clusterId = idMatch ? idMatch[1] : cm[1];
+    var codecMatch = /\[label="([^"]*codec=\(str\)([A-Za-z0-9_+-]+)[^"]*)"/.exec(body);
+    var rawCodec = codecMatch ? codecMatch[2] : '';
+    var info = rawCodec ? names.audioCodec(rawCodec) : null;
+    if (!info) continue;
+    var srcLabel = codecMatch[1];
+    var chMatch = /channels=\(int\)(\d+)/.exec(srcLabel);
+    var rateMatch = /rate=\(int\)(\d+)/.exec(srcLabel);
+    var sampleRate = rateMatch ? normaliseRate(rateMatch[1]) : 0;
+    var input = { codec: info.display };
+    if (sampleRate > 0) input.sampleRate = sampleRate;
+    var bitrateKbps = 0;
+    if (withBitrate) {
+      var inMatch = /_in0\s+\[label="in0[\s\S]*?passed:(\d+)/.exec(body);
+      var outMatch = /_out0\s+\[label="out0([\s\S]*?)"/.exec(body);
+      if (inMatch && outMatch) {
+        var inBytes = parseInt(inMatch[1], 10);
+        var outLabel = outMatch[1];
+        var outPassed = /passed:(\d+)/.exec(outLabel);
+        var outCh = /channels=\(int\)(\d+)/.exec(outLabel);
+        var outBits = /bits-per-sample=\(int\)(\d+)/.exec(outLabel);
+        var outRate = /rate=\(int\)(\d+)/.exec(outLabel);
+        var outBytes = outPassed ? parseInt(outPassed[1], 10) : 0;
+        var chN = outCh ? parseInt(outCh[1], 10) : 0;
+        var bitsN = outBits ? parseInt(outBits[1], 10) : 0;
+        var rateN = outRate ? parseInt(outRate[1], 10) : 0;
+        if (inBytes > 0 && outBytes >= AAUDIO_MIN_OUT_BYTES && chN > 0 && bitsN > 0 && rateN > 0) {
+          var kbps = Math.round((inBytes / outBytes) * chN * bitsN * rateN / 1000);
+          if (kbps >= 8 && kbps <= 25000) {
+            bitrateKbps = kbps;
+            lastAaudioBitrate = { id: clusterId, kbps: kbps };
+          }
+        } else if (lastAaudioBitrate && lastAaudioBitrate.id === clusterId) {
+          // Reading dot_registry resets passed; keep last valid reading for the
+          // same decoder instance across back-to-back reads.
+          bitrateKbps = lastAaudioBitrate.kbps;
+        }
+      }
+    }
+    return {
+      input: input,
+      codecRaw: rawCodec.toLowerCase(),
+      channels: chMatch ? validChannels(chMatch[1]) : 0,
+      bitrateKbps: bitrateKbps
+    };
+  }
+  if (withBitrate) lastAaudioBitrate = null;
+  var re = /\[label="([^"]*codec=\(str\)([A-Za-z0-9_+-]+)[^"]*)"/g;
+  var match;
+  while ((match = re.exec(text)) !== null) {
+    var label = match[1];
+    var fallbackCodec = match[2];
+    var fallbackInfo = names.audioCodec(fallbackCodec);
+    if (!fallbackInfo) continue;
+    var fCh = /channels=\(int\)(\d+)/.exec(label);
+    var fRate = /rate=\(int\)(\d+)/.exec(label);
+    var fSampleRate = fRate ? normaliseRate(fRate[1]) : 0;
+    var fInput = { codec: fallbackInfo.display };
+    if (fSampleRate > 0) fInput.sampleRate = fSampleRate;
+    return {
+      input: fInput,
+      codecRaw: fallbackCodec.toLowerCase(),
+      channels: fCh ? validChannels(fCh[1]) : 0,
+      bitrateKbps: 0
+    };
+  }
+  return null;
 }
 
 /*
@@ -561,7 +651,9 @@ function build(replies, decoder) {
   var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
   var adecs = [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
   var audio = replies.input && replies.input.returnValue !== false && replies.input.audioInputProperty;
-  var activeInput = Array.isArray(audio) && audio[0] && audio[0].codec ? audio[0] : null;
+  var activeRaw = Array.isArray(audio) && audio[0] ? audio[0] : null;
+  var activeCodec = activeRaw ? names.audioCodec(activeRaw.codec) : null;
+  var activeInput = activeCodec ? activeRaw : null;
   var started = adecs.some(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); });
   var amst = amstAudioInput();
   // Whether the TV can say what audio comes in at all: newer TVs report
@@ -571,11 +663,19 @@ function build(replies, decoder) {
   // LG's driver writes SamplingRate in Hz (48000), while Realtek writes kHz (48).
   var rawRate = Number(hdmi.SamplingRate);
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
-  var fromHdmiDriver = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0;
-  var liveInput = activeInput ? { codec: names.audioCodec(activeInput.codec).display,
-    immersive: activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null } :
-    fromHdmiDriver ?
-      { codec: names.audioCodec(hdmi.Codec).display, sampleRate: sampleRate } : amst.input;
+  var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
+  var fromHdmiDriver = !!hdmiCodec;
+  var aaudio = !hdmiCodec ? aaudioDecoderInput(true) : null;
+  var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
+  var liveInput = activeInput && activeCodec ? { codec: activeCodec.display,
+    immersive: activeImmersive ? activeImmersive.display : null } :
+    hdmiCodec ?
+      { codec: hdmiCodec.display, sampleRate: sampleRate } :
+      aaudio ? aaudio.input : amst.input;
+  // An active audio pipeline whose codec audiod reported as "(null)"/"unknown"
+  // rather than "none", and no driver/DSP fallback resolved it.
+  var rawCodecLower = activeRaw && typeof activeRaw.codec === 'string' ? activeRaw.codec.trim().toLowerCase() : '';
+  var inputActive = !liveInput && !!activeRaw && !!rawCodecLower && rawCodecLower !== 'none';
   // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
@@ -590,10 +690,13 @@ function build(replies, decoder) {
   if (liveInput) {
     var sig = {};
     var sigCh = (activeInput && validChannels(activeInput.channels)) || (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+      (aaudio ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
-    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) || 0;
+    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
+      (aaudio && aaudio.input.sampleRate) || 0;
     if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
     if (sigCh) sig.channels = sigCh;
+    if (aaudio && aaudio.bitrateKbps > 0) sig.bitrateKbps = aaudio.bitrateKbps;
     // Speakers are drawn only where the source's InfoFrame names them and
     // agrees with the live channel count; a count alone does not say which.
     var speakers = hdmiMeta && sigCh === hdmiMeta.channels ? SPEAKER_ALLOCATIONS[hdmiMeta.channelAllocation] : null;
@@ -623,7 +726,7 @@ function build(replies, decoder) {
       formatsKnown: receiverFormats !== null },
     settings: settings,
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
-    live: { input: liveInput, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
+    live: { input: liveInput, inputActive: inputActive, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
       tvDelayMs: tvDelayMs },
     soundTestAvailable: util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport')
@@ -718,6 +821,7 @@ function init(opts) {
   cached = opts.lunaCached;
   clearCache = opts.clearLunaCache || function () {};
   receiverMap = opts.hdmiReceiverMap || null;
+  lastAaudioBitrate = null;
 }
 
-module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput };
+module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

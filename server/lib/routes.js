@@ -1778,7 +1778,7 @@ function pipeRange(req, res, file, type) {
 }
 
 /*
- * Internet TV (lib/iptv). Nothing here carries a playlist's URL, user name
+ * IPTV (lib/iptv). Nothing here carries a playlist's URL, user name
  * or password back, except the play URL, which only the TV itself is given:
  * Home plays it in its own <video>.
  */
@@ -1829,13 +1829,28 @@ function handleIptvRoute(req, res, u, pathname) {
       // The play URL carries the login on Xtream: for the TV's own Home only.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
       // full=1: the full-screen player, which may play a recording it can pause (lib/iptv-timeshift);
-      // as=hls or ts: the channel's other kind of stream, for this play only.
+      // as=hls or ts: the channel's other kind of stream, for this play only;
+      // audio=PID or lang=ISO 639: a tuner channel's sound track (lib/iptv-tsaudio).
       return iptvModule.playUrl(String(qs.pl || ''), String(qs.key || ''), qs.full === '1', function (stream) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-stream' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
-          switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null }));
-      }, qs.as === 'hls' || qs.as === 'ts' ? qs.as : '');
+          switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null }));
+      }, qs.as === 'hls' || qs.as === 'ts' ? qs.as : '', { audio: qs.audio, lang: qs.lang });
+    }
+    if (pathname === '/api/iptv/tracks') {
+      // A tuner channel's sound tracks, as the relay read them: { audio: [{ pid, lang, codec, ad }], chosen }.
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      var tracks = iptvModule.tracks(String(qs.pl || ''), String(qs.key || ''));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(tracks ? { ok: true, audio: tracks.audio, chosen: tracks.chosen, text: tracks.text || [] } : { ok: false, error: 'not-yet' }));
+    }
+    if (pathname === '/api/iptv/subs') {
+      // A tuner channel's teletext subtitles after since, with the relay's clock (lib/iptv-teletext).
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      var subs = iptvModule.subtitles(String(qs.pl || ''), String(qs.key || ''), String(qs.page || ''), parseInt(qs.since, 10) || 0);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify(subs ? { ok: true, cues: subs.cues, base: subs.base, latest: subs.latest, run: subs.run } : { ok: false, error: 'not-yet' }));
     }
     if (pathname === '/api/iptv/catchup') {
       // A programme from the channel's archive: its address carries the login, as the play link's does.
@@ -1849,7 +1864,8 @@ function handleIptvRoute(req, res, u, pathname) {
     if (pathname === '/api/iptv/relay') {
       // A channel's stream, with a tuner's login or for Home's own player: for the TV's own Home only, like the play link.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-      return iptvModule.relay(String(qs.pl || ''), String(qs.key || ''), req, res, qs.as === 'hls' || qs.as === 'ts' ? qs.as : '');
+      return iptvModule.relay(String(qs.pl || ''), String(qs.key || ''), req, res, qs.as === 'hls' || qs.as === 'ts' ? qs.as : '',
+        iptvModule.soundPick({ audio: qs.audio, lang: qs.lang }));
     }
     if (pathname === '/api/iptv/timeshift') {
       if (qs.pl === undefined) return iptvModule.timeshiftStatus(reply);
@@ -2048,7 +2064,7 @@ function handleRequest(req, res) {
     // longer has, or miss text it now does.
     // So is the script a custom launcher is given: a launcher written for a
     // newer one calls what an older copy lacks, and the playlist order Home calls.
-    // So are Internet TV's files, which Home hands its own functions to as it loads them.
+    // So are IPTV's files, which Home hands its own functions to as it loads them.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
       /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui)\.js$|(^|\/)home-iptv\.css$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
@@ -2229,6 +2245,13 @@ function handleRequest(req, res) {
   if (pathname === '/api/screensaver/video-busy' && req.method === 'GET') {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
     return screensaversModule.videoBusy(function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+
+  // Live No Signal mode polled by the mounted Screensaver.qml while active so
+  // switching No Signal screens takes effect without restarting inputcommon.
+  if (pathname === '/api/nosignal/live' && req.method === 'GET' && nosignal) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return send(res, 200, JSON.stringify(nosignal.live()));
   }
 
   /* The Art screen saver's pictures (lib/art). next is what the screen saver

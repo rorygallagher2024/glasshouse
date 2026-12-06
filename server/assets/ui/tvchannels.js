@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- Internet TV channels
+// ---------------------------------------------------------------- IPTV channels
 
 /*
  * The full-screen channel manager under the Home tab: a subscription's
@@ -898,7 +898,7 @@ function renderTvmLineup() {
     <div class="tvm-sec-head"><div class="tvm-spine"><span class="tvm-star-big" aria-hidden="true">${TVM_ICON.starOn}</span></div>
       <div class="tvm-sec-main"><h3 id="tvm-fav-h">${esc(t('home.tvm.rowTitle', 'Home’s row'))}</h3>
         <div class="tvm-sub">${esc(favs.length ? t('home.tvm.rowCount', '{n} of {max} starred, in this order', { n: favs.length, max: lu.maxFavourites })
-          : t('home.tvm.rowEmpty', 'Star channels in the lineup to put them on Glasshouse Home’s Internet TV row.'))}</div></div>
+          : t('home.tvm.rowEmpty', 'Star channels in the lineup to put them on Glasshouse Home’s IPTV row.'))}</div></div>
       ${favs.length ? `<div class="tvm-sec-acts">
         <button type="button" class="tvm-count num" aria-expanded="${favsOpen}" onclick="tvm.favsOpen = ${!favsOpen}; renderTvmLineup()">${esc(favsOpen ? t('home.tvm.rowHide', 'Hide the order') : t('home.tvm.rowShow', 'Arrange the order'))}
           <span aria-hidden="true">${favsOpen ? TVM_ICON.up : TVM_ICON.down}</span></button>

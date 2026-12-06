@@ -26,8 +26,11 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('Synthetic &lt;soundbar&gt; · HDMI 2') !== -1);
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') !== -1, 'a TV that cannot say what comes in says so');
   state.live.inputReadable = true; render();
-  assert(q('audio-path').innerHTML.indexOf('No audio reported') !== -1, 'a TV that can, with nothing playing, reports no audio');
+  assert(q('audio-path').innerHTML.indexOf('No audio') !== -1, 'a TV that can, with nothing playing, reports no audio');
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') === -1);
+  state.live.inputActive = true; render();
+  assert(q('audio-path').innerHTML.indexOf('Playing (format not reported)') !== -1, 'an active pipeline without a reported codec does not say No audio');
+  state.live.inputActive = false;
   state.live.inputReadable = false; render();
   assert(q('audio-link-note').textContent.indexOf('does not report its ARC/eARC link type') !== -1);
   assert(q('audio-formats').innerHTML.indexOf('Unknown') !== -1);
@@ -47,11 +50,15 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('No active ARC link') !== -1, 'with the sound on ARC, an inactive link says so');
 
   // A count alone: no layout name and no diagram.
-  state.live = { input: { codec: 'PCM', sampleRate: 44100 }, inputReadable: true, signal: { channels: 2 }, hdmi: null, output: null, tvDelayMs: 45 };
+  state.live = { input: { codec: 'PCM', sampleRate: 44100 }, inputReadable: true, signal: { channels: 2, bitrateKbps: 127 }, hdmi: null, output: null, tvDelayMs: 45 };
   state.settings = { soundOutput: 'headphone' }; state.outputName = 'Headphone / AUX';
   render();
   var html = q('audio-path').innerHTML;
-  assert(html.indexOf('PCM · 2 channels · 44.1 kHz') !== -1, 'incoming audio gives the count it read');
+  assert(html.indexOf('PCM · 2 channels · 44.1 kHz · ~127 kbps') !== -1, 'incoming audio gives the count, rate, and estimated bitrate');
+  state.live.signal.bitrateKbps = 3420; render();
+  assert(q('audio-path').innerHTML.indexOf('~3.4 Mbps') !== -1, 'bitrates at or above 1000 kbps format in Mbps');
+  state.live.signal.bitrateKbps = 0; render();
+  html = q('audio-path').innerHTML;
   assert(html.indexOf('audio-chmap') === -1, 'no diagram without the source naming its speakers');
   assert(html.indexOf('TV audio delay: 45 ms') !== -1);
 

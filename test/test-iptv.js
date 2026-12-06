@@ -1,5 +1,5 @@
 /**
- * test/test-iptv.js - Internet TV end to end: the server module starting real
+ * test/test-iptv.js - IPTV end to end: the server module starting real
  * worker processes that download from a local provider through curl, and
  * what it publishes, keeps and refuses
  *
@@ -760,7 +760,7 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
           assert.strictEqual(iptv.nowPlaying(), null, 'none once Home lets go');
           assert.strictEqual(iptv.inFront(), false);
           iptv.front(true);
-          assert.strictEqual(iptv.inFront(), true, 'Home says Internet TV is in front');
+          assert.strictEqual(iptv.inFront(), true, 'Home says IPTV is in front');
           iptv.front(false);
           assert.strictEqual(iptv.inFront(), false);
           assert.equal(iptv.setOutput({ pl: xc, key: c.key, output: 'hls' }).ok, true);

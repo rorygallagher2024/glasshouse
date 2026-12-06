@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.165.1';
+var TVWEB_VERSION = '0.166.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -105,7 +105,7 @@ var glasshouseHome = null;
 var homePicture = null;
 /** @type {typeof import('./lib/home-launcher')} */
 var homeLauncher = null;
-// Internet TV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
+// IPTV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
 /** @type {typeof import('./lib/iptv')} */
 var iptv = null;
 var iptvLineupChanged = function () {};   // set once MQTT is up
@@ -680,8 +680,8 @@ samrescan.init({ luna: luna });
 appsModule.init({ luna: luna, config: CONFIG });
 iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 
-// The Internet TV channel playing full screen, as the media player shows it.
-// The last channel played, kept while Internet TV stays in front after its stream stops.
+// The IPTV channel playing full screen, as the media player shows it.
+// The last channel played, kept while IPTV stays in front after its stream stops.
 var lastPlayedChannel = null;
 function playingChannel() {
   var c = iptv && iptv.nowPlaying();
@@ -694,7 +694,7 @@ function playingChannel() {
     return null;
   }
   /*
-   * Internet TV in front with no stream on, its guide open or a channel
+   * IPTV in front with no stream on, its guide open or a channel
    * stopped: still the source, with the channels to pick from. The last
    * channel stays as the title and picture, without the programme it had,
    * which has moved on.
@@ -729,7 +729,7 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
   channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
-  // The Guide key can open Glasshouse Home's Internet TV guide.
+  // The Guide key can open Glasshouse Home's IPTV guide.
   // On webOS 4 also with Home off: Home's app opens for the guide only.
   homeGuide: function () { return !!(glasshouseHome && iptv && (glasshouseHome.enabled() || glasshouseHome.guideWithoutHome()) && iptv.hasPlaylists()); },
   homeGuideApp: function () { return glasshouseHome && glasshouseHome.guideWithoutHome() ? glasshouseHome.HOME_APP : ''; },
@@ -913,7 +913,6 @@ var liveState = stateModule.init({
     if (ev.group === 'application' && ev.key === 'app_id') {
       game.appChanged(ev.value);
       inputBanner.onAppChanged(ev.value, ev.snapshot);
-      nosignal.onAppChanged();
     }
     if (ev.group === 'power' && ev.key === 'state') {
       screensavers.onPowerChange(ev.value);
@@ -1290,6 +1289,7 @@ updateAsk.init({
 });
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
+inputBanner.apply();
 
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
@@ -1747,7 +1747,7 @@ function setupHomeAssistant() {
   }
 
   /*
-   * Internet TV's lineup for the media player's browser, with each channel's
+   * IPTV's lineup for the media player's browser, with each channel's
    * logo. The set last published is kept to tell a lineup that changed from
    * the guide moving on, which also reports a change.
    */
@@ -1763,7 +1763,7 @@ function setupHomeAssistant() {
     channelsSig = JSON.stringify(list);
     return list;
   }
-  // Internet TV coming to the front or leaving it changes the media player's source and its selector.
+  // IPTV coming to the front or leaving it changes the media player's source and its selector.
   iptvFrontChanged = function () {
     if (CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer) setTimeout(publishTelemetry, 300);
   };
@@ -1771,7 +1771,7 @@ function setupHomeAssistant() {
     if (!iptv || !(CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer)) return;
     var before = channelsSig;
     var now = JSON.stringify(iptv.haChannels().map(function (c) { return { id: c.id, name: c.name, image: iconServer.logoUrl(c.pl, c.logo) || undefined }; }));
-    if (before !== null && now !== before) requestDiscoveryRepublish('Internet TV channels');
+    if (before !== null && now !== before) requestDiscoveryRepublish('IPTV channels');
   };
 
   function publishDiscovery() {
@@ -2238,7 +2238,7 @@ function setupHomeAssistant() {
       else return console.error('mqtt: media player cannot play ' + String(pick.type));
     } else if (key === 'openInternetTv') {
       return glasshouseHome.openInternetTv(function (r) {
-        if (!r || r.ok === false) console.error('mqtt: could not open Internet TV: ' + ((r && r.error) || 'unknown error'));
+        if (!r || r.ok === false) console.error('mqtt: could not open IPTV: ' + ((r && r.error) || 'unknown error'));
         setTimeout(publishTelemetry, 1500);
       });
     } else if (key === 'power') { controlAction = value ? 'powerOn' : 'powerOff'; controlValue = null; }

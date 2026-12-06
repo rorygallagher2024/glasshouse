@@ -61,7 +61,7 @@ var GLASSHOUSE = {
   screenGlow: { allowed: isBool },
   savedPages: { browser: browsers.isPageBrowser },
   backup: { daily: isBool },
-  inputs: { closeBanner: isBool },
+  inputs: { closeBanner: isBool, hideBanner: isBool },
   screenTime: screentime.VALID,
   prometheus: { enabled: isBool },
   update: { check: isBool, askOnTv: isBool }

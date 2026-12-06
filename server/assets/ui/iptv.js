@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- Internet TV
+// ---------------------------------------------------------------- IPTV
 
 /*
  * The owner's IPTV playlists (lib/iptv) and the channels added from them. The
@@ -100,7 +100,7 @@ function renderHomeTv() {
       </div></div>`;
   }).join('');
   const waiting = homeTv.waiting === 'disk' ? t('home.tv.waitDisk', 'Waiting for space on the TV: refreshes need {mb} MB free.', { mb: homeTv.disk ? Math.round(homeTv.disk.need / 1048576) : 100 })
-    : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while Internet TV plays.')
+    : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while IPTV plays.')
     : homeTv.waiting === 'memory' ? homeTvWaitMemory() : '';
   const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvOwnHtml() + homeTvZoneHtml() : '');
   box.innerHTML = `<div class="prot-table">${rows || `<div class="sub">${esc(t('home.tv.none', 'No playlists yet.'))}</div>`}</div>
@@ -113,7 +113,7 @@ function renderHomeTv() {
 }
 
 /*
- * Pausing live Internet TV (lib/iptv-timeshift): the channel played full
+ * Pausing live IPTV (lib/iptv-timeshift): the channel played full
  * screen is recorded to a USB stick while it plays, MPEG-TS channels only.
  */
 function homeTvPauseHtml() {
@@ -123,7 +123,7 @@ function homeTvPauseHtml() {
     ? t('home.tv.pauseStick', 'USB stick found, {gb} GB free.', { gb: (p.stick.free / 1073741824).toFixed(1) })
     : t('home.tv.pauseNoStick', 'No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free.');
   return `<div class="prot-row">
-    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live Internet TV'))}</div>
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live IPTV'))}</div>
       <div class="prot-desc">${esc(t('home.tv.pauseDesc', 'Pause on the remote pauses a channel played full screen. Left and right go back and forward 30 seconds, and Back goes to live again. While a channel plays, the TV records it to a USB stick, up to about half an hour, and deletes it when the channel stops. MPEG-TS channels only.'))}</div>
       <div class="prot-desc">${esc(stick)}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${p.on ? 'good' : 'idle'}" ${homeWritable() ? '' : 'disabled'} onclick="homeTvSetPause(${p.on ? 'false' : 'true'})">${esc(p.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
@@ -272,6 +272,7 @@ function homeTvFormHtml() {
   if (f.takeOver === undefined) f.takeOver = !!(p && p.takeOver);
   if (f.noLogin === undefined) f.noLogin = false;
   if (f.streamLogin === undefined) f.streamLogin = !!(p && p.streamLogin);
+  if (f.hlsFirst === undefined) f.hlsFirst = !!(p && p.hlsFirst);
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
@@ -290,8 +291,10 @@ function homeTvFormHtml() {
           t('home.tv.takeOverDesc', 'Moves the tuner showing live TV. A tuner that is recording or streaming for someone else is never touched.'))}` +
         homeTvSwitchHtml('streamLogin', t('home.tv.streamLoginTitle', 'The tuner asks for a login to play a channel'),
           t('home.tv.streamLoginDesc', 'Sends the same login when a channel plays, through the TV, for a tuner that asks for one on its stream port. Needs a user name above.')) +
+        homeTvSwitchHtml('hlsFirst', t('home.tv.hlsFirstTitle', 'Play channels as HLS'),
+          t('home.tv.hlsFirstDesc', 'Where the tuner serves HLS (on openATV, HLS in Transcoding Settings, found by itself), starts every channel as HLS rather than MPEG-TS: the picture transcoded to H.264 with one AAC sound track, one channel at a time. Yellow on the TV switches a channel either way.')) +
         (editing ? homeTvSwitchHtml('noLogin', t('home.tv.noLogin', 'The tuner needs no login any more'), t('home.tv.noLoginDesc', 'Remove the saved login.')) : '') +
-        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture streams straight from the tuner.'))}</div>`
+        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture comes from the tuner through the TV, or straight from it as HLS.'))}</div>`
       : f.kind === 'xtream'
       ? field('home-tv-server', t('home.tv.server', 'Server'), 'url', keep || 'http://example.host:8080') +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
@@ -338,6 +341,7 @@ async function homeTvSave() {
     body.takeOver = !!f.takeOver; if (f.streamLogin) body.streamLogin = true; if (f.noLogin) body.noLogin = true;
     const streamPort = val('home-tv-streamport');
     if (streamPort || f.id) body.streamPort = streamPort;
+    body.hlsFirst = !!f.hlsFirst;
   }
   else {
     const guide = val('home-tv-guide');
@@ -396,7 +400,7 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse Home’s lists the Internet TV channels added here. Info on the Internet TV row opens Glasshouse Home’s guide either way.'))}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse Home’s lists the IPTV channels added here. Info on the IPTV row opens Glasshouse Home’s guide either way.'))}</div>
       ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${homeWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
       ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse Home’s guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}

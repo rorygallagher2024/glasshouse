@@ -67,10 +67,14 @@ one soundbar or receiver is connected over HDMI, the tab then shows **HDMI
 audio device detected**, with its name and HDMI port. That says it is plugged
 in, not that ARC or eARC is working or which formats it takes.
 
-**No audio reported** means nothing is playing that the TV can see. **Live
+**No audio** means nothing is playing that the TV can see. **Playing (format
+not reported)** means an audio pipeline is active but the TV did not report a
+codec name for it. **Live
 audio status unavailable** means the TV cannot report what audio comes in; it
 does not mean the sound has stopped. Where the TV reports how many channels
-come in, **Incoming audio** gives the number. Where the HDMI source also says
+come in, **Incoming audio** gives the number (and on webOS 9+ TVs with
+`/proc/aaudio`, an approximate compressed bitrate such as `~127 kbps`, measured
+on demand when the Audio tab opens). Where the HDMI source also says
 which speakers they are for, it draws them and names the layout, such as
 **5.1 Surround**.
 

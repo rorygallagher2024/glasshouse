@@ -364,17 +364,42 @@ function renderNoSignal() {
   return true;
 }
 
-// Closing LG's input banner, for the remote to reach an HDMI device at once.
+// Hiding or closing LG's input banner on HDMI input switches.
 function renderInputBanner() {
   const grp = q('inputs-grp-banner');
   const ib = inputsData && inputsData.inputBanner;
   grp.hidden = !ib;
   if (!ib) return false;
-  const btn = q('btn_close_banner');
-  btn.textContent = ib.closeBanner ? t('common.on', 'On') : t('common.off', 'Off');
-  btn.className = 'pill ' + (ib.closeBanner ? 'good' : 'idle');
-  btn.disabled = !(inputsData && inputsData.writable);
+  const hideRow = q('inputs-row-hide-banner');
+  if (hideRow) {
+    hideRow.hidden = !ib.hideSupported;
+    if (ib.hideSupported) {
+      const hbtn = q('btn_hide_banner');
+      hbtn.textContent = ib.hideBanner ? t('common.on', 'On') : t('common.off', 'Off');
+      hbtn.className = 'pill ' + (ib.hideBanner ? 'good' : 'idle');
+      hbtn.disabled = !(inputsData && inputsData.writable);
+    }
+  }
+  const closeRow = q('inputs-row-close-banner');
+  const showClose = ib.closeSupported !== false;
+  if (closeRow) closeRow.hidden = !showClose;
+  if (showClose) {
+    const btn = q('btn_close_banner');
+    btn.textContent = ib.closeBanner ? t('common.on', 'On') : t('common.off', 'Off');
+    btn.className = 'pill ' + (ib.closeBanner ? 'good' : 'idle');
+    btn.disabled = !(inputsData && inputsData.writable);
+  }
   return true;
+}
+
+async function toggleHideBanner() {
+  const ib = inputsData && inputsData.inputBanner;
+  if (!ib) return;
+  const btn = q('btn_hide_banner');
+  btn.disabled = true;
+  const r = await sendCommand('hideInputBanner', !ib.hideBanner);
+  if (r && r.ok && r.inputBanner) inputsData.inputBanner = r.inputBanner;
+  renderInputBanner();
 }
 
 async function toggleCloseBanner() {

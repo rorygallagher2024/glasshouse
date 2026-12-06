@@ -453,6 +453,18 @@ and `avSyncWisa`. Both store `dobyDigitalPlus` without the second `l`, and both
 launch LG's speaker test via `com.webos.applicationManager/launch` on
 `com.webos.app.customersupport` with `{ target: 'soundTest' }`.
 
+Factory defaults for `audioBalance` and the `avSync*` delay keys read back from
+`getSystemSettings` as strings (`"0"`), but LG's own Settings app writes them as
+JSON numbers on both webOS 4.4.3 (B8) and webOS 9.2.2 (C2). On the C2,
+`com.webos.service.audio` forwards `audioBalance` and `avSync*` changes verbatim
+to `com.webos.service.audiooutput/quality/setSettings`, where `libumi.so.1.0.0`
+(`umiTVAmplifier::setAmpAudioBalance` and `umiTVDelay::updateUserDelayValues`)
+extracts them with `pbnjson::JValue::asNumber<int>()`. Writing a JSON string
+logs `PBNJSON ... Trying to access 3 as a number` in `audiooutputd` and applies
+`0` to the I2C amplifier (`aal_amp::AALAmplifier::setAmpBalance`) and delay
+driver instead of the requested value; writing a JSON number produces no pbnjson
+error and applies cleanly.
+
 ## Homebrew Channel screen saver apps
 
 Read from their sources on 28 October 2026 (#1067). Custom Screensaver
@@ -757,7 +769,7 @@ returned to zero and `com.webos.media/getForegroundAppInfo` no longer listed
 its media session. Calling `play()` again did not recover that session.
 Keeping the element attached and positioning it over the tile preserved the
 same media ID through full screen and Back, with playback time advancing
-from 43.127 to 50.151 seconds. Internet TV uses that placement; the guide
+from 43.127 to 50.151 seconds. IPTV uses that placement; the guide
 returns the picture beside the clock without moving its parent.
 
 RTÉ One, RTÉ2 and RTÉ News, as listed by the public Free-TV playlist (on
@@ -1354,6 +1366,7 @@ Checked on an OLED42C24LA, webOS 9.2.2, with the screen saver started by tvpower
 ## Methods and keys a TV does not have (webOS 6, A1; webOS 9.2, C2)
 
 - An OLED55A16LA (webOS 6, firmware 03.53.45) answers `com.webos.service.audio/tv/getAudioInputProperty` with an unknown-method refusal; audiod logs `LS_NO_METH ... Couldn't find method` for each call (#1418).
+- On an OLED42C24LA (webOS 9.2.2), `com.webos.service.audio/tv/getAudioInputProperty` returns `"none"` when idle and `"(null)"` (glibc null-pointer format in `/usr/sbin/audiod`) when an HLS/MSE web pipeline plays (such as BBC Four HD in Glasshouse Home), even while the DSP hardware decoder is actively decoding it under `/proc/aaudio/dsp0/dot_registry` (`dec_heaac` output pad reporting `channels=(int)2`, `rate=(int)48000`, `es=(bool)true`, `codec=(str)aac`). Each `dec_*` cluster also reports per-read `in0` compressed bytes and `out0` decoded PCM bytes (`passed`, reset on each read), whose ratio `in0 / out0 × out_channels × out_bits × out_rate` gives live compressed bitrate within ~1–2% (measured 125–127 kbps on a 128 kbps BBC Four HD AAC stream). Glasshouse reads `/proc/aaudio/dsp0/dot_registry` as a fallback when `getAudioInputProperty` lacks a codec, estimates bitrate on demand when `/api/audio` is opened, and falls back to `Playing (format not reported)` when an active pipeline still has no codec.
 - Its `com.webos.service.tv.systemproperty/getSystemProperties` has neither `panelUsageTime` nor `lastCompensationTimestamp` ("Not found any keys"), and a C2 (webOS 9.2.2) answers `{"errorCode":"ERROR_06","returnValue":false,"errorText":"Invalid argument"}` for the same keys. Both give the panel hours from `com.webos.service.panelcontroller/getPanelUsageTime`.
 - On webOS 5 and 6, a child aborted with libuv's `uv_close: Assertion '!uv__is_closing(handle)'` before running luna-send while another handle was closing; the A1 logged 314 of these over three days on 0.139 to 0.141 and none in the four days after 0.142.0, which starts each child from a timer (#1215).
 
@@ -4133,7 +4146,7 @@ The debugger rule in `devtools.js` tries an aborted call once more.
 
 Issue [#1248](https://github.com/rorygallagher2024/glasshouse/issues/1248)
 shows the same assertion on an OLED65CX9LA, from the curl or wget the
-Internet TV worker starts: the worker itself goes on and reports the failed
+IPTV worker starts: the worker itself goes on and reports the failed
 download. A job's later downloads start from the previous one's exit
 callback, the case that aborted every time, and its first is the process's
 first child, as the first `iptables` call at server start was. The worker
@@ -4653,6 +4666,7 @@ On an OLED77C64LA (webOS 11.1, firmware 43.11.77) with a Formuler Z11 Pro Max on
 - **Why:** `com.webos.app.inputcommon` (which every `com.webos.app.hdmiN` runs) hands a key to its SIMPLINK handler only when `inputEventHandler.simplinkEnabled && !isFocusableViewExist` (`UserInterfaceLayer/Containers/InputEventLayer.qml`), and the input banner is a focusable view. `Interfaces/Banner/BannerInterfaces.qml` hides it after `hideTimer`: 5 s for the launching banner, 10 s with audio guidance. No setting turns it off; `bannerPosition` only moves it. It is skipped only for an App View guest (`isAppViewLaunching`).
 - **What closes it:** network input's `sendKeyCode` with 412 (LG's Back) 2 s after the launch closed the banner and the remote worked on the box at once. The same 412 with no banner up went to the box as one step back. Evdev's 158 did not close it.
 - **Logs:** the app's own lines (`I_UICTRL`, `FR01_2_INBA_SHOW_LAUNCH`) were not written to `/var/log/messages` though its PmLog context was at info, and the TV has no journal, so when the banner goes cannot be read.
+- **CRIU snapshot vs. lazy QML (C2, webOS 9.2.2):** `sam` snapshots `com.webos.app.inputcommon` in `/tmp/checkpoint/com.webos.app.inputcommon` after `InterfaceLayer.qml` (`InputBannerController.qml`) and `BannerMainView.qml` have already been parsed, so restarting an input process restores those files from the memory checkpoint rather than disk. `UserInterfaceLayer/Containers/MainViewLayer/InputBanner/InputBanner.qml` (like `Screensaver.qml` and `BannerListView.qml`) is absent from the checkpoint and loaded lazily after restore, so bind-mounting `InputBanner.qml` takes effect immediately on input restart without touching the checkpoint.
 - **Capture:** `com.webos.service.capture/executeOneShot` on this TV included the HDMI picture under the banner, where webOS 5 and later had captured black on other TVs.
 
 ## Stored calibration files (rooted LG OLED)

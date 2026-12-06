@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * scripts/fake-iptv.js - a fake IPTV provider for driving Internet TV hard
+ * scripts/fake-iptv.js - a fake IPTV provider for driving IPTV hard
  * (dev only, not deployed)
  *
  *   node scripts/fake-iptv.js [--port 8090] [--channels 3000] [--guide-channels 400] [--no-video]

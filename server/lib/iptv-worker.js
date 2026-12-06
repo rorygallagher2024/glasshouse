@@ -23,6 +23,7 @@
  */
 var fs = require('fs');
 var path = require('path');
+var urlLib = require('url');
 var zlib = require('zlib');
 var spawn = require('child_process').spawn;
 var StringDecoder = require('string_decoder').StringDecoder;
@@ -690,6 +691,33 @@ function enigma2Bouquets(src, cb) {
   });
 }
 
+/*
+ * Whether the receiver serves HLS, as OpenWebif's WebTV page says: openATV's
+ * HLS server (enigma2-live555, HLS in Transcoding Settings) puts its address
+ * into the page's player setup, empty when it is off. { port, path }, or
+ * null: off, an older OpenWebif, or an address with a login, which the TV's
+ * player cannot send. Its own port is never asked: any request there starts
+ * the receiver's encoder.
+ */
+var ENIGMA2_HLS_PAGE_MAX = 64 * 1024;
+function enigma2Hls(src, cb) {
+  var text = '';
+  var sink = { push: function (t) { if (text.length < ENIGMA2_HLS_PAGE_MAX) text += t; } };
+  download(enigma2Url(src, '/ajax/webtv'), { maxBytes: ENIGMA2_HLS_PAGE_MAX, timeoutS: 30, auth: enigma2Auth(src) }, sink, function (err) {
+    if (err) return cb(null);
+    cb(enigma2HlsFrom(text));
+  });
+}
+function enigma2HlsFrom(text) {
+  var m = /playerObj\.setup\(\s*'[^']*'\s*,\s*'[^']*'\s*,\s*'([^']*)'/.exec(String(text || ''));
+  if (!m || !m[1]) return null;
+  var u = urlLib.parse(m[1]);
+  if (u.auth || u.protocol !== 'http:') return null;
+  var port = +(u.port || 80), name = String(u.pathname || '').replace(/^\//, '').replace(/\.m3u8$/i, '');
+  if (!(port > 0 && port < 65536) || !/^[A-Za-z0-9._-]{1,64}$/.test(name)) return null;
+  return { port: port, path: name };
+}
+
 function enigma2Playlist(src, cb) {
   enigma2Bouquets(src, function (err, bouquets) {
     if (err) return cb(err);
@@ -715,7 +743,9 @@ function enigma2Playlist(src, cb) {
       };
     });
     say({ progress: { bouquets: bouquets.length } });
-    readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length });
+    enigma2Hls(src, function (hls) {
+      readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls });
+    });
   });
 }
 
@@ -1526,4 +1556,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { _download: download, _downloadError: downloadError, _tidy: tidy };
+module.exports = { _download: download, _downloadError: downloadError, _tidy: tidy, _enigma2HlsFrom: enigma2HlsFrom };

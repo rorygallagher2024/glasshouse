@@ -240,7 +240,7 @@ before its first read.
 
 `test-screensaver-showing.js` checks that a switch made while a screen saver is on screen closes it with Back before sam rereads the app and asks for the new one only after, that one which will not close leaves the switch undone, and that tvpower stuck at Screen Saver Ready is reported as stuck. `test-screensaver-shadowed.js` checks that the start-up clean-up leaves a staged screen saver alone while it is mounted over LG's app, even when the app saver it names reads as gone, and still clears one that is not mounted. `test-screensaver-video.js` checks that on a TV whose stock screen saver is Flutter a screen saver that plays video puts the app in screenmanager's manual mode, asked for again until screenmanager answers, that an app's other QML files count for this without being staged, but not those in its `node_modules` or past the limit on entries looked through, that any other and LG's own put it back to auto, and that a TV whose stock one is QML is not asked. `test-screensaver-choices.js` checks that a screen saver's options are listed under their groups, and that the one picked is filled into its QML and an unknown one is its default.
 
-`test-remote-buttons.js` checks the codes of the buttons reported to Home Assistant, that the Python worker that reads the devices has the same codes as `remotebuttons.js`, and that the Remote Button entity declares every reported button as an event type. `test-remotekeys.js` also checks that Power off requests standby once on release, works with the panel blank, and does not switch off after a press that wakes the TV; `test-remotekeys-webos11.js` checks that native filters neither offer nor accept it. `test-inputbanner.js` checks **Close the input banner at once**: Back is sent once, a moment after an HDMI input with a player on SIMPLINK comes to the front, and not for an input with nothing on SIMPLINK or only a sound bar, another app, an input left before it was due, the state at start, or with the switch off.
+`test-remote-buttons.js` checks the codes of the buttons reported to Home Assistant, that the Python worker that reads the devices has the same codes as `remotebuttons.js`, and that the Remote Button entity declares every reported button as an event type. `test-remotekeys.js` also checks that Power off requests standby once on release, works with the panel blank, and does not switch off after a press that wakes the TV; `test-remotekeys-webos11.js` checks that native filters neither offer nor accept it. `test-inputbanner.js` checks **Hide the input launch banner** (patching `InputBanner.qml` only where `onVisibleChanged: {` appears once, leaving Live TV and manual OK banners intact, bind-mounting, gracefully closing stale background HDMI inputs via `closeByAppId` while deferring the foreground HDMI input until switched away and never closing shared-PID processes, skipping `Back` while hidden, and unmounting cleanly) and **Close the input banner at once**: Back is sent once, a moment after an HDMI input with a player on SIMPLINK comes to the front, and not for an input with nothing on SIMPLINK or only a sound bar, another app, an input left before it was due, the state at start, or with the switch off.
 
 `test-remotekeys.js` checks that the Home Assistant choice is offered only with MQTT on and for those buttons, and that the filter keeps a key set to it from the TV. `test-remotekeys-webos11.js` also checks active regional streaming buttons (Ivi, Okko, Kinopoisk and LG Shop), app assignment, disabling and restoring each original entry without changing other buttons.
 
@@ -254,7 +254,7 @@ before its first read.
 
 `test-home.js` also checks that a port whose tile changes once a CEC device on it is listed has the view draw its tiles again, and that the tile drawn before still opens that port, and only that port.
 
-`test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio reported`, CEC detection vs `ARC`/`eARC`, a channel count given as a number, speakers drawn and named only from the ones the source lists (left, centre and right is 3.0, not 2.1), and the TV audio delay.
+`test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio`, CEC detection vs `ARC`/`eARC`, a channel count given as a number, speakers drawn and named only from the ones the source lists (left, centre and right is 3.0, not 2.1), and the TV audio delay.
 
 `test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby.
 
@@ -272,7 +272,7 @@ before its first read.
 
 `test-home.js` also checks that an input keeps its hiding, place and custom name whether the TV lists the device on its port or not, and that with two devices on a port neither takes a setting kept for the port.
 
-`test-nosignal.js` checks that the No Signal screen is patched for plain, disconnected cable icon, Picture frame, and installed community `user-<id>` QML modes only where the expected QML lines are there exactly once (and suppresses LG's `PhotoSlide` gallery mode when present on webOS 9+), that `validateFolder` / `listCustom` / `resolve` validate QML and prevent directory traversal, that switching it on mounts the copy and restarts the input app only once no input is in front or the one in front has nothing coming in, that per-input processes on webOS 9+ can restart an empty foreground input immediately without disturbing other background inputs (while shared processes remain held back) and recheck immediately on `onAppChanged`, that switching modes while mounted updates `Screensaver.qml` in place from LG's saved copy, that a server start leaves a mounted copy alone, and that missing/removed custom screens fall back cleanly to LG's screen.
+`test-nosignal.js` checks that the No Signal screen is patched with the dynamic `glasshouseNoSignal` controller for plain, disconnected cable icon, Picture frame, and installed community `user-<id>` QML modes only where the expected QML lines are there exactly once (and gates LG's `PhotoSlide` gallery mode on `lg` mode when present on webOS 9+), that `validateFolder` / `listCustom` / `resolve` validate QML and prevent directory traversal, that switching modes (including back to LG's screen) while dynamically mounted updates `Screensaver.qml` and `/api/nosignal/live` in place without restarting `com.webos.app.inputcommon`, that an initial mount restarts the input app only once no input is in front or the one in front has nothing coming in (while an older input behind an app still holds restarts back, `#1755`), that a server start leaves a mounted copy alone, and that missing/removed custom screens fall back cleanly to LG's screen.
 
 `test-idlesaver.js` checks that an idle screen saver refused by panel care is asked for again without its hold, and that the hold is put back when it closes or is still refused, but not over an app that has come to the front since. An app that still refuses it is not lifted again until another app is in front or the TV leaves On. Failed restores are retried, a lost policy reply remains tracked, and a server restart recovers an outstanding lift. Delayed idle callbacks respect later power changes, and a dashboard lift expires if no screen saver starts. Its own request's refusal, playback (non-preview app video on the main screen included while the media state reads idle, while Home, broadcast and inset tile previews still lift it) and a TV without `setEplAppInfo` are left alone. The assertions run on Node 0.10 and 0.12 as well as newer versions.
 
@@ -547,7 +547,7 @@ The models are a C2 (webOS 9.2), a B8 (webOS 4.4), a C3 (webOS 10.3), a CX (webO
 Home recovery checks cover a switch-off cut short, failed layout restoration and its retry, failed migration without losing the snapshot or removing the old app, closing the old app when it is left running in the background, and a missing first heartbeat when Home already has the foreground id. A refused device tile is followed by a remote input switch to check that Last opened still records the whole input. Remote-key checks cover clearing the startup notice on escape and retrying a configd write after the local map was saved. Browser checks cover pending/failed layout edits, each row's Order on the view, the Home tab and the TV app, edits attempted during an Order save and refresh, keeping unsaved moves when Order changes, clicking Order while a tile is held, first-catalogue failure, delayed readiness, the Home tab left out where Glasshouse Home is not offered, and the Apps tab's notes while it is on.
 
 In the TV app, the Order check opens Apps, Inputs and Channels, changes each
-row's order and checks that Back returns to its entry. The Internet TV check
+row's order and checks that Back returns to its entry. The IPTV check
 also verifies that the entry's channel preview follows Last opened order.
 The Apps preview counts folder contents separately and shows More apps as
 one tile, and hidden rows are marked before opening them.
@@ -601,7 +601,7 @@ cannot refill a closed panel, and switching search off removes its entry point.
 Home interaction fixtures mark both introductory hints as seen so hint saves
 do not count as layout edits.
 
-`test-iptv-parse.js` feeds Internet TV's readers in chunks of every size,
+`test-iptv-parse.js` feeds IPTV's readers in chunks of every size,
 from one character up: an M3U with a BOM, CRLF, a name with commas after a
 quoted group with commas, `#EXTGRP`, `#EXTVLCOPT` and `|User-Agent=` headers,
 `#KODIPROP` DRM, films and series to leave out, a bare URL, a multicast link
@@ -630,8 +630,14 @@ matched by service reference and cut at a week, a channel with no guide not
 breaking the others, an edit keeping or clearing the login, no address, user
 name or password in any reply, and the tuner's own takeover: a tuner showing
 live TV moved only when none is free and never one that records or streams,
-and the relay for a tuner whose stream port wants the login (not offered
-before it is on, the login sent, a refused one a 502).
+and the relay for a tuner's channels (asked without the login until it is on,
+then with it, a refused one a 502), its sound tracks read from the PMT of the
+channel's program and let go with its subtitles once the stream ends, and a
+track asked for by language or PID the only one passed on. A tuner's HLS is read from its OpenWebif's WebTV page (off, an
+older OpenWebif and an address with a login are none), its channels play as
+MPEG-TS through the relay or as HLS straight from the tuner, switched per
+channel or all by `hlsFirst`, and are MPEG-TS only again once the tuner stops
+serving HLS.
 
 `test-iptv.js` runs the server module with real worker processes and curl
 against a local provider: a playlist read and published 0600 in a 0700
@@ -662,14 +668,31 @@ a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
-`test-iptv-splice.js` checks how the Internet TV relay joins an MPEG-TS stream
+`test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a
 connection's PES packets pass in order. A PES cut short by the close comes whole
 from the next connection, and the seconds that connection sends again are dropped.
 Before a PMT, a stream passes as it is. Timestamps compare across the 33-bit wrap,
 and a step back of more than a minute counts as the stream starting again and is reported, so the relay can end the response.
 
-`test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks switched in turn with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
+`test-iptv-tsaudio.js` checks how the relay keeps one of a tuner channel's sound
+tracks. Nothing chosen, or a choice the channel lacks, the stream passes byte for
+byte. Chosen by PID or language (a description for the visually impaired only
+when nothing else is in it), the PMT lists that track alone with a correct CRC and
+the others' packets are dropped, though not a PCR riding on one. A PAT of several
+programs is read for the channel's own, a PMT over two packets is gathered and
+sent on with its continuity counter counting on by one, and the output is the
+same however the stream is cut. A teletext descriptor's subtitle pages are read,
+not its index page, and every packet is handed on for the teletext decoder.
+
+`test-iptv-teletext.js` checks the decoding of a tuner channel's teletext
+subtitles: a page's rows gathered until its magazine's next header, with Polish
+national characters, kept with the header's PTS; a page sent again kept once, a
+cleared page as an empty cue, rows kept without the erase flag, cues asked for
+after a seq, other PIDs left alone, and a PES without its length dropped
+once past the most one can be.
+
+`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
 worker records a local provider's MPEG-TS packets through curl into a folder
@@ -701,7 +724,7 @@ interleaves channels with programme entries and checks that channels defined
 later are imported and that a later duplicate name invalidates a provisional
 name match.
 
-`test-iptv-reminders.js` checks reminders for Internet TV programmes: set
+`test-iptv-reminders.js` checks reminders for IPTV programmes: set
 once, one already started or malformed refused, kept 0600 over a restart,
 said once a minute before the start, and one whose programme ended unseen
 dropped unsaid.
@@ -729,7 +752,7 @@ several, only from the lineup, through a restart, a moved key and a removed
 playlist, with an empty list going and no number moving. A lock follows its
 channel through a restart and a moved key, and goes with its playlist.
 
-`scripts/fake-iptv.js` is a provider to drive Internet TV by hand or in the
+`scripts/fake-iptv.js` is a provider to drive IPTV by hand or in the
 emulator (it is not deployed). It serves an M3U and an Xtream panel with
 the quirks above, logos in the styles real ones come in (and dead links), an
 XMLTV guide, and three live HLS test channels from ffmpeg, one without CORS:
@@ -770,14 +793,14 @@ as a panel does, by the client address that fetched a segment in the last
 which stays at 1 when each is closed before the next opens.
 `/admin/rotate` rotates every M3U token. The second command makes a
 100,000-entry playlist and a guide of about 200 MB unzipped, for the size
-drills. The emulator starts Internet TV's overdue jobs after 5 s rather than
+drills. The emulator starts IPTV's overdue jobs after 5 s rather than
 3 to 8 minutes (`iptv.catchupMs` in its config).
 
-The Home tab loads Internet TV playlist settings from `assets/ui/iptv.js` and
+The Home tab loads IPTV playlist settings from `assets/ui/iptv.js` and
 the channel manager from `assets/ui/tvchannels.js`; the browser check exercises
 both through their page entry points.
 
-The browser check drives Internet TV on Glasshouse Home with its API answered
+The browser check drives IPTV on Glasshouse Home with its API answered
 in the page: the row's names tidied, a channel previewed after its dwell with
 the lease taken, the preview grown into the player without opening the stream
 again, Yellow switching that player to MPEG-TS, a refused format save shown
@@ -796,7 +819,7 @@ then confirms that the eventual descriptor closes and the staging file is
 removed. This catches Node 0.12's destroy-before-open behaviour without
 relying on the filesystem finishing within a fixed delay.
 
-The Internet TV regression checks also cover a full 2,000-channel lineup
+The IPTV regression checks also cover a full 2,000-channel lineup
 through real workers, a bulk add that overlaps channels already carried,
 and failed selection saves (including Undo) without changing the lineup or
 its history. Home accepts unstarred lineup channels and refuses unknown

@@ -1,5 +1,5 @@
 /**
- * test/test-iptv-parse.js - Internet TV's readers: M3U, Xtream's JSON, XMLTV,
+ * test/test-iptv-parse.js - IPTV's readers: M3U, Xtream's JSON, XMLTV,
  * guide matching, and how a channel keeps its key from one refresh to the next
  */
 
