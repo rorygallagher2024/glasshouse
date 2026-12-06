@@ -2410,7 +2410,10 @@ function readSoundAndMediaStats(out, done) {
             var prop = Array.isArray(ap.audioInputProperty) ? ap.audioInputProperty[0] : null;
             var codec = prop ? names.audioCodec(prop.codec) : null;
             if (!codec) {
-              var aa = audio.aaudioDecoderInput();
+              // Only inspect /proc/aaudio when audiod reports an active pipeline
+              // with an unreported codec (e.g. "(null)"), not when idle or "none".
+              var rawLower = prop && typeof prop.codec === 'string' ? prop.codec.trim().toLowerCase() : '';
+              var aa = rawLower && rawLower !== 'none' ? audio.aaudioDecoderInput(false) : null;
               lastSoundInput = aa ? { codec: aa.input.codec, codec_raw: aa.codecRaw } : null;
               return;
             }

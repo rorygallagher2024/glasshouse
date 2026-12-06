@@ -111,6 +111,11 @@ function renderAudioChannelMap(speakers) {
   '</div>';
 }
 
+function formatAudioBitrate(kbps) {
+  if (!kbps || kbps <= 0) return '';
+  return kbps >= 1000 ? '~' + (kbps / 1000).toFixed(1) + ' Mbps' : '~' + kbps + ' kbps';
+}
+
 function renderAudio() {
   const st = audioState;
   if (!st) return;
@@ -132,10 +137,12 @@ function renderAudio() {
   const signal = st.live.signal || null;
   const sourceRate = (source && source.sampleRate) || (signal && signal.sampleRate) || 0;
   const sourceChannels = (signal && signal.channels) || 0;
+  const sourceBitrate = (signal && signal.bitrateKbps) || 0;
   const sourceText = source ? [
     source.codec,
     sourceChannels ? t('audio.channels', '{count} channels', { count: sourceChannels }) : null,
-    sourceRate ? (sourceRate / 1000) + ' kHz' : null
+    sourceRate ? (sourceRate / 1000) + ' kHz' : null,
+    sourceBitrate ? formatAudioBitrate(sourceBitrate) : null
   ].filter(Boolean).join(' · ') : noInput;
   const mapHtml = source && signal ? renderAudioChannelMap(signal.speakers) : '';
   /*
