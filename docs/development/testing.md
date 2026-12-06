@@ -630,8 +630,14 @@ matched by service reference and cut at a week, a channel with no guide not
 breaking the others, an edit keeping or clearing the login, no address, user
 name or password in any reply, and the tuner's own takeover: a tuner showing
 live TV moved only when none is free and never one that records or streams,
-and the relay for a tuner whose stream port wants the login (not offered
-before it is on, the login sent, a refused one a 502).
+and the relay for a tuner's channels (asked without the login until it is on,
+then with it, a refused one a 502), its sound tracks read from the PMT of the
+channel's program, and a track asked for by language or PID the only one
+passed on. A tuner's HLS is read from its OpenWebif's WebTV page (off, an
+older OpenWebif and an address with a login are none), its channels play as
+MPEG-TS through the relay or as HLS straight from the tuner, switched per
+channel or all by `hlsFirst`, and are MPEG-TS only again once the tuner stops
+serving HLS.
 
 `test-iptv.js` runs the server module with real worker processes and curl
 against a local provider: a playlist read and published 0600 in a 0700
@@ -669,7 +675,23 @@ from the next connection, and the seconds that connection sends again are droppe
 Before a PMT, a stream passes as it is. Timestamps compare across the 33-bit wrap,
 and a step back of more than a minute counts as the stream starting again and is reported, so the relay can end the response.
 
-`test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks switched in turn with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
+`test-iptv-tsaudio.js` checks how the relay keeps one of a tuner channel's sound
+tracks. Nothing chosen, or a choice the channel lacks, the stream passes byte for
+byte. Chosen by PID or language (a description for the visually impaired only
+when nothing else is in it), the PMT lists that track alone with a correct CRC and
+the others' packets are dropped, though not a PCR riding on one. A PAT of several
+programs is read for the channel's own, a PMT over two packets is gathered and
+sent on with its continuity counter counting on by one, and the output is the
+same however the stream is cut. A teletext descriptor's subtitle pages are read,
+not its index page, and every packet is handed on for the teletext decoder.
+
+`test-iptv-teletext.js` checks the decoding of a tuner channel's teletext
+subtitles: a page's rows gathered until its magazine's next header, with Polish
+national characters, kept with the header's PTS; a page sent again kept once, a
+cleared page as an empty cue, rows kept without the erase flag, cues asked for
+after a seq, and other PIDs left alone.
+
+`test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
 worker records a local provider's MPEG-TS packets through curl into a folder

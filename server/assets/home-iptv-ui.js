@@ -63,9 +63,8 @@
       '</section>' +
       '' +
       '<section id="lmenu">' +
-      '  <h3 id="lmTitle">&mdash;</h3>' +
-      '  <div id="lmSub">' + esc(t('home.tv.listsSub', 'OK puts the channel in a list or takes it out')) + '</div>' +
-      '  <div id="lmItems"></div>' +
+      '  <div id="lmHead"><span id="lmTitle">&mdash;</span></div>' +
+      '  <div id="lmWrap"><div id="lmItems"></div></div>' +
       '  <div id="lmAsk"><input id="lmName" type="text" autocomplete="off" spellcheck="false" maxlength="60" placeholder="' + esc(t('home.tv.listName', 'New list’s name')) + '"></div>' +
       '</section>' +
       '' +
@@ -78,6 +77,7 @@
       '</section>' +
       '' +
       '<section id="player">' +
+      '  <div id="tvsubs"></div>' +
       '  <div id="pmsg"></div>' +
       '  <div id="digits"></div>' +
       '  <div id="band">' +
@@ -301,8 +301,20 @@
       releaseVideo: releaseVideo,
       wallVideoYield: wallVideoYield,
       checkProtected: checkProtected,
-      onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; }
+      onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
+      showSubs: showSubs
     });
+
+    // A tuner channel's teletext subtitles over the picture, in the full-screen player only; null hides them.
+    var subsShown = '';
+    function showSubs(lines) {
+      var text = lines && player.open ? lines.join('\n') : '';
+      if (text === subsShown) return;
+      subsShown = text;
+      var el = $('tvsubs');
+      el.innerHTML = text ? lines.map(function (l) { return '<span>' + esc(l) + '</span>'; }).join('<br>') : '';
+      el.className = text ? 'on' : '';
+    }
     var tvStream = iptvPlayer.state;
     var playTvStream = iptvPlayer.play;
     var openTvStream = iptvPlayer.open;
@@ -329,6 +341,10 @@
       digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
       // Opened from the guide: where it was, for Back to put it back (guideReturn).
       fromGuide: null,
+      // pick: the channel list showing the menu, sound tracks, subtitles, the stream's format or sport
+      // ('menu', 'audio', 'text', 'format', 'sport') rather than channels; pcol: its focus;
+      // pickBack: the lists it was opened over, for Left to go back through ('channels' for the channels).
+      pick: '', pcol: 0, pickBack: [],
       // catchup: a programme from the archive, { prog, target, timer, tick, resume, presses }; target: where left and right are heading,
       // in seconds; resume: where it stopped; presses: left and right in a row.
       catchup: null,
@@ -897,6 +913,8 @@
     function closeList() {
       player.list = false;
       player.pickGroup = false;
+      player.pick = '';
+      player.pickBack = [];
       clearTimeout(player.listTimer);
       $('player').className = '';
     }
@@ -921,14 +939,15 @@
       player.groups.slice(from, from + LIST_ROWS).forEach(function (g, k) {
         var i = from + k, own = ownList(g);
         var count = own ? inList(own, player.items).length : player.items.filter(function (it) { return sectionOf(it) === g; }).length;
-        html += '<div class="cl' + (i === player.gcol ? ' focus' : '') + (i === player.group ? ' on' : '') + '" data-lg="' + i + '">' +
-          '<div class="n"></div><div class="c"><div class="nm">' + esc(sectionName(g)) + '</div><div class="pg">' +
+        html += '<div class="cl pk' + (i === player.gcol ? ' focus' : '') + (i === player.group ? ' on' : '') + '" data-lg="' + i + '">' +
+          '<div class="glyph">' + groupPicture(g, false) + '</div><div class="n">' + (i + 1) + '</div><div class="c"><div class="nm">' + esc(sectionName(g)) + '</div><div class="pg">' +
           esc(count === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: count })) + '</div></div></div>';
       });
       $('clItems').innerHTML = html;
     }
 
     function renderList() {
+      if (player.pick) return renderPick();
       if (player.pickGroup) return renderGroupPick();
       var list = groupItems(), g = player.groups[player.group];
       $('clGroup').textContent = sectionName(g);
@@ -986,6 +1005,7 @@
       }
       if (k === KEY.back) {
         if (player.digits) return clearDigits();
+        if (player.list && player.pick) return closeList();
         if (player.list && player.pickGroup) { player.pickGroup = false; return renderList(); }
         if (player.list) return closeList();
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
@@ -1009,9 +1029,19 @@
       if (k === KEY.pause) return tvStream.paused ? tsPlay() : tsPause();
       if (k === KEY.play) return tsPlay();
       if (k === KEY.stop) return tsBehindLive() ? askLive() : undefined;
-      if (k === KEY.yellow && !player.list && tvStream.switchable && tvStream.item === playerChannel()) return switchFormat();
-      if ((k === KEY.green || k === KEY.blue) && !player.list && tvStream.item === playerChannel()) return nextTrack(k === KEY.green ? 'audio' : 'text');
+      if (k === KEY.yellow || k === KEY.green || k === KEY.blue) return openPick(k === KEY.yellow ? 'format' : k === KEY.green ? 'audio' : 'text');
       if (k === KEY.red && !player.list) return previousChannel();
+      if (player.list && player.pick) {
+        listIdle();
+        var picks = pickRows(player.pick), pickWas = player.pcol;
+        if (k === KEY.up) player.pcol = Math.max(0, player.pcol - 1);
+        else if (k === KEY.down) player.pcol = Math.min(picks.length - 1, player.pcol + 1);
+        else if (k === KEY.left) return leavePick();
+        else if (k === KEY.right) { navTick(); return closeList(); }
+        else if (k === KEY.ok) return picks[player.pcol] ? takePick(player.pick, picks[player.pcol]) : closeList();
+        if (player.pcol !== pickWas) navTick();
+        return renderList();
+      }
       if (player.list && player.pickGroup) {
         listIdle();
         var was = player.gcol;
@@ -1074,21 +1104,182 @@
     }
 
     /*
-     * Green: the next sound track; Blue: subtitles off, then each in turn.
-     * Only where the TV's own player lists them (lib/home-iptv createTracks).
+     * The player's lists in the channel list's place, under the channel's name,
+     * numbered and the one playing marked as there: up and down to another, OK
+     * to take it, Right or Back to close them. OK held: the menu (Previous
+     * channel, Sound, Subtitles, Stream, the channel list, Sport now); Green:
+     * the sound tracks, Blue: the subtitles (Off first), Yellow: MPEG-TS or HLS.
+     * One opened over the channels or another list takes its place, and Left
+     * goes back to it. Sound and subtitles where the TV's own player lists
+     * them, or a tuner's relay read them (lib/home-iptv).
      */
-    function nextTrack(kind) {
-      if (!tvStream.playing) return;
-      var l = iptvPlayer.tracks();
-      if (kind === 'audio') {
-        var a = iptvPlayer.nextAudio();
-        if (a === -1) return toast(t('home.tv.sound', 'Sound'), t('home.tv.oneSound', 'This channel has one sound track here'));
-        return toast(t('home.tv.sound', 'Sound'), t('home.tv.trackOf', '{name} ({n} of {total})', { name: trackName(l.audio[a], a), n: a + 1, total: l.audio.length }));
+    function openPick(kind) {
+      if (!player.open) return;
+      if (kind === 'audio' || kind === 'text' || kind === 'format') {
+        var mine = tvStream.item === playerChannel();
+        if (!mine || (kind !== 'format' && !tvStream.playing)) return;
+        if (kind === 'format' && player.catchup) return;
+        if (kind === 'format' && !tvStream.switchable) return toast(t('home.tv.streamTitle', 'Stream'), t('home.tv.oneFormat', 'This channel has one kind of stream here'));
+        var tracks = pickRows(kind);
+        if (kind === 'audio' && tracks.length < 2) return toast(t('home.tv.sound', 'Sound'), t('home.tv.oneSound', 'This channel has one sound track here'));
+        if (kind === 'text' && tracks.length < 2) return toast(t('home.tv.subtitles', 'Subtitles'), t('home.tv.noSubtitles', 'This channel has no subtitles here'));
       }
-      var x = iptvPlayer.nextText();
-      if (x === null) return toast(t('home.tv.subtitles', 'Subtitles'), t('home.tv.noSubtitles', 'This channel has no subtitles here'));
-      toast(t('home.tv.subtitles', 'Subtitles'), x === -1 ? t('home.tv.subtitlesOff', 'Off') :
-        t('home.tv.trackOf', '{name} ({n} of {total})', { name: trackName(l.text[x], x), n: x + 1, total: l.text.length }));
+      // Where Left goes back to: the list showing now, the channels, or nothing.
+      if (player.list && player.pick !== kind) player.pickBack.push(player.pick || 'channels');
+      else if (!player.list) player.pickBack = [];
+      showPick(kind);
+    }
+
+    function showPick(kind) {
+      player.pick = kind;
+      player.pickGroup = false;
+      player.pcol = 0;
+      pickRows(kind).forEach(function (r, i) { if (r.on) player.pcol = i; });
+      player.list = true;
+      renderList();
+      clearTimeout(player.bandTimer);
+      $('player').className = 'list';
+      listIdle();
+    }
+
+    // Left: the list this one was opened over.
+    function leavePick() {
+      var back = player.pickBack.pop();
+      if (!back) return;
+      navTick();
+      if (back === 'channels') {
+        player.pick = '';
+        return renderList();
+      }
+      showPick(back);
+    }
+
+    // The channel list, from the menu: Left still comes back to the menu.
+    function pickChannels() {
+      player.pickBack.push(player.pick);
+      player.pick = '';
+      openList();
+    }
+
+    // The row taken from a list.
+    function takePick(kind, row) {
+      if (kind === 'menu') {
+        if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport') return openPick(row.act);
+        if (row.act === 'list') return pickChannels();
+        closeList();
+        if (row.act === 'pause') return playerKey(KEY.pause);
+        if (row.act === 'prev') return previousChannel();
+        return;
+      }
+      if (kind === 'sport') {
+        var ev = row.ev;
+        // One still to come is asked to be told of, and the list stays for another.
+        if (ev.start > Date.now() + SPORT_EARLY_MS) return toggleReminder(ev.item, { start: ev.start, end: ev.end, title: ev.title });
+        closeList();
+        player.scope = null;
+        var to = indexIn(player.items, ev.item.id);
+        if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
+        return;
+      }
+      closeList();
+      if (kind === 'format') { if (!row.on) switchFormat(); return; }
+      // Said in a toast where it changes the stream's tracks.
+      var done = kind === 'audio' ? iptvPlayer.selectAudio(row.track) : iptvPlayer.selectText(row.track);
+      if (done) toast(kind === 'audio' ? t('home.tv.sound', 'Sound') : t('home.tv.subtitles', 'Subtitles'), row.label);
+    }
+
+    function pickRows(kind) {
+      if (kind === 'menu') return menuRows();
+      if (kind === 'sport') {
+        return sportTiles().map(function (e) {
+          return { ev: e, on: hasReminder(e.item, e), item: e.item, sub: e.item.name,
+            label: (e.live ? t('home.tv.onNow', 'On now') : hm(new Date(e.start))) + ' · ' + titleCase(e.title) };
+        });
+      }
+      if (kind !== 'format') return trackRows(kind);
+      return ['MPEG-TS', 'HLS'].map(function (f) { return { label: f, on: tvStream.format === f, badge: f === 'HLS' ? 'HLS' : 'TS' }; });
+    }
+
+    // What OK held offers in the player, each with what it does under its name.
+    function menuRows() {
+      var rows = [];
+      if (player.catchup) {
+        rows.push(tvStream.paused ? { act: 'pause', label: t('home.tv.menuResume', 'Play on'), sub: t('home.tv.menuResumeDesc', 'Plays on from where it stopped') }
+          : { act: 'pause', label: t('home.tv.menuPause', 'Pause'), sub: t('home.tv.menuPauseDesc', 'Stops the picture here') });
+      }
+      rows.push({ act: 'prev', label: t('home.tv.previous', 'Previous channel'), sub: t('home.tv.menuPrevDesc', 'Back to the channel watched before') });
+      rows.push({ act: 'audio', label: t('home.tv.sound', 'Sound'), sub: t('home.tv.menuSoundDesc', 'The language or sound track to hear') });
+      rows.push({ act: 'text', label: t('home.tv.subtitles', 'Subtitles'), sub: t('home.tv.menuSubsDesc', 'Subtitles to show, or none') });
+      if (!player.catchup && tvStream.switchable && tvStream.item === playerChannel()) {
+        rows.push({ act: 'format', label: t('home.tv.streamTitle', 'Stream'), sub: t('home.tv.menuStreamDesc', 'Choose the MPEG-TS or HLS stream') });
+      }
+      if (!player.catchup) rows.push({ act: 'list', label: t('home.tv.menuList', 'Channel list'), sub: t('home.tv.menuListDesc', 'Another channel from the list') });
+      if (sportTiles().length) rows.push({ act: 'sport', label: t('home.sport.menu', 'Sport now'), sub: t('home.sport.menuDesc', 'Sport on now and later, with reminders') });
+      return rows;
+    }
+
+    /*
+     * A row's picture, in a channel's logo place: a badge with the sound's
+     * codec or the stream's format, a loudspeaker for sound and a caption box
+     * for subtitles (struck through for Off), a sport event's channel logo,
+     * and a line drawing for each of the menu's other rows.
+     */
+    var PICK_SPEAKER = '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>';
+    var PICK_CAPTIONS = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M13 15h4M7 11h10"/>';
+    var PICK_MENU = {
+      // A curved arrow back.
+      prev: '<path d="M9 13 4 8l5-5"/><path d="M4 8h10a6 6 0 0 1 0 12h-4"/>',
+      // A broadcast: a dot with waves either side.
+      format: '<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+      list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+      pause: '<path d="M9 5v14M15 5v14"/>',
+      play: '<path d="M7 5l12 7-12 7z"/>',
+      sport: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.6h-5L8 10.4z"/><path d="M12 3v4.5M16 10.4l4.3-1.4M14.5 15l2.6 3.8M9.5 15l-2.6 3.8M8 10.4 3.7 9"/>'
+    };
+    function pickIcon(kind, r) {
+      if (kind === 'sport') return glyphHtml(r.item);
+      var act = kind === 'menu' ? r.act : kind;
+      var badge = r.badge || r.codec || '';
+      if (badge) return '<span class="bd">' + esc(badge) + '</span>';
+      if (act === 'audio') return '<svg viewBox="0 0 24 24" aria-hidden="true">' + PICK_SPEAKER + '</svg>';
+      if (act === 'text') return '<svg viewBox="0 0 24 24" aria-hidden="true">' + PICK_CAPTIONS + (r.off ? '<path d="M4 4l16 16"/>' : '') + '</svg>';
+      // Pause shows what OK does: play while paused.
+      var drawing = PICK_MENU[act === 'pause' && tvStream.paused ? 'play' : act];
+      return drawing ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>' : '';
+    }
+
+    function renderPick() {
+      var rows = pickRows(player.pick), it = playerChannel();
+      // Always the channel's name on top, as the channel list has its group.
+      $('clGroup').textContent = it ? it.name : '';
+      $('clCount').textContent = '';
+      var kindName = player.pick === 'audio' ? t('home.tv.sound', 'Sound') : player.pick === 'text' ? t('home.tv.subtitles', 'Subtitles')
+        : player.pick === 'format' ? t('home.tv.streamTitle', 'Stream') : player.pick === 'sport' ? ROW_TITLES.sport : '';
+      player.pcol = Math.max(0, Math.min(player.pcol, rows.length - 1));
+      var from = Math.max(0, Math.min(player.pcol - LIST_MIDDLE, rows.length - LIST_ROWS)), html = '';
+      rows.slice(from, from + LIST_ROWS).forEach(function (r, n) {
+        var i = from + n;
+        html += '<div class="cl pk' + (i === player.pcol ? ' focus' : '') + (r.on ? ' on' : '') + '" data-lp="' + i + '">' +
+          '<div class="glyph">' + pickIcon(player.pick, r) + '</div><div class="n">' + (i + 1) + '</div>' +
+          // A second line as a channel's programme, so the name sits where a channel's does.
+          '<div class="c"><div class="nm">' + esc(r.label) + '</div><div class="pg">' + esc(r.sub || kindName || ' ') + '</div></div></div>';
+      });
+      $('clItems').innerHTML = html;
+      if (player.pick === 'sport') wireGlyphs($('clItems'));
+    }
+
+    // The rows of the sound or subtitle list: subtitles start with Off.
+    function trackRows(kind) {
+      var l = iptvPlayer.tracks(), rows = [];
+      if (kind === 'text') {
+        var none = true;
+        l.text.forEach(function (tr) { if (tr.on) none = false; });
+        rows.push({ track: -1, on: none, off: true, label: t('home.tv.subtitlesOff', 'Off') });
+      }
+      (kind === 'audio' ? l.audio : l.text).forEach(function (tr, i) {
+        rows.push({ track: i, on: !!tr.on, codec: tr.codec || '', label: trackName(tr, i) });
+      });
+      return rows;
     }
 
     // The band's hint for the tracks a stream has, where it has more than its own.
@@ -1259,14 +1450,15 @@
     // The channel list's row under the pointer is the focus.
     function playerPointer(target) {
       if (!player.list || player.pickGroup) return;
-      var row = target;
+      var row = target, attr = player.pick ? 'data-lp' : 'data-l', at = player.pick ? player.pcol : player.lcol;
       while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
-      if (!row || row === document.body || +row.getAttribute('data-l') === player.lcol) return;
+      if (!row || row === document.body || +row.getAttribute(attr) === at) return;
       // Only the focus mark moves: drawing the list again would scroll it from under the pointer.
       var rows = $('clItems').children;
       for (var i = 0; i < rows.length; i++) rows[i].className = rows[i].className.replace(/ ?\bfocus\b/, '');
       row.className += ' focus';
-      player.lcol = +row.getAttribute('data-l');
+      if (player.pick) player.pcol = +row.getAttribute(attr);
+      else player.lcol = +row.getAttribute(attr);
       navTick();
       listIdle();
     }
@@ -1274,6 +1466,10 @@
     function playerClick(target) {
       var row = target;
       while (row && row !== document.body && !(row.className && /\bcl\b/.test(row.className))) row = row.parentNode;
+      if (row && row !== document.body && player.list && player.pick) {
+        player.pcol = +row.getAttribute('data-lp');
+        return playerKey(KEY.ok);
+      }
       if (row && row !== document.body && player.list && player.pickGroup) {
         player.gcol = +row.getAttribute('data-lg');
         return playerKey(KEY.ok);
@@ -1526,6 +1722,7 @@
         if (guide.open) renderGuide();
         if (finder.open) showHits();
         if (lmenu.open && lmenu.kind === 'sport') renderListMenu();
+        if (player.list && player.pick === 'sport') renderList();
         sportRedraw();
       });
     }
@@ -1942,17 +2139,10 @@
       renderListMenu();
     }
 
-    // The player's menu: what the colour keys do, for a remote without them.
+    // OK held in the player: its menu, in the channel list's place (openPick).
     function openPlayerMenu() {
-      if (!player.open || player.list) return;
-      lmenu.open = true;
-      lmenu.kind = 'player';
-      lmenu.it = playerChannel();
-      lmenu.rec = null;
-      lmenu.prog = null;
-      lmenu.row = 0;
-      lmenu.typing = false;
-      renderListMenu();
+      if (!player.open) return;
+      openPick('menu');
     }
 
     function closeListMenu() {
@@ -1967,65 +2157,92 @@
     function listMenuRows() {
       var it = lmenu.it, rows = [];
       if (lmenu.kind === 'rec') {
-        if (lmenu.rec.bytes > 0) rows.push({ kind: 'rec-play', label: t('home.tv.menuPlay', 'Play') });
-        rows.push({ kind: 'rec-remove', label: t('home.tv.menuRemove', 'Remove, and its file from the USB stick') });
-        return rows;
-      }
-      if (lmenu.kind === 'player') {
-        if (player.catchup) rows.push({ kind: 'p-pause', label: tvStream.paused ? t('home.tv.menuResume', 'Play on') : t('home.tv.menuPause', 'Pause') });
-        rows.push({ kind: 'p-prev', label: t('home.tv.previous', 'Previous channel') });
-        rows.push({ kind: 'p-audio', label: t('home.tv.menuSound', 'Sound: next track') });
-        rows.push({ kind: 'p-text', label: t('home.tv.menuSubs', 'Subtitles: next, or off') });
-        if (!player.catchup && tvStream.switchable && tvStream.item === it) rows.push({ kind: 'p-format', label: t('home.tv.menuFormat', 'Play as {format}', { format: otherFormat() }) });
-        if (!player.catchup) rows.push({ kind: 'p-list', label: t('home.tv.menuList', 'Channel list') });
-        if (sportTiles().length) rows.push({ kind: 'sports', add: true, label: t('home.sport.menu', 'Sport now\u2026') });
+        if (lmenu.rec.bytes > 0) rows.push({ kind: 'rec-play', label: t('home.tv.menuPlay', 'Play'), sub: t('home.tv.menuPlayDesc', 'Plays the recording from its start') });
+        rows.push({ kind: 'rec-remove', label: t('home.tv.menuRemove', 'Remove, and its file from the USB stick'), sub: t('home.tv.menuRemoveDesc', 'It cannot be undone') });
         return rows;
       }
       if (lmenu.kind === 'sport') {
         return sportTiles().map(function (e) {
-          return { kind: 'sport', ev: e, on: hasReminder(e.item, e),
+          return { kind: 'sport', ev: e, on: hasReminder(e.item, e), item: e.item, sub: e.item.name,
             label: (e.live ? t('home.tv.onNow', 'On now') : hm(new Date(e.start))) + ' \u00b7 ' + titleCase(e.title) };
         });
       }
       if (lmenu.kind === 'groups') {
         return guide.groups.map(function (g, i) {
+          var count = g === REC_TAB ? -1 : guideTabList(g).length;
           return { kind: 'group', group: i, on: i === guide.group,
+            sub: count < 0 ? ' ' : count === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: count }),
             label: i === 0 ? t('home.tv.guideAll', 'All') : g === '*' ? t('home.tv.guideFavourites', 'Favourites') : g === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(g) };
         });
       }
       // First: another group, without going up to the tabs.
-      if (guide.groups.length > 1) rows.push({ kind: 'groups', add: true, label: t('home.tv.menuGroups', 'Groups\u2026') });
-      if (sportTiles().length) rows.push({ kind: 'sports', add: true, label: t('home.sport.menu', 'Sport now\u2026') });
+      if (guide.groups.length > 1) rows.push({ kind: 'groups', add: true, label: t('home.tv.menuGroups', 'Groups'), sub: t('home.tv.menuGroupsDesc', 'Another tab of the guide') });
+      if (sportTiles().length) rows.push({ kind: 'sports', add: true, label: t('home.sport.menu', 'Sport now'), sub: t('home.sport.menuDesc', 'Sport on now and later, with reminders') });
       // In one of the owner's lists: the channel's place in it.
       var inOwn = guide.open && ownList(guide.groups[guide.group]);
       if (inOwn && inOwn.ids.length > 1 && inOwn.ids.indexOf(it.id) !== -1) {
-        rows.push({ kind: 'move', dir: -1, add: true, label: t('home.tv.moveUp', 'Move up in {list}', { list: inOwn.name }) });
-        rows.push({ kind: 'move', dir: 1, add: true, label: t('home.tv.moveDown', 'Move down in {list}', { list: inOwn.name }) });
-        rows.push({ kind: 'move', dir: 'first', add: true, label: t('home.tv.moveFirst', 'Move first in {list}', { list: inOwn.name }) });
+        rows.push({ kind: 'move', dir: -1, add: true, label: t('home.tv.moveUp', 'Move up in {list}', { list: inOwn.name }), sub: t('home.tv.moveUpDesc', 'The channel one place higher') });
+        rows.push({ kind: 'move', dir: 1, add: true, label: t('home.tv.moveDown', 'Move down in {list}', { list: inOwn.name }), sub: t('home.tv.moveDownDesc', 'The channel one place lower') });
+        rows.push({ kind: 'move', dir: 'first', add: true, label: t('home.tv.moveFirst', 'Move first in {list}', { list: inOwn.name }), sub: t('home.tv.moveFirstDesc', 'The channel at the top of the list') });
       }
-      if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }) });
-      tvLineup.lists.forEach(function (l) { rows.push({ kind: 'list', list: l, on: l.ids.indexOf(it.id) !== -1, label: l.name }); });
-      rows.push({ kind: 'new', add: true, label: t('home.tv.listNew', 'New list\u2026') });
-      rows.push({ kind: 'lock', on: !!it.locked, label: t('home.tv.lockRow', 'Locked with the PIN') });
-      rows.push({ kind: 'search', add: true, label: t('home.tv.menuSearch', 'Search channels and programmes') });
+      if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }), sub: t('home.tv.recordDesc', 'To the USB stick, until the programme ends') });
+      tvLineup.lists.forEach(function (l) { rows.push({ kind: 'list', list: l, on: l.ids.indexOf(it.id) !== -1, label: l.name, sub: t('home.tv.listsSub', 'OK puts the channel in a list or takes it out') }); });
+      rows.push({ kind: 'new', add: true, label: t('home.tv.listNew', 'New list'), sub: t('home.tv.listNewDesc', 'A list of its own, starting with this channel') });
+      rows.push({ kind: 'lock', on: !!it.locked, label: t('home.tv.lockRow', 'Locked with the PIN'), sub: t('home.tv.lockDesc', 'Asks for the PIN before it plays') });
+      rows.push({ kind: 'search', add: true, label: t('home.tv.menuSearch', 'Search channels and programmes'), sub: t('home.tv.menuSearchDesc', 'By a channel’s or a programme’s name') });
       if (guideBackMs() > GUIDE_BACK_MS) {
-        rows.push({ kind: 'day-back', add: true, label: t('home.tv.menuDayBack', 'A day back') });
-        rows.push({ kind: 'day-on', add: true, label: t('home.tv.menuDayOn', 'A day on') });
+        rows.push({ kind: 'day-back', add: true, label: t('home.tv.menuDayBack', 'A day back'), sub: t('home.tv.menuDayBackDesc', 'The guide 24 hours earlier') });
+        rows.push({ kind: 'day-on', add: true, label: t('home.tv.menuDayOn', 'A day on'), sub: t('home.tv.menuDayOnDesc', 'The guide 24 hours later') });
       }
       return rows;
     }
-    var LM_ROWS = 11;
+    /*
+     * Drawn as the player's channel list is, mirrored on the guide's right:
+     * the same header, rows, pictures, numbers and amber dot, with the
+     * picture and number on the right and the text against them.
+     */
+    var LM_PICTURES = {
+      groups: '<path d="M3 8h18v12H3z"/><path d="M3 8l2-4h5l2 4"/>',
+      move: { '-1': '<path d="M12 19V5M6 11l6-6 6 6"/>', '1': '<path d="M12 5v14M6 13l6 6 6-6"/>', first: '<path d="M12 20V8M6 14l6-6 6 6M5 4h14"/>' },
+      record: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+      new: '<path d="M12 5v14M5 12h14"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
+      'day-back': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M13.5 13l-3 2.5 3 2.5"/>',
+      'day-on': '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10.5 13l3 2.5-3 2.5"/>',
+      'rec-remove': '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'
+    };
+    // A group's picture: all channels, the favourites, the recordings, one of the owner's lists, or a section.
+    var GROUP_PICTURES = {
+      all: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+      favourites: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+      recordings: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'
+    };
+    function groupPicture(key, all) {
+      var drawing = all ? GROUP_PICTURES.all : key === '*' ? GROUP_PICTURES.favourites : key === REC_TAB ? GROUP_PICTURES.recordings
+        : ownList(key) ? PICK_MENU.list : LM_PICTURES.groups;
+      return '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>';
+    }
+    function listMenuPicture(r) {
+      if (r.kind === 'group') return groupPicture(guide.groups[r.group], r.group === 0);
+      if (r.kind === 'sport') return glyphHtml(r.item);
+      var drawing = r.kind === 'move' ? LM_PICTURES.move[String(r.dir)] : r.kind === 'sports' ? PICK_MENU.sport
+        : r.kind === 'list' ? PICK_MENU.list : r.kind === 'rec-play' ? PICK_MENU.play : LM_PICTURES[r.kind];
+      return drawing ? '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>' : '';
+    }
     function renderListMenu() {
       var rows = listMenuRows();
       lmenu.row = Math.max(0, Math.min(lmenu.row, rows.length - 1));
       $('lmTitle').textContent = lmenu.kind === 'rec' ? lmenu.rec.title : lmenu.kind === 'groups' ? t('home.tv.groups', 'Groups') : lmenu.kind === 'sport' ? ROW_TITLES.sport : lmenu.it.name;
-      $('lmSub').style.visibility = lmenu.kind === 'guide' ? '' : 'hidden';
       // A long menu shows the rows around the one in focus.
-      var from = Math.max(0, Math.min(lmenu.row - 5, rows.length - LM_ROWS));
-      $('lmItems').innerHTML = rows.slice(from, from + LM_ROWS).map(function (r, n) {
+      var from = Math.max(0, Math.min(lmenu.row - LIST_MIDDLE, rows.length - LIST_ROWS));
+      $('lmItems').innerHTML = rows.slice(from, from + LIST_ROWS).map(function (r, n) {
         var i = from + n;
-        return '<div class="lm' + (r.on ? ' in' : '') + (r.add ? ' add' : '') + (i === lmenu.row && !lmenu.typing ? ' focus' : '') + '" data-lm="' + i + '">' + esc(r.label) + '</div>';
+        return '<div class="cl pk' + (r.on ? ' on' : '') + (i === lmenu.row && !lmenu.typing ? ' focus' : '') + '" data-lm="' + i + '">' +
+          '<div class="glyph">' + listMenuPicture(r) + '</div><div class="n">' + (i + 1) + '</div>' +
+          '<div class="c"><div class="nm">' + esc(r.label) + '</div><div class="pg">' + esc(r.sub || ' ') + '</div></div></div>';
       }).join('');
+      if (lmenu.kind === 'sport') wireGlyphs($('lmItems'));
       $('lmenu').className = 'on' + (lmenu.typing ? ' typing' : '');
     }
 
@@ -2221,7 +2438,14 @@
         return false;
       }
       var rows = listMenuRows(), row = /** @type {any} */ (rows[lmenu.row]);
-      if (k === KEY.back || k === KEY.yellow) { closeListMenu(); return true; }
+      // Mirrored from the channel list: Left closes, as Right closes that, and Right comes back from Groups or Sport now.
+      if (k === KEY.right && (lmenu.kind === 'groups' || lmenu.kind === 'sport') && lmenu.it) {
+        lmenu.row = 0;
+        lmenu.kind = 'guide';
+        renderListMenu();
+        return true;
+      }
+      if (k === KEY.back || k === KEY.yellow || k === KEY.left) { closeListMenu(); return true; }
       if (k === KEY.up) lmenu.row = Math.max(0, lmenu.row - 1);
       else if (k === KEY.down) lmenu.row = Math.min(rows.length - 1, lmenu.row + 1);
       else if (k === KEY.ok) {
@@ -2235,12 +2459,6 @@
           else if (row.kind === 'search') guideKey(KEY.blue);
           else if (row.kind === 'day-back') guideKey(KEY.red);
           else if (row.kind === 'day-on') guideKey(KEY.green);
-          else if (row.kind === 'p-pause') playerKey(KEY.pause);
-          else if (row.kind === 'p-prev') previousChannel();
-          else if (row.kind === 'p-audio') nextTrack('audio');
-          else if (row.kind === 'p-text') nextTrack('text');
-          else if (row.kind === 'p-format') switchFormat();
-          else if (row.kind === 'p-list') openList();
           return true;
         }
         if (row.kind === 'sports') {

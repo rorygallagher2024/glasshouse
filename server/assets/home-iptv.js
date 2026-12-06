@@ -281,28 +281,28 @@
       for (var j = 0; j < list.length; j++) list[j].track.mode = j === i ? 'showing' : 'disabled';
     }
     return {
+      // The sound language chosen last ('' for the stream's own), and set from a server's list.
+      preferredAudio: function () { return prefs().audio || ''; },
+      setAudioPref: function (lang) { setPref('audio', lang); },
+      // The subtitle language chosen last ('off' for none), and set from a server's list.
+      preferredText: function () { return prefs().text || 'off'; },
+      setTextPref: function (lang) { setPref('text', lang); },
       list: function (v) { return { audio: audioList(v), text: textList(v) }; },
-      // The next sound track, round; its index, or -1 with fewer than two.
-      nextAudio: function (v) {
+      // A sound track chosen from the list; false where there is no such track.
+      selectAudio: function (v, i) {
         var list = audioList(v);
-        if (list.length < 2) return -1;
-        var on = 0;
-        for (var i = 0; i < list.length; i++) if (list[i].on) on = i;
-        var next = (on + 1) % list.length;
-        pickAudio(list, next);
-        setPref('audio', next === 0 ? '' : langOf(list[next]));
-        return next;
+        if (!list[i]) return false;
+        pickAudio(list, i);
+        setPref('audio', i === 0 ? '' : langOf(list[i]));
+        return true;
       },
-      // Subtitles off, then each in turn: the index shown, -1 for off, or null with none.
-      nextText: function (v) {
+      // Subtitles chosen from the list, -1 for none; false where there is no such track.
+      selectText: function (v, i) {
         var list = textList(v);
-        if (!list.length) return null;
-        var on = -1;
-        for (var i = 0; i < list.length; i++) if (list[i].on) on = i;
-        var next = on + 1 >= list.length ? -1 : on + 1;
-        pickText(list, next);
-        setPref('text', next === -1 ? 'off' : langOf(list[next]));
-        return next;
+        if (i !== -1 && !list[i]) return false;
+        pickText(list, i);
+        setPref('text', i === -1 ? 'off' : langOf(list[i]));
+        return true;
       },
       // The languages last chosen, where this stream has them.
       applyPreferred: function (v) {
@@ -332,7 +332,133 @@
       tvStream.tracksSeen = gen;
       tracks.applyPreferred(v);
       var l = tracks.list(v);
-      streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
+      if (!tvStream.serverTracks) return streamEvent('tracks', { audio: l.audio.length, text: l.text.length, listed: v.audioTracks ? 'yes' : 'no' });
+      var it = tvStream.item;
+      deps.getJson('/api/iptv/tracks?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key), function (r) {
+        if (gen !== tvStream.gen) return;
+        tvStream.serverAudio = r && r.ok && r.audio ? { audio: r.audio, chosen: r.chosen } : null;
+        tvStream.serverText = r && r.ok && r.text ? r.text : [];
+        // The subtitle language chosen last, where the channel's teletext has it.
+        var want = tracks.preferredText();
+        if (!tvStream.subsPage && want !== 'off') {
+          for (var i = 0; i < tvStream.serverText.length; i++) if (tvStream.serverText[i].lang === want) { startSubs(tvStream.serverText[i].page); break; }
+        }
+        streamEvent('tracks', { audio: tvStream.serverAudio ? tvStream.serverAudio.audio.length : 0, text: tvStream.serverText.length, listed: 'relay' });
+      });
+    }
+
+    function serverTextList() {
+      return tvStream.serverText.map(function (x) {
+        // CC for subtitles for the hard of hearing; TXT on the badge, as teletext.
+        return { label: (x.lang || '').toUpperCase() + (x.hoh ? ' CC' : ''), lang: x.lang || '', codec: 'TXT', page: x.page, on: x.page === tvStream.subsPage };
+      });
+    }
+
+    function selectServerText(i) {
+      var list = serverTextList();
+      if (i === -1) {
+        stopSubs();
+        tracks.setTextPref('off');
+        return true;
+      }
+      if (!list[i]) return false;
+      startSubs(list[i].page);
+      tracks.setTextPref(list[i].lang);
+      return true;
+    }
+
+    /*
+     * A tuner channel's teletext subtitles (lib/iptv-teletext through the
+     * relay), asked for every SUBS_POLL_MS and shown at their PTS. The TV's
+     * player counts its time either along the stream's PTS or from the first
+     * one: near the relay's latest PTS it is the first, else it is added to
+     * the relay's first (base). A cue shows until the next, an empty page
+     * clears it, and none shows for longer than SUBS_MAX_S.
+     */
+    var SUBS_POLL_MS = 700, SUBS_DRAW_MS = 200, SUBS_MAX_S = 12, SUBS_KEEP = 60;
+    var PTS_WRAP = 8589934592;
+    function ptsDiff(a, b) { return ((a - b) % PTS_WRAP + PTS_WRAP * 1.5) % PTS_WRAP - PTS_WRAP / 2; }
+    function startSubs(page) {
+      stopSubs();
+      tvStream.subsPage = page;
+      tvStream.subs = { cues: [], since: 0, run: 0, base: -1, latest: -1, mode: '' };
+      pollSubs();
+      tvStream.subsPoll = setInterval(pollSubs, SUBS_POLL_MS);
+      tvStream.subsDraw = setInterval(drawSubs, SUBS_DRAW_MS);
+    }
+    function stopSubs() {
+      clearInterval(tvStream.subsPoll);
+      clearInterval(tvStream.subsDraw);
+      tvStream.subsPoll = tvStream.subsDraw = null;
+      tvStream.subsPage = '';
+      tvStream.subs = null;
+      if (deps.showSubs) deps.showSubs(null);
+    }
+    function pollSubs() {
+      var it = tvStream.item, sb = tvStream.subs, page = tvStream.subsPage;
+      if (!it || !sb) return;
+      deps.getJson('/api/iptv/subs?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + '&page=' + page + '&since=' + sb.since, function (r) {
+        if (tvStream.subs !== sb || !r || !r.ok) return;
+        // A new relay (the channel opened again) counts its cues from 1 again.
+        if (r.run !== sb.run) { sb.run = r.run; sb.cues = []; sb.since = 0; }
+        (r.cues || []).forEach(function (c) { if (c.seq > sb.since) { sb.cues.push(c); sb.since = c.seq; } });
+        if (sb.cues.length > SUBS_KEEP) sb.cues = sb.cues.slice(-SUBS_KEEP);
+        sb.base = r.base;
+        sb.latest = r.latest;
+      });
+    }
+    function drawSubs() {
+      var sb = tvStream.subs, v = deps.videoEl();
+      if (!sb || !v || sb.latest < 0 || !tvStream.playing) return deps.showSubs && deps.showSubs(null);
+      var t = Math.round(v.currentTime * 90000), now;
+      var mode = Math.abs(ptsDiff(t, sb.latest)) < 120 * 90000 ? 'pts' : 'start';
+      if (mode !== sb.mode) { sb.mode = mode; streamEvent('subs', { detail: mode }); }
+      now = mode === 'pts' ? t % PTS_WRAP : (sb.base + t) % PTS_WRAP;
+      var cue = null;
+      for (var i = sb.cues.length - 1; i >= 0; i--) if (ptsDiff(now, sb.cues[i].pts) >= 0) { cue = sb.cues[i]; break; }
+      var show = cue && cue.lines.length && ptsDiff(now, cue.pts) < SUBS_MAX_S * 90000 ? cue.lines : null;
+      if (deps.showSubs) deps.showSubs(show);
+    }
+
+    // A server's sound tracks as the band and menu show them, the one playing on.
+    function serverAudioList() {
+      var sa = tvStream.serverAudio, out = [];
+      if (!sa) return out;
+      var on = -1;
+      for (var i = 0; i < sa.audio.length; i++) if (sa.audio[i].pid === sa.chosen) on = i;
+      for (i = 0; i < sa.audio.length; i++) {
+        var a = sa.audio[i], name = (a.lang || '').toUpperCase();
+        // AD for a description for the visually impaired; the codec goes on the list's badge.
+        if (a.ad) name += ' AD';
+        out.push({ label: name, lang: a.lang || '', codec: a.codec || '', on: on === -1 ? i === 0 : i === on });
+      }
+      return out;
+    }
+
+    /*
+     * One of a server's sound tracks, chosen from the list: the channel opened
+     * again asking for it, the last picture held meanwhile. False where there is
+     * no such track; the one already playing is left as it is.
+     */
+    function selectServerAudio(next) {
+      var list = serverAudioList(), sa = tvStream.serverAudio, it = tvStream.item;
+      if (!list[next] || !it) return false;
+      if (list[next].on) return true;
+      tvStream.audioPick = sa.audio[next].pid;
+      sa.chosen = tvStream.audioPick;
+      tracks.setAudioPref(next === 0 ? '' : list[next].lang);
+      streamEvent('sound', { detail: (list[next].lang || 'und') + '.' + tvStream.audioPick });
+      var cb = tvStream.onState;
+      clearInterval(tvStream.watch);
+      tvStream.watch = null;
+      tvStream.playing = false;
+      var gen = ++tvStream.gen;
+      if (tvStream.everPlayed) holdFrame();
+      deps.releaseVideo(true);
+      tvStream.item = it;
+      tvStream.onState = cb;
+      openTvStream(gen);
+      return true;
     }
 
     /*
@@ -355,7 +481,16 @@
       // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
       catchup: null,
       // tracksSeen: the generation whose tracks were last looked at.
-      tracksSeen: -1 };
+      tracksSeen: -1,
+      /*
+       * A tuner's channel, played through the relay, which reads its sound tracks
+       * and keeps the one chosen (lib/iptv-tsaudio): serverTracks set, serverAudio
+       * its list ({ audio: [{ pid, lang, codec, ad }], chosen }), audioPick the PID
+       * chosen in this visit.
+       */
+      serverTracks: false, serverAudio: null, audioPick: 0,
+      // A tuner channel's teletext subtitle pages ([{ page, lang, hoh }]), the one shown, and what is read of it.
+      serverText: [], subsPage: '', subs: null, subsPoll: null, subsDraw: null };
 
     /*
      * Home's own player for MPEG-TS (mpegts.js, assets/vendor): it reads the
@@ -433,6 +568,7 @@
     }
 
     function stopTvStream() {
+      stopSubs();
       releaseHold();
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
@@ -506,6 +642,10 @@
       tvStream.pastCache = false;
       tvStream.account = false;
       tvStream.switchable = false;
+      tvStream.serverTracks = false;
+      tvStream.serverAudio = null;
+      tvStream.audioPick = 0;
+      tvStream.serverText = [];
       // The cushion this channel earned (cushionMemo), kept over its reconnects.
       tvStream.boost = cushionMemo.boost(it.pl + ':' + it.key);
       tvStream.boostAt = Date.now();
@@ -538,11 +678,14 @@
     function openTvStream(gen) {
       var it = tvStream.item;
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : ''), function (r) {
+      // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
+      var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + sound, function (r) {
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;
         tvStream.switchable = !!r.switchable;
+        tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
         // A new recording starts at the live point.
         if (!tvStream.timeshift || r.url !== tvStream.tsUrl) tvStream.behindMs = 0;
@@ -1148,9 +1291,16 @@
       catchupPosition: catchupPosition,
       catchupSeek: catchupSeek,
       catchupPause: catchupPause,
-      tracks: function () { return tracks.list(deps.videoEl()); },
-      nextAudio: function () { return tracks.nextAudio(deps.videoEl()); },
-      nextText: function () { return tracks.nextText(deps.videoEl()); },
+      tracks: function () {
+        var l = /** @type {any} */ (tracks.list(deps.videoEl()));
+        if (tvStream.serverTracks) {
+          l.audio = serverAudioList();
+          l.text = serverTextList();
+        }
+        return l;
+      },
+      selectAudio: function (i) { return tvStream.serverTracks ? selectServerAudio(i) : tracks.selectAudio(deps.videoEl(), i); },
+      selectText: function (i) { return tvStream.serverTracks ? selectServerText(i) : tracks.selectText(deps.videoEl(), i); },
       open: openTvStream,
       stop: stopTvStream,
       releaseMse: releaseMse,

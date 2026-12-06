@@ -12,6 +12,8 @@ var os = require('os');
 var path = require('path');
 var http = require('http');
 var urlLib = require('url');
+var tsaudio = require('../server/lib/iptv-tsaudio');
+var worker = require('../server/lib/iptv-worker');
 var toBuffer = require('../server/lib/util').toBuffer;
 
 console.log('Running test-iptv-enigma2.js ...');
@@ -46,7 +48,46 @@ function decodeRef(u) {
 // The tuner's stream port: a transport stream behind the same login, and what it was asked for.
 var streamHits = [];
 var sessions = 0;
-var TS_BYTES = toBuffer(new Array(188 * 40 + 1).join('G'), 'utf8');
+/*
+ * TVP HD as a receiver streams it: the PAT names its program (the service ID,
+ * 0x1138), whose PMT lists Polish in MPEG audio and English in AC-3.
+ */
+var PMT_PID = 0x100, VIDEO_PID = 0x101, POL_PID = 0x102, ENG_PID = 0x103, TTX_PID = 0x104;
+function tsPacket(pid, start, cc, payload) {
+  var b = toBuffer(new Array(189).join('\u00ff'), 'binary');
+  b[0] = 0x47;
+  b[1] = (start ? 0x40 : 0) | (pid >> 8);
+  b[2] = pid & 0xff;
+  b[3] = 0x10 | (cc & 15);
+  for (var i = 0; i < payload.length; i++) b[4 + i] = payload[i];
+  return b;
+}
+function tsSection(body) {
+  var bytes = body.slice(), length = bytes.length - 3 + 4;
+  bytes[1] = 0xb0 | (length >> 8);
+  bytes[2] = length & 0xff;
+  var b = toBuffer(String.fromCharCode.apply(null, bytes.concat([0, 0, 0, 0])), 'binary');
+  b.writeUInt32BE(tsaudio.crc32(b, 0, b.length - 4), b.length - 4);
+  return [0].concat(Array.prototype.slice.call(b));
+}
+function audioEs(type, pid, lang, extra) {
+  var d = [0x0a, 4, lang.charCodeAt(0), lang.charCodeAt(1), lang.charCodeAt(2), 0].concat(extra || []);
+  return [type, 0xe0 | (pid >> 8), pid & 0xff, 0xf0, d.length].concat(d);
+}
+var TS_PACKETS = [
+  tsPacket(0, true, 0, tsSection([0, 0, 0, 0, 1, 0xc1, 0, 0, 0, 0, 0xe0, 0x10, 0x11, 0x38, 0xe0 | (PMT_PID >> 8), PMT_PID & 0xff])),
+  tsPacket(PMT_PID, true, 0, tsSection([2, 0, 0, 0x11, 0x38, 0xc1, 0, 0, 0xe0 | (VIDEO_PID >> 8), VIDEO_PID & 0xff, 0xf0, 0,
+    0x1b, 0xe0 | (VIDEO_PID >> 8), VIDEO_PID & 0xff, 0xf0, 0].concat(audioEs(0x03, POL_PID, 'pol'), audioEs(0x06, ENG_PID, 'eng', [0x6a, 1, 0]),
+    // Teletext with Polish subtitles on page 777.
+    [0x06, 0xe0 | (TTX_PID >> 8), TTX_PID & 0xff, 0xf0, 7, 0x56, 5, 0x70, 0x6f, 0x6c, (2 << 3) | 7, 0x77])))
+];
+for (var n = 0; n < 12; n++) TS_PACKETS.push(tsPacket(VIDEO_PID, !n, n, [1]), tsPacket(POL_PID, !n, n, [2]), tsPacket(ENG_PID, !n, n, [3]));
+var TS_BYTES = Buffer.concat(TS_PACKETS);
+function pidCount(buf, pid) {
+  var n = 0;
+  for (var i = 0; i + 188 <= buf.length; i += 188) if ((((buf[i + 1] & 0x1f) << 8) | buf[i + 2]) === pid) n++;
+  return n;
+}
 var streamer = http.createServer(function (req, res) {
   var auth = /^Basic (.+)$/.exec(req.headers.authorization || '');
   streamHits.push({ path: req.url, auth: !!auth });
@@ -59,6 +100,7 @@ var streamer = http.createServer(function (req, res) {
 });
 var streamBase = '';
 
+var webtvHls = false;
 var receiver = http.createServer(function (req, res) {
   var base = 'http://127.0.0.1:' + receiver.address().port;
   var u = req.url;
@@ -68,6 +110,11 @@ var receiver = http.createServer(function (req, res) {
     hits.noLogin++;
     res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="OpenWebif"' });
     return res.end('<html>401</html>');
+  }
+  // OpenWebif's WebTV page: the HLS server's address in its player setup, empty while it is off.
+  if (u === '/ajax/webtv') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    return res.end('<script>playerObj.setup(\'\', \'8001\', \'' + (webtvHls ? 'http://127.0.0.1:8090/stream.m3u8' : '') + '\', {"x": "y"});</script>');
   }
   if (u === '/api/getservices') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -285,7 +332,7 @@ step('a channel the receiver has no guide for does not break the others', functi
 function playOnce(cb) {
   var zaps = hits.zap.length;
   iptv.playUrl(pl, tvp.key, false, function (stream) {
-    assert.equal(stream.url, streamBase + '/' + TVP_HD);
+    assert.ok(/^\/api\/iptv\/relay\?pl=/.test(stream.url), 'a tuner\'s channel plays through the relay');
     cb(hits.zap.length - zaps);
   });
 }
@@ -329,10 +376,10 @@ step('a free tuner is used as it is, and a recording or another stream is never 
 
 var relayServer = http.createServer(function (req, res) {
   var q = urlLib.parse(req.url, true).query;
-  iptv.relay(String(q.pl || ''), String(q.key || ''), req, res);
+  iptv.relay(String(q.pl || ''), String(q.key || ''), req, res, '', iptv.soundPick({ audio: q.audio, lang: q.lang }));
 });
-function viaRelay(cb) {
-  var path = '/api/iptv/relay?pl=' + encodeURIComponent(pl) + '&key=' + encodeURIComponent(tvp.key);
+function viaRelay(cb, extra) {
+  var path = '/api/iptv/relay?pl=' + encodeURIComponent(pl) + '&key=' + encodeURIComponent(tvp.key) + (extra || '');
   http.get({ host: '127.0.0.1', port: relayServer.address().port, path: path, agent: false }, function (res) {
     var chunks = [];
     res.on('data', function (c) { chunks.push(c); });
@@ -340,11 +387,11 @@ function viaRelay(cb) {
   });
 }
 
-step('a stream is not relayed unless the owner says the tuner\'s stream port wants a login', function (done) {
+step('without the stream port\'s login set, the relay asks the tuner without one', function (done) {
   relayServer.listen(0, '127.0.0.1', function () {
     viaRelay(function (status) {
-      assert.equal(status, 404);
-      assert.equal(streamHits.length, 0, 'the tuner was not asked');
+      assert.equal(status, 502, 'this tuner wants one');
+      assert.deepEqual(streamHits[streamHits.length - 1], { path: '/' + TVP_HD, auth: false });
       iptv.playlistsAction({ action: 'edit', id: pl, streamLogin: true }, function (r) {
         assert.equal(r.ok, true);
         wait(function () { var p = playlistOf(pl); return idle() && p.ready && p.streamLogin === true; }, function () { done(); });
@@ -360,11 +407,37 @@ step('with it on, Home is given the relay and the tuner is asked with the login'
     assert.ok(stream.url.indexOf('127.0.0.1') === -1 && stream.url.indexOf(PASS) === -1);
     viaRelay(function (status, body) {
       assert.equal(status, 200);
-      assert.equal(body.length, TS_BYTES.length);
+      assert.equal(body.toString('hex'), TS_BYTES.toString('hex'), 'nothing chosen, the stream as it came');
       assert.deepEqual(streamHits[streamHits.length - 1], { path: '/' + TVP_HD, auth: true });
+      var t = iptv.tracks(pl, tvp.key);
+      assert.deepEqual(t.audio.map(function (a) { return a.lang + ' ' + a.codec; }), ['pol MPEG', 'eng AC-3'], 'its sound tracks, from the PMT of its program');
+      assert.equal(t.chosen, -1);
+      assert.deepEqual(t.text, [{ page: '777', lang: 'pol', hoh: false }], 'its teletext subtitle pages');
+      var subs = iptv.subtitles(pl, tvp.key, '777', 0);
+      assert.deepEqual(subs.cues, [], 'none sent yet');
+      assert.strictEqual(iptv.subtitles(pl, tvp.key, '999', 0), null, 'a page the channel lacks');
       done();
     });
   });
+});
+
+step('a sound track asked for by language or PID is the only one the relay passes on', function (done) {
+  iptv.playUrl(pl, tvp.key, true, function (stream) {
+    assert.ok(/&lang=eng$/.test(stream.url), 'the language goes on in the relay\'s address');
+    assert.equal(stream.tracks, 'relay');
+    viaRelay(function (status, body) {
+      assert.equal(status, 200);
+      assert.equal(pidCount(body, POL_PID), 0, 'Polish dropped');
+      assert.equal(pidCount(body, ENG_PID), 12);
+      assert.equal(iptv.tracks(pl, tvp.key).chosen, ENG_PID);
+      viaRelay(function (status2, body2) {
+        assert.equal(pidCount(body2, ENG_PID), 0, 'English dropped');
+        assert.equal(pidCount(body2, POL_PID), 12);
+        assert.equal(iptv.tracks(pl, tvp.key).chosen, POL_PID);
+        done();
+      }, '&audio=' + POL_PID);
+    }, '&lang=eng');
+  }, '', { lang: 'ENG' });
 });
 
 step('a refused login on the stream port is a 502, and the password is not stuck to it', function (done) {
@@ -410,6 +483,54 @@ step('a stream port out of range is refused when added or edited', function (don
       iptv.playlistsAction({ action: 'edit', id: pl, streamPort: '8002abc' }, function (r3) {
         assert.deepEqual([r3.ok, r3.error], [false, 'streamPort'], 'only a whole number is a port');
         done();
+      });
+    });
+  });
+});
+
+step('the tuner\'s HLS is read from its OpenWebif\'s WebTV page', function (done) {
+  var page = function (base) { return '<script>playerObj.setup(\'\', \'8001\', \'' + base + '\', {});</script>'; };
+  assert.deepEqual(worker._enigma2HlsFrom(page('http://192.168.1.10:8090/stream.m3u8')), { port: 8090, path: 'stream' });
+  assert.strictEqual(worker._enigma2HlsFrom(page('')), null, 'HLS off');
+  assert.strictEqual(worker._enigma2HlsFrom('<script>playerObj.setup(\'8002\', \'8001\', {});</script>'), null, 'an older OpenWebif');
+  assert.strictEqual(worker._enigma2HlsFrom(page('http://u:p@192.168.1.10:8090/stream.m3u8')), null, 'a login the TV\'s player cannot send');
+  done();
+});
+
+step('a tuner that serves HLS plays a channel as MPEG-TS, or as HLS straight from the tuner', function (done) {
+  webtvHls = true;
+  iptv.playlistsAction({ action: 'edit', id: pl, label: 'Tuner' }, function (r) {
+    assert.equal(r.ok, true);
+    wait(function () { var p = playlistOf(pl); return idle() && p.ready && p.hls === true; }, function () {
+      var s = iptv.streamUrl(pl, tvp.key);
+      assert.deepEqual([s.format, s.switchable], ['ts', true], 'MPEG-TS unless asked, and either can be chosen');
+      var hlsUrl = 'http://127.0.0.1:8090/stream.m3u8?ref=' + encodeURIComponent(TVP_HD);
+      assert.equal(iptv.streamUrl(pl, tvp.key, 'hls').url, hlsUrl);
+      assert.equal(iptv.setOutput({ pl: pl, key: tvp.key, output: 'hls' }).ok, true);
+      iptv.playUrl(pl, tvp.key, true, function (stream) {
+        assert.deepEqual([stream.format, stream.url], ['hls', hlsUrl], 'straight from the tuner, not through the relay');
+        viaRelay(function (status, body) {
+          assert.equal(status, 200);
+          assert.equal(pidCount(body, VIDEO_PID), 12, 'the relay still takes the channel\'s MPEG-TS');
+          assert.equal(iptv.setOutput({ pl: pl, key: tvp.key, output: 'ts' }).ok, true);
+          assert.equal(iptv.streamUrl(pl, tvp.key).format, 'ts', 'back to MPEG-TS');
+          iptv.playlistsAction({ action: 'edit', id: pl, hlsFirst: true }, function (r2) {
+            assert.equal(r2.ok, true);
+            wait(function () { var p = playlistOf(pl); return idle() && p.ready && p.hlsFirst === true; }, function () {
+              assert.equal(iptv.streamUrl(pl, tvp.key).format, 'hls', 'every channel starts as HLS');
+              webtvHls = false;
+              iptv.playlistsAction({ action: 'edit', id: pl, hlsFirst: false }, function (r3) {
+                assert.equal(r3.ok, true);
+                wait(function () { var p = playlistOf(pl); return idle() && p.ready && p.hls === false; }, function () {
+                  var off = iptv.streamUrl(pl, tvp.key);
+                  assert.equal(off.switchable, false, 'HLS turned off on the tuner: MPEG-TS only');
+                  assert.equal(iptv.setOutput({ pl: pl, key: tvp.key, output: 'hls' }).ok, false);
+                  done();
+                });
+              });
+            });
+          });
+        }, '');
       });
     });
   });

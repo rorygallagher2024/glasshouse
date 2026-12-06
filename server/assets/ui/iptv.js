@@ -272,6 +272,7 @@ function homeTvFormHtml() {
   if (f.takeOver === undefined) f.takeOver = !!(p && p.takeOver);
   if (f.noLogin === undefined) f.noLogin = false;
   if (f.streamLogin === undefined) f.streamLogin = !!(p && p.streamLogin);
+  if (f.hlsFirst === undefined) f.hlsFirst = !!(p && p.hlsFirst);
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
@@ -290,8 +291,10 @@ function homeTvFormHtml() {
           t('home.tv.takeOverDesc', 'Moves the tuner showing live TV. A tuner that is recording or streaming for someone else is never touched.'))}` +
         homeTvSwitchHtml('streamLogin', t('home.tv.streamLoginTitle', 'The tuner asks for a login to play a channel'),
           t('home.tv.streamLoginDesc', 'Sends the same login when a channel plays, through the TV, for a tuner that asks for one on its stream port. Needs a user name above.')) +
+        homeTvSwitchHtml('hlsFirst', t('home.tv.hlsFirstTitle', 'Play channels as HLS'),
+          t('home.tv.hlsFirstDesc', 'Where the tuner serves HLS (on openATV, HLS in Transcoding Settings, found by itself), starts every channel as HLS rather than MPEG-TS: the picture transcoded to H.264 with one AAC sound track, one channel at a time. Yellow on the TV switches a channel either way.')) +
         (editing ? homeTvSwitchHtml('noLogin', t('home.tv.noLogin', 'The tuner needs no login any more'), t('home.tv.noLoginDesc', 'Remove the saved login.')) : '') +
-        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture streams straight from the tuner.'))}</div>`
+        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture comes from the tuner through the TV, or straight from it as HLS.'))}</div>`
       : f.kind === 'xtream'
       ? field('home-tv-server', t('home.tv.server', 'Server'), 'url', keep || 'http://example.host:8080') +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
@@ -338,6 +341,7 @@ async function homeTvSave() {
     body.takeOver = !!f.takeOver; if (f.streamLogin) body.streamLogin = true; if (f.noLogin) body.noLogin = true;
     const streamPort = val('home-tv-streamport');
     if (streamPort || f.id) body.streamPort = streamPort;
+    body.hlsFirst = !!f.hlsFirst;
   }
   else {
     const guide = val('home-tv-guide');
