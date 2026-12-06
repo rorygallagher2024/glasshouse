@@ -102,4 +102,17 @@ var other = pes(999000, [header(7, 0x77, true), row(7, 20, 'Obcy')]);
 other.forEach(function (p) { p[1] = (p[1] & 0xe0) | 0x01; t.packet(p, 0x100); });
 assert.equal(cues.length, 4);
 
+// A PES without its length whose next start never comes is not held past the most one can be.
+var endless = pes(1000000, [header(7, 0x77, true), row(7, 20, 'Bez końca')]);
+endless[0][8] = 0;
+endless[0][9] = 0;
+feed([endless[0]]);
+var more = endless[0].slice(0);
+more[1] &= ~0x40;
+for (var n = 0; n * 184 <= teletext.MAX_PES; n++) t.packet(more, PID);
+assert.strictEqual(t.pes[PID], null, 'dropped once past the most a PES can be');
+feed(pes(1100000, [header(7, 0x77, true), row(7, 20, 'Dalej')]));
+feed(pes(1100100, [header(7, 0x00, false)]));
+assert.deepEqual(cues[cues.length - 1].lines, ['Dalej'], 'the next one read as before');
+
 console.log('ALL test-iptv-teletext.js assertions passed!\n');

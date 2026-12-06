@@ -632,8 +632,8 @@ name or password in any reply, and the tuner's own takeover: a tuner showing
 live TV moved only when none is free and never one that records or streams,
 and the relay for a tuner's channels (asked without the login until it is on,
 then with it, a refused one a 502), its sound tracks read from the PMT of the
-channel's program, and a track asked for by language or PID the only one
-passed on. A tuner's HLS is read from its OpenWebif's WebTV page (off, an
+channel's program and let go with its subtitles once the stream ends, and a
+track asked for by language or PID the only one passed on. A tuner's HLS is read from its OpenWebif's WebTV page (off, an
 older OpenWebif and an address with a login are none), its channels play as
 MPEG-TS through the relay or as HLS straight from the tuner, switched per
 channel or all by `hlsFirst`, and are MPEG-TS only again once the tuner stops
@@ -689,7 +689,8 @@ not its index page, and every packet is handed on for the teletext decoder.
 subtitles: a page's rows gathered until its magazine's next header, with Polish
 national characters, kept with the header's PTS; a page sent again kept once, a
 cleared page as an empty cue, rows kept without the erase flag, cues asked for
-after a seq, and other PIDs left alone.
+after a seq, other PIDs left alone, and a PES without its length dropped
+once past the most one can be.
 
 `test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 

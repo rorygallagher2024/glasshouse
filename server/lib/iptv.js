@@ -1869,7 +1869,7 @@ function relayTracks(at, sound) {
   var reader = { tele: null, base: -1, latest: -1, run: ++relayRuns };
   subtitleReaders[at] = reader;
   sound.onTracks = function (tracks, chosen, subs) {
-    soundTracks[at] = { audio: tracks, chosen: chosen, text: subs.map(function (x) {
+    soundTracks[at] = { run: reader.run, audio: tracks, chosen: chosen, text: subs.map(function (x) {
       return { page: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase(), lang: x.lang, hoh: x.hoh };
     }) };
     if (subs.length && !reader.tele) reader.tele = new Teletext(subs);
@@ -1882,6 +1882,13 @@ function relayTracks(at, sound) {
     if (reader.base < 0) reader.base = pts;
     reader.latest = pts;
   };
+  return reader;
+}
+
+// A relay ended: its tracks and cues go, unless a newer relay of the channel holds them already.
+function releaseTracks(at, reader) {
+  if (subtitleReaders[at] === reader) delete subtitleReaders[at];
+  if (soundTracks[at] && soundTracks[at].run === reader.run) delete soundTracks[at];
 }
 
 // A packet's PES PTS, where it starts one with a PTS; else -1.
@@ -1964,7 +1971,7 @@ function relayStream(id, key, req, res, as, pick) {
   var splice = tuner ? null : new Splice();
   // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
   var sound = tuner ? new TsAudio(pick, enigma2Program(s.url)) : null;
-  if (sound) relayTracks(id + ':' + key, sound);
+  var reader = sound ? relayTracks(id + ':' + key, sound) : null;
 
   // Before the stream has started, Home hears why; after, the stream is asked for again.
   function fail(code, why) {
@@ -2092,6 +2099,7 @@ function relayStream(id, key, req, res, as, pick) {
   }
   // A channel change hangs up at once: an account may allow one connection.
   function hangUp() {
+    if (reader) releaseTracks(id + ':' + key, reader);
     if (closed) return;
     closed = true;
     clearTimeout(retryTimer);
@@ -2099,6 +2107,8 @@ function relayStream(id, key, req, res, as, pick) {
   }
   req.on('close', hangUp);
   res.on('close', hangUp);
+  // Ended from this side (the tuner's stream over): no 'close' follows on every node.
+  res.on('finish', function () { if (reader) releaseTracks(id + ':' + key, reader); });
   ask(s.url, 0);
 }
 

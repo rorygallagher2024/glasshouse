@@ -54,6 +54,8 @@ var SUBSET_OF = { pol: 'pl', ger: 'de', deu: 'de', fre: 'fr', fra: 'fr', swe: 's
 
 // Cues kept per page: some minutes of a talky programme.
 var MAX_CUES = 120;
+// The most a PES can be by its 16-bit length: one held longer (no length, and no next start seen) is dropped.
+var MAX_PES = 65535 + 6;
 // The rows a subtitle page shows on: 1 to 23 (24 is the fast-text row, 25 and up are not shown).
 var LAST_ROW = 23;
 
@@ -90,6 +92,10 @@ Teletext.prototype.packet = function (p, pid) {
     var first = held.parts[0];
     if (first.length >= 6) held.length = ((first[4] << 8) | first[5]) || -1;
   } else if (held) {
+    if (held.size + 188 - at > MAX_PES) {
+      this.pes[pid] = null;
+      return;
+    }
     held.parts.push(p.slice(at));
     held.size += 188 - at;
   } else return;
@@ -206,5 +212,6 @@ function payloadAt(p) {
 module.exports = {
   Teletext: Teletext,
   REVERSED: REVERSED,
-  NATIONAL_AT: NATIONAL_AT
+  NATIONAL_AT: NATIONAL_AT,
+  MAX_PES: MAX_PES
 };

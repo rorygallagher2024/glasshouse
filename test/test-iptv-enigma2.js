@@ -96,8 +96,11 @@ var streamer = http.createServer(function (req, res) {
     return res.end();
   }
   res.writeHead(200, { 'Content-Type': 'video/MP2T' });
-  res.end(TS_BYTES);
+  // Held open, as a live channel is, until the test has read what the relay learnt from it.
+  res.write(TS_BYTES);
+  liveStreams.push(res);
 });
+var liveStreams = [];
 var streamBase = '';
 
 var webtvHls = false;
@@ -378,12 +381,27 @@ var relayServer = http.createServer(function (req, res) {
   var q = urlLib.parse(req.url, true).query;
   iptv.relay(String(q.pl || ''), String(q.key || ''), req, res, '', iptv.soundPick({ audio: q.audio, lang: q.lang }));
 });
+/*
+ * cb(status, body, open): open is what the relay knew while the channel
+ * played ({ tracks, subs } for page 777, noPage for 999), and by the time cb runs the
+ * channel's stream has ended and the relay has let it go.
+ */
 function viaRelay(cb, extra) {
   var path = '/api/iptv/relay?pl=' + encodeURIComponent(pl) + '&key=' + encodeURIComponent(tvp.key) + (extra || '');
   http.get({ host: '127.0.0.1', port: relayServer.address().port, path: path, agent: false }, function (res) {
-    var chunks = [];
+    var chunks = [], open = null;
     res.on('data', function (c) { chunks.push(c); });
-    res.on('end', function () { cb(res.statusCode, Buffer.concat(chunks)); });
+    res.on('end', function () {
+      wait(function () { return iptv.tracks(pl, tvp.key) === null; }, function () {
+        assert.strictEqual(iptv.subtitles(pl, tvp.key, '777', 0), null, 'its cues let go with it');
+        cb(res.statusCode, Buffer.concat(chunks), open);
+      });
+    });
+    if (res.statusCode !== 200) return;
+    wait(function () { return liveStreams.length && iptv.tracks(pl, tvp.key) !== null; }, function () {
+      open = { tracks: iptv.tracks(pl, tvp.key), subs: iptv.subtitles(pl, tvp.key, '777', 0), noPage: iptv.subtitles(pl, tvp.key, '999', 0) };
+      liveStreams.shift().end();
+    });
   });
 }
 
@@ -405,17 +423,16 @@ step('with it on, Home is given the relay and the tuner is asked with the login'
     assert.ok(/^\/api\/iptv\/relay\?pl=/.test(stream.url), 'the relay, not the tuner\'s address');
     assert.equal(stream.format, 'ts');
     assert.ok(stream.url.indexOf('127.0.0.1') === -1 && stream.url.indexOf(PASS) === -1);
-    viaRelay(function (status, body) {
+    viaRelay(function (status, body, open) {
       assert.equal(status, 200);
       assert.equal(body.toString('hex'), TS_BYTES.toString('hex'), 'nothing chosen, the stream as it came');
       assert.deepEqual(streamHits[streamHits.length - 1], { path: '/' + TVP_HD, auth: true });
-      var t = iptv.tracks(pl, tvp.key);
+      var t = open.tracks;
       assert.deepEqual(t.audio.map(function (a) { return a.lang + ' ' + a.codec; }), ['pol MPEG', 'eng AC-3'], 'its sound tracks, from the PMT of its program');
       assert.equal(t.chosen, -1);
       assert.deepEqual(t.text, [{ page: '777', lang: 'pol', hoh: false }], 'its teletext subtitle pages');
-      var subs = iptv.subtitles(pl, tvp.key, '777', 0);
-      assert.deepEqual(subs.cues, [], 'none sent yet');
-      assert.strictEqual(iptv.subtitles(pl, tvp.key, '999', 0), null, 'a page the channel lacks');
+      assert.deepEqual(open.subs.cues, [], 'none sent yet');
+      assert.strictEqual(open.noPage, null, 'a page the channel lacks');
       done();
     });
   });
@@ -425,15 +442,15 @@ step('a sound track asked for by language or PID is the only one the relay passe
   iptv.playUrl(pl, tvp.key, true, function (stream) {
     assert.ok(/&lang=eng$/.test(stream.url), 'the language goes on in the relay\'s address');
     assert.equal(stream.tracks, 'relay');
-    viaRelay(function (status, body) {
+    viaRelay(function (status, body, open) {
       assert.equal(status, 200);
       assert.equal(pidCount(body, POL_PID), 0, 'Polish dropped');
       assert.equal(pidCount(body, ENG_PID), 12);
-      assert.equal(iptv.tracks(pl, tvp.key).chosen, ENG_PID);
-      viaRelay(function (status2, body2) {
+      assert.equal(open.tracks.chosen, ENG_PID);
+      viaRelay(function (status2, body2, open2) {
         assert.equal(pidCount(body2, ENG_PID), 0, 'English dropped');
         assert.equal(pidCount(body2, POL_PID), 12);
-        assert.equal(iptv.tracks(pl, tvp.key).chosen, POL_PID);
+        assert.equal(open2.tracks.chosen, POL_PID);
         done();
       }, '&audio=' + POL_PID);
     }, '&lang=eng');
