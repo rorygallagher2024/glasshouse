@@ -4265,5 +4265,7 @@
  "home.preset.full": {"text": "Bảng đầy đủ", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Xem trước trực tiếp, thông tin hình ảnh và mọi hàng", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "cần dữ liệu bố cục", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "bố cục khởi đầu không hợp lệ", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "bố cục khởi đầu không hợp lệ", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Chọn màn hình Không có tín hiệu", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} màn hình Không có tín hiệu", "from": "{n} No Signal screens"}
 }

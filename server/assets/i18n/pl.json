@@ -4323,5 +4323,7 @@
  "home.preset.full": {"text": "Pełny panel", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Podgląd na żywo, szczegóły obrazu i wszystkie wiersze", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "oczekiwano układu", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "nieznany układ startowy", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "nieznany układ startowy", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Wybierz ekran „Brak sygnału”", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} ekranów „Brak sygnału”", "from": "{n} No Signal screens"}
 }

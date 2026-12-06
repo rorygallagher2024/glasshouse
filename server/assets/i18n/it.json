@@ -4263,5 +4263,7 @@
  "home.preset.full": {"text": "Vista completa", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Anteprima live, dettagli immagine e tutte le righe", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "layout previsto", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "layout iniziale sconosciuto", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "layout iniziale sconosciuto", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Scegli una schermata «Nessun segnale»", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} schermate «Nessun segnale»", "from": "{n} No Signal screens"}
 }

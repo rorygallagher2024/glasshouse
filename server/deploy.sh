@@ -93,6 +93,7 @@ assets/screensaver-previews/incense.jpg assets/screensaver-previews/murmuration.
 assets/screensaver-previews/news.jpg assets/screensaver-previews/random.jpg assets/screensaver-previews/starfield.jpg \
 assets/screensaver-previews/stock.jpg assets/screensaver-previews/tesseract.jpg assets/screensaver-previews/veils.jpg \
 assets/screensaver-previews/video.jpg assets/screensaver-previews/vitals.jpg assets/screensaver-previews/vortex.jpg \
+assets/nosignal-previews/lg.jpg assets/nosignal-previews/plain.jpg assets/nosignal-previews/icon.jpg \
 assets/screensavers/ambient/main.qml assets/screensavers/ambient/saver.json \
 assets/screensavers/art/main.qml assets/screensavers/art/Frame.qml assets/screensavers/art/saver.json \
 assets/screensavers/bokeh/bokeh.png assets/screensavers/bokeh/main.qml \

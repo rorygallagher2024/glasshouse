@@ -463,6 +463,16 @@ var steps = [
     assert.strictEqual(nosignal.resolve('dvd', '../bad/main.qml'), null);
     assert.strictEqual(nosignal.resolve('dvd', '.hidden'), null);
 
+    // A picture shipped in the folder is offered as the screen's preview.
+    assert.strictEqual(listed[1].preview, undefined, 'no preview without a preview file');
+    assert.strictEqual(nosignal.previewFile('user-dvd'), null);
+    fs.writeFileSync(path.join(dvdDir, 'preview.png'), 'pngbytes');
+    var dvdPrev = nosignal.previewFile('user-dvd');
+    assert.ok(dvdPrev && dvdPrev.mime === 'image/png', 'preview.png is found');
+    assert.strictEqual(nosignal.listCustom()[1].preview, '/api/nosignal/preview?id=user-dvd');
+    assert.strictEqual(nosignal.previewFile('user-missing'), null);
+    assert.strictEqual(nosignal.previewFile('../dvd'), null);
+
     var patchedDvd = nosignal.patch(LG, 'user-dvd');
     assert.ok(patchedDvd.indexOf('id: glasshouseCustomNoSignal') !== -1);
     assert.ok(patchedDvd.indexOf('http://127.0.0.1:8080/nosignal/dvd/main.qml') !== -1);
@@ -477,6 +487,7 @@ var steps = [
       waitFor(function () { return execs.length === 2; }, function () {
         // Removing custom folder falls back cleanly to LG's screen on next apply().
         fs.unlinkSync(path.join(dvdDir, 'dvd.png'));
+        fs.unlinkSync(path.join(dvdDir, 'preview.png'));
         fs.unlinkSync(path.join(dvdDir, 'main.qml'));
         fs.unlinkSync(path.join(dvdDir, 'nosignal.json'));
         fs.rmdirSync(dvdDir);

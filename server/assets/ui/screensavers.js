@@ -84,10 +84,6 @@ function ssPreviewUrl(m) {
   return url.startsWith('/api/') ? api(url) : url;
 }
 
-function ssFallbackSvg() {
-  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l2 2-2 2M13 13h3"/></svg>';
-}
-
 function ssSyncCommunityPreviews(items) {
   let changed = false;
   (items || []).forEach(it => {
@@ -100,43 +96,19 @@ function ssSyncCommunityPreviews(items) {
 }
 
 function renderSsHero(active, d) {
-  const title = q('ss-hero-title');
-  const desc = q('ss-hero-desc');
-  const meta = q('ss-hero-meta');
-  const img = q('ss-hero-img');
-  const empty = q('ss-hero-empty');
-  if (!title) return;
   if (!active) {
-    setIfChanged(title, 'textContent', d.current || '\u2014');
-    if (desc) setIfChanged(desc, 'textContent', '');
-    if (meta) { meta.hidden = true; meta.innerHTML = ''; }
-    if (img) img.hidden = true;
-    if (empty) { empty.innerHTML = ssFallbackSvg(); empty.hidden = false; }
+    fillGalleryHero('ss', { title: d.current || '\u2014' });
     return;
   }
-  setIfChanged(title, 'textContent', active.label || active.id);
-  if (desc) setIfChanged(desc, 'textContent', active.description || '');
-  if (meta) {
-    const upNext = active.id === 'random' && d.staged
-      ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
-      : '';
-    const extra = upNext + ssMeta(active);
-    if (meta.innerHTML !== extra) meta.innerHTML = extra;
-    meta.hidden = !extra;
-  }
-  const prev = ssPreviewUrl(active);
-  if (img && empty) {
-    if (prev) {
-      if (img.getAttribute('src') !== prev) img.setAttribute('src', prev);
-      img.hidden = false;
-      empty.hidden = true;
-    } else {
-      img.hidden = true;
-      if (img.hasAttribute('src')) img.removeAttribute('src');
-      empty.innerHTML = ssFallbackSvg();
-      empty.hidden = false;
-    }
-  }
+  const upNext = active.id === 'random' && d.staged
+    ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
+    : '';
+  fillGalleryHero('ss', {
+    title: active.label || active.id,
+    desc: active.description || '',
+    meta: upNext + ssMeta(active),
+    preview: ssPreviewUrl(active)
+  });
 }
 
 function renderSsGallery(d, locked) {
@@ -152,25 +124,13 @@ function renderSsGallery(d, locked) {
   if (key !== ssListKey_) {
     ssListKey_ = key;
     box.innerHTML = visible.map(m => {
-      const prev = ssPreviewUrl(m);
       const upNext = m.id === 'random' && m.active && d.staged
         ? `<div class="ss-meta">${esc(t('ss.randomUpNext', 'Up next: {name}', { name: saverTitle(d.staged, d.modes) }))}</div>`
         : '';
-      const meta = upNext + ssMeta(m);
-      return `
-        <button type="button" class="ss-card${m.active ? ' on' : ''}" data-ss="${esc(m.id)}"
-                ${(!m.available || locked) ? 'disabled' : ''}>
-          <div class="ss-thumb">
-            ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
-            <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${ssFallbackSvg()}</div>
-            ${m.active ? `<span class="ss-card-badge"><span class="ss-live-dot" aria-hidden="true"></span>${esc(t('ss.inUse', 'In use'))}</span>` : ''}
-          </div>
-          <div class="ss-card-body">
-            <div class="ss-name">${esc(m.label)}</div>
-            <div class="ss-desc">${esc(m.description)}</div>
-            ${meta}
-          </div>
-        </button>`;
+      return galleryCardHtml({
+        attr: 'ss', id: m.id, on: m.active, disabled: !m.available || locked,
+        preview: ssPreviewUrl(m), name: m.label, desc: m.description, meta: upNext + ssMeta(m)
+      });
     }).join('');
   }
   const active = d.modes.find(m => m.active);

@@ -4216,7 +4216,6 @@
  "server.experimental.palmbus.switchedOff": {"from": "Switched off.", "text": "Avslagen."},
  "server.experimental.palmbus.useDefault": {"from": "Use the default", "text": "Använd standard"},
  "server.experimental.palmbus.untried": {"from": "Not yet reported working on webOS {version}. If anything stops working while it is on, switch it off, and let us know either way.", "text": "Ännu inte rapporterad som fungerande på webOS {version}. Om något slutar fungera medan den är på, stäng av den, och berätta för oss hur det gick oavsett."},
- "inputs.noSignal.screen": {"from": "No Signal", "text": "Ingen signal"},
  "search.oled.gsr": {"from": "Global Stress Reduction (GSR)", "text": "Global Stress Reduction (GSR)"},
  "search.oled.tpc": {"from": "Temporal Peak Control (TPC / ASBL)", "text": "Temporal Peak Control (TPC / ASBL)"},
  "home.minimal.noApps": {"from": "No apps yet", "text": "Inga appar än"},
@@ -4397,5 +4396,7 @@
  "home.preset.full": {"text": "Full översikt", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Live-förhandsvisning, bilddetaljer och alla rader", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "layout förväntades", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "okänd startlayout", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "okänd startlayout", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Välj en skärm för Ingen signal", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} skärmar för Ingen signal", "from": "{n} No Signal screens"}
 }

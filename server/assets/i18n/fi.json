@@ -4300,5 +4300,7 @@
  "home.preset.full": {"text": "Täysi näkymä", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Esikatselu, kuvan tiedot ja kaikki rivit", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "asettelua odotettiin", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "tuntematon aloitusasettelu", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "tuntematon aloitusasettelu", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Valitse Ei signaalia -näkymä", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} Ei signaalia -näkymää", "from": "{n} No Signal screens"}
 }

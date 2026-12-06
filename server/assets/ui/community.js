@@ -56,6 +56,7 @@ function renderCommunity(kind) {
 
   const items = Array.isArray(d.items) ? d.items : [];
   if (kind === 'screensaver' && typeof ssSyncCommunityPreviews === 'function') ssSyncCommunityPreviews(items);
+  if (kind === 'nosignal' && typeof nsSyncCommunityPreviews === 'function') nsSyncCommunityPreviews(items);
   const installedCount = items.filter(x => x.installed).length;
   const updateCount = items.filter(x => x.updateAvailable && !x.revoked).length;
   const sum = q(ids.summary);

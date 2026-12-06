@@ -4263,5 +4263,7 @@
  "home.preset.full": {"text": "Teljes nézet", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Élő előnézet, képadatai és minden sor", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "elrendezés szükséges", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "ismeretlen kezdő elrendezés", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "ismeretlen kezdő elrendezés", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Válasszon „Nincs jel” képernyőt", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} „Nincs jel” képernyő", "from": "{n} No Signal screens"}
 }

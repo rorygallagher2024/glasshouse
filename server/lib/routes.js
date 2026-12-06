@@ -381,6 +381,21 @@ function handleSoundbar(req, res) {
   });
 }
 
+// The No Signal screen's state, with a picture for each installed screen:
+// its own preview file, else the catalog's picture of it.
+function noSignalStatus() {
+  var st = nosignal.status();
+  var list = (st && st.customScreens) || [];
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    if (s && !s.preview && s.id && catalogModule && catalogModule.previewUrl) {
+      var prev = catalogModule.previewUrl('nosignal', s.id);
+      if (prev) s.preview = prev;
+    }
+  }
+  return st;
+}
+
 function trimmedString(v) { return typeof v === 'string' ? v.trim() : ''; }
 
 /*
@@ -2176,7 +2191,7 @@ function handleRequest(req, res) {
     return send(res, 200, JSON.stringify({
       ok: true,
       writable: !!config.allowControl,
-      noSignal: nosignal.status(),
+      noSignal: noSignalStatus(),
       inputBar: inputBarModule ? inputBarModule.summary() : null,
       inputBanner: inputBannerModule ? inputBannerModule.summary() : null
     }));
@@ -2284,6 +2299,14 @@ function handleRequest(req, res) {
     }, prevHit.mime);
   }
 
+  if (pathname === '/api/nosignal/preview' && req.method === 'GET') {
+    var nsPrevHit = nosignal.previewFile(String((u.query && u.query.id) || ''));
+    if (!nsPrevHit) return send(res, 404, JSON.stringify({ ok: false, error: 'no preview' }));
+    return sendIconFile(req, res, nsPrevHit.file, function (status, error) {
+      send(res, status, JSON.stringify({ ok: false, error: error }));
+    }, nsPrevHit.mime);
+  }
+
   if (pathname === '/api/screensaver') {
     var ssList = screensaversModule.screensaverList();
     if (catalogModule && catalogModule.previewUrl && ssList && ssList.modes) {
@@ -2295,7 +2318,7 @@ function handleRequest(req, res) {
         }
       }
     }
-    ssList.noSignal = nosignal.status();
+    ssList.noSignal = noSignalStatus();
     return send(res, 200, JSON.stringify(ssList));
   }
 

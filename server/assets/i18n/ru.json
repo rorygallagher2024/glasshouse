@@ -4204,7 +4204,6 @@
  "srv.updateAsk.restarting": {"from": "Restarting Glasshouse", "text": "Перезапуск Glasshouse"},
  "srv.updateAsk.done": {"from": "Glasshouse {version} is installed", "text": "Glasshouse {version} установлен"},
  "srv.updateAsk.current": {"from": "Glasshouse is already up to date", "text": "Glasshouse уже обновлён"},
- "inputs.noSignal.screen": {"text": "Нет сигнала", "from": "No Signal"},
  "search.oled.gsr": {"text": "Снижение нагрузки на экран (GSR)", "from": "Global Stress Reduction (GSR)"},
  "search.oled.tpc": {"text": "Ограничение пиковой яркости (TPC / ASBL)", "from": "Temporal Peak Control (TPC / ASBL)"},
  "srv.art.museumOdd": {"text": "музей прислал неожиданный ответ", "from": "the museum sent something unexpected"},
@@ -4388,5 +4387,7 @@
  "home.preset.full": {"text": "Полная панель", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Предпросмотр, данные изображения и все строки", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "ожидается макет", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "неизвестный стартовый макет", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "неизвестный стартовый макет", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "Выберите экран «Нет сигнала»", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} экранов «Нет сигнала»", "from": "{n} No Signal screens"}
 }
