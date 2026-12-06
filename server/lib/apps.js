@@ -23,13 +23,13 @@ var execFile = require('child_process').execFile;
 var execFn = execFile;
 var screensavers = require('./screensavers');
 var names = require('./names');
+var browsers = require('./browsers');
 
 var OVERRIDE_DIR = '/var/lib/tvweb/appinfo-overrides';
 var HIDDEN_APPS_FILE = '/var/lib/tvweb/hidden_apps';
 // A saved web page's title as the browser set it, kept on its first rename so
 // clearing the name can put it back.
 var PAGE_TITLES_FILE = '/var/lib/tvweb/saved_page_titles.json';
-var BROWSER_ID = 'com.webos.app.browser';
 var TILE_HIDING_FLAG_FILE = '/var/lib/tvweb/tile_hiding_enabled';
 var TILES_HELD_ERROR = msg('srv.apps.tilesHeld', 'Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.');
 var TILES_NOT_TAKEN_ERROR = msg('srv.apps.tilesNotTaken', 'The TV did not take the change to its apps, so it was undone.');
@@ -820,17 +820,18 @@ function getApps(cb) {
       for (i = 0; i < rawLps.length; i++) {
         a = rawLps[i];
         /*
-         * A web page saved to the home screen is a bookmark tile of the
+         * A web page saved to the home screen is a bookmark tile of a
          * browser's. Merged by app id it would rename the browser after the
          * page and hide every page but one, so each is listed on its own.
          * Other apps have bookmark tiles too (AirPlay's only tile, an HDMI
          * input given a name) and stay with their app.
          */
-        if (a && a.id === BROWSER_ID && a.lptype === 'bookmark') {
+        if (browsers.isSavedPage(a)) {
           savedPages.push({
             launchPointId: a.launchPointId,
             title: a.title || '',
             appId: a.id,
+            browser: a.id,
             address: (a.params && (a.params.target || a.params.url)) || '',
             renamed: originals.hasOwnProperty(a.launchPointId)
           });
@@ -950,6 +951,9 @@ function getApps(cb) {
             systemTiles: systemTiles,
             running: running,
             savedPages: savedPages,
+            pageBrowsers: browsers.PAGE_BROWSERS.filter(function (b) { return appMap[b]; }).map(function (b) {
+              return { id: b, title: appMap[b].title };
+            }),
             hiddenCount: Object.keys(hiddenMap).length,
             tileHidingEnabled: isTileHidingEnabled(),
             tileHidingNudge: (nudge || samrescan.canRereadApp()) ? true : nudge,
@@ -1296,12 +1300,13 @@ function pageUrl(address) {
 }
 
 var BAD_ADDRESS = 'enter a web address, such as bbc.co.uk';
+var BAD_BROWSER = 'that browser cannot open saved pages';
 
 function findSavedPage(lpId, cb) {
   lunaFn('com.webos.applicationManager/listLaunchPoints', {}, function (r) {
     var lps = (r && r.launchPoints) || [];
     for (var i = 0; i < lps.length; i++) {
-      if (lps[i].launchPointId === lpId && lps[i].lptype === 'bookmark' && lps[i].id === BROWSER_ID) return cb(lps[i]);
+      if (lps[i].launchPointId === lpId && browsers.isSavedPage(lps[i])) return cb(lps[i]);
     }
     cb(null);
   });
@@ -1311,8 +1316,12 @@ function findSavedPage(lpId, cb) {
  * The tile keeps its id and its place on the home screen: updateLaunchPoint
  * takes a new title and a new address alike. An empty name puts back the title
  * the browser gave the page. An address left out is kept as it is.
+ *
+ * A tile cannot change app, so another browser is a new tile, added before the
+ * old one is removed: the page has a new id and goes to the end of the home
+ * screen.
  */
-function editSavedPage(launchPointId, title, address, cb) {
+function editSavedPage(launchPointId, title, address, browser, cb) {
   if (!configObj || !configObj.allowControl) {
     return cb({ ok: false, error: msg('srv.controlsOff.apps', 'Control is disabled in server configuration') });
   }
@@ -1325,6 +1334,7 @@ function editSavedPage(launchPointId, title, address, cb) {
     target = pageUrl(address);
     if (!target) return cb({ ok: false, error: BAD_ADDRESS });
   }
+  if (browser && !browsers.isPageBrowser(browser)) return cb({ ok: false, error: BAD_BROWSER });
 
   findSavedPage(lpId, function (lp) {
     if (!lp) return cb({ ok: false, error: msg('srv.apps.pageGone', 'that saved page is no longer on the TV') });
@@ -1335,25 +1345,49 @@ function editSavedPage(launchPointId, title, address, cb) {
     } else if (name !== lp.title && !originals.hasOwnProperty(lpId)) {
       originals[lpId] = lp.title;
     }
-    var change = { launchPointId: lpId, title: name };
-    if (target) {
-      var params = {};
-      for (var k in (lp.params || {})) params[k] = lp.params[k];
-      params.target = target.url;
-      change.params = params;
+    var params = {};
+    for (var k in (lp.params || {})) params[k] = lp.params[k];
+    if (target) params.target = target.url;
+    var saveTitles = function () {
+      try { fs.writeFileSync(PAGE_TITLES_FILE, JSON.stringify(originals), 'utf8'); } catch (e) {}
+    };
+
+    if (browser && browser !== lp.id) {
+      return lunaFn('com.webos.applicationManager/addLaunchPoint',
+                    { id: browser, title: name, params: params }, function (r) {
+        if (!r || r.returnValue !== true) return cb({ ok: false, error: msg('srv.apps.addRefused', 'the TV would not add it') });
+        lunaFn('com.webos.applicationManager/removeLaunchPoint', { launchPointId: lpId }, function (x) {
+          // Not two tiles for one page: the new one goes again.
+          if (!x || x.returnValue !== true) {
+            return lunaFn('com.webos.applicationManager/removeLaunchPoint', { launchPointId: r.launchPointId }, function () {
+              cb({ ok: false, error: msg('srv.tvRefused', 'the TV would not change it') });
+            });
+          }
+          if (originals.hasOwnProperty(lpId)) {
+            originals[r.launchPointId] = originals[lpId];
+            delete originals[lpId];
+          }
+          saveTitles();
+          cb({ ok: true, launchPointId: r.launchPointId, title: name, address: params.target, browser: browser });
+        });
+      });
     }
+
+    var change = { launchPointId: lpId, title: name };
+    if (target) change.params = params;
     lunaFn('com.webos.applicationManager/updateLaunchPoint', change, function (u) {
       if (!u || u.returnValue !== true) return cb({ ok: false, error: msg('srv.tvRefused', 'the TV would not change it') });
-      try { fs.writeFileSync(PAGE_TITLES_FILE, JSON.stringify(originals), 'utf8'); } catch (e) {}
+      saveTitles();
       cb({ ok: true, title: name, address: target ? target.url : undefined });
     });
   });
 }
 
 /*
- * The same tile the browser makes when a page is saved from it.
+ * The same tile LG's browser makes when a page is saved from it, for LG's
+ * browser when none is named.
  */
-function addSavedPage(address, title, cb) {
+function addSavedPage(address, title, browser, cb) {
   if (!configObj || !configObj.allowControl) {
     return cb({ ok: false, error: msg('srv.controlsOff.apps', 'Control is disabled in server configuration') });
   }
@@ -1361,10 +1395,12 @@ function addSavedPage(address, title, cb) {
   if (!target) return cb({ ok: false, error: BAD_ADDRESS });
   var name = String(title == null ? '' : title).replace(/\s+/g, ' ').trim() || target.host;
   if (name.length > 60) return cb({ ok: false, error: msg('srv.apps.nameTooLong', 'names are limited to 60 characters') });
+  var app = browser || browsers.LG_BROWSER;
+  if (!browsers.isPageBrowser(app)) return cb({ ok: false, error: BAD_BROWSER });
   lunaFn('com.webos.applicationManager/addLaunchPoint',
-         { id: BROWSER_ID, title: name, params: { target: target.url } }, function (r) {
+         { id: app, title: name, params: { target: target.url } }, function (r) {
     if (!r || r.returnValue !== true) return cb({ ok: false, error: msg('srv.apps.addRefused', 'the TV would not add it') });
-    cb({ ok: true, launchPointId: r.launchPointId, title: name });
+    cb({ ok: true, launchPointId: r.launchPointId, title: name, browser: app });
   });
 }
 

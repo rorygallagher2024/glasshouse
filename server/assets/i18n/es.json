@@ -1,4 +1,6 @@
 {
+ "apps.pages.browser": {"from": "Opens in", "text": "Se abre en"},
+ "apps.pages.moveNote": {"from": "Moved to another browser, the page becomes a new tile at the end of the home screen.", "text": "Al pasarla a otro navegador, la página pasa a ser un mosaico nuevo al final de la pantalla de inicio."},
  "apps.remoteKeys.observedColor": {"text": "Glasshouse debe estar en ejecución para usar este acceso directo. La tecla puede seguir realizando su acción original en la aplicación actual.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},
  "apps.remoteKeys.observedChannel": {"text": "Glasshouse debe estar en ejecución para usar este acceso directo. La tecla puede seguir cambiando el canal.", "from": "Glasshouse must be running for this shortcut. The key may still change the channel."},
  "apps.remoteKeys.step": {"text": "Paso del brillo", "from": "Brightness step"},

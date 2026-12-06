@@ -118,11 +118,26 @@ function pageHost(url) {
   try { return new URL(url).host.replace(/^www\./, ''); } catch (e) { return url || ''; }
 }
 
+// The browsers a page can open in, as <option>s: only offered with more than one installed.
+function pageBrowserOptions(d, selected) {
+  return (d.pageBrowsers || []).map(b =>
+    `<option value="${esc(b.id)}"${b.id === selected ? ' selected' : ''}>${esc(b.title)}</option>`).join('');
+}
+
+function pageBrowserTitle(d, id) {
+  const b = (d.pageBrowsers || []).find(x => x.id === id);
+  return b ? b.title : id;
+}
+
 function renderSavedPages(d) {
   const pages = d.savedPages || [];
+  const choose = (d.pageBrowsers || []).length > 1;
   q('apps-pages-summary').textContent = !pages.length ? t('apps.pages.none', 'None yet')
     : pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length });
   q('page-add').hidden = !d.writable;
+  const addBrowser = q('page-add-browser');
+  addBrowser.hidden = !choose;
+  if (choose) addBrowser.innerHTML = pageBrowserOptions(d, addBrowser.value || 'com.webos.app.browser');
   const pageList = q('apps-pages-list');
   if (!pages.length) {
     pageList.innerHTML = `<div class="sub" style="padding:14px 0">${esc(t('apps.pages.none', 'None yet'))}</div>`;
@@ -134,7 +149,7 @@ function renderSavedPages(d) {
     return `<div class="prot-row" id="page-${id}">
       <div class="prot-main">
         <div class="prot-title">${esc(p.title)}</div>
-        <div class="prot-desc">${esc(where || t('apps.pages.saved', 'Saved page'))}${p.renamed ? ' &middot; ' + esc(t('apps.pages.renamed', 'renamed')) : ''}</div>
+        <div class="prot-desc">${esc(where || t('apps.pages.saved', 'Saved page'))}${choose ? ' &middot; ' + esc(pageBrowserTitle(d, p.browser)) : ''}${p.renamed ? ' &middot; ' + esc(t('apps.pages.renamed', 'renamed')) : ''}</div>
       </div>
       <div class="prot-status page-acts">
         <button type="button" class="pill idle" onclick="editPage('${id}')" ${d.writable ? '' : 'disabled'}>${esc(t('apps.pages.edit', 'Edit'))}</button>
@@ -149,6 +164,7 @@ function editPage(lpId) {
   const row = q('page-' + lpId);
   if (!p || !row) return;
   const id = esc(lpId);
+  const choose = (appsData.pageBrowsers || []).length > 1;
   const cancel = `onkeydown="if(event.key==='Escape')renderSavedPages(appsData)"`;
   row.innerHTML = `<div class="prot-main">
       <form class="toast-form page-edit" onsubmit="event.preventDefault();savePage('${id}')">
@@ -157,9 +173,11 @@ function editPage(lpId) {
         <input type="text" id="page-name-${id}" maxlength="60" autocomplete="off" spellcheck="false"
           placeholder="${esc(p.renamed ? t('apps.pages.resetName', 'Empty puts back its own title') : t('apps.pages.name', 'Name'))}" value="${esc(p.title)}"
           aria-label="${esc(t('apps.pages.name', 'Name'))}" ${cancel}>
+        ${choose ? `<select class="pill-sel" id="page-browser-${id}" aria-label="${esc(t('apps.pages.browser', 'Opens in'))}" ${cancel}>${pageBrowserOptions(appsData, p.browser)}</select>` : ''}
         <button type="submit">${esc(t('apps.pages.save', 'Save'))}</button>
         <button type="button" onclick="renderSavedPages(appsData)">${esc(t('common.cancel', 'Cancel'))}</button>
       </form>
+      ${choose ? `<div class="sub">${esc(t('apps.pages.moveNote', 'Moved to another browser, the page becomes a new tile at the end of the home screen.'))}</div>` : ''}
       <div class="sub page-add-msg" id="page-msg-${id}" role="alert"></div>
     </div>`;
   const inp = q('page-name-' + lpId);
@@ -168,14 +186,14 @@ function editPage(lpId) {
 }
 
 async function addPage() {
-  const url = q('page-add-url'), name = q('page-add-name'), btn = q('page-add-btn'), msg = q('page-add-msg');
+  const url = q('page-add-url'), name = q('page-add-name'), browser = q('page-add-browser'), btn = q('page-add-btn'), msg = q('page-add-msg');
   msg.textContent = '';
   if (!url.value.trim()) return url.focus();
   if (btn) { btn.disabled = true; btn.classList.add('busy'); }
   try {
     const r = await fetch(api('/api/apps/add-page'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ address: url.value, title: name.value })
+      body: JSON.stringify({ address: url.value, title: name.value, browser: browser.hidden ? undefined : browser.value })
     });
     const j = await r.json().catch(() => ({}));
     // Beside the field it is about, and in a sentence's case: the server's
@@ -208,12 +226,13 @@ async function removePage(lpId) {
 
 async function savePage(lpId) {
   const name = q('page-name-' + lpId), url = q('page-url-' + lpId), msg = q('page-msg-' + lpId);
+  const browser = q('page-browser-' + lpId);
   if (!name || !url) return;
   msg.textContent = '';
   try {
     const r = await fetch(api('/api/apps/edit-page'), {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ launchPointId: lpId, title: name.value, address: url.value })
+      body: JSON.stringify({ launchPointId: lpId, title: name.value, address: url.value, browser: browser ? browser.value : undefined })
     });
     const j = await r.json().catch(() => ({}));
     // A refused edit stays open with the reason, so nothing typed is lost.

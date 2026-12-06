@@ -1,4 +1,6 @@
 {
+ "apps.pages.browser": {"from": "Opens in", "text": "Mở bằng"},
+ "apps.pages.moveNote": {"from": "Moved to another browser, the page becomes a new tile at the end of the home screen.", "text": "Khi chuyển sang trình duyệt khác, trang sẽ thành một ô mới ở cuối Màn hình chính."},
  "apps.remote.desc": {"from": "Folds buttons your remote does not have into Buttons on other remotes. Keys you have changed always stay visible.", "text": "Thu gọn các nút không có trên điều khiển của bạn vào «Nút trên các điều khiển khác». Các nút bạn đã đổi luôn được hiển thị."},
  "apps.remote.detected": {"from": "Detected: {name}", "text": "Đã phát hiện: {name}"},
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Nút trên các điều khiển khác ({n})"},

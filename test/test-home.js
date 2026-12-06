@@ -236,6 +236,10 @@ function luna(uri, p, cb) {
         largeIcon: '/x/browser.png', params: { target: 'http://192.168.1.125:8123' } },
       { id: 'com.webos.app.browser', launchPointId: '576151', lptype: 'bookmark', title: 'Weather',
         largeIcon: '/x/browser.png', params: { target: 'https://example.com/weather' } });
+    // One saved for the Chromium port, which reads target as LG's browser does.
+    if (tv.chromiumPage) r.launchPoints.push(
+      { id: 'io.github.sarahahzub.chromium', launchPointId: '576152', lptype: 'bookmark', title: 'Live Sports',
+        largeIcon: '/x/chromium.png', params: { target: 'https://example.com/sports' } });
   } else if (uri === 'com.webos.service.eim/getAllInputStatus') {
     // As a G3 reports them: a receiver with a console behind it on HDMI 2, HDMI 1 empty.
     r.devices = tv.devices || [
@@ -517,6 +521,20 @@ step('saved web pages are apps of their own, opened in the browser at their addr
           done();
         });
       });
+    });
+  });
+});
+
+step('a page saved for Chromium opens in Chromium', function (done) {
+  start(null);
+  tv.chromiumPage = true;
+  home.catalogue(function (c) {
+    assert.ok(c.order.app.indexOf('page:576152') !== -1, JSON.stringify(c.order.app));
+    assert.ok(c.order.app.indexOf('io.github.sarahahzub.chromium') === -1, 'not listed as the app itself');
+    home.open({ kind: 'app', id: 'page:576152' }, function (r) {
+      assert.ok(r.ok, JSON.stringify(r));
+      assert.deepEqual(tv.launches.pop(), { id: 'io.github.sarahahzub.chromium', params: { target: 'https://example.com/sports' } });
+      done();
     });
   });
 });

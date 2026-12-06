@@ -36,6 +36,7 @@ function fakeTv(opts) {
     controls: [],
     alwaysOn: !!opts.alwaysOn,
     scans: opts.scans,
+    noChromium: !!opts.noChromium,
     step: 10,
     barStyle: 'lg'
   };
@@ -51,7 +52,7 @@ function fakeTv(opts) {
       r.timeFormat = tv.timeFormat;
     } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
       r.launchPoints = [{ id: 'netflix', title: 'Netflix' }].concat(tv.pages.map(function (pg, i) {
-        return { id: 'com.webos.app.browser', lptype: 'bookmark', launchPointId: String(i), title: pg.title, params: { target: pg.address } };
+        return { id: pg.browser || 'com.webos.app.browser', lptype: 'bookmark', launchPointId: String(i), title: pg.title, params: { target: pg.address } };
       }));
     }
     process.nextTick(function () { cb(r); });
@@ -93,7 +94,15 @@ function fakeTv(opts) {
       isDisabled: function () { return !tv.scans; }
     },
     apps: {
-      addSavedPage: function (address, title, cb) { tv.controls.push(['addPage', address]); tv.pages.push({ title: title, address: address }); cb({ ok: true }); }
+      // sam refuses a tile for an app the TV does not have.
+      addSavedPage: function (address, title, browser, cb) {
+        if (browser && tv.noChromium) return cb({ ok: false, error: 'the TV would not add it' });
+        tv.controls.push(['addPage', address, browser]);
+        var page = { title: title, address: address };
+        if (browser) page.browser = browser;
+        tv.pages.push(page);
+        cb({ ok: true });
+      }
     },
     remoteKeys: {
       getRemoteKeys: function (cb) {
@@ -125,7 +134,7 @@ function fakeTv(opts) {
     screensavers: {
       screensaverMode: function () { return tv.saver.mode; },
       screensaverLevel: function () { return tv.saver.level; },
-      screensaverList: function () { return tv.savers.map(function (id) { return { id: id, available: true }; }); }
+      screensaverList: function () { return { modes: tv.savers.map(function (id) { return { id: id, available: true }; }) }; }
     }
   };
   tv.use = function () {
@@ -185,9 +194,26 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       remoteSelection: { mode: 'auto' },
       quickAccess: { 1: 'netflix', 2: '' },
       screensaver: { mode: 'aquarium', level: 'bright' },
-      screensaverPowerOff: 120
+      screensaverPowerOff: 120,
+      haBar: []
     });
     done();
+  });
+});
+
+step('a page saved for Chromium keeps its browser, and comes back in LG\'s where Chromium is missing', function (done) {
+  var chromium = 'io.github.sarahahzub.chromium';
+  var tv = fakeTv({ settings: {}, pages: [{ title: 'Live Sports', address: 'https://example.com/sports', browser: chromium }] });
+  tv.use();
+  backup.create(function (b) {
+    assert.deepEqual(b.settings.savedPages, [{ title: 'Live Sports', address: 'https://example.com/sports', browser: chromium }]);
+    var other = fakeTv({ settings: {}, pages: [], noChromium: true });
+    other.use();
+    backup.restore({ format: 'glasshouse-backup', version: 1, settings: { savedPages: b.settings.savedPages } }, function (r) {
+      assert.strictEqual(r.ok, true);
+      assert.deepEqual(other.pages, [{ title: 'Live Sports', address: 'https://example.com/sports' }]);
+      done();
+    });
   });
 });
 

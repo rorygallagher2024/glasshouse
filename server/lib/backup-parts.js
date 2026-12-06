@@ -39,7 +39,7 @@ var haBar = null;
 /** @type {function(function(boolean): void): void} */
 var alwaysOnSupported = function (cb) { cb(false); };
 
-var BROWSER_APP = 'com.webos.app.browser';
+var browsers = require('./browsers');
 
 function isBool(v) { return typeof v === 'boolean'; }
 function isOn(v) { return v === true || v === 'on' || v === 'ON' || v === 'true'; }
@@ -238,20 +238,29 @@ var PARTS = [
     write: function (v, cb) { control('deviceScans', v, cb); }
   },
   {
-    // Each web page saved to the Home screen, as { title, address }. A restore adds those missing.
+    /*
+     * Each web page saved to the Home screen, as { title, address }, with
+     * browser only for one that opens in another than LG's, so a backup of
+     * LG's alone reads as it did before. A restore adds those missing.
+     */
     id: 'savedPages',
     valid: function (v) {
       return Array.isArray(v) && v.length <= 100 && v.every(function (p) {
         return isObject(p) && typeof p.title === 'string' && p.title.length <= 60 &&
-          typeof p.address === 'string' && /^https?:\/\//i.test(p.address) && p.address.length <= 2048;
+          typeof p.address === 'string' && /^https?:\/\//i.test(p.address) && p.address.length <= 2048 &&
+          (p.browser === undefined || browsers.isPageBrowser(p.browser));
       });
     },
     read: function (cb) {
       luna('com.webos.applicationManager/listLaunchPoints', {}, function (r) {
         if (!r || !Array.isArray(r.launchPoints)) return cb(undefined);
         cb(r.launchPoints.filter(function (p) {
-          return p && p.id === BROWSER_APP && p.lptype === 'bookmark' && p.params && typeof p.params.target === 'string';
-        }).map(function (p) { return { title: String(p.title || ''), address: p.params.target }; }));
+          return browsers.isSavedPage(p) && p.params && typeof p.params.target === 'string';
+        }).map(function (p) {
+          var page = { title: String(p.title || ''), address: p.params.target };
+          if (p.id !== browsers.LG_BROWSER) page.browser = p.id;
+          return page;
+        }));
       });
     },
     merge: function (v, current) {
@@ -263,9 +272,15 @@ var PARTS = [
       var failed = [];
       (function next(i) {
         if (i >= add.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });
-        apps.addSavedPage(add[i].address, add[i].title, function (r) {
-          if (!r || !r.ok) failed.push(add[i].address);
-          next(i + 1);
+        var page = add[i];
+        apps.addSavedPage(page.address, page.title, page.browser, function (r) {
+          if (r && r.ok) return next(i + 1);
+          // Restored to a TV without that browser, the page still comes back, in LG's.
+          if (!page.browser) { failed.push(page.address); return next(i + 1); }
+          apps.addSavedPage(page.address, page.title, null, function (r2) {
+            if (!r2 || !r2.ok) failed.push(page.address);
+            next(i + 1);
+          });
         });
       })(0);
     }
@@ -441,7 +456,7 @@ var NOT_CARRIED = {
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
   screensaverRandomPool: 'choose',
   powerOn: 'action', powerOff: 'action', reboot: 'action', refresherSchedule: 'action', refresherCancel: 'action',
-  soundTest: 'action',
+  soundTest: 'action', channel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
@@ -458,6 +473,8 @@ var NOT_CARRIED = {
   appAutoUpdate: 'choose',
   // Rewrites LG's app list and restarts its app manager; Glasshouse Home's own hiding is in the layout.
   tileHiding: 'choose',
+  // Rewrites LG's No Signal screen, as tile hiding rewrites its app list.
+  plainNoSignal: 'choose',
   // Screen saver entity slots and colors can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose',
   setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setPointerSettings: 'experimental',

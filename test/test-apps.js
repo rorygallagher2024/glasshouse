@@ -658,6 +658,111 @@ test('closeRunningApp kills web apps, closes native apps, handles close all, and
   });
 });
 
+/*
+ * Saved web pages: bookmark tiles of LG's browser or of the Chromium port, as
+ * webOS 10.3 (a C5) lists them. sam's own tiles for both browsers are default
+ * launch points, and stay with their apps.
+ */
+function pageTv() {
+  var tv = { calls: [], nextId: 900, lps: [
+    { id: 'com.webos.app.browser', launchPointId: 'com.webos.app.browser_default', lptype: 'default', title: 'Web Browser' },
+    { id: 'io.github.sarahahzub.chromium', launchPointId: 'io.github.sarahahzub.chromium_default', lptype: 'default', title: 'Chromium Browser' },
+    { id: 'com.webos.app.browser', launchPointId: '501', lptype: 'bookmark', title: 'Live Sports', params: { target: 'https://example.com/sports' } },
+    { id: 'io.github.sarahahzub.chromium', launchPointId: '502', lptype: 'bookmark', title: 'Weather', params: { target: 'https://example.com/weather' } }
+  ] };
+  tv.luna = function (uri, params, cb) {
+    tv.calls.push([uri, params]);
+    if (uri === 'com.webos.applicationManager/listApps') {
+      return cb({ apps: [
+        { id: 'com.webos.app.browser', title: 'Web Browser', systemApp: true, folderPath: '/usr/palm/applications/com.webos.app.browser' },
+        { id: 'io.github.sarahahzub.chromium', title: 'Chromium Browser', removable: true,
+          folderPath: '/media/developer/apps/usr/palm/applications/io.github.sarahahzub.chromium' }
+      ] });
+    }
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') return cb({ returnValue: true, launchPoints: tv.lps });
+    if (uri === 'com.webos.applicationManager/addLaunchPoint') {
+      var lp = { id: params.id, launchPointId: String(tv.nextId++), lptype: 'bookmark', title: params.title, params: params.params };
+      tv.lps.push(lp);
+      return cb({ returnValue: true, launchPointId: lp.launchPointId });
+    }
+    if (uri === 'com.webos.applicationManager/removeLaunchPoint') {
+      if (tv.refuseRemove) return cb({ returnValue: false });
+      tv.lps = tv.lps.filter(function (x) { return x.launchPointId !== params.launchPointId; });
+      return cb({ returnValue: true });
+    }
+    if (uri === 'com.webos.applicationManager/updateLaunchPoint') return cb({ returnValue: true });
+    cb({ returnValue: true });
+  };
+  init({ luna: tv.luna, config: { allowControl: true } });
+  return tv;
+}
+
+test('getApps lists pages saved for either browser, each with its browser', function (done) {
+  pageTv();
+  apps.getApps(function (r) {
+    assert.deepEqual(r.savedPages.map(function (p) { return [p.launchPointId, p.title, p.browser, p.address]; }), [
+      ['501', 'Live Sports', 'com.webos.app.browser', 'https://example.com/sports'],
+      ['502', 'Weather', 'io.github.sarahahzub.chromium', 'https://example.com/weather']
+    ]);
+    var chromium = r.installed.filter(function (a) { return a.id === 'io.github.sarahahzub.chromium'; })[0];
+    assert.strictEqual(chromium.title, 'Chromium Browser', 'not renamed after a page saved for it');
+    assert.deepEqual(r.pageBrowsers, [
+      { id: 'com.webos.app.browser', title: 'Web Browser' },
+      { id: 'io.github.sarahahzub.chromium', title: 'Chromium Browser' }
+    ]);
+    done();
+  });
+});
+
+test('addSavedPage adds the tile for the browser named, LG\'s when none is', function (done) {
+  var tv = pageTv();
+  apps.addSavedPage('bbc.co.uk', 'BBC', 'io.github.sarahahzub.chromium', function (r) {
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.strictEqual(r.browser, 'io.github.sarahahzub.chromium');
+    assert.deepEqual(tv.calls.pop(), ['com.webos.applicationManager/addLaunchPoint',
+      { id: 'io.github.sarahahzub.chromium', title: 'BBC', params: { target: 'https://bbc.co.uk' } }]);
+    apps.addSavedPage('bbc.co.uk', '', null, function (r2) {
+      assert.strictEqual(r2.browser, 'com.webos.app.browser');
+      apps.addSavedPage('bbc.co.uk', '', 'com.netflix.ninja', function (r3) {
+        assert.strictEqual(r3.ok, false, 'only a browser that reads target');
+        done();
+      });
+    });
+  });
+});
+
+test('editSavedPage moves a page to another browser as a new tile, keeping its original title', function (done) {
+  var tv = pageTv();
+  apps.editSavedPage('501', 'Sports', null, null, function (renamed) {
+    assert.ok(renamed.ok, JSON.stringify(renamed));
+    tv.lps[2].title = 'Sports';
+    apps.editSavedPage('501', 'Sports', '', 'io.github.sarahahzub.chromium', function (r) {
+      assert.ok(r.ok, JSON.stringify(r));
+      assert.strictEqual(r.launchPointId, '900');
+      var pages = tv.lps.filter(function (p) { return p.lptype === 'bookmark'; });
+      assert.deepEqual(pages.map(function (p) { return [p.launchPointId, p.id, p.title, p.params.target]; }), [
+        ['502', 'io.github.sarahahzub.chromium', 'Weather', 'https://example.com/weather'],
+        ['900', 'io.github.sarahahzub.chromium', 'Sports', 'https://example.com/sports']
+      ]);
+      apps.getApps(function (g) {
+        var moved = g.savedPages.filter(function (p) { return p.launchPointId === '900'; })[0];
+        assert.strictEqual(moved.renamed, true, 'clearing its name still puts back the title the browser gave it');
+        done();
+      });
+    });
+  });
+});
+
+test('editSavedPage leaves one tile when the TV will not remove the old one', function (done) {
+  var tv = pageTv();
+  tv.refuseRemove = true;
+  apps.editSavedPage('501', 'Live Sports', '', 'io.github.sarahahzub.chromium', function (r) {
+    assert.strictEqual(r.ok, false);
+    assert.deepEqual(tv.calls.pop(), ['com.webos.applicationManager/removeLaunchPoint', { launchPointId: '900' }]);
+    done();
+  });
+});
+
 var failures = 0;
 
 /*
