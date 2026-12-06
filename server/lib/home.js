@@ -249,7 +249,7 @@ var LAYOUT_PRESETS = [
     id: 'classic',
     settings: {
       view: 'standard', rowsBottom: false, centerRows: false,
-      clockPosition: 'auto', iconShape: 'auto',
+      clockPosition: 'left', iconShape: 'auto',
       showClock: true, showLastOn: true, showAppCount: true, showAppLabels: true,
       appCards: false, cardFade: 20, focusPulse: false,
       livePreview: false, picture: false, darkening: 100, hiddenRows: []

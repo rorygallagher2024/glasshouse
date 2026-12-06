@@ -120,7 +120,9 @@ assert.ok(plain.indexOf('                visible: text.length > 0 && (currentKey
 assert.ok(plain.indexOf('visible: photoBody.text.length > 0\n') !== -1, 'other lines are left as they are');
 assert.ok(plain.indexOf('id: glasshouseNoSignal\n') !== -1, 'dynamic controller injected');
 assert.ok(plain.indexOf('property string mode: "plain"') !== -1, 'initial mode baked in');
-assert.ok(plain.indexOf('property string liveApi: "http://127.0.0.1:8080/api/nosignal/live?k=a%20b"') !== -1, 'live poll address with token');
+assert.ok(plain.indexOf('property string liveApi: "http://127.0.0.1:8080/api/nosignal/live"') !== -1, 'live poll address');
+// The patched file is readable by any app on the TV: the token is never in it.
+assert.strictEqual(plain.indexOf('a%20b'), -1, 'no token in the patched file');
 var icon = nosignal.patch(LG, 'icon');
 assert.ok(icon.indexOf('            Canvas {\n                id: glasshouseNoSignalIcon\n') !== -1, 'the icon sits before the heading');
 assert.ok(icon.indexOf('glasshouseNoSignalIcon') < icon.indexOf('            ScreensaverMainText {'), 'and inside the drifting column');
@@ -134,7 +136,8 @@ var art = nosignal.patch(LG, 'art');
 assert.ok(art.indexOf('    Item {\n        id: glasshouseNoSignal\n') !== -1, 'the controller sits beside the box, at its level');
 assert.ok(art.indexOf('id: glasshouseNoSignal') < art.indexOf('    RandomMoveItem {'), 'and before it, so the box is drawn over them');
 assert.ok(art.indexOf('        id: element\n        opacity: currentKey === "noSignal" && glasshouseNoSignal.hidesLg ? 0 : 1\n') !== -1, 'the box fades once Art or a custom screen hides it');
-assert.ok(art.indexOf('property string api: "http://127.0.0.1:8080/api/art/next?k=a%20b"') !== -1, 'Art\'s address, with the token');
+assert.ok(art.indexOf('property string api: "http://127.0.0.1:8080/api/art/next"') !== -1, 'Art\'s address');
+assert.strictEqual(art.indexOf('a%20b'), -1, 'no token in the Art patch');
 assert.ok(art.indexOf('text: headerText.text') !== -1, 'LG\'s own words for No Signal on the label');
 assert.strictEqual(nosignal.patch(LG.replace('    RandomMoveItem {\n', '    Item {\n'), 'art'), null, 'no drifting box, no Art');
 var staticIcon = nosignal.patch(LG.replace('    RandomMoveItem {\n', '    Item {\n'), 'icon');
@@ -215,6 +218,28 @@ var steps = [
         assert.deepEqual(execs, ['/bin/umount ' + file], 'unmounted without killing inputcommon');
         console.log('  ✓ switched off while dynamically mounted, unmounted without restart');
         next();
+      }, 80);
+    });
+  },
+  function (next) {
+    // Switched back to LG's screen while a restart is still owed: the input app
+    // may be running an older, fixed patch, so the restart is kept and made.
+    execs = []; foreground = 'com.webos.app.browser'; behind = ['com.webos.app.hdmi2'];
+    nosignal.set('plain', function () {
+      setTimeout(function () {
+        assert.strictEqual(nosignal.status().restartPending, true, 'restart owed while an input is open behind');
+        execs = [];
+        nosignal.set(false, function (r) {
+          assert.strictEqual(r.applied, false);
+          assert.strictEqual(r.restartPending, true, 'the owed restart is kept');
+          behind = [];
+          waitFor(function () { return execs.indexOf('/usr/bin/killall com.webos.app.inputcommon') !== -1; }, function () {
+            assert.strictEqual(execs[0], '/bin/umount ' + file);
+            foreground = 'com.webos.app.home';
+            console.log('  ✓ switched back to LG\'s screen with a restart owed, the restart is still made');
+            next();
+          });
+        });
       }, 80);
     });
   },
@@ -466,7 +491,7 @@ var steps = [
 
     var patchedDvd = nosignal.patch(LG, 'user-dvd');
     assert.ok(patchedDvd.indexOf('id: glasshouseCustomNoSignal') !== -1);
-    assert.ok(patchedDvd.indexOf('http://127.0.0.1:8080/nosignal/dvd/main.qml?k=a%20b') !== -1);
+    assert.ok(patchedDvd.indexOf('http://127.0.0.1:8080/nosignal/dvd/main.qml') !== -1);
     assert.ok(patchedDvd.indexOf('opacity: currentKey === "noSignal" && glasshouseNoSignal.hidesLg ? 0 : 1') !== -1);
     assert.strictEqual(nosignal.patch(LG, 'user-bad'), null, 'invalid custom screen refuses patch');
 
@@ -476,7 +501,7 @@ var steps = [
       assert.strictEqual(r.applied, true);
       assert.strictEqual(r.custom, true);
       assert.strictEqual(nosignal.live().mode, 'user-dvd');
-      assert.strictEqual(nosignal.live().url, 'http://127.0.0.1:8080/nosignal/dvd/main.qml?k=a%20b');
+      assert.strictEqual(nosignal.live().url, 'http://127.0.0.1:8080/nosignal/dvd/main.qml');
       waitFor(function () { return execs.length === 2; }, function () {
         // Removing custom folder falls back cleanly to LG's screen on next apply().
         fs.unlinkSync(path.join(dvdDir, 'dvd.png'));

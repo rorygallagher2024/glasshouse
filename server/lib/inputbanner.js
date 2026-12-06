@@ -91,6 +91,12 @@ function patchLaunchBanner(text) {
   var out = String(text || '');
   var found = out.match(ON_VISIBLE);
   if (!found || found.length !== 1) return null;
+  // The opacity and Component.onCompleted added below would be set twice
+  // where the file already sets either at that level, which QML refuses,
+  // leaving the input app without its banner: such a file is left alone.
+  var indent = /\n([ \t]*)onVisibleChanged:/.exec(out)[1];
+  var taken = new RegExp('\\n' + indent + '(?:opacity|Component\\.onCompleted)\\s*:');
+  if (taken.test(out)) return null;
   return out.replace(ON_VISIBLE, function (match, line, indent) {
     var guard = 'interfaces[C.NAME_INBANNER] && interfaces[C.NAME_INBANNER].isLaunchingBanner';
     return '\n' + indent + 'opacity: ' + guard + ' ? 0 : 1' +
