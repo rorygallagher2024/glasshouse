@@ -101,6 +101,150 @@ function homeLauncherChosen() {
 }
 
 let homeSubView = 'rows';
+let homePresetUndo = null;
+
+function homePresetMeta() {
+  return {
+    classic: {
+      name: t('home.preset.classic', 'Classic'),
+      desc: t('home.preset.classicDesc', 'Left clock, all rows and balanced darkening')
+    },
+    dock: {
+      name: t('home.preset.dock', 'Wallpaper & Dock'),
+      desc: t('home.preset.dockDesc', 'Wallpaper forward with a centred app dock')
+    },
+    cards: {
+      name: t('home.preset.cards', 'Cinema Cards'),
+      desc: t('home.preset.cardsDesc', 'Wide media cards with focus glow')
+    },
+    full: {
+      name: t('home.preset.full', 'Full Dashboard'),
+      desc: t('home.preset.fullDesc', 'Live preview, picture details and all rows')
+    },
+    clean: {
+      name: t('home.preset.clean', 'Pure OLED'),
+      desc: t('home.preset.cleanDesc', 'Alternative view with compact tiles on black')
+    }
+  };
+}
+
+function homePresetMatches(preset, lay) {
+  if (!preset || !preset.settings || !lay) return false;
+  const s = preset.settings;
+  for (const k of Object.keys(s)) {
+    if (k === 'hiddenRows') {
+      const a = Array.isArray(s.hiddenRows) ? s.hiddenRows : [];
+      const b = Array.isArray(lay.hiddenRows) ? lay.hiddenRows : [];
+      if (a.length !== b.length || a.some(id => !b.includes(id))) return false;
+    } else if (k === 'clockPosition' || k === 'iconShape') {
+      if ((lay[k] || 'auto') !== s[k]) return false;
+    } else if (lay[k] !== s[k]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function renderHomePresetPreview(preset, st) {
+  const s = preset.settings || {};
+  const clock = st && st.clockHour12 ? '9:40' : '21:40';
+  const presets = (st && st.colourPresets) || [];
+  const c = (homeLayout && homeLayout.colours) || homeOwnLook(presets) || { text: '#ece7df', accent: '#e9ad55' };
+  const hl = (homeLayout && homeLayout.tileHighlight) || homeHighlightDefault();
+  const alt = s.view === 'alternative';
+  const bottom = s.rowsBottom === true;
+  const centred = s.centerRows === true;
+  const cards = s.appCards === true;
+  const pulse = s.focusPulse === true;
+  const brightWall = typeof s.darkening === 'number' && s.darkening <= 55;
+  const hideDev = Array.isArray(s.hiddenRows) && s.hiddenRows.includes('dev');
+  const clockAt = ['left', 'center', 'right'].includes(s.clockPosition) ? ` clock-${s.clockPosition}` : '';
+  const shape = !cards && ['square', 'squircle', 'circle', 'leaf', 'arch', 'drop'].includes(s.iconShape) ? ` shape-${s.iconShape}` : '';
+  const apps = homePreviewTiles(4);
+  const tiles = [0, 1, 2, 3].map(i => {
+    const app = apps[i];
+    const cls = `hm-gh-tile${i === 0 ? ' focus' : ''}`;
+    if (cards) {
+      return app && app.card
+        ? `<span class="${cls}"><img src="${esc(api(app.card))}" alt=""></span>`
+        : app && app.icon
+          ? `<span class="${cls}"><img src="${esc(api(app.icon))}" alt=""></span>`
+          : `<span class="${cls}"><i class="hm-gh-glyph"></i></span>`;
+    }
+    return app && app.icon
+      ? `<span class="${cls}"><img src="${esc(api(app.icon))}" alt=""></span>`
+      : `<span class="${cls}"><i class="hm-gh-glyph"></i></span>`;
+  }).join('');
+  const inputs = [0, 1, 2].map(() => `<span class="hm-gh-tile inp"><i></i></span>`).join('');
+  return `<span class="hm-s hm-s-gh${alt ? ' alt' : ''}${bottom ? ' bottom' : ''}${centred ? ' centred' : ''}${cards ? ' cards' : ''}${pulse ? ' pulse' : ''}${brightWall ? ' wall-bright' : ''}${clockAt}${shape}" style="--look-text:${c.text};--look-accent:${c.accent};--look-highlight:${hl}">
+    <span class="hm-gh-head">
+      ${s.showClock !== false ? `<span class="hm-gh-clock">${clock}</span>` : '<span></span>'}
+      ${s.livePreview ? `<span class="hm-gh-pip"><i></i></span>` : ''}
+    </span>
+    <span class="hm-gh-rows">
+      <span class="hm-gh-lbl">${esc(t('home.row.apps', 'Apps'))}</span>
+      <span class="hm-gh-row">${tiles}</span>
+      ${hideDev ? '' : `<span class="hm-gh-lbl">${esc(t('home.row.inputs', 'Inputs'))}</span><span class="hm-gh-row">${inputs}</span>`}
+    </span>
+  </span>`;
+}
+
+function renderHomePresets(st, glasshouseOn) {
+  const box = q('home-presets');
+  const grid = q('home-preset-grid');
+  const undo = q('home-preset-undo');
+  if (!box || !grid) return;
+  const presets = (st && st.layoutPresets) || [];
+  box.hidden = !glasshouseOn || !presets.length;
+  if (box.hidden) return;
+  const meta = homePresetMeta();
+  const can = homeWritable() && !homeSaving;
+  const activeLabel = t('home.presets.active', 'Active');
+  grid.innerHTML = presets.map(p => {
+    const m = meta[p.id] || { name: p.id, desc: '' };
+    const on = homePresetMatches(p, homeLayout);
+    return `<button type="button" class="hm-card${on ? ' on' : ''}" onclick="homeApplyPreset('${esc(p.id)}')" ${can ? '' : 'disabled'} aria-pressed="${on}">
+      <span class="hm-screen">
+        ${renderHomePresetPreview(p, st)}
+        <span class="hm-badge"${on ? '' : ' hidden'}>${on ? esc(activeLabel) : ''}</span>
+      </span>
+      <span class="hm-meta">
+        <span class="hm-name">${esc(m.name)}</span>
+        <span class="hm-sub">${esc(m.desc)}</span>
+      </span>
+    </button>`;
+  }).join('');
+  if (undo) {
+    undo.hidden = !homePresetUndo;
+    undo.disabled = !can;
+  }
+}
+
+async function homeApplyPreset(id) {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    homeLoadRevision++;
+    renderHome();
+    try {
+      const r = await homePost('/api/home/layout', { preset: id });
+      if (!homePresetUndo && r.previous) homePresetUndo = r.previous;
+      homeLayout = r.layout;
+      homeStatus.layout = r.layout;
+    } catch (e) { showErr(e.message); }
+    await loadHome(true);
+  } finally {
+    homeSaving = false;
+  }
+  renderHome();
+}
+
+async function homeUndoPreset() {
+  if (!homePresetUndo || !homeWritable()) return;
+  const prev = homePresetUndo;
+  homePresetUndo = null;
+  await homeSaveLayout(prev);
+}
 
 function setHomeSubView(view) {
   homeSubView = view || 'rows';
@@ -145,6 +289,7 @@ function renderHomeCustom(autoVal) {
   if (layout && (!lg || inPlace)) layout.hidden = true;
   const more = q('home-more');
   if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || autoVal !== undefined || (layout && !layout.hidden) || (tiles && !tiles.hidden));
+  renderHomePresets(st, glasshouseOn);
   syncHomeSubView();
 }
 

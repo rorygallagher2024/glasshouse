@@ -233,6 +233,107 @@ var HIGHLIGHT_PRESETS = [
   { id: 'plum', colour: '#221930' }
 ];
 var COLOUR_RE = /^#[0-9a-f]{6}$/;
+/*
+ * Visual starting points offered at the top of the Home tab. A preset writes
+ * only layout and appearance settings, leaving apps, inputs, channels,
+ * wallpapers and startup workarounds untouched.
+ */
+var PRESET_KEYS = [
+  'view', 'rowsBottom', 'centerRows', 'clockPosition', 'iconShape',
+  'showClock', 'showLastOn', 'showAppCount', 'showAppLabels',
+  'appCards', 'cardFade', 'focusPulse', 'livePreview', 'picture',
+  'darkening', 'hiddenRows'
+];
+var LAYOUT_PRESETS = [
+  {
+    id: 'classic',
+    settings: {
+      view: 'standard', rowsBottom: false, centerRows: false,
+      clockPosition: 'auto', iconShape: 'auto',
+      showClock: true, showLastOn: true, showAppCount: true, showAppLabels: true,
+      appCards: false, cardFade: 20, focusPulse: false,
+      livePreview: false, picture: false, darkening: 100, hiddenRows: []
+    }
+  },
+  {
+    id: 'dock',
+    settings: {
+      view: 'standard', rowsBottom: true, centerRows: true,
+      clockPosition: 'center', iconShape: 'squircle',
+      showClock: true, showLastOn: false, showAppCount: false, showAppLabels: false,
+      appCards: false, cardFade: 20, focusPulse: false,
+      livePreview: false, picture: false, darkening: 45,
+      hiddenRows: ['dev', 'ch', 'iptv', 'ha', 'rec']
+    }
+  },
+  {
+    id: 'cards',
+    settings: {
+      view: 'standard', rowsBottom: false, centerRows: false,
+      clockPosition: 'left', iconShape: 'auto',
+      showClock: true, showLastOn: true, showAppCount: false, showAppLabels: false,
+      appCards: true, cardFade: 40, focusPulse: true,
+      livePreview: false, picture: false, darkening: 75,
+      hiddenRows: ['ch', 'rec']
+    }
+  },
+  {
+    id: 'full',
+    settings: {
+      view: 'standard', rowsBottom: false, centerRows: false,
+      clockPosition: 'left', iconShape: 'auto',
+      showClock: true, showLastOn: true, showAppCount: true, showAppLabels: true,
+      appCards: false, cardFade: 20, focusPulse: false,
+      livePreview: true, picture: true, darkening: 100, hiddenRows: []
+    }
+  },
+  {
+    id: 'clean',
+    settings: {
+      view: 'alternative', rowsBottom: true, centerRows: false,
+      clockPosition: 'right', iconShape: 'auto',
+      showClock: true, showLastOn: false, showAppCount: false, showAppLabels: false,
+      appCards: false, cardFade: 20, focusPulse: false,
+      livePreview: false, picture: false, darkening: 60,
+      hiddenRows: ['ch', 'rec']
+    }
+  }
+];
+
+function clonePresetSettings(src, withHaRow) {
+  var out = {};
+  PRESET_KEYS.forEach(function (k) {
+    out[k] = k === 'hiddenRows' ? (src.hiddenRows || []).slice() : src[k];
+  });
+  if (withHaRow) out.haRow = true;
+  return out;
+}
+
+function findLayoutPreset(id) {
+  for (var i = 0; i < LAYOUT_PRESETS.length; i++) {
+    if (LAYOUT_PRESETS[i].id === id) return LAYOUT_PRESETS[i];
+  }
+  return null;
+}
+
+function layoutPresetsInfo() {
+  var haAvail = haBarAvailable();
+  return LAYOUT_PRESETS.map(function (p) {
+    return {
+      id: p.id,
+      settings: clonePresetSettings(p.settings, p.id === 'full' && haAvail)
+    };
+  });
+}
+
+function snapshotPreset(c) {
+  var out = {};
+  PRESET_KEYS.forEach(function (k) {
+    out[k] = k === 'hiddenRows' ? (isArray(c.hiddenRows) ? c.hiddenRows.slice() : []) : c[k];
+  });
+  out.haRow = c.haRow === true;
+  return out;
+}
 
 // The settings earlier builds changed, as their snapshot kept them.
 var LEGACY_INPUT_KEYS = ['lastInputApp', 'physicalLastInputApp'];
@@ -986,7 +1087,18 @@ function hideApps(ids) {
 // The layout the dashboard and the view's arrange mode send.
 function setLayout(body, cb) {
   var c = readConfig();
-  if (!body || typeof body !== 'object') return cb({ ok: false, error: 'layout expected' });
+  if (!body || typeof body !== 'object') return cb({ ok: false, error: msg('srv.home.layoutExpected', 'layout expected') });
+  var previous = null;
+  if (body.preset !== undefined) {
+    var preset = findLayoutPreset(body.preset);
+    if (!preset) return cb({ ok: false, error: msg('srv.home.presetUnknown', 'unknown layout preset') });
+    previous = snapshotPreset(c);
+    var merged = {};
+    Object.keys(body).forEach(function (k) { if (k !== 'preset') merged[k] = body[k]; });
+    var presetSettings = clonePresetSettings(preset.settings, preset.id === 'full' && haBarAvailable());
+    Object.keys(presetSettings).forEach(function (k) { merged[k] = presetSettings[k]; });
+    body = merged;
+  }
   var next = normalise({
     enabled: c.enabled,
     restorePending: c.restorePending,
@@ -1097,7 +1209,9 @@ function setLayout(body, cb) {
   if (c.haBarInHomeBar !== config.haBarInHomeBar && haBarModule && haBarModule.sync) haBarModule.sync();
   // A row back in its own order keeps no record of what was opened.
   ROWS.forEach(function (r) { if (!byLastOpened(config, r)) recent.forget(r); });
-  cb({ ok: true, layout: layoutOf(config), layoutVersion: layoutVersion() });
+  var reply = { ok: true, layout: layoutOf(config), layoutVersion: layoutVersion() };
+  if (previous) reply.previous = previous;
+  cb(reply);
 }
 
 /*
@@ -4643,6 +4757,7 @@ function status(cb) {
         wallpapers: wallpapers.status(),
         colourPresets: COLOUR_PRESETS,
         highlightPresets: HIGHLIGHT_PRESETS,
+        layoutPresets: layoutPresetsInfo(),
         layout: layoutOf(c)
       };
       if (c.lgAutoLaunch === 'on' || hal === 'on' || hal === 'off') {
@@ -5066,6 +5181,7 @@ module.exports = {
   // What was opened, written now rather than after its short delay, as the server stops.
   flush: recent.flush,
   status: status,
+  layoutPresets: layoutPresetsInfo,
   catalogue: catalogue,
   catalogueReply: catalogueReply,
   viewStatus: viewStatus,
