@@ -225,6 +225,20 @@ function sessionFor(target) {
       release();
     };
   }
+  function advanceSession() {
+    if (closed) return;
+    if (!missing.length && (!ready || readers.length)) {
+      var uuid = resolvedUuid(), model = resolvedModel();
+      if (!uuid && !ready && !state[castView]) return getCastInfo();
+      if (!model || !uuid) return stop('model');
+      if (target.id && target.id !== uuid) return stop('identity');
+      ready = true;
+      clearTimeout(deadline);
+      readers.splice(0).forEach(function (cb) { cb(null); });
+      release();
+    }
+    if (ready && !closed) publish();
+  }
   // Some Chromecast-equipped LG bars report no UUID on the speaker protocol.
   // Read only the selected address, and never follow redirects.
   function getCastInfo() {
@@ -256,24 +270,10 @@ function sessionFor(target) {
       if (closed) return;
       state[castView] = data || {};
       missing.splice(missing.indexOf(castView), 1);
-      completeRead();
+      advanceSession();
     }
     function fail() { finish(); }
     req.on('error', fail);
-  }
-  function completeRead() {
-    if (closed) return;
-    if (!missing.length && (!ready || readers.length)) {
-      var uuid = resolvedUuid(), model = resolvedModel();
-      if (!uuid && !ready && !state[castView]) return getCastInfo();
-      if (!model || !uuid) return stop('model');
-      if (target.id && target.id !== uuid) return stop('identity');
-      ready = true;
-      clearTimeout(deadline);
-      readers.splice(0).forEach(function (cb) { cb(null); });
-      release();
-    }
-    if (ready && !closed) publish();
   }
   function receive(message) {
     var view = message.msg, data = message.data;
@@ -302,13 +302,13 @@ function sessionFor(target) {
           var index = missing.indexOf(macView);
           if (closed || index < 0) return;
           missing.splice(index, 1);
-          completeRead();
+          advanceSession();
         }, 1000);
         get(macView);
       }
     }
     if (!failed && ready && writing && view === writing.row.view && data[writing.row.key] === writing.value) finishWrite(null);
-    completeRead();
+    advanceSession();
   }
   var session = { read: read, watch: watch, stop: stop };
   sessions[name] = session;
