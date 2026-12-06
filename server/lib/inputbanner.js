@@ -49,7 +49,6 @@ var config = {};
 var lunaFn = null;
 var writeSettings = null;
 var execFn = execFile;
-var restartInputAppFn = null;
 var stateDir = '/var/lib/tvweb';
 var mountinfo = '/proc/self/mountinfo';
 var delayMs = DELAY_MS;
@@ -65,7 +64,6 @@ function init(opts) {
   if (opts.luna) lunaFn = opts.luna;
   if (opts.writeSettings) writeSettings = opts.writeSettings;
   execFn = opts.exec || execFile;
-  restartInputAppFn = typeof opts.restartInputApp === 'function' ? opts.restartInputApp : null;
   stateDir = opts.stateDir || '/var/lib/tvweb';
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
   delayMs = typeof opts.delayMs === 'number' ? opts.delayMs : DELAY_MS;
@@ -182,7 +180,6 @@ function apply(cb) {
         return cb({ ok: false, error: err.message });
       }
       console.log('inputs: hiding the input launch banner is mounted');
-      if (restartInputAppFn) restartInputAppFn();
       cb({ ok: true });
     });
   }
@@ -193,7 +190,6 @@ function apply(cb) {
         return cb({ ok: false, error: err.message });
       }
       console.log('inputs: LG\'s input launch banner is back');
-      if (restartInputAppFn) restartInputAppFn();
       cb({ ok: true });
     });
   }
