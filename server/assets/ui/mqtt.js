@@ -877,12 +877,10 @@ async function toggleHaEnabled() {
   cfgHaEnabled = next;
   renderHaEnabledToggle();
 
+  // Saved at once, set up or not: Save & restart sends Home Assistant's
+  // settings only once an address or token is there, so a switch left for it
+  // to save was lost with nothing set up, and came back On.
   const btn = q('cfg-ha-enabled');
-  if (!(cfgHaUrl && cfgHaTokenSet)) {
-    renderHaStatus(null);
-    return;
-  }
-
   if (btn) btn.disabled = true;
   setHaFeedback(t('mqtt.saving', 'Saving...'));
   try {
@@ -906,6 +904,11 @@ async function toggleHaEnabled() {
     if (typeof loadHaBar === 'function') loadHaBar();
     if (!cfgHaEnabled) {
       renderHaStatus(j.status || { state: 'disabled' });
+      setHaFeedback('');
+      return;
+    }
+    if (!(cfgHaUrl && cfgHaTokenSet)) {
+      renderHaStatus(null);
       setHaFeedback('');
       return;
     }
