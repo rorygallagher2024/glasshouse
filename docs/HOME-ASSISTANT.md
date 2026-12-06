@@ -533,6 +533,10 @@ The picture is Home Assistant's MJPEG stream for the camera, at the frame rate i
 
 ![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card.jpg)
 
+![A compact camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here) beside the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card-compact.jpg)
+
+![A picture-only compact camera card in the top right corner over the TV's picture, shrunk around the doorbell camera's live picture (blurred here) with no title, message or buttons](screenshots/ha-camera-card-compact-picture.jpg)
+
 ---
 
 ## Universal Media Player Setup
