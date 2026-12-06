@@ -364,6 +364,8 @@ var changedAt = null;
 var pendingFile = '/var/run/tvweb-nosignal-restart';
 var retryTimer = null;
 var restartPending = false;
+var checkRunning = false;
+var recheckWanted = false;
 // The input open behind an app that holds the restart back, or ''.
 var heldBy = '';
 var inputNames = {};   // short id (hdmi2) to the input's name, as the Inputs tab shows it
@@ -639,6 +641,8 @@ function init(opts) {
   webosMajor = opts.webos ? parseInt(String(opts.webos), 10) : 0;
   customCache = null;
   restartPending = false;
+  checkRunning = false;
+  recheckWanted = false;
   heldBy = '';
   inputNames = opts.inputNames || {};
   if (retryTimer) clearTimeout(retryTimer);
@@ -853,6 +857,157 @@ function processOf(running, appId) {
   return '';
 }
 
+// Another running input sharing the same input app process as front, or ''.
+function inputsSharingPid(running, front, pid) {
+  for (var i = 0; i < running.length; i++) {
+    var id = running[i] && running[i].id;
+    if (typeof id === 'string' && id !== INPUT_APP && id !== front && INPUT_IN_FRONT.test(id)) {
+      if (String(running[i].processid) === pid) return id;
+    }
+  }
+  return '';
+}
+
+function askLuna(uri, params, cb) {
+  if (luna) return luna(uri, params, cb);
+  cb(null);
+}
+
+// reopen: the input in front. On webOS 9 (a C2) the input closes with the
+// input app and Home opens about 1 s later; an input launched before that is
+// closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
+// stays, and opening it again after the wait changes nothing. Where another
+// app comes to the front meanwhile, it is left there.
+function reopenOnceClosed(reopen) {
+  var waited = 0;
+  var look = function () {
+    askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+      var front = r && typeof r.appId === 'string' ? r.appId : '';
+      if (HOME_IN_FRONT.test(front) || waited >= reopenWaitMs) {
+        return askLuna('com.webos.applicationManager/launch', { id: reopen }, function () {});
+      }
+      if (front && front !== reopen && front !== INPUT_APP) {
+        return console.log('nosignal: ' + reopen + ' is not opened again, as ' + front + ' came in front');
+      }
+      waited += reopenPollMs;
+      var t = setTimeout(look, reopenPollMs);
+      if (t.unref) t.unref();
+    });
+  };
+  look();
+}
+
+function finishRestartPending() {
+  restartPending = false;
+  heldBy = '';
+  try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
+}
+
+// old: from oldInputs; then only its processes are stopped, else all of them.
+function stopInputApp(reopen, old, keepPending) {
+  if (!keepPending) finishRestartPending();
+  var pids = old ? Object.keys(old.pids) : null;
+  var after = function () {
+    console.log('nosignal: the input app restarted' + (pids ? ' (' + pids.join(', ') + ')' : '') +
+      ', so its No Signal screen is ' + modeLabel(wanted()));
+    if (reopen) reopenOnceClosed(reopen);
+  };
+  if (!pids) return execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, after);
+  pids.forEach(function (pid) {
+    try { killFn(parseInt(pid, 10)); } catch (e) { /* gone meanwhile */ }
+  });
+  setTimeout(after, 0);
+}
+
+function scheduleCheck() {
+  if (!restartPending) return;
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  if (checkRunning) { recheckWanted = true; return; }
+  checkRestart();
+}
+
+function checkRestart() {
+  retryTimer = null;
+  if (!restartPending) return;
+  checkRunning = true;
+  var finish = function (retry) {
+    checkRunning = false;
+    if (recheckWanted && restartPending) {
+      recheckWanted = false;
+      return checkRestart();
+    }
+    recheckWanted = false;
+    if (retry && restartPending && !retryTimer) {
+      retryTimer = setTimeout(checkRestart, retryMs);
+      if (retryTimer.unref) retryTimer.unref();
+    }
+  };
+  askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+    var appId = r && typeof r.appId === 'string' ? r.appId : '';
+    askLuna('com.webos.applicationManager/running', {}, function (rr) {
+      if (!restartPending) return finish(false);
+      // Not known which apps run: asked again later, as one may be an input.
+      if (!rr || !Array.isArray(rr.running)) return finish(true);
+      var old = oldInputs(rr.running);
+      if (old && !old.count) {
+        finishRestartPending();
+        console.log('nosignal: each input app process started after the change, so the No Signal screen is ' + modeLabel(wanted()) + ' without a restart');
+        return finish(false);
+      }
+      // On webOS 9+ each input runs in its own inputcommon process, so a
+      // foreground input with nothing coming in can restart its own process
+      // right away even while other inputs remain open in the background.
+      if (old && INPUT_IN_FRONT.test(appId)) {
+        var frontPid = processOf(rr.running, appId);
+        if (frontPid && old.pids[frontPid] && !inputsSharingPid(rr.running, appId, frontPid)) {
+          return askLuna('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
+            if (!restartPending) return finish(false);
+            if (!nothingComingIn(inputs, appId)) {
+              heldBy = inputsBehind(rr.running, appId, old);
+              return finish(true);
+            }
+            askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
+              if (!restartPending) return finish(false);
+              var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
+              if (stillFront !== appId) return finish(true);
+              var single = { pids: {} };
+              single.pids[frontPid] = true;
+              var moreOld = old.count > 1;
+              if (moreOld) heldBy = inputsBehind(rr.running, appId, old);
+              stopInputApp(appId, single, moreOld);
+              finish(moreOld);
+            });
+          });
+        }
+      }
+      var behind = inputsBehind(rr.running, appId, old);
+      if (behind) {
+        if (behind !== heldBy) console.log('nosignal: the input app restarts once ' + behind + ', open behind ' + (appId || 'another app') + ', is closed');
+        heldBy = behind;
+        return finish(true);
+      }
+      heldBy = '';
+      if (!INPUT_IN_FRONT.test(appId)) { stopInputApp(null, old, false); return finish(false); }
+      // The input in front already has the new screen: nothing on screen blanks.
+      if (old && !old.pids[processOf(rr.running, appId)]) { stopInputApp(null, old, false); return finish(false); }
+      askLuna('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
+        if (!restartPending) return finish(false);
+        if (!nothingComingIn(inputs, appId)) return finish(true);
+        // Asked again just before: on a wake, Glasshouse Home opens over the
+        // input a few seconds in, and reopening the input then puts it back
+        // over Home, which a webOS 11.2 C3 left unable to open until the
+        // TV restarted.
+        askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
+          if (!restartPending) return finish(false);
+          var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
+          if (stillFront === appId) { stopInputApp(appId, old, false); return finish(false); }
+          finish(true);
+        });
+      });
+    });
+  });
+}
+
 /*
  * Restarts the input app: now if no input is in front or the one in front has
  * nothing coming in, otherwise once that is so.
@@ -862,97 +1017,12 @@ function restartWhenFree() {
   // With the change's time, which a server started again in the same boot (the
   // file is gone after a reboot) takes up with the restart.
   try { fs.writeFileSync(pendingFile, changedAt === null ? '1\n' : 'changed ' + changedAt + '\n', 'utf8'); } catch (e) { /* asked again only until the server restarts */ }
-  if (retryTimer) return;
-  var ask = luna ? luna : function (uri, params, cb) { cb(null); };
-  var later = function () {
-    retryTimer = setTimeout(check, retryMs);
-    if (retryTimer.unref) retryTimer.unref();
-  };
-  // reopen: the input in front. On webOS 9 (a C2) the input closes with the
-  // input app and Home opens about 1 s later; an input launched before that is
-  // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
-  // stays, and opening it again after the wait changes nothing. Where another
-  // app comes to the front meanwhile, it is left there.
-  var reopenOnceClosed = function (reopen) {
-    var waited = 0;
-    var look = function () {
-      ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
-        var front = r && typeof r.appId === 'string' ? r.appId : '';
-        if (HOME_IN_FRONT.test(front) || waited >= reopenWaitMs) {
-          return ask('com.webos.applicationManager/launch', { id: reopen }, function () {});
-        }
-        if (front && front !== reopen && front !== INPUT_APP) {
-          return console.log('nosignal: ' + reopen + ' is not opened again, as ' + front + ' came in front');
-        }
-        waited += reopenPollMs;
-        var t = setTimeout(look, reopenPollMs);
-        if (t.unref) t.unref();
-      });
-    };
-    look();
-  };
-  var done = function () {
-    restartPending = false;
-    heldBy = '';
-    try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
-  };
-  // old: from oldInputs; then only its processes are stopped, else all of them.
-  var restart = function (reopen, old) {
-    done();
-    var after = function () {
-      console.log('nosignal: the input app restarted' + (old ? ' (' + Object.keys(old.pids).join(', ') + ')' : '') +
-        ', so its No Signal screen is ' + modeLabel(wanted()));
-      if (reopen) reopenOnceClosed(reopen);
-    };
-    if (!old) return execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, after);
-    Object.keys(old.pids).forEach(function (pid) {
-      try { killFn(parseInt(pid, 10)); } catch (e) { /* gone meanwhile */ }
-    });
-    setTimeout(after, 0);
-  };
-  var check = function () {
-    retryTimer = null;
-    if (!restartPending) return;
-    ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
-      var appId = r && typeof r.appId === 'string' ? r.appId : '';
-      ask('com.webos.applicationManager/running', {}, function (rr) {
-        if (!restartPending) return;
-        // Not known which apps run: asked again later, as one may be an input.
-        if (!rr || !Array.isArray(rr.running)) return later();
-        var old = oldInputs(rr.running);
-        if (old && !old.count) {
-          done();
-          console.log('nosignal: each input app process started after the change, so the No Signal screen is ' + modeLabel(wanted()) + ' without a restart');
-          return;
-        }
-        var behind = inputsBehind(rr.running, appId, old);
-        if (behind) {
-          if (behind !== heldBy) console.log('nosignal: the input app restarts once ' + behind + ', open behind ' + (appId || 'another app') + ', is closed');
-          heldBy = behind;
-          return later();
-        }
-        heldBy = '';
-        if (!INPUT_IN_FRONT.test(appId)) return restart(null, old);
-        // The input in front already has the new screen: nothing on screen blanks.
-        if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
-        ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
-          if (!restartPending) return;
-          if (!nothingComingIn(inputs, appId)) return later();
-          // Asked again just before: on a wake, Glasshouse Home opens over the
-          // input a few seconds in, and reopening the input then puts it back
-          // over Home, which a webOS 11.2 C3 left unable to open until the
-          // TV restarted.
-          ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
-            if (!restartPending) return;
-            var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
-            if (stillFront === appId) restart(appId, old);
-            else later();
-          });
-        });
-      });
-    });
-  };
-  check();
+  scheduleCheck();
+}
+
+// Foreground app changed: recheck right away when a restart is owed.
+function onAppChanged() {
+  if (restartPending) scheduleCheck();
 }
 
 // A restart the last server still owed, with the change's time where it kept it.
@@ -1107,6 +1177,7 @@ module.exports = {
   apply: apply,
   set: set,
   status: status,
+  onAppChanged: onAppChanged,
   patch: patch,
   validateFolder: validateFolder,
   listCustom: listCustom,

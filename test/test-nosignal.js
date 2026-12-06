@@ -505,6 +505,63 @@ var steps = [
     });
   },
   function (next) {
+    // webOS 9+: per-input processes let a foreground no-signal input restart
+    // its own process right away while another old input stays open behind it.
+    var o = opts(proc); o.retryMs = 5000;
+    inputProcess(4100, 100); inputProcess(4200, 110); uptime(200);
+    nosignal.init(o);
+    execs = []; launched = []; kills = [];
+    foreground = 'com.webos.app.hdmi2'; sending = true;
+    behind = ['com.webos.app.hdmi1'];
+    pidOf = { 'com.webos.app.hdmi1': 4100, 'com.webos.app.hdmi2': 4200 };
+    nosignal.set('icon', function () {
+      setTimeout(function () {
+        assert.deepEqual(kills, [], 'active foreground input is not blanked');
+        // Switching to the empty HDMI 1 triggers onAppChanged immediately
+        // without waiting for retryMs (5000 ms), restarting only PID 4100.
+        foreground = 'com.webos.app.hdmi1'; sending = false;
+        behind = ['com.webos.app.hdmi2'];
+        nosignal.onAppChanged();
+        waitFor(function () { return launched.length === 1; }, function () {
+          assert.deepEqual(kills, [4100], 'restarts only the foreground empty input');
+          assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'reopens the empty input');
+          assert.strictEqual(nosignal.status().restartPending, true, 'still pending for background HDMI 2');
+          assert.strictEqual(nosignal.status().heldBy, 'Apple TV');
+          // Once the reopened HDMI 1 has a newer PID and HDMI 2 closes, pending clears.
+          inputProcess(4300, 210); uptime(215);
+          pidOf['com.webos.app.hdmi1'] = 4300;
+          behind = [];
+          nosignal.onAppChanged();
+          waitFor(function () { return !nosignal.status().restartPending; }, function () {
+            assert.deepEqual(kills, [4100, 4200], 'background process cleaned up once closed');
+            // Shared PID (webOS 4 style) with another input behind stays held back.
+            noProcess(4300);
+            inputProcess(4400, 150); uptime(300);
+            kills = []; launched = [];
+            foreground = 'com.webos.app.hdmi1'; sending = false;
+            behind = ['com.webos.app.hdmi2'];
+            pidOf = { 'com.webos.app.hdmi1': 4400, 'com.webos.app.hdmi2': 4400 };
+            nosignal.set('plain', function () {
+              setTimeout(function () {
+                assert.deepEqual(kills, [], 'shared inputcommon PID is not killed while another input shares it');
+                assert.strictEqual(nosignal.status().heldBy, 'Apple TV');
+                behind = []; pidOf = {}; noProcess(4400);
+                nosignal.init(opts());
+                foreground = 'com.webos.app.home'; sending = true;
+                nosignal.set(false, function () {
+                  waitFor(function () { return !nosignal.status().restartPending; }, function () {
+                    console.log('  ✓ per-process foreground no-signal input restarts without being blocked by background inputs, and onAppChanged rechecks immediately');
+                    next();
+                  }, 'cleanup off', 2000);
+                });
+              }, 80);
+            });
+          }, 'clear pending once background input closes', 2000);
+        }, 'foreground empty input per-PID restart', 2000);
+      }, 60);
+    });
+  },
+  function (next) {
     // A firmware whose file differs: offered as unavailable, nothing mounted.
     execs = [];
     fs.writeFileSync(file, LG.replace('visible: text.length > 0\n', 'visible: shown\n'));
