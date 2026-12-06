@@ -16,7 +16,9 @@ LGE M-RCU - Builtin [1]   its sibling, which the compositor also reads
 except Home into `[1]`, so the pointer, keys and wheel work as before. Home
 going down and coming up is printed on stdout, and `server/lib/homerelay.js`
 hands it to Glasshouse Home, which opens on a short press and opens LG's ribbon
-on a held one, as it does for the presses it only reads.
+on a held one, as it does for the presses it only reads. It runs whenever
+Glasshouse Home is on, on webOS 2 and 3, where the package has the relay and
+the TV has both devices; there is nothing to switch on.
 
 It lets go of the remote:
 

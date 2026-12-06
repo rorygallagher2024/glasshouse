@@ -8,8 +8,9 @@
  * "LGE M-RCU - Builtin [1]". It lets go of the remote if it hears nothing for
  * 2 seconds, so this sends a keepalive every half second; if the server stops,
  * the remote goes back to LG. Three quick Home presses also give it back, and
- * it stays with LG until Glasshouse Home or this setting is switched on again,
- * or the server restarts.
+ * it stays with LG until Glasshouse Home is switched on again or the server
+ * restarts. It runs wherever it can, with nothing to switch on: webOS 2 and 3,
+ * Glasshouse Home on, and the remote's two devices there.
  *
  * Strict ES5 for Node 0.12.2.
  */
@@ -161,8 +162,8 @@ function stop() {
 }
 
 /*
- * Run it or not. Switching it on again, after it was off, also undoes three
- * quick Home presses.
+ * Run it or not. Wanted again after it was not (Glasshouse Home switched off
+ * and on), it also undoes three quick Home presses.
  */
 function want(on) {
   on = !!on;

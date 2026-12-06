@@ -2612,7 +2612,7 @@ step('on webOS 3, a short Home press opens Glasshouse Home and a held one leaves
 });
 
 // The Magic Remote's Home taken by lib/homerelay (#1522): LG's ribbon never opened for it.
-step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home and its setting are on, and a held press it took opens LG\'s ribbon', function (done) {
+step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home is on, and a held press it took opens LG\'s ribbon', function (done) {
   var injected = [], wants = [];
   var relay = {
     want: function (on) { wants.push(on); },
@@ -2631,33 +2631,28 @@ step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home and its
   });
   home.enable(function (r) {
     assert.ok(r.ok, r.error);
-    assert.notEqual(wants[wants.length - 1], true, 'off until the setting is on');
-    home.setLayout({ magicRemoteHome: true }, function (l) {
-      assert.ok(l.ok, l.error);
-      assert.strictEqual(l.layout.magicRemoteHome, true);
-      assert.strictEqual(wants[wants.length - 1], true, 'the setting on: the relay runs');
-      home.status(function (st) {
-        assert.strictEqual(st.magicRemoteHomeAvailable, true);
-        foreground('com.webos.app.hdmi1');
-        tv.launched = [];
-        home.homeKey(true, 'relay');
+    assert.strictEqual(wants[wants.length - 1], true, 'Glasshouse Home on: the relay runs, with nothing to switch on');
+    home.status(function (st) {
+      assert.strictEqual(st.magicRemoteRelay, 'running');
+      foreground('com.webos.app.hdmi1');
+      tv.launched = [];
+      home.homeKey(true, 'relay');
+      home.homeKey(false, 'relay');
+      assert.deepEqual(tv.launched, [OLD_APP], 'a short press opens Glasshouse Home');
+      tv.launched = [];
+      home.homeKey(true, 'relay');
+      wait(500, function () {
         home.homeKey(false, 'relay');
-        assert.deepEqual(tv.launched, [OLD_APP], 'a short press opens Glasshouse Home');
-        tv.launched = [];
-        home.homeKey(true, 'relay');
+        assert.deepEqual(injected, [125], 'held, LG\'s ribbon is opened, as the press did not');
+        injected = [];
+        home.homeKey(true);
         wait(500, function () {
-          home.homeKey(false, 'relay');
-          assert.deepEqual(injected, [125], 'held, LG\'s ribbon is opened, as the press did not');
-          injected = [];
-          home.homeKey(true);
-          wait(500, function () {
-            home.homeKey(false);
-            assert.deepEqual(injected, [], 'a held press read from the IR remote opened the ribbon itself');
-            home.disable(function (d) {
-              assert.ok(d.ok, d.error);
-              assert.strictEqual(wants[wants.length - 1], false, 'Glasshouse Home off: the relay stops');
-              done();
-            });
+          home.homeKey(false);
+          assert.deepEqual(injected, [], 'a held press read from the IR remote opened the ribbon itself');
+          home.disable(function (d) {
+            assert.ok(d.ok, d.error);
+            assert.strictEqual(wants[wants.length - 1], false, 'Glasshouse Home off: the relay stops');
+            done();
           });
         });
       });
@@ -2679,6 +2674,25 @@ step('on webOS 3, Glasshouse Home is not switched on where the remote cannot be 
     assert.deepEqual(actions, [], 'nothing installed');
     assert.strictEqual(home.enabled(), false);
     done();
+  });
+});
+
+step('on webOS 4 the Magic Remote Home relay never runs: LG\'s key filter has the Home key', function (done) {
+  var wants = [];
+  start(null, {
+    webosVersion: '4.4.3',
+    allowExperimental: function () { return true; },
+    homeRelay: { want: function (on) { wants.push(on); }, running: function () { return false; }, available: function () { return true; }, status: function () { return { state: 'off' }; } },
+    installApp: function (action, cb) { tv.oldAppInstalled = true; cb({ ok: true }); },
+    setHomeKey: function (id, cb) { cb({ ok: true }); }
+  });
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    assert.ok(wants.indexOf(true) === -1, 'never wanted');
+    home.status(function (st) {
+      assert.strictEqual(st.magicRemoteRelay, null);
+      home.disable(function () { done(); });
+    });
   });
 });
 
