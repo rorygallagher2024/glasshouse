@@ -381,7 +381,7 @@ function renderInputBanner() {
     }
   }
   const closeRow = q('inputs-row-close-banner');
-  const showClose = ib.closeSupported !== false && !ib.hideBanner;
+  const showClose = ib.closeSupported !== false;
   if (closeRow) closeRow.hidden = !showClose;
   if (showClose) {
     const btn = q('btn_close_banner');

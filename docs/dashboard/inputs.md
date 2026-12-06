@@ -66,8 +66,8 @@ Once mounted, switching between No Signal screens (including back to LG's screen
 
 Switching to an HDMI input shows LG's banner with the input and device name, such as "HDMI 1 / Formuler Z11 P", for 5 seconds (10 with audio guidance). Until it goes, the remote's keys stay with the TV and do not reach the device over HDMI-CEC (SIMPLINK); OK or Back closes it.
 
-* **Hide the input launch banner** (where the input app has `InputBanner.qml`, such as webOS 9): stops LG's automatic launch banner from appearing at all when switching to any HDMI input — SIMPLINK and non-SIMPLINK alike — while leaving Live TV and manual **OK** / **Info** banner toggles working. Applied via an ephemeral bind-mount once the input app restarts.
-* **Close the input banner at once**: sends Back itself 2 seconds after an HDMI input with a SIMPLINK player or set-top box comes to the front (not one with nothing on it or only a sound bar, where Back would reach the TV instead). Shown while **Hide the input launch banner** is off; tried on a C6 running webOS 11.1.
+* **Hide the input launch banner** (where the input app has `InputBanner.qml`, such as webOS 9): stops LG's automatic banner from appearing when switching to an HDMI input, while leaving Live TV and manual **OK** / **Info** banners working. Applied via an ephemeral bind-mount.
+* **Close the input banner at once**: sends Back itself 2 seconds after an HDMI input with a SIMPLINK player or set-top box comes to the front (not one with nothing on it or only a sound bar, where Back would reach the TV instead). Tried on a C6 running webOS 11.1.
 
 The section shows only on TVs whose input app supports hiding or closing the banner (such as webOS 9 and 11). On webOS 4 the banner doesn't hold keys back and the switch doesn't appear.
 
