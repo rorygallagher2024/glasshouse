@@ -772,7 +772,11 @@ lgs.reapply(function () {
         .map(function (k) { return { key: k, values: desc[k].values, ui: desc[k].ui || {} }; }) };
     }
     if (/getSystemSettingValues$/.test(uri)) {
-      return codeValues[payload.key] ? Object.assign({ returnValue: true }, codeValues[payload.key]) : { returnValue: false };
+      var lists = codeValues[payload.key];
+      if (!lists) return { returnValue: false };
+      var got = { returnValue: true };
+      Object.keys(lists).forEach(function (k) { got[k] = lists[k]; });
+      return got;
     }
     if (/getSystemSettingFactoryValue$/.test(uri)) {
       var f = {};
