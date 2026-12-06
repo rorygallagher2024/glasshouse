@@ -664,6 +664,8 @@ html.fades #stage{-webkit-transition:opacity .35s ease;transition:opacity .35s e
 /* Coming on screen it eases out, once what it shows has been refreshed. */
 html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
 html.faded #stage{opacity:0}
+/* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
+html.guidewait #stage>*:not(#guide){visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
@@ -4737,6 +4739,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * in front, giving its memory back. Known at the first heartbeat.
    */
   var guideOnly = false;
+  var GUIDE_WAIT_MS = 5000;
+  function guideShown() {
+    document.documentElement.classList.remove('guidewait');
+  }
   function guideOnlyLeft() {
     return guideOnly && !guideAsked && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
   }
@@ -4758,6 +4764,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (seen) return;
     }
     guideAsked = p.glasshouse === 'guide';
+    // Opened for the guide: black until it is drawn, rather than the rows a
+    // moment before it, and the rows after all should it not come.
+    if (atLoad && guideAsked) {
+      document.documentElement.classList.add('guidewait');
+      setTimeout(guideShown, GUIDE_WAIT_MS);
+    }
     playAsked = p.glasshouse === 'play' && /^[0-9A-Za-z_-]{1,40}$/.test(String(p.pl || '')) && /^[a-z][0-9a-z]{1,24}$/.test(String(p.key || ''))
       ? { pl: String(p.pl), key: String(p.key), at: Date.now() } : null;
   }
@@ -4788,6 +4800,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (ri !== -1) state.row = ri;
       iptv.openGuide(null);
     }
+    guideShown();
   }
   function readLaunchParams() {
     var p = {};
