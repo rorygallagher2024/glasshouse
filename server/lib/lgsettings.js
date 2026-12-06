@@ -198,6 +198,9 @@ var ROWS = [
   { id: 'autoVolume', section: 'sound', category: 'sound', key: 'autoVolume', on: 'on', off: 'off',
     title: msg('srv.lgs.autoVolume', 'Automatic volume'),
     desc: msg('srv.lgs.autoVolume.desc', 'Keeps the volume level when switching channels. LG calls this Automatic Volume Adjustment.') },
+  { id: 'avSyncBypass', section: 'sound', category: 'sound', key: 'avSyncBypass', on: 'on', off: 'off',
+    title: msg('srv.lgs.avSyncBypass', 'AV sync bypass'),
+    desc: msg('srv.lgs.avSyncBypass.desc', 'Sends audio without the TV’s lip-sync delay. Useful when a soundbar, receiver or external amp adds its own delay; may leave TV speakers slightly ahead of the picture. LG calls this Bypass.') },
 
   { id: 'btSpeakerMode', section: 'sound', category: 'general', key: 'blueToothSpeakerMode', on: 'on', off: 'off',
     title: msg('srv.lgs.btSpeakerMode', 'Bluetooth speaker mode'),

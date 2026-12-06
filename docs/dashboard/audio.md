@@ -10,7 +10,7 @@ same rows in the same order.
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)
 
 LG's own sound settings: sound output, sound mode, digital sound output,
-balance, automatic volume levelling, eARC and Bluetooth speaker mode, then each
+balance, automatic volume levelling, AV sync bypass, eARC and Bluetooth speaker mode, then each
 HDMI input's audio format. Sound mode and balance apply to the TV speakers
 only. Pass Through and Bitstream request encoded audio; PCM requests decoded
 audio. As in LG's menu, only the input on screen can have its audio format

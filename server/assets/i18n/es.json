@@ -4270,5 +4270,7 @@
  "audio.layout.51": {"text": "5.1 Envolvente", "from": "5.1 Surround"},
  "audio.layout.71": {"text": "7.1 Envolvente", "from": "7.1 Surround"},
  "audio.downmixed": {"text": "Mezclado a estéreo", "from": "Downmixed to stereo"},
- "audio.delayMs": {"text": "{ms} ms de retardo", "from": "{ms} ms delay"}
+ "audio.delayMs": {"text": "{ms} ms de retardo", "from": "{ms} ms delay"},
+ "srv.lgs.avSyncBypass": {"text": "Omisión de sincronización AV", "from": "AV sync bypass"},
+ "srv.lgs.avSyncBypass.desc": {"text": "Envía el audio sin el retardo de sincronización labial de la TV. Útil cuando una barra de sonido, receptor o amplificador externo añade su propio retardo; en los altavoces de la TV el sonido puede ir ligeramente por delante de la imagen. LG lo llama Bypass.", "from": "Sends audio without the TV’s lip-sync delay. Useful when a soundbar, receiver or external amp adds its own delay; may leave TV speakers slightly ahead of the picture. LG calls this Bypass."}
 }

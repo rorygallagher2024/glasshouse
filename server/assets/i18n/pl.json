@@ -4344,5 +4344,7 @@
  "audio.layout.51": {"text": "5.1 Przestrzenny", "from": "5.1 Surround"},
  "audio.layout.71": {"text": "7.1 Przestrzenny", "from": "7.1 Surround"},
  "audio.downmixed": {"text": "Zmiksowano do stereo", "from": "Downmixed to stereo"},
- "audio.delayMs": {"text": "Opóźnienie {ms} ms", "from": "{ms} ms delay"}
+ "audio.delayMs": {"text": "Opóźnienie {ms} ms", "from": "{ms} ms delay"},
+ "srv.lgs.avSyncBypass": {"text": "Pominięcie synchronizacji AV", "from": "AV sync bypass"},
+ "srv.lgs.avSyncBypass.desc": {"text": "Wysyła dźwięk bez opóźnienia synchronizacji obrazu telewizora. Przydatne, gdy soundbar, amplituner lub zewnętrzny wzmacniacz dodaje własne opóźnienie; na głośnikach telewizora dźwięk może wyprzedzać obraz. LG nazywa tę opcję Bypass.", "from": "Sends audio without the TV’s lip-sync delay. Useful when a soundbar, receiver or external amp adds its own delay; may leave TV speakers slightly ahead of the picture. LG calls this Bypass."}
 }

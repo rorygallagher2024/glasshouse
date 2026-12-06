@@ -447,4 +447,41 @@ lgs.reapply(function () {
   console.log('  ✓ descriptions are kept as long as asked, and never less than the values');
 })();
 
+// AV sync bypass reads on/off, writes to sound, and stays absent when missing.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var soundState = { soundOutput: 'tv_speaker', avSyncBypass: 'off' };
+  var written = [];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: [] });
+      cb({ returnValue: true, settings: payload.category === 'sound' ? soundState : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: [] });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  fresh.collect(['sound'], function (r) {
+    var row = r.rows.filter(function (x) { return x.id === 'avSyncBypass'; })[0];
+    assert.ok(row, 'avSyncBypass row offered when present');
+    assert.strictEqual(row.section, 'sound');
+    assert.strictEqual(row.on, false);
+  });
+  fresh.set('avSyncBypass', true, function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('avSyncBypass', false, function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(written, [
+    { category: 'sound', settings: { avSyncBypass: 'on' } },
+    { category: 'sound', settings: { avSyncBypass: 'off' } }
+  ]);
+  soundState = { soundOutput: 'tv_speaker' };
+  fresh.collect(['sound'], function (r) {
+    assert.strictEqual(r.rows.some(function (x) { return x.id === 'avSyncBypass'; }), false, 'absent when TV lacks key');
+  });
+  console.log('  ✓ AV sync bypass reads on/off, writes to sound, and is omitted when absent');
+})();
+
 console.log('ALL test-lgsettings.js assertions passed!\n');
