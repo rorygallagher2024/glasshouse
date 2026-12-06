@@ -905,7 +905,14 @@ then shows the mode as "Cinema (User Settings)" and offers Reset.
 
 `blackLevel` (Video Range: `low` Limited, `high` Full, `auto`) is a string on
 an HDMI input and, for `default`, an object with a value per colour system
-(`ntsc`, `pal` and others). `colorTemperature` is -50 (Warm 50) to 50 (Cool
+(`ntsc`, `pal` and others). A C2 (webOS 9.2.2) and a B8 (4.4.3) keep the
+object on HDMI too, `unknown` among its keys. LG's Settings app on both shows
+and changes the entry named by `colorSystem` in `getSystemSettings
+{category:'dimensionInfo'}`, which was `unknown` on HDMI on both: it copies
+the object, sets that entry and writes the whole object back.
+`getSystemSettingFactoryValue` answers the default in the same form (all
+`auto` on the C2's HDMI 3; `unknown: 'low'` on the B8's HDMI 2, where `auto`
+is not visible). `colorTemperature` is -50 (Warm 50) to 50 (Cool
 50) and `tint` -50 (R50) to 50 (G50). `skinColor`, `skyColor` and
 `grassColor` are stored as text, -5 to 5.
 

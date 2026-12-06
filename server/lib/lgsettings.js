@@ -341,9 +341,14 @@ var ROWS = [
     ],
     title: msg('srv.lgs.gamma', 'Gamma'),
     desc: msg('srv.lgs.gamma.desc', 'How quickly the picture brightens from black. A lower value brightens the mid-tones; a higher one darkens them.') }),
-  // Kept for each HDMI input. An app's, and the tuner's, is one per colour
-  // system, as an object, which this row leaves alone.
-  picture({ id: 'blackLevel', group: 'brightness', key: 'blackLevel', type: 'choice',
+  /*
+   * Kept for each input. LG keeps Video Range for each colour system, as
+   * an object ({ ntsc, pal, ..., unknown }), and shows and changes the entry
+   * for dimensionInfo's colorSystem, which is unknown on an HDMI input (a C2 on
+   * webOS 9.2.2 and a B8 on 4.4.3). A G3 on webOS 9.2 keeps a plain value on
+   * HDMI. perColourSystem: read and write it as LG's menu does.
+   */
+  picture({ id: 'blackLevel', group: 'brightness', key: 'blackLevel', type: 'choice', perColourSystem: true,
     choices: [
       { value: 'auto', label: msg('srv.lgs.blackLevel.auto', 'Auto') },
       { value: 'low', label: msg('srv.lgs.blackLevel.low', 'Limited') },
@@ -811,6 +816,22 @@ function foregroundApp(ttl, cb) {
   });
 }
 
+// The colour system on screen, as LG's Settings app reads it for Video Range:
+// a string, or null where the TV does not say.
+function colourSystemNow(ttl, cb) {
+  lunaCached('com.webos.service.settings/getSystemSettings', { category: 'dimensionInfo', keys: ['colorSystem'] }, ttl, function (r) {
+    var cs = r && r.settings && r.settings.colorSystem;
+    cb(typeof cs === 'string' && cs ? cs : null);
+  });
+}
+
+// A perColourSystem row's value for the colour system on screen, where LG
+// keeps one for each; any other value as it is.
+function ofColourSystem(r, v, cs) {
+  if (!r.perColourSystem || !v || typeof v !== 'object' || Array.isArray(v)) return v;
+  return cs && typeof v[cs] === 'string' ? v[cs] : v;
+}
+
 // Every row in a section the TV has, with its value now, and the dimension LG
 // reports for each category: the game input and genre the game rows belong to,
 // and the input, picture mode and dynamic range the picture rows belong to.
@@ -829,37 +850,53 @@ function collect(section, cb, ttl, descTtl) {
   var dims = {};
   var descs = {};
   var factory = {};
+  var colourSystem = null;
   var appId = null;
   var i = 0;
   if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; next(); });
   else next();
   function next() {
     if (i >= stores.length) {
-      var out = [];
-      rows.forEach(function (r) {
-        var store = values[storeOf(r)] || {};
-        var v = store[r.key];
-        // An object is a setting kept some other way than the row's, such as
-        // an app's Video Range, which LG keeps for each colour system.
-        if (v === undefined || v === null || typeof v === 'object') return;
-        if (r.unless && store[r.unless] !== undefined) return;
-        var desc = descs[storeOf(r)] && descs[storeOf(r)][r.key];
-        if (r.hideable && desc && !desc.visible) return;
-        // A key the TV keeps but does not describe, where it describes the
-        // others, is not one its menu offers: a G3 (webOS 9.2) refused a write
-        // to edgeEnhancer with "ERROR!! sending a request to DB".
-        if (r.hideable && !desc && descs[storeOf(r)] && Object.keys(descs[storeOf(r)]).length) return;
-        out.push(rowValue(r, v, desc, storeOf(r) === 'picture' ? factory[r.key] : undefined));
+      // Video Range kept for each colour system needs the one on screen.
+      var split = rows.some(function (r) {
+        var v = (values[storeOf(r)] || {})[r.key];
+        return r.perColourSystem && v && typeof v === 'object';
       });
-      if (sections.indexOf('picture') !== -1) colourManagementState(out, dims.picture);
-      // A TV that describes none of its picture settings (an older webOS, or a
-      // description that failed) gets no Picture rows: without LG's own
-      // choices and ranges, the tab could offer what its menu does not.
-      if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
-        out = out.filter(function (x) { return x.section !== 'picture'; });
-      }
-      return cb({ ok: true, rows: out, dimensions: dims });
+      if (!split) return finish();
+      return colourSystemNow(ttl, function (cs) { colourSystem = cs; finish(); });
     }
+    readStore();
+  }
+
+  function finish() {
+    var out = [];
+    rows.forEach(function (r) {
+      var store = values[storeOf(r)] || {};
+      var v = ofColourSystem(r, store[r.key], colourSystem);
+      // An object is a setting kept some other way than the row's, such as
+      // an app's Video Range, which LG keeps for each colour system, where
+      // the colour system on screen is not known.
+      if (v === undefined || v === null || typeof v === 'object') return;
+      if (r.unless && store[r.unless] !== undefined) return;
+      var desc = descs[storeOf(r)] && descs[storeOf(r)][r.key];
+      if (r.hideable && desc && !desc.visible) return;
+      // A key the TV keeps but does not describe, where it describes the
+      // others, is not one its menu offers: a G3 (webOS 9.2) refused a write
+      // to edgeEnhancer with "ERROR!! sending a request to DB".
+      if (r.hideable && !desc && descs[storeOf(r)] && Object.keys(descs[storeOf(r)]).length) return;
+      out.push(rowValue(r, v, desc, storeOf(r) === 'picture' ? ofColourSystem(r, factory[r.key], colourSystem) : undefined));
+    });
+    if (sections.indexOf('picture') !== -1) colourManagementState(out, dims.picture);
+    // A TV that describes none of its picture settings (an older webOS, or a
+    // description that failed) gets no Picture rows: without LG's own
+    // choices and ranges, the tab could offer what its menu does not.
+    if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
+      out = out.filter(function (x) { return x.section !== 'picture'; });
+    }
+    return cb({ ok: true, rows: out, dimensions: dims });
+  }
+
+  function readStore() {
     var store = stores[i++];
     var own = rows.filter(function (r) { return storeOf(r) === store; });
     var cat = own[0].category;
@@ -976,7 +1013,9 @@ function set(id, value, cb) {
        */
       if (r.greyable && desc && desc.active === false) return cb(inactive);
       if (r.section !== 'picture') return write(settings);
-      luna('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['pictureMode', 'pictureSettingModified'] }, function (cur) {
+      var keys = ['pictureMode', 'pictureSettingModified'];
+      if (r.perColourSystem) keys.push(r.key);
+      luna('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: keys }, function (cur) {
         var now = cur && cur.settings || {};
         // As the Control tab's picture mode: Gallery holds the picture as it is.
         if (cur && cur.dimension && cur.dimension.input === 'gallery') {
@@ -989,7 +1028,19 @@ function set(id, value, cb) {
           copy[now.pictureMode] = true;
           settings.pictureSettingModified = copy;
         }
-        write(settings);
+        var kept = now[r.key];
+        if (!r.perColourSystem || !kept || typeof kept !== 'object' || Array.isArray(kept)) return write(settings);
+        // Kept for each colour system: LG's menu changes only the entry for
+        // the one on screen, and writes the rest back as they were.
+        luna('com.webos.service.settings/getSystemSettings', { category: 'dimensionInfo', keys: ['colorSystem'] }, function (d) {
+          var cs = d && d.settings && d.settings.colorSystem;
+          if (typeof cs !== 'string' || !cs) return cb(inactive);
+          var each = {};
+          for (var c in kept) each[c] = kept[c];
+          each[cs] = stored;
+          settings[r.key] = each;
+          write(settings);
+        });
       });
     });
   }
