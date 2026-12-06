@@ -110,8 +110,8 @@ function homePresetMeta() {
       desc: t('home.preset.classicDesc', 'Left clock, all rows and balanced darkening')
     },
     dock: {
-      name: t('home.preset.dock', 'Wallpaper & Dock'),
-      desc: t('home.preset.dockDesc', 'Wallpaper forward with a centred app dock')
+      name: t('home.preset.dock', 'Bottom Dock'),
+      desc: t('home.preset.dockDesc', 'Centred clock and app dock along the bottom')
     },
     cards: {
       name: t('home.preset.cards', 'Cinema Cards'),
