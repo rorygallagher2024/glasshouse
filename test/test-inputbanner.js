@@ -126,6 +126,7 @@ step(function (done) {
 step(function (done) {
   setup(true, NO_GATE_DIR);
   assert.strictEqual(inputBanner.supported(), false);
+  assert.strictEqual(inputBanner.hideSupported(), false);
   assert.strictEqual(inputBanner.summary(), null, 'the Inputs tab leaves the switch out');
   inputBanner.onAppChanged('com.webos.app.hdmi1', false);
   after(15, function () {
@@ -138,6 +139,96 @@ step(function (done) {
       assert.strictEqual(inputBanner.supported(), true);
       console.log('  ✓ only offered, and only sent, where the input app holds keys back while the banner is up');
       done();
+    });
+  });
+});
+
+// Hiding the launch banner via ephemeral bind-mount on InputBanner.qml (webOS 9+).
+step(function (done) {
+  var hideRoot = path.join(apps, 'hide');
+  var viewDir = path.join(hideRoot, 'qml', 'UserInterfaceLayer', 'Containers', 'MainViewLayer', 'InputBanner');
+  var gateDir2 = path.join(hideRoot, 'qml', 'UserInterfaceLayer', 'Containers');
+  var stateDir = path.join(hideRoot, 'state');
+  var mountinfoFile = path.join(hideRoot, 'mountinfo');
+  [viewDir, gateDir2, stateDir].forEach(function (d) {
+    d.split(path.sep).reduce(function (at, part) { at = at + path.sep + part; try { fs.mkdirSync(at); } catch (e) {} return at; });
+  });
+  var origQml = [
+    'BannerCommonView {',
+    '    id: root',
+    '    onVisibleChanged: {',
+    '        if (!visible) {',
+    '            setLastFocusButton(null);',
+    '        }',
+    '    }',
+    '}',
+    ''
+  ].join('\n');
+  var viewFile = path.join(viewDir, 'InputBanner.qml');
+  fs.writeFileSync(viewFile, origQml);
+  fs.writeFileSync(path.join(gateDir2, 'InputEventLayer.qml'),
+    'if (inputEventHandler.simplinkEnabled && !isFocusableViewExist) {\n');
+  fs.writeFileSync(mountinfoFile, '');
+
+  // patchLaunchBanner checks exact unique match and preserves non-launching banners.
+  var patched = inputBanner.patchLaunchBanner(origQml);
+  assert.ok(patched && patched.indexOf('opacity: interfaces[C.NAME_INBANNER] && interfaces[C.NAME_INBANNER].isLaunchingBanner ? 0 : 1') !== -1);
+  assert.ok(patched.indexOf('Component.onCompleted: { if (interfaces[C.NAME_INBANNER] && interfaces[C.NAME_INBANNER].isLaunchingBanner) interfaces[C.NAME_INBANNER].hide(); }') !== -1);
+  assert.ok(patched.indexOf('if (visible && interfaces[C.NAME_INBANNER] && interfaces[C.NAME_INBANNER].isLaunchingBanner) { interfaces[C.NAME_INBANNER].hide(); return; }') !== -1);
+  assert.strictEqual(inputBanner.patchLaunchBanner(origQml.replace('onVisibleChanged:', 'onOther:')), null, 'missing anchor rejected');
+  assert.strictEqual(inputBanner.patchLaunchBanner(origQml + '    onVisibleChanged: {\n'), null, 'duplicate anchor rejected');
+
+  var execs = [], restarts = 0;
+  var cfg = { inputs: { closeBanner: true, hideBanner: false } };
+  saved = []; sent = [];
+  inputBanner.init({
+    config: cfg,
+    luna: function (uri, params, cb) {
+      if (uri === 'com.webos.service.eim/getAllInputStatus') return cb({ returnValue: true, devices: DEVICES });
+      sent.push([uri, params]);
+      cb({ returnValue: true });
+    },
+    writeSettings: function (patch, cb) { saved.push(patch); cb(null); },
+    exec: function (cmd, args, o, cb) {
+      execs.push(cmd + ' ' + args.join(' '));
+      if (cmd === '/bin/mount') fs.writeFileSync(mountinfoFile, '1 2 3:4 /var/lib/tvweb/inputbanner/InputBanner.qml ' + viewFile + ' rw\n');
+      else if (cmd === '/bin/umount') fs.writeFileSync(mountinfoFile, '');
+      cb(null);
+    },
+    restartInputApp: function () { restarts++; },
+    stateDir: stateDir,
+    mountinfo: mountinfoFile,
+    delayMs: 2,
+    inputAppDir: path.join(hideRoot, 'qml')
+  });
+
+  assert.strictEqual(inputBanner.hideSupported(), true);
+  assert.deepEqual(inputBanner.summary(), { closeBanner: true, closeSupported: true, hideBanner: false, hideSupported: true });
+
+  inputBanner.setHideEnabled(true, function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.deepEqual(saved, [{ inputs: { hideBanner: true } }]);
+    assert.strictEqual(execs.length, 1);
+    assert.ok(execs[0].indexOf('/bin/mount --bind ') === 0);
+    assert.strictEqual(restarts, 1);
+    assert.strictEqual(fs.readFileSync(path.join(stateDir, 'inputbanner', 'InputBanner.qml'), 'utf8'), patched);
+    assert.deepEqual(inputBanner.summary(), { closeBanner: true, closeSupported: true, hideBanner: true, hideSupported: true });
+
+    // While hideBanner is on, onAppChanged skips sending Back even with closeBanner on.
+    inputBanner.onAppChanged('com.webos.app.home');
+    inputBanner.onAppChanged('com.webos.app.hdmi1');
+    after(15, function () {
+      assert.deepEqual(sent, [], 'no Back sent while launch banner is hidden');
+
+      // Disabling unmounts and requests an input app restart.
+      inputBanner.setHideEnabled(false, function (r2) {
+        assert.strictEqual(r2.ok, true);
+        assert.strictEqual(execs.length, 2);
+        assert.strictEqual(execs[1], '/bin/umount ' + viewFile);
+        assert.strictEqual(restarts, 2);
+        console.log('  ✓ hiding the launch banner patches, bind-mounts, skips Back, and unmounts cleanly');
+        done();
+      });
     });
   });
 });
