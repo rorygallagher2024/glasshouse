@@ -427,6 +427,7 @@
  "audio.nativeRestore": {"from": "A previous change needs restoration. Disable forwarding before enabling it again.", "text": "En tidigare ändring behöver återställas. Inaktivera vidarebefordringen innan du aktiverar den igen."},
  "audio.nativeWaiting": {"from": "Enabled for TV apps using the shared audio pipeline. Forwards 48 kHz DTS core over eARC; DTS-HD extensions are not forwarded.", "text": "Aktiverat för TV-appar som använder den delade ljudkedjan. Vidarebefordrar 48 kHz DTS core över eARC; DTS-HD-tillägg vidarebefordras inte."},
  "audio.noInput": {"from": "No audio", "text": "Inget ljud"},
+ "audio.formatNotReported": {"from": "Playing (format not reported)", "text": "Spelar (formatet rapporteras inte)"},
  "audio.notAdvertised": {"from": "Not advertised", "text": "Annonseras inte"},
  "audio.outputNow": {"from": "Sound output", "text": "Ljudutgång"},
  "audio.overrideActive": {"from": "The helper reports an active compressed forwarding route. Check the receiver’s incoming format to confirm DTS reception.", "text": "Hjälpen rapporterar en aktiv vidarebefordring av komprimerat ljud. Kontrollera mottagarens inkommande format för att bekräfta DTS-mottagning."},

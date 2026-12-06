@@ -427,6 +427,7 @@
  "audio.nativeRestore": {"text": "Một thay đổi trước đó cần được khôi phục. Hãy tắt chuyển tiếp trước khi bật lại.", "from": "A previous change needs restoration. Disable forwarding before enabling it again."},
  "audio.nativeWaiting": {"text": "Đã bật cho các ứng dụng TV dùng đường truyền âm thanh dùng chung. Chuyển tiếp lõi DTS 48 kHz qua eARC; phần mở rộng DTS-HD không được chuyển tiếp.", "from": "Enabled for TV apps using the shared audio pipeline. Forwards 48 kHz DTS core over eARC; DTS-HD extensions are not forwarded."},
  "audio.noInput": {"text": "Không có âm thanh", "from": "No audio"},
+ "audio.formatNotReported": {"text": "Đang phát (không rõ định dạng)", "from": "Playing (format not reported)"},
  "audio.notAdvertised": {"text": "Không khai báo", "from": "Not advertised"},
  "audio.outputNow": {"text": "Đầu ra âm thanh", "from": "Sound output"},
  "audio.overrideActive": {"text": "Trình hỗ trợ báo có tuyến chuyển tiếp nén đang hoạt động. Hãy kiểm tra định dạng đầu vào trên bộ thu để xác nhận đã nhận DTS.", "from": "The helper reports an active compressed forwarding route. Check the receiver’s incoming format to confirm DTS reception."},

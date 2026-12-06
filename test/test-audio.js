@@ -758,7 +758,34 @@ add('getAudioInputProperty codec "none" leaves live.input null while keeping inp
 }, function (code, st) {
   assert.strictEqual(code, 200);
   assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, false);
   assert.strictEqual(st.live.inputReadable, true);
+});
+
+add('getAudioInputProperty glibc "(null)" marks inputActive true when no DSP decoder is present', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: '(null)', pipelineId: '_fFU11aCuI2g7UR', immersive: 'none' }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, true);
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
+add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry when DSP is decoding', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: '(null)', pipelineId: '_fFU11aCuI2g7UR', immersive: 'none' }]
+  };
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = 'subgraph cluster_dec_heaac_0200f030 {\n' +
+    '  dec_heaac_out1 [label="out1\\l channels=(int)2,\\l rate=(int)48000,\\l es=(bool)true,\\l codec=(str)aac,\\l", fillcolor=lightgrey];\n}\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'AAC', sampleRate: 48000 });
+  assert.strictEqual(st.live.inputActive, false);
+  assert.deepEqual(st.live.signal, { channels: 2 });
 });
 
 add('getAudioInputProperty exposes codec and immersive display strings when playing', function () {

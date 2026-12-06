@@ -329,6 +329,7 @@
  "audio.linkInactive": {"text": "لا يوجد اتصال ARC نشط", "from": "No active ARC link"},
  "audio.loading": {"text": "جاري قراءة قدرات الصوت…", "from": "Reading audio capabilities…"},
  "audio.noInput": {"text": "لا يوجد صوت", "from": "No audio"},
+ "audio.formatNotReported": {"text": "قيد التشغيل (التنسيق غير مُبلغ عنه)", "from": "Playing (format not reported)"},
  "audio.notAdvertised": {"text": "غير مدعوم", "from": "Not advertised"},
  "audio.outputNow": {"text": "مخرج الصوت", "from": "Sound output"},
  "audio.pathDesc": {"text": "يوضح ما إذا كان مكبر الصوت (Soundbar) أو الرسيفر متصلاً عبر HDMI ARC أو eARC، والصيغ الصوتية التي يعلن التلفاز والرسيفر عن دعمها. مفيد عند انقطاع صوت Dolby Atmos أو DTS.", "from": "Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through."},
