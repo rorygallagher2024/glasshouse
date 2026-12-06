@@ -2524,7 +2524,8 @@ span.pic-tick{cursor:default}
 #picpane .pic-cms .lgs-range input{width:100%;-webkit-flex:1;flex:1;min-width:0}
 #picpane .pic-cms .pic-rng input{width:100%}
 .pic-cms .lgs-range .num{min-width:4ch}
-.pic-cms.pic-wbp{grid-template-columns:minmax(70px,.35fr) repeat(4,minmax(0,1fr));max-width:none}
+/* --wbp-n is the number of channels: a B8 in Dolby Vision has no luminance. */
+.pic-cms.pic-wbp{grid-template-columns:minmax(70px,.35fr) repeat(var(--wbp-n,4),minmax(0,1fr));max-width:none}
 .pic-wbp-t{margin-top:22px;font-size:15px;color:var(--w100)}
 .pic-wbp-d{margin:2px 0 4px}
 .pic-wb-reset{margin-top:18px}

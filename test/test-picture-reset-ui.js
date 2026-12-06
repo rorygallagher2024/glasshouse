@@ -106,6 +106,7 @@ assert.ok(/<input type="range" data-wbp="1:red" data-lgs="wbPoints"[^>]*value="3
 assert.ok(table.indexOf('data-wbp="0:luminance"') !== -1);
 assert.ok(table.indexOf('data-def="{&quot;point&quot;:1,&quot;channel&quot;:&quot;red&quot;,&quot;value&quot;:0}"') !== -1, 'the mark puts back that point');
 assert.strictEqual((table.match(/pic-tick/g) || []).length, 2, 'only where LG gives a default');
+assert.ok(table.indexOf('style="--wbp-n:2"') !== -1, 'a column for each channel the TV shows');
 lgsSet = [];
 var pointButton = { dataset: { lgsDef: 'wbPoints', def: '{"point":1,"channel":"red","value":0}' }, disabled: false };
 listeners.click.forEach(function (fn) { fn({ preventDefault: function () {}, target: { closest: function (sel) { return /data-lgs-def/.test(sel) ? pointButton : null; } } }); });

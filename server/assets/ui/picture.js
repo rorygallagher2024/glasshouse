@@ -287,7 +287,7 @@ function pointsTable(r) {
   };
   return '<div class="pic-wbp-t">' + esc(r.title) + '</div><div class="sub pic-wbp-d">' + esc(r.desc) +
     (off ? ' ' + esc(lgsInactive(r)) : '') + '</div>' +
-    '<div class="pic-cms pic-wbp' + (off ? ' off' : '') + '"><div class="hh">' + esc(t('pic.wb.level', 'Signal level')) + '</div>' +
+    '<div class="pic-cms pic-wbp' + (off ? ' off' : '') + '" style="--wbp-n:' + r.channels.length + '"><div class="hh">' + esc(t('pic.wb.level', 'Signal level')) + '</div>' +
     r.channels.map(ch => '<div class="hh">' + esc(names[ch.channel]) + '</div>').join('') +
     r.levels.map((level, i) => '<div class="in">' + esc(level) + '%</div>' + r.channels.map(ch => cell(ch, i, level)).join('')).join('') +
     '</div>';
