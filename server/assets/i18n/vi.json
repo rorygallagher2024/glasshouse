@@ -4286,5 +4286,7 @@
  "audio.layout.51": {"text": "5.1 Vòm", "from": "5.1 Surround"},
  "audio.layout.71": {"text": "7.1 Vòm", "from": "7.1 Surround"},
  "audio.downmixed": {"text": "Trộn xuống stereo", "from": "Downmixed to stereo"},
- "audio.delayMs": {"text": "Độ trễ {ms} ms", "from": "{ms} ms delay"}
+ "audio.delayMs": {"text": "Độ trễ {ms} ms", "from": "{ms} ms delay"},
+ "srv.lgs.avSyncBypass": {"text": "Bỏ qua đồng bộ AV", "from": "AV sync bypass"},
+ "srv.lgs.avSyncBypass.desc": {"text": "Xuất âm thanh không qua độ trễ đồng bộ khẩu hình của TV. Hữu ích khi loa thanh, ampli hoặc DAC ngoài có độ trễ riêng; loa của TV có thể phát tiếng hơi sớm hơn hình. LG gọi mục này là Bypass.", "from": "Sends audio without the TV’s lip-sync delay. Useful when a soundbar, receiver or external amp adds its own delay; may leave TV speakers slightly ahead of the picture. LG calls this Bypass."}
 }

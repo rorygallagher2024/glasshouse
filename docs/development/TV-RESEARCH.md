@@ -422,6 +422,17 @@ Both answers were successful, and repeated with no setting written between
 them. webOS 4.4 answers nothing to a named query that includes a key it lacks
 (#954), so only keys the whole read returned are named.
 
+## AV sync bypass on DSP delay (B8, webOS 4.4.3; C2, webOS 9.2.2)
+
+On an OLED65B8SLC (webOS 4.4.3) playing 44.1 kHz stereo PCM on HDMI 2 with
+Headphone / AUX selected (`avSync: off`, `avSyncBypassInput: off`), setting
+`avSyncBypass` to `on` alone dropped `/proc/lg/amst0/status` `Headphone Delay`
+from `35` to `0` ms and `/proc/lg/amst0/ren0/status` `delay` from `10` to `0` ms
+(`45` ms to `0` ms total), while `Speaker Delay` stayed at `30` ms (`40` ms to
+`30` ms). Restoring `avSyncBypass` to `off` returned `Headphone Delay` to `35` ms
+and `ren0` `delay` to `10` ms. On an OLED42C24LA (webOS 9.2.2), `avSyncBypass`
+likewise has `dimension: []` and toggles `on`/`off`.
+
 ## Homebrew Channel screen saver apps
 
 Read from their sources on 28 October 2026 (#1067). Custom Screensaver
