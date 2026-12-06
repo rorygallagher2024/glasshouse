@@ -4251,5 +4251,17 @@
  "srv.home.layoutExpected": {"text": "التخطيط متوقع", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "تخطيط بداية غير معروف", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "اختر شاشة «لا توجد إشارة»", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} شاشة «لا توجد إشارة»", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} شاشة «لا توجد إشارة»", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "المؤشر"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "مؤشر ريموت Magic Remote، كما تضبطه قائمة خيارات المؤشر الخاصة بـ LG."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "سرعة المؤشر"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "مدى تحرك المؤشر عند تدوير ريموت Magic Remote."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "بطيئة"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "عادية"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "سريعة"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "حجم المؤشر"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "حجم مؤشر ريموت Magic Remote على الشاشة."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "صغير"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "متوسط"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "كبير"}
 }

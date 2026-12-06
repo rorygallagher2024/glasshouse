@@ -4267,5 +4267,17 @@
  "srv.home.layoutExpected": {"text": "cần dữ liệu bố cục", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "bố cục khởi đầu không hợp lệ", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "Chọn màn hình Không có tín hiệu", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} màn hình Không có tín hiệu", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} màn hình Không có tín hiệu", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "Con trỏ"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "Con trỏ của Magic Remote, theo cách menu Tùy chọn con trỏ của LG đặt."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "Tốc độ con trỏ"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "Con trỏ di chuyển bao xa khi xoay Magic Remote."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "Chậm"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "Bình thường"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "Nhanh"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "Kích thước con trỏ"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Kích thước con trỏ của Magic Remote trên màn hình."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "Nhỏ"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Vừa"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Lớn"}
 }

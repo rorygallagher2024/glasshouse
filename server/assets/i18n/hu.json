@@ -4265,5 +4265,17 @@
  "srv.home.layoutExpected": {"text": "elrendezés szükséges", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "ismeretlen kezdő elrendezés", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "Válasszon „Nincs jel” képernyőt", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} „Nincs jel” képernyő", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} „Nincs jel” képernyő", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "Mutató"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "A Magic Remote mutatója, ahogy az LG saját Mutató beállításai menüje beállítja."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "Mutató sebessége"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "Mennyit mozdul a mutató a Magic Remote elfordításakor."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "Lassú"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "Normál"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "Gyors"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "Mutató mérete"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "A Magic Remote mutatójának mérete a képernyőn."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "Kicsi"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Közepes"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Nagy"}
 }

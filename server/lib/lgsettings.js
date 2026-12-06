@@ -523,7 +523,28 @@ var ROWS = [
   // The password LG keeps beside this, password_ipcontrol, is never read.
   { id: 'ipControl', section: 'devices', category: 'option', key: 'enableIpControl', on: 'on', off: 'off',
     title: msg('srv.lgs.ipControl', 'IP control'),
-    desc: msg('srv.lgs.ipControl.desc', 'Lets home automation systems control the TV over the network with LG\'s own protocol. Off unless something needs it.') }
+    desc: msg('srv.lgs.ipControl.desc', 'Lets home automation systems control the TV over the network with LG\'s own protocol. Off unless something needs it.') },
+
+  // The Magic Remote's pointer, as LG's Pointer options menu sets it. LG also
+  // keeps pointerShape and pointerAlignment here, which its menus leave out.
+  // hideable: a TV that keeps the keys but describes them as not shown, as one
+  // sold without a Magic Remote might, does not offer them.
+  { id: 'pointerSpeed', section: 'pointer', category: 'option', key: 'pointerSpeed', type: 'choice', hideable: true,
+    choices: [
+      { value: 'slow', label: msg('srv.lgs.pointerSpeed.slow', 'Slow') },
+      { value: 'normal', label: msg('srv.lgs.pointerSpeed.normal', 'Normal') },
+      { value: 'fast', label: msg('srv.lgs.pointerSpeed.fast', 'Fast') }
+    ],
+    title: msg('srv.lgs.pointerSpeed', 'Pointer speed'),
+    desc: msg('srv.lgs.pointerSpeed.desc', 'How far the pointer moves for a turn of the Magic Remote.') },
+  { id: 'pointerSize', section: 'pointer', category: 'option', key: 'pointerSize', type: 'choice', hideable: true,
+    choices: [
+      { value: 'small', label: msg('srv.lgs.pointerSize.small', 'Small') },
+      { value: 'medium', label: msg('srv.lgs.pointerSize.medium', 'Medium') },
+      { value: 'large', label: msg('srv.lgs.pointerSize.large', 'Large') }
+    ],
+    title: msg('srv.lgs.pointerSize', 'Pointer size'),
+    desc: msg('srv.lgs.pointerSize.desc', 'The size of the Magic Remote\'s pointer on the screen.') }
 ];
 
 var path = require('path');

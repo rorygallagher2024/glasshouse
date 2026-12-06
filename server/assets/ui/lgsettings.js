@@ -147,6 +147,15 @@ function lgsInactive(r) {
     : t('lgs.inactive', 'Not available with the TV’s current input or sound output.');
 }
 
+// The Remote tab's Pointer rows, left hidden on a TV that reports none.
+async function loadRemotePointer() {
+  let d;
+  try { d = await (await fetch(api('/api/lgsettings?section=pointer'), { cache: 'no-store' })).json(); } catch (e) { return; }
+  const rows = (d.rows || []).filter(r => r.section === 'pointer');
+  q('disc-remote-pointer').hidden = !rows.length;
+  q('remote-lgs-pointer').innerHTML = rows.map(lgsRow).join('');
+}
+
 // The Advanced tab's HDMI inputs and the SIMPLINK rows in Devices. Sound, and
 // each input's audio format, are on the Audio tab.
 var advLgsDevices = false;   // read by tick(), which can run before this line on the first load

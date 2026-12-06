@@ -4302,5 +4302,17 @@
  "srv.home.layoutExpected": {"text": "asettelua odotettiin", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "tuntematon aloitusasettelu", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "Valitse Ei signaalia -näkymä", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} Ei signaalia -näkymää", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} Ei signaalia -näkymää", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "Osoitin"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "Magic Remoten osoitin, kuten LG:n oma Osoittimen asetukset -valikko sen asettaa."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "Osoittimen nopeus"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "Kuinka pitkälle osoitin liikkuu, kun Magic Remotea käännetään."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "Hidas"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "Normaali"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "Nopea"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "Osoittimen koko"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Magic Remoten osoittimen koko näytöllä."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "Pieni"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Keskikokoinen"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Suuri"}
 }

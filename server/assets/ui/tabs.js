@@ -104,7 +104,7 @@ function showTab(name) {
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
-  if (name === 'remote') loadApps();
+  if (name === 'remote') { loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
   if (name === 'server') checkOnOpen();
   if (name === 'server') loadTvApp();

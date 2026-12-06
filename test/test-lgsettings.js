@@ -378,6 +378,48 @@ lgs.reapply(function () {
   });
 });
 
+// The pointer's speed and size, as a C2 and a B8 keep them in option.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var written = [];
+  var option = { livePromotion: 'off', pointerSpeed: 'normal', pointerSize: 'small', pointerShape: 'auto', pointerAlignment: 'off' };
+  var desc = [
+    { key: 'pointerSpeed', values: { arrayExt: [{ value: 'slow' }, { value: 'normal' }, { value: 'fast' }] } },
+    { key: 'pointerSize', values: { arrayExt: [{ value: 'small' }, { value: 'medium' }, { value: 'large' }] } }
+  ];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.category === 'option' ? desc : [] });
+      cb({ returnValue: true, settings: payload.category === 'option' ? option : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: desc.filter(function (x) { return x.key === payload.keys[0]; }) });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  var seen = null;
+  fresh.collect('pointer', function (r) { seen = r; });
+  assert.deepEqual(seen.rows.map(function (x) { return x.id; }), ['pointerSpeed', 'pointerSize']);
+  assert.strictEqual(seen.rows[0].value, 'normal');
+  assert.deepEqual(seen.rows[1].choices.map(function (c) { return c.value; }), ['small', 'medium', 'large']);
+  fresh.set('pointerSize', 'large', function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('pointerSpeed', 'turbo', function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(written, [{ category: 'option', settings: { pointerSize: 'large' } }]);
+  // A TV that keeps the keys but describes them as not shown offers neither.
+  desc = [
+    { key: 'pointerSpeed', ui: { visible: false }, values: desc[0].values },
+    { key: 'pointerSize', ui: { visible: false }, values: desc[1].values }
+  ];
+  fresh.collect('pointer', function (r) { seen = r; }, 1, 1);
+  assert.deepEqual(seen.rows, []);
+  fresh.set('pointerSize', 'medium', function (r) { assert.strictEqual(r.ok, false); });
+  assert.strictEqual(written.length, 1);
+  console.log('  ✓ the pointer\'s speed and size are offered where the TV shows them, and write only LG\'s values');
+})();
+
 // Descriptions may be kept longer than the values, never shorter.
 (function () {
   delete require.cache[require.resolve('../server/lib/lgsettings')];
