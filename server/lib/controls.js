@@ -1403,6 +1403,12 @@ function doControl(action, value, cb) {
         cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
       });
 
+    case 'hideInputBanner':
+      if (!inputBanner) return cb({ ok: false, error: 'not available' });
+      return inputBanner.setHideEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
+      });
+
     case 'updateRollback':
       return updater.rollbackUpdate(function (r) {
         if (r && r.ok) setTimeout(function () { doRestartSelf(); }, 600);

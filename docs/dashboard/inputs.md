@@ -64,9 +64,12 @@ Once mounted, switching between No Signal screens (including back to LG's screen
 
 ## Input banner
 
-Switching to an HDMI input shows LG's banner with the input and device name, such as "HDMI 1 / Formuler Z11 P", for 5 seconds (10 with audio guidance). Until it goes, the remote's keys stay with the TV and do not reach the device over HDMI-CEC (SIMPLINK); OK or Back closes it. With **Close the input banner at once** on, Glasshouse sends that Back itself 2 seconds after the input comes to the front, so the remote works on the device straight away. It does this only for an HDMI input with a player or set-top box on SIMPLINK, not one with nothing on it or only a sound bar, where Back would reach the TV instead. A Back that came after the banner had already been closed by hand would go to the device as one step back. Off by default; tried on a C6 running webOS 11.1.
+Switching to an HDMI input shows LG's banner with the input and device name, such as "HDMI 1 / Formuler Z11 P", for 5 seconds (10 with audio guidance). Until it goes, the remote's keys stay with the TV and do not reach the device over HDMI-CEC (SIMPLINK); OK or Back closes it.
 
-The switch shows only on TVs whose input app holds the remote's keys back while the banner is up, as webOS 9 and 11 do. On webOS 4 the banner doesn't hold them, so there is nothing to close and the switch doesn't appear.
+* **Hide the input launch banner** (where the input app has `InputBanner.qml`, such as webOS 9): stops LG's automatic banner from appearing when switching to an HDMI input, while leaving Live TV and manual **OK** / **Info** banners working. Applied via an ephemeral bind-mount without rebooting: background HDMI inputs are closed cleanly via SAM (`closeByAppId`) so they load the updated banner on the next switch, and the current foreground HDMI input refreshes in the background once you switch away from it.
+* **Close the input banner at once**: sends Back itself 2 seconds after an HDMI input with a SIMPLINK player or set-top box comes to the front (not one with nothing on it or only a sound bar, where Back would reach the TV instead). Tried on a C6 running webOS 11.1.
+
+The section shows only on TVs whose input app supports hiding or closing the banner (such as webOS 9 and 11). On webOS 4 the banner doesn't hold keys back and the switch doesn't appear.
 
 ## webOS versions
 
