@@ -91,7 +91,11 @@ document.addEventListener('change', e => {
   const sel = e.target.closest('select[data-lgs]');
   if (sel) setLgs(sel, sel.value);
   const range = e.target.closest('input[type=range][data-lgs]');
-  if (range) setLgs(range, Number(range.value));
+  // A point of multipoint white balance names its entry and colour.
+  if (range) {
+    const point = range.dataset.wbp && range.dataset.wbp.split(':');
+    setLgs(range, point ? { point: Number(point[0]), channel: point[1], value: Number(range.value) } : Number(range.value));
+  }
 });
 document.addEventListener('input', e => {
   const range = e.target.closest('input[type=range][data-lgs]');

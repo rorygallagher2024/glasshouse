@@ -4349,5 +4349,18 @@
  "tv.pic.reset.again": {"text": "Premi di nuovo OK per ripristinare questa modalità immagine", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Modalità immagine ripristinata", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "Premi OK per ripristinare", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (predefinito)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (predefinito)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} al {level}%", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "Livello del segnale", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "Metodo", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "Con 2 punti, guadagno e offset regolano il bilanciamento del bianco. Con più punti, ogni colore si regola a ogni livello del segnale.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "2 punti", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 punti", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 punti", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 punti", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 punti, valore di codice", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 punti, valore di codice", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 punti, valore di codice", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "Punti", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "Rosso, verde, blu e luminanza a ogni livello del segnale, per il metodo scelto sopra.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."}
 }

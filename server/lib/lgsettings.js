@@ -447,6 +447,40 @@ var ROWS = [
   picture({ id: 'wbBlueOffset', group: 'whiteBalance', key: 'whiteBalanceBlueOffset', type: 'number', min: -50, max: 50, track: 'blue',
     title: msg('srv.lgs.wbBlueOffset', 'Blue offset'), desc: msg('srv.lgs.wbOffset.desc', 'This colour in the dark tones.') }),
 
+  /*
+   * Multipoint white balance, as LG's Settings app has it on a C2 (webOS
+   * 9.2.2: 2, 10 or 22 points) and a B8 (4.4.3: 2 or 20 points). The method
+   * says which lists LG's menu shows and changes; the code value methods it
+   * hides are left out, as the TV reports them not visible. wbPoints is every
+   * point of the method, one row whatever the number of points (see
+   * pointsRow); the lists it is made from are read as pointsData rows.
+   */
+  picture({ id: 'wbMethod', group: 'whiteBalance', key: 'whiteBalanceMethod', type: 'choice',
+    choices: [
+      { value: '2', label: msg('srv.lgs.wbMethod.2', '2 points') },
+      { value: '10', label: msg('srv.lgs.wbMethod.10', '10 points') },
+      { value: '20', label: msg('srv.lgs.wbMethod.20', '20 points') },
+      { value: '22', label: msg('srv.lgs.wbMethod.22', '22 points') },
+      { value: '10code', label: msg('srv.lgs.wbMethod.10code', '10 points, code value') },
+      { value: '20code', label: msg('srv.lgs.wbMethod.20code', '20 points, code value') },
+      { value: '22code', label: msg('srv.lgs.wbMethod.22code', '22 points, code value') }
+    ],
+    title: msg('srv.lgs.wbMethod', 'Method'),
+    desc: msg('srv.lgs.wbMethod.desc', 'With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level.') }),
+  picture({ id: 'wbPoints', group: 'whiteBalance', type: 'points',
+    title: msg('srv.lgs.wbPoints', 'Points'),
+    desc: msg('srv.lgs.wbPoints.desc', 'Red, green, blue and luminance at each signal level, for the method chosen above.') }),
+  picture({ id: 'wbData.whiteBalanceIre', group: 'whiteBalance', key: 'whiteBalanceIre', type: 'pointsData', modified: false }),
+  picture({ id: 'wbData.whiteBalanceIre10pt', group: 'whiteBalance', key: 'whiteBalanceIre10pt', type: 'pointsData', modified: false }),
+  picture({ id: 'wbData.whiteBalanceRed', group: 'whiteBalance', key: 'whiteBalanceRed', type: 'pointsData' }),
+  picture({ id: 'wbData.whiteBalanceGreen', group: 'whiteBalance', key: 'whiteBalanceGreen', type: 'pointsData' }),
+  picture({ id: 'wbData.whiteBalanceBlue', group: 'whiteBalance', key: 'whiteBalanceBlue', type: 'pointsData' }),
+  picture({ id: 'wbData.adjustingLuminance', group: 'whiteBalance', key: 'adjustingLuminance', type: 'pointsData' }),
+  picture({ id: 'wbData.whiteBalanceRed10pt', group: 'whiteBalance', key: 'whiteBalanceRed10pt', type: 'pointsData' }),
+  picture({ id: 'wbData.whiteBalanceGreen10pt', group: 'whiteBalance', key: 'whiteBalanceGreen10pt', type: 'pointsData' }),
+  picture({ id: 'wbData.whiteBalanceBlue10pt', group: 'whiteBalance', key: 'whiteBalanceBlue10pt', type: 'pointsData' }),
+  picture({ id: 'wbData.adjustingLuminance10pt', group: 'whiteBalance', key: 'adjustingLuminance10pt', type: 'pointsData' }),
+
   // Colour management: saturation, hue and luminance for each of six colours.
   // cms names the colour and part the property, for the dashboard's grid.
   cms('red', 'Saturation', msg('srv.lgs.cms.redSaturation', 'Red saturation')),
@@ -796,7 +830,7 @@ function describe(x) {
   var vs = x.values || {};
   var range = vs.range || vs;
   var list = vs.arrayExt || (Array.isArray(vs.array) ? vs.array.map(function (v) { return { value: v }; }) : null);
-  var d = list ? { arrayExt: list } : { min: range.min, max: range.max };
+  var d = list ? { arrayExt: list } : { min: range.min, max: range.max, step: range.interval };
   // LG greys out a setting it cannot change now, such as Deep Colour
   // while the TV is not on an HDMI input.
   d.active = !(x.ui && x.ui.active === false);
@@ -814,6 +848,65 @@ function foregroundApp(ttl, cb) {
   lunaCached('com.webos.applicationManager/getForegroundAppInfo', {}, ttl, function (r) {
     cb(r && r.appId || null);
   });
+}
+
+/*
+ * The lists each multipoint method keeps, as LG's Settings app picks them: on
+ * a C2 (webOS 9.2.2) 22 points in whiteBalanceRed and the rest, 10 in
+ * whiteBalanceRed10pt and the rest; on a B8 (4.4.3) 20 points in
+ * whiteBalanceRed. ire is the key whose description lists the points' signal
+ * levels, in the order of the lists' entries.
+ */
+var WB_POINTS = {
+  '22': { ire: 'whiteBalanceIre', red: 'whiteBalanceRed', green: 'whiteBalanceGreen', blue: 'whiteBalanceBlue', luminance: 'adjustingLuminance' },
+  '20': { ire: 'whiteBalanceIre', red: 'whiteBalanceRed', green: 'whiteBalanceGreen', blue: 'whiteBalanceBlue', luminance: 'adjustingLuminance' },
+  '10': { ire: 'whiteBalanceIre10pt', red: 'whiteBalanceRed10pt', green: 'whiteBalanceGreen10pt', blue: 'whiteBalanceBlue10pt', luminance: 'adjustingLuminance10pt' }
+};
+var WB_CHANNELS = ['red', 'green', 'blue', 'luminance'];
+
+/*
+ * The signal levels of the points, as text, from the description of the ire
+ * key: a list of them on a C2 (2.5, 5, 7.5, 10 to 100), a range on a B8 (5 to
+ * 100 in steps of 5, which LG's menu turns into entry level / 5 - 1).
+ */
+function pointLevels(d) {
+  if (!d) return null;
+  if (d.arrayExt) return d.arrayExt.map(function (c) { return String(c.value); });
+  if (typeof d.min !== 'number' || typeof d.max !== 'number' || !(d.step > 0)) return null;
+  var out = [];
+  for (var v = d.min; v <= d.max + 1e-9 && out.length < 100; v += d.step) out.push(String(Math.round(v * 10) / 10));
+  return out;
+}
+
+/*
+ * Every point of the white balance method on screen, as one row: its signal
+ * levels and, for each colour and the brightness the TV keeps a list for, the
+ * value at each, the range, and LG's default. Left out for two points, for a
+ * code value method, and where a list's length does not match the levels.
+ */
+function pointsRow(store, descs, factory) {
+  var row = rowById('wbPoints');
+  var method = store.whiteBalanceMethod;
+  var keys = WB_POINTS[method];
+  var levels = keys && pointLevels(descs[keys.ire]);
+  if (!levels || !levels.length) return null;
+  var channels = [];
+  WB_CHANNELS.forEach(function (c) {
+    var list = store[keys[c]], d = descs[keys[c]];
+    if (!Array.isArray(list) || list.length !== levels.length || !d || !d.visible) return;
+    var def = factory[keys[c]];
+    var ch = { channel: c, values: list.map(Number),
+      min: typeof d.min === 'number' ? d.min : -50, max: typeof d.max === 'number' ? d.max : 50 };
+    if (d.active === false) ch.active = false;
+    if (Array.isArray(def) && def.length === levels.length) ch.def = def.map(Number);
+    channels.push(ch);
+  });
+  if (!channels.length) return null;
+  var out = { id: row.id, section: 'picture', type: 'points', group: row.group, title: row.title, desc: row.desc,
+    method: method, levels: levels, channels: channels };
+  var md = descs.whiteBalanceMethod;
+  if (md && md.active === false) out.active = false;
+  return out;
 }
 
 // The colour system on screen, as LG's Settings app reads it for Video Range:
@@ -871,6 +964,7 @@ function collect(section, cb, ttl, descTtl) {
   function finish() {
     var out = [];
     rows.forEach(function (r) {
+      if (r.type === 'points' || r.type === 'pointsData') return;
       var store = values[storeOf(r)] || {};
       var v = ofColourSystem(r, store[r.key], colourSystem);
       // An object is a setting kept some other way than the row's, such as
@@ -886,7 +980,11 @@ function collect(section, cb, ttl, descTtl) {
       if (r.hideable && !desc && descs[storeOf(r)] && Object.keys(descs[storeOf(r)]).length) return;
       out.push(rowValue(r, v, desc, storeOf(r) === 'picture' ? ofColourSystem(r, factory[r.key], colourSystem) : undefined));
     });
-    if (sections.indexOf('picture') !== -1) colourManagementState(out, dims.picture);
+    if (sections.indexOf('picture') !== -1) {
+      var points = pointsRow(values.picture || {}, descs.picture || {}, factory);
+      if (points) out.push(points);
+      colourManagementState(out, dims.picture);
+    }
     // A TV that describes none of its picture settings (an older webOS, or a
     // description that failed) gets no Picture rows: without LG's own
     // choices and ranges, the tab could offer what its menu does not.
@@ -985,7 +1083,8 @@ function colourManagementState(rows, dimension) {
 // against what the TV describes now, or the row's own where it describes none.
 function set(id, value, cb) {
   var r = rowById(id);
-  if (!r) return cb({ ok: false, error: msg('srv.lgsettings.unknown', 'Unknown setting') });
+  if (!r || r.type === 'pointsData') return cb({ ok: false, error: msg('srv.lgsettings.unknown', 'Unknown setting') });
+  if (r.type === 'points') return setPoint(r, value, cb);
   var inactive = { ok: false, error: r.section === 'picture'
     ? msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : msg('lgs.inactive', 'Not available with the TV’s current input or sound output.') };
@@ -1021,13 +1120,7 @@ function set(id, value, cb) {
         if (cur && cur.dimension && cur.dimension.input === 'gallery') {
           return cb({ ok: false, error: msg('srv.lgs.galleryLocked', 'The picture is locked while Gallery is on screen.') });
         }
-        var marked = now.pictureSettingModified;
-        if (r.modified && now.pictureMode && marked && typeof marked === 'object' && marked[now.pictureMode] !== true) {
-          var copy = {};
-          for (var m in marked) copy[m] = marked[m];
-          copy[now.pictureMode] = true;
-          settings.pictureSettingModified = copy;
-        }
+        if (r.modified) markAdjusted(now, settings);
         var kept = now[r.key];
         if (!r.perColourSystem || !kept || typeof kept !== 'object' || Array.isArray(kept)) return write(settings);
         // Kept for each colour system: LG's menu changes only the entry for
@@ -1059,6 +1152,62 @@ function set(id, value, cb) {
     });
   }
 }
+
+// The picture mode on screen marked as adjusted with a change, as LG's app
+// marks it: now has the pictureMode and pictureSettingModified the TV reports.
+function markAdjusted(now, settings) {
+  var marked = now.pictureSettingModified;
+  if (!now.pictureMode || !marked || typeof marked !== 'object' || marked[now.pictureMode] === true) return;
+  var copy = {};
+  for (var m in marked) copy[m] = marked[m];
+  copy[now.pictureMode] = true;
+  settings.pictureSettingModified = copy;
+}
+
+/*
+ * One point of multipoint white balance: value is { point, channel, value },
+ * point the entry in the method's list, channel red, green, blue or
+ * luminance. Written as LG's Settings app writes it, the whole list with that
+ * entry changed, for the method on screen, marking the mode as adjusted.
+ */
+function setPoint(r, value, cb) {
+  var refused = { ok: false, error: msg('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.') };
+  var bad = { ok: false, error: msg('srv.lgsettings.badValue', 'That value is not one this setting takes') };
+  if (!value || typeof value !== 'object' || WB_CHANNELS.indexOf(value.channel) === -1 ||
+      !isInt(value.point) || value.point < 0 || !isInt(value.value)) return cb(bad);
+  luna('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['pictureMode', 'pictureSettingModified', 'whiteBalanceMethod'] }, function (cur) {
+    var now = cur && cur.settings || {};
+    if (cur && cur.dimension && cur.dimension.input === 'gallery') {
+      return cb({ ok: false, error: msg('srv.lgs.galleryLocked', 'The picture is locked while Gallery is on screen.') });
+    }
+    var keys = WB_POINTS[now.whiteBalanceMethod];
+    if (!keys) return cb(refused);
+    var key = keys[value.channel];
+    luna('com.webos.service.settings/getSystemSettingDesc', { category: 'picture', keys: ['whiteBalanceMethod', keys.ire, key] }, function (d) {
+      var desc = {};
+      ((d && d.results) || []).forEach(function (x) { desc[x.key] = describe(x); });
+      var own = desc[key];
+      if (!own || !own.visible || own.active === false || (desc.whiteBalanceMethod && desc.whiteBalanceMethod.active === false)) return cb(refused);
+      if (typeof own.min !== 'number' || typeof own.max !== 'number' || value.value < own.min || value.value > own.max) return cb(bad);
+      var levels = pointLevels(desc[keys.ire]);
+      luna('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: [key] }, function (got) {
+        var list = got && got.settings && got.settings[key];
+        if (!levels || !Array.isArray(list) || list.length !== levels.length || value.point >= list.length) return cb(refused);
+        var copy = list.slice();
+        copy[value.point] = value.value;
+        var settings = {};
+        settings[key] = copy;
+        markAdjusted(now, settings);
+        luna('com.webos.service.settings/setSystemSettings', { category: 'picture', settings: settings }, function (res) {
+          clearLunaCache();
+          cb(res && res.returnValue ? { ok: true } : { ok: false, error: msg('srv.lgs.refused', 'The TV did not take the change.') });
+        });
+      });
+    });
+  });
+}
+
+function isInt(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
 
 /*
  * Puts the picture mode on screen back to LG's defaults, as the Reset in LG's

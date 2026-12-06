@@ -4349,5 +4349,18 @@
  "tv.pic.reset.again": {"text": "Nyomja meg újra az OK gombot a képmód visszaállításához", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Képmód visszaállítva", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "Nyomja meg az OK gombot a visszaállításhoz", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (alapértelmezett)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (alapértelmezett)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} {level}%-on", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "Jelszint", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "Módszer", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "2 ponttal az erősítés és az eltolás állítja a fehéregyensúlyt. Több ponttal minden szín minden jelszinten állítható.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "2 pont", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 pont", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 pont", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 pont", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 pont, kódérték", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 pont, kódérték", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 pont, kódérték", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "Pontok", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "Vörös, zöld, kék és fénysűrűség minden jelszinten, a fent választott módszerhez.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."}
 }
