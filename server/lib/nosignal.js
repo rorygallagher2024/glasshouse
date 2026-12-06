@@ -569,10 +569,32 @@ function listCustom() {
       version: s.version,
       main: s.main,
       cautions: s.cautions,
+      preview: previewFile(s.localId) ? '/api/nosignal/preview?id=' + encodeURIComponent(s.localId) : undefined,
       problem: s.problem || null
     });
   }
   return out;
+}
+
+// A picture of the screen, shipped in its folder: preview.jpg, .png or .webp.
+var PREVIEW_FILES = [
+  { name: 'preview.jpg', mime: 'image/jpeg' },
+  { name: 'preview.jpeg', mime: 'image/jpeg' },
+  { name: 'preview.png', mime: 'image/png' },
+  { name: 'preview.webp', mime: 'image/webp' }
+];
+
+function previewFile(localId) {
+  var e = customCatalog().byId[String(localId || '')];
+  if (!e || !e.dir) return null;
+  for (var i = 0; i < PREVIEW_FILES.length; i++) {
+    var file = path.join(e.dir, PREVIEW_FILES[i].name);
+    try {
+      var st = fs.lstatSync(file);
+      if (!st.isSymbolicLink() && st.isFile()) return { file: file, mime: PREVIEW_FILES[i].mime };
+    } catch (err) {}
+  }
+  return null;
 }
 
 function resolve(id, relPath) {
@@ -1088,6 +1110,7 @@ module.exports = {
   patch: patch,
   validateFolder: validateFolder,
   listCustom: listCustom,
+  previewFile: previewFile,
   invalidateCatalog: invalidateCatalog,
   resolve: resolve,
   USER_NOSIGNALS_DIR: USER_NOSIGNALS_DIR

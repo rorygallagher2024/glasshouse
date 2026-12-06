@@ -4667,12 +4667,14 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#inputs-bar-transparent').click();
     await page.locator('#inputs-bar-transparent.good').waitFor();
     if (JSON.stringify(writes[writes.length - 1]) !== JSON.stringify({ inputBarTransparent: true })) fail('the Transparent tiles switch did not save inputBarTransparent');
-    await page.locator('#inputs-nosignal-lg.on').waitFor();
-    await page.locator('#inputs-nosignal-plain').click();
-    await page.locator('#inputs-nosignal-plain.on').waitFor();
+    await page.locator('#ns-list [data-ns="lg"].on').waitFor();
+    if (await page.locator('#ns-list .ss-card img.ss-preview').count() < 3) fail('the No Signal cards have no pictures');
+    if (await page.locator('#ns-hero-title').textContent() !== 'LG\u2019s screen') fail('the No Signal stage does not show the screen in use');
+    await page.locator('#ns-list [data-ns="plain"]').click();
+    await page.locator('#ns-list [data-ns="plain"].on').waitFor();
     if (writes[writes.length - 1].action !== 'plainNoSignal' || writes[writes.length - 1].value !== 'plain') fail('the No Signal card did not send plain');
-    await page.locator('#inputs-nosignal-icon').click();
-    await page.locator('#inputs-nosignal-icon.on').waitFor();
+    await page.locator('#ns-list [data-ns="icon"]').click();
+    await page.locator('#ns-list [data-ns="icon"].on').waitFor();
     if (writes[writes.length - 1].action !== 'plainNoSignal' || writes[writes.length - 1].value !== 'icon') fail('the No Signal icon card did not send icon');
     await page.locator('#tab-btn-remote').click();
     if (await page.evaluate(() => activeTab) !== 'remote') fail('the Remote tab button did not open Remote');
@@ -4688,7 +4690,7 @@ async function visitInputsAndRemote(browser, base, problems) {
     // A TV with no keys to set: no Remote tab, no input bar on Inputs, and no Your inputs while LG Home is active.
     hasKeys = false;
     await page.goto(base + '/?tab=inputs');
-    await page.locator('#inputs-nosignal-icon.on').waitFor();
+    await page.locator('#ns-list [data-ns="icon"].on').waitFor();
     await page.locator('#tab-btn-remote').waitFor({ state: 'hidden' });
     if (await page.locator('#inputs-grp-bar').isVisible()) fail('the input bar is offered with no keys to open it');
     if (await page.locator('#inputs-grp-list').isVisible()) fail('Your inputs is shown with neither the input bar nor a Glasshouse launcher active');

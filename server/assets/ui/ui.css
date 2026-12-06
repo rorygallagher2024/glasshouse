@@ -1420,8 +1420,7 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 .home-compat-links .link-btn{margin-top:0;font-size:inherit;color:var(--w90);vertical-align:baseline}
 .tab-grp .pv-sec{margin-bottom:10px}
 #inputspane .pv-g{margin:20px 0 10px}
-#inputs-nosignal-cards{margin-top:16px}
-#inputs-bar-choice-note,#inputs-nosignal-desc{margin:12px 0 0}
+#inputs-bar-choice-note{margin:12px 0 0}
 .apps-grp-d{margin-bottom:2px}
 /* As on Home: each group a section, its folding parts the rows within it. */
 #appspane .pv-d>summary{font-family:'Manrope',sans-serif;font-weight:600;font-size:var(--h-row);letter-spacing:.02em;
@@ -2766,18 +2765,8 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .hm-inpbar-tile b{flex:1;height:2.5px;border-radius:1px;background:currentColor;opacity:.75}
 .hm-inpbar-tile.focus{opacity:1;background:#fff;color:#111;border-color:#fff;transform:scale(1.06)}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}
-.hm-s-nslg,.hm-s-nsplain,.hm-s-nsicon,.hm-s-nsart{background:#000;align-items:center;justify-content:center;padding:12px}
 /* Art: a landscape painting on black, its label in a corner. */
-.hm-nsart-pic{position:relative;width:46%;aspect-ratio:4/3;border-radius:1px;
   background:linear-gradient(180deg,#6f8fb0 0%,#c9b48a 46%,#7d8a52 47%,#4d5a33 100%)}
-.hm-nsart-pic::after{content:'';position:absolute;left:18%;bottom:30%;width:22%;aspect-ratio:1;border-radius:50%;background:#e8c46a;opacity:.85;transform:translateY(-120%)}
-.hm-nsart-pic i{position:absolute;right:-58%;bottom:-6%;width:36%;height:9%;border-radius:1px;background:rgba(255,255,255,.28)}
-.hm-nsicon-svg{width:76px;height:38px;color:#fff;opacity:.72}
-.hm-nslg-box{display:flex;flex-direction:column;align-items:center;gap:5px;width:68%}
-.hm-nslg-box b,.hm-nsplain-txt{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:12px;letter-spacing:.04em;color:rgba(255,255,255,.88);line-height:1}
-.hm-nslg-box b{margin-bottom:2px}
-.hm-nslg-box i{display:block;height:2px;width:82%;border-radius:1px;background:rgba(255,255,255,.45)}
-.hm-nslg-box i:last-child{width:54%;opacity:.7}
 #home-rows{margin-top:14px}
 .home-row{border-top:1px solid var(--edge);padding:10px 0}
 .home-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
@@ -2986,6 +2975,7 @@ button.set-item:hover{color:var(--w100)}
   .set-modal select.pill-sel.ss-sel,.set-modal .ss-pick{width:100%;max-width:none}
 }
 /* Picture frame on the Screensaver and Inputs tabs: what it shows now. */
+.ns-hero{margin-top:16px}
 .inputs-frame{margin-top:18px;max-width:560px}
 .inputs-frame .ss-art-now{margin-bottom:4px}
 .ss-art-summary{margin-top:12px;max-width:340px}
@@ -3493,8 +3483,6 @@ html[lang="vi"] .perf-big,
 html[lang="vi"] .stor-vol-big,
 html[lang="vi"] .audio-value,
 html[lang="vi"] .pic-mode,
-html[lang="vi"] .hm-nslg-box b,
-html[lang="vi"] .hm-nsplain-txt,
 html[lang="vi"] .tvm-titles h2,
 html[lang="vi"] .tvm-start p:first-child,
 html[lang="vi"] .tvm-ch-head h3,

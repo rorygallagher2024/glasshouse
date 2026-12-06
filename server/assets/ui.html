@@ -1581,17 +1581,37 @@
   <div class="tab-grp" id="inputs-grp-nosignal" hidden>
     <div class="pv-sec" data-t="ss.noSignal">No Signal screen</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.noSignal.desc">What an input with nothing coming in shows.</div>
-    <div class="hm-grid hm-grid-4" id="inputs-nosignal-cards">
-      <button type="button" class="hm-card" id="inputs-nosignal-lg" onclick="setNoSignal('lg')">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-nosignal-plain" onclick="setNoSignal('plain')">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-nosignal-icon" onclick="setNoSignal('icon')">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-nosignal-art" onclick="setNoSignal('art')" hidden>&mdash;</button>
+    <div class="ss-hero ns-hero" id="ns-hero">
+      <div class="ss-hero-main">
+        <div class="ss-hero-visual">
+          <div class="ss-hero-frame">
+            <img class="ss-hero-img" id="ns-hero-img" alt="" hidden onerror="this.hidden=true;q('ns-hero-empty').hidden=false;">
+            <div class="ss-thumb-empty" id="ns-hero-empty" hidden></div>
+            <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+          </div>
+        </div>
+        <div class="ss-hero-info">
+          <div class="ss-hero-head">
+            <div class="ss-hero-title" id="ns-hero-title">&mdash;</div>
+            <div class="ss-hero-desc" id="ns-hero-desc"></div>
+            <div class="ss-hero-meta" id="ns-hero-meta" hidden></div>
+          </div>
+          <div class="inputs-frame" id="inputs-frame" hidden>
+            <div class="ss-art-now" id="inputs-art-now"></div>
+            <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="ss-hero-foot" id="ns-hero-foot" hidden>
+        <div class="pv-note" id="inputs-nosignal-desc"></div>
+      </div>
     </div>
-    <div class="prot-table" id="inputs-nosignal-custom" hidden></div>
-    <div class="pv-sub" id="inputs-nosignal-desc" hidden></div>
-    <div class="inputs-frame" id="inputs-frame" hidden>
-      <div class="ss-art-now" id="inputs-art-now"></div>
-      <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+    <div class="ss-gallery-sec">
+      <div class="ss-gallery-head">
+        <div class="pv-sec ss-head" data-t="inputs.noSignal.heading">Choose a No Signal screen</div>
+        <span class="ss-gallery-count num" id="ns-gallery-count"></span>
+      </div>
+      <div id="ns-list" class="ss-grid"></div>
     </div>
     <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
       <summary><span data-t="community.ns.heading">Community No Signal screens</span> <span class="cur" id="ns-community-summary"></span></summary>

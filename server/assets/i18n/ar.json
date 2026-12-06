@@ -4249,5 +4249,7 @@
  "home.preset.full": {"text": "لوحة كاملة", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "معاينة مباشرة وتفاصيل الصورة وكل الصفوف", "from": "Live preview, picture details and all rows"},
  "srv.home.layoutExpected": {"text": "التخطيط متوقع", "from": "layout expected"},
- "srv.home.presetUnknown": {"text": "تخطيط بداية غير معروف", "from": "unknown layout preset"}
+ "srv.home.presetUnknown": {"text": "تخطيط بداية غير معروف", "from": "unknown layout preset"},
+ "inputs.noSignal.heading": {"text": "اختر شاشة «لا توجد إشارة»", "from": "Choose a No Signal screen"},
+ "inputs.noSignal.count": {"text": "{n} شاشة «لا توجد إشارة»", "from": "{n} No Signal screens"}
 }

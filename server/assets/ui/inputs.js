@@ -178,37 +178,15 @@ function renderInputsPreview(kind) {
       <span class="hm-inplg-panel"><i class="on"></i><i></i><i></i><i></i></span>
     </span>`;
   }
-  if (kind === 'inpbar') {
-    return `<span class="hm-s hm-s-inpbar">
-      <span class="hm-bar-scene"></span>
-      <span class="hm-bar-shade"></span>
-      <span class="hm-inpbar-row">
-        <span class="hm-inpbar-tile focus now"><i></i><b></b></span>
-        <span class="hm-inpbar-tile"><i></i><b></b></span>
-        <span class="hm-inpbar-tile"><i></i><b></b></span>
-      </span>
-    </span>`;
-  }
-  if (kind === 'nslg') {
-    return `<span class="hm-s hm-s-nslg">
-      <span class="hm-nslg-box"><b>${esc(t('inputs.noSignal.screen', 'No Signal'))}</b><i></i><i></i></span>
-    </span>`;
-  }
-  if (kind === 'nsicon') {
-    return `<span class="hm-s hm-s-nsicon">
-      <svg class="hm-nsicon-svg" viewBox="0 0 128 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20 32H34M42 26H34V38H42"/>
-        <path d="M42 24L48 18H66V46H48L42 40Z"/>
-        <path d="M52 24V40M57 24V40"/>
-        <path d="M66 23H79V41H66M72.5 27.5V29.5M72.5 34.5V36.5"/>
-        <path d="M95 12V23H108V41H95V52M101.5 28V36"/>
-      </svg>
-    </span>`;
-  }
-  if (kind === 'nsart') {
-    return `<span class="hm-s hm-s-nsart"><span class="hm-nsart-pic"><i></i></span></span>`;
-  }
-  return `<span class="hm-s hm-s-nsplain"><span class="hm-nsplain-txt">${esc(t('inputs.noSignal.screen', 'No Signal'))}</span></span>`;
+  return `<span class="hm-s hm-s-inpbar">
+    <span class="hm-bar-scene"></span>
+    <span class="hm-bar-shade"></span>
+    <span class="hm-inpbar-row">
+      <span class="hm-inpbar-tile focus now"><i></i><b></b></span>
+      <span class="hm-inpbar-tile"><i></i><b></b></span>
+      <span class="hm-inpbar-tile"><i></i><b></b></span>
+    </span>
+  </span>`;
 }
 
 function setInputsCard(btn, kind, title, sub, active, disabled) {
@@ -281,60 +259,107 @@ async function setInputKey(ours) {
 }
 
 /*
- * LG's No Signal screen as just "No Signal", a cable icon or the picture frame:
- * offered where the TV's own screen is the one the server knows how to change.
+ * The No Signal screen: LG's own, three of Glasshouse's, the picture frame and
+ * any installed from the community catalog, as a gallery of pictures like the
+ * Screensaver tab's, under a stage showing the one in use. Offered where the
+ * TV's own screen is the one the server knows how to change.
  */
+let nsListKey_ = '';
+let nsCommunityPreviews = {};
+let nsCommPreviewRequested = false;
+
+function nsPreviewUrl(url) {
+  if (!url) return '';
+  return url.indexOf('/api/') === 0 ? api(url) : url;
+}
+
+function noSignalScreens(ns, mode) {
+  const list = [
+    { id: 'lg', name: t('inputs.noSignal.lg', 'LG’s screen'),
+      desc: t('inputs.noSignal.lgDesc', 'Picture and advice with “No Signal”.'),
+      preview: '/assets/nosignal-previews/lg.jpg' },
+    { id: 'plain', name: t('ss.noSignal.plain', 'Just “No Signal”'),
+      desc: t('ss.noSignal.desc', 'Leaves out the animated picture and the line of advice under it, so an input with nothing coming in shows only “No Signal”.'),
+      preview: '/assets/nosignal-previews/plain.jpg' },
+    { id: 'icon', name: t('inputs.noSignal.icon', 'Disconnected cable'),
+      desc: t('inputs.noSignal.iconDesc', 'Shows a subtle disconnected cable icon instead of “No Signal”.'),
+      preview: '/assets/nosignal-previews/icon.jpg' }
+  ];
+  if (ns.art || mode === 'art') {
+    list.push({ id: 'art', name: t('inputs.noSignal.art', 'Picture frame'),
+      desc: t('inputs.noSignal.artDesc2', 'The picture frame’s pictures, with “No Signal” on each picture’s label.'),
+      preview: '/assets/screensaver-previews/art.jpg' });
+  }
+  (Array.isArray(ns.customScreens) ? ns.customScreens : []).forEach(s => {
+    const bits = [
+      s.author ? t('ss.by', 'by {author}', { author: s.author }) : '',
+      s.version ? 'v' + s.version : '',
+      s.license || ''
+    ].filter(Boolean).join(' · ');
+    const cautions = Array.isArray(s.cautions) ? s.cautions.join(' ') : '';
+    const meta = s.problem
+      ? `<div class="ss-meta bad">${esc(s.problem)}</div>`
+      : (bits ? `<div class="ss-meta">${esc(bits)}</div>` : '') + (cautions ? `<div class="ss-meta warn">${esc(cautions)}</div>` : '');
+    list.push({ id: s.localId, name: s.label || s.id, desc: s.description || '', meta: meta, broken: !!s.problem,
+      preview: nsPreviewUrl(s.preview || nsCommunityPreviews[s.id] || ''), community: true });
+  });
+  return list;
+}
+
+function nsSyncCommunityPreviews(items) {
+  let changed = false;
+  (items || []).forEach(it => {
+    if (it && it.id && it.previewUrl && nsCommunityPreviews[it.id] !== it.previewUrl) {
+      nsCommunityPreviews[it.id] = it.previewUrl;
+      changed = true;
+    }
+  });
+  if (changed && inputsData) renderNoSignal();
+}
+
 function renderNoSignal() {
   const grp = q('inputs-grp-nosignal');
   const ns = (inputsData && inputsData.noSignal) || {};
   grp.hidden = !ns.available;
   if (!ns.available) return false;
-  const writable = !!(inputsData && inputsData.writable);
+  const locked = !(inputsData && inputsData.writable) || !!inputsNsSwitching;
   const mode = ns.mode || (ns.on ? 'plain' : 'lg');
-  setInputsCard(q('inputs-nosignal-lg'), 'nslg', t('inputs.noSignal.lg', 'LG\u2019s screen'),
-    t('inputs.noSignal.lgDesc', 'Picture and advice with \u201cNo Signal\u201d.'), mode === 'lg', !writable);
-  setInputsCard(q('inputs-nosignal-plain'), 'nsplain', t('ss.noSignal.plain', 'Just \u201cNo Signal\u201d'),
-    t('ss.noSignal.desc', 'Leaves out the animated picture and the line of advice under it, so an input with nothing coming in shows only \u201cNo Signal\u201d.'), mode === 'plain', !writable);
-  setInputsCard(q('inputs-nosignal-icon'), 'nsicon', t('inputs.noSignal.icon', 'Disconnected cable'),
-    t('inputs.noSignal.iconDesc', 'Shows a subtle disconnected cable icon instead of \u201cNo Signal\u201d.'), mode === 'icon', !writable);
-  q('inputs-nosignal-art').hidden = !ns.art && mode !== 'art';
-  setInputsCard(q('inputs-nosignal-art'), 'nsart', t('inputs.noSignal.art', 'Picture frame'),
-    t('inputs.noSignal.artDesc2', 'The picture frame\u2019s pictures, with \u201cNo Signal\u201d on each picture\u2019s label.'), mode === 'art', !writable);
-  const customBox = q('inputs-nosignal-custom');
-  const customList = Array.isArray(ns.customScreens) ? ns.customScreens : [];
-  if (customBox) {
-    customBox.hidden = !customList.length;
-    customBox.innerHTML = customList.map(s => {
-      const isCur = mode === s.localId;
-      const meta = [
-        s.author ? t('ss.by', 'by {author}', { author: s.author }) : '',
-        s.version ? 'v' + s.version : '',
-        s.license || ''
-      ].filter(Boolean).join(' \u00b7 ');
-      const desc = s.problem
-        ? `<div class="pv-note warn">${esc(s.problem)}</div>`
-        : `${s.description ? `<div class="prot-desc">${esc(s.description)}</div>` : ''}${Array.isArray(s.cautions) && s.cautions.length ? `<div class="prot-desc">${esc(s.cautions.join(' '))}</div>` : ''}${meta ? `<div class="prot-desc">${esc(meta)}</div>` : ''}`;
-      const btn = isCur
-        ? `<button type="button" class="pill good" disabled>${esc(t('ss.inUse', 'In use'))}</button>`
-        : `<button type="button" class="pill idle" ${!writable || s.problem ? 'disabled' : ''} onclick="setNoSignal('${esc(s.localId)}')">${esc(t('community.use', 'Use'))}</button>`;
-      return `<div class="prot-row"><div class="prot-main"><div class="prot-title">${esc(s.label || s.id)}</div>${desc}</div><div class="prot-status">${btn}</div></div>`;
-    }).join('');
+  const screens = noSignalScreens(ns, mode);
+  const count = t('inputs.noSignal.count', '{n} No Signal screens', { n: screens.length });
+  if (q('ns-gallery-count').textContent !== count) q('ns-gallery-count').textContent = count;
+  const box = q('ns-list');
+  const key = (locked ? '1' : '0') + '|' + mode + '|' + screens.map(s => [s.id, s.preview, s.name, s.desc, s.meta || ''].join(':')).join('\n');
+  if (key !== nsListKey_) {
+    nsListKey_ = key;
+    box.innerHTML = screens.map(s => galleryCardHtml({
+      attr: 'ns', id: s.id, on: s.id === mode, disabled: locked || s.broken,
+      preview: s.preview, name: s.name, desc: s.desc, meta: s.meta
+    })).join('');
+  }
+  const cur = screens.find(s => s.id === mode);
+  fillGalleryHero('ns', cur
+    ? { title: cur.name, desc: cur.desc, meta: cur.meta, preview: cur.preview }
+    : { title: mode });
+  // A catalog screen without a picture of its own: the catalog's, once read.
+  if (!nsCommPreviewRequested && typeof loadCommunity === 'function' && screens.some(s => s.community && !s.preview)) {
+    nsCommPreviewRequested = true;
+    loadCommunity('nosignal', false);
   }
   const commDisc = q('disc-ns-community');
   if (commDisc) {
     commDisc.hidden = !ns.custom && !ns.art;
     if (!commDisc.hidden && commDisc.open && typeof loadCommunity === 'function') loadCommunity('nosignal', false);
   }
-  // Its settings, shared with the Screensaver tab; what it shows now, while it is the No Signal screen.
+  // While the picture frame is the No Signal screen: what it shows now, and its
+  // settings, shared with the Screensaver tab.
   const frame = q('inputs-frame');
-  frame.hidden = !ns.art && mode !== 'art';
-  q('inputs-art-now').hidden = mode !== 'art';
+  frame.hidden = mode !== 'art';
   if (!frame.hidden && typeof frameLoad === 'function') frameLoad(true);
   const desc = q('inputs-nosignal-desc');
-  desc.hidden = !ns.restartPending;
+  q('ns-hero-foot').hidden = !ns.restartPending;
   desc.textContent = !ns.restartPending ? ''
     : ns.heldBy
-      ? t('ss.noSignal.pendingBehind', 'It takes effect once {input} is closed: it is open behind another app, and the TV\u2019s input app restarts to show the new screen, which could leave that input blank.', { input: ns.heldBy })
+      ? t('ss.noSignal.pendingBehind', 'It takes effect once {input} is closed: it is open behind another app, and the TV’s input app restarts to show the new screen, which could leave that input blank.', { input: ns.heldBy })
       : t('ss.noSignal.pending', 'It takes effect once no input with a picture is on screen, such as at the Home screen.');
   return true;
 }
@@ -362,18 +387,28 @@ async function toggleCloseBanner() {
   renderInputBanner();
 }
 
+let inputsNsSwitching = false;
+
 async function setNoSignal(mode) {
   const ns = (inputsData && inputsData.noSignal) || {};
   const cur = ns.mode || (ns.on ? 'plain' : 'lg');
   const isCustom = typeof mode === 'string' && mode.indexOf('user-') === 0;
   const next = mode === 'icon' || mode === 'plain' || mode === 'art' || isCustom ? mode : 'lg';
-  if (cur === next) return;
-  q('inputs-nosignal-lg').disabled = q('inputs-nosignal-plain').disabled = q('inputs-nosignal-icon').disabled = q('inputs-nosignal-art').disabled = true;
-  const customBox = q('inputs-nosignal-custom');
-  if (customBox) customBox.querySelectorAll('button').forEach(b => { b.disabled = true; });
-  await sendCommand('plainNoSignal', next);
+  if (cur === next || inputsNsSwitching) return;
+  inputsNsSwitching = true;
+  renderNoSignal();
+  try {
+    await sendCommand('plainNoSignal', next);
+  } finally {
+    inputsNsSwitching = false;
+  }
   await loadInputs();
   if (typeof commState === 'object' && commState.nosignal && commState.nosignal.loaded && typeof loadCommunity === 'function') {
     loadCommunity('nosignal', false);
   }
 }
+
+document.addEventListener('click', ev => {
+  const card = ev.target.closest && ev.target.closest('.ss-card[data-ns]');
+  if (card && !card.disabled && !card.classList.contains('on')) setNoSignal(card.dataset.ns);
+});
