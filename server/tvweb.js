@@ -1353,6 +1353,9 @@ routes.init({
     var kb = liveState.state.snapshot().keyboard;
     return kb && typeof kb.keyboard_visible === 'boolean' ? kb.keyboard_visible : null;
   },
+  powerState: function () {
+    return liveState.state.snapshot().power || null;
+  },
   repo: repo,
   catalog: catalogModule,
   installer: installer,

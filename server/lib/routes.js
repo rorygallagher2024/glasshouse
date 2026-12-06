@@ -176,6 +176,7 @@ var piccapStatusFn = function (cb) { cb(null); };
 var huesyncStatusFn = function (cb) { cb(null); };
 // Whether LG's on-screen keyboard is up: true, false, or null where the TV does not say.
 var keyboardUpFn = function () { return null; };
+var powerStateFn = function () { return null; };
 var appsChangedFn = function () {};
 var versionStr = '';
 // With the commit of a git build: what a person reads, and what tells one
@@ -2961,13 +2962,19 @@ function handleRequest(req, res) {
   if (pathname === '/api/picture') {
     return lgSettingsModule.collect('picture', function (r) {
       var dim = r.dimensions.picture || null;
+      var power = powerStateFn ? powerStateFn() : null;
+      var standby = !!(power && power.systemOn === false);
       var liveInput = (dim && /^hdmi[1-4]$/.test(String(dim.input || '')))
         ? dim.input
         : names.shortAppId(r.appId || '');
+      var live = standby ? null : pictureLive.read({
+        input: liveInput,
+        pictureMode: dim && dim.pictureMode,
+        dynamicRange: dim && dim.dynamicRange
+      });
       // available false where the TV offers none: both dashboards then leave the tab out.
-      send(res, 200, JSON.stringify({ ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
-        dimension: dim, inputs: telemetryModule.inputNameMap,
-        live: pictureLive.read({ input: liveInput, pictureMode: dim && dim.pictureMode, dynamicRange: dim && dim.dynamicRange }) }));
+      send(res, 200, JSON.stringify({ ok: true, available: r.rows.length > 0, writable: !!config.allowControl, standby: standby, rows: r.rows,
+        dimension: dim, inputs: telemetryModule.inputNameMap, live: live }));
     }, 4000);
   }
 
@@ -3618,6 +3625,7 @@ function init(opts) {
   if (opts.piccapStatus) piccapStatusFn = opts.piccapStatus;
   if (opts.huesyncStatus) huesyncStatusFn = opts.huesyncStatus;
   if (opts.keyboardUp) keyboardUpFn = opts.keyboardUp;
+  if (typeof opts.powerState === 'function') powerStateFn = opts.powerState;
   if (opts.repo) repoModule = opts.repo;
   if (opts.catalog) catalogModule = opts.catalog;
   if (opts.installer) installerModule = opts.installer;

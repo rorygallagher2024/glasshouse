@@ -171,7 +171,7 @@ function renderPictureFingerprint(rows, dim, live) {
   host.hidden = false;
 }
 
-function renderPictureCards(rows, dim, live) {
+function renderPictureCards(rows, dim, live, standby) {
   const wrap = q('pic-insights');
   const list = q('pic-path');
   if (!wrap || !list) return;
@@ -184,7 +184,10 @@ function renderPictureCards(rows, dim, live) {
   // Card 1: Incoming signal
   let sigTitle = '';
   const sigMeta = [];
-  if (sig && sig.width && sig.height) {
+  if (standby) {
+    sigTitle = t('pic.sig.standby', 'TV is off');
+    sigMeta.push(t('pic.sig.standbyDesc', 'The TV is in standby, so there is no active video signal.'));
+  } else if (sig && sig.width && sig.height) {
     sigTitle = sig.width + '\u00d7' + sig.height + (sig.refreshHz ? ' \u00b7 ' + sig.refreshHz + ' Hz' : '') + (sig.interlaced ? 'i' : '');
     if (sig.deviceName) sigMeta.push(sig.deviceName);
     const dr = sig.eotf || pictureRange(dim && dim.dynamicRange);
@@ -195,11 +198,15 @@ function renderPictureCards(rows, dim, live) {
     else if (sig.quantization === 'limited') sigMeta.push(t('srv.lgs.blackLevel.low', 'Limited'));
     if (sig.allm) sigMeta.push('ALLM');
     if (sig.maxCll) sigMeta.push('MaxCLL ' + sig.maxCll + ' nits');
+  } else if (/^hdmi[1-4]$/.test(String((dim && dim.input) || ''))) {
+    sigTitle = t('pic.sig.noSignal', 'No signal');
+    sigMeta.push(pictureInput(dim, (pictureLastData && pictureLastData.inputs) || {}));
+    sigMeta.push(t('pic.sig.noSignalDesc', 'No active video signal on this HDMI input.'));
   } else {
     const range = pictureRange(dim && dim.dynamicRange);
-    sigTitle = range || pictureInput(dim, {});
-    sigMeta.push(pictureInput(dim, (pictureLastData && pictureLastData.inputs) || {}));
-    sigMeta.push(t('pic.sig.noHdmiTiming', 'HDMI InfoFrames appear when an external HDMI stream is active.'));
+    sigTitle = range || t('pic.sig.noSignal', 'No signal');
+    if (dim && dim.input) sigMeta.push(pictureInput(dim, (pictureLastData && pictureLastData.inputs) || {}));
+    sigMeta.push(t('pic.sig.internalDesc', 'Resolution and frame rate are only reported for HDMI inputs.'));
   }
 
   // Card 2: Scaling & motion
@@ -563,7 +570,7 @@ function renderPicture(d, fromPoll) {
   if (d.available === false) return;
   // A poll that finds nothing new leaves the page alone, and one that does
   // waits while a control is in use, so a slider is not redrawn under a drag.
-  const shown = JSON.stringify([d.rows, d.dimension, d.writable, d.live || null]);
+  const shown = JSON.stringify([d.rows, d.dimension, d.writable, !!d.standby, d.live || null]);
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
@@ -587,7 +594,7 @@ function renderPicture(d, fromPoll) {
 
   if (rows.length) {
     renderPictureFingerprint(rows, dim, d.live || null);
-    renderPictureCards(rows, dim, d.live || null);
+    renderPictureCards(rows, dim, d.live || null, !!d.standby);
     renderPicturePipeline(rows, dim, d.live || null);
   } else {
     if (q('pic-fp')) q('pic-fp').hidden = true;

@@ -23,7 +23,7 @@ the tab shows within a few seconds.
 Under the mode header, the web dashboard shows:
 
 * **Mode fingerprint**: three summary pills (**Brightness**, **Motion**, and **Latency path**) derived from live settings and hardware state, plus a **Range mismatch** warning when an active HDMI source sends Full RGB into a Limited Video range (or the reverse).
-* **Incoming signal, scaling & motion, and latency path**: three pipeline cards combining HDMI InfoFrames, scaler windows (`1:1 Native` vs scaled) where reported, panel refresh rate, MEMC interpolation state, and hardware low-delay bypass flags (`VPQ_LOW_DELAY_MODE` / ALLM) with the specific settings adding processing or frame buffering.
+* **Incoming signal, scaling & motion, and latency path**: three pipeline cards combining HDMI InfoFrames, scaler windows (`1:1 Native` vs scaled) where reported, panel refresh rate, MEMC interpolation state, and hardware low-delay bypass flags (`VPQ_LOW_DELAY_MODE` / ALLM) with the specific settings adding processing or frame buffering. When the TV is in standby or an HDMI input has no active signal, **Incoming signal** reports **TV is off** or **No signal** rather than showing a stale signal state.
 * **Picture pipeline**: five interactive stages (**Scale and crop**, **Clarity and NR**, **Tone and contrast**, **Colour and white balance**, **Motion (FRC)**). Selecting any stage explains in plain language what those active settings are changing and whether they add latency.
 
 A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**

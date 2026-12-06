@@ -141,4 +141,39 @@ assert.ok(els['pic-path'].innerHTML.indexOf('TruMotion: Off') !== -1);
 assert.ok(els['pic-path'].innerHTML.indexOf('Active processing: Real Cinema.') !== -1, 'latency card omits TruMotion and inactive NR');
 assert.strictEqual(els['pic-path'].innerHTML.indexOf('Noise reduction'), -1, 'inactive greyed-out NR ignored');
 
+// Standby TV must not show stale SDR or driver state as Incoming signal
+ctx.renderPicture({
+  ok: true, available: true, writable: true, standby: true,
+  dimension: { input: 'hdmi3', pictureMode: 'eco', dynamicRange: 'sdr' },
+  inputs: { hdmi3: 'HDMI 3' },
+  rows: [{ id: 'pictureMode', section: 'picture', group: 'mode', type: 'choice', title: 'Picture mode', value: 'eco', choices: [{ value: 'eco', label: 'Eco' }] }],
+  live: null
+}, false);
+assert.ok(els['pic-path'].innerHTML.indexOf('<div class="audio-value">TV is off</div>') !== -1);
+assert.ok(els['pic-path'].innerHTML.indexOf('The TV is in standby, so there is no active video signal.') !== -1);
+assert.strictEqual(els['pic-path'].innerHTML.indexOf('<div class="audio-value">SDR</div>'), -1, 'standby must not claim SDR signal');
+
+// TV on HDMI input with no active signal must show No signal, not SDR
+ctx.renderPicture({
+  ok: true, available: true, writable: true, standby: false,
+  dimension: { input: 'hdmi3', pictureMode: 'eco', dynamicRange: 'sdr' },
+  inputs: { hdmi3: 'HDMI 3' },
+  rows: [{ id: 'pictureMode', section: 'picture', group: 'mode', type: 'choice', title: 'Picture mode', value: 'eco', choices: [{ value: 'eco', label: 'Eco' }] }],
+  live: null
+}, false);
+assert.ok(els['pic-path'].innerHTML.indexOf('<div class="audio-value">No signal</div>') !== -1);
+assert.ok(els['pic-path'].innerHTML.indexOf('No active video signal on this HDMI input.') !== -1);
+assert.strictEqual(els['pic-path'].innerHTML.indexOf('<div class="audio-value">SDR</div>'), -1, 'inactive HDMI must not claim SDR signal');
+
+// TV on built-in apps shows dynamic range and explains HDMI-only timing
+ctx.renderPicture({
+  ok: true, available: true, writable: true, standby: false,
+  dimension: { input: 'default', pictureMode: 'cinema', dynamicRange: 'dolbyHdr' },
+  inputs: {},
+  rows: [{ id: 'pictureMode', section: 'picture', group: 'mode', type: 'choice', title: 'Picture mode', value: 'cinema', choices: [{ value: 'cinema', label: 'Cinema' }] }],
+  live: null
+}, false);
+assert.ok(els['pic-path'].innerHTML.indexOf('<div class="audio-value">Dolby Vision</div>') !== -1);
+assert.ok(els['pic-path'].innerHTML.indexOf('Resolution and frame rate are only reported for HDMI inputs.') !== -1);
+
 console.log('ALL test-picture-insights-ui.js assertions passed!');
