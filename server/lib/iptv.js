@@ -1860,14 +1860,17 @@ function tracksOf(id, key) {
  * (lib/iptv-teletext), with its clock for Home to show them in step: base,
  * the first video PTS the relay sent in this response, and latest, the last.
  * Home's player counts its time from the first or along the PTS, which it
- * tells apart by how near its time is to latest.
+ * tells apart by how near its time is to latest. Kept for every relay of a
+ * channel open now, oldest first: the TV's player can open a second while
+ * the first plays, and one that closes before its PMT must not hide the one
+ * playing.
  */
 var subtitleReaders = {};
 var relayRuns = 0;
 function relayTracks(at, sound) {
   // run: this relay's own, as its cues are counted from 1 again.
   var reader = { tele: null, base: -1, latest: -1, run: ++relayRuns };
-  subtitleReaders[at] = reader;
+  (subtitleReaders[at] = subtitleReaders[at] || []).push(reader);
   sound.onTracks = function (tracks, chosen, subs) {
     soundTracks[at] = { run: reader.run, audio: tracks, chosen: chosen, text: subs.map(function (x) {
       return { page: String(x.magazine) + (x.page < 16 ? '0' : '') + x.page.toString(16).toUpperCase(), lang: x.lang, hoh: x.hoh };
@@ -1885,9 +1888,11 @@ function relayTracks(at, sound) {
   return reader;
 }
 
-// A relay ended: its tracks and cues go, unless a newer relay of the channel holds them already.
+// A relay ended: its cues go, and its tracks unless another relay of the channel read them since.
 function releaseTracks(at, reader) {
-  if (subtitleReaders[at] === reader) delete subtitleReaders[at];
+  var open = subtitleReaders[at], n = open ? open.indexOf(reader) : -1;
+  if (n !== -1) open.splice(n, 1);
+  if (open && !open.length) delete subtitleReaders[at];
   if (soundTracks[at] && soundTracks[at].run === reader.run) delete soundTracks[at];
 }
 
@@ -1901,8 +1906,10 @@ function pesPts(p) {
 
 // A page's subtitles after seq, with the relay's clock: { cues: [{ seq, pts, lines }], base, latest, run }, or null.
 function subtitlesOf(id, key, page, since) {
-  var reader = subtitleReaders[id + ':' + key];
-  if (!reader || !reader.tele || !/^[1-8][0-9A-F]{2}$/.test(page)) return null;
+  var open = subtitleReaders[id + ':' + key] || [], reader = null;
+  // The newest relay that has read its PMT.
+  for (var i = open.length - 1; i >= 0 && !reader; i--) if (open[i].tele) reader = open[i];
+  if (!reader || !/^[1-8][0-9A-F]{2}$/.test(page)) return null;
   return { cues: reader.tele.cues(page, since > 0 ? since : 0), base: reader.base, latest: reader.latest, run: reader.run };
 }
 

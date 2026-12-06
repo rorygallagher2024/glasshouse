@@ -96,11 +96,17 @@ var streamer = http.createServer(function (req, res) {
     return res.end();
   }
   res.writeHead(200, { 'Content-Type': 'video/MP2T' });
+  // A null packet alone: a relay that has not read the channel's PMT.
+  if (silentStreams) {
+    var nul = toBuffer('47' + '1fff10' + new Array(185).join('ff'), 'hex');
+    res.write(nul);
+    return silentStreams.push(res);
+  }
   // Held open, as a live channel is, until the test has read what the relay learnt from it.
   res.write(TS_BYTES);
   liveStreams.push(res);
 });
-var liveStreams = [];
+var liveStreams = [], silentStreams = null;
 var streamBase = '';
 
 var webtvHls = false;
@@ -434,6 +440,35 @@ step('with it on, Home is given the relay and the tuner is asked with the login'
       assert.deepEqual(open.subs.cues, [], 'none sent yet');
       assert.strictEqual(open.noPage, null, 'a page the channel lacks');
       done();
+    });
+  });
+});
+
+step('a second relay of the channel closed before its PMT leaves the first one\'s subtitles', function (done) {
+  var path = '/api/iptv/relay?pl=' + encodeURIComponent(pl) + '&key=' + encodeURIComponent(tvp.key);
+  var port = relayServer.address().port;
+  http.get({ host: '127.0.0.1', port: port, path: path, agent: false }, function (first) {
+    first.resume();
+    wait(function () { return liveStreams.length && iptv.subtitles(pl, tvp.key, '777', 0) !== null; }, function () {
+      var run = iptv.subtitles(pl, tvp.key, '777', 0).run;
+      silentStreams = [];
+      var second = http.get({ host: '127.0.0.1', port: port, path: path, agent: false }, function (res) {
+        assert.equal(res.statusCode, 200);
+        assert.equal(iptv.subtitles(pl, tvp.key, '777', 0).run, run, 'the one playing, while the second has no PMT');
+        second.abort();
+        wait(function () { return silentStreams.length === 0 || silentStreams[0].finished || silentStreams[0].connection.destroyed; }, function () {
+          setTimeout(function () {
+            assert.equal(iptv.subtitles(pl, tvp.key, '777', 0).run, run, 'and once it has gone');
+            silentStreams.forEach(function (r) { r.end(); });
+            silentStreams = null;
+            first.on('end', function () {
+              wait(function () { return iptv.subtitles(pl, tvp.key, '777', 0) === null; }, function () { done(); });
+            });
+            liveStreams.shift().end();
+          }, 100);
+        });
+      });
+      second.on('error', function () {});
     });
   });
 });
