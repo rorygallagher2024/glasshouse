@@ -4654,3 +4654,30 @@ filter's `init()` there has only `lunaCall`, `genericTimer`, `configdService`
 (a QtObject with no parent) and `Qt` in scope, with no `views` or style, so
 the colour cannot be changed from a filter. On the C2 the bar is drawn from
 images (`vol_gage.png` is `#E6E6E6`), so it is not pink.
+
+## A key filter's XMLHttpRequest is never answered (B8, webOS 4.4.3)
+
+Read on an OLED65B8SLC (webOS 4.4.3, firmware 05.50.70) with a probe filter
+first in `com.webos.surfacemanager.keyFilters`. An `XMLHttpRequest` made in
+the filter, from `init()`, a key handler or a `genericTimer` callback, reaches
+the server: GET and POST to `127.0.0.1` both arrive with their bodies. Its
+`onreadystatechange` never runs, for any request, so the filter never learns
+what the server answered. `lunaCall.send` cancels its request and never calls
+back on this firmware (#1815), so the filter has no way to read a value it
+asks for; `lunaCall.subscribe` does call back.
+
+- In `init()` the filter's scope holds only `lunaCall`, `genericTimer`,
+  `configdService` and `Qt`. In a key handler `applicationManager` is there
+  too. `views` and `properties` are never there, so the compositor's volume
+  view cannot be reached and nothing can be drawn in the compositor.
+- `genericTimer.set(ms, fn)` returns an id and fires, from `init()` and from a
+  key handler; a bad interval returns -1.
+- A held colour key (Green) sends one press and one
+  release, with no auto-repeat; a tap's release follows its press by about
+  12 ms.
+
+So on webOS 4 a Brightness key is held by the server. The filter sends the
+press and the release without waiting for an answer
+(`/api/remotekeys/brightness/hold`), and the server writes each step, repeats
+it while the key is held and opens the level bar's app. On webOS 5 to 10 the
+filter keeps doing this itself.

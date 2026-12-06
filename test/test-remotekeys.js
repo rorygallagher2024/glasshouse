@@ -503,6 +503,94 @@ step(function (next) {
   }));
 });
 
+// On webOS 4 the filter's XMLHttpRequest reaches the server but never hears
+// back (an OLED65B8SLC, 4.4.3), so the filter only says when a Brightness key
+// goes down and up, and the server steps it, repeats it while held and opens
+// the bar. Elsewhere the filter is told nothing of it.
+step(function (next) {
+  var launches = [];
+  function lunaSeen(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/launch') launches.push(params);
+    luna(uri, params, cb);
+  }
+  function setUp(version) {
+    rk.init({ luna: lunaSeen, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+              webosVersion: version, inputBarApp: function (action, cb) { cb({ ok: true }); }, inputBarAllowed: function () { return true; },
+              holdFirstMs: 40, holdRepeatMs: 20 });
+  }
+  setUp('9.2.2');
+  rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
+    assert.strictEqual(tv.keys.serverHolds, undefined, 'not on webOS 9');
+    setUp('4.4.3');
+    rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
+      assert.strictEqual(tv.keys.serverHolds, true, 'on webOS 4');
+      var posts = [];
+      function DeafXhr() {}
+      DeafXhr.prototype.open = function (method, url) { this.url = url; };
+      DeafXhr.prototype.setRequestHeader = function () {};
+      DeafXhr.prototype.onreadystatechange = null;
+      DeafXhr.prototype.send = function (body) {
+        var b = JSON.parse(body);
+        posts.push({ url: this.url, body: b });
+        // Reaches the server; its answer never reaches the filter.
+        rk.brightnessHoldFromFilter(b, function () {});
+      };
+      var f = loadFilter(null, { XMLHttpRequest: DeafXhr });
+      tv.backlight = 50;
+      launches.length = 0;
+      f.handle(1004, true, false);
+      assert.ok(/:\d+\/api\/remotekeys\/brightness\/hold$/.test(posts[0].url));
+      assert.strictEqual(posts[0].body.delta, 10);
+      var press = posts[0].body.press;
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.backlight, 60, 'the press steps at once');
+        assert.strictEqual(launches.length, 1, 'the bar opens');
+        assert.strictEqual(launches[0].id, 'com.tvweb.inputbar');
+        assert.deepEqual(launches[0].params, { glasshouse: 'osd', kind: 'brightness', level: 60, style: 'lg' });
+        setTimeout(guard(function () {
+          assert.ok(tv.backlight >= 80, 'held, it repeats: ' + tv.backlight);
+          assert.strictEqual(launches.length, 1, 'once for the press');
+          f.handle(1004, false, false);
+          assert.deepEqual(posts[posts.length - 1].body, { release: press });
+          var held = tv.backlight;
+          setTimeout(guard(function () {
+            assert.strictEqual(tv.backlight, held, 'the release stops it');
+            assert.strictEqual(f.sent.filter(function (m) { return /^com\.webos\.service\.settings\//.test(m.uri); }).length, 0, 'no settings call of the compositor\'s own');
+            // A release that comes before its press: one step.
+            tv.backlight = 50;
+            rk.brightnessHoldFromFilter({ release: 500 }, function () {});
+            rk.brightnessHoldFromFilter({ delta: -10, press: 500 }, function () {});
+            // Two quick taps, each counting.
+            setTimeout(guard(function () {
+              assert.strictEqual(tv.backlight, 40, 'one step');
+              f.handle(1004, true, false);
+              f.handle(1004, false, false);
+              f.handle(1004, true, false);
+              f.handle(1004, false, false);
+              setTimeout(guard(function () {
+                assert.strictEqual(tv.backlight, 60, 'two taps, two steps');
+                // Held at the top, it stops there.
+                tv.backlight = 95;
+                f.handle(1004, true, false);
+                setTimeout(guard(function () {
+                  assert.strictEqual(tv.backlight, 100);
+                  f.handle(1004, false, false);
+                  setUp('');
+                  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+                  rk.setRemoteKey('red', 'lg', '', guard(function () {
+                    console.log('  ✓ on webOS 4 the server steps a Brightness key, repeats it while held and opens the bar, as the filter hears no answer');
+                    next();
+                  }));
+                }), 150);
+              }), 60);
+            }), 30);
+          }), 120);
+        }), 110);
+      }), 15);
+    }));
+  }));
+});
+
 step(function (next) {
   rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
     rk.getRemoteKeys(guard(function (before) {
