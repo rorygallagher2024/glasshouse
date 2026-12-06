@@ -4215,7 +4215,14 @@ re-wrote that input's EDID and hot-plugged it, and the app stayed in front.
   `/dev/uinput` is there (`crw-------`, root). Taking Home before the ribbon
   would need `EVIOCGRAB` on these and every other key written back through
   uinput; the TV's Python is a stripped 2.7 with no `fcntl` module, and node
-  has no `ioctl`, so it would need a native program. Not tried.
+  has no `ioctl`, so it would need a native program.
+- The Magic Remote is two devices with the same capabilities, `LGE M-RCU -
+  Builtin [0]` and `[1]` (a 60UJ6519-ZA and a 49UJ6200-UA, #1522; a B8 on
+  webOS 4.4.3 too). Home Helper's relay holds `[0]` with `EVIOCGRAB` and
+  writes every other event into `[1]`, with no `/dev/uinput`: on the
+  60UJ6519-ZA, Home then opened Glasshouse Home with no ribbon, and the
+  pointer, D-pad and volume kept working (#1222). `native/homerelay` is
+  Glasshouse's adaptation of it.
 - `/usr/lib/qml` does not exist; `/usr/lib/qt5/qml` has `WebOSCompositor`,
   `FavoriteChannels` (whose `SuperRibbon` names the ribbon) and LG's other QML
   modules.

@@ -2611,6 +2611,60 @@ step('on webOS 3, a short Home press opens Glasshouse Home and a held one leaves
   });
 });
 
+// The Magic Remote's Home taken by lib/homerelay (#1522): LG's ribbon never opened for it.
+step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home and its setting are on, and a held press it took opens LG\'s ribbon', function (done) {
+  var injected = [], wants = [];
+  var relay = {
+    want: function (on) { wants.push(on); },
+    running: function () { return wants[wants.length - 1] === true; },
+    available: function () { return true; },
+    status: function () { return { state: 'running' }; }
+  };
+  start(null, {
+    webosVersion: '3.9.3',
+    allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; },
+    homeRelay: relay,
+    holdMs: 40,
+    installApp: function (action, cb) { tv.oldAppInstalled = action === 'install'; cb({ ok: true }); },
+    injectKey: function (code, cb) { injected.push(code); if (cb) cb(true); }
+  });
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    assert.notEqual(wants[wants.length - 1], true, 'off until the setting is on');
+    home.setLayout({ magicRemoteHome: true }, function (l) {
+      assert.ok(l.ok, l.error);
+      assert.strictEqual(l.layout.magicRemoteHome, true);
+      assert.strictEqual(wants[wants.length - 1], true, 'the setting on: the relay runs');
+      home.status(function (st) {
+        assert.strictEqual(st.magicRemoteHomeAvailable, true);
+        foreground('com.webos.app.hdmi1');
+        tv.launched = [];
+        home.homeKey(true, 'relay');
+        home.homeKey(false, 'relay');
+        assert.deepEqual(tv.launched, [OLD_APP], 'a short press opens Glasshouse Home');
+        tv.launched = [];
+        home.homeKey(true, 'relay');
+        wait(500, function () {
+          home.homeKey(false, 'relay');
+          assert.deepEqual(injected, [125], 'held, LG\'s ribbon is opened, as the press did not');
+          injected = [];
+          home.homeKey(true);
+          wait(500, function () {
+            home.homeKey(false);
+            assert.deepEqual(injected, [], 'a held press read from the IR remote opened the ribbon itself');
+            home.disable(function (d) {
+              assert.ok(d.ok, d.error);
+              assert.strictEqual(wants[wants.length - 1], false, 'Glasshouse Home off: the relay stops');
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('on webOS 3, Glasshouse Home is not switched on where the remote cannot be read', function (done) {
   var actions = [];
   start(null, {

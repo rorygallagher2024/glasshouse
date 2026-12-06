@@ -545,6 +545,11 @@ var preloadRefusalLogged = false;
 var beats = 0;
 var holdTimer = null;
 var homeDownAt = 0;
+// The press now down came through lib/homerelay, so LG's ribbon did not open for it.
+var homeDownFromRelay = false;
+// lib/homerelay, which takes the Magic Remote's Home on webOS 2 and 3.
+/** @type {{want: function(boolean): void, running: function(): boolean, available: function(): boolean, status: function(): {state: string}}} */
+var homeRelayModule = { want: function () {}, running: function () { return false; }, available: function () { return false; }, status: function () { return { state: 'off' }; } };
 // After a short Home press, the check that the view came to the front.
 var openTimer = null;
 // WebAppMgr being started again for a view that did not draw.
@@ -673,6 +678,8 @@ function defaults() {
     showPointer: true,
     // webOS 11's fix for an unresponsive remote control after a wake: off, reopen or focus.
     remoteWakeFix: 'focus',
+    // webOS 2 and 3: the Magic Remote's Home taken before LG's ribbon (lib/homerelay, #1522).
+    magicRemoteHome: false,
     // Where the weather comes from, and the place Open-Meteo is asked about.
     weather: 'ha',
     weatherPlace: null,
@@ -843,6 +850,7 @@ function normalise(raw) {
   d.picture = raw.picture === true;
   d.livePreview = raw.livePreview === true;
   SHOW_KEYS.forEach(function (k) { d[k] = raw[k] !== false; });
+  d.magicRemoteHome = raw.magicRemoteHome === true;
   // Before the choice, a Weather switch: off, or Home Assistant's.
   d.weather = WEATHER_SOURCES.indexOf(raw.weather) !== -1 ? raw.weather : raw.showWeather === false ? 'off' : 'ha';
   d.weatherPlace = weatherPlaceOf(raw.weatherPlace);
@@ -1011,7 +1019,7 @@ function readConfig() {
     wasEnabled = false;
     escaped = false;
     stopBeatWatch();
-    homeKeysFn(false);
+    homeKeys(false);
   }
   return config;
 }
@@ -1120,6 +1128,7 @@ function setLayout(body, cb) {
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
+    magicRemoteHome: typeof body.magicRemoteHome === 'boolean' ? body.magicRemoteHome : c.magicRemoteHome,
     remoteWakeFix: WAKE_FIXES.indexOf(body.remoteWakeFix) !== -1 ? body.remoteWakeFix : c.remoteWakeFix,
     remoteWakeFixSettled: true,
     // showWeather is the switch an older dashboard still sends.
@@ -1194,6 +1203,7 @@ function setLayout(body, cb) {
   if (JSON.stringify(c.infoLines) !== JSON.stringify(config.infoLines)) { entityInfo = null; entityInfoAt = 0; }
   if (!c.haBarInHomeBar && config.haBarInHomeBar && haBarAppFn) haBarAppFn();
   if (config.remoteWakeFix === 'focus' && c.remoteWakeFix !== 'focus') ensureWakeFocusApp();
+  if (c.magicRemoteHome !== config.magicRemoteHome) syncRelay();
   if (c.haBarInHomeBar !== config.haBarInHomeBar && haBarModule && haBarModule.sync) haBarModule.sync();
   // A row back in its own order keeps no record of what was opened.
   ROWS.forEach(function (r) { if (!byLastOpened(config, r)) recent.forget(r); });
@@ -1292,7 +1302,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true,
     fade: c.fade, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, magicRemoteHome: c.magicRemoteHome === true, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
@@ -3083,8 +3093,8 @@ function toLgHome(why, cb) {
     escaped = true;
     stopBeatWatch();
     return setHomeKey('', function () {
-      // webOS 3: the press itself opened LG's ribbon.
-      if (homeKeyRead()) return cb({ ok: true });
+      // webOS 3: the press itself opened LG's ribbon, unless the relay took it.
+      if (homeKeyRead() && !homeDownFromRelay) return cb({ ok: true });
       readSettings(['defaultApps'], function (s) {
         var homeApp = (s && s.defaultApps && s.defaultApps.home) || '';
         if (homeApp && homeApp !== HOME_APP) {
@@ -3306,6 +3316,22 @@ function lgHomeOpensOnClose() {
   return /^[56]\./.test(String(webosVersion || ''));
 }
 
+
+/*
+ * The relay runs while Glasshouse Home is on, on webOS 2 and 3, where the
+ * Magic Remote Home setting is on.
+ */
+var homeKeysOn = false;
+function syncRelay() {
+  homeRelayModule.want(homeKeyRead() && homeKeysOn && readConfig().magicRemoteHome === true);
+}
+
+// The remote's Home button watched (lib/remotebuttons) while Glasshouse Home is on.
+function homeKeys(on) {
+  homeKeysOn = on;
+  homeKeysFn(on);
+  syncRelay();
+}
 
 // The Home key's target in the key filter, where the TV has one.
 function setHomeKey(id, cb) {
@@ -4258,8 +4284,8 @@ function foregroundChanged(id) {
   });
 }
 
-// The remote's Home button, as remotebuttons reports it: held, LG's Home.
-function homeKey(down) {
+// The remote's Home button, as remotebuttons or homerelay report it: held, LG's Home.
+function homeKey(down, from) {
   var wasHeld = !holdTimer && homeDownAt && nowMs() - homeDownAt >= holdMs;
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = null;
@@ -4306,6 +4332,7 @@ function homeKey(down) {
     return;
   }
   homeDownAt = nowMs();
+  homeDownFromRelay = from === 'relay';
   homeDownInSaver = powerState === 'Screen Saver';
   if (escaped) return;
   holdTimer = setTimeout(function () {
@@ -4757,6 +4784,9 @@ function status(cb) {
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: startLayoutAvailable(),
+        // webOS 2 and 3 with a Magic Remote: its Home can be taken before LG's ribbon.
+        magicRemoteHomeAvailable: homeKeyRead() && homeRelayModule.available(),
+        magicRemoteHomeState: homeRelayModule.status().state,
         remoteBatteryAvailable: remoteBatteryAvailable(),
         history: !!(historyModule && historyModule.enabled && historyModule.enabled()),
         wallpapers: wallpapers.status(),
@@ -4860,6 +4890,7 @@ function init(opts) {
   onDeviceNamesFn = opts.onDeviceNames || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
+  if (opts.homeRelay) homeRelayModule = opts.homeRelay;
   holdMs = opts.holdMs || HOLD_MS;
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
@@ -5055,7 +5086,7 @@ function start(done) {
       return disable(function (r) { if (!r.ok) console.error('home: ' + r.error); done(); });
     }
     if (c.enabled) {
-      homeKeysFn(true);
+      homeKeys(true);
       handOverFn(hideApps);
     }
     function clearPreviousTakeover(next) {
@@ -5151,7 +5182,7 @@ function stop() {
   followLiveChannel(false);
   clearTimeout(appRefreshTimer);
   appRefreshTimer = null;
-  homeKeysFn(false);
+  homeKeys(false);
   recent.flush();
 }
 
@@ -5207,14 +5238,14 @@ module.exports = {
     change(function (done) {
       enable(function (r) {
         if (r.ok) {
-          homeKeysFn(true);
+          homeKeys(true);
           handOverFn(hideApps);
         }
         done(r);
       });
     }, cb);
   },
-  disable: function (cb) { change(function (done) { disable(function (r) { homeKeysFn(false); done(r); }); }, cb); },
+  disable: function (cb) { change(function (done) { disable(function (r) { homeKeys(false); done(r); }); }, cb); },
   uninstall: function (cb) { change(uninstall, cb); },
   beat: beat,
   wakeFocusReported: wakeFocusReported,

@@ -578,6 +578,17 @@ function renderHome() {
       ? t('home.searchBlockedList', 'Unavailable: the ad blocker\u2019s hosts list blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Take {host} out of the list to use it. This switch keeps its setting.', { host: searchBlocked.host })
       : t('home.searchBlockedLevel', 'Unavailable: the ad blocker\u2019s Everything setting blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Set the ad blocker to Ads & telemetry or off to use it. This switch keeps its setting.', { host: searchBlocked.host });
   }
+  // webOS 2 and 3 with a Magic Remote only.
+  const magicRow = q('home-magic-home-row');
+  if (magicRow) magicRow.hidden = !st.supported.ok || st.magicRemoteHomeAvailable !== true;
+  const magicPill = q('home-magic-home');
+  if (magicPill) {
+    const on = !!(st.layout && st.layout.magicRemoteHome === true);
+    updateToggle(magicPill, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
+    magicPill.disabled = !homeWritable();
+  }
+  const magicReleased = q('home-magic-home-released');
+  if (magicReleased) magicReleased.hidden = st.magicRemoteHomeState !== 'released';
   // For webOS 11 only.
   const wakeRow = q('home-reopen-wake-row');
   if (wakeRow) wakeRow.hidden = !st.supported.ok || !(parseInt(st.supported.webos, 10) >= 11);
@@ -2388,6 +2399,10 @@ async function homeVideoSave() {
     await loadHome();
     renderHomeWalls();
   }
+}
+
+function homeToggleMagicHome() {
+  homeSaveLayout({ magicRemoteHome: homeLayout.magicRemoteHome !== true });
 }
 
 function homeReopenWake(value) {
