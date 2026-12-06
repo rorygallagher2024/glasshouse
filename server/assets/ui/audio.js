@@ -80,59 +80,26 @@ function audioDeclaration(value) {
     value === false ? t('audio.notAdvertised', 'Not advertised') : t('audio.unknown', 'Unknown');
 }
 
-function audioChannelLabel(ch) {
-  return ({ 1: '1.0', 2: '2.0', 3: '2.1', 4: '4.0', 5: '5.0', 6: '5.1', 7: '6.1', 8: '7.1' })[ch] ||
-    t('audio.channels', '{count} channels', { count: ch });
+// A layout's name from the speakers the source names: fronts and surrounds,
+// then the LFE, as 5.1.
+function audioLayoutName(speakers) {
+  const has = id => speakers.indexOf(id) !== -1;
+  const layout = speakers.filter(id => id !== 'LFE').length + '.' + (has('LFE') ? 1 : 0);
+  if (layout === '2.0') return t('audio.layout.stereo', '2.0 Stereo');
+  if (layout === '5.1') return t('audio.layout.51', '5.1 Surround');
+  if (layout === '7.1') return t('audio.layout.71', '7.1 Surround');
+  return layout;
 }
 
-function audioChannelLayoutName(ch) {
-  if (ch === 1) return t('audio.layout.mono', '1.0 Mono');
-  if (ch === 2) return t('audio.layout.stereo', '2.0 Stereo');
-  if (ch === 3) return t('audio.layout.21', '2.1');
-  if (ch === 6) return t('audio.layout.51', '5.1 Surround');
-  if (ch === 8) return t('audio.layout.71', '7.1 Surround');
-  return audioChannelLabel(ch);
-}
-
-// CTA-861 Speaker Allocation (AIF-CA7-0) byte -> active speaker positions.
-const AUDIO_CTA_MAP = {
-  0x00: ['FL', 'FR'],
-  0x01: ['FL', 'FR', 'LFE'],
-  0x02: ['FL', 'FC', 'FR'],
-  0x03: ['FL', 'FC', 'FR', 'LFE'],
-  0x08: ['FL', 'FR', 'SL', 'SR'],
-  0x09: ['FL', 'FR', 'LFE', 'SL', 'SR'],
-  0x0a: ['FL', 'FC', 'FR', 'SL', 'SR'],
-  0x0b: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'],
-  0x10: ['FL', 'FR', 'SL', 'SR', 'RL', 'RR'],
-  0x11: ['FL', 'FR', 'LFE', 'SL', 'SR', 'RL', 'RR'],
-  0x12: ['FL', 'FC', 'FR', 'SL', 'SR', 'RL', 'RR'],
-  0x13: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR', 'RL', 'RR']
-};
-
-function audioActiveSpeakers(ch, ca) {
-  if (typeof ca === 'number' && AUDIO_CTA_MAP[ca]) return new Set(AUDIO_CTA_MAP[ca]);
-  if (ch === 1) return new Set(['FC']);
-  if (ch === 2) return new Set(['FL', 'FR']);
-  if (ch === 3) return new Set(['FL', 'FR', 'LFE']);
-  if (ch === 4) return new Set(['FL', 'FR', 'SL', 'SR']);
-  if (ch === 5) return new Set(['FL', 'FC', 'FR', 'SL', 'SR']);
-  if (ch === 6) return new Set(['FL', 'FC', 'FR', 'LFE', 'SL', 'SR']);
-  if (ch === 7) return new Set(['FL', 'FC', 'FR', 'LFE', 'SL', 'SR', 'RL']);
-  if (ch >= 8) return new Set(['FL', 'FC', 'FR', 'LFE', 'SL', 'SR', 'RL', 'RR']);
-  return new Set();
-}
-
-function renderAudioChannelMap(ch, ca, downmix) {
-  if (!ch) return '';
-  const active = audioActiveSpeakers(ch, ca);
+function renderAudioChannelMap(speakers) {
+  if (!speakers || !speakers.length) return '';
   const pos = [
     ['FL', 16, 10, 12, 7], ['FC', 50, 10, 12, 7], ['LFE', 68, 10, 9, 7], ['FR', 84, 10, 12, 7],
     ['SL', 8, 26, 10, 7], ['SR', 94, 26, 10, 7],
     ['RL', 24, 42, 12, 7], ['RR', 76, 42, 12, 7]
   ];
   const spks = pos.map(([id, x, y, w, h]) =>
-    '<rect data-spk="' + id + '" class="audio-spk' + (active.has(id) ? ' on' : '') + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2"/>'
+    '<rect data-spk="' + id + '" class="audio-spk' + (speakers.indexOf(id) !== -1 ? ' on' : '') + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2"/>'
   ).join('');
   return '<div class="audio-chmap">' +
     '<svg class="audio-room" viewBox="0 0 112 52" aria-hidden="true">' +
@@ -140,10 +107,7 @@ function renderAudioChannelMap(ch, ca, downmix) {
       '<circle cx="56" cy="30" r="2.2" class="audio-room-ear"/>' +
       spks +
     '</svg>' +
-    '<div class="audio-chmap-meta">' +
-      '<div class="audio-chmap-label">' + esc(audioChannelLayoutName(ch)) + '</div>' +
-      (downmix ? '<div class="audio-chmap-downmix">' + esc(t('audio.downmixed', 'Downmixed to stereo')) + '</div>' : '') +
-    '</div>' +
+    '<div class="audio-chmap-meta"><div class="audio-chmap-label">' + esc(audioLayoutName(speakers)) + '</div></div>' +
   '</div>';
 }
 
@@ -168,13 +132,10 @@ function renderAudio() {
   const sourceChannels = (signal && signal.channels) || 0;
   const sourceText = source ? [
     source.codec,
-    sourceChannels ? audioChannelLabel(sourceChannels) : null,
+    sourceChannels ? t('audio.channels', '{count} channels', { count: sourceChannels }) : null,
     sourceRate ? (sourceRate / 1000) + ' kHz' : null
   ].filter(Boolean).join(' · ') : noInput;
-  const sourceDetail = source ? [source.immersive, signal && signal.source].filter(Boolean).join(' · ') : '';
-  const mapHtml = source && sourceChannels
-    ? renderAudioChannelMap(sourceChannels, signal && signal.channelAllocation, !!(signal && signal.downmix))
-    : '';
+  const mapHtml = source && signal ? renderAudioChannelMap(signal.speakers) : '';
   /*
    * Where the sound goes somewhere other than HDMI ARC, the return channel is
    * not in use, whatever the TV says of the link. Where it goes to ARC and the
@@ -194,16 +155,10 @@ function renderAudio() {
   const metadata = st.live.hdmi;
   const metadataText = metadata ? [t('audio.channels', '{count} channels', { count: metadata.channels }),
     metadata.sampleRate ? (metadata.sampleRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
-  const outDetailObj = st.live.outputDetail || null;
-  const outCodec = (outDetailObj && outDetailObj.codec) || st.live.output || null;
-  const outDetailText = [
-    outCodec,
-    outDetailObj && outDetailObj.channels ? audioChannelLabel(outDetailObj.channels) : null,
-    outDetailObj && outDetailObj.sampleRate ? (outDetailObj.sampleRate / 1000) + ' kHz' : null,
-    outDetailObj && outDetailObj.delayMs ? t('audio.delayMs', '{ms} ms delay', { ms: outDetailObj.delayMs }) : null
-  ].filter(Boolean).join(' · ');
+  const outDetailText = [st.live.output,
+    st.live.tvDelayMs ? t('audio.tvDelay', 'TV audio delay: {ms} ms', { ms: st.live.tvDelayMs }) : null].filter(Boolean).join(' · ');
   q('audio-path').innerHTML =
-    item(t('audio.inputNow', 'Incoming audio'), sourceText, sourceDetail, mapHtml) +
+    item(t('audio.inputNow', 'Incoming audio'), sourceText, source && source.immersive || '', mapHtml) +
     (metadata ? item(t('audio.hdmiChannels', 'HDMI channel information'), metadataText,
       t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.')) : '') +
     item(t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'), outDetailText) +
