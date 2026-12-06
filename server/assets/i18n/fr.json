@@ -412,7 +412,7 @@
  "audio.nativeRefused": {"from": "The last DTS stream was refused, so it did not play: {reason}", "text": "Le dernier flux DTS a été refusé, il ne s'est donc pas joué : {reason}"},
  "audio.nativeRestore": {"from": "A previous change needs restoration. Disable forwarding before enabling it again.", "text": "Un changement précédent doit être restauré. Désactivez la transmission avant de la réactiver."},
  "audio.nativeWaiting": {"from": "Enabled for TV apps using the shared audio pipeline. Forwards 48 kHz DTS core over eARC; DTS-HD extensions are not forwarded.", "text": "Activée pour les apps TV via le pipeline audio partagé. Transmet le cœur DTS 48 kHz via eARC ; les extensions DTS-HD ne sont pas transmises."},
- "audio.noInput": {"from": "No audio reported", "text": "Aucun audio signalé"},
+ "audio.noInput": {"from": "No audio", "text": "Aucun audio"},
  "audio.notAdvertised": {"from": "Not advertised", "text": "Non annoncé"},
  "audio.outputNow": {"from": "Sound output", "text": "Sortie audio"},
  "audio.overrideActive": {"from": "The helper reports an active compressed forwarding route. Check the receiver’s incoming format to confirm DTS reception.", "text": "L'assistant signale une route de transmission compressée active. Vérifiez le format entrant du récepteur pour confirmer la réception DTS."},

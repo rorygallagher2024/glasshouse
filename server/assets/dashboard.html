@@ -2492,7 +2492,7 @@ function audioRows(d) {
   var inSub = d.live.input ? [sig && sig.channels ? t('audio.channels', '{count} channels', { count: sig.channels }) : null,
     inRate ? (inRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
   r.push({ label: t('audio.inputNow', 'Incoming audio'), value: d.live.input ? d.live.input.codec : d.live.inputReadable === false
-    ? t('audio.inputUnavailable', 'Live audio status unavailable') : t('audio.noInput', 'No audio reported'),
+    ? t('audio.inputUnavailable', 'Live audio status unavailable') : t('audio.noInput', 'No audio'),
     sub: inSub,
     hint: t('tv.audio.inputHint', 'The TV’s current input reading. TV-app playback and HDMI-input forwarding use different audio paths.') });
   if (d.live.hdmi) r.push({ label: t('audio.hdmiChannels', 'HDMI channel information'),

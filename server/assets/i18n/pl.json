@@ -333,7 +333,7 @@
  "audio.linkNotReported": {"text": "Niezgłoszony przez ten telewizor", "from": "Not reported by this TV"},
  "audio.linkUnknown": {"text": "Link nieznany", "from": "Link unknown"},
  "audio.loading": {"text": "Odczytywanie możliwości audio…", "from": "Reading audio capabilities…"},
- "audio.noInput": {"text": "Brak zgłoszonego dźwięku", "from": "No audio reported"},
+ "audio.noInput": {"text": "Brak dźwięku", "from": "No audio"},
  "audio.notAdvertised": {"text": "Niedeklarowane", "from": "Not advertised"},
  "audio.outputNow": {"text": "Wyjście dźwięku", "from": "Sound output"},
  "audio.pathDesc": {"text": "Czy soundbar lub amplituner jest podłączony przez HDMI ARC lub eARC i które formaty audio telewizor i amplituner deklarują jako obsługiwane. Przydatne, gdy Dolby Atmos lub DTS nie dociera.", "from": "Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through."},
