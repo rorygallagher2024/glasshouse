@@ -4335,5 +4335,22 @@
  "tv.pic.reset.again": {"text": "Pulsa OK otra vez para restablecer este modo de imagen", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Modo de imagen restablecido", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "Pulsa OK para restablecer", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (predeterminado)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (predeterminado)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} al {level} %", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "Nivel de señal", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "Método", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "Con 2 puntos, la ganancia y el desplazamiento ajustan el balance de blancos. Con más, cada color se ajusta en cada nivel de señal.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "2 puntos", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 puntos", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 puntos", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 puntos", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 puntos, valor de código", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 puntos, valor de código", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 puntos, valor de código", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "Puntos", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "Rojo, verde, azul y luminancia en cada nivel de señal, para el método elegido arriba.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Restablecer balance de blancos", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Devuelve el balance de blancos de este modo de imagen, para esta entrada, a los valores predeterminados de LG, como hace Restablecer en el menú Balance de blancos de LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "¿Restablecer el balance de blancos de {mode} a los valores predeterminados de LG?\n\nEl método, la ganancia, el desplazamiento y cada punto de {mode} para {input} vuelven a como LG los configuró. Las demás entradas y modos de imagen no cambian. No se puede deshacer.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "El televisor no restableció el balance de blancos.", "from": "The TV did not reset the white balance."}
 }

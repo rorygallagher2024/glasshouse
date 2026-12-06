@@ -4351,5 +4351,22 @@
  "tv.pic.reset.again": {"text": "Nhấn OK lần nữa để đặt lại chế độ hình ảnh này", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Đã đặt lại chế độ hình ảnh", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "Nhấn OK để đặt lại", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (mặc định)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (mặc định)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} ở {level}%", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "Mức tín hiệu", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "Phương pháp", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "Với 2 điểm, độ lợi và độ lệch đặt cân bằng trắng. Với nhiều điểm hơn, mỗi màu được đặt ở từng mức tín hiệu.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "2 điểm", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 điểm", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 điểm", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 điểm", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 điểm, giá trị mã", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 điểm, giá trị mã", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 điểm, giá trị mã", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "Các điểm", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "Đỏ, xanh lục, xanh lam và độ sáng ở từng mức tín hiệu, cho phương pháp đã chọn ở trên.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Đặt lại cân bằng trắng", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Đưa cân bằng trắng của chế độ hình ảnh này, cho đầu vào này, về mặc định của LG, như Đặt lại trong menu Cân bằng trắng của LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Đặt lại cân bằng trắng của {mode} về mặc định của LG?\n\nPhương pháp, độ khuếch đại, độ lệch và từng điểm của {mode} cho {input} trở về như LG đã đặt. Các đầu vào và chế độ hình ảnh khác giữ nguyên. Không thể hoàn tác.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "TV không đặt lại cân bằng trắng.", "from": "The TV did not reset the white balance."}
 }

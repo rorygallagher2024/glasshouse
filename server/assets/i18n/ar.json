@@ -4335,5 +4335,22 @@
  "tv.pic.reset.again": {"text": "اضغط OK مرة أخرى لإعادة ضبط وضع الصورة هذا", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "تمت إعادة ضبط وضع الصورة", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "اضغط OK لإعادة الضبط", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (افتراضي)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (افتراضي)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} عند {level}%", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "مستوى الإشارة", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "الطريقة", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "مع نقطتين، يضبط الكسب والإزاحة توازن الأبيض. ومع نقاط أكثر، يُضبط كل لون عند كل مستوى إشارة.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "نقطتان", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 نقاط", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 نقطة", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 نقطة", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 نقاط، قيمة الرمز", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 نقطة، قيمة الرمز", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 نقطة، قيمة الرمز", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "النقاط", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "الأحمر والأخضر والأزرق والإضاءة عند كل مستوى إشارة، للطريقة المختارة أعلاه.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "إعادة ضبط توازن اللون الأبيض", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "يعيد توازن اللون الأبيض لوضع الصورة هذا، لهذا الإدخال، إلى إعدادات LG الافتراضية، كما يفعل خيار إعادة الضبط في قائمة توازن اللون الأبيض من LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "هل تريد إعادة ضبط توازن اللون الأبيض لـ {mode} إلى إعدادات LG الافتراضية؟\n\nتعود الطريقة والكسب والإزاحة وكل نقطة لـ {mode} على {input} كما ضبطتها LG. تبقى الإدخالات وأوضاع الصورة الأخرى كما هي. لا يمكن التراجع عن ذلك.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "لم يُعِد التلفاز ضبط توازن اللون الأبيض.", "from": "The TV did not reset the white balance."}
 }

@@ -151,11 +151,13 @@ function renderPicture(d, fromPoll) {
       (off ? '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>' : '') +
       '<div class="prot-table">' + list.map(pictureRow).join('') + '</div>';
   });
-  const wb = rows.filter(r => r.group === 'whiteBalance');
+  const wb = rows.filter(r => r.group === 'whiteBalance' && r.type !== 'points');
+  const points = rows.find(r => r.type === 'points');
   if (wb.length) {
     html += '<details class="pv-d pic-fold" data-fold="wb"><summary><span class="pic-fold-t"><span>' + esc(t('pic.whiteBalance', 'White balance')) + '</span>' +
       '<span class="pv-sub">' + esc(t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) + '</span></span></summary>' +
-      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div></details>';
+      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
+      (pictureWritable ? wbResetRow() : '') + '</details>';
   }
   const cms = rows.filter(r => r.group === 'cms');
   if (cms.length) html += cmsFold(cms);
@@ -192,7 +194,7 @@ function pictureWithDefault(r) {
 }
 // The control's HTML with LG's default added: after any aria-label, which goes
 // on the control's first select or button.
-function pictureDefaultMark(r, html) {
+function pictureDefaultMark(r, html, setTo) {
   if (r.def === undefined) return html;
   const label = t('pic.defaultIs', 'Default value: {value}', { value: pictureDefaultShown(r) });
   if (r.type === 'switch') {
@@ -204,7 +206,7 @@ function pictureDefaultMark(r, html) {
   const at = (r.def - r.min) / (r.max - r.min);
   const style = ' style="--at:' + at.toFixed(4) + '"';
   const tick = pictureWritable && r.active !== false
-    ? '<button type="button" class="pic-tick"' + style + ' data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(r.def)) + '"' +
+    ? '<button type="button" class="pic-tick"' + style + ' data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(setTo === undefined ? r.def : setTo)) + '"' +
       ' title="' + esc(label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '" aria-label="' + esc(r.title + ': ' + label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '"></button>'
     : '<span class="pic-tick"' + style + ' title="' + esc(label) + '"></span>';
   return html.replace(/(<input type="range"[^>]*>)/, '<span class="pic-rng">$1' + tick + '</span>');
@@ -233,6 +235,26 @@ async function resetPicture() {
   button.disabled = false;
   loadPicture();
 }
+// The Reset in LG's White Balance menu, at the end of the fold.
+function wbResetRow() {
+  return '<div class="prot-table pic-wb-reset"><div class="prot-row"><div class="prot-main"><div class="prot-title">' +
+    esc(t('pic.wbResetTitle', 'Reset white balance')) + '</div><div class="prot-desc">' +
+    esc(t('pic.wbResetDesc', 'Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does.')) +
+    '</div></div><div class="prot-status"><button type="button" class="pill idle" id="pic-wb-reset" onclick="resetWhiteBalance()">' +
+    esc(t('pic.reset', 'Reset')) + '</button></div></div></div>';
+}
+
+async function resetWhiteBalance() {
+  const button = q('pic-wb-reset');
+  if (!button || button.disabled) return;
+  const mode = q('pic-mode').textContent;
+  if (!confirm(t('pic.wbResetConfirm', 'Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone.',
+    { mode, input: pictureInput(lastPictureDim, lastPictureInputs) }))) return;
+  button.disabled = true;
+  await sendCommand('whiteBalanceReset');
+  button.disabled = false;
+  loadPicture();
+}
 let lastPictureDim = {};
 let lastPictureInputs = null;
 
@@ -243,6 +265,32 @@ function pictureRow(r) {
   if (off) html = html.replace(' ' + esc(lgsInactive(r)), '').replace('<div class="prot-row">', '<div class="prot-row pic-off">');
   html = html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
   return pictureDefaultMark(r, html);
+}
+
+/*
+ * Multipoint white balance: a row for each signal level, from the darkest,
+ * and a slider for each colour and the brightness the TV keeps at it. LG's
+ * default is marked on each, as on the other sliders.
+ */
+function pointsTable(r) {
+  const names = { red: t('pic.cms.red', 'Red'), green: t('pic.cms.green', 'Green'), blue: t('pic.cms.blue', 'Blue'),
+    luminance: t('pic.cms.luminance', 'Luminance') };
+  const off = r.active === false;
+  const cell = (ch, i, level) => {
+    const title = t('pic.wb.pointTitle', '{colour} at {level}%', { colour: names[ch.channel], level });
+    const row = { id: r.id, section: 'picture', type: 'number', title, min: ch.min, max: ch.max, value: ch.values[i],
+      track: ch.channel === 'luminance' ? undefined : ch.channel, active: off || ch.active === false ? false : undefined,
+      def: ch.def ? ch.def[i] : undefined };
+    const html = lgsControl(row).replace('<input type="range"', '<input type="range" data-wbp="' + i + ':' + ch.channel + '"');
+    return '<div><span class="pic-part">' + esc(names[ch.channel]) + '</span>' +
+      pictureDefaultMark(row, html, row.def === undefined ? undefined : { point: i, channel: ch.channel, value: row.def }) + '</div>';
+  };
+  return '<div class="pic-wbp-t">' + esc(r.title) + '</div><div class="sub pic-wbp-d">' + esc(r.desc) +
+    (off ? ' ' + esc(lgsInactive(r)) : '') + '</div>' +
+    '<div class="pic-cms pic-wbp' + (off ? ' off' : '') + '" style="--wbp-n:' + r.channels.length + '"><div class="hh">' + esc(t('pic.wb.level', 'Signal level')) + '</div>' +
+    r.channels.map(ch => '<div class="hh">' + esc(names[ch.channel]) + '</div>').join('') +
+    r.levels.map((level, i) => '<div class="in">' + esc(level) + '%</div>' + r.channels.map(ch => cell(ch, i, level)).join('')).join('') +
+    '</div>';
 }
 
 // Six colours down, saturation, hue and luminance across, each colour named

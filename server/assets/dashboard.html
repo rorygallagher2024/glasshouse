@@ -2426,7 +2426,8 @@ function pictureRows(d) {
   [['brightness', t('pic.brightness', 'Brightness')], ['colour', t('pic.colour', 'Colour')], ['clarity', t('pic.clarity', 'Clarity')],
    ['motion', t('pic.motion', 'Motion')], ['aspect', t('pic.aspect', 'Aspect ratio')], ['whiteBalance', t('pic.whiteBalance', 'White balance')],
    ['cms', t('pic.cms', 'Colour management')]].forEach(function (grp) {
-    var list = ls.filter(function (g) { return g.group === grp[0]; });
+    // Multipoint white balance is the web dashboard's only.
+    var list = ls.filter(function (g) { return g.group === grp[0] && g.type !== 'points'; });
     if (!list.length) return;
     r.push(head(grp[1]));
     list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });

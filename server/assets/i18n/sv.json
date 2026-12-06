@@ -4482,5 +4482,22 @@
  "tv.pic.reset.again": {"text": "Tryck på OK igen för att återställa detta bildläge", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Bildläget återställt", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "Tryck på OK för att återställa", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (standard)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (standard)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} vid {level} %", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "Signalnivå", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "Metod", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "Med 2 punkter ställer förstärkning och förskjutning in vitbalansen. Med fler ställs varje färg in vid varje signalnivå.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "2 punkter", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 punkter", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 punkter", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 punkter", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 punkter, kodvärde", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 punkter, kodvärde", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 punkter, kodvärde", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "Punkter", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "Rött, grönt, blått och luminans vid varje signalnivå, för metoden som valts ovan.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Återställ vitbalans", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Återställer vitbalansen för det här bildläget, för den här ingången, till LG:s standardvärden, som Återställ i LG:s egen Vitbalans-meny gör.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Återställa vitbalansen för {mode} till LG:s standardvärden?\n\nMetod, förstärkning, offset och varje punkt för {mode} på {input} återgår till hur LG ställde in dem. Andra ingångar och bildlägen förblir som de är. Det går inte att ångra.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "TV:n återställde inte vitbalansen.", "from": "The TV did not reset the white balance."}
 }

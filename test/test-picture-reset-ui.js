@@ -95,6 +95,24 @@ assert.deepEqual(lgsSet, [{ id: 'backlight', value: 80 }]);
 assert.strictEqual(button.disabled, true);
 console.log('  ✓ pressing the default puts that one setting back');
 
+// Multipoint white balance: a row per signal level, a slider per colour, each
+// naming its point, with LG's default as on any slider.
+vm.runInContext('pictureWritable = true', context);
+var table = context.pointsTable({ id: 'wbPoints', title: 'Points', desc: 'Each level.', type: 'points', section: 'picture',
+  levels: ['2.5', '50'], channels: [{ channel: 'red', min: -50, max: 50, values: [0, 3], def: [0, 0] },
+    { channel: 'luminance', min: -50, max: 50, values: [0, 0] }] });
+assert.ok(table.indexOf('<div class="in">2.5%</div>') !== -1 && table.indexOf('<div class="in">50%</div>') !== -1, table);
+assert.ok(/<input type="range" data-wbp="1:red" data-lgs="wbPoints"[^>]*value="3"/.test(table), table);
+assert.ok(table.indexOf('data-wbp="0:luminance"') !== -1);
+assert.ok(table.indexOf('data-def="{&quot;point&quot;:1,&quot;channel&quot;:&quot;red&quot;,&quot;value&quot;:0}"') !== -1, 'the mark puts back that point');
+assert.strictEqual((table.match(/pic-tick/g) || []).length, 2, 'only where LG gives a default');
+assert.ok(table.indexOf('style="--wbp-n:2"') !== -1, 'a column for each channel the TV shows');
+lgsSet = [];
+var pointButton = { dataset: { lgsDef: 'wbPoints', def: '{"point":1,"channel":"red","value":0}' }, disabled: false };
+listeners.click.forEach(function (fn) { fn({ preventDefault: function () {}, target: { closest: function (sel) { return /data-lgs-def/.test(sel) ? pointButton : null; } } }); });
+assert.deepEqual(lgsSet, [{ id: 'wbPoints', value: { point: 1, channel: 'red', value: 0 } }]);
+console.log('  ✓ multipoint white balance has a slider per colour and level, each with LG\'s default');
+
 // Reset asks first, names the mode and input, and sends nothing if declined.
 vm.runInContext('lastPictureDim = { input: "hdmi2" }; lastPictureInputs = { hdmi2: "Apple TV" }', context);
 confirmAnswer = false;
@@ -109,5 +127,22 @@ context.resetPicture().then(function () {
   assert.strictEqual(els['pic-reset'].disabled, false);
   assert.strictEqual(loads, 1, 'the tab reads the settings again');
   console.log('  ✓ Reset asks first, then sends pictureReset and reads the tab again');
+  // White balance Reset, at the end of the fold, asks first as well.
+  var wbRow = context.wbResetRow();
+  assert.ok(/id="pic-wb-reset"[^>]*onclick="resetWhiteBalance\(\)"/.test(wbRow), wbRow);
+  els['pic-wb-reset'] = { disabled: false };
+  sent = []; confirms = []; confirmAnswer = false;
+  return context.resetWhiteBalance();
+}).then(function () {
+  assert.strictEqual(sent.length, 0, 'declined: nothing sent');
+  assert.ok(confirms[0].indexOf('Reset the white balance of Cinema to LG’s defaults?') === 0, confirms[0]);
+  assert.ok(confirms[0].indexOf('for Apple TV') !== -1);
+  confirmAnswer = true;
+  return context.resetWhiteBalance();
+}).then(function () {
+  assert.deepEqual(sent, [{ action: 'whiteBalanceReset', value: undefined }]);
+  assert.strictEqual(els['pic-wb-reset'].disabled, false);
+  assert.strictEqual(loads, 2);
+  console.log('  ✓ White balance Reset asks first, then sends whiteBalanceReset and reads the tab again');
   console.log('ALL test-picture-reset-ui.js assertions passed!\n');
 }).catch(function (e) { console.error(e); process.exit(1); });

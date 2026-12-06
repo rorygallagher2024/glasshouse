@@ -4473,5 +4473,22 @@
  "tv.pic.reset.again": {"text": "Нажмите OK ещё раз, чтобы сбросить этот режим изображения", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Режим изображения сброшен", "from": "Picture mode reset"},
  "tv.pic.reset.press": {"text": "Нажмите OK для сброса", "from": "Press OK to reset"},
- "pic.defaultOption": {"text": "{value} (по умолчанию)", "from": "{value} (default)"}
+ "pic.defaultOption": {"text": "{value} (по умолчанию)", "from": "{value} (default)"},
+ "pic.wb.pointTitle": {"text": "{colour} на {level}%", "from": "{colour} at {level}%"},
+ "pic.wb.level": {"text": "Уровень сигнала", "from": "Signal level"},
+ "srv.lgs.wbMethod": {"text": "Метод", "from": "Method"},
+ "srv.lgs.wbMethod.desc": {"text": "При 2 точках баланс белого задают усиление и смещение. При большем числе каждый цвет задаётся на каждом уровне сигнала.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
+ "srv.lgs.wbMethod.2": {"text": "2 точки", "from": "2 points"},
+ "srv.lgs.wbMethod.10": {"text": "10 точек", "from": "10 points"},
+ "srv.lgs.wbMethod.20": {"text": "20 точек", "from": "20 points"},
+ "srv.lgs.wbMethod.22": {"text": "22 точки", "from": "22 points"},
+ "srv.lgs.wbMethod.10code": {"text": "10 точек, значение кода", "from": "10 points, code value"},
+ "srv.lgs.wbMethod.20code": {"text": "20 точек, значение кода", "from": "20 points, code value"},
+ "srv.lgs.wbMethod.22code": {"text": "22 точки, значение кода", "from": "22 points, code value"},
+ "srv.lgs.wbPoints": {"text": "Точки", "from": "Points"},
+ "srv.lgs.wbPoints.desc": {"text": "Красный, зелёный, синий и яркость на каждом уровне сигнала для метода, выбранного выше.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Сбросить баланс белого", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Возвращает баланс белого этого режима изображения для этого входа к значениям LG по умолчанию, как пункт «Сброс» в меню «Баланс белого» LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Сбросить баланс белого режима {mode} к значениям LG по умолчанию?\n\nМетод, усиление, смещение и каждая точка режима {mode} для {input} вернутся к настройкам LG. Другие входы и режимы изображения не изменятся. Это нельзя отменить.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "Телевизор не сбросил баланс белого.", "from": "The TV did not reset the white balance."}
 }

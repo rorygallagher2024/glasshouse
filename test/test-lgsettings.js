@@ -631,6 +631,35 @@ lgs.reapply(function () {
   assert.strictEqual(result.ok, false);
   assert.deepEqual(calls, []);
   console.log('  ✓ Reset leaves an ISF-locked mode and Gallery alone');
+
+  // White balance Reset sends the TV's own keyListForCopyWb, with no dimension,
+  // and leaves the mode marked as adjusted, as LG's White Balance menu does.
+  calls = [];
+  dim.input = 'hdmi2';
+  settings.pictureSettingModified = { eco: true };
+  settings.keyListForCopyWb = ['whiteBalanceMethod', 'whiteBalanceRed', 'colorTemperature'];
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(calls, [{ method: 'resetSystemSettings', payload: { category: 'picture',
+    keys: ['whiteBalanceMethod', 'whiteBalanceRed', 'colorTemperature'] } }]);
+  // A TV that lists none gets the B8's list.
+  calls = [];
+  delete settings.keyListForCopyWb;
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(calls[0].payload.keys.length, 15);
+  assert.ok(calls[0].payload.keys.indexOf('adjustingLuminance') !== -1 && calls[0].payload.dimension === undefined);
+  // Nor an ISF-locked mode, or Gallery.
+  calls = [];
+  settings.isfMode.eco = 'night';
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  settings.isfMode.eco = 'none';
+  dim.input = 'gallery';
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(calls, []);
+  console.log('  ✓ White balance Reset sends the TV\'s own key list, as LG\'s menu does, and refuses ISF and Gallery');
 })();
 
 // Video Range kept for each colour system, as a C2 (webOS 9.2.2) and a B8
@@ -700,6 +729,133 @@ lgs.reapply(function () {
   assert.strictEqual(result.ok, true);
   assert.strictEqual(writes[0].settings.blackLevel, 'high');
   console.log('  ✓ with no colour system known it is left alone; a single value is written as one');
+})();
+
+// Multipoint white balance, as LG's Settings app reads and writes it: a C2
+// (webOS 9.2.2) lists its 22 signal levels, a B8 (4.4.3) gives 20 as a range.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var c2Levels = ['2.5', '5', '7.5'];
+  for (var lv = 10; lv <= 100; lv += 5) c2Levels.push(String(lv));
+  function zeros(n) { var z = []; for (var k = 0; k < n; k++) z.push(0); return z; }
+  var settings, desc, factory, writes;
+  function c2() {
+    settings = { pictureMode: 'expert2', pictureSettingModified: { expert2: false }, whiteBalanceMethod: '22',
+      whiteBalanceIre: '100', whiteBalanceRed: zeros(22), whiteBalanceGreen: zeros(22), whiteBalanceBlue: zeros(22),
+      adjustingLuminance: zeros(22), whiteBalanceRed10pt: zeros(10), whiteBalanceIre10pt: '100' };
+    settings.whiteBalanceRed[11] = 3;
+    desc = { pictureMode: { values: { arrayExt: [{ value: 'expert2' }] } },
+      whiteBalanceMethod: { values: { arrayExt: [{ value: '2' }, { value: '10' }, { value: '22' }, { value: '22code', visible: false }] } },
+      whiteBalanceIre: { values: { arrayExt: c2Levels.map(function (v) { return { value: v }; }) } },
+      whiteBalanceIre10pt: { values: { arrayExt: ['10', '20', '30', '40', '50', '60', '70', '80', '90', '100'].map(function (v) { return { value: v }; }) } },
+      whiteBalanceRed: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      whiteBalanceGreen: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      whiteBalanceBlue: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      adjustingLuminance: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      whiteBalanceRed10pt: { values: { range: { min: -50, max: 50, interval: 1 } } } };
+    factory = { whiteBalanceMethod: '2', whiteBalanceRed: zeros(22), whiteBalanceGreen: zeros(22), whiteBalanceBlue: zeros(22), adjustingLuminance: zeros(22) };
+    writes = [];
+  }
+  function answer(uri, payload) {
+    if (/getForegroundAppInfo$/.test(uri)) return { appId: 'com.webos.app.hdmi2' };
+    if (/Desc$/.test(uri)) {
+      return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
+        .map(function (k) { return { key: k, values: desc[k].values, ui: desc[k].ui || {} }; }) };
+    }
+    if (/getSystemSettingFactoryValue$/.test(uri)) {
+      var f = {};
+      payload.keys.forEach(function (k) { if (factory[k] !== undefined) f[k] = factory[k]; });
+      return { returnValue: true, settings: f };
+    }
+    if (/getSystemSettings$/.test(uri)) {
+      if (payload.app_id) return { returnValue: true, settings: {} };
+      var out = {};
+      (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
+      return { returnValue: true, settings: out, dimension: { input: 'hdmi3', pictureMode: 'expert2' } };
+    }
+    writes.push(payload);
+    return { returnValue: true };
+  }
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) { cb(answer(uri, payload)); },
+    clearLunaCache: function () {}
+  });
+  function rowsNow() {
+    var by = {};
+    fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+    return by;
+  }
+
+  c2();
+  var by = rowsNow();
+  assert.deepEqual(by.wbMethod.choices.map(function (c) { return c.value; }), ['2', '10', '22'], 'the code value method LG hides is left out');
+  assert.strictEqual(by.wbMethod.value, '22');
+  assert.strictEqual(by.wbMethod.def, '2');
+  var pts = by.wbPoints;
+  assert.deepEqual(pts.levels, c2Levels);
+  assert.deepEqual(pts.channels.map(function (c) { return c.channel; }), ['red', 'green', 'blue', 'luminance']);
+  assert.strictEqual(pts.levels[11], '50');
+  assert.strictEqual(pts.channels[0].values[11], 3);
+  assert.deepEqual([pts.channels[0].min, pts.channels[0].max, pts.channels[0].def[11]], [-50, 50, 0]);
+  assert.strictEqual(by['wbData.whiteBalanceRed'], undefined, 'the lists are not rows of their own');
+  assert.strictEqual(by['wbData.whiteBalanceIre'], undefined);
+  console.log('  ✓ multipoint white balance shows each point of the method on screen, with LG\'s default');
+
+  var result = null;
+  fresh.set('wbPoints', { point: 11, channel: 'red', value: 4 }, function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  var want = zeros(22); want[11] = 4;
+  assert.deepEqual(writes, [{ category: 'picture', settings: { whiteBalanceRed: want, pictureSettingModified: { expert2: true } } }]);
+  // Out of range, past the last point, or not a point at all, is refused.
+  writes = [];
+  [{ point: 11, channel: 'red', value: 51 }, { point: 22, channel: 'red', value: 1 }, { point: 1, channel: 'cyan', value: 1 },
+   { point: 1.5, channel: 'red', value: 1 }, 4].forEach(function (v) {
+    fresh.set('wbPoints', v, function (r) { assert.strictEqual(r.ok, false, JSON.stringify(v)); });
+  });
+  fresh.set('wbData.whiteBalanceRed', [1], function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(writes, []);
+  console.log('  ✓ a point is written as LG\'s menu writes it: the whole list, that entry changed, the mode marked');
+
+  // The 10-point method uses its own lists, and luminance only where the TV keeps one.
+  settings.whiteBalanceMethod = '10';
+  pts = rowsNow().wbPoints;
+  assert.strictEqual(pts.levels.length, 10);
+  assert.deepEqual(pts.channels.map(function (c) { return c.channel; }), ['red']);
+  fresh.set('wbPoints', { point: 4, channel: 'red', value: -2 }, function (r) { result = r; });
+  assert.strictEqual(writes[0].settings.whiteBalanceRed10pt[4], -2);
+  // Two points, and a code value method, have no points.
+  settings.whiteBalanceMethod = '2';
+  assert.strictEqual(rowsNow().wbPoints, undefined);
+  writes = [];
+  fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  settings.whiteBalanceMethod = '22code';
+  assert.strictEqual(rowsNow().wbPoints, undefined);
+  // A list whose length does not match the levels is left alone.
+  settings.whiteBalanceMethod = '22';
+  settings.whiteBalanceRed = zeros(21);
+  assert.deepEqual(rowsNow().wbPoints.channels.map(function (c) { return c.channel; }), ['green', 'blue', 'luminance']);
+  fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(writes, []);
+  console.log('  ✓ the 10-point lists are their own; 2 points, code values and a mismatched list have none');
+
+  // A B8: 20 points, described as a range from 5 to 100 in steps of 5.
+  c2();
+  settings.whiteBalanceMethod = '20';
+  ['whiteBalanceRed', 'whiteBalanceGreen', 'whiteBalanceBlue', 'adjustingLuminance'].forEach(function (k) { settings[k] = zeros(20); });
+  delete settings.whiteBalanceRed10pt;
+  desc.whiteBalanceIre = { values: { range: { min: 5, max: 100, interval: 5 } } };
+  desc.whiteBalanceMethod = { values: { arrayExt: [{ value: '2' }, { value: '20' }, { value: '20code', visible: false }] } };
+  pts = rowsNow().wbPoints;
+  assert.strictEqual(pts.levels.length, 20);
+  assert.deepEqual([pts.levels[0], pts.levels[9], pts.levels[19]], ['5', '50', '100']);
+  fresh.set('wbPoints', { point: 9, channel: 'blue', value: -5 }, function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(writes[0].settings.whiteBalanceBlue[9], -5, 'entry 50 / 5 - 1, as LG\'s menu picks it');
+  console.log('  ✓ a range of signal levels, as a B8 describes them, gives the entries LG\'s menu uses');
 })();
 
 console.log('ALL test-lgsettings.js assertions passed!\n');
