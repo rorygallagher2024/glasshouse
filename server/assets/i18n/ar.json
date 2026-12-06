@@ -4352,5 +4352,6 @@
  "pic.wbResetTitle": {"text": "إعادة ضبط توازن اللون الأبيض", "from": "Reset white balance"},
  "pic.wbResetDesc": {"text": "يعيد توازن اللون الأبيض لوضع الصورة هذا، لهذا الإدخال، إلى إعدادات LG الافتراضية، كما يفعل خيار إعادة الضبط في قائمة توازن اللون الأبيض من LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
  "pic.wbResetConfirm": {"text": "هل تريد إعادة ضبط توازن اللون الأبيض لـ {mode} إلى إعدادات LG الافتراضية؟\n\nتعود الطريقة والكسب والإزاحة وكل نقطة لـ {mode} على {input} كما ضبطتها LG. تبقى الإدخالات وأوضاع الصورة الأخرى كما هي. لا يمكن التراجع عن ذلك.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
- "srv.lgs.wbResetFailed": {"text": "لم يُعِد التلفاز ضبط توازن اللون الأبيض.", "from": "The TV did not reset the white balance."}
+ "srv.lgs.wbResetFailed": {"text": "لم يُعِد التلفاز ضبط توازن اللون الأبيض.", "from": "The TV did not reset the white balance."},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "تعذّر تثبيت دليل Glasshouse Home على التلفاز. حاول مرة أخرى بعد لحظات."}
 }

@@ -664,6 +664,8 @@ html.fades #stage{-webkit-transition:opacity .35s ease;transition:opacity .35s e
 /* Coming on screen it eases out, once what it shows has been refreshed. */
 html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity .3s ease-out}
 html.faded #stage{opacity:0}
+/* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
+html.guidewait #stage>*:not(#guide){visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
@@ -4730,6 +4732,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * finds the last launch's parameters still there.
    */
   var guideAsked = false;
+  /*
+   * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
+   * lib/remotekeys): the view is there for the guide only, so it closes once
+   * the guide, and any channel opened from it, is left, or another app comes
+   * in front, giving its memory back. Known at the first heartbeat.
+   */
+  var guideOnly = false;
+  var GUIDE_WAIT_MS = 5000;
+  function guideShown() {
+    document.documentElement.classList.remove('guidewait');
+  }
+  function guideOnlyLeft() {
+    return guideOnly && !guideAsked && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
+  }
   // A channel Home Assistant asked to play: { pl, key, at }, opened once the lineup has it.
   var playAsked = null;
   var LOADED_KEY = 'glasshouse.home.loaded';
@@ -4748,6 +4764,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (seen) return;
     }
     guideAsked = p.glasshouse === 'guide';
+    // Opened for the guide: black until it is drawn, rather than the rows a
+    // moment before it, and the rows after all should it not come.
+    if (atLoad && guideAsked) {
+      document.documentElement.classList.add('guidewait');
+      setTimeout(guideShown, GUIDE_WAIT_MS);
+    }
     playAsked = p.glasshouse === 'play' && /^[0-9A-Za-z_-]{1,40}$/.test(String(p.pl || '')) && /^[a-z][0-9a-z]{1,24}$/.test(String(p.key || ''))
       ? { pl: String(p.pl), key: String(p.key), at: Date.now() } : null;
   }
@@ -4778,6 +4800,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (ri !== -1) state.row = ri;
       iptv.openGuide(null);
     }
+    guideShown();
   }
   function readLaunchParams() {
     var p = {};
@@ -6240,8 +6263,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (r.trace && !trace) startTrace();
         else if (!r.trace && trace) stopTrace();
         var standalone = !!(data && data.supported && data.supported.standalone);
-        // webOS 4: switched off, the standalone view closes itself, as Back does.
-        if (r.enabled === false && standalone) return window.close();
+        // webOS 4: switched off, the standalone view closes itself, as Back
+        // does, unless it was opened for the guide, which it keeps until left.
+        if (r.enabled === false && standalone) {
+          if (!guideOnly && !(guideAsked || iptv.guide.open || iptv.player.open)) return window.close();
+          guideOnly = true;
+          if (guideOnlyLeft() || (r.covered && !r.saver)) return window.close();
+        }
         rest(!!r.covered);
         saverUp = !!(r.covered && r.saver);
         if (r.saver) scheduleBeat(SAVER_BEAT_MS);
@@ -6375,6 +6403,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', noteWallVideoInput, true);
   document.addEventListener('keyup', noteOkKey, true);
   document.addEventListener('keydown', onKeyDown, true);
+  // The guide left, by Back or by closing a channel, in a view opened for the guide only.
+  document.addEventListener('keyup', function () { if (guideOnlyLeft()) window.close(); }, true);
   document.addEventListener('keyup', onKeyUp, true);
   document.addEventListener('mousemove', onPointer);
   $('query').addEventListener('input', queryChanged);

@@ -4426,5 +4426,6 @@
  "pic.wbResetTitle": {"text": "Resetuj balans bieli", "from": "Reset white balance"},
  "pic.wbResetDesc": {"text": "Przywraca balans bieli tego trybu obrazu, dla tego wejścia, do ustawień domyślnych LG, tak jak Resetuj w menu Balans bieli LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
  "pic.wbResetConfirm": {"text": "Zresetować balans bieli trybu {mode} do ustawień domyślnych LG?\n\nMetoda, wzmocnienie, przesunięcie i każdy punkt trybu {mode} dla {input} wrócą do ustawień LG. Inne wejścia i tryby obrazu pozostaną bez zmian. Tego nie można cofnąć.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
- "srv.lgs.wbResetFailed": {"text": "Telewizor nie zresetował balansu bieli.", "from": "The TV did not reset the white balance."}
+ "srv.lgs.wbResetFailed": {"text": "Telewizor nie zresetował balansu bieli.", "from": "The TV did not reset the white balance."},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Nie udało się zainstalować przewodnika Glasshouse Home na telewizorze. Spróbuj ponownie za chwilę."}
 }

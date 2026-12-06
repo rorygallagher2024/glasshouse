@@ -4499,5 +4499,6 @@
  "pic.wbResetTitle": {"text": "Återställ vitbalans", "from": "Reset white balance"},
  "pic.wbResetDesc": {"text": "Återställer vitbalansen för det här bildläget, för den här ingången, till LG:s standardvärden, som Återställ i LG:s egen Vitbalans-meny gör.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
  "pic.wbResetConfirm": {"text": "Återställa vitbalansen för {mode} till LG:s standardvärden?\n\nMetod, förstärkning, offset och varje punkt för {mode} på {input} återgår till hur LG ställde in dem. Andra ingångar och bildlägen förblir som de är. Det går inte att ångra.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
- "srv.lgs.wbResetFailed": {"text": "TV:n återställde inte vitbalansen.", "from": "The TV did not reset the white balance."}
+ "srv.lgs.wbResetFailed": {"text": "TV:n återställde inte vitbalansen.", "from": "The TV did not reset the white balance."},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse Homes programguide kunde inte installeras på TV:n. Försök igen om en stund."}
 }

@@ -773,6 +773,36 @@ step(function (next) {
   }));
 });
 
+// webOS 4 with Glasshouse Home off (Glasshouse Bar the Home key's app): Guide
+// opens Home's own app for its guide, put on the TV first where it is missing.
+step(function (next) {
+  var prepared = 0, ready = false;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+            homeGuide: function () { return true; }, homeGuideApp: function () { return 'com.tvweb.home'; },
+            prepareHomeGuide: function (cb) { prepared++; setTimeout(function () { cb(ready); }, 5); } });
+  rk.setRemoteKey('guide', 'open', 'action:homeGuide', guard(function (refused) {
+    assert.strictEqual(refused.ok, false, 'not set while Home\'s app cannot be put on the TV');
+    assert.ok(/could not be put on the TV/.test(refused.error));
+    ready = true;
+    rk.setRemoteKey('guide', 'open', 'action:homeGuide', guard(function (s) {
+      assert.strictEqual(s.ok, true);
+      assert.strictEqual(prepared, 2);
+      assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
+      var f = loadFilter();
+      f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      f.handle(1003, true, false);
+      assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');
+      assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'guide');
+      rk.setRemoteKey('guide', 'lg', '', guard(function () {
+        assert.strictEqual(tv.keys.guideApp, undefined, 'only while Guide is set to it');
+        rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+        console.log('  ✓ on webOS 4 with Glasshouse Home off, Guide opens Home\'s own app for its guide, put on the TV first');
+        next();
+      }));
+    }));
+  }));
+});
+
 step(function (next) {
   var writes = tv.chainWrites;
   rk.ensure(guard(function (ok) {
