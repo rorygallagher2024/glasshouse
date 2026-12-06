@@ -111,39 +111,6 @@ function wireValue(row, value) {
   return (value - row.offset) / row.step;
 }
 
-// Some Chromecast-equipped LG bars report no UUID on the speaker protocol.
-// Read only the selected address, and never follow redirects.
-function getCastInfo(host, cb) {
-  var timer = setTimeout(fail, 1000);
-  var req = castGet({ hostname: host, port: 8008, path: '/setup/eureka_info', agent: false }, function (res) {
-    if (res.statusCode !== 200) return finish();
-    var chunks = [], size = 0;
-    res.on('data', function (chunk) {
-      if (!timer) return;
-      size += chunk.length;
-      if (size > 65536) return finish();
-      chunks.push(chunk);
-    });
-    res.on('end', function () {
-      if (!timer) return;
-      var data;
-      try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return finish(); }
-      finish(data && data.ip_address === host ? data : null);
-    });
-    res.on('error', fail);
-    res.on('close', fail);
-  });
-  function finish(data) {
-    if (!timer) return;
-    clearTimeout(timer);
-    timer = null;
-    if (!data) req.abort();
-    cb(data || {});
-  }
-  function fail() { finish(); }
-  req.on('error', fail);
-}
-
 function sessionName(target) { return JSON.stringify([target.host, target.id || '']); }
 
 // Each selected bar has one socket shared by open dashboards, refreshes and writes.
@@ -258,20 +225,47 @@ function sessionFor(target) {
       release();
     };
   }
+  // Some Chromecast-equipped LG bars report no UUID on the speaker protocol.
+  // Read only the selected address, and never follow redirects.
+  function getCastInfo() {
+    missing.push(castView);
+    var timer = setTimeout(fail, 1000);
+    var req = castGet({ hostname: target.host, port: 8008, path: '/setup/eureka_info', agent: false }, function (res) {
+      if (res.statusCode !== 200) return finish();
+      var chunks = [], size = 0;
+      res.on('data', function (chunk) {
+        if (!timer) return;
+        size += chunk.length;
+        if (size > 65536) return finish();
+        chunks.push(chunk);
+      });
+      res.on('end', function () {
+        if (!timer) return;
+        var data;
+        try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return finish(); }
+        finish(data && data.ip_address === target.host ? data : null);
+      });
+      res.on('error', fail);
+      res.on('close', fail);
+    });
+    function finish(data) {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      if (!data) req.abort();
+      if (closed) return;
+      state[castView] = data || {};
+      missing.splice(missing.indexOf(castView), 1);
+      completeRead();
+    }
+    function fail() { finish(); }
+    req.on('error', fail);
+  }
   function completeRead() {
     if (closed) return;
     if (!missing.length && (!ready || readers.length)) {
       var uuid = resolvedUuid(), model = resolvedModel();
-      if (!uuid && !ready && !state[castView]) {
-        missing.push(castView);
-        getCastInfo(target.host, function (data) {
-          if (closed) return;
-          state[castView] = data;
-          missing.splice(missing.indexOf(castView), 1);
-          completeRead();
-        });
-        return;
-      }
+      if (!uuid && !ready && !state[castView]) return getCastInfo();
       if (!model || !uuid) return stop('model');
       if (target.id && target.id !== uuid) return stop('identity');
       ready = true;
