@@ -26,7 +26,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('Synthetic &lt;soundbar&gt; · HDMI 2') !== -1);
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') !== -1, 'a TV that cannot say what comes in says so');
   state.live.inputReadable = true; render();
-  assert(q('audio-path').innerHTML.indexOf('No audio reported') !== -1, 'a TV that can, with nothing playing, reports no audio');
+  assert(q('audio-path').innerHTML.indexOf('No audio') !== -1, 'a TV that can, with nothing playing, reports no audio');
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') === -1);
   state.live.inputReadable = false; render();
   assert(q('audio-link-note').textContent.indexOf('does not report its ARC/eARC link type') !== -1);

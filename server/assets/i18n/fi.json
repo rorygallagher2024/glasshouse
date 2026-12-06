@@ -489,7 +489,7 @@
  "audio.nativeRefused": {"from": "The last DTS stream was refused, so it did not play: {reason}", "text": "Viimeisin DTS-virta hylättiin, joten sitä ei toistettu: {reason}"},
  "audio.nativeRestore": {"from": "A previous change needs restoration. Disable forwarding before enabling it again.", "text": "Aiempi muutos on palautettava. Poista välitys käytöstä ennen kuin otat sen uudelleen käyttöön."},
  "audio.nativeWaiting": {"from": "Enabled for TV apps using the shared audio pipeline. Forwards 48 kHz DTS core over eARC; DTS-HD extensions are not forwarded.", "text": "Käytössä jaettua ääniketjua käyttäville TV-sovelluksille. Välittää 48 kHz:n DTS coren eARC:n kautta; DTS-HD-laajennuksia ei välitetä."},
- "audio.noInput": {"from": "No audio reported", "text": "Ääntä ei ilmoitettu"},
+ "audio.noInput": {"from": "No audio", "text": "Ei ääntä"},
  "audio.notAdvertised": {"from": "Not advertised", "text": "Ei ilmoitettu"},
  "audio.outputNow": {"from": "Sound output", "text": "Äänilähtö"},
  "audio.overrideActive": {"from": "The helper reports an active compressed forwarding route. Check the receiver’s incoming format to confirm DTS reception.", "text": "Apuohjelma ilmoittaa aktiivisesta pakatun äänen välitysreitistä. Tarkista vahvistimen tulevan äänen muoto varmistaaksesi DTS:n vastaanoton."},

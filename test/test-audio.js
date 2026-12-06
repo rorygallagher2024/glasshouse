@@ -750,6 +750,28 @@ add('soundTestAvailable is true when com.webos.app.customersupport exists', func
   assert.strictEqual(st.soundTestAvailable, true);
 });
 
+add('getAudioInputProperty codec "none" leaves live.input null while keeping inputReadable true', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: 'none', pipelineId: '0iujcmk5cd06r6at', immersive: 'none' }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
+add('getAudioInputProperty exposes codec and immersive display strings when playing', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: 'eac3', immersive: 'atmos', channels: 6, samplingRate: 48000 }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital Plus', immersive: 'Dolby Atmos' });
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }

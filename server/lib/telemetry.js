@@ -2408,8 +2408,9 @@ function readSoundAndMediaStats(out, done) {
             }
             soundFormatSupported = true;
             var prop = Array.isArray(ap.audioInputProperty) ? ap.audioInputProperty[0] : null;
-            if (!prop || !prop.codec) { lastSoundInput = null; return; }
-            var input = { codec: names.audioCodec(prop.codec).display, codec_raw: String(prop.codec) };
+            var codec = prop ? names.audioCodec(prop.codec) : null;
+            if (!codec) { lastSoundInput = null; return; }
+            var input = { codec: codec.display, codec_raw: String(prop.codec) };
             var immersive = names.audioImmersive(prop.immersive);
             if (immersive) {
               input.immersive = immersive.display;

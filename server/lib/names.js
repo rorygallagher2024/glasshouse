@@ -400,8 +400,11 @@ var AUDIO_CODECS = {
 };
 
 // A codec outside the table is shown as the TV gives it, in capitals.
+// null for none, unknown, or nothing: getAudioInputProperty returns "none"
+// while nothing plays.
 function audioCodec(raw) {
   var codec = String(raw || '').toLowerCase().replace(/^(?:lx_)?aud_codec_/, '');
+  if (!codec || codec === 'none' || codec === 'unknown') return null;
   var compact = codec.replace(/[_\s-]+/g, '');
   var display = AUDIO_CODECS.hasOwnProperty(codec) ? AUDIO_CODECS[codec]
     : AUDIO_CODECS.hasOwnProperty(compact) ? AUDIO_CODECS[compact]

@@ -2165,7 +2165,7 @@
  "audio.inputNow": {"text": "Входящий звук", "from": "Incoming audio"},
  "audio.linkInactive": {"text": "Нет активного соединения ARC", "from": "No active ARC link"},
  "audio.loading": {"text": "Чтение аудиовозможностей…", "from": "Reading audio capabilities…"},
- "audio.noInput": {"text": "Звук не обнаружен", "from": "No audio reported"},
+ "audio.noInput": {"text": "Нет звука", "from": "No audio"},
  "audio.notAdvertised": {"text": "Не заявлен", "from": "Not advertised"},
  "audio.outputNow": {"text": "Аудиовыход", "from": "Sound output"},
  "audio.pathDesc": {"text": "Подключён ли саундбар или ресивер по HDMI ARC или eARC и какие аудиоформаты, по их словам, поддерживают телевизор и ресивер. Пригодится, если Dolby Atmos или DTS не доходят.", "from": "Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through."},

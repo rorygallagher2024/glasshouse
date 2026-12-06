@@ -131,9 +131,10 @@ function amstAudioInput() {
   var ren = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
   var renDelayMs = ren.bStarted === 'ON' ? wholeMs(ren.delay) : 0;
   var codec = amstDecoderCodec(dec);
-  if (codec) {
+  var codecInfo = codec ? names.audioCodec(codec) : null;
+  if (codecInfo) {
     var sampleRate = normaliseRate(dec.samplingFreq);
-    var input = { codec: names.audioCodec(codec).display };
+    var input = { codec: codecInfo.display };
     if (sampleRate > 0) input.sampleRate = sampleRate;
     return { readable: true, input: input, codecRaw: codec.toLowerCase(), channels: validChannels(dec.channels),
       sections: sections, renDelayMs: renDelayMs };
@@ -561,7 +562,9 @@ function build(replies, decoder) {
   var hdmi = sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/hdmi'))[''];
   var adecs = [0, 1].map(function (n) { return sectionValues(util.readTrimmed('/proc/lgtv-driver/audio/adec.p' + n))['']; });
   var audio = replies.input && replies.input.returnValue !== false && replies.input.audioInputProperty;
-  var activeInput = Array.isArray(audio) && audio[0] && audio[0].codec ? audio[0] : null;
+  var activeRaw = Array.isArray(audio) && audio[0] ? audio[0] : null;
+  var activeCodec = activeRaw ? names.audioCodec(activeRaw.codec) : null;
+  var activeInput = activeCodec ? activeRaw : null;
   var started = adecs.some(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); });
   var amst = amstAudioInput();
   // Whether the TV can say what audio comes in at all: newer TVs report
@@ -571,11 +574,13 @@ function build(replies, decoder) {
   // LG's driver writes SamplingRate in Hz (48000), while Realtek writes kHz (48).
   var rawRate = Number(hdmi.SamplingRate);
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
-  var fromHdmiDriver = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0;
-  var liveInput = activeInput ? { codec: names.audioCodec(activeInput.codec).display,
-    immersive: activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null } :
-    fromHdmiDriver ?
-      { codec: names.audioCodec(hdmi.Codec).display, sampleRate: sampleRate } : amst.input;
+  var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
+  var fromHdmiDriver = !!hdmiCodec;
+  var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
+  var liveInput = activeInput && activeCodec ? { codec: activeCodec.display,
+    immersive: activeImmersive ? activeImmersive.display : null } :
+    hdmiCodec ?
+      { codec: hdmiCodec.display, sampleRate: sampleRate } : amst.input;
   // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
