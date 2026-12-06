@@ -74,7 +74,7 @@ function simulate(selection, change, ignoreSet, check, prepare) {
   step(function (done) {
     var mock = simulatedBar(ignoreSet);
     if (prepare) prepare(mock);
-    bar.init({ connect: mock.connect, castRequest: mock.castRequest });
+    bar.init({ connect: mock.connect, castGet: mock.castGet });
     bar.request(selection, change, function (error, device) {
       process.nextTick(function () {
         check(error, device, mock.writes);
@@ -197,14 +197,12 @@ function configureSn8y(mock, response) {
   mock.views.FUNC_VIEW_INFO = { i_curr_func: 20, s_spk_bt_name: 'Living room', ai_func_list: [0, 1, 15, 6, 19] };
   mock.views.EQ_VIEW_INFO = { i_curr_eq: 0, ai_eq_list: [19, 14, 0, 13, 6, 5, 15], i_bass: 5, i_treble: 5 };
   mock.silent.push('MAC_INFO_DEV');
-  mock.castRequest = function (options, cb) {
+  mock.castGet = function (options, cb) {
     assert.strictEqual(options.hostname, target.host);
     assert.strictEqual(Number(options.port), 8008);
-    assert.strictEqual(options.method, 'GET');
     assert.strictEqual(options.path, '/setup/eureka_info');
     var req = new EventEmitter();
     req.abort = function () {};
-    req.end = function () {};
     process.nextTick(function () {
       var res = new EventEmitter();
       res.statusCode = 200;
@@ -232,12 +230,14 @@ simulate({ host: target.host, id: 'different-device' }, { key: 'i_vol', value: 1
   assert.strictEqual(err, 'identity');
   assert.deepEqual(writes, []);
 }, configureSn8y);
-simulate({ host: target.host }, null, false, function (err) {
-  assert.strictEqual(err, 'model');
-}, function (mock) { configureSn8y(mock, { ip_address: target.host, ssdp_udn: '  ' }); });
-simulate({ host: target.host }, null, false, function (err) {
-  assert.strictEqual(err, 'model');
-}, function (mock) { configureSn8y(mock, { ip_address: '192.168.1.99', ssdp_udn: castUuid }); });
+[
+  { ip_address: target.host, ssdp_udn: '  ' },
+  { ip_address: '192.168.1.99', ssdp_udn: castUuid }
+].forEach(function (response) {
+  simulate({ host: target.host }, null, false, function (err) {
+    assert.strictEqual(err, 'model');
+  }, function (mock) { configureSn8y(mock, response); });
+});
 simulate({ host: target.host }, null, false, function (err, device) {
   assert.ifError(err);
   assert.strictEqual(device.id, 'Cast-Identity');
@@ -255,7 +255,7 @@ simulate({ host: target.host }, null, false, function (err, device) {
   assert.strictEqual(device.id, 'sk10y-uuid');
 }, function (mock) {
   configureSk10y(mock);
-  mock.castRequest = function () { throw new Error('Native UUID should take priority'); };
+  mock.castGet = function () { throw new Error('Native UUID should take priority'); };
 });
 
 // Neither the native MAC view nor the Cast endpoint answers.
@@ -263,10 +263,9 @@ simulate({ host: target.host }, null, false, function (err) {
   assert.strictEqual(err, 'model');
 }, function (mock) {
   configureSn8y(mock);
-  mock.castRequest = function () {
+  mock.castGet = function () {
     var req = new EventEmitter();
     req.abort = function () {};
-    req.end = function () {};
     return req;
   };
 });

@@ -11,12 +11,12 @@ var views = [productView, speakerView, settingsView, eqView, inputsView];
 // Dolby Atmos (15) and DTS:X (18) are active decoding states rather than selectable sound effects.
 var NON_SELECTABLE_EQ = { 15: true, 18: true };
 var connectTo = net.connect;
-var castRequest = http.request;
+var castGet = http.get;
 
 function init(options) {
   options = options || {};
   if (options.connect) connectTo = options.connect;
-  castRequest = options.castRequest || http.request;
+  castGet = options.castGet || http.get;
 }
 
 function privateAddress(host) {
@@ -114,8 +114,8 @@ function wireValue(row, value) {
 // Some Chromecast-equipped LG bars report no UUID on the speaker protocol.
 // Read only the selected address, and never follow redirects.
 function getCastInfo(host, cb) {
-  var timer = setTimeout(function () { finish(); }, 1000);
-  var req = castRequest({ hostname: host, port: 8008, path: '/setup/eureka_info', method: 'GET', agent: false }, function (res) {
+  var timer = setTimeout(fail, 1000);
+  var req = castGet({ hostname: host, port: 8008, path: '/setup/eureka_info', agent: false }, function (res) {
     if (res.statusCode !== 200) return finish();
     var chunks = [], size = 0;
     res.on('data', function (chunk) {
@@ -130,8 +130,8 @@ function getCastInfo(host, cb) {
       try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return finish(); }
       finish(data && data.ip_address === host ? data : null);
     });
-    res.on('error', function () { finish(); });
-    res.on('close', function () { finish(); });
+    res.on('error', fail);
+    res.on('close', fail);
   });
   function finish(data) {
     if (!timer) return;
@@ -140,8 +140,8 @@ function getCastInfo(host, cb) {
     if (!data) req.abort();
     cb(data || {});
   }
-  req.on('error', function () { finish(); });
-  req.end();
+  function fail() { finish(); }
+  req.on('error', fail);
 }
 
 function sessionName(target) { return JSON.stringify([target.host, target.id || '']); }
@@ -305,8 +305,9 @@ function sessionFor(target) {
         missing.push(macView);
         // Some bars never answer MAC_INFO_DEV.
         macTimer = setTimeout(function () {
-          if (closed || missing.indexOf(macView) < 0) return;
-          missing.splice(missing.indexOf(macView), 1);
+          var index = missing.indexOf(macView);
+          if (closed || index < 0) return;
+          missing.splice(index, 1);
           completeRead();
         }, 1000);
         get(macView);
