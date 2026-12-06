@@ -4277,5 +4277,12 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "A Magic Remote mutatójának mérete a képernyőn."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Kicsi"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Közepes"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Nagy"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Nagy"},
+ "audio.layout.mono": {"text": "1.0 Monó", "from": "1.0 Mono"},
+ "audio.layout.stereo": {"text": "2.0 Sztereó", "from": "2.0 Stereo"},
+ "audio.layout.21": {"text": "2.1", "from": "2.1"},
+ "audio.layout.51": {"text": "5.1 Térhatású", "from": "5.1 Surround"},
+ "audio.layout.71": {"text": "7.1 Térhatású", "from": "7.1 Surround"},
+ "audio.downmixed": {"text": "Sztereóra lekeverve", "from": "Downmixed to stereo"},
+ "audio.delayMs": {"text": "{ms} ms késleltetés", "from": "{ms} ms delay"}
 }
