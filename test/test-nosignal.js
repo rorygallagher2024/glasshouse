@@ -501,41 +501,40 @@ var steps = [
     });
   },
   function (next) {
-    // webOS 5+ (e.g. webOS 9 C2): never kills a foreground input (which would
-    // cause SAM to open LG Home), waiting instead until no input is in front.
+    // Switching between modes while mounted (including back to LG and on
+    // webOS 9) never triggers a restart, while an unmounted old-static upgrade
+    // still schedules one safely when Home is in front.
     var o = opts(proc); o.webos = '9.2.2';
     inputProcess(4100, 100); uptime(200);
     nosignal.init(o);
     execs = []; launched = []; kills = [];
-    foreground = 'com.webos.app.hdmi1'; sending = false; behind = [];
-    pidOf = { 'com.webos.app.hdmi1': 4100 };
+    foreground = 'com.tvweb.home'; sending = true; behind = [];
+    pidOf = {};
     nosignal.set('icon', function () {
-      setTimeout(function () {
-        assert.deepEqual(kills, [], 'never kills foreground input on webOS 9 even when empty');
-        assert.deepEqual(launched, [], 'never triggers reopen over LG Home');
-        assert.strictEqual(nosignal.status().restartPending, true);
-        // Switching to Glasshouse Home allows background restart cleanly.
-        foreground = 'com.tvweb.home';
-        waitFor(function () { return kills.length === 1; }, function () {
-          assert.deepEqual(kills, [4100], 'old input process restarted once no input is in front');
+      waitFor(function () { return kills.length === 1; }, function () {
+        assert.deepEqual(kills, [4100], 'initial mount restarts older process once Home is in front');
+        assert.strictEqual(nosignal.status().restartPending, false);
+        // Subsequent mode switches require zero restarts even with inputs open.
+        kills = []; execs = [];
+        foreground = 'com.webos.app.hdmi1'; sending = false; behind = ['com.webos.app.hdmi2'];
+        nosignal.set('plain', function () {
           assert.strictEqual(nosignal.status().restartPending, false);
-          // Subsequent mode switches require zero restarts.
-          kills = []; execs = [];
-          nosignal.set('plain', function () {
+          assert.strictEqual(nosignal.live().mode, 'plain');
+          nosignal.set('art', function () {
             assert.strictEqual(nosignal.status().restartPending, false);
-            assert.strictEqual(nosignal.live().mode, 'plain');
+            assert.strictEqual(nosignal.live().mode, 'art');
             assert.deepEqual(kills, []);
             assert.deepEqual(execs, []);
-            pidOf = {}; noProcess(4100);
+            behind = []; pidOf = {}; noProcess(4100);
             nosignal.init(opts());
             foreground = 'com.webos.app.home'; sending = true;
             nosignal.set(false, function () {
-              console.log('  ✓ webOS 5+ never kills a foreground input, and switches live once mounted');
+              console.log('  ✓ once dynamically mounted, mode switches require zero restarts even with inputs open');
               next();
             });
           });
-        }, 'background restart once Home is in front', 2000);
-      }, 100);
+        });
+      }, 'initial mount restart on webOS 9', 2000);
     });
   },
   function (next) {

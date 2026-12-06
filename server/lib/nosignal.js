@@ -941,11 +941,8 @@ function processOf(running, appId) {
 }
 
 /*
- * Restarts the input app: now if no input is in front or (on webOS 4) the one
- * in front has nothing coming in, otherwise once that is so.
- * On webOS 5+ (measured on a webOS 9 C2), stopping a foreground input causes
- * SAM to surface LG Home (com.webos.app.home), so a foreground input is never
- * stopped there.
+ * Restarts the input app: now if no input is in front or the one in front has
+ * nothing coming in, otherwise once that is so.
  */
 function restartWhenFree() {
   restartPending = true;
@@ -962,9 +959,11 @@ function restartWhenFree() {
     retryTimer = setTimeout(check, retryMs);
     if (retryTimer.unref) retryTimer.unref();
   };
-  // reopen: the input in front (webOS 4). On webOS 4 (a B8) it stays, and
-  // opening it again after the wait changes nothing. Where another app comes
-  // to the front meanwhile, it is left there.
+  // reopen: the input in front. On webOS 9 (a C2) the input closes with the
+  // input app and Home opens about 1 s later; an input launched before that is
+  // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
+  // stays, and opening it again after the wait changes nothing. Where another
+  // app comes to the front meanwhile, it is left there.
   var reopenOnceClosed = function (reopen) {
     var waited = 0;
     var look = function () {
@@ -1027,8 +1026,6 @@ function restartWhenFree() {
         if (!INPUT_IN_FRONT.test(appId)) return restart(null, old);
         // The input in front already has the new screen: nothing on screen blanks.
         if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
-        // Never kill a foreground input on webOS 5+: SAM opens LG Home.
-        if (webosMajor >= 5) return later();
         ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
           if (!restartPending) return;
           if (!nothingComingIn(inputs, appId)) return later();
