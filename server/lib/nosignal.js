@@ -385,20 +385,25 @@ var webosMajor = 0;
 var customCache = null;
 
 // Art's next picture, as the screen saver asks for it, with the token.
+/*
+ * The addresses the patched Screensaver.qml asks: on the TV itself, which
+ * the server lets in without the token (routes.js fromTV). No token in them,
+ * as the patched file is readable by any app on the TV, and a community
+ * screen loaded into it can read its addresses.
+ */
 function artUrl() {
   var port = config.port || 8080;
-  return 'http://127.0.0.1:' + port + '/api/art/next' + (config.token ? '?k=' + encodeURIComponent(config.token) : '');
+  return 'http://127.0.0.1:' + port + '/api/art/next';
 }
 
 function customUrl(id, mainFile) {
   var port = config.port || 8080;
-  return 'http://127.0.0.1:' + port + '/nosignal/' + encodeURIComponent(id) + '/' + encodeURIComponent(mainFile) +
-    (config.token ? '?k=' + encodeURIComponent(config.token) : '');
+  return 'http://127.0.0.1:' + port + '/nosignal/' + encodeURIComponent(id) + '/' + encodeURIComponent(mainFile);
 }
 
 function liveUrl() {
   var port = config.port || 8080;
-  return 'http://127.0.0.1:' + port + '/api/nosignal/live' + (config.token ? '?k=' + encodeURIComponent(config.token) : '');
+  return 'http://127.0.0.1:' + port + '/api/nosignal/live';
 }
 
 function live() {
@@ -1160,13 +1165,17 @@ function apply(cb) {
     var mountedOwn = '';
     try { mountedOwn = fs.readFileSync(ownFile(), 'utf8'); } catch (e4) { /* unknown */ }
     var mountedDynamic = mountedOwn.indexOf(DYNAMIC_MARKER) !== -1;
+    // A restart still owed means the input app may be running an older,
+    // fixed patch (one from before the live switching, after an update),
+    // which only a restart takes away: it is kept.
+    var owed = restartPending || fs.existsSync(pendingFile);
     return execFn('/bin/umount', [file], { timeout: 5000 }, function (err) {
       if (err) problem('could not unmount the No Signal screen: ' + err.message);
       else {
         lastProblem = '';
         liveSeq += 1;
         console.log('nosignal: LG\'s No Signal screen is back');
-        if (mountedDynamic) {
+        if (mountedDynamic && !owed) {
           restartPending = false;
           heldBy = '';
           if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }

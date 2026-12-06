@@ -224,7 +224,8 @@ async function homeApplyPreset(id) {
     renderHome();
     try {
       const r = await homePost('/api/home/layout', { preset: id });
-      if (!homePresetUndo && r.previous) homePresetUndo = r.previous;
+      // Undo goes back one step: to the layout just before this preset.
+      if (r.previous) homePresetUndo = r.previous;
       homeLayout = r.layout;
       homeStatus.layout = r.layout;
     } catch (e) { showErr(e.message); }

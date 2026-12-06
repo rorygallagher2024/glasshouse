@@ -177,6 +177,12 @@ step(function (done) {
   assert.ok(patched.indexOf('if (visible && interfaces[C.NAME_INBANNER] && interfaces[C.NAME_INBANNER].isLaunchingBanner) { interfaces[C.NAME_INBANNER].hide(); return; }') !== -1);
   assert.strictEqual(inputBanner.patchLaunchBanner(origQml.replace('onVisibleChanged:', 'onOther:')), null, 'missing anchor rejected');
   assert.strictEqual(inputBanner.patchLaunchBanner(origQml + '    onVisibleChanged: {\n'), null, 'duplicate anchor rejected');
+  // A file that already sets opacity or Component.onCompleted beside the hook
+  // would have them twice, which QML refuses: left alone.
+  var hook = /\n([ \t]*)onVisibleChanged:/.exec(origQml)[1];
+  assert.strictEqual(inputBanner.patchLaunchBanner(origQml.replace('\n' + hook + 'onVisibleChanged:', '\n' + hook + 'opacity: 0.9\n' + hook + 'onVisibleChanged:')), null, 'existing opacity rejected');
+  assert.strictEqual(inputBanner.patchLaunchBanner(origQml.replace('\n' + hook + 'onVisibleChanged:', '\n' + hook + 'Component.onCompleted: init()\n' + hook + 'onVisibleChanged:')), null, 'existing Component.onCompleted rejected');
+  assert.strictEqual(inputBanner.patchLaunchBanner(patched), null, 'an already patched file is not patched again');
 
   var execs = [], closed = [];
   var fgApp = 'com.webos.app.hdmi2';
