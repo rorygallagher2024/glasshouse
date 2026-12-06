@@ -95,7 +95,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const range = e.target.closest('input[type=range][data-lgs]');
-  if (range) range.nextElementSibling.textContent = lgsNumber(Number(range.min), Number(range.value), range.dataset.fmt);
+  if (range) range.closest('.lgs-range').querySelector('.num').textContent = lgsNumber(Number(range.min), Number(range.value), range.dataset.fmt);
 });
 
 /*

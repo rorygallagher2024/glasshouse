@@ -2436,21 +2436,22 @@ function pictureRows(d) {
     r.push(head(t('pic.group.reset', 'Reset')));
     r.push({ label: t('pic.resetTitle', 'Reset picture mode'), value: '', cls: 'act', act: 'pictureReset',
       press: t('tv.pic.reset.press', 'Press OK to reset'),
-      hint: t('pic.resetDesc', 'Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does. Settings at LG’s default are marked Default.') });
+      hint: t('pic.resetDesc', 'Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does.') });
   }
   if (d.writable === false) r.forEach(function (x) { if (x.act) { delete x.act; x.cls = ''; } });
   return r;
 }
 
-// LG's default for a picture setting in this mode, under its name.
+// LG's default for a picture setting in this mode, under its name where it differs.
 function pictureDefault(g, row) {
   if (g.def === undefined) return row;
+  // Only where it differs, as a quiet second line.
   var at = g.type === 'switch' ? g.on === g.def : g.value === g.def;
-  if (at) { row.sub = t('pic.default', 'Default'); return row; }
+  if (at) return row;
   var shown = g.type === 'switch' ? (g.def ? t('common.on', 'On') : t('common.off', 'Off')) : String(g.def);
   if (g.type === 'choice') for (var i = 0; i < g.choices.length; i++) if (g.choices[i].value === g.def) shown = g.choices[i].label;
   if (g.type === 'number') shown = lgNumber(g, g.def);
-  row.sub = t('pic.defaultIs', 'Default: {value}', { value: shown });
+  row.sub = t('pic.defaultIs', 'Default value: {value}', { value: shown });
   return row;
 }
 

@@ -4374,17 +4374,17 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "Säätää Bluetooth-surround-kaiuttimien huulisynkkaviivettä nykyisessä tulossa.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "WiSA-kaiuttimien viive", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "Säätää WiSA-kaiuttimien huulisynkkaviivettä nykyisessä tulossa.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
- "pic.default": {"text": "Oletus", "from": "Default"},
- "pic.defaultIs": {"text": "Oletus: {value}", "from": "Default: {value}"},
+ "pic.defaultIs": {"text": "Oletusarvo: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "Palauta LG:n oletus", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "Palauta", "from": "Reset"},
  "pic.reset": {"text": "Palauta", "from": "Reset"},
  "pic.resetConfirm": {"text": "Palautetaanko {mode} LG:n oletusasetuksiin?\n\nJokainen tilan {mode} kuva-asetus tulolle {input} palaa sellaiseksi kuin LG sen asetti. Muut tulot ja kuvatilat sekä kuvasuhde pysyvät ennallaan. Tätä ei voi perua.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
- "pic.resetDesc": {"text": "Palauttaa tämän kuvatilan jokaisen asetuksen tälle tulolle LG:n oletuksiin, kuten LG:n oman Kuva-valikon Palauta tekee. LG:n oletusarvossa olevat asetukset on merkitty sanalla Oletus.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does. Settings at LG’s default are marked Default."},
+ "pic.resetDesc": {"text": "Palauttaa tämän kuvatilan jokaisen asetuksen tälle tulolle LG:n oletuksiin, kuten LG:n oman Kuva-valikon Palauta tekee.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
  "pic.resetTitle": {"text": "Palauta kuvatila", "from": "Reset picture mode"},
  "srv.lgs.resetFailed": {"text": "Televisio ei palauttanut kuvatilaa.", "from": "The TV did not reset the picture mode."},
  "srv.lgs.resetIsf": {"text": "Tämä kuvatila on lukittu ISF-kalibroinnilla. Palauta se LG:n omasta Kuva-valikosta.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
  "tv.pic.reset.again": {"text": "Paina OK uudelleen palauttaaksesi tämän kuvatilan", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "Kuvatila palautettu", "from": "Picture mode reset"},
- "tv.pic.reset.press": {"text": "Paina OK palauttaaksesi", "from": "Press OK to reset"}
+ "tv.pic.reset.press": {"text": "Paina OK palauttaaksesi", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (oletus)", "from": "{value} (default)"}
 }

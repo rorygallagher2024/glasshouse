@@ -26,11 +26,13 @@ puts it back.
 ## LG's defaults, and Reset
 
 Each setting that a picture mode's Reset puts back shows LG's default for the
-mode and input on screen beside its name: **Default** where it is at it, and
-the default itself, such as **Default: 80**, where it has been changed. On the
-web dashboard that marker is a button that puts the one setting back. The mode
-itself, Filmmaker Mode, energy saving, Reduce Blue Light, aspect ratio, Just
-Scan and TruMotion have no marker, since the mode's Reset leaves them alone.
+mode and input on screen. A slider has a short mark under its track at LG's
+value; on the web dashboard, clicking the mark puts that one setting back. A
+list labels LG's value **(default)**. A switch set differently from LG says
+**Default value: On** (or Off) in its description. In the TV app, a setting
+that differs shows its default value under its name. The mode itself,
+Filmmaker Mode, energy saving, Reduce Blue Light, aspect ratio, Just Scan and
+TruMotion have none, since the mode's Reset leaves them alone.
 
 **Reset** (under the settings, and at the end of the TV app's tab) does what
 the Reset in LG's own Picture menu does: every setting of the picture mode on

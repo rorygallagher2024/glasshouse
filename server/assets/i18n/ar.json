@@ -4323,17 +4323,17 @@
  "srv.lgs.avSyncBtSurround.desc": {"text": "يضبط تأخير مزامنة الشفاه لسماعات Bluetooth المحيطية في المدخل الحالي.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "تأخير سماعات WiSA", "from": "WiSA speakers delay"},
  "srv.lgs.avSyncWisa.desc": {"text": "يضبط تأخير مزامنة الشفاه لسماعات WiSA في المدخل الحالي.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
- "pic.default": {"text": "افتراضي", "from": "Default"},
- "pic.defaultIs": {"text": "الافتراضي: {value}", "from": "Default: {value}"},
+ "pic.defaultIs": {"text": "القيمة الافتراضية: {value}", "from": "Default value: {value}"},
  "pic.defaultSet": {"text": "إعادة القيمة الافتراضية من LG", "from": "Put back LG’s default"},
  "pic.group.reset": {"text": "إعادة الضبط", "from": "Reset"},
  "pic.reset": {"text": "إعادة الضبط", "from": "Reset"},
  "pic.resetConfirm": {"text": "هل تريد إعادة ضبط {mode} إلى إعدادات LG الافتراضية؟\n\nستعود كل إعدادات الصورة في {mode} لـ {input} كما ضبطتها LG. تبقى المداخل وأوضاع الصورة الأخرى ونسبة العرض كما هي. لا يمكن التراجع عن ذلك.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
- "pic.resetDesc": {"text": "يعيد كل إعداد في وضع الصورة هذا، لهذا المدخل، إلى القيم الافتراضية من LG، كما يفعل خيار إعادة الضبط في قائمة الصورة الخاصة بـ LG. الإعدادات التي على القيمة الافتراضية من LG مميزة بكلمة افتراضي.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does. Settings at LG’s default are marked Default."},
+ "pic.resetDesc": {"text": "يعيد كل إعداد في وضع الصورة هذا، لهذا المدخل، إلى القيم الافتراضية من LG، كما يفعل خيار إعادة الضبط في قائمة الصورة الخاصة بـ LG.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
  "pic.resetTitle": {"text": "إعادة ضبط وضع الصورة", "from": "Reset picture mode"},
  "srv.lgs.resetFailed": {"text": "لم يُعِد التلفاز ضبط وضع الصورة.", "from": "The TV did not reset the picture mode."},
  "srv.lgs.resetIsf": {"text": "وضع الصورة هذا مقفل بمعايرة ISF. أعِد ضبطه من قائمة الصورة الخاصة بـ LG.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
  "tv.pic.reset.again": {"text": "اضغط OK مرة أخرى لإعادة ضبط وضع الصورة هذا", "from": "Press OK again to reset this picture mode"},
  "tv.pic.reset.done": {"text": "تمت إعادة ضبط وضع الصورة", "from": "Picture mode reset"},
- "tv.pic.reset.press": {"text": "اضغط OK لإعادة الضبط", "from": "Press OK to reset"}
+ "tv.pic.reset.press": {"text": "اضغط OK لإعادة الضبط", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (افتراضي)", "from": "{value} (default)"}
 }

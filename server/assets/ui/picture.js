@@ -171,24 +171,48 @@ function pictureOff(r) {
   return r.active === false && !r.inactive && r.section === 'picture';
 }
 
-// LG's default for a setting in this picture mode, beside its name: Default
-// where it is at it, and otherwise the default, which puts it back when pressed.
+/*
+ * LG's default for a setting in this picture mode, shown the way the control
+ * itself would: a mark under a slider at LG's value, which puts it back when
+ * clicked, (default) beside LG's value in a list, and for a switch a line in
+ * its description where it differs.
+ * Nothing changes colour, as a setting moved from LG's value is not a fault.
+ */
 let pictureWritable = false;
-function pictureDefault(r) {
-  if (r.def === undefined) return '';
-  const at = r.type === 'switch' ? r.on === r.def : r.value === r.def;
-  if (at) return ' <span class="pic-def">' + esc(t('pic.default', 'Default')) + '</span>';
-  const shown = r.type === 'switch' ? (r.def ? t('common.on', 'On') : t('common.off', 'Off'))
-    : r.type === 'choice' ? ((r.choices || []).find(c => c.value === r.def) || { label: String(r.def) }).label
-    : lgsNumber(r.min, r.def, r.track || 'signed');
-  const label = t('pic.defaultIs', 'Default: {value}', { value: shown });
-  if (!pictureWritable || r.active === false) return ' <span class="pic-def off">' + esc(label) + '</span>';
-  return ' <button type="button" class="pic-def off" data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(r.def)) + '"' +
-    ' title="' + esc(t('pic.defaultSet', 'Put back LG’s default')) + '" aria-label="' + esc(label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '">' + esc(label) + '</button>';
+function pictureDefaultShown(r) {
+  if (r.type === 'switch') return r.def ? t('common.on', 'On') : t('common.off', 'Off');
+  if (r.type === 'choice') return ((r.choices || []).find(c => c.value === r.def) || { label: String(r.def) }).label;
+  return lgsNumber(r.min, r.def, r.track || 'signed');
+}
+// A choice's list with LG's value named as the default.
+function pictureWithDefault(r) {
+  if (r.def === undefined || r.type !== 'choice' || !r.choices) return r;
+  return Object.assign({}, r, { choices: r.choices.map(c => c.value === r.def
+    ? { value: c.value, label: t('pic.defaultOption', '{value} (default)', { value: c.label }) } : c) });
+}
+// The control's HTML with LG's default added: after any aria-label, which goes
+// on the control's first select or button.
+function pictureDefaultMark(r, html) {
+  if (r.def === undefined) return html;
+  const label = t('pic.defaultIs', 'Default value: {value}', { value: pictureDefaultShown(r) });
+  if (r.type === 'switch') {
+    // A switch has no scale to mark, so where it differs from LG's value, its description says so.
+    if (r.on === r.def) return html;
+    return html.replace('<div class="prot-desc">' + esc(r.desc), '<div class="prot-desc">' + esc(r.desc) + ' <span class="pic-def-note">' + esc(label) + '.</span>');
+  }
+  if (r.type !== 'number' || !(r.max > r.min) || r.def < r.min || r.def > r.max) return html;
+  const at = (r.def - r.min) / (r.max - r.min);
+  const style = ' style="--at:' + at.toFixed(4) + '"';
+  const tick = pictureWritable && r.active !== false
+    ? '<button type="button" class="pic-tick"' + style + ' data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(r.def)) + '"' +
+      ' title="' + esc(label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '" aria-label="' + esc(r.title + ': ' + label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '"></button>'
+    : '<span class="pic-tick"' + style + ' title="' + esc(label) + '"></span>';
+  return html.replace(/(<input type="range"[^>]*>)/, '<span class="pic-rng">$1' + tick + '</span>');
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('#picpane button[data-lgs-def]');
   if (!b) return;
+  e.preventDefault();
   b.disabled = true;
   const value = JSON.parse(b.dataset.def);
   const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
@@ -215,13 +239,10 @@ let lastPictureInputs = null;
 function pictureRow(r) {
   const off = pictureOff(r);
   // The control stays disabled; the note is the group's, under its heading.
-  let html = lgsRow(r);
+  let html = lgsRow(pictureWithDefault(r));
   if (off) html = html.replace(' ' + esc(lgsInactive(r)), '').replace('<div class="prot-row">', '<div class="prot-row pic-off">');
   html = html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
-  // After the control's label, which goes on the row's first select or button.
-  const mark = pictureDefault(r);
-  if (mark) html = html.replace('<div class="prot-title">' + esc(r.title), '<div class="prot-title">' + esc(r.title) + mark);
-  return html;
+  return pictureDefaultMark(r, html);
 }
 
 // Six colours down, saturation, hue and luminance across, each colour named
@@ -234,12 +255,12 @@ function cmsFold(rows) {
   // Colour adjustment, where it switches them on, heads them, with why they are greyed out.
   const gate = rows.find(r => !r.cms);
   const off = rows.find(r => r.cms && r.inactive);
-  const head = (gate ? '<div class="prot-table pic-cms-gate">' + lgsRow(gate) + '</div>' : '') +
+  const head = (gate ? '<div class="prot-table pic-cms-gate">' + pictureRow(gate) + '</div>' : '') +
     (off ? '<div class="sub pic-cms-note">' + esc(lgsInactive(off)) + '</div>' : '');
   // On a phone the columns stack, so each slider carries its own label.
   const cell = (c, part) => {
     const r = rows.find(x => x.cms === c && x.part === part[0]);
-    return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? lgsControl(r) : '<span class="na">&mdash;</span>') + '</div>';
+    return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? pictureDefaultMark(r, lgsControl(r)) : '<span class="na">&mdash;</span>') + '</div>';
   };
   return '<details class="pv-d pic-fold" data-fold="cms"><summary><span class="pic-fold-t"><span>' + esc(t('pic.cms', 'Colour management')) + '</span>' +
     '<span class="pv-sub">' + esc(t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) + '</span></span></summary>' +

@@ -17,6 +17,16 @@ var source = fs.readFileSync(path.join(__dirname, '../server/assets/ui/picture.j
 var html = fs.readFileSync(path.join(__dirname, '../server/assets/ui.html'), 'utf8');
 assert.ok(/id="pic-reset"[^>]*onclick="resetPicture\(\)"/.test(html), 'the button calls the tested handler');
 
+// The shapes lgsettings.js's lgsControl gives each kind of setting.
+function stubControl(r) {
+  if (r.type === 'choice') {
+    return '<select data-lgs="' + r.id + '">' + r.choices.map(function (c) { return '<option value="' + c.value + '">' + c.label + '</option>'; }).join('') + '</select>';
+  }
+  if (r.type === 'number') {
+    return '<label class="lgs-range"><input type="range" data-lgs="' + r.id + '" min="' + r.min + '" max="' + r.max + '" value="' + r.value + '"><span class="num">' + r.value + '</span></label>';
+  }
+  return '<button type="button" class="pill" data-lgs="' + r.id + '">' + (r.on ? 'On' : 'Off') + '</button>';
+}
 var listeners = {};
 var els = { 'pic-reset': { disabled: false }, 'pic-mode': { textContent: 'Cinema' } };
 var sent = [], confirms = [], loads = 0, lgsSet = [];
@@ -33,7 +43,11 @@ var context = {
   sendCommand: function (action, value) { sent.push({ action: action, value: value }); return Promise.resolve({ ok: true }); },
   setLgs: function (el, value) { lgsSet.push({ id: el.dataset.lgs, value: value }); },
   lgsNumber: function (min, v, fmt) { return fmt === 'temperature' && v < 0 ? 'Warm ' + -v : String(v); },
-  lgsRow: function (r) { return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + r.title + '</div></div><div class="prot-status"><select data-lgs="' + r.id + '"></select></div></div>'; },
+  lgsControl: function (r) { return stubControl(r); },
+  lgsRow: function (r) {
+    return '<div class="prot-row"><div class="prot-main"><div class="prot-title">' + r.title + '</div><div class="prot-desc">' + (r.desc || '') +
+      '</div></div><div class="prot-status">' + stubControl(r) + '</div></div>';
+  },
   lgsInactive: function () { return ''; },
   setTimeout: function () {},
   clearTimeout: function () {},
@@ -44,31 +58,39 @@ context.loadPicture = function () { loads++; };
 
 function row(r) { return context.pictureRow(r); }
 
-// At LG's default: a quiet marker. Off it: the default, as a button where the tab can write.
+// A slider gets a mark at LG's value under its track, which puts it back.
 vm.runInContext('pictureWritable = true', context);
-var at = row({ id: 'contrast', title: 'Contrast', type: 'number', min: 0, max: 100, value: 85, def: 85, section: 'picture' });
-assert.ok(/<span class="pic-def">Default<\/span>/.test(at), at);
 var off = row({ id: 'backlight', title: 'OLED light', type: 'number', min: 0, max: 100, value: 40, def: 80, section: 'picture' });
-assert.ok(/<button type="button" class="pic-def off" data-lgs-def="backlight" data-def="80"/.test(off), off);
-assert.ok(off.indexOf('Default: 80') !== -1);
-assert.ok(off.indexOf('<select aria-label="OLED light" data-lgs="backlight">') !== -1, 'the setting\'s own control keeps its label');
+assert.ok(/<span class="pic-rng"><input type="range"[^>]*><button type="button" class="pic-tick" style="--at:0\.8000" data-lgs-def="backlight" data-def="80"/.test(off), off);
+assert.ok(off.indexOf('aria-label="OLED light: Default value: 80. Put back LG’s default"') !== -1, off);
+assert.ok(/<span class="num">40<\/span>/.test(off), 'the value stays beside the slider');
+var temp = row({ id: 'colorTemperature', title: 'Colour temperature', type: 'number', min: -50, max: 50, value: 0, def: -30, track: 'temperature', section: 'picture' });
+assert.ok(temp.indexOf('--at:0.2000') !== -1 && temp.indexOf('Default value: Warm 30') !== -1, 'placed and named as the slider reads');
+var same = row({ id: 'contrast', title: 'Contrast', type: 'number', min: 0, max: 100, value: 85, def: 85, section: 'picture' });
+assert.ok(same.indexOf('pic-tick') !== -1, 'the mark shows at LG\'s value whether or not the setting is there');
+// A list names LG's value as the default.
 var choice = row({ id: 'gamma', title: 'Gamma', type: 'choice', value: 'high1', def: 'medium',
   choices: [{ value: 'medium', label: '2.2' }, { value: 'high1', label: '2.4' }], section: 'picture' });
-assert.ok(choice.indexOf('Default: 2.2') !== -1, 'a choice names its default by its label');
-var sw = row({ id: 'edge', title: 'Edge', type: 'switch', on: true, def: false, section: 'picture' });
-assert.ok(sw.indexOf('Default: Off') !== -1);
-var temp = row({ id: 'colorTemperature', title: 'Colour temperature', type: 'number', min: -50, max: 50, value: 0, def: -30, track: 'temperature', section: 'picture' });
-assert.ok(temp.indexOf('Default: Warm 30') !== -1, 'a number reads as the slider shows it');
-var none = row({ id: 'pictureMode', title: 'Picture mode', type: 'choice', value: 'cinema', choices: [], section: 'picture' });
-assert.ok(none.indexOf('pic-def') === -1, 'no marker without a default');
+assert.ok(choice.indexOf('<option value="medium">2.2 (default)</option>') !== -1, choice);
+assert.ok(choice.indexOf('<option value="high1">2.4</option>') !== -1);
+// A switch says it in its description, only where it differs.
+var sw = row({ id: 'realCinema', title: 'Real Cinema', desc: 'Plays films at their own frame rate.', type: 'switch', on: false, def: true, section: 'picture' });
+assert.ok(sw.indexOf('Plays films at their own frame rate. <span class="pic-def-note">Default value: On.</span>') !== -1, sw);
+var swSame = row({ id: 'realCinema', title: 'Real Cinema', desc: 'x', type: 'switch', on: true, def: true, section: 'picture' });
+assert.ok(swSame.indexOf('pic-def-note') === -1);
+// Nothing in a warning colour, and nothing without a default.
+assert.ok([off, choice, sw].every(function (h) { return h.indexOf('pic-def ') === -1 && h.indexOf('warn') === -1; }));
+var none = row({ id: 'pictureMode', title: 'Picture mode', type: 'choice', value: 'cinema', choices: [{ value: 'cinema', label: 'Cinema' }], section: 'picture' });
+assert.ok(none.indexOf('default') === -1 && none.indexOf('pic-') === -1, 'no marker without a default');
+// Read only: the mark shows where LG's value is, but is not a button.
 vm.runInContext('pictureWritable = false', context);
 var readOnly = row({ id: 'backlight', title: 'OLED light', type: 'number', min: 0, max: 100, value: 40, def: 80, section: 'picture' });
-assert.ok(/<span class="pic-def off">Default: 80<\/span>/.test(readOnly), 'read only: shown, not a button');
-console.log('  ✓ each setting shows LG\'s default for the mode, and offers it back where it differs');
+assert.ok(/<span class="pic-tick" style="--at:0\.8000" title="Default value: 80"><\/span>/.test(readOnly), readOnly);
+console.log('  ✓ each setting shows LG\'s default the way its control would, in no warning colour');
 
 // Pressing the default writes just that setting back.
 var button = { dataset: { lgsDef: 'backlight', def: '80' }, disabled: false };
-listeners.click.forEach(function (fn) { fn({ target: { closest: function (sel) { return /data-lgs-def/.test(sel) ? button : null; } } }); });
+listeners.click.forEach(function (fn) { fn({ preventDefault: function () {}, target: { closest: function (sel) { return /data-lgs-def/.test(sel) ? button : null; } } }); });
 assert.deepEqual(lgsSet, [{ id: 'backlight', value: 80 }]);
 assert.strictEqual(button.disabled, true);
 console.log('  ✓ pressing the default puts that one setting back');
