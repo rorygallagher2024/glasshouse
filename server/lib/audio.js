@@ -148,8 +148,8 @@ function amstAudioInput() {
 
 /*
  * The audio delay the TV adds to the sound output, where it says so. Only the
- * B8's /proc/lg/amst0 is read: there AV sync bypass took Headphone Delay from
- * 35 to 0 ms and the main renderer's delay from 10 to 0 ms (TV-RESEARCH.md),
+ * B8's /proc/lg/amst0 is read: there AV sync bypass took the Headphone Delay
+ * from 35 to 0 ms and the main renderer's delay from 10 to 0 ms (TV-RESEARCH.md),
  * so both are the TV's own delay. It is not the whole latency: the picture's
  * processing and a receiver's own delay are not in it. Only the TV speakers
  * and headphones were measured; other outputs report nothing here.
@@ -157,10 +157,9 @@ function amstAudioInput() {
 function tvAudioDelay(settings, amst, hasLiveInput) {
   var name = ({ tv_speaker: 'Speaker', headphone: 'Headphone' })[settings && settings.soundOutput];
   if (!name || !amst || !amst.readable) return null;
-  // The field is recorded as "Headphone Delay"; a section "Headphone" with a
-  // "Delay" line is read too, as the file's layout was not captured whole.
-  var own = amst.sections[''][name + ' Delay'];
-  if (own === undefined && amst.sections[name]) own = amst.sections[name].Delay;
+  // The file lists Speaker, Headphone and Spdif as headings, each with its
+  // own Delay line, which AV sync adjustment raises (5 added 100 ms).
+  var own = amst.sections[name] && amst.sections[name].Delay;
   if (own === undefined) return null;
   var ms = wholeMs(own) + (hasLiveInput ? amst.renDelayMs : 0);
   return ms > 0 ? ms : null;

@@ -121,8 +121,8 @@ DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
 Live channel counts carry no HDMI port name and no downmix flag; speakers come
 only from an InfoFrame allocation that agrees with the live count; the TV audio
-delay is read from the B8's `/proc/lg/amst0` for the speakers and headphones
-alone, as either `Headphone Delay` or a `Headphone` section.
+delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`
+heading in `/proc/lg/amst0/status`, for those two outputs alone.
 
 Additional driver-fallback cases verify both Realtek (`Connect=HDMI0` with kHz `SamplingRate=48`) and
 `HDMI_PORT*` (Hz `SamplingRate=48000`) incoming HDMI audio. A named read of the sound output

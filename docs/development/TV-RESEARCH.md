@@ -433,6 +433,15 @@ from `35` to `0` ms and `/proc/lg/amst0/ren0/status` `delay` from `10` to `0` ms
 and `ren0` `delay` to `10` ms. On an OLED42C24LA (webOS 9.2.2), `avSyncBypass`
 likewise has `dimension: []` and toggles `on`/`off`.
 
+`/proc/lg/amst0/status` on the B8 lists `Speaker`, `Headphone` and `Spdif` as
+headings, each followed by `Connect Device`, `Volume`, `Mute`, `Delay` and
+`Adjust Delay` lines; "Headphone Delay" above is the `Delay` line under
+`Headphone`. Re-read on 6 December 2026 on HDMI 2 with Headphone / AUX and
+44.1 kHz stereo PCM, it read `25` there with `ren0` `delay` `0`. Setting
+`avSync` to `on` changed nothing; `avSyncSpeaker` `5` raised it to `125` ms,
+and back to `25` at `0`. `Adjust Delay` stayed `0` throughout. `dec0` reported
+`downmix: 1` and `channels: 2` for this stereo stream.
+
 Extended `sound` category settings on the same B8 (44 keys) and C2 (75 keys)
 both expose `supportATMOS`, `smartSoundMode`, `magicSpaceSound`, `volumeControl`,
 `digitalAudioPriority`, `lgSoundSync`, `avSync`, `avSyncSpeaker` (`0..15` on B8

@@ -693,21 +693,15 @@ function b8AmstSetup(status) {
 }
 
 add('B8 amst0 gives the channel count and the TV audio delay of the measured headphone path', function () {
-  b8AmstSetup('Main Decoder      : 0\nHeadphone Delay   : 35\nSpeaker Delay     : 30\n');
+  b8AmstSetup('Main Decoder      : 0\nSpeaker         \nDelay             : 30\nAdjust Delay      : 0\nHeadphone       \nDelay             : 35\nAdjust Delay      : 0\nSpdif           \nDelay             : 20\n');
 }, function (code, st) {
   assert.strictEqual(code, 200);
   assert.deepEqual(st.live.signal, { channels: 2 }, 'no port name, no downmix and no speakers from a count alone');
   assert.strictEqual(st.live.tvDelayMs, 45);
 });
 
-add('B8 amst0 delay is also read as a Headphone section', function () {
-  b8AmstSetup('Main Decoder      : 0\nHeadphone\nDelay             : 35\n');
-}, function (code, st) {
-  assert.strictEqual(st.live.tvDelayMs, 45);
-});
-
 add('an output whose delay was not measured reports none', function () {
-  b8AmstSetup('Main Decoder      : 0\nHeadphone Delay   : 35\nSpdif Delay       : 20\n');
+  b8AmstSetup('Main Decoder      : 0\nHeadphone\nDelay             : 35\nSpdif\nDelay             : 20\n');
   responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'external_optical';
 }, function (code, st) {
   assert.strictEqual(st.live.tvDelayMs, null);
