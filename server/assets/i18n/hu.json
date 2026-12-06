@@ -4277,5 +4277,6 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "A Magic Remote mutatójának mérete a képernyőn."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Kicsi"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Közepes"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Nagy"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Nagy"},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "A Glasshouse Home műsorújságját nem sikerült telepíteni a tévére. Próbálja újra egy pillanat múlva."}
 }

@@ -728,7 +728,10 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
   // The Guide key can open Glasshouse Home's Internet TV guide.
-  homeGuide: function () { return !!(glasshouseHome && iptv && glasshouseHome.enabled() && iptv.hasPlaylists()); },
+  // On webOS 4 also with Home off: Home's app opens for the guide only.
+  homeGuide: function () { return !!(glasshouseHome && iptv && (glasshouseHome.enabled() || glasshouseHome.guideWithoutHome()) && iptv.hasPlaylists()); },
+  homeGuideApp: function () { return glasshouseHome && glasshouseHome.guideWithoutHome() ? glasshouseHome.HOME_APP : ''; },
+  prepareHomeGuide: function (cb) { if (glasshouseHome) glasshouseHome.ensureGuideApp(cb); else cb(false); },
   homeIsGlasshouse: function () { return !!(glasshouseHome && glasshouseHome.enabled() && !glasshouseHome.isStandalone()); },
   // PicCap capture on or off, offered where PicCap is installed on webOS 3+.
   piccap: function () { return !!(piccap && piccap.isInstalled()); },

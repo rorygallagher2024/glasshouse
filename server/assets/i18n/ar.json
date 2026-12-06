@@ -4263,5 +4263,6 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "حجم مؤشر ريموت Magic Remote على الشاشة."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "صغير"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "متوسط"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "كبير"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "كبير"},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "تعذّر تثبيت دليل Glasshouse Home على التلفاز. حاول مرة أخرى بعد لحظات."}
 }

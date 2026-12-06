@@ -4279,5 +4279,6 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Kích thước con trỏ của Magic Remote trên màn hình."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Nhỏ"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Vừa"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Lớn"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Lớn"},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Không thể cài hướng dẫn chương trình của Glasshouse Home lên TV. Hãy thử lại sau giây lát."}
 }

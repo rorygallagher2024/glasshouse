@@ -4314,5 +4314,6 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Magic Remoten osoittimen koko näytöllä."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Pieni"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Keskikokoinen"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Suuri"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Suuri"},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse Homen ohjelmaopasta ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen."}
 }

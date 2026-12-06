@@ -4277,5 +4277,6 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "La dimensione del puntatore del Magic Remote sullo schermo."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Piccola"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Media"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Grande"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Grande"},
+ "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Non è stato possibile installare la guida di Glasshouse Home sul televisore. Riprova tra un momento."}
 }

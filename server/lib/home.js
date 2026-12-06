@@ -3314,6 +3314,23 @@ function setHomeKey(id, cb) {
   setHomeKeyFn(id, cb);
 }
 
+/*
+ * Whether the Guide key can open Glasshouse Home's guide while Home is
+ * switched off: where Home is an app of its own whose closing goes back to
+ * the app before it (webOS 4), not on webOS 5 and 6, which open LG's Home
+ * then. The view opens for the guide only and closes once it is left.
+ */
+function guideWithoutHome() {
+  return isStandalone() && !lgHomeOpensOnClose();
+}
+
+// The app the Guide key opens for Home's guide, installing it first where
+// Home is off and it was never put on the TV. cb(ok).
+function ensureGuideApp(cb) {
+  if (!isStandalone()) return cb(true);
+  ensureApp(cb);
+}
+
 function isHomeInPlace() {
   return isStandalone() ? readConfig().enabled : takeover.mounted();
 }
@@ -5252,6 +5269,9 @@ module.exports = {
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,
+  guideWithoutHome: guideWithoutHome,
+  ensureGuideApp: ensureGuideApp,
+  HOME_APP: HOME_APP,
   lastCardApp: function () { return lastCard; },
   haBarInHomeBar: haBarInHomeBar,
   portName: portName,
