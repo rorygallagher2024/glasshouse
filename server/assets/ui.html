@@ -1742,6 +1742,14 @@
        own options while it is on, LG's Home's layout while that is, and system apps -->
   <div id="home-custom" hidden>
   <div class="pv-sec" data-t="home.customisation">Home customisation</div>
+  <div class="home-presets home-gh-row" id="home-presets" hidden>
+    <div class="home-presets-head">
+      <div class="pv-g" data-t="home.presets.heading">Starting layouts</div>
+      <button type="button" class="pill idle" id="home-preset-undo" hidden onclick="homeUndoPreset()" data-t="home.presets.undo">Undo</button>
+    </div>
+    <div class="pv-sub home-presets-desc" data-t="home.presets.desc">Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are.</div>
+    <div class="hm-grid home-preset-grid" id="home-preset-grid" role="group" aria-label="Starting layouts" data-t-aria-label="home.presets.heading"></div>
+  </div>
   <div class="catalog-seg home-subnav" id="home-subnav" role="group" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
     <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>

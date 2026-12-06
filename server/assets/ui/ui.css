@@ -2547,6 +2547,20 @@ button.tools-jump:active{background:var(--w80)}
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}
+.home-presets{margin:6px 0 22px}
+.home-presets-head{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1060px}
+.home-presets-head .pv-g{margin:0}
+.home-presets-desc{margin:6px 0 14px;max-width:1060px}
+.home-preset-grid{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));max-width:1060px}
+@media (max-width:1100px){.home-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:600px){.home-preset-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.hm-s-gh.wall-bright{background:
+  radial-gradient(circle at 74% 30%,rgba(233,173,85,.34),transparent 46%),
+  radial-gradient(circle at 26% 36%,rgba(84,132,188,.34),transparent 54%),
+  linear-gradient(175deg,#1d334c 0%,#3c2a3e 54%,#0b0d12 100%)}
+.hm-s-gh.cards .hm-gh-tile:not(.inp){width:27px;height:14px;border-radius:3px;background:#0b0b0c}
+.hm-s-gh.cards .hm-gh-tile:not(.inp):not(.focus){opacity:.58}
+.hm-s-gh.pulse .hm-gh-tile.focus{box-shadow:0 0 0 1px var(--look-accent,#e9ad55),0 0 8px color-mix(in srgb,var(--look-accent,#e9ad55) 55%,transparent)}
 .home-group+.home-group .pv-g,#home-more>.pv-g{margin:34px 0 6px}
 .home-subnav{margin:6px 0 20px}
 #homepane[data-home-view="rows"] [data-home-sub]:not([data-home-sub="rows"]),
