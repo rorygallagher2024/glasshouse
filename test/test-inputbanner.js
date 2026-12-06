@@ -178,13 +178,27 @@ step(function (done) {
   assert.strictEqual(inputBanner.patchLaunchBanner(origQml.replace('onVisibleChanged:', 'onOther:')), null, 'missing anchor rejected');
   assert.strictEqual(inputBanner.patchLaunchBanner(origQml + '    onVisibleChanged: {\n'), null, 'duplicate anchor rejected');
 
-  var execs = [];
+  var execs = [], closed = [];
+  var fgApp = 'com.webos.app.hdmi2';
+  var runningApps = [
+    { id: 'com.webos.app.hdmi2', processid: '2439' },
+    { id: 'com.webos.app.hdmi1', processid: '2441' },
+    { id: 'com.webos.app.hdmi3', processid: '2446' },
+    { id: 'com.webos.app.livetv', processid: '2445' }
+  ];
   var cfg = { inputs: { closeBanner: true, hideBanner: false } };
   saved = []; sent = [];
   inputBanner.init({
     config: cfg,
     luna: function (uri, params, cb) {
       if (uri === 'com.webos.service.eim/getAllInputStatus') return cb({ returnValue: true, devices: DEVICES });
+      if (uri === 'com.webos.applicationManager/getForegroundAppInfo') return cb({ returnValue: true, appId: fgApp });
+      if (uri === 'com.webos.applicationManager/running') return cb({ returnValue: true, running: runningApps });
+      if (uri === 'com.webos.applicationManager/closeByAppId') {
+        closed.push(params.id);
+        runningApps = runningApps.filter(function (a) { return a.id !== params.id; });
+        return cb({ returnValue: true });
+      }
       sent.push([uri, params]);
       cb({ returnValue: true });
     },
@@ -198,6 +212,7 @@ step(function (done) {
     stateDir: stateDir,
     mountinfo: mountinfoFile,
     delayMs: 2,
+    closeSettleMs: 5,
     inputAppDir: path.join(hideRoot, 'qml')
   });
 
@@ -211,19 +226,30 @@ step(function (done) {
     assert.ok(execs[0].indexOf('/bin/mount --bind ') === 0);
     assert.strictEqual(fs.readFileSync(path.join(stateDir, 'inputbanner', 'InputBanner.qml'), 'utf8'), patched);
     assert.deepEqual(inputBanner.summary(), { closeBanner: true, closeSupported: true, hideBanner: true, hideSupported: true });
+    assert.deepEqual(closed, ['com.webos.app.hdmi1', 'com.webos.app.hdmi3'], 'closes stale background HDMI inputs via closeByAppId, leaving foreground hdmi2 and livetv alone');
 
-    // While hideBanner is on, onAppChanged skips sending Back even with closeBanner on.
-    inputBanner.onAppChanged('com.webos.app.home');
+    // Switching away from hdmi2 closes the previously foreground hdmi2 in the background,
+    // and skips sending Back while hideBanner is on.
+    fgApp = 'com.webos.app.hdmi1';
+    runningApps.push({ id: 'com.webos.app.hdmi1', processid: '3001' });
     inputBanner.onAppChanged('com.webos.app.hdmi1');
-    after(15, function () {
+    after(20, function () {
       assert.deepEqual(sent, [], 'no Back sent while launch banner is hidden');
+      assert.deepEqual(closed, ['com.webos.app.hdmi1', 'com.webos.app.hdmi3', 'com.webos.app.hdmi2'], 'closes deferred foreground hdmi2 once in background');
 
-      // Disabling unmounts cleanly without restarting running inputs.
+      // Shared PID with foreground app is never closed.
+      closed = [];
+      fgApp = 'com.webos.app.hdmi1';
+      runningApps = [
+        { id: 'com.webos.app.hdmi1', processid: '5000' },
+        { id: 'com.webos.app.hdmi2', processid: '5000' }
+      ];
       inputBanner.setHideEnabled(false, function (r2) {
         assert.strictEqual(r2.ok, true);
         assert.strictEqual(execs.length, 2);
         assert.strictEqual(execs[1], '/bin/umount ' + viewFile);
-        console.log('  ✓ hiding the launch banner patches, bind-mounts, skips Back, and unmounts cleanly');
+        assert.deepEqual(closed, [], 'never closes a background input sharing a PID with the foreground app');
+        console.log('  ✓ hiding the launch banner patches, bind-mounts, refreshes background HDMI inputs cleanly, skips Back, and unmounts cleanly');
         done();
       });
     });

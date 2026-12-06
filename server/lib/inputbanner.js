@@ -41,6 +41,8 @@ var ON_VISIBLE = /(\n([ \t]*)onVisibleChanged:\s*\{)(?=\n)/g;
 
 // After the input comes to the front: its banner is up by then.
 var DELAY_MS = 2000;
+// Wait briefly after leaving a stale HDMI input before closing it in the background.
+var CLOSE_SETTLE_MS = 500;
 // LG's Back as the network input service takes it (see RCU_KEYS in controls).
 var BACK_KEYCODE = 412;
 var HDMI_APP = /^com\.webos\.app\.hdmi(\d)$/;
@@ -52,8 +54,11 @@ var execFn = execFile;
 var stateDir = '/var/lib/tvweb';
 var mountinfo = '/proc/self/mountinfo';
 var delayMs = DELAY_MS;
+var closeSettleMs = CLOSE_SETTLE_MS;
 var front = '';
 var timer = null;
+var staleFront = null;
+var staleTimer = null;
 var inputAppDir = INPUT_APP_QML;
 var gate = null;
 var hideSupportCache = null;
@@ -67,12 +72,16 @@ function init(opts) {
   stateDir = opts.stateDir || '/var/lib/tvweb';
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
   delayMs = typeof opts.delayMs === 'number' ? opts.delayMs : DELAY_MS;
+  closeSettleMs = typeof opts.closeSettleMs === 'number' ? opts.closeSettleMs : CLOSE_SETTLE_MS;
   inputAppDir = opts.inputAppDir || INPUT_APP_QML;
   gate = null;
   hideSupportCache = null;
   front = '';
   clearTimeout(timer);
   timer = null;
+  clearTimeout(staleTimer);
+  staleTimer = null;
+  staleFront = null;
 }
 
 function ownDir() { return path.join(stateDir, 'inputbanner'); }
@@ -150,6 +159,60 @@ function enabled() {
   return !!(config.inputs && config.inputs.closeBanner);
 }
 
+function pidInRunning(list, appId) {
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] && list[i].id === appId && list[i].processid) return String(list[i].processid);
+  }
+  return '';
+}
+
+// Gracefully closes a single background HDMI input via SAM so its next launch
+// loads the updated InputBanner.qml without interrupting the foreground app or
+// surfacing LG Home. Never closes an app sharing a PID with the foreground app.
+function closeIfBackground(appId, expectedPid) {
+  if (!lunaFn || !HDMI_APP.test(appId) || front === appId) return;
+  lunaFn('com.webos.applicationManager/running', {}, function (rr) {
+    if (front === appId) return;
+    var list = rr && Array.isArray(rr.running) ? rr.running : [];
+    var targetPid = pidInRunning(list, appId);
+    if (!targetPid) return;
+    if (expectedPid && targetPid !== expectedPid) return;
+    var frontPid = front ? pidInRunning(list, front) : '';
+    if (frontPid && targetPid === frontPid) return;
+    lunaFn('com.webos.applicationManager/closeByAppId', { id: appId }, function () {});
+  });
+}
+
+// After mounting or unmounting InputBanner.qml, close any background HDMI
+// inputs that have their own process (webOS 9+) so they load the updated file
+// on next switch, and remember the foreground HDMI input (if any) to close
+// once the user switches away from it.
+function refreshBackgroundInputs() {
+  clearTimeout(staleTimer);
+  staleTimer = null;
+  staleFront = null;
+  if (!lunaFn) return;
+  lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+    var fg = r && typeof r.appId === 'string' ? r.appId : '';
+    lunaFn('com.webos.applicationManager/running', {}, function (rr) {
+      var list = rr && Array.isArray(rr.running) ? rr.running : [];
+      var fgPid = fg ? pidInRunning(list, fg) : '';
+      for (var i = 0; i < list.length; i++) {
+        var a = list[i];
+        if (!a || typeof a.id !== 'string' || !HDMI_APP.test(a.id)) continue;
+        var pid = a.processid ? String(a.processid) : '';
+        if (!pid) continue;
+        if (a.id === fg) {
+          staleFront = { id: fg, pid: pid };
+          continue;
+        }
+        if (fgPid && pid === fgPid) continue;
+        lunaFn('com.webos.applicationManager/closeByAppId', { id: a.id }, function () {});
+      }
+    });
+  });
+}
+
 function apply(cb) {
   cb = cb || function () {};
   var file = hideTarget();
@@ -180,6 +243,7 @@ function apply(cb) {
         return cb({ ok: false, error: err.message });
       }
       console.log('inputs: hiding the input launch banner is mounted');
+      refreshBackgroundInputs();
       cb({ ok: true });
     });
   }
@@ -190,6 +254,7 @@ function apply(cb) {
         return cb({ ok: false, error: err.message });
       }
       console.log('inputs: LG\'s input launch banner is back');
+      refreshBackgroundInputs();
       cb({ ok: true });
     });
   }
@@ -238,6 +303,20 @@ function onAppChanged(appId, snapshot) {
   if (front === was) return;
   clearTimeout(timer);
   timer = null;
+  if (staleFront) {
+    clearTimeout(staleTimer);
+    staleTimer = null;
+    if (front !== staleFront.id) {
+      staleTimer = setTimeout(function () {
+        staleTimer = null;
+        if (!staleFront || front === staleFront.id) return;
+        var pending = staleFront;
+        staleFront = null;
+        closeIfBackground(pending.id, pending.pid);
+      }, closeSettleMs);
+      if (staleTimer.unref) staleTimer.unref();
+    }
+  }
   if (snapshot || !enabled() || hideEnabled() || !lunaFn || !HDMI_APP.test(front) || !supported()) return;
   var opened = front;
   timer = setTimeout(function () {
