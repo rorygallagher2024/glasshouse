@@ -2426,13 +2426,34 @@ function pictureRows(d) {
   [['brightness', t('pic.brightness', 'Brightness')], ['colour', t('pic.colour', 'Colour')], ['clarity', t('pic.clarity', 'Clarity')],
    ['motion', t('pic.motion', 'Motion')], ['aspect', t('pic.aspect', 'Aspect ratio')], ['whiteBalance', t('pic.whiteBalance', 'White balance')],
    ['cms', t('pic.cms', 'Colour management')]].forEach(function (grp) {
-    var list = ls.filter(function (g) { return g.group === grp[0]; });
+    // Multipoint white balance is the web dashboard's only.
+    var list = ls.filter(function (g) { return g.group === grp[0] && g.type !== 'points'; });
     if (!list.length) return;
     r.push(head(grp[1]));
-    list.forEach(function (g) { r.push(lgRow(g)); });
+    list.forEach(function (g) { r.push(pictureDefault(g, lgRow(g))); });
   });
+  // LG's own Reset, for the mode and input on screen, where any setting has a default.
+  if (ls.some(function (g) { return g.def !== undefined; })) {
+    r.push(head(t('pic.group.reset', 'Reset')));
+    r.push({ label: t('pic.resetTitle', 'Reset picture mode'), value: '', cls: 'act', act: 'pictureReset',
+      press: t('tv.pic.reset.press', 'Press OK to reset'),
+      hint: t('pic.resetDesc', 'Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does.') });
+  }
   if (d.writable === false) r.forEach(function (x) { if (x.act) { delete x.act; x.cls = ''; } });
   return r;
+}
+
+// LG's default for a picture setting in this mode, under its name where it differs.
+function pictureDefault(g, row) {
+  if (g.def === undefined) return row;
+  // Only where it differs, as a quiet second line.
+  var at = g.type === 'switch' ? g.on === g.def : g.value === g.def;
+  if (at) return row;
+  var shown = g.type === 'switch' ? (g.def ? t('common.on', 'On') : t('common.off', 'Off')) : String(g.def);
+  if (g.type === 'choice') for (var i = 0; i < g.choices.length; i++) if (g.choices[i].value === g.def) shown = g.choices[i].label;
+  if (g.type === 'number') shown = lgNumber(g, g.def);
+  row.sub = t('pic.defaultIs', 'Default value: {value}', { value: shown });
+  return row;
 }
 
 function audioDeclaration(value) {
@@ -2453,6 +2474,10 @@ function audioRows(d) {
   r.push(head(t('adv.sound', 'Sound')));
   ls.forEach(function (g) { if (g.section === 'sound') r.push(lgRow(g)); });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
+  if (d.soundTestAvailable) r.push({ label: t('audio.soundTest', 'Sound test'),
+    value: t('audio.soundTestRun', 'Run on TV'), cls: 'act', act: d.writable !== false ? 'soundTest' : null,
+    press: t('tv.audio.soundTestPress', 'Press OK to open LG’s speaker test'),
+    hint: t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.') });
   r.push(head(t('audio.pathTitle', 'Soundbar and receiver')));
   var unknown = t('audio.unknown', 'Unknown'), receiver = d.receiver, helper = d.override;
   var dts = null;
@@ -2462,8 +2487,13 @@ function audioRows(d) {
   r.push({ label: 'DTS', value: audioDeclaration(dts && dts.advertised),
     hint: d.tv.dtsDecoder === true ? t('audio.decoderPresent', 'LG DTS decoder present') : d.tv.dtsDecoder === false
       ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : t('tv.audio.decoderUnknown', 'DTS decoder registration is unknown.') });
+  var sig = d.live.signal || null;
+  var inRate = (d.live.input && d.live.input.sampleRate) || (sig && sig.sampleRate) || 0;
+  var inSub = d.live.input ? [sig && sig.channels ? t('audio.channels', '{count} channels', { count: sig.channels }) : null,
+    inRate ? (inRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
   r.push({ label: t('audio.inputNow', 'Incoming audio'), value: d.live.input ? d.live.input.codec : d.live.inputReadable === false
     ? t('audio.inputUnavailable', 'Live audio status unavailable') : t('audio.noInput', 'No audio reported'),
+    sub: inSub,
     hint: t('tv.audio.inputHint', 'The TV’s current input reading. TV-app playback and HDMI-input forwarding use different audio paths.') });
   if (d.live.hdmi) r.push({ label: t('audio.hdmiChannels', 'HDMI channel information'),
     value: t('audio.channels', '{count} channels', { count: d.live.hdmi.channels }),
@@ -2472,6 +2502,8 @@ function audioRows(d) {
   // The output itself is the Sound output setting above; only a live codec adds to it.
   if (d.live.output) r.push({ label: t('tv.audio.outputFormat', 'Output format'), value: d.live.output,
     hint: t('tv.audio.outputHint', 'The output codec the audio driver reports now. The receiver’s own incoming-signal display confirms what arrives.') });
+  if (d.live.tvDelayMs) r.push({ label: t('audio.tvDelayLabel', 'TV audio delay'), value: t('audio.ms', '{ms} ms', { ms: d.live.tvDelayMs }),
+    hint: t('tv.audio.tvDelayHint', 'The delay the TV adds to its own sound, AV sync included. The picture’s processing and a receiver’s own delay are not part of it.') });
   r.push({ label: t('audio.receiverNow', 'Return channel'), value: receiver.link === 'inactive'
       ? t('audio.linkInactive', 'No active ARC link') : receiver.link === 'unknown' ? receiver.detected ? t('audio.deviceDetected', 'HDMI audio device detected')
       : t('audio.linkUnknown', 'Link unknown') : receiver.link,
@@ -3519,6 +3551,8 @@ function activate() {
   switch (r.act) {
     case 'audioRefresh':
       return fetchTab(true);
+    case 'soundTest':
+      return send({ action: 'soundTest' });
     case 'audioOverride':
       if (!r.on && confirmFirst(r, t('tv.audio.confirm', 'Press OK again to enable experimental DTS forwarding'))) return;
       r.value = t('audio.changing', 'Changing…');
@@ -3913,6 +3947,9 @@ function activate() {
       return startAdjust();
     case 'lgValue':
       return send({ action: 'lgSetting', value: { id: r.key, value: r.next } });
+    case 'pictureReset':
+      if (confirmFirst(r, t('tv.pic.reset.again', 'Press OK again to reset this picture mode'))) return;
+      return send({ action: 'pictureReset' }, t('tv.pic.reset.done', 'Picture mode reset'));
     case 'lgSetting':
       return send({ action: 'lgSetting', value: { id: r.key, on: !r.on } },
                   r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));

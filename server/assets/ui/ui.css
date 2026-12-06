@@ -1435,6 +1435,11 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
   display:grid;column-gap:clamp(30px,4vw,52px);
   grid-template-columns:repeat(auto-fill,minmax(min(100%,max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))),1fr))}
 .row-alone,.home-weather-place,#ssh-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
+/* On the Audio tab a row left alone in two columns keeps its text and control
+   to the first column's width, so the control stays beside a short text; its
+   rule still crosses the page. Two columns start at 680px plus the gap. */
+#audiopane .prot-table{container-type:inline-size}
+@container (min-width:732px){#audiopane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
 #advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 #advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
@@ -2417,6 +2422,15 @@ button.tools-jump:active{background:var(--w80)}
 .audio-label{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin-bottom:2px}
 .audio-value{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(19px,1.9vw,23px);line-height:1.2;color:var(--w100);overflow-wrap:anywhere}
 .audio-path .prot-desc{margin-top:4px}
+.audio-chmap{display:flex;align-items:center;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--w06)}
+.audio-room{width:92px;height:43px;flex:none;display:block}
+.audio-room-tv{fill:var(--w35)}
+.audio-room-ear{fill:var(--w25)}
+.audio-spk{fill:var(--w12);stroke:var(--w25);stroke-width:.75}
+.audio-spk.on{fill:var(--green);stroke:var(--green);opacity:.95}
+.audio-chmap-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
+.audio-chmap-label{font-size:13px;font-weight:500;color:var(--w90)}
+#audio-settings .pv-g{margin:26px 0 4px}
 .audio-formats-wrap{overflow-x:auto;margin:20px 0 10px}
 .audio-formats{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
 .audio-formats caption{text-align:left;margin-bottom:10px}
@@ -2457,6 +2471,17 @@ button.tools-jump:active{background:var(--w80)}
 .pic-kicker{margin-bottom:12px}
 .pic-off-note{margin:-14px 0 6px}
 #picpane .prot-row.pic-off .prot-title{color:var(--w60)}
+/* LG's default for a slider: a short mark under the track at LG's value,
+   placed as the thumb's centre would be (16 px thumb), in the track's grey. */
+.pic-rng{position:relative;display:flex;align-items:center;flex:0 1 auto;min-width:0}
+.pic-tick{position:absolute;top:calc(50% + 5px);left:calc(8px + var(--at) * (100% - 16px));width:14px;height:12px;
+  margin:0 0 0 -7px;padding:0;border:0;background:none;cursor:pointer}
+.pic-tick::after{content:'';position:absolute;left:6px;top:0;width:2px;height:7px;border-radius:1px;background:var(--w40)}
+button.pic-tick:hover::after,button.pic-tick:focus-visible::after{background:var(--w100)}
+button.pic-tick:focus-visible{outline:2px solid var(--w100);outline-offset:1px;border-radius:2px}
+span.pic-tick{cursor:default}
+.pic-def-note{white-space:nowrap}
+.pic-cms .pic-rng{flex:1}
 #picpane .prot-row.pic-off .prot-desc{color:var(--w40)}
 .pic-sec{margin-top:clamp(34px,4.5vw,48px)}
 #pic-groups>.pic-sec:first-child{margin-top:0}
@@ -2497,7 +2522,13 @@ button.tools-jump:active{background:var(--w80)}
 .pic-cms .lgs-range{gap:10px;width:100%}
 /* #picpane's fixed slider width would otherwise win, leaving them a third of a phone's width. */
 #picpane .pic-cms .lgs-range input{width:100%;-webkit-flex:1;flex:1;min-width:0}
+#picpane .pic-cms .pic-rng input{width:100%}
 .pic-cms .lgs-range .num{min-width:4ch}
+/* --wbp-n is the number of channels: a B8 in Dolby Vision has no luminance. */
+.pic-cms.pic-wbp{grid-template-columns:minmax(70px,.35fr) repeat(var(--wbp-n,4),minmax(0,1fr));max-width:none}
+.pic-wbp-t{margin-top:22px;font-size:15px;color:var(--w100)}
+.pic-wbp-d{margin:2px 0 4px}
+.pic-wb-reset{margin-top:18px}
 .pic-sw{width:12px;height:12px;border-radius:50%;flex:none}
 .pic-sw[data-colour="red"]{background:#FF3030}
 .pic-sw[data-colour="green"]{background:#30DE61}
@@ -2512,9 +2543,11 @@ button.tools-jump:active{background:var(--w80)}
   #picpane .prot-row:has(.lgs-range){flex-wrap:wrap}
   #picpane .prot-status:has(.lgs-range){flex-basis:100%}
   #picpane .prot-status .lgs-range input{flex:1;width:auto}
+  #picpane .prot-status .pic-rng{flex:1}
+  #picpane .prot-status .pic-rng input{width:100%}
 }
 @media(max-width:700px){
-  .pic-cms{grid-template-columns:1fr}
+  .pic-cms,.pic-cms.pic-wbp{grid-template-columns:1fr}
   .pic-cms .hh{display:none}
   .pic-cms .in{border-top:1px solid var(--w25);padding-top:18px}
   .pic-cms>div:not(.in){border-top:0;padding:4px 0;flex-direction:column;align-items:stretch;gap:2px}

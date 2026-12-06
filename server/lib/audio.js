@@ -87,34 +87,100 @@ function amstDecoderCodec(d) {
   return raw;
 }
 
+function amstSections(text) {
+  /** @type {Object.<string, Object.<string, string>>} */
+  var sections = { '': {} };
+  var section = '';
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    var trimmed = line.trim();
+    if (!trimmed) return;
+    var pair = /^([^:]+):\s*(.+)$/.exec(trimmed);
+    if (pair) { sections[section][pair[1].trim()] = pair[2].trim(); return; }
+    if (!/:/.test(trimmed)) { section = trimmed; if (!sections[section]) sections[section] = {}; }
+  });
+  return sections;
+}
+
+function normaliseRate(raw) {
+  var rate = Number(raw);
+  return rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
+}
+
+function validChannels(raw) {
+  var n = parseInt(raw, 10);
+  return n >= 1 && n <= 16 ? n : 0;
+}
+
+function wholeMs(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  return /^\d+$/.test(s) ? parseInt(s, 10) : 0;
+}
+
 // webOS 4 (M16+) lacks getAudioInputProperty and /proc/lgtv-driver/audio,
 // exposing the active DSP decoder and renderer state under /proc/lg/amst0 instead.
 function amstAudioInput() {
-  var status = colonValues(util.readTrimmed('/proc/lg/amst0/status'));
-  if (!Object.keys(status).length) return { readable: false, input: null, codecRaw: null };
+  var sections = amstSections(util.readTrimmed('/proc/lg/amst0/status'));
+  var status = sections[''];
+  var none = { readable: false, input: null, codecRaw: null, channels: 0, sections: sections, renDelayMs: 0 };
+  if (!Object.keys(status).length) return none;
+  none.readable = true;
   var main = /^[01]$/.test(status['Main Decoder'] || '') ? Number(status['Main Decoder']) : -1;
   // Reading an inactive decN or renN slot triggers AUDIO_GetDevInfo errors in dmesg on M16P.
-  if (main < 0) return { readable: true, input: null, codecRaw: null };
+  if (main < 0) return none;
   var dec = colonValues(util.readTrimmed('/proc/lg/amst0/dec' + main + '/status'));
+  var ren = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
+  var renDelayMs = ren.bStarted === 'ON' ? wholeMs(ren.delay) : 0;
   var codec = amstDecoderCodec(dec);
   if (codec) {
-    var rate = Number(dec.samplingFreq);
-    var sampleRate = rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
+    var sampleRate = normaliseRate(dec.samplingFreq);
     var input = { codec: names.audioCodec(codec).display };
     if (sampleRate > 0) input.sampleRate = sampleRate;
-    return { readable: true, input: input, codecRaw: codec.toLowerCase() };
+    return { readable: true, input: input, codecRaw: codec.toLowerCase(), channels: validChannels(dec.channels),
+      sections: sections, renDelayMs: renDelayMs };
   }
-  var r = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
-  var renRate = Number(r.samplingFreq);
-  if (r.bStarted === 'ON' && r.bSetMainRen === '1' && renRate > 0 && /^AUD_INPUT_HDMI/i.test(r.input || '')) {
-    return {
-      readable: true,
-      input: { codec: 'PCM', sampleRate: renRate < 1000 ? renRate * 1000 : renRate },
-      codecRaw: 'pcm'
-    };
+  var renRate = normaliseRate(ren.samplingFreq);
+  if (ren.bStarted === 'ON' && ren.bSetMainRen === '1' && renRate > 0 && /^AUD_INPUT_HDMI/i.test(ren.input || '')) {
+    return { readable: true, input: { codec: 'PCM', sampleRate: renRate }, codecRaw: 'pcm',
+      channels: validChannels(ren.channels), sections: sections, renDelayMs: renDelayMs };
   }
-  return { readable: true, input: null, codecRaw: null };
+  return none;
 }
+
+/*
+ * The audio delay the TV adds to the sound output, where it says so. Only the
+ * B8's /proc/lg/amst0 is read: there AV sync bypass took the Headphone Delay
+ * from 35 to 0 ms and the main renderer's delay from 10 to 0 ms (TV-RESEARCH.md),
+ * so both are the TV's own delay. It is not the whole latency: the picture's
+ * processing and a receiver's own delay are not in it. Only the TV speakers
+ * and headphones were measured; other outputs report nothing here.
+ */
+function tvAudioDelay(settings, amst, hasLiveInput) {
+  var name = ({ tv_speaker: 'Speaker', headphone: 'Headphone' })[settings && settings.soundOutput];
+  if (!name || !amst || !amst.readable) return null;
+  // The file lists Speaker, Headphone and Spdif as headings, each with its
+  // own Delay line, which AV sync adjustment raises (5 added 100 ms).
+  var own = amst.sections[name] && amst.sections[name].Delay;
+  if (own === undefined) return null;
+  var ms = wholeMs(own) + (hasLiveInput ? amst.renDelayMs : 0);
+  return ms > 0 ? ms : null;
+}
+
+// The CTA-861 speaker allocations (Audio InfoFrame byte 4) drawn here, as
+// the speakers each one uses. CTA's rear pair of a 5.1 is drawn at the sides.
+var SPEAKER_ALLOCATIONS = {
+  0x00: ['FL', 'FR'],
+  0x01: ['FL', 'FR', 'LFE'],
+  0x02: ['FL', 'FC', 'FR'],
+  0x03: ['FL', 'FC', 'FR', 'LFE'],
+  0x08: ['FL', 'FR', 'SL', 'SR'],
+  0x09: ['FL', 'FR', 'LFE', 'SL', 'SR'],
+  0x0a: ['FL', 'FC', 'FR', 'SL', 'SR'],
+  0x0b: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'],
+  0x10: ['FL', 'FR', 'SL', 'SR', 'RL', 'RR'],
+  0x11: ['FL', 'FR', 'LFE', 'SL', 'SR', 'RL', 'RR'],
+  0x12: ['FL', 'FC', 'FR', 'SL', 'SR', 'RL', 'RR'],
+  0x13: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR', 'RL', 'RR']
+};
 
 // SAD strings can include CTA's audio-block header, or be bare triplets.
 function sads(text) {
@@ -505,14 +571,36 @@ function build(replies, decoder) {
   // LG's driver writes SamplingRate in Hz (48000), while Realtek writes kHz (48).
   var rawRate = Number(hdmi.SamplingRate);
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
+  var fromHdmiDriver = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0;
   var liveInput = activeInput ? { codec: names.audioCodec(activeInput.codec).display,
     immersive: activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null } :
-    started && hdmi.AudioData === '1' && sampleRate > 0 ?
+    fromHdmiDriver ?
       { codec: names.audioCodec(hdmi.Codec).display, sampleRate: sampleRate } : amst.input;
   // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
   var link = earc ? 'eARC' : arcActive ? 'ARC' : arc ? 'inactive' : 'unknown';
+  var hdmiMeta = hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null;
+  // The decoder slot that reported the HDMI audio above, read only when the
+  // reading came from it: which port it names is not used, as LG counts
+  // HDMI_PORT from 0 and Realtek's HDMI0 was not matched to a port.
+  var hdmiAdec = fromHdmiDriver
+    ? adecs.filter(function (a) { return a.Start === '1' && /^HDMI(?:_PORT)?\d/.test(a.Connect || ''); })[0] || null : null;
+  var signal = null;
+  if (liveInput) {
+    var sig = {};
+    var sigCh = (activeInput && validChannels(activeInput.channels)) || (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+      (liveInput === amst.input ? amst.channels : 0);
+    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) || 0;
+    if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
+    if (sigCh) sig.channels = sigCh;
+    // Speakers are drawn only where the source's InfoFrame names them and
+    // agrees with the live channel count; a count alone does not say which.
+    var speakers = hdmiMeta && sigCh === hdmiMeta.channels ? SPEAKER_ALLOCATIONS[hdmiMeta.channelAllocation] : null;
+    if (speakers && speakers.length === sigCh) sig.speakers = speakers.slice();
+    if (Object.keys(sig).length) signal = sig;
+  }
+  var tvDelayMs = tvAudioDelay(settings, amst, !!liveInput);
   var detected = detectedReceiver(replies.devices);
   var arcPort = edid && Number(edid.arcHDMIPort) || (detected ? detected.port : null);
   var devices = records(replies.devices && replies.devices.devices);
@@ -535,8 +623,10 @@ function build(replies, decoder) {
       formatsKnown: receiverFormats !== null },
     settings: settings,
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
-    live: { input: liveInput, inputReadable: inputReadable, hdmi: hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null,
-      output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null }
+    live: { input: liveInput, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
+      output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
+      tvDelayMs: tvDelayMs },
+    soundTestAvailable: util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport')
   };
 }
 

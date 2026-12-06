@@ -38,7 +38,7 @@ A **Quick Settings tile** turns one TV on and off: the one chosen with **Use for
 
 The dashboard's remote, opened from a TV's card or from **Remote** at the top of its dashboard, works as it does in a browser, with four things only the app can do:
 
-* **The phone's volume keys** step the TV's volume while the remote is showing: one step a press, and about six a second while held. Otherwise they are the phone's own.
+* **The phone's volume keys** step the TV's volume while the remote is showing, and from version 0.9.0 on the dashboard's Control tab too: one step a press, and about six a second while held. Otherwise they are the phone's own.
 * **Pull-to-refresh** is off while the remote is showing, so a drag down the touchpad moves the cursor rather than reloading the page.
 * **A short buzz** on each press.
 * **Motion**, beside Touchpad: hold the pad and point the phone to move the cursor, as a Magic Remote does. See [the remote](../dashboard/control.md#the-remote-on-its-own).

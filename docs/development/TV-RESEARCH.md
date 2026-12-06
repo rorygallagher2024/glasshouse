@@ -422,6 +422,37 @@ Both answers were successful, and repeated with no setting written between
 them. webOS 4.4 answers nothing to a named query that includes a key it lacks
 (#954), so only keys the whole read returned are named.
 
+## AV sync bypass on DSP delay (B8, webOS 4.4.3; C2, webOS 9.2.2)
+
+On an OLED65B8SLC (webOS 4.4.3) playing 44.1 kHz stereo PCM on HDMI 2 with
+Headphone / AUX selected (`avSync: off`, `avSyncBypassInput: off`), setting
+`avSyncBypass` to `on` alone dropped `/proc/lg/amst0/status` `Headphone Delay`
+from `35` to `0` ms and `/proc/lg/amst0/ren0/status` `delay` from `10` to `0` ms
+(`45` ms to `0` ms total), while `Speaker Delay` stayed at `30` ms (`40` ms to
+`30` ms). Restoring `avSyncBypass` to `off` returned `Headphone Delay` to `35` ms
+and `ren0` `delay` to `10` ms. On an OLED42C24LA (webOS 9.2.2), `avSyncBypass`
+likewise has `dimension: []` and toggles `on`/`off`.
+
+`/proc/lg/amst0/status` on the B8 lists `Speaker`, `Headphone` and `Spdif` as
+headings, each followed by `Connect Device`, `Volume`, `Mute`, `Delay` and
+`Adjust Delay` lines; "Headphone Delay" above is the `Delay` line under
+`Headphone`. Re-read on 6 December 2026 on HDMI 2 with Headphone / AUX and
+44.1 kHz stereo PCM, it read `25` there with `ren0` `delay` `0`. Setting
+`avSync` to `on` changed nothing; `avSyncSpeaker` `5` raised it to `125` ms,
+and back to `25` at `0`. `Adjust Delay` stayed `0` throughout. `dec0` reported
+`downmix: 1` and `channels: 2` for this stereo stream.
+
+Extended `sound` category settings on the same B8 (44 keys) and C2 (75 keys)
+both expose `supportATMOS`, `smartSoundMode`, `magicSpaceSound`, `volumeControl`,
+`digitalAudioPriority`, `lgSoundSync`, `avSync`, `avSyncSpeaker` (`0..15` on B8
+under dimension `input`, `0..60` on C2 under `audioInput`), and `avSyncSpdif`.
+B8 uses `soundOptimizer` (`normal`, `stand`, `wall_mount`) and keeps `tvPowerSound`
+`visible: false`; C2 adds `tvSetupConfiguration`, `soundModeSync`,
+`deviceCntOfBtGeneral`, `tvPowerSound` (`visible: true`), `avSyncBtSurround`,
+and `avSyncWisa`. Both store `dobyDigitalPlus` without the second `l`, and both
+launch LG's speaker test via `com.webos.applicationManager/launch` on
+`com.webos.app.customersupport` with `{ target: 'soundTest' }`.
+
 ## Homebrew Channel screen saver apps
 
 Read from their sources on 28 October 2026 (#1067). Custom Screensaver
@@ -883,7 +914,14 @@ then shows the mode as "Cinema (User Settings)" and offers Reset.
 
 `blackLevel` (Video Range: `low` Limited, `high` Full, `auto`) is a string on
 an HDMI input and, for `default`, an object with a value per colour system
-(`ntsc`, `pal` and others). `colorTemperature` is -50 (Warm 50) to 50 (Cool
+(`ntsc`, `pal` and others). A C2 (webOS 9.2.2) and a B8 (4.4.3) keep the
+object on HDMI too, `unknown` among its keys. LG's Settings app on both shows
+and changes the entry named by `colorSystem` in `getSystemSettings
+{category:'dimensionInfo'}`, which was `unknown` on HDMI on both: it copies
+the object, sets that entry and writes the whole object back.
+`getSystemSettingFactoryValue` answers the default in the same form (all
+`auto` on the C2's HDMI 3; `unknown: 'low'` on the B8's HDMI 2, where `auto`
+is not visible). `colorTemperature` is -50 (Warm 50) to 50 (Cool
 50) and `tint` -50 (R50) to 50 (G50). `skinColor`, `skyColor` and
 `grassColor` are stored as text, -5 to 5.
 
@@ -918,6 +956,96 @@ describes them as visible and active and keeps written values, yet green at
 +30 on all three changed nothing on screen with User Selection on; in ISF
 Expert the same adjustment did. A B8 (webOS 4.4.3) offers `dynamicColor` only
 `off` to `high`.
+
+### Picture mode Reset and LG's defaults (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+LG's Settings app (`com.palm.app.settings/main.js`, read on an OLED42C24LA
+and an OLED65B8SLC) resets a picture mode the same way on both:
+
+1. `com.webos.settingsservice/resetSystemSettings` with `{ "category":
+   "picture", "dimension": { "input", "_3dStatus", "pictureMode" } }` and no
+   `keys`, the dimension taken from its own `getSystemSettings` read. The C2
+   reports no `_3dStatus` (asked for it as a key, it lands in `errorKey`); the
+   B8 reports `"2d"`.
+2. `setSystemSettings` with `pictureSettingModified` for that mode set to
+   false, and, where the mode has an ISF calibration (`isfMode` for it not
+   `none`), `isfMode` for it set to `none`. On the C2 the Reset item is
+   disabled for an ISF mode until the calibrator's PIN has been given.
+
+The White Balance and Colour Management Resets call the same method with
+`keys` (`keyListForCopyWb`, `keyListForCopyCms`) and no dimension; Sound's
+Reset uses `category: "sound"` with `audioBalance`, `userEqualizerValues` and
+`soundModeModified`. A separate "Apply to all inputs" writes
+`applyToAllInput: "picture"`.
+
+`getSystemSettingFactoryValue` with `{ "category": "picture", "keys": [...] }`
+answers LG's defaults for the picture on screen, with the same `dimension` as a
+read (less `dynamicRange`), and changes nothing. Keys with no default (such as
+`pictureMode`, `filmMakerMode`, `edgeEnhancer`, `arcPerApp`, `justScan`) come
+back in `errorKey`, with `returnValue: false` and the others still in
+`settings`. Numbers come back as text, as a mode never adjusted reads them.
+On the C2 in Eco on Live TV, never adjusted, every default matched the
+current value; on the B8 in Expert (Dark Room) on HDMI 2, marked adjusted,
+`sharpness` read 0 against a default of `"10"`.
+
+Both TVs list `getSystemSettingFactoryValue`, `resetSystemSettings`,
+`resetSystemSettingDesc` and `resetAll` among the strings of
+`/usr/sbin/SettingsService`.
+
+### Multipoint white balance (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+`whiteBalanceMethod` picks what LG's White Balance menu edits. The C2
+describes `2`, `10` and `22` as visible and `10code`, `22code` as not; the B8
+`2` and `20`, with `20code` not visible. Both TVs read `2` and LG's factory
+value is `2`.
+
+Each colour's points are lists in the `picture` category, kept for the input
+and picture mode like the rest. 22 and 20 points use `whiteBalanceRed`,
+`whiteBalanceGreen`, `whiteBalanceBlue` and `adjustingLuminance` (22 entries
+on the C2, 20 on the B8); the C2's 10 points use the same names with `10pt`
+on the end, which the B8 does not have. Each entry is -50 to 50. The factory
+values are lists of zeros of the same length.
+
+The signal level of each entry comes from the description of
+`whiteBalanceIre` (`whiteBalanceIre10pt` for 10 points): on the C2 a list,
+2.5, 5, 7.5, then 10 to 100 in steps of 5, the entry being the level's place
+in it; on the B8 a range, 5 to 100 in steps of 5, the entry being level / 5 -
+1. `whiteBalanceIre` itself is only the point LG's menu has selected.
+
+To change a point, LG's app copies the list, sets the one entry and writes
+the whole list with `pictureSettingModified`. With 2 points it shows
+`whiteBalancePoint` (`high` gain, `low` offset) and the gain and offset keys
+instead of the lists. A reporter with an OLED65C1PTB (webOS 6) measured that
+a 22-point red change moved grey at the matching level, and that a two-point
+gain change still moved every level with 22 points selected (issue #1938).
+
+On the B8 a list written this way changes the picture straight away: red at
++50 on all 20 points with Apple TV on HDMI 2 visibly reddened it, and 0 put it
+back, with LG's `setWbAdjustMode` (`com.webos.service.tv.display`) on or off
+and `whiteBalanceIre` at 50 or 100. `setSystemSettings` takes
+`whiteBalanceIre` only as a number; `"50"` is refused as out of range, though
+the TV first reported `"100"`. The TV's own screen capture does not show white
+balance (it is taken before it), so the change was checked by eye.
+
+LG's White Balance Reset (both TVs) is `resetSystemSettings` with
+`category: picture` and `keys` set to the TV's `keyListForCopyWb`, with no
+dimension, and it leaves `pictureSettingModified` alone. That list is the
+method, `whiteBalancePoint`, the gain and offset keys, `whiteBalanceCodeValue`,
+`whiteBalanceIre`, `whiteBalanceLuminance` and the four point lists; the C2
+adds the `10pt` keys and `colorTemperature`.
+
+### Driver files that must not be read (B8, webOS 4.4.3)
+
+On an OLED65B8SLC, reading `/proc/lg/de/win0/status` while the picture mode
+or dynamic range changed logged `DE_IO_GetLowDelay` -> `DE_KIPC_GetData`
+`Wrong msgCnt` errors on `mcu[0]`, left `tvservice` blocked on
+`sema(kadp-de-mtx)` (`__futex_lock ... blocked!!`) and blanked the picture
+until a reboot. `/proc/lg/be/frc/status` returned a different `fw_ver` on each
+read. Similar `DE_KIPC_SetData` and `DE_KIPC_GetData` errors appeared in an
+OLED42C24LA's `dmesg` (webOS 9.2.2) while such files were read. Glasshouse
+reads none of `/proc/lg/{be,de,pe}/*`; the HDMI status files
+(`/proc/lg/hdmi20/port*/status`, `/proc/lgtv-driver/hdmi_status/hdmi.p*`)
+showed no such errors.
 
 ## The TV's 12 or 24 hour clock (webOS 4.4, 7.6, 9.2)
 
@@ -4643,3 +4771,30 @@ filter's `init()` there has only `lunaCall`, `genericTimer`, `configdService`
 (a QtObject with no parent) and `Qt` in scope, with no `views` or style, so
 the colour cannot be changed from a filter. On the C2 the bar is drawn from
 images (`vol_gage.png` is `#E6E6E6`), so it is not pink.
+
+## A key filter's XMLHttpRequest is never answered (B8, webOS 4.4.3)
+
+Read on an OLED65B8SLC (webOS 4.4.3, firmware 05.50.70) with a probe filter
+first in `com.webos.surfacemanager.keyFilters`. An `XMLHttpRequest` made in
+the filter, from `init()`, a key handler or a `genericTimer` callback, reaches
+the server: GET and POST to `127.0.0.1` both arrive with their bodies. Its
+`onreadystatechange` never runs, for any request, so the filter never learns
+what the server answered. `lunaCall.send` cancels its request and never calls
+back on this firmware (#1815), so the filter has no way to read a value it
+asks for; `lunaCall.subscribe` does call back.
+
+- In `init()` the filter's scope holds only `lunaCall`, `genericTimer`,
+  `configdService` and `Qt`. In a key handler `applicationManager` is there
+  too. `views` and `properties` are never there, so the compositor's volume
+  view cannot be reached and nothing can be drawn in the compositor.
+- `genericTimer.set(ms, fn)` returns an id and fires, from `init()` and from a
+  key handler; a bad interval returns -1.
+- A held colour key (Green) sends one press and one
+  release, with no auto-repeat; a tap's release follows its press by about
+  12 ms.
+
+So on webOS 4 a Brightness key is held by the server. The filter sends the
+press and the release without waiting for an answer
+(`/api/remotekeys/brightness/hold`), and the server writes each step, repeats
+it while the key is held and opens the level bar's app. On webOS 5 to 10 the
+filter keeps doing this itself.

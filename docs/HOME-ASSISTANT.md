@@ -524,7 +524,7 @@ actions:
 | `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
 | `focus` | The button focused at first, counted from 0. Focusing Dismiss keeps a stray OK from unlocking the door. |
 | `position` | `top-right` (unless given), `top-left`, `bottom-right` or `bottom-left`. |
-| `size` | `large` (unless given), the picture over the text, or `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons. |
+| `size` | `large` (unless given), the picture over the text, or `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted). |
 | `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
 
 `event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
@@ -532,6 +532,10 @@ actions:
 The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **Home Assistant** tab, so those must be set up: without them a card with a camera is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
 
 ![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card.jpg)
+
+![A compact camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here) beside the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card-compact.jpg)
+
+![A picture-only compact camera card in the top right corner over the TV's picture, shrunk around the doorbell camera's live picture (blurred here) with no title, message or buttons](screenshots/ha-camera-card-compact-picture.jpg)
 
 ---
 

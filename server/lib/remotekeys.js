@@ -522,6 +522,10 @@ function init(opts) {
   piccapOn = typeof opts.piccap === 'function' ? opts.piccap : function () { return false; };
   piccapToggleFn = typeof opts.togglePiccap === 'function' ? opts.togglePiccap : null;
   serverPort = parseInt(opts.port, 10) || 8080;
+  webosMajor = parseInt(opts.webosVersion, 10) || 0;
+  holdFirstMs = opts.holdFirstMs || HOLD_FIRST_MS;
+  holdRepeatMs = opts.holdRepeatMs || HOLD_REPEAT_MS;
+  stopHold();
   piccapToggleBusy = false;
   compositorRestartedFn = opts.compositorRestarted || function () {};
   messagesPath = opts.messagesPath || MESSAGES_LOG;
@@ -851,6 +855,7 @@ function filterSource() {
     '        glasshousePowerOffArmed = {};',
     '        glasshouseStarting = typeof value.starting === "string" ? value.starting : "";',
     levelBar.filterConfig(),
+    '        glasshouseBrightnessServer = value.serverHolds === true;',
     '        glasshouseBrightnessStep = typeof value.brightnessStep === "number" && value.brightnessStep >= 1 ? value.brightnessStep : ' + BRIGHTNESS_DEFAULT_STEP + ';',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; keys left as they were");',
@@ -892,15 +897,35 @@ function filterSource() {
     'var glasshouseBrightnessPending = [];',
     // The level this press last wrote, so its repeats while the key is held skip the read (-1: none).
     'var glasshouseBrightnessLevel = -1;',
+    // On webOS 4 the server holds the key (brightnessHoldFromFilter), as the filter never hears its answers.
+    'var glasshouseBrightnessServer = false;',
     // The bar's app shows the new level (assets/inputbar-app), opened once for each press (lib/levelbar.js):
     levelBar.filterShow(INPUT_BAR),
     'function glasshouseBrightnessKey(direction, pressed, autoRepeat) {',
+    '    if (glasshouseBrightnessServer) return glasshouseBrightnessTell(direction, pressed, autoRepeat);',
     '    if (!pressed) { glasshouseBrightnessHeld = 0; glasshouseBrightnessLevel = -1; return; }',
     '    if (autoRepeat) return;',
     '    glasshouseBrightnessHeld = direction;',
     '    glasshouseBrightnessSteps = 0;',
     '    glasshouseBrightnessLevel = -1;',
     '    glasshouseBrightnessRequest(direction, ++glasshouseBrightnessPress);',
+    '}',
+    // webOS 4: an XMLHttpRequest from the filter reaches the server, but its
+    // onreadystatechange never runs (an OLED65B8SLC, 4.4.3), so the filter
+    // only says when the key goes down and up, and the server steps it, repeats
+    // it while held and opens the bar. The key sends no auto-repeat there.
+    'function glasshouseBrightnessTell(direction, pressed, autoRepeat) {',
+    '    if (autoRepeat) return;',
+    '    var body = pressed ? { "delta": direction * glasshouseBrightnessStep, "press": ++glasshouseBrightnessPress } : { "release": glasshouseBrightnessPress };',
+    '    glasshouseBrightnessHeld = pressed ? direction : 0;',
+    '    try {',
+    '        var x = new XMLHttpRequest();',
+    '        x.open("POST", "http://127.0.0.1:' + serverPort + '/api/remotekeys/brightness/hold");',
+    '        x.setRequestHeader("Content-Type", "application/json");',
+    '        x.send(JSON.stringify(body));',
+    '    } catch (e) {',
+    '        console.warn("glasshouse keyfilter: " + e + "; brightness not changed");',
+    '    }',
     '}',
     // A press while a step is still being written waits its turn, so quick taps each count.
     'function glasshouseBrightnessRequest(direction, press) {',
@@ -1215,6 +1240,7 @@ function writeKeys(map, cb, home, starting) {
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
   if (speakerBarOn()) value.speakerBar = true;
+  if (serverHolds()) value.serverHolds = true;
   configs[MAP_KEY] = value;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     cb(!!(r && r.returnValue));
@@ -2135,6 +2161,95 @@ function brightnessFromFilter(delta, from, cb) {
       return cb({ ok: false, error: 'the TV did not give its level' });
     }
     write(Math.round(current));
+  });
+}
+
+/*
+ * A Brightness key on webOS 4, held here (routes.js). The filter's
+ * XMLHttpRequest reaches the server there, but its answer never reaches the
+ * filter, so the filter could not repeat a held key or open the bar: a press
+ * moved the brightness one step, with no bar (an OLED65B8SLC, 4.4.3, #1815).
+ * The filter says when the key goes down, { delta, press }, and up,
+ * { release: press }, each sent without waiting; the two can arrive in either
+ * order. A press steps at once, then 0.4 s later and every 0.1 s while held,
+ * as the filter does on webOS 5 to 10, until its release, the end of the range
+ * or 60 steps. Quick presses each count, a step at a time. The bar's app opens
+ * once for each press with the level, and its page follows the level.
+ */
+var HOLD_FIRST_MS = 400;
+var HOLD_REPEAT_MS = 100;
+var HOLD_MAX_STEPS = 60;
+var webosMajor = 0;
+var holdFirstMs = HOLD_FIRST_MS;
+var holdRepeatMs = HOLD_REPEAT_MS;
+var hold = null;          // the press held: { press, delta, steps, level, timer, released, shown }
+var holdReleased = 0;     // a release that came before its press
+var holdBusy = false;
+var holdQueue = [];
+
+// Whether the server holds Brightness keys for the filter: webOS 4 only.
+function serverHolds() {
+  return webosMajor === 4;
+}
+
+function stopHold() {
+  if (hold) {
+    hold.released = true;
+    if (hold.timer) clearTimeout(hold.timer);
+    hold.timer = null;
+  }
+  hold = null;
+}
+
+function brightnessHoldFromFilter(body, cb) {
+  cb = cb || function () {};
+  body = body || {};
+  if (!lunaFn) return cb({ ok: false, error: 'no luna' });
+  if (typeof body.release === 'number') {
+    if (hold && hold.press === body.release) stopHold();
+    else holdReleased = body.release;
+    return cb({ ok: true });
+  }
+  var delta = Math.max(-100, Math.min(100, Math.round(Number(body.delta) || 0)));
+  var press = Number(body.press) || 0;
+  if (!delta) return cb({ ok: false, error: 'no delta' });
+  stopHold();
+  var h = { press: press, delta: delta, steps: 0, level: -1, timer: null, released: press !== 0 && press === holdReleased, shown: false };
+  if (h.released) holdReleased = 0;
+  else hold = h;
+  holdStep(h);
+  cb({ ok: true });
+}
+
+function holdStep(h) {
+  if (holdBusy) {
+    if (holdQueue.length < 5) holdQueue.push(h);
+    return;
+  }
+  holdBusy = true;
+  brightnessFromFilter(h.delta, h.steps > 0 && h.level >= 0 ? h.level : null, function (r) {
+    holdBusy = false;
+    var ok = !!(r && r.ok && typeof r.level === 'number');
+    if (ok) {
+      h.level = r.level;
+      holdShow(h);
+    }
+    if (holdQueue.length) return holdStep(holdQueue.shift());
+    if (!ok || r.unchanged || r.level === 0 || r.level === 100) return;
+    if (hold !== h || h.released || ++h.steps > HOLD_MAX_STEPS) return;
+    h.timer = setTimeout(function () {
+      h.timer = null;
+      if (hold === h && !h.released) holdStep(h);
+    }, h.steps === 1 ? holdFirstMs : holdRepeatMs);
+  });
+}
+
+// The bar's app, opened once for each press, as the filter does where it hears the server.
+function holdShow(h) {
+  if (h.shown || !levelBarShown() || !barAvailable()) return;
+  h.shown = true;
+  lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: { glasshouse: 'osd', kind: 'brightness', level: h.level, style: brightnessBarStyle() } }, function (r) {
+    if (!(r && r.returnValue)) console.log('remotekeys: the brightness bar could not be opened');
   });
 }
 
@@ -3150,6 +3265,7 @@ module.exports = {
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,
+  brightnessHoldFromFilter: brightnessHoldFromFilter,
   setRemoteSelection: setRemoteSelection,
   setStarting: setStarting,
   homeApp: readHome,

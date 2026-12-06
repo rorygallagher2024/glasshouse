@@ -684,6 +684,72 @@ add('active HDMI port keeps its own EDID when other ports differ', function () {
   assert.strictEqual(format(st, 'dtsx').advertised, null);
 });
 
+function b8AmstSetup(status) {
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { input: 'hdmi2' };
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'headphone';
+  mock.files['/proc/lg/amst0/status'] = status;
+  mock.files['/proc/lg/amst0/dec0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI2\ncodec:           AUD_CODEC_PCM\ndownmix:         1\nsamplingFreq:    44100\nchannels:        2\n';
+  mock.files['/proc/lg/amst0/ren0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI2\nsamplingFreq:    44100\nchannels:        2\ndelay:           10\n';
+}
+
+add('B8 amst0 gives the channel count and the TV audio delay of the measured headphone path', function () {
+  b8AmstSetup('Main Decoder      : 0\nSpeaker         \nDelay             : 30\nAdjust Delay      : 0\nHeadphone       \nDelay             : 35\nAdjust Delay      : 0\nSpdif           \nDelay             : 20\n');
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 2 }, 'no port name, no downmix and no speakers from a count alone');
+  assert.strictEqual(st.live.tvDelayMs, 45);
+});
+
+add('an output whose delay was not measured reports none', function () {
+  b8AmstSetup('Main Decoder      : 0\nHeadphone\nDelay             : 35\nSpdif\nDelay             : 20\n');
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'external_optical';
+}, function (code, st) {
+  assert.strictEqual(st.live.tvDelayMs, null);
+});
+
+add('the HDMI driver path names no port and leaves ARC output codec to the guarded reading', function () {
+  setupLgEarcCapabilities(true);
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'external_arc';
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p0'] = 'AdecPortNum=0\nStart=1\nConnect=HDMI_PORT2\nSrcChannel=6\nOutputChannel=2\nSrcSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/sndout'] = '[ARC]\nOpen=1\nConnect=1\nOutputCodec=AC3\nOutputChannel=6\nDelay=12\nProcessingDelay=8\n[EARC]\nEArcOnOff=On\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 6 });
+  assert.strictEqual(st.live.tvDelayMs, null, 'sndout delays were not measured');
+});
+
+add('speakers come from the InfoFrame allocation only where it agrees with the live count', function () {
+  c9Setup();
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'AdecPortNum=1\nStart=1\nConnect=HDMI_PORT0\nSrcChannel=6\n';
+}, function (code, st) {
+  assert.deepEqual(st.live.signal, { channels: 6, speakers: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'] });
+});
+
+add('an InfoFrame that disagrees with the live count draws no speakers', function () {
+  c9Setup();
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'AdecPortNum=1\nStart=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+}, function (code, st) {
+  assert.deepEqual(st.live.signal, { channels: 2 });
+});
+
+add('soundTestAvailable reflects whether com.webos.app.customersupport exists', function () {
+  c9Setup();
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.soundTestAvailable, false);
+});
+
+add('soundTestAvailable is true when com.webos.app.customersupport exists', function () {
+  c9Setup();
+  mock.files['/usr/palm/applications/com.webos.app.customersupport'] = '';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.soundTestAvailable, true);
+});
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }
@@ -695,7 +761,7 @@ function next() {
   calls = [];
   Object.keys(fixture.files).forEach(function (key) { mock.files[key] = fixture.files[key]; });
   Object.keys(mock.files).forEach(function (key) {
-    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/)/.test(key)) delete mock.files[key];
+    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/)/.test(key)) delete mock.files[key];
   });
   child.execFile = refuseLaunch;
   crypto.createHash = originalHash;

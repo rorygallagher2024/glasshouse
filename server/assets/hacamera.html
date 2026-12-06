@@ -44,6 +44,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   font-size:18px;font-weight:600;text-align:center;white-space:nowrap;background:rgba(255,255,255,.1);color:#e6e6e6}
 .compact .btn.focus{background:#fff;color:#111;-webkit-transform:none;transform:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .compact #bar{left:16px;right:16px;bottom:10px;height:4px}
+#card.bare{padding-bottom:32px}
+.bare #cam{margin-bottom:0}
+.bare #text{display:none}
+#card.compact.bare{width:auto;padding:16px 16px 26px}
+.compact.bare #cam{margin:0}
 </style>
 </head>
 <body>
@@ -96,6 +101,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     request('GET', '/api/hacamera/current?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, cb);
   }
 
+  function hasText(card) {
+    return !!(card && (card.title || card.message || (card.options && card.options.length)));
+  }
+
   // Emptying src ends the stream, so the server stops reading Home Assistant's.
   function stopCamera() {
     var img = $('cam');
@@ -105,10 +114,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var img = $('cam');
     img.style.display = '';
     img.style.visibility = 'visible';
-    // A compact card is a banner: a picture that fails gives its place to the
-    // text rather than leave a hole in it.
+    // A compact card with text is a banner: a picture that fails gives its
+    // place to the text rather than leave a hole in it.
     img.onerror = function () {
-      if (c && c.size === 'compact') img.style.display = 'none';
+      if (c && c.size === 'compact' && hasText(c)) img.style.display = 'none';
       else img.style.visibility = 'hidden';
     };
     img.src = '/api/hacamera/stream?token=' + encodeURIComponent(token) + '&s=' + c.seq;
@@ -157,7 +166,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
-    $('card').className = (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '');
+    $('card').className = (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare');
     $('title').textContent = c.title || '';
     $('message').textContent = c.message || '';
     var html = '';
