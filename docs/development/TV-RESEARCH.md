@@ -769,7 +769,7 @@ returned to zero and `com.webos.media/getForegroundAppInfo` no longer listed
 its media session. Calling `play()` again did not recover that session.
 Keeping the element attached and positioning it over the tile preserved the
 same media ID through full screen and Back, with playback time advancing
-from 43.127 to 50.151 seconds. Internet TV uses that placement; the guide
+from 43.127 to 50.151 seconds. IPTV uses that placement; the guide
 returns the picture beside the clock without moving its parent.
 
 RTÉ One, RTÉ2 and RTÉ News, as listed by the public Free-TV playlist (on
@@ -4146,7 +4146,7 @@ The debugger rule in `devtools.js` tries an aborted call once more.
 
 Issue [#1248](https://github.com/rorygallagher2024/glasshouse/issues/1248)
 shows the same assertion on an OLED65CX9LA, from the curl or wget the
-Internet TV worker starts: the worker itself goes on and reports the failed
+IPTV worker starts: the worker itself goes on and reports the failed
 download. A job's later downloads start from the previous one's exit
 callback, the case that aborted every time, and its first is the process's
 first child, as the first `iptables` call at server start was. The worker

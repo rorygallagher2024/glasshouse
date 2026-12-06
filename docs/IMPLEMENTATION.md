@@ -82,9 +82,9 @@ The children are the five subscriptions held open for live state, to which a TV 
 
 ---
 
-## Internet TV: worker processes and published snapshots
+## IPTV: worker processes and published snapshots
 
-Glasshouse Home's Internet TV row (`lib/iptv.js`) reads the owner's IPTV
+Glasshouse Home's IPTV row (`lib/iptv.js`) reads the owner's IPTV
 playlists, which run to tens of MB with films and series in them, and XMLTV
 guides of 50 to 200 MB. None of that is read in the server, whose one thread
 also answers the remote, the dashboards and MQTT. Each job is a process of
@@ -125,7 +125,7 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
-- **Home loads its Internet TV part only where a playlist is set up.** The
+- **Home loads its IPTV part only where a playlist is set up.** The
   row's channels, the player, the guide and adding channels are in
   `assets/home-iptv-ui.js` and `assets/home-iptv.css`, beside the stream
   player `assets/home-iptv.js`. `home.html` starts on all three once the

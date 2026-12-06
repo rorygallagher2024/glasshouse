@@ -532,7 +532,7 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(live.pausable, false, 'no pausing without the live TV pause setting');
   assert.strictEqual(ha.mediaPlayerState(pub, '', { name: 'TVP 1', pausable: true }).pausable, true);
   assert.strictEqual(idle.pausable, null, 'nothing to say without a channel');
-  assert.strictEqual(live.stoppable, false, 'Internet TV has no stop');
+  assert.strictEqual(live.stoppable, false, 'IPTV has no stop');
   assert.strictEqual(idle.stoppable, null);
   assert.strictEqual(live.app_name, 'IPTV');
   assert.strictEqual(idle.source, 'home', 'the app, when no channel plays');
@@ -548,7 +548,7 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(show.media_position, 600);
   assert.strictEqual(show.media_position_updated_at, Math.round((start + 600000) / 1000));
   assert.strictEqual(ha.mediaPlayerState(pub, 'http://tv:8082/icons/', { name: 'TVP 1', logoUrl: null }).media_image_url, 'http://tv:8082/icons/com.webos.app.home.png');
-  console.log('  ✓ The media player state carries the Internet TV channel as its title, and none without one');
+  console.log('  ✓ The media player state carries the IPTV channel as its title, and none without one');
 })();
 
 (function () {
@@ -584,7 +584,7 @@ console.log('Running test-ha.js ...');
   console.log('  ✓ the Sound Mode selector lists the TV\'s own sound mode row');
 })();
 
-// Internet TV is one more source of the card where there is a lineup, and opens
+// IPTV is one more source of the card where there is a lineup, and opens
 // its guide on Glasshouse Home through its own key, as a channel opens through play_media
 (function () {
   function sources(channels) {
@@ -594,10 +594,10 @@ console.log('Running test-ha.js ...');
   assert.ok(!sources([]).some(function (s) { return s.name === 'IPTV'; }), 'no IPTV source without a lineup');
   var iptv = sources([{ id: 'p1:ab', name: 'TVP 1' }]).filter(function (s) { return s.name === 'IPTV'; });
   assert.deepEqual(iptv, [{ id: 'iptv', name: 'IPTV', key: 'openInternetTv' }]);
-  console.log('  ✓ IPTV is a source of the media player where there is an Internet TV lineup');
+  console.log('  ✓ IPTV is a source of the media player where there is an IPTV lineup');
 })();
 
-// Internet TV in front with no channel on, its guide open: the source is IPTV and
+// IPTV in front with no channel on, its guide open: the source is IPTV and
 // the selector lists the channels, with none picked
 (function () {
   var pub = { app: 'com.webos.app.home', lgs: { soundMode: 'standard' } };

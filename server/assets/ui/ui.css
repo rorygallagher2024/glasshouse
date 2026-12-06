@@ -3064,7 +3064,7 @@ button.set-item:hover{color:var(--w100)}
 .nav-shortcut-pin:hover{background:var(--w12);color:var(--w100)}
 .nav-shortcut-pin:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 @media(max-width:700px){.global-search-backdrop{padding:24px 12px}.global-search-results{max-height:60vh}}
-/* Internet TV's add and edit form: the dashboard's search field, one per line. */
+/* IPTV's add and edit form: the dashboard's search field, one per line. */
 .home-tv-form{margin-top:14px;padding-top:14px;border-top:1px dashed var(--edge);max-width:520px}
 .home-tv-field{display:block;margin:12px 0 0}
 .home-tv-field span{display:block;font-size:13px;color:var(--w60);margin-bottom:6px}
@@ -3073,7 +3073,7 @@ button.set-item:hover{color:var(--w100)}
 .home-tv-field input:focus{border-color:var(--w100)}
 .home-tv-field input::placeholder{color:var(--w60)}
 
-/* ---- Internet TV channels (assets/ui/tvchannels.js) ----
+/* ---- IPTV channels (assets/ui/tvchannels.js) ----
    A page of its own over the dashboard: the provider's groups, the channels
    of one, and the lineup. The lineup is read as the TV numbers it, so its
    numbers run down a ruler at the leading edge, a tick where each section starts;

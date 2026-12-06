@@ -1,5 +1,5 @@
 /**
- * test/test-iptv-enigma2.js - an Enigma2 receiver as an Internet TV source,
+ * test/test-iptv-enigma2.js - an Enigma2 receiver as an IPTV source,
  * end to end: the server module starting real worker processes that download
  * from a local stand-in for the receiver's OpenWebif through curl
  *

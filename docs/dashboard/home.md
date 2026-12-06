@@ -1,6 +1,6 @@
 # Home
 
-The **Home** tab chooses what opens when you press **Home** on the remote, described under [Launchers](launchers.md), and sets up **Glasshouse Home**, the home screen this page is about: an ad-free replacement for LG's, with your own background, rows of apps, inputs and channels, [Internet TV](internet-tv.md) and Home Assistant.
+The **Home** tab chooses what opens when you press **Home** on the remote, described under [Launchers](launchers.md), and sets up **Glasshouse Home**, the home screen this page is about: an ad-free replacement for LG's, with your own background, rows of apps, inputs and channels, [IPTV](iptv.md) and Home Assistant.
 
 ![Glasshouse Home on an OLED55G36LA (webOS 9.2): clock and the Apps, Inputs and Channels rows over an uploaded afternoon wallpaper](../screenshots/home.jpg)
 
@@ -34,17 +34,17 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     Favourite live broadcast TV channels added from the dashboard or TV app, showing current programme details from the TV guide when available. IP channels in Live TV, such as LG Channels', are listed too, unless the Privacy tab's blocker blocks LG Channels (the **Everything** level, or your own list).
 
--   **Internet TV**
+-   **IPTV**
 
     ---
 
-    The starred channels of your Internet TV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [Internet TV](#internet-tv).
+    The starred channels of your IPTV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#internet-tv).
 
 -   **Sport now**
 
     ---
 
-    Today's events on the Internet TV channels that are named after the one event they carry, as a sport provider's often are: those on now first, then those still to come. Shown only while there are any. See [Sport now](internet-tv.md#sport-now).
+    Today's events on the IPTV channels that are named after the one event they carry, as a sport provider's often are: those on now first, then those still to come. Shown only while there are any. See [Sport now](iptv.md#sport-now).
 
 -   **Recommended**
 
@@ -74,7 +74,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Hovering an input, TV channel, or Internet TV tile displays a live video preview beside the clock or directly within the tile, along with current signal and programme details. Silent unless **Preview sound** is on. Off by default. See [Live preview](#live-preview).
+    Hovering an input, TV channel, or IPTV tile displays a live video preview beside the clock or directly within the tile, along with current signal and programme details. Silent unless **Preview sound** is on. Off by default. See [Live preview](#live-preview).
 
 -   **Weather badge**
 
@@ -98,7 +98,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Customizable status badges across rows: **Last watched** (top banner and active input highlight), **App count** (e.g. "4 of 18 shown"), **App labels** (show or hide app names beneath icons), **CEC addresses** on input tiles, and **Channel logos** for Internet TV. See [Badges and labels](#badges-and-labels).
+    Customizable status badges across rows: **Last watched** (top banner and active input highlight), **App count** (e.g. "4 of 18 shown"), **App labels** (show or hide app names beneath icons), **CEC addresses** on input tiles, and **Channel logos** for IPTV. See [Badges and labels](#badges-and-labels).
 
 -   **Rows along the bottom**
 
@@ -167,7 +167,7 @@ When Glasshouse is connected to Home Assistant and at least one entity is config
 > [!WARNING]
 > **Sends queries to LG's search service:** Enabling **Search** sends typed search queries to LG's cloud search service (`com.webos.service.nlpmanager` / `*.nextlgsdp.com` — the same backend used by LG's built-in Search app) and nowhere else. It is **off by default** so nothing leaves the TV unless explicitly switched on.
 
-When switched on under **Home** on the web dashboard or in the TV app's Home section, **Search** adds a mark in the left margin beside the rows: **Left** from the first tile of any row reaches it, and **Right** goes back. **OK** opens a search panel over the left of Glasshouse Home for films and series, typed on the TV's keyboard. While the keyboard is up the titles are single lines, with the icons of the apps that have them; once it closes each shows its poster, year, running time and apps. Editing the query clears the previous titles immediately. Up and down move between titles, left and right between apps, and OK opens the app at that title. A series opens at its start where the app allows: Prime Video and HBO Max at its first season, Disney+ and BBC iPlayer playing its first episode, Netflix at the series; Apple TV opens its latest episode. With an [Internet TV](internet-tv.md#electronic-programme-guide-epg) lineup, its channels and the guide's programmes that match come first, searched on the TV. Titles only on apps the TV does not have are counted, not listed, and trailers, teasers and sneak peeks are never shown or opened. Back closes the keyboard, then the panel. Coming back from an app opened there within 30 minutes, without the TV having been switched off, finds the panel as it was left. Switched off, the mark goes and nothing typed leaves the TV.
+When switched on under **Home** on the web dashboard or in the TV app's Home section, **Search** adds a mark in the left margin beside the rows: **Left** from the first tile of any row reaches it, and **Right** goes back. **OK** opens a search panel over the left of Glasshouse Home for films and series, typed on the TV's keyboard. While the keyboard is up the titles are single lines, with the icons of the apps that have them; once it closes each shows its poster, year, running time and apps. Editing the query clears the previous titles immediately. Up and down move between titles, left and right between apps, and OK opens the app at that title. A series opens at its start where the app allows: Prime Video and HBO Max at its first season, Disney+ and BBC iPlayer playing its first episode, Netflix at the series; Apple TV opens its latest episode. With an [IPTV](iptv.md#electronic-programme-guide-epg) lineup, its channels and the guide's programmes that match come first, searched on the TV. Titles only on apps the TV does not have are counted, not listed, and trailers, teasers and sneak peeks are never shown or opened. Back closes the keyboard, then the panel. Coming back from an app opened there within 30 minutes, without the TV having been switched off, finds the panel as it was left. Switched off, the mark goes and nothing typed leaves the TV.
 
 LG's search needs the TV online and LG's search server (`gb.nextlgsdp.com` on a TV in the UK) reachable. Where the ad blocker blocks that server, on **Everything** or through an uploaded hosts list, the mark is hidden on Glasshouse Home and the **Search** switch is greyed on both dashboards, with a note saying what blocks it. The switch keeps its setting, and search comes back when the blocker is set to **Ads & telemetry** or off.
 
@@ -228,7 +228,7 @@ Plays videos behind Glasshouse Home, and in the **Video** screen saver. Enter li
 
 **Captions** show each scene's name, and what is in view as it plays, where a [playlist](#which-video-links-work) gives them; a plain video link has none. They can be switched off, placed in any corner, made one of four sizes and set in Outfit or Manrope. They show on Glasshouse Home in its text colour (see Colours) and on the Video screen saver, whose clock, date and weather are set on the [Screen savers](screen-savers.md) tab.
 
-While an Internet TV channel, a TV channel or an input plays in a tile or full screen, the video wallpaper stops and gives the TV's video decoder to it, and starts again when it ends.
+While an IPTV channel, a TV channel or an input plays in a tile or full screen, the video wallpaper stops and gives the TV's video decoder to it, and starts again when it ends.
 
 When the TV's screen saver is due, the video fades out and stops, so the screen saver can come on: LG's screen saver never starts over a playing video, which would leave Home's clock and tiles on screen for as long as the TV stays on. Where the TV keeps its screen saver time in LG's settings, as webOS 10 does, the video plays until that time and Home then starts the screen saver itself, since the TV's own timer does not run while a video plays. Elsewhere the video stops after two minutes without a key or the pointer, and on a B8 (webOS 4.4) and a C2 (webOS 9.2) the screen saver followed about two minutes later. Any key, the pointer, or coming back to Home plays the video again. With **Keep the preview on**, the preview still plays on a focused input or channel tile, but is not kept over the video elsewhere, as both cannot have the decoder.
 
@@ -289,7 +289,7 @@ Rows and tiles can be arranged from the **web dashboard**, the **TV app**, or **
 * **Hiding a whole row:** In the web dashboard, each row under **Rows and tiles** has a **Shown** / **Hidden** switch beside **Row up** and **Row down**. A hidden row is left off Glasshouse Home whatever its tiles, and shows dimmed while arranging so it can still be moved. **Reset the layout** shows every row again.
 * **More apps:** Apps that should not take up the Apps row can go into a folder instead of being hidden. While arranging, focus an app and choose **Into or out of More apps** in the bottom bar (or press the green button). The Apps row then ends with a **More apps** tile showing the first four icons; **OK** opens every app in it as a grid, and **Back** or **Home** closes the grid. The LG Home tile can go into the folder too. Hiding an app takes it out of the folder, and **Reset** empties the folder. In the web dashboard's Home tab, each app in the Apps row has a choice of **Shown**, **In More apps** or **Hidden**.
 * **Row ordering (`Your order` vs `Last opened`):** Each row can be set to stay in a fixed custom order (**Your order**) or automatically move the most recently used app, input, or channel to the front (**Last opened**, keeping **LG Home** pinned at the end). The Channels row also offers **Last watched, then random**, set on the web dashboard: the channels watched last come first, and the rest follow in a random order that changes once a day. With no channel added, it fills the row from all channels but radio, up to 40.
-* **Apps, Channels, Recommended & Internet TV:** Apps can be renamed inline, toggled between **Shown**, **In More apps**, and **Hidden**, or reordered on the **Home** tab; inputs are configured on the [Inputs tab](inputs.md#your-inputs); and live TV channels are added by name or number under **Add channels** and removed when no longer needed.
+* **Apps, Channels, Recommended & IPTV:** Apps can be renamed inline, toggled between **Shown**, **In More apps**, and **Hidden**, or reordered on the **Home** tab; inputs are configured on the [Inputs tab](inputs.md#your-inputs); and live TV channels are added by name or number under **Add channels** and removed when no longer needed.
 
 In the TV app's Home section each row has one entry, in the rows' order, with
 what it holds beside it: **7 of 9 shown**, **10 on Home**. While an entry is
@@ -316,7 +316,7 @@ rows are labelled **Hidden**.
 
 ## Home customisation
 
-The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Appearance & wallpaper**, **Behavior & startup** and **Internet TV**:
+The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Appearance & wallpaper**, **Behavior & startup** and **IPTV**:
 
 ### Starting layouts
 
@@ -557,7 +557,7 @@ It is offered on webOS 9 (LG's webOS 24), where it has been tried on a C2, and a
 
 On webOS 10 the section has a switch at the top, with its warning, and nothing in it changes until that is on. The parts that can be switched off there are the **Side buttons** (profile, notifications, settings and search), the **Quick Cards**, the **Recommended shelf** and the **Banner text**, the line inviting a new experience with webOS and its **Go to Apps** button. The banner stays, and **Banner picture** chooses what it shows: LG's picture, plain black, or your own. Your own is uploaded from the browser and cropped for each shape the banner can take, so it fills the banner whichever parts are shown; the banner grows into the space hidden rows leave, and with the side buttons hidden it reaches the screen's edges and top. It stops above the apps row, which LG draws on black.
 
-### Internet TV
+### IPTV
 
-The Internet TV sub-tab chooses the playlists and channels: see [Internet TV](internet-tv.md).
+The IPTV sub-tab chooses the playlists and channels: see [IPTV](iptv.md).
 

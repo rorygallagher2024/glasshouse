@@ -2,7 +2,7 @@
  * test/test-home-video-decoder.js - Glasshouse Home's video wallpaper lets the
  * preview's <video> have the TV's decoder
  *
- * Runs the handover from home.html: an Internet TV stream, channel or input
+ * Runs the handover from home.html: an IPTV stream, channel or input
  * taking the preview empties the wallpaper's <video>, and the wallpaper comes
  * back once the preview lets its stream go, but not while a channel change
  * hands the preview straight to the next.
@@ -56,7 +56,7 @@ var run = sandbox({
   src.slice(start, end));
 function flush() { var due = timers; timers = []; due.forEach(function (fn) { fn(); }); }
 
-// Playing: the wallpaper has a stream; an Internet TV channel takes the preview.
+// Playing: the wallpaper has a stream; an IPTV channel takes the preview.
 wall.setAttribute('src', 'http://media.example/coast.mov');
 wall.oncanplay = function () {};
 run('wallVideoYield()');

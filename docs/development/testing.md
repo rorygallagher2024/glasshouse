@@ -547,7 +547,7 @@ The models are a C2 (webOS 9.2), a B8 (webOS 4.4), a C3 (webOS 10.3), a CX (webO
 Home recovery checks cover a switch-off cut short, failed layout restoration and its retry, failed migration without losing the snapshot or removing the old app, closing the old app when it is left running in the background, and a missing first heartbeat when Home already has the foreground id. A refused device tile is followed by a remote input switch to check that Last opened still records the whole input. Remote-key checks cover clearing the startup notice on escape and retrying a configd write after the local map was saved. Browser checks cover pending/failed layout edits, each row's Order on the view, the Home tab and the TV app, edits attempted during an Order save and refresh, keeping unsaved moves when Order changes, clicking Order while a tile is held, first-catalogue failure, delayed readiness, the Home tab left out where Glasshouse Home is not offered, and the Apps tab's notes while it is on.
 
 In the TV app, the Order check opens Apps, Inputs and Channels, changes each
-row's order and checks that Back returns to its entry. The Internet TV check
+row's order and checks that Back returns to its entry. The IPTV check
 also verifies that the entry's channel preview follows Last opened order.
 The Apps preview counts folder contents separately and shows More apps as
 one tile, and hidden rows are marked before opening them.
@@ -601,7 +601,7 @@ cannot refill a closed panel, and switching search off removes its entry point.
 Home interaction fixtures mark both introductory hints as seen so hint saves
 do not count as layout edits.
 
-`test-iptv-parse.js` feeds Internet TV's readers in chunks of every size,
+`test-iptv-parse.js` feeds IPTV's readers in chunks of every size,
 from one character up: an M3U with a BOM, CRLF, a name with commas after a
 quoted group with commas, `#EXTGRP`, `#EXTVLCOPT` and `|User-Agent=` headers,
 `#KODIPROP` DRM, films and series to leave out, a bare URL, a multicast link
@@ -668,7 +668,7 @@ a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
-`test-iptv-splice.js` checks how the Internet TV relay joins an MPEG-TS stream
+`test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a
 connection's PES packets pass in order. A PES cut short by the close comes whole
 from the next connection, and the seconds that connection sends again are dropped.
@@ -692,7 +692,7 @@ cleared page as an empty cue, rows kept without the erase flag, cues asked for
 after a seq, other PIDs left alone, and a PES without its length dropped
 once past the most one can be.
 
-`test-home-iptv.js` checks Home's Internet TV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
+`test-home-iptv.js` checks Home's IPTV player module (`assets/home-iptv.js`): buffer depth and next-gap calculations, provider prebuffer levels and persisted per-channel cushion/format settings, sound and subtitle tracks chosen from a list with the chosen languages taken by the next stream, wiring of play, native playback, stream events, leases and stop, and that `home.html` loads `home-iptv.css` into `#iptv-look` and swaps the chosen text and accent colours into the guide and player styles.
 
 `test-iptv-timeshift.js` runs the recording for pausing live TV: the real
 worker records a local provider's MPEG-TS packets through curl into a folder
@@ -724,7 +724,7 @@ interleaves channels with programme entries and checks that channels defined
 later are imported and that a later duplicate name invalidates a provisional
 name match.
 
-`test-iptv-reminders.js` checks reminders for Internet TV programmes: set
+`test-iptv-reminders.js` checks reminders for IPTV programmes: set
 once, one already started or malformed refused, kept 0600 over a restart,
 said once a minute before the start, and one whose programme ended unseen
 dropped unsaid.
@@ -752,7 +752,7 @@ several, only from the lineup, through a restart, a moved key and a removed
 playlist, with an empty list going and no number moving. A lock follows its
 channel through a restart and a moved key, and goes with its playlist.
 
-`scripts/fake-iptv.js` is a provider to drive Internet TV by hand or in the
+`scripts/fake-iptv.js` is a provider to drive IPTV by hand or in the
 emulator (it is not deployed). It serves an M3U and an Xtream panel with
 the quirks above, logos in the styles real ones come in (and dead links), an
 XMLTV guide, and three live HLS test channels from ffmpeg, one without CORS:
@@ -793,14 +793,14 @@ as a panel does, by the client address that fetched a segment in the last
 which stays at 1 when each is closed before the next opens.
 `/admin/rotate` rotates every M3U token. The second command makes a
 100,000-entry playlist and a guide of about 200 MB unzipped, for the size
-drills. The emulator starts Internet TV's overdue jobs after 5 s rather than
+drills. The emulator starts IPTV's overdue jobs after 5 s rather than
 3 to 8 minutes (`iptv.catchupMs` in its config).
 
-The Home tab loads Internet TV playlist settings from `assets/ui/iptv.js` and
+The Home tab loads IPTV playlist settings from `assets/ui/iptv.js` and
 the channel manager from `assets/ui/tvchannels.js`; the browser check exercises
 both through their page entry points.
 
-The browser check drives Internet TV on Glasshouse Home with its API answered
+The browser check drives IPTV on Glasshouse Home with its API answered
 in the page: the row's names tidied, a channel previewed after its dwell with
 the lease taken, the preview grown into the player without opening the stream
 again, Yellow switching that player to MPEG-TS, a refused format save shown
@@ -819,7 +819,7 @@ then confirms that the eventual descriptor closes and the staging file is
 removed. This catches Node 0.12's destroy-before-open behaviour without
 relying on the filesystem finishing within a fixed delay.
 
-The Internet TV regression checks also cover a full 2,000-channel lineup
+The IPTV regression checks also cover a full 2,000-channel lineup
 through real workers, a bulk add that overlaps channels already carried,
 and failed selection saves (including Undo) without changing the lineup or
 its history. Home accepts unstarred lineup channels and refuses unknown

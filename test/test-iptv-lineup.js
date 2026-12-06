@@ -1,5 +1,5 @@
 /*
- * The Internet TV lineup's rules (server/lib/iptv-lineup.js): sections,
+ * The IPTV lineup's rules (server/lib/iptv-lineup.js): sections,
  * numbering, favourites, renames and hidden groups, over published
  * documents made up here.
  */

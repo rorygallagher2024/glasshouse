@@ -1,10 +1,10 @@
 /*
- * Glasshouse Home's Internet TV: its tiles, the player, the guide and adding
+ * Glasshouse Home's IPTV: its tiles, the player, the guide and adding
  * channels. Loaded with home-iptv-ui.js once a playlist is set up (loadIptv
  * in home.html), so a TV without one never has it. Chrome 38 and later, as
  * the rest of Home.
  */
-/* Internet TV. Its tiles keep the Channels row's box, with the channel's logo
+/* IPTV. Its tiles keep the Channels row's box, with the channel's logo
    in the place of a tuner channel's number, drawn as warm-white type. A logo
    that fills its own box (a full-colour square, a photo) keeps its colours on
    a small plate. A channel with no logo, or a broken one, has its name there
@@ -109,7 +109,7 @@
 .cl.pk.focus .glyph svg{stroke:#ece7df}
 .cl.pk.focus .glyph .bd{border-color:#ece7df;color:#ece7df}
 
-/* The guide: Internet TV's channels against time, in the rows' place, with
+/* The guide: IPTV's channels against time, in the rows' place, with
    Home's top strip above it naming the programme in focus and previewing its
    channel. The playlist's groups are its tabs; the amber line is now. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}

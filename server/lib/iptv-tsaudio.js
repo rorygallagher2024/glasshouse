@@ -1,5 +1,5 @@
 /*
- * A satellite tuner's sound tracks, for the Internet TV relay (lib/iptv
+ * A satellite tuner's sound tracks, for the IPTV relay (lib/iptv
  * relayStream).
  *
  * An Enigma2 receiver streams a channel with every sound track it carries

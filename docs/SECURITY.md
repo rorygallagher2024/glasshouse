@@ -160,7 +160,7 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
   closes. Whoever can reach the dashboard can read those levels at
   `/api/audio/levels`, which a token gates with the rest of the API.
 
-## Internet TV
+## IPTV
 
 An IPTV playlist's link often carries a token, and an Xtream playlist's play
 links carry its user name and password in their path. On the TV they are
@@ -195,7 +195,7 @@ A programme from a channel's archive is played the same way: its address
 carries the login and is given only to Home's own page.
 
 The PIN that locks channels on Glasshouse Home is kept as a salted SHA-256
-hash in Internet TV's settings, checked by the server, five wrong tries a
+hash in IPTV's settings, checked by the server, five wrong tries a
 minute at most, and cleared only by a request from the network (a
 dashboard), not from the TV itself. It is a lock on Home, not on the play
 links: someone who can reach the server from the TV can still play a locked

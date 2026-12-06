@@ -182,7 +182,7 @@ var POWER_OFF = 'action:powerOff';
  */
 var HOME_ASSISTANT = 'action:homeAssistant';
 /*
- * Glasshouse Home's Internet TV guide: the key opens Home as the Home key
+ * Glasshouse Home's IPTV guide: the key opens Home as the Home key
  * does, with { glasshouse: 'guide' }, and the view opens its guide. LG's
  * filters otherwise take the Guide key for LG's own broadcast guide, and the
  * page never sees it (G3, webOS 9.2.2). Offered while Glasshouse Home is on

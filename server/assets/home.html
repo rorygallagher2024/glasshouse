@@ -239,7 +239,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
    land a little below where they used to and fewer settle lower. The spacers shrink first, so rows taller than the space run on down
    rather than under the clock. A row with nothing to show is left out, and
    while arranging stands as a slot that can still be moved. */
-/* More rows than fit (a tuner's channels and Internet TV's under Apps and
+/* More rows than fit (a tuner's channels and IPTV's under Apps and
    Inputs) scroll within this area, keeping the row in focus in view, so
    the clock above them stays clear. */
 #rows{position:absolute;left:0;right:0;top:296px;bottom:40px;overflow:hidden;
@@ -642,7 +642,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .chip img,.chip .mono{display:block;width:46px;height:46px;border-radius:8px;margin-right:12px}
 .chip .mono{background:#2a2825;text-align:center;line-height:46px;font-family:'Outfit',sans-serif;font-size:22px;font-weight:300}
 .hit.on .chip.focus{background:rgba(20,19,16,.86);outline-color:#ece7df}
-/* Internet TV's hits: the channel's logo on the poster's place, OK plays. */
+/* IPTV's hits: the channel's logo on the poster's place, OK plays. */
 .hit .poster.glyph{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .hit .poster.glyph img{width:auto;height:auto;max-width:200px;max-height:96px;object-fit:contain}
 .hit .meta .live{color:#e9ad55}
@@ -772,7 +772,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     dev: t('home.row.inputs', 'Inputs'),
     ch: t('home.row.channels', 'Channels'),
     rec: t('home.row.recommended', 'Recommended'),
-    iptv: t('home.row.iptv', 'Internet TV'),
+    iptv: t('home.row.iptv', 'IPTV'),
     sport: t('home.row.sport', 'Sport now'),
     ha: t('home.row.ha', 'Home Assistant')
   };
@@ -780,9 +780,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // The remote's keys as webOS reports them to a page.
   var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, red: 403, green: 404, yellow: 405, blue: 406,
     chUp: 33, chDown: 34, info: 457, play: 415, pause: 19, stop: 413 };
-  // The Internet TV row's last tile while it has channels: the guide.
+  // The IPTV row's last tile while it has channels: the guide.
   var GUIDE_TILE = 'iptv-guide';
-  // Internet TV's Add channels tile: last in its row while arranging, and the row's only tile while it is empty.
+  // IPTV's Add channels tile: last in its row while arranging, and the row's only tile while it is empty.
   var ADD_TILE = 'iptv-add';
   // The More apps tile, last in the Apps row while any app is in the folder.
   var FOLDER_TILE = 'more-apps';
@@ -791,7 +791,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var BEAT_MS = 5000;
   var iptvWasUp = false;
   /*
-   * Internet TV's part of Home: the row's logos and programmes, the player,
+   * IPTV's part of Home: the row's logos and programmes, the player,
    * the guide and adding channels (home-iptv-ui.js, which plays with
    * home-iptv.js and is drawn by home-iptv.css). Only a TV with a playlist set
    * up loads it, once the catalogue says so, and a TV without one never
@@ -864,7 +864,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wireGlyphs: noop
   };
   var iptv = IPTV_OFF;
-  // Set while a playlist is: the next load starts on Internet TV's files at once.
+  // Set while a playlist is: the next load starts on IPTV's files at once.
   var IPTV_ON_KEY = 'glasshouse.iptv.on';
   var iptvWaiting = null, iptvFailed = false;
   var IPTV_LOAD_MS = 10000;
@@ -873,31 +873,31 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     try { if (on) window.localStorage.setItem(IPTV_ON_KEY, '1'); else window.localStorage.removeItem(IPTV_ON_KEY); } catch (e) {}
     return on && iptv === IPTV_OFF && !iptvFailed;
   }
-  // cb once Internet TV is in, or could not be: then the page goes on without it.
+  // cb once IPTV is in, or could not be: then the page goes on without it.
   function loadIptv(cb) {
     if (iptv !== IPTV_OFF || iptvFailed) { if (cb) cb(); return; }
     if (iptvWaiting) { if (cb) iptvWaiting.push(cb); return; }
     var waiting = iptvWaiting = cb ? [cb] : [];
     var left = 3, ok = true;
-    // Home is not held blank on a file that never comes: it goes on without Internet TV.
+    // Home is not held blank on a file that never comes: it goes on without IPTV.
     var stuck = setTimeout(function () { left = 1; one(false); }, IPTV_LOAD_MS);
     function one(good) {
       if (!good) ok = false;
       if (--left) return;
       clearTimeout(stuck);
       iptvWaiting = null;
-      if (!ok) console.error('home: Internet TV\'s files did not load');
+      if (!ok) console.error('home: IPTV\'s files did not load');
       else {
         try { iptv = window.TVWebHomeIptvUi.install(iptvHost()); } catch (e) {
           ok = false;
-          console.error('home: Internet TV could not start: ' + e.message);
+          console.error('home: IPTV could not start: ' + e.message);
         }
       }
       if (!ok) iptvFailed = true;
       waiting.forEach(function (f) { f(); });
     }
     // Loaded into an inline style element so applyColours() swaps the chosen
-    // text, accent and tile-highlight colours into Internet TV's rules too.
+    // text, accent and tile-highlight colours into IPTV's rules too.
     var cssReq = new XMLHttpRequest();
     cssReq.open('GET', '/assets/home-iptv.css', true);
     cssReq.onload = function () {
@@ -927,7 +927,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       document.head.appendChild(s);
     });
   }
-  // What Internet TV uses of the page. Some are read live: the frame trace wraps functions, and a load replaces data.
+  // What IPTV uses of the page. Some are read live: the frame trace wraps functions, and a load replaces data.
   function iptvHost() {
     return {
       $: $,
@@ -1322,7 +1322,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (kind === 'iptv') return tvNote(list);
     if (kind === 'sport') {
-      if (state.arranging) return t('home.sport.arrange', 'Today’s events on your Internet TV channels');
+      if (state.arranging) return t('home.sport.arrange', 'Today’s events on your IPTV channels');
       var later = list.filter(function (e) { return !e.live; }).length;
       return later ? t('home.sport.note', 'OK on one to come sets a reminder') : '';
     }
@@ -1595,7 +1595,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       return '<div class="' + cls + '" data-c="' + i + '">' + body + '</div>';
     },
-    // An event on one of Internet TV's channels: the event for a name, and when, over the channel's own name.
+    // An event on one of IPTV's channels: the event for a name, and when, over the channel's own name.
     sport: function (e, i) {
       var c = e.item, when = hm(new Date(e.start));
       return '<div class="tile ch tv sp' + (e.live ? ' onnow' : '') + (iptv.hasReminder(c, e) ? ' rem' : '') + '" data-c="' + i + '">' +
@@ -2265,8 +2265,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (pv.tv) {
         var tvOn = iptv.tvNow(it.id);
         title = it.name;
-        via = tvOn ? t('home.tv.via', 'Internet TV, {group}: {title}', { group: it.group || '', title: tvOn.title })
-          : it.group ? t('home.tv.viaGroup', 'Internet TV, {group}', { group: it.group }) : t('home.row.iptv', 'Internet TV');
+        via = tvOn ? t('home.tv.via', 'IPTV, {group}: {title}', { group: it.group || '', title: tvOn.title })
+          : it.group ? t('home.tv.viaGroup', 'IPTV, {group}', { group: it.group }) : t('home.row.iptv', 'IPTV');
       } else if (pv.port) {
         title = it.name;
         via = it.via ? t('home.dev.through', 'HDMI {port}, through {via}', { port: pv.port, via: it.via }) : t('home.dev.port', 'HDMI {port}', { port: pv.port });
@@ -3464,7 +3464,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * channel.
    */
   /*
-   * An Internet TV channel previews from the provider: no picture in
+   * An IPTV channel previews from the provider: no picture in
    * 6 s says so, and the size and kind of stream show once it plays.
    */
   var TV_DWELL_MS = 600;
@@ -3846,12 +3846,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // commit: Enter was pressed, so the titles take the focus once they come.
   // leftAt and leftSleeps: when an app was opened from the panel, and the
   // heartbeat's sleeps then.
-  // tv: Internet TV's hits, above LG's titles; tvOnly: opened from the guide, Internet TV alone.
+  // tv: IPTV's hits, above LG's titles; tvOnly: opened from the guide, IPTV alone.
   var finder = { open: false, typing: false, commit: false, okDown: false, loading: false, opening: false, query: '', results: [], row: 0, col: 0,
     revision: 0, timer: null, leftAt: 0, leftSleeps: null, shown: '', tv: [], tvOnly: false };
 
   function readyText() {
-    return finder.tvOnly ? t('home.search.tvReady', 'Channels and programmes in Internet TV\u2019s guide')
+    return finder.tvOnly ? t('home.search.tvReady', 'Channels and programmes in IPTV\u2019s guide')
       : t('home.search.ready', 'Films and series on this TV\u2019s apps, from LG\u2019s search');
   }
 
@@ -3998,12 +3998,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (rowCount()) stopTyping();
   }
 
-  // Rows in the panel: Internet TV's hits, then LG's titles.
+  // Rows in the panel: IPTV's hits, then LG's titles.
   function rowCount() { return finder.tv.length + finder.results.length; }
   function lgHit(row) { return finder.results[row - finder.tv.length]; }
 
   /*
-   * Internet TV's side of a search (lib/iptv find): the lineup's channels by
+   * IPTV's side of a search (lib/iptv find): the lineup's channels by
    * name and the guide's programmes by title, each tied to its channel in
    * the lineup. A programme gone by is there only where the archive has it.
    */
@@ -4041,7 +4041,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function tvFoundText() {
-    return finder.tv.length === 1 ? t('home.search.tvFoundOne', '1 hit in Internet TV') : t('home.search.tvFound', '{n} hits in Internet TV', { n: finder.tv.length });
+    return finder.tv.length === 1 ? t('home.search.tvFoundOne', '1 hit in IPTV') : t('home.search.tvFound', '{n} hits in IPTV', { n: finder.tv.length });
   }
 
   // On now, a day and time to come, or from the archive.
@@ -4501,7 +4501,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return;
     }
     /*
-     * OK in Internet TV's views is acted on at its release, and held it opens
+     * OK in IPTV's views is acted on at its release, and held it opens
      * the menu: a Magic Remote from 2025 on has no colour keys, nor pause.
      */
     if (iptv.player.open) {
@@ -5005,9 +5005,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   /*
-   * The wallpaper video and the preview's <video> (an Internet TV channel, a
+   * The wallpaper video and the preview's <video> (an IPTV channel, a
    * channel or an input) cannot both have the TV's video decoder: with a 4K
-   * HEVC wallpaper playing, an Internet TV stream never started. Paused, the
+   * HEVC wallpaper playing, an IPTV stream never started. Paused, the
    * wallpaper keeps the decoder; emptied and loaded, it lets it go, and plays
    * again from the same video once the preview's is released.
    */
@@ -6033,7 +6033,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // A reply sent before arranging or saving must not replace local edits.
       if (revision !== layoutRevision || ((layoutBusy || state.arranging) && !whileArranging)) return answer(false);
       if (data && r.rev && data.rev === r.rev && !state.arranging && !whileArranging) return sameCatalogue(r, answer);
-      // A playlist set up: Internet TV's part of Home first, then this reply again.
+      // A playlist set up: IPTV's part of Home first, then this reply again.
       if (iptvWanted(r)) return loadIptv(function () { applyCatalogue(r); });
       var firstLoad = !data;
       (r.iptv || []).forEach(iptv.tidyItem);

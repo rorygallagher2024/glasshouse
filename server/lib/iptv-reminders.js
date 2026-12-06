@@ -1,10 +1,10 @@
 /*
- * lib/iptv-reminders.js - reminders for Internet TV programmes to come.
+ * lib/iptv-reminders.js - reminders for IPTV programmes to come.
  *
  * The owner asks, from Home's guide or search, to be told when a programme
  * starts. A minute before it does, fire(reminder) is called (lib/iptv hands
  * it on to the TV: a question with Watch, lib/ask). Kept in reminders.json
- * beside Internet TV's settings, so they last over a restart; one whose
+ * beside IPTV's settings, so they last over a restart; one whose
  * programme ended while the TV was off goes unsaid.
  *
  * Strict ES5: the server runs under node 0.12 on the TV.

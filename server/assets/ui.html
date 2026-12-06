@@ -1799,7 +1799,7 @@
     <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-    <button type="button" data-home-view="iptv" onclick="setHomeSubView('iptv')" data-t="home.sub.iptv">Internet TV</button>
+    <button type="button" data-home-view="iptv" onclick="setHomeSubView('iptv')" data-t="home.sub.iptv">IPTV</button>
   </div>
   <div class="home-group" id="home-g-start" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.start">Starting up</div>
@@ -2329,7 +2329,7 @@
   <div class="btns home-arrange" data-home-sub="rows" style="max-width:240px"><button type="button" class="pill idle" id="home-reset" onclick="homeResetLayout()" data-t="home.reset">Reset the layout</button></div>
   <div class="sub home-arrange" data-home-sub="rows" data-t="home.resetDesc">The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are.</div>
 
-  <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">Internet TV</div>
+  <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">IPTV</div>
   <div class="sub" data-home-sub="iptv" data-t="home.tv.intro">Channels from your IPTV provider, in a row of their own on Glasshouse Home. Add the same M3U link or Xtream login your IPTV app uses, It is kept on the TV and never shown here again.</div>
   <div id="home-tv" data-home-sub="iptv"></div>
   <!-- In a wrapper of its own: the table's grid rule outranks the one that
@@ -2339,7 +2339,7 @@
       <div class="prot-row home-gh-row home-show-row" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="home.showTvLogos">Channel logos</div>
-          <div class="prot-desc" data-t="home.showTvLogosDescName">On Internet TV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
+          <div class="prot-desc" data-t="home.showTvLogosDescName">On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="home-show-tv-logos" onclick="homeShow('showTvLogos')">&mdash;</button></div>
       </div>
@@ -3435,7 +3435,7 @@
   <header class="tvm-top">
     <button type="button" class="tvm-back" onclick="tvmClose()"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span data-t="home.tvm.back">Home</span></button>
     <div class="tvm-titles">
-      <h2 id="tvm-title" data-t="home.tvm.title">Internet TV channels</h2>
+      <h2 id="tvm-title" data-t="home.tvm.title">IPTV channels</h2>
       <div id="tvm-summary" class="tvm-sub"></div>
     </div>
     <button type="button" id="tvm-undo" class="tvm-undo" disabled onclick="tvmUndo()" title="Undo the last change (Ctrl+Z)" data-t-title="home.tvm.undoTip"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5L2.5 6.5l3 3" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3 6.5h6.5a3.5 3.5 0 010 7H7" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span data-t="home.tvm.undo">Undo</span></button>
