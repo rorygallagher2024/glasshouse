@@ -4246,6 +4246,13 @@ async function visitHomeInternetTv(browser, base, problems) {
     for (const code of list) for (const type of ['keydown', 'keyup']) document.dispatchEvent(new KeyboardEvent(type, { keyCode: code, bubbles: true }));
   }, codes);
   const key = code => keys([code]);
+  // Yellow lists the stream formats with the one playing in focus: the other one, then OK.
+  const otherFormat = async () => {
+    await key(405);
+    await page.waitForSelector('#player.list #clItems .cl.on');
+    const on = await page.locator('#clItems .cl.on').getAttribute('data-lp');
+    await keys([on === '0' ? 40 : 38, 13]);
+  };
   // Back closes the band if it is up, then the player: the band shows itself on each channel change.
   const leavePlayer = async () => {
     if (/band/.test(await page.locator('#player').getAttribute('class'))) await key(461);
@@ -4273,14 +4280,14 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (streams.length !== 1) fail('the preview grown to the player opened the stream again');
     if (!await waitUntil(page, () => leases.some(l => l.full === true))) fail('the player did not say it is full screen');
     await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: play as MPEG-TS'));
-    await key(405);
+    await otherFormat();
     await page.waitForFunction(() => /x1\.ts/.test(document.getElementById('pvVideo').getAttribute('src')));
     await playing();
     if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
 
     refuseOutput = true;
     const beforeRefused = streams.length;
-    await key(405);
+    await otherFormat();
     await page.waitForFunction(() => document.getElementById('pmsg').textContent.includes('That didn’t save'));
     if (streams.length !== beforeRefused) fail('a refused format save silently reopened the old stream');
     await key(13);
@@ -4290,7 +4297,7 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     holdOutput = true;
     const pendingOutput = page.waitForRequest(r => new URL(r.url()).pathname === '/api/iptv/output');
-    await key(405);
+    await otherFormat();
     await pendingOutput;
     await leavePlayer();
     await page.waitForFunction(() => !!document.getElementById('pvVideo').getAttribute('src'));

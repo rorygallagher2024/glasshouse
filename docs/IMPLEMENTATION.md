@@ -270,13 +270,53 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `streamPort`, set, replaces it in `streamUrl` for every channel, for a
   tuner whose channels are to come from a different port instead, such as a
   transcoding profile on its own port.
-  A tuner whose stream port asks for a login (`streamLogin`) is played through
-  `/api/iptv/relay`, for the TV's own Home only: a `<video>` cannot send a
-  login and drops one written into its URL. The server asks the tuner with
-  Basic auth and pipes the transport stream through unread. Only the tuner's
-  own host name is asked, an answer other than 200 is a 502 (`login` for a
-  401 or 403), a silent tuner is dropped after 20 s, and the recording that
-  lets Home pause is not used for such a channel.
+  A tuner's channels are played through `/api/iptv/relay`, for the TV's own
+  Home only. For a tuner whose stream port asks for a login (`streamLogin`),
+  the server asks it with Basic auth: a `<video>` cannot send a login and
+  drops one written into its URL. The stream passes through
+  `lib/iptv-tsaudio`, which reads the channel's sound tracks from its PMT:
+  the receiver streams every track a channel carries (TVN 7 HD: Polish in
+  MPEG audio and the original in AC-3), but the TV's player plays the first
+  one listed and offers no other (webOS 11 listed one). The PMT is found by
+  the program number in the channel's reference, as the receiver passes the
+  transponder's whole PAT, and gathered over the packets it takes (TVN 7
+  HD's is 194 bytes). With a track asked for (`audio=PID` or `lang=` ISO
+  639, from Home), each PMT is rewritten to list that one alone, with its
+  CRC, in as many packets as it needs, and the other tracks' packets are
+  dropped (not the PCR's, should it ride on one). Nothing asked for, the
+  stream passes unchanged. `/api/iptv/tracks` gives Home the list the relay
+  read; switching opens the channel again with the new choice, and the
+  language is kept for the next channel.
+  The same PMT's teletext descriptor names the subtitle pages (types 2 and
+  5); `lib/iptv-teletext` reads those PIDs' PES as each is whole (by its
+  length), decodes rows 1 to 23 of the pages (bit-reversed bytes, Hamming
+  8/4 addresses and header, odd-parity 7-bit text, the 13 national
+  characters chosen by the page's language: TVN 7 HD's `|@_}{` are
+  `śąółż`), and keeps a cue at the next header of the page's magazine, with
+  the header's PTS, an empty one for a cleared page and none for a page sent
+  again. `/api/iptv/subs?page=777&since=` gives Home the cues and the relay's
+  clock: the first and latest video PTS it sent. Home draws a cue at its PTS
+  against the `<video>`'s `currentTime`, read as PTS when it is within two
+  minutes of the latest, else as time since the first (which one the TV's
+  player does is logged as a `subs` stream event).
+  A tuner that serves HLS (openATV's `enigma2-live555`, HLS in Transcoding
+  Settings) is found when its playlist is read: OpenWebif's `/ajax/webtv`
+  page passes the HLS server's address to its player setup
+  (`playerObj.setup('', '8001', 'http://host:8090/stream.m3u8', …)`), empty
+  while it is off, and its port and path go into the snapshot's `meta.json`
+  as `hls`. The HLS port itself is never asked: any request there, even for
+  `/`, starts the receiver's encoder on the last channel. Such a tuner's
+  channels are switchable: HLS is `http://<tuner>:8090/stream.m3u8?ref=<ref>`,
+  played by the TV's player straight from the tuner (H.264 with one AAC
+  track, a few seconds of a placeholder first), and MPEG-TS goes through the
+  relay as above, which always asks for MPEG-TS. `hlsFirst` makes HLS the
+  default and `flip` lists the channels the owner switched the other way
+  (`setOutput`). An address with a login is not used, as the TV's player
+  cannot send one. HLS fails behind a stream port login on openATV 8.1:
+  `enigma2-live555` reads 8001 without one (openatv/enigma2#4118).
+  Only the tuner's own host name is asked, an answer other than 200 is a 502 (`login` for a 401 or 403), a
+  silent tuner is dropped after 20 s, and the recording that lets Home pause
+  is not used for such a channel.
 - **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
   the row's favourites, and its short EPG for the favourites every 30

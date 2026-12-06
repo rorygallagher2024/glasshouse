@@ -53,22 +53,27 @@ var mockStorage = {
   var tr = homeIptv.createTracks(st);
   var v = video([['Svenska', 'swe'], ['English', 'eng']], [['Svenska', 'sv'], ['', 'en'], ['id3', '', 'metadata']]);
   assert.strictEqual(tr.list(v).text.length, 2, 'metadata tracks are not subtitles');
-  assert.strictEqual(tr.nextAudio(v), 1);
+  assert.strictEqual(tr.selectAudio(v, 1), true);
   assert.deepEqual(v.audioTracks.map(function (a) { return a.enabled; }), [false, true], 'one sound track at a time');
-  assert.strictEqual(tr.nextText(v), 0);
-  assert.strictEqual(tr.nextText(v), 1);
+  assert.strictEqual(tr.selectText(v, 1), true);
   assert.deepEqual(v.textTracks.map(function (x) { return x.mode; }), ['disabled', 'showing', 'disabled']);
   // A later stream takes the languages chosen.
   var w = video([['Svenska', 'swe'], ['English', 'eng']], [['Svenska', 'sv'], ['English', 'en']]);
   tr.applyPreferred(w);
   assert.strictEqual(w.audioTracks[1].enabled, true, 'the sound chosen before');
   assert.strictEqual(w.textTracks[1].mode, 'showing', 'the subtitles chosen before');
-  assert.strictEqual(tr.nextText(v), -1, 'after the last, subtitles go off');
+  assert.strictEqual(tr.selectText(v, -1), true, 'Off, from the list');
   tr.applyPreferred(w);
   assert.deepEqual(w.textTracks.map(function (x) { return x.mode; }), ['disabled', 'disabled'], 'off stays off');
-  assert.strictEqual(tr.nextAudio(video([['', 'swe']], [])), -1, 'one sound track has nothing to switch to');
-  assert.strictEqual(tr.nextText({}), null, 'a player that lists none');
-  console.log('  \u2713 sound and subtitle tracks switch in turn, and the languages chosen carry to the next stream');
+  assert.strictEqual(tr.selectAudio(video([['', 'swe']], []), 1), false, 'no such sound track');
+  assert.strictEqual(tr.selectText({}, 0), false, 'a player that lists none');
+  // A tuner's channel: the language chosen from the relay's list is kept for the next one.
+  var tr2 = homeIptv.createTracks(st);
+  tr2.setAudioPref('org');
+  assert.strictEqual(homeIptv.createTracks(st).preferredAudio(), 'org');
+  tr2.setAudioPref('');
+  assert.strictEqual(tr2.preferredAudio(), '', 'the stream\'s own sound');
+  console.log('  \u2713 sound and subtitle tracks are chosen from a list, and the languages chosen carry to the next stream');
 })();
 
 var memo = homeIptv.createCushionMemo(mockStorage, { saveDelayMs: 5 });
