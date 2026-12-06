@@ -33,7 +33,7 @@ var RCU_KEY_CODES = {
   fastForward: 208,
   fastforward: 208,
   rewind: 168,
-  // The remote's CH+ and CH-: Live TV changes channel, and so does Internet TV in Home.
+  // The remote's CH+ and CH-: Live TV changes channel, and so does IPTV in Home.
   channelUp: 402,
   channelDown: 403
 };

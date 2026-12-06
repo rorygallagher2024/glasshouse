@@ -1,5 +1,5 @@
 /**
- * test/test-home-iptv-seam.js - Home and its Internet TV part agree on what
+ * test/test-home-iptv-seam.js - Home and its IPTV part agree on what
  * passes between them
  *
  * home.html loads home-iptv-ui.js only where a playlist is set up, and until
@@ -38,7 +38,7 @@ var given = keys(block(mod, '    return {\n', '\n    };'));
 var host = keys(block(page, '  function iptvHost() {', '\n  }\n'));
 var read = names(mod, /(^|[^\w$.])h\.([A-Za-z_$][\w$]*)/g);
 
-assert.ok(called.length > 30, 'the page calls Internet TV through iptv');
+assert.ok(called.length > 30, 'the page calls IPTV through iptv');
 assert.deepEqual(missing(called, stubs), [], 'every iptv.<name> the page calls has a stand-in');
 assert.deepEqual(missing(called, given), [], 'every iptv.<name> the page calls is given by the module');
 assert.deepEqual(missing(stubs, given), [], 'no stand-in is left for something the module no longer gives');
@@ -49,10 +49,10 @@ console.log('  ✓ every h.<name> the module reads is handed over (' + read.leng
 
 // The page holds nothing of the module's: its markup, styles and player are loaded with it.
 ['<section id="guide">', '<section id="adder">', '<div id="player"', '<script src="/assets/home-iptv.js">',
-  '/* Internet TV. Its tiles keep'].forEach(function (s) {
+  '/* IPTV. Its tiles keep'].forEach(function (s) {
   assert.equal(page.indexOf(s), -1, s + ' is not in home.html');
 });
-console.log('  ✓ home.html carries none of Internet TV\'s markup, styles or scripts');
+console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts');
 
 // install() against a page with only what the host gives: it draws its markup and returns its calls.
 (function () {

@@ -46,7 +46,7 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     ---
 
-    Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Minimal, Glasshouse Bar or your own. Also Internet TV and Home Assistant on Home.
+    Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Minimal, Glasshouse Bar or your own. Also IPTV and Home Assistant on Home.
 
 -   **[Inputs](inputs.md)**
 

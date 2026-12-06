@@ -991,7 +991,7 @@ step('an input keeps its hiding, place and name whether the TV lists its device 
   });
 });
 
-step('opening an unstarred Internet TV channel accepts the lineup and refuses an unknown channel', function (done) {
+step('opening an unstarred IPTV channel accepts the lineup and refuses an unknown channel', function (done) {
   start(null, { iptv: {
     rowItems: function () { return []; },
     lineup: function () { return { channels: [{ id: 'p0a1b2c3d:x1' }] }; }

@@ -719,7 +719,7 @@ step(function (next) {
   }));
 });
 
-// The Guide key can open Glasshouse Home's Internet TV guide, where Home is on
+// The Guide key can open Glasshouse Home's IPTV guide, where Home is on
 // with a playlist: Home opens as the Home key opens it, asked for its guide.
 step(function (next) {
   var on = false;
@@ -761,7 +761,7 @@ step(function (next) {
               setTimeout(function () {
                 assert.strictEqual(tv.keys.keys.guide, 'action:homeGuide', 'back once available');
                 rk.setRemoteKey('guide', 'lg', '', guard(function () {
-                  console.log('  ✓ with Glasshouse Home on and a playlist, Guide can open its Internet TV guide instead of LG\'s, and is LG\'s again while it cannot');
+                  console.log('  ✓ with Glasshouse Home on and a playlist, Guide can open its IPTV guide instead of LG\'s, and is LG\'s again while it cannot');
                   next();
                 }));
               }, 50);

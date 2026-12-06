@@ -216,7 +216,7 @@ async function main() {
     host: '0.0.0.0',
     allowControl: true,
     allowPower: true,
-    // Internet TV's overdue jobs start 5 s after the server, not 3 to 8 minutes;
+    // IPTV's overdue jobs start 5 s after the server, not 3 to 8 minutes;
     // a folder stands in for a USB stick, for pausing live TV and recordings.
     iptv: { catchupMs: 5000, usbRoot: usbRoot, mountsFile: path.join(usbRoot, 'mounts') },
     token: ''

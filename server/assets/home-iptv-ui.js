@@ -1,5 +1,5 @@
 /*
- * Glasshouse Home's Internet TV: the row's channel logos and programmes, the
+ * Glasshouse Home's IPTV: the row's channel logos and programmes, the
  * player, the guide and adding channels, over lib/iptv on the server.
  * home.html loads it, with home-iptv.js and home-iptv.css, only once a
  * playlist is set up (loadIptv), so Home on a TV without one never parses
@@ -100,7 +100,7 @@
     // ---------------------------------------------------------------- internet tv
 
     /*
-     * Internet TV: channels from the owner's IPTV playlists (lib/iptv). The
+     * IPTV: channels from the owner's IPTV playlists (lib/iptv). The
      * server gives the row's tiles, now and next, and a play URL at each play;
      * the page plays the stream in the preview's own <video>, so the preview,
      * the player and a channel change all share one connection to the
@@ -333,7 +333,7 @@
     // ---------------------------------------------------------------- player
 
     /*
-     * OK on an Internet TV tile. Its order is the row's as it stands when the
+     * OK on an IPTV tile. Its order is the row's as it stands when the
      * player opens, frozen until it closes, so channel up and down and the
      * numbers reach the same channels however the row would reorder itself.
      */
@@ -1487,7 +1487,7 @@
     // ---------------------------------------------------------------- guide
 
     /*
-     * The guide: two and a half hours of Internet TV's channels at a time,
+     * The guide: two and a half hours of IPTV's channels at a time,
      * from the half hour before now, in the rows' place. The day files of each
      * channel's schedule come from the server as they were written (lib/iptv),
      * a channel at a time as its row comes into view. Up and down keep the
@@ -1967,7 +1967,7 @@
       } else if (k === KEY.down) guide.row = Math.min(guide.list.length - 1, guide.row + 1);
       else if (k === KEY.yellow) return openListMenu(it, it ? guideFocus(it) : null);
       else if (k === KEY.blue) {
-        // Search: Internet TV's channels and the guide's programmes.
+        // Search: IPTV's channels and the guide's programmes.
         closeGuide();
         return openSearch(true);
       } else if (k === KEY.red || k === KEY.green) {

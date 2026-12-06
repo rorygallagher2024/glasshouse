@@ -4169,7 +4169,7 @@ async function visitTvNonOled(browser, base, problems) {
 }
 
 /*
- * Internet TV on Glasshouse Home, its API answered here: the row with names
+ * IPTV on Glasshouse Home, its API answered here: the row with names
  * tidied, a stream previewed after its dwell with the lease taken, the
  * preview grown into the player without opening the stream again, the
  * channel list and a channel change releasing the last stream before the
@@ -4178,7 +4178,7 @@ async function visitTvNonOled(browser, base, problems) {
  */
 async function visitHomeInternetTv(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  const fail = m => problems.push('Home Internet TV: ' + m);
+  const fail = m => problems.push('Home IPTV: ' + m);
   page.on('pageerror', e => fail(e.message));
   // What happened, in order: the page's releases and plays, and the stream requests answered here.
   const trace = [];
@@ -4441,7 +4441,7 @@ async function visitHomeInternetTv(browser, base, problems) {
  * remote. Each edit is the POST the server would get.
  */
 async function visitIptvChannels(browser, base, problems) {
-  const fail = m => problems.push('Internet TV channels: ' + m);
+  const fail = m => problems.push('IPTV channels: ' + m);
   const posts = [];
   const channels = [
     { id: 'p1:x1', pl: 'p1', key: 'x1', sid: 's00000001', number: '101', name: 'Harbour News', group: 'UK | News' },
@@ -4558,7 +4558,7 @@ async function visitIptvChannels(browser, base, problems) {
         order: { iptv: ['p1:x2', 'p1:x1'] }, iptv: channels }
     } }));
     await page.goto(base + '/assets/dashboard.html?tab=home');
-    await page.locator('#rows .row').filter({ hasText: /^Internet TV/ }).first().click();
+    await page.locator('#rows .row').filter({ hasText: /^IPTV/ }).first().click();
     const peek = await page.locator('#hintPeek span').allTextContents();
     if (peek.join(',') !== 'World Today,Harbour News') fail('TV app: the row preview did not follow Last opened order: ' + peek.join(','));
     await page.keyboard.press('Enter');

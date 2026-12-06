@@ -1,5 +1,5 @@
 /*
- * lib/iptv-recordings.js - Internet TV programmes recorded to a USB stick
+ * lib/iptv-recordings.js - IPTV programmes recorded to a USB stick
  *
  * The owner asks, from Home's guide, for a programme to be recorded: one on
  * now, from now to its end, or one to come. Half a minute before it starts
@@ -8,7 +8,7 @@
  * five minutes past the guide's end. One recording at a time: it takes one
  * of the account's streams, as a second TV watching would.
  *
- * recordings.json, beside Internet TV's settings, lists them: scheduled,
+ * recordings.json, beside IPTV's settings, lists them: scheduled,
  * recording, done, cut (the server stopped under it) or failed. The files
  * stay on the stick until the recording is removed here; Home plays them
  * through /api/iptv/recording.

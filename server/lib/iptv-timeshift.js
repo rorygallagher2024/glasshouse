@@ -1,5 +1,5 @@
 /*
- * lib/iptv-timeshift.js - pausing live Internet TV: the server's side of the
+ * lib/iptv-timeshift.js - pausing live IPTV: the server's side of the
  * recording a USB stick holds while Glasshouse Home plays a channel full
  * screen (lib/iptv-timeshift-worker does the recording and serving)
  *

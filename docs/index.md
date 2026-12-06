@@ -122,7 +122,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    A replacement Home app with full control over what displays, and no ads: your own pictures or videos as the background, the remote's battery after the date, a row of Internet TV channels from your own IPTV playlist or satellite tuner, and your Home Assistant lights and switches. Or choose Glasshouse Minimal, Glasshouse Bar along the bottom of the picture, a launcher of your own, or a web page such as a Home Assistant dashboard. Reported working on webOS 3 to 7 and 9 to 11, and offered with a note on other versions.
+    A replacement Home app with full control over what displays, and no ads: your own pictures or videos as the background, the remote's battery after the date, a row of IPTV channels from your own IPTV playlist or satellite tuner, and your Home Assistant lights and switches. Or choose Glasshouse Minimal, Glasshouse Bar along the bottom of the picture, a launcher of your own, or a web page such as a Home Assistant dashboard. Reported working on webOS 3 to 7 and 9 to 11, and offered with a note on other versions.
 
 -   **[Controlling the TV without the cloud](dashboard/control.md)**
 
@@ -158,7 +158,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and Internet TV channels together, and button press events let your TV remote control your smart home.
+    The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and IPTV channels together, and button press events let your TV remote control your smart home.
 
 -   **[Controlling your home from the TV](HOME-ASSISTANT.md#home-assistant-control-bar)**
 

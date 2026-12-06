@@ -1,5 +1,5 @@
 /*
- * Reminders for Internet TV programmes (server/lib/iptv-reminders.js): set
+ * Reminders for IPTV programmes (server/lib/iptv-reminders.js): set
  * and taken off, kept over a restart, said once a minute before the start,
  * and dropped unsaid once the programme has ended.
  */

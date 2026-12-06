@@ -1,5 +1,5 @@
 /*
- * A tuner channel's teletext subtitles, for the Internet TV relay (lib/iptv
+ * A tuner channel's teletext subtitles, for the IPTV relay (lib/iptv
  * relayStream, through lib/iptv-tsaudio, which finds the pages in the PMT).
  *
  * An Enigma2 receiver streams a channel's teletext, and the TV's own player

@@ -1,5 +1,5 @@
 /*
- * Recordings of Internet TV programmes (server/lib/iptv-recordings.js) with
+ * Recordings of IPTV programmes (server/lib/iptv-recordings.js) with
  * the real worker and curl against a local provider: a programme on now
  * recorded to the stick's folder, parts begun at the size limit, a dropped
  * download going on in the same file, refusals, stopping and removing.

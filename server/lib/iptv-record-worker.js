@@ -1,5 +1,5 @@
 /*
- * lib/iptv-record-worker.js - records an Internet TV programme to a USB stick
+ * lib/iptv-record-worker.js - records an IPTV programme to a USB stick
  *
  * A child of the server (lib/iptv-recordings). curl or wget writes the
  * provider's MPEG-TS stream straight into the file: the bytes pass through

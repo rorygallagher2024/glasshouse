@@ -1,5 +1,5 @@
 /*
- * home-iptv.js - Internet TV stream and MPEG-TS MSE player for Glasshouse Home.
+ * home-iptv.js - IPTV stream and MPEG-TS MSE player for Glasshouse Home.
  *
  * Manages one live stream at a time in Home's preview <video>: native TV
  * playback for HLS, timeshift recordings and fallback streams, and mpegts.js

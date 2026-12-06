@@ -53,7 +53,7 @@ var LG_FULLHOME = 'com.webos.app.fullhome';
 var SETTINGS = 'com.webos.service.settings/';
 
 // rec, the apps' recommendations, sits under the Apps row it follows and is not arranged tile by tile.
-// iptv, Internet TV (lib/iptv), holds the channels added from the owner's
+// iptv, IPTV (lib/iptv), holds the channels added from the owner's
 // playlists, in the order of its selection.json rather than home.json's.
 // ha, the optional Home Assistant row, reads lib/habar's entity list.
 var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
@@ -804,7 +804,7 @@ function normalise(raw) {
   ROWS.forEach(function (r) {
     if (rows.indexOf(r) !== -1) return;
     // A layout saved before the Recommended row gets it under Apps, whose cards it shows,
-    // and one from before the Sport row gets it above Internet TV, whose channels it opens.
+    // and one from before the Sport row gets it above IPTV, whose channels it opens.
     rows.splice(r === 'rec' ? rows.indexOf('app') + 1 : r === 'sport' && rows.indexOf('iptv') !== -1 ? rows.indexOf('iptv') : rows.length, 0, r);
   });
   d.rows = rows;
@@ -827,7 +827,7 @@ function normalise(raw) {
     .filter(function (id) { return chHidden.indexOf(id) === -1; });
   d.order.ch = [];
   d.hidden.ch = [];
-  // Internet TV's channels are added and removed in lib/iptv, whose list is the order.
+  // IPTV's channels are added and removed in lib/iptv, whose list is the order.
   d.order.iptv = [];
   d.hidden.iptv = [];
   // The Sport row is the day's events: nothing in it is arranged or hidden.
@@ -1024,7 +1024,7 @@ function readConfig() {
  */
 // The view reloads when this changes, so it also follows the ad blocker
 // blocking or freeing LG's search, which is not saved in the layout.
-// Internet TV's revision too: a playlist read, a guide or a channel added.
+// IPTV's revision too: a playlist read, a guide or a channel added.
 // And card icons or the own sound added or removed (mediaRevision).
 function layoutVersion() {
   readConfig();
@@ -1172,7 +1172,7 @@ function setLayout(body, cb) {
     colours: body.colours !== undefined ? body.colours : c.colours,
     tileHighlight: body.tileHighlight !== undefined ? body.tileHighlight : c.tileHighlight
   });
-  // A moved or emptied Internet TV row reorders, or removes from, its channels.
+  // A moved or emptied IPTV row reorders, or removes from, its channels.
   if (iptvModule && body.order && isArray(body.order.iptv)) iptvModule.setOrder(stringList(body.order.iptv, 100));
   if (body.haRow === true) next.hiddenRows = next.hiddenRows.filter(function (r) { return r !== 'ha'; });
   if (body.reset === true) {
@@ -2931,7 +2931,7 @@ function openAirPlay(cb) {
 }
 
 /*
- * Plays an Internet TV channel full screen on Home: the view is launched with
+ * Plays an IPTV channel full screen on Home: the view is launched with
  * the channel in its parameters and opens its player on it.
  */
 function playChannel(pl, key, cb) {
@@ -2943,7 +2943,7 @@ function playChannel(pl, key, cb) {
 }
 
 /*
- * Opens Internet TV's guide on Home, for a source picked in Home Assistant's
+ * Opens IPTV's guide on Home, for a source picked in Home Assistant's
  * media player: the view is launched asking for its guide, as the remote's
  * Guide key does (lib/remotekeys).
  */
@@ -4075,7 +4075,7 @@ function beat(body) {
   if (body && typeof body.focused === 'boolean') {
     viewFocus = { focused: body.focused, visible: String(body.visible || ''), at: lastBeatAt };
   }
-  // Whether Internet TV is in front, its guide or a player: Home Assistant's media player shows IPTV then.
+  // Whether IPTV is in front, its guide or a player: Home Assistant's media player shows IPTV then.
   if (iptvModule && body && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && viewInFront());
   beats++;
   if (viewInFront()) { watchBeat(beatGraceMs); refreshEntityInfo(); refreshNews(); }

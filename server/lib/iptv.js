@@ -1,5 +1,5 @@
 /*
- * lib/iptv.js - Internet TV on Glasshouse Home: the owner's IPTV playlists,
+ * lib/iptv.js - IPTV on Glasshouse Home: the owner's IPTV playlists,
  * the channels added from them, and the worker jobs that read them
  *
  * The owner gives Glasshouse the M3U link or Xtream login they gave IPTV
@@ -141,7 +141,7 @@ var leaseUntil = 0;
 var fullUntil = 0;
 // The channel's player is up, playing or paused, which keeps it as the one shown.
 var shownUntil = 0;
-// Home has Internet TV in front, its guide or a channel, as its heartbeat says.
+// Home has IPTV in front, its guide or a channel, as its heartbeat says.
 var FRONT_MS = 15000;
 var frontUntil = 0;
 var playing = null;   // 'playlist:key' of the channel Home plays full screen
@@ -1069,7 +1069,7 @@ function itemOf(c) {
   return item;
 }
 
-// The Internet TV row's tiles: the favourites, in their order.
+// The IPTV row's tiles: the favourites, in their order.
 function rowItems() {
   return getLineup().favourites.map(itemOf);
 }
@@ -1349,7 +1349,7 @@ function search(id, q, group, cb) {
 }
 
 /*
- * Home's search of Internet TV: the lineup's channels whose name has every
+ * Home's search of IPTV: the lineup's channels whose name has every
  * word, and the guide's programmes on them whose title or description does
  * (the worker's find job, a playlist at a time): on now, to come, and gone
  * by where the channel's archive still has them. Never a link.
@@ -2236,7 +2236,7 @@ function haChannels() {
 function timeshiftStats(id, key) { return timeshift.stats(id + ':' + key); }
 
 /*
- * Whether live Internet TV may pause, recorded to a USB stick. Off ends a
+ * Whether live IPTV may pause, recorded to a USB stick. Off ends a
  * recording at once and takes its files.
  */
 function setTimeshift(body) {
@@ -2325,7 +2325,7 @@ function timeshiftStatus(cb) {
  * player up only while it is full screen.
  */
 /*
- * Home says, with each heartbeat, whether Internet TV is in front: its guide
+ * Home says, with each heartbeat, whether IPTV is in front: its guide
  * or a channel's player. Changes are told to onFront, which Home Assistant's
  * media player follows.
  */
