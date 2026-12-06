@@ -4412,6 +4412,8 @@
  "pic.defaultOption": {"text": "{value} (oletus)", "from": "{value} (default)"},
  "pic.wb.pointTitle": {"text": "{colour} tasolla {level} %", "from": "{colour} at {level}%"},
  "pic.wb.level": {"text": "Signaalin taso", "from": "Signal level"},
+ "pic.wb.code": {"text": "Koodiarvo", "from": "Code value"},
+ "pic.wb.codeTitle": {"text": "{colour} koodiarvolla {level}", "from": "{colour} at code value {level}"},
  "srv.lgs.wbMethod": {"text": "Menetelmä", "from": "Method"},
  "srv.lgs.wbMethod.desc": {"text": "Kahdella pisteellä vahvistus ja siirtymä säätävät valkotasapainon. Useammalla jokainen väri säädetään jokaisella signaalin tasolla.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
  "srv.lgs.wbMethod.2": {"text": "2 pistettä", "from": "2 points"},

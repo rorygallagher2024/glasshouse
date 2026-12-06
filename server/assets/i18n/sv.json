@@ -4508,6 +4508,8 @@
  "pic.defaultOption": {"text": "{value} (standard)", "from": "{value} (default)"},
  "pic.wb.pointTitle": {"text": "{colour} vid {level} %", "from": "{colour} at {level}%"},
  "pic.wb.level": {"text": "Signalnivå", "from": "Signal level"},
+ "pic.wb.code": {"text": "Kodvärde", "from": "Code value"},
+ "pic.wb.codeTitle": {"text": "{colour} vid kodvärde {level}", "from": "{colour} at code value {level}"},
  "srv.lgs.wbMethod": {"text": "Metod", "from": "Method"},
  "srv.lgs.wbMethod.desc": {"text": "Med 2 punkter ställer förstärkning och förskjutning in vitbalansen. Med fler ställs varje färg in vid varje signalnivå.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
  "srv.lgs.wbMethod.2": {"text": "2 punkter", "from": "2 points"},

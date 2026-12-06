@@ -4361,6 +4361,8 @@
  "pic.defaultOption": {"text": "{value} (predeterminado)", "from": "{value} (default)"},
  "pic.wb.pointTitle": {"text": "{colour} al {level} %", "from": "{colour} at {level}%"},
  "pic.wb.level": {"text": "Nivel de señal", "from": "Signal level"},
+ "pic.wb.code": {"text": "Valor de código", "from": "Code value"},
+ "pic.wb.codeTitle": {"text": "{colour} en el valor de código {level}", "from": "{colour} at code value {level}"},
  "srv.lgs.wbMethod": {"text": "Método", "from": "Method"},
  "srv.lgs.wbMethod.desc": {"text": "Con 2 puntos, la ganancia y el desplazamiento ajustan el balance de blancos. Con más, cada color se ajusta en cada nivel de señal.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
  "srv.lgs.wbMethod.2": {"text": "2 puntos", "from": "2 points"},
