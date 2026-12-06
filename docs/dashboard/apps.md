@@ -20,7 +20,7 @@ Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalIns
 
 Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
 
-With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, each page can open in it or in LG's Web Browser: **Opens in** picks one when adding a page or editing it, and each page shows which it opens in. A page moved to the other browser becomes a new tile at the end of the Home screen, as a tile can't change app. A settings backup keeps each page's browser; restored to a TV without Chromium, the page opens in LG's browser.
+With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser.
 
 ## Catalog
 

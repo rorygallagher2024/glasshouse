@@ -119,6 +119,8 @@ var LG_HOME_TILE = 'lg-home';
  * point id: several pages share a browser's app id, and no app id has a colon.
  */
 var PAGE_PREFIX = 'page:';
+// The browser saved pages open in, from config.json (lib/browsers).
+var pageBrowserFn = function () { return browsers.LG_BROWSER; };
 // The moving backgrounds the view can draw in place of the wallpaper pictures.
 var WALL_ANIMS = ['off', 'waves', 'particles', 'aquarium', 'aurora', 'glow', 'stars', 'ripples'];
 // How many minutes each picture of the shuffled collection stays (lib/home-wallpapers).
@@ -2865,6 +2867,22 @@ function launch(id, params, cb) {
 }
 
 /*
+ * A saved page, in the browser chosen on the Apps tab, at its address. Chromium
+ * reads target as LG's browser does (lib/browsers). Where the chosen one does
+ * not open, as once Chromium is uninstalled, the tile's own app does, as LG's
+ * Home would open it.
+ */
+function openPage(hit, cb) {
+  var params = { target: hit.page };
+  var chosen = pageBrowserFn();
+  if (chosen === hit.browser) return launch(hit.browser, params, cb);
+  launch(chosen, params, function (r) {
+    if (r.ok) return cb(r);
+    launch(hit.browser, params, cb);
+  });
+}
+
+/*
  * An app opened from Home, asking about its update where one waits (#1927).
  * sam asks whether to update an app that has one waiting only when the launch
  * says checkUpdateOnLaunch, which LG's Home sends and a plain launch does not:
@@ -2990,8 +3008,7 @@ function open(body, cb) {
       var hit = null;
       (apps || []).forEach(function (a) { if (a.id === id) hit = a; });
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
-      // A saved page opens as LG's tile opens it: its browser, at its address.
-      if (hit.page) return launch(hit.browser, { target: hit.page }, opened('app', id, cb));
+      if (hit.page) return openPage(hit, opened('app', id, cb));
       if (id === AIRPLAY_APP) return openAirPlay(opened('app', id, cb));
       launchApp(id, opened('app', id, cb));
     });
@@ -4799,6 +4816,7 @@ function init(opts) {
   liveState = opts.liveState || null;
   historyModule = opts.history || null;
   iptvModule = opts.iptv || null;
+  pageBrowserFn = typeof opts.pageBrowser === 'function' ? opts.pageBrowser : function () { return browsers.LG_BROWSER; };
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.homeHubMain) homeHubMain = opts.homeHubMain;
   hubGuideKnown = null;

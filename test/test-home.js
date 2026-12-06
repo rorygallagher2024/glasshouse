@@ -217,6 +217,7 @@ function luna(uri, p, cb) {
     tv.launched.push(p.id);
     tv.launches.push(copy(p));
     if (tv.launchFails) r.returnValue = false;
+    if (tv.refuseApp === p.id) r.returnValue = false;
   } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
     r.launchPoints = [
       { id: 'netflix', title: 'Netflix', icon: '/x/netflix.png' },
@@ -525,16 +526,29 @@ step('saved web pages are apps of their own, opened in the browser at their addr
   });
 });
 
-step('a page saved for Chromium opens in Chromium', function (done) {
-  start(null);
+step('saved pages open in the browser chosen on the Apps tab, or their own where it will not open', function (done) {
+  var chosen = 'io.github.sarahahzub.chromium';
+  start(null, { pageBrowser: function () { return chosen; } });
+  tv.savedPages = true;
   tv.chromiumPage = true;
   home.catalogue(function (c) {
-    assert.ok(c.order.app.indexOf('page:576152') !== -1, JSON.stringify(c.order.app));
-    assert.ok(c.order.app.indexOf('io.github.sarahahzub.chromium') === -1, 'not listed as the app itself');
-    home.open({ kind: 'app', id: 'page:576152' }, function (r) {
+    assert.ok(c.order.app.indexOf('page:576152') !== -1, 'a tile of Chromium\'s is a page too');
+    home.open({ kind: 'app', id: 'page:576151' }, function (r) {
       assert.ok(r.ok, JSON.stringify(r));
-      assert.deepEqual(tv.launches.pop(), { id: 'io.github.sarahahzub.chromium', params: { target: 'https://example.com/sports' } });
-      done();
+      assert.deepEqual(tv.launches.pop(), { id: chosen, params: { target: 'https://example.com/weather' } });
+      tv.refuseApp = chosen;
+      home.open({ kind: 'app', id: 'page:576151' }, function (r2) {
+        assert.ok(r2.ok, JSON.stringify(r2));
+        assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.browser', params: { target: 'https://example.com/weather' } },
+          'Chromium uninstalled: LG\'s browser, as the tile would open');
+        chosen = 'com.webos.app.browser';
+        tv.refuseApp = null;
+        home.open({ kind: 'app', id: 'page:576152' }, function (r3) {
+          assert.ok(r3.ok, JSON.stringify(r3));
+          assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.browser', params: { target: 'https://example.com/sports' } });
+          done();
+        });
+      });
     });
   });
 });

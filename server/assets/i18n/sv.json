@@ -1,6 +1,6 @@
 {
- "apps.pages.browser": {"from": "Opens in", "text": "Öppnas i"},
- "apps.pages.moveNote": {"from": "Moved to another browser, the page becomes a new tile at the end of the home screen.", "text": "Flyttad till en annan webbläsare blir sidan en ny ruta sist på hemskärmen."},
+ "apps.pages.browser": {"from": "Open pages in", "text": "Öppna sidor i"},
+ "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal och anpassade startskärmar öppnar sparade sidor i den här webbläsaren. LG:s hemskärm öppnar dem i LG:s webbläsare."},
  "apps.remote.desc": {"from": "Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.", "text": "Döljer knappar som din fjärrkontroll saknar. Av kommer avsnittet Knappar på andra fjärrkontroller tillbaka. Knappar du har ändrat syns alltid."},
  "apps.remote.detected": {"from": "Detected: {name}", "text": "Hittad: {name}"},
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Knappar på andra fjärrkontroller ({n})"},
