@@ -715,7 +715,8 @@ function exportPicture(cb) {
 }
 
 // desc: what the TV's settings service describes for the key, if it was asked.
-function rowValue(r, v, desc) {
+// factory: LG's default for it in the picture mode on screen, where known.
+function rowValue(r, v, desc, factory) {
   var out = { id: r.id, section: r.section, type: r.type || 'switch', title: r.title, desc: r.desc };
   if (r.port) out.port = r.port;
   if (r.column) out.column = r.column;
@@ -738,6 +739,13 @@ function rowValue(r, v, desc) {
   if (out.type === 'number') {
     out.min = desc && typeof desc.min === 'number' ? desc.min : r.min;
     out.max = desc && typeof desc.max === 'number' ? desc.max : r.max;
+  }
+  // def: LG's default, in the same form as on or value, for the settings a
+  // picture mode's Reset puts back (those that mark the mode as adjusted).
+  if (r.modified && factory !== undefined && factory !== null && typeof factory !== 'object') {
+    if (out.type === 'switch') out.def = factory === r.on;
+    else if (out.type === 'number') { if (!isNaN(Number(factory))) out.def = Number(factory); }
+    else out.def = factory;
   }
   return out;
 }
@@ -820,6 +828,7 @@ function collect(section, cb, ttl, descTtl) {
   var values = {};
   var dims = {};
   var descs = {};
+  var factory = {};
   var appId = null;
   var i = 0;
   if (rows.some(function (r) { return r.perApp; })) foregroundApp(ttl, function (id) { appId = id; next(); });
@@ -840,7 +849,7 @@ function collect(section, cb, ttl, descTtl) {
         // others, is not one its menu offers: a G3 (webOS 9.2) refused a write
         // to edgeEnhancer with "ERROR!! sending a request to DB".
         if (r.hideable && !desc && descs[storeOf(r)] && Object.keys(descs[storeOf(r)]).length) return;
-        out.push(rowValue(r, v, desc));
+        out.push(rowValue(r, v, desc, storeOf(r) === 'picture' ? factory[r.key] : undefined));
       });
       if (sections.indexOf('picture') !== -1) colourManagementState(out, dims.picture);
       // A TV that describes none of its picture settings (an older webOS, or a
@@ -886,6 +895,26 @@ function collect(section, cb, ttl, descTtl) {
     lunaCached('com.webos.service.settings/getSystemSettingDesc', describeAsk, descTtl, function (d) {
       descs[store] = {};
       ((d && d.results) || []).forEach(function (x) { descs[store][x.key] = describe(x); });
+      if (store !== 'picture') return next();
+      readFactory(keys);
+    });
+  }
+
+  /*
+   * LG's defaults for the picture mode on screen, which its Reset puts back:
+   * getSystemSettingFactoryValue answers them for the same dimension as a read
+   * without one (a C2 on webOS 9.2.2 and a B8 on 4.4.3). Keys it has no
+   * default for come back in errorKey, with returnValue false and the others
+   * still in settings, so the answer is used whatever returnValue says.
+   */
+  function readFactory(keys) {
+    var own = keys.filter(function (k) {
+      return ROWS.some(function (r) { return r.key === k && r.section === 'picture' && r.modified && !r.perApp; });
+    });
+    if (!own.length) return next();
+    lunaCached('com.webos.service.settings/getSystemSettingFactoryValue', { category: 'picture', keys: own }, descTtl, function (f) {
+      var got = f && f.settings && typeof f.settings === 'object' ? f.settings : {};
+      own.forEach(function (k) { if (got[k] !== undefined) factory[k] = got[k]; });
       next();
     });
   }
@@ -980,6 +1009,52 @@ function set(id, value, cb) {
   }
 }
 
+/*
+ * Puts the picture mode on screen back to LG's defaults, as the Reset in LG's
+ * Picture menu does (com.palm.app.settings on a C2, webOS 9.2.2, and a B8,
+ * 4.4.3): resetSystemSettings for the category with the dimension the TV
+ * reports, which is the input, the picture mode and, on webOS 4, _3dStatus,
+ * then the mode no longer marked as adjusted. Other inputs, other modes and
+ * the per-app settings (aspect ratio, Just Scan, TruMotion) are left alone.
+ *
+ * LG's own Reset on a C2 is greyed out for a mode an ISF calibrator has
+ * locked (isfMode set for it), until its PIN is given; one is refused here.
+ * cb({ ok, pictureMode, input }).
+ */
+function resetPicture(cb) {
+  var failed = { ok: false, error: msg('srv.lgs.resetFailed', 'The TV did not reset the picture mode.') };
+  luna('com.webos.service.settings/getSystemSettings',
+    { category: 'picture', keys: ['pictureMode', 'pictureSettingModified', 'isfMode'] }, function (cur) {
+      var now = cur && cur.settings || {};
+      var dim = cur && cur.dimension || {};
+      var mode = typeof dim.pictureMode === 'string' ? dim.pictureMode : now.pictureMode;
+      if (typeof mode !== 'string' || !mode || typeof dim.input !== 'string' || !dim.input) return cb(failed);
+      if (dim.input === 'gallery') {
+        return cb({ ok: false, error: msg('srv.lgs.galleryLocked', 'The picture is locked while Gallery is on screen.') });
+      }
+      var isf = now.isfMode && typeof now.isfMode === 'object' ? now.isfMode : null;
+      if (isf && typeof isf[mode] === 'string' && isf[mode] !== 'none') {
+        return cb({ ok: false, error: msg('srv.lgs.resetIsf', 'This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu.') });
+      }
+      var dimension = { input: dim.input, pictureMode: mode };
+      if (typeof dim._3dStatus === 'string') dimension._3dStatus = dim._3dStatus;
+      luna('com.webos.service.settings/resetSystemSettings', { category: 'picture', dimension: dimension }, function (res) {
+        clearLunaCache();
+        if (!res || res.returnValue !== true) return cb(failed);
+        var done = function () { cb({ ok: true, pictureMode: mode, input: dim.input }); };
+        var marked = now.pictureSettingModified;
+        if (!marked || typeof marked !== 'object' || marked[mode] === false) return done();
+        var copy = {};
+        for (var m in marked) copy[m] = marked[m];
+        copy[mode] = false;
+        luna('com.webos.service.settings/setSystemSettings', { category: 'picture', settings: { pictureSettingModified: copy } }, function () {
+          clearLunaCache();
+          done();
+        });
+      });
+    });
+}
+
 function reapply(cb) {
   cb = cb || function () {};
   var held = readHeld();
@@ -1024,6 +1099,7 @@ module.exports = {
   collect: collect,
   exportPicture: exportPicture,
   set: set,
+  resetPicture: resetPicture,
   reapply: reapply,
   ROWS: ROWS
 };

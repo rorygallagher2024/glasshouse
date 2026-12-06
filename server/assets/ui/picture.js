@@ -116,10 +116,15 @@ function renderPicture(d, fromPoll) {
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
+  pictureWritable = !!d.writable;
+  lastPictureDim = d.dimension || {};
+  lastPictureInputs = d.inputs || null;
 
   const rows = d.rows || [];
   // Shown once the settings are on the page, not alone while they load.
   if (q('pic-export-table')) q('pic-export-table').hidden = !rows.length;
+  // Reset only where it would change something the tab shows, and can.
+  if (q('pic-reset-row')) q('pic-reset-row').hidden = !d.writable || !rows.some(r => r.def !== undefined);
   const mode = rows.find(r => r.id === 'pictureMode');
   const dim = d.dimension || {};
   q('pic-now').hidden = !mode;
@@ -166,12 +171,78 @@ function pictureOff(r) {
   return r.active === false && !r.inactive && r.section === 'picture';
 }
 
+/*
+ * LG's default for a setting in this picture mode, shown the way the control
+ * itself would: a mark under a slider at LG's value, which puts it back when
+ * clicked, (default) beside LG's value in a list, and for a switch a line in
+ * its description where it differs.
+ * Nothing changes colour, as a setting moved from LG's value is not a fault.
+ */
+let pictureWritable = false;
+function pictureDefaultShown(r) {
+  if (r.type === 'switch') return r.def ? t('common.on', 'On') : t('common.off', 'Off');
+  if (r.type === 'choice') return ((r.choices || []).find(c => c.value === r.def) || { label: String(r.def) }).label;
+  return lgsNumber(r.min, r.def, r.track || 'signed');
+}
+// A choice's list with LG's value named as the default.
+function pictureWithDefault(r) {
+  if (r.def === undefined || r.type !== 'choice' || !r.choices) return r;
+  return Object.assign({}, r, { choices: r.choices.map(c => c.value === r.def
+    ? { value: c.value, label: t('pic.defaultOption', '{value} (default)', { value: c.label }) } : c) });
+}
+// The control's HTML with LG's default added: after any aria-label, which goes
+// on the control's first select or button.
+function pictureDefaultMark(r, html) {
+  if (r.def === undefined) return html;
+  const label = t('pic.defaultIs', 'Default value: {value}', { value: pictureDefaultShown(r) });
+  if (r.type === 'switch') {
+    // A switch has no scale to mark, so where it differs from LG's value, its description says so.
+    if (r.on === r.def) return html;
+    return html.replace('<div class="prot-desc">' + esc(r.desc), '<div class="prot-desc">' + esc(r.desc) + ' <span class="pic-def-note">' + esc(label) + '.</span>');
+  }
+  if (r.type !== 'number' || !(r.max > r.min) || r.def < r.min || r.def > r.max) return html;
+  const at = (r.def - r.min) / (r.max - r.min);
+  const style = ' style="--at:' + at.toFixed(4) + '"';
+  const tick = pictureWritable && r.active !== false
+    ? '<button type="button" class="pic-tick"' + style + ' data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(r.def)) + '"' +
+      ' title="' + esc(label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '" aria-label="' + esc(r.title + ': ' + label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '"></button>'
+    : '<span class="pic-tick"' + style + ' title="' + esc(label) + '"></span>';
+  return html.replace(/(<input type="range"[^>]*>)/, '<span class="pic-rng">$1' + tick + '</span>');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#picpane button[data-lgs-def]');
+  if (!b) return;
+  e.preventDefault();
+  b.disabled = true;
+  const value = JSON.parse(b.dataset.def);
+  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
+  setLgs(el, value);
+});
+
+// The Reset in LG's Picture menu: every setting of this picture mode, for this
+// input, back to LG's.
+async function resetPicture() {
+  const button = q('pic-reset');
+  if (button.disabled) return;
+  const mode = q('pic-mode').textContent;
+  if (!confirm(t('pic.resetConfirm', 'Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone.',
+    { mode, input: pictureInput(lastPictureDim, lastPictureInputs) }))) return;
+  button.disabled = true;
+  // sendCommand shows a refusal, such as an ISF-locked mode, as it does any other.
+  await sendCommand('pictureReset');
+  button.disabled = false;
+  loadPicture();
+}
+let lastPictureDim = {};
+let lastPictureInputs = null;
+
 function pictureRow(r) {
   const off = pictureOff(r);
   // The control stays disabled; the note is the group's, under its heading.
-  let html = lgsRow(r);
+  let html = lgsRow(pictureWithDefault(r));
   if (off) html = html.replace(' ' + esc(lgsInactive(r)), '').replace('<div class="prot-row">', '<div class="prot-row pic-off">');
-  return html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  html = html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  return pictureDefaultMark(r, html);
 }
 
 // Six colours down, saturation, hue and luminance across, each colour named
@@ -184,12 +255,12 @@ function cmsFold(rows) {
   // Colour adjustment, where it switches them on, heads them, with why they are greyed out.
   const gate = rows.find(r => !r.cms);
   const off = rows.find(r => r.cms && r.inactive);
-  const head = (gate ? '<div class="prot-table pic-cms-gate">' + lgsRow(gate) + '</div>' : '') +
+  const head = (gate ? '<div class="prot-table pic-cms-gate">' + pictureRow(gate) + '</div>' : '') +
     (off ? '<div class="sub pic-cms-note">' + esc(lgsInactive(off)) + '</div>' : '');
   // On a phone the columns stack, so each slider carries its own label.
   const cell = (c, part) => {
     const r = rows.find(x => x.cms === c && x.part === part[0]);
-    return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? lgsControl(r) : '<span class="na">&mdash;</span>') + '</div>';
+    return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? pictureDefaultMark(r, lgsControl(r)) : '<span class="na">&mdash;</span>') + '</div>';
   };
   return '<details class="pv-d pic-fold" data-fold="cms"><summary><span class="pic-fold-t"><span>' + esc(t('pic.cms', 'Colour management')) + '</span>' +
     '<span class="pv-sub">' + esc(t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) + '</span></span></summary>' +

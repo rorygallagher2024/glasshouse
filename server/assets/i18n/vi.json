@@ -4338,5 +4338,18 @@
  "srv.lgs.avSyncBtSurround": {"from": "Bluetooth surround delay", "text": "Độ trễ loa vòm Bluetooth"},
  "srv.lgs.avSyncBtSurround.desc": {"from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input.", "text": "Chỉnh độ trễ đồng bộ khẩu hình cho loa vòm Bluetooth ở ngõ vào hiện tại."},
  "srv.lgs.avSyncWisa": {"from": "WiSA speakers delay", "text": "Độ trễ loa WiSA"},
- "srv.lgs.avSyncWisa.desc": {"from": "Adjusts the lip-sync delay for WiSA speakers on the current input.", "text": "Chỉnh độ trễ đồng bộ khẩu hình cho loa WiSA ở ngõ vào hiện tại."}
+ "srv.lgs.avSyncWisa.desc": {"from": "Adjusts the lip-sync delay for WiSA speakers on the current input.", "text": "Chỉnh độ trễ đồng bộ khẩu hình cho loa WiSA ở ngõ vào hiện tại."},
+ "pic.defaultIs": {"text": "Giá trị mặc định: {value}", "from": "Default value: {value}"},
+ "pic.defaultSet": {"text": "Khôi phục giá trị mặc định của LG", "from": "Put back LG’s default"},
+ "pic.group.reset": {"text": "Đặt lại", "from": "Reset"},
+ "pic.reset": {"text": "Đặt lại", "from": "Reset"},
+ "pic.resetConfirm": {"text": "Đặt lại {mode} về cài đặt mặc định của LG?\n\nMọi cài đặt hình ảnh của {mode} cho {input} sẽ trở về như LG đã đặt. Các đầu vào và chế độ hình ảnh khác, cùng tỷ lệ khung hình, vẫn giữ nguyên. Không thể hoàn tác.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
+ "pic.resetDesc": {"text": "Đưa mọi cài đặt của chế độ hình ảnh này, cho đầu vào này, về giá trị mặc định của LG, như mục Đặt lại trong menu Hình ảnh của LG.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
+ "pic.resetTitle": {"text": "Đặt lại chế độ hình ảnh", "from": "Reset picture mode"},
+ "srv.lgs.resetFailed": {"text": "TV không đặt lại chế độ hình ảnh.", "from": "The TV did not reset the picture mode."},
+ "srv.lgs.resetIsf": {"text": "Chế độ hình ảnh này bị khóa bởi hiệu chuẩn ISF. Hãy đặt lại từ menu Hình ảnh của LG.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
+ "tv.pic.reset.again": {"text": "Nhấn OK lần nữa để đặt lại chế độ hình ảnh này", "from": "Press OK again to reset this picture mode"},
+ "tv.pic.reset.done": {"text": "Đã đặt lại chế độ hình ảnh", "from": "Picture mode reset"},
+ "tv.pic.reset.press": {"text": "Nhấn OK để đặt lại", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (mặc định)", "from": "{value} (default)"}
 }

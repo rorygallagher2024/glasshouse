@@ -4469,5 +4469,18 @@
  "srv.lgs.avSyncBtSurround": {"text": "Fördröjning Bluetooth-surround", "from": "Bluetooth surround delay"},
  "srv.lgs.avSyncBtSurround.desc": {"text": "Justerar läppsynkfördröjningen för Bluetooth-surroundhögtalare på den aktuella ingången.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Fördröjning WiSA-högtalare", "from": "WiSA speakers delay"},
- "srv.lgs.avSyncWisa.desc": {"text": "Justerar läppsynkfördröjningen för WiSA-högtalare på den aktuella ingången.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."}
+ "srv.lgs.avSyncWisa.desc": {"text": "Justerar läppsynkfördröjningen för WiSA-högtalare på den aktuella ingången.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.defaultIs": {"text": "Standardvärde: {value}", "from": "Default value: {value}"},
+ "pic.defaultSet": {"text": "Återställ LG:s standardvärde", "from": "Put back LG’s default"},
+ "pic.group.reset": {"text": "Återställ", "from": "Reset"},
+ "pic.reset": {"text": "Återställ", "from": "Reset"},
+ "pic.resetConfirm": {"text": "Återställa {mode} till LG:s standardinställningar?\n\nVarje bildinställning för {mode} på {input} blir som LG ställde in den. Andra ingångar och bildlägen, och bildformatet, förblir som de är. Det går inte att ångra.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
+ "pic.resetDesc": {"text": "Återställer varje inställning för detta bildläge, för denna ingång, till LG:s standardvärden, som Återställ i LG:s egen bildmeny gör.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
+ "pic.resetTitle": {"text": "Återställ bildläge", "from": "Reset picture mode"},
+ "srv.lgs.resetFailed": {"text": "TV:n återställde inte bildläget.", "from": "The TV did not reset the picture mode."},
+ "srv.lgs.resetIsf": {"text": "Detta bildläge är låst av en ISF-kalibrering. Återställ det från LG:s egen bildmeny.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
+ "tv.pic.reset.again": {"text": "Tryck på OK igen för att återställa detta bildläge", "from": "Press OK again to reset this picture mode"},
+ "tv.pic.reset.done": {"text": "Bildläget återställt", "from": "Picture mode reset"},
+ "tv.pic.reset.press": {"text": "Tryck på OK för att återställa", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (standard)", "from": "{value} (default)"}
 }

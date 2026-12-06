@@ -4336,5 +4336,18 @@
  "srv.lgs.avSyncBtSurround": {"text": "Bluetooth térhangzás késleltetése", "from": "Bluetooth surround delay"},
  "srv.lgs.avSyncBtSurround.desc": {"text": "Beállítja a Bluetooth térhatású hangszórók szájszinkron-késleltetését az aktuális bemeneten.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "WiSA hangszórók késleltetése", "from": "WiSA speakers delay"},
- "srv.lgs.avSyncWisa.desc": {"text": "Beállítja a WiSA hangszórók szájszinkron-késleltetését az aktuális bemeneten.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."}
+ "srv.lgs.avSyncWisa.desc": {"text": "Beállítja a WiSA hangszórók szájszinkron-késleltetését az aktuális bemeneten.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.defaultIs": {"text": "Alapértelmezett érték: {value}", "from": "Default value: {value}"},
+ "pic.defaultSet": {"text": "LG alapértelmezésének visszaállítása", "from": "Put back LG’s default"},
+ "pic.group.reset": {"text": "Visszaállítás", "from": "Reset"},
+ "pic.reset": {"text": "Visszaállítás", "from": "Reset"},
+ "pic.resetConfirm": {"text": "Visszaállítja a(z) {mode} módot az LG alapértelmezett beállításaira?\n\nA(z) {mode} mód minden képbeállítása a(z) {input} bemeneten visszaáll arra, ahogy az LG beállította. A többi bemenet és képmód, valamint a képarány változatlan marad. Ez nem vonható vissza.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
+ "pic.resetDesc": {"text": "Ennek a képmódnak minden beállítását ezen a bemeneten visszaállítja az LG alapértelmezéseire, ahogy az LG saját Kép menüjének Visszaállítás pontja teszi.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
+ "pic.resetTitle": {"text": "Képmód visszaállítása", "from": "Reset picture mode"},
+ "srv.lgs.resetFailed": {"text": "A TV nem állította vissza a képmódot.", "from": "The TV did not reset the picture mode."},
+ "srv.lgs.resetIsf": {"text": "Ezt a képmódot egy ISF-kalibráció zárolja. Az LG saját Kép menüjéből állítsa vissza.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
+ "tv.pic.reset.again": {"text": "Nyomja meg újra az OK gombot a képmód visszaállításához", "from": "Press OK again to reset this picture mode"},
+ "tv.pic.reset.done": {"text": "Képmód visszaállítva", "from": "Picture mode reset"},
+ "tv.pic.reset.press": {"text": "Nyomja meg az OK gombot a visszaállításhoz", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (alapértelmezett)", "from": "{value} (default)"}
 }

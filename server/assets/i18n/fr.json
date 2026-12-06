@@ -4322,5 +4322,18 @@
  "srv.lgs.avSyncBtSurround": {"text": "Délai surround Bluetooth", "from": "Bluetooth surround delay"},
  "srv.lgs.avSyncBtSurround.desc": {"text": "Règle le délai de synchronisation labiale des enceintes surround Bluetooth sur l’entrée actuelle.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Délai enceintes WiSA", "from": "WiSA speakers delay"},
- "srv.lgs.avSyncWisa.desc": {"text": "Règle le délai de synchronisation labiale des enceintes WiSA sur l’entrée actuelle.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."}
+ "srv.lgs.avSyncWisa.desc": {"text": "Règle le délai de synchronisation labiale des enceintes WiSA sur l’entrée actuelle.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.defaultIs": {"text": "Valeur par défaut : {value}", "from": "Default value: {value}"},
+ "pic.defaultSet": {"text": "Rétablir la valeur par défaut de LG", "from": "Put back LG’s default"},
+ "pic.group.reset": {"text": "Réinitialiser", "from": "Reset"},
+ "pic.reset": {"text": "Réinitialiser", "from": "Reset"},
+ "pic.resetConfirm": {"text": "Réinitialiser {mode} aux réglages par défaut de LG ?\n\nChaque réglage d’image de {mode} pour {input} revient à celui défini par LG. Les autres entrées et modes d’image, ainsi que le format d’image, restent inchangés. Cette action est irréversible.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
+ "pic.resetDesc": {"text": "Remet chaque réglage de ce mode d’image, pour cette entrée, aux valeurs par défaut de LG, comme le fait Réinitialiser dans le menu Image de LG.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
+ "pic.resetTitle": {"text": "Réinitialiser le mode d’image", "from": "Reset picture mode"},
+ "srv.lgs.resetFailed": {"text": "Le téléviseur n’a pas réinitialisé le mode d’image.", "from": "The TV did not reset the picture mode."},
+ "srv.lgs.resetIsf": {"text": "Ce mode d’image est verrouillé par un étalonnage ISF. Réinitialisez-le depuis le menu Image de LG.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
+ "tv.pic.reset.again": {"text": "Appuyez de nouveau sur OK pour réinitialiser ce mode d’image", "from": "Press OK again to reset this picture mode"},
+ "tv.pic.reset.done": {"text": "Mode d’image réinitialisé", "from": "Picture mode reset"},
+ "tv.pic.reset.press": {"text": "Appuyez sur OK pour réinitialiser", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (par défaut)", "from": "{value} (default)"}
 }

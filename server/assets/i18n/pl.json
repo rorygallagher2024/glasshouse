@@ -4396,5 +4396,18 @@
  "srv.lgs.avSyncBtSurround": {"text": "Opóźnienie surround Bluetooth", "from": "Bluetooth surround delay"},
  "srv.lgs.avSyncBtSurround.desc": {"text": "Reguluje opóźnienie synchronizacji dla głośników surround Bluetooth na bieżącym wejściu.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Opóźnienie głośników WiSA", "from": "WiSA speakers delay"},
- "srv.lgs.avSyncWisa.desc": {"text": "Reguluje opóźnienie synchronizacji dla głośników WiSA na bieżącym wejściu.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."}
+ "srv.lgs.avSyncWisa.desc": {"text": "Reguluje opóźnienie synchronizacji dla głośników WiSA na bieżącym wejściu.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.defaultIs": {"text": "Wartość domyślna: {value}", "from": "Default value: {value}"},
+ "pic.defaultSet": {"text": "Przywróć wartość domyślną LG", "from": "Put back LG’s default"},
+ "pic.group.reset": {"text": "Resetuj", "from": "Reset"},
+ "pic.reset": {"text": "Resetuj", "from": "Reset"},
+ "pic.resetConfirm": {"text": "Zresetować {mode} do ustawień domyślnych LG?\n\nKażde ustawienie obrazu trybu {mode} dla {input} wróci do wartości ustawionej przez LG. Inne wejścia i tryby obrazu oraz proporcje obrazu pozostaną bez zmian. Tego nie można cofnąć.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
+ "pic.resetDesc": {"text": "Przywraca każde ustawienie tego trybu obrazu, dla tego wejścia, do wartości domyślnych LG, tak jak Resetuj we własnym menu Obraz LG.", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does."},
+ "pic.resetTitle": {"text": "Resetuj tryb obrazu", "from": "Reset picture mode"},
+ "srv.lgs.resetFailed": {"text": "Telewizor nie zresetował trybu obrazu.", "from": "The TV did not reset the picture mode."},
+ "srv.lgs.resetIsf": {"text": "Ten tryb obrazu jest zablokowany przez kalibrację ISF. Zresetuj go we własnym menu Obraz LG.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
+ "tv.pic.reset.again": {"text": "Naciśnij OK ponownie, aby zresetować ten tryb obrazu", "from": "Press OK again to reset this picture mode"},
+ "tv.pic.reset.done": {"text": "Tryb obrazu zresetowany", "from": "Picture mode reset"},
+ "tv.pic.reset.press": {"text": "Naciśnij OK, aby zresetować", "from": "Press OK to reset"},
+ "pic.defaultOption": {"text": "{value} (domyślne)", "from": "{value} (default)"}
 }
