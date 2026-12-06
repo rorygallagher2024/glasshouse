@@ -113,6 +113,14 @@ listeners.click.forEach(function (fn) { fn({ preventDefault: function () {}, tar
 assert.deepEqual(lgsSet, [{ id: 'wbPoints', value: { point: 1, channel: 'red', value: 0 } }]);
 console.log('  ✓ multipoint white balance has a slider per colour and level, each with LG\'s default');
 
+// In HDR the points are code values (#1968), shown as LG's menu shows them.
+var codeTable = context.pointsTable({ id: 'wbPoints', title: 'Points', desc: 'Each level.', type: 'points', section: 'picture',
+  unit: 'code', levels: ['15', '1023'], channels: [{ channel: 'red', min: -50, max: 50, values: [0, 3], def: [0, 0] }] });
+assert.ok(codeTable.indexOf('<div class="in">1023</div>') !== -1 && codeTable.indexOf('%<') === -1, codeTable);
+assert.ok(codeTable.indexOf('>Code value<') !== -1, codeTable);
+assert.ok(codeTable.indexOf('Red at code value 1023') !== -1, codeTable);
+console.log('  ✓ HDR points are labelled by code value, without a percentage');
+
 // Reset asks first, names the mode and input, and sends nothing if declined.
 vm.runInContext('lastPictureDim = { input: "hdmi2" }; lastPictureInputs = { hdmi2: "Apple TV" }', context);
 confirmAnswer = false;

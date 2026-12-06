@@ -1039,6 +1039,24 @@ and `whiteBalanceIre` at 50 or 100. `setSystemSettings` takes
 the TV first reported `"100"`. The TV's own screen capture does not show white
 balance (it is taken before it), so the change was checked by eye.
 
+The code value methods (`10code`, `22code`) are the ones LG's menu offers in
+HDR (an OLED65C1PTB, webOS 6, issue #1968). LG's Settings app on the C2
+edits the same lists for them as for `10` and `22`, and names each point by a
+10-bit code value instead of a signal level: `getSystemSettingValues` with
+`category: 'picture'` and `key: 'whiteBalanceCodeValue'`
+(`whiteBalanceCodeValue10pt` for 10 points) answers a list for each mastering
+level, `540nit`, `1000nit` and `4000nit`, read from
+`/mnt/lg/cmn_data/hdrCodeValue.json` and `hdrCodeValue10pt.json`, and the app
+uses the one named by `masterLuminanceLevel` in the `other` category (the
+C2 reads `540nit`). Entry i of a colour's list is the point at entry i of
+that list; LG's menu only shows them in reverse. The C2's 22 points at 540 nit
+run 15, 48, 135, ... 669, 1023, and its 10 run 321, 420, ... 652, 1023, so
+they differ from model to model and are read from the TV. In HDR (an HDR10
+video in YouTube, HDR Standard) the C2 turns this round: it describes `2`,
+`10code` and `22code` as visible and `10` and `22` as not, and luminance is
+not offered for the points. A point written there as above landed in the
+list and marked the mode adjusted, as in SDR.
+
 LG's White Balance Reset (both TVs) is `resetSystemSettings` with
 `category: picture` and `keys` set to the TV's `keyListForCopyWb`, with no
 dimension, and it leaves `pictureSettingModified` alone. That list is the

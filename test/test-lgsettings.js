@@ -740,8 +740,15 @@ lgs.reapply(function () {
   var c2Levels = ['2.5', '5', '7.5'];
   for (var lv = 10; lv <= 100; lv += 5) c2Levels.push(String(lv));
   function zeros(n) { var z = []; for (var k = 0; k < n; k++) z.push(0); return z; }
-  var settings, desc, factory, writes;
+  var settings, desc, factory, writes, codeValues, master;
   function c2() {
+    // The code values a C2 lists for its 540 nit mastering level.
+    codeValues = {
+      whiteBalanceCodeValue: { '540nit': ['15', '48', '135', '218', '282', '332', '374', '410', '442', '469', '496', '518', '541', '561', '578', '595', '613', '628', '641', '655', '669', '1023'],
+        '1000nit': zeros(22).map(String) },
+      whiteBalanceCodeValue10pt: { '540nit': ['321', '420', '468', '497', '528', '561', '590', '623', '652', '1023'] }
+    };
+    master = '540nit';
     settings = { pictureMode: 'expert2', pictureSettingModified: { expert2: false }, whiteBalanceMethod: '22',
       whiteBalanceIre: '100', whiteBalanceRed: zeros(22), whiteBalanceGreen: zeros(22), whiteBalanceBlue: zeros(22),
       adjustingLuminance: zeros(22), whiteBalanceRed10pt: zeros(10), whiteBalanceIre10pt: '100' };
@@ -764,6 +771,13 @@ lgs.reapply(function () {
       return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
         .map(function (k) { return { key: k, values: desc[k].values, ui: desc[k].ui || {} }; }) };
     }
+    if (/getSystemSettingValues$/.test(uri)) {
+      var lists = codeValues[payload.key];
+      if (!lists) return { returnValue: false };
+      var got = { returnValue: true };
+      Object.keys(lists).forEach(function (k) { got[k] = lists[k]; });
+      return got;
+    }
     if (/getSystemSettingFactoryValue$/.test(uri)) {
       var f = {};
       payload.keys.forEach(function (k) { if (factory[k] !== undefined) f[k] = factory[k]; });
@@ -771,6 +785,7 @@ lgs.reapply(function () {
     }
     if (/getSystemSettings$/.test(uri)) {
       if (payload.app_id) return { returnValue: true, settings: {} };
+      if (payload.category === 'other') return { returnValue: true, settings: master ? { masterLuminanceLevel: master } : {} };
       var out = {};
       (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
       return { returnValue: true, settings: out, dimension: { input: 'hdmi3', pictureMode: 'expert2' } };
@@ -832,8 +847,6 @@ lgs.reapply(function () {
   writes = [];
   fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
   assert.strictEqual(result.ok, false);
-  settings.whiteBalanceMethod = '22code';
-  assert.strictEqual(rowsNow().wbPoints, undefined);
   // A list whose length does not match the levels is left alone.
   settings.whiteBalanceMethod = '22';
   settings.whiteBalanceRed = zeros(21);
@@ -841,7 +854,39 @@ lgs.reapply(function () {
   fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
   assert.strictEqual(result.ok, false);
   assert.deepEqual(writes, []);
-  console.log('  ✓ the 10-point lists are their own; 2 points, code values and a mismatched list have none');
+  console.log('  ✓ the 10-point lists are their own; 2 points and a mismatched list have none');
+
+  // HDR, as on a C1 (#1968): the code value methods keep the same lists, and
+  // their points are the code values the TV lists for its mastering level.
+  c2();
+  settings.whiteBalanceMethod = '22code';
+  pts = rowsNow().wbPoints;
+  assert.strictEqual(pts.unit, 'code');
+  assert.deepEqual(pts.levels, codeValues.whiteBalanceCodeValue['540nit']);
+  assert.strictEqual(pts.channels[0].values[11], 3);
+  fresh.set('wbPoints', { point: 11, channel: 'green', value: -7 }, function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.strictEqual(writes[0].settings.whiteBalanceGreen[11], -7);
+  settings.whiteBalanceMethod = '10code';
+  pts = rowsNow().wbPoints;
+  assert.deepEqual([pts.unit, pts.levels.length, pts.levels[0]], ['code', 10, '321']);
+  writes = [];
+  fresh.set('wbPoints', { point: 9, channel: 'red', value: 2 }, function (r) { result = r; });
+  assert.strictEqual(writes[0].settings.whiteBalanceRed10pt[9], 2);
+  // Another mastering level gives its own list; one the TV does not list, or
+  // none known, gives no points and nothing is written.
+  settings.whiteBalanceMethod = '22code';
+  master = '1000nit';
+  assert.strictEqual(rowsNow().wbPoints.levels[0], '0');
+  [null, '4000nit'].forEach(function (m) {
+    master = m;
+    assert.strictEqual(rowsNow().wbPoints, undefined, String(m));
+    writes = [];
+    fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
+    assert.strictEqual(result.ok, false);
+    assert.deepEqual(writes, []);
+  });
+  console.log('  ✓ in HDR the code value methods show their points by code value, for the mastering level');
 
   // A B8: 20 points, described as a range from 5 to 100 in steps of 5.
   c2();

@@ -4375,6 +4375,8 @@
  "pic.defaultOption": {"text": "{value} (alapértelmezett)", "from": "{value} (default)"},
  "pic.wb.pointTitle": {"text": "{colour} {level}%-on", "from": "{colour} at {level}%"},
  "pic.wb.level": {"text": "Jelszint", "from": "Signal level"},
+ "pic.wb.code": {"text": "Kódérték", "from": "Code value"},
+ "pic.wb.codeTitle": {"text": "{colour} {level} kódértéken", "from": "{colour} at code value {level}"},
  "srv.lgs.wbMethod": {"text": "Módszer", "from": "Method"},
  "srv.lgs.wbMethod.desc": {"text": "2 ponttal az erősítés és az eltolás állítja a fehéregyensúlyt. Több ponttal minden szín minden jelszinten állítható.", "from": "With 2 points, the gain and offset set the white balance. With more, each colour is set at each signal level."},
  "srv.lgs.wbMethod.2": {"text": "2 pont", "from": "2 points"},
