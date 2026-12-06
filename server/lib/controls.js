@@ -1022,6 +1022,10 @@ function doControl(action, value, cb) {
     case 'pictureReset':
       return lgSettings.resetPicture(cb);
 
+    // The white balance of the picture on screen back to LG's, as LG's own Reset.
+    case 'whiteBalanceReset':
+      return lgSettings.resetWhiteBalance(cb);
+
     case 'piccap':
       // PicCap's screen capture, which feeds an ambient light.
       if (!piccap) return cb({ ok: false, error: msg('srv.piccap.unavailable', 'PicCap is not available') });

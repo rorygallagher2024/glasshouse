@@ -66,6 +66,11 @@ signal level. Only the points of the method chosen are shown, as in LG's menu.
 The gain and offset stay, since they still change the picture with a
 multipoint method on. The TV app has the method but not the table.
 
+**Reset white balance**, at the end of the White balance section on the web
+dashboard, puts the method, gain, offset and every point of the picture mode on
+screen back to LG's defaults, as Reset in LG's White Balance menu does. It asks
+first, and leaves other inputs and picture modes alone.
+
 Colour management follows LG's **Colour adjustment** where the TV has one, as
 a C2 does: it heads the section, and the colours are greyed out until it is set
 to **User Selection**. On a TV without it, such as a B8, colour management

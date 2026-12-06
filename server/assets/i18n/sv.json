@@ -4495,5 +4495,9 @@
  "srv.lgs.wbMethod.20code": {"text": "20 punkter, kodvärde", "from": "20 points, code value"},
  "srv.lgs.wbMethod.22code": {"text": "22 punkter, kodvärde", "from": "22 points, code value"},
  "srv.lgs.wbPoints": {"text": "Punkter", "from": "Points"},
- "srv.lgs.wbPoints.desc": {"text": "Rött, grönt, blått och luminans vid varje signalnivå, för metoden som valts ovan.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."}
+ "srv.lgs.wbPoints.desc": {"text": "Rött, grönt, blått och luminans vid varje signalnivå, för metoden som valts ovan.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Återställ vitbalans", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Återställer vitbalansen för det här bildläget, för den här ingången, till LG:s standardvärden, som Återställ i LG:s egen Vitbalans-meny gör.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Återställa vitbalansen för {mode} till LG:s standardvärden?\n\nMetod, förstärkning, offset och varje punkt för {mode} på {input} återgår till hur LG ställde in dem. Andra ingångar och bildlägen förblir som de är. Det går inte att ångra.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "TV:n återställde inte vitbalansen.", "from": "The TV did not reset the white balance."}
 }

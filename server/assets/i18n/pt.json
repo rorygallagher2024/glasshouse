@@ -4348,5 +4348,9 @@
  "srv.lgs.wbMethod.20code": {"text": "20 pontos, valor de código", "from": "20 points, code value"},
  "srv.lgs.wbMethod.22code": {"text": "22 pontos, valor de código", "from": "22 points, code value"},
  "srv.lgs.wbPoints": {"text": "Pontos", "from": "Points"},
- "srv.lgs.wbPoints.desc": {"text": "Vermelho, verde, azul e luminância em cada nível do sinal, para o método escolhido acima.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."}
+ "srv.lgs.wbPoints.desc": {"text": "Vermelho, verde, azul e luminância em cada nível do sinal, para o método escolhido acima.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Repor equilíbrio de brancos", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Repõe o equilíbrio de brancos deste modo de imagem, para esta entrada, nos valores predefinidos da LG, como faz Repor no menu Equilíbrio de brancos da LG.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Repor o equilíbrio de brancos de {mode} nos valores predefinidos da LG?\n\nO método, o ganho, o desvio e cada ponto de {mode} para {input} voltam ao que a LG definiu. As outras entradas e modos de imagem ficam como estão. Não é possível anular.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "O televisor não repôs o equilíbrio de brancos.", "from": "The TV did not reset the white balance."}
 }

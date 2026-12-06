@@ -1019,6 +1019,21 @@ instead of the lists. A reporter with an OLED65C1PTB (webOS 6) measured that
 a 22-point red change moved grey at the matching level, and that a two-point
 gain change still moved every level with 22 points selected (issue #1938).
 
+On the B8 a list written this way changes the picture straight away: red at
++50 on all 20 points with Apple TV on HDMI 2 visibly reddened it, and 0 put it
+back, with LG's `setWbAdjustMode` (`com.webos.service.tv.display`) on or off
+and `whiteBalanceIre` at 50 or 100. `setSystemSettings` takes
+`whiteBalanceIre` only as a number; `"50"` is refused as out of range, though
+the TV first reported `"100"`. The TV's own screen capture does not show white
+balance (it is taken before it), so the change was checked by eye.
+
+LG's White Balance Reset (both TVs) is `resetSystemSettings` with
+`category: picture` and `keys` set to the TV's `keyListForCopyWb`, with no
+dimension, and it leaves `pictureSettingModified` alone. That list is the
+method, `whiteBalancePoint`, the gain and offset keys, `whiteBalanceCodeValue`,
+`whiteBalanceIre`, `whiteBalanceLuminance` and the four point lists; the C2
+adds the `10pt` keys and `colorTemperature`.
+
 ### Driver files that must not be read (B8, webOS 4.4.3)
 
 On an OLED65B8SLC, reading `/proc/lg/de/win0/status` while the picture mode

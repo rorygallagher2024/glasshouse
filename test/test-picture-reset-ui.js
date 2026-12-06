@@ -126,5 +126,22 @@ context.resetPicture().then(function () {
   assert.strictEqual(els['pic-reset'].disabled, false);
   assert.strictEqual(loads, 1, 'the tab reads the settings again');
   console.log('  ✓ Reset asks first, then sends pictureReset and reads the tab again');
+  // White balance Reset, at the end of the fold, asks first as well.
+  var wbRow = context.wbResetRow();
+  assert.ok(/id="pic-wb-reset"[^>]*onclick="resetWhiteBalance\(\)"/.test(wbRow), wbRow);
+  els['pic-wb-reset'] = { disabled: false };
+  sent = []; confirms = []; confirmAnswer = false;
+  return context.resetWhiteBalance();
+}).then(function () {
+  assert.strictEqual(sent.length, 0, 'declined: nothing sent');
+  assert.ok(confirms[0].indexOf('Reset the white balance of Cinema to LG’s defaults?') === 0, confirms[0]);
+  assert.ok(confirms[0].indexOf('for Apple TV') !== -1);
+  confirmAnswer = true;
+  return context.resetWhiteBalance();
+}).then(function () {
+  assert.deepEqual(sent, [{ action: 'whiteBalanceReset', value: undefined }]);
+  assert.strictEqual(els['pic-wb-reset'].disabled, false);
+  assert.strictEqual(loads, 2);
+  console.log('  ✓ White balance Reset asks first, then sends whiteBalanceReset and reads the tab again');
   console.log('ALL test-picture-reset-ui.js assertions passed!\n');
 }).catch(function (e) { console.error(e); process.exit(1); });

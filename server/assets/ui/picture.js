@@ -156,7 +156,8 @@ function renderPicture(d, fromPoll) {
   if (wb.length) {
     html += '<details class="pv-d pic-fold" data-fold="wb"><summary><span class="pic-fold-t"><span>' + esc(t('pic.whiteBalance', 'White balance')) + '</span>' +
       '<span class="pv-sub">' + esc(t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) + '</span></span></summary>' +
-      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') + '</details>';
+      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
+      (pictureWritable ? wbResetRow() : '') + '</details>';
   }
   const cms = rows.filter(r => r.group === 'cms');
   if (cms.length) html += cmsFold(cms);
@@ -231,6 +232,26 @@ async function resetPicture() {
   button.disabled = true;
   // sendCommand shows a refusal, such as an ISF-locked mode, as it does any other.
   await sendCommand('pictureReset');
+  button.disabled = false;
+  loadPicture();
+}
+// The Reset in LG's White Balance menu, at the end of the fold.
+function wbResetRow() {
+  return '<div class="prot-table pic-wb-reset"><div class="prot-row"><div class="prot-main"><div class="prot-title">' +
+    esc(t('pic.wbResetTitle', 'Reset white balance')) + '</div><div class="prot-desc">' +
+    esc(t('pic.wbResetDesc', 'Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does.')) +
+    '</div></div><div class="prot-status"><button type="button" class="pill idle" id="pic-wb-reset" onclick="resetWhiteBalance()">' +
+    esc(t('pic.reset', 'Reset')) + '</button></div></div></div>';
+}
+
+async function resetWhiteBalance() {
+  const button = q('pic-wb-reset');
+  if (!button || button.disabled) return;
+  const mode = q('pic-mode').textContent;
+  if (!confirm(t('pic.wbResetConfirm', 'Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone.',
+    { mode, input: pictureInput(lastPictureDim, lastPictureInputs) }))) return;
+  button.disabled = true;
+  await sendCommand('whiteBalanceReset');
   button.disabled = false;
   loadPicture();
 }

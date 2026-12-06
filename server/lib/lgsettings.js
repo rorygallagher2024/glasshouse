@@ -1255,6 +1255,49 @@ function resetPicture(cb) {
     });
 }
 
+/*
+ * Puts the white balance of the picture on screen back to LG's defaults, as
+ * the Reset in LG's White Balance menu does (C2, webOS 9.2.2; B8, 4.4.3):
+ * resetSystemSettings for the keys the TV lists in keyListForCopyWb, with no
+ * dimension, so the TV resets them for the input and mode on screen. That list
+ * is the method, gain, offset and every point list (and, on a C2, the colour
+ * temperature); WB_RESET_KEYS stands in where a TV gives none. LG leaves the
+ * mode marked as adjusted, and so does this. An ISF-locked mode and Gallery are
+ * refused, as resetPicture refuses them. cb({ ok }).
+ */
+var WB_RESET_KEYS = ['whiteBalanceMethod', 'whiteBalancePoint', 'whiteBalanceRedGain', 'whiteBalanceGreenGain',
+  'whiteBalanceBlueGain', 'whiteBalanceRedOffset', 'whiteBalanceGreenOffset', 'whiteBalanceBlueOffset',
+  'whiteBalanceCodeValue', 'whiteBalanceIre', 'whiteBalanceLuminance', 'whiteBalanceRed', 'whiteBalanceGreen',
+  'whiteBalanceBlue', 'adjustingLuminance'];
+
+function resetWhiteBalance(cb) {
+  var failed = { ok: false, error: msg('srv.lgs.wbResetFailed', 'The TV did not reset the white balance.') };
+  luna('com.webos.service.settings/getSystemSettings',
+    { category: 'picture', keys: ['pictureMode', 'isfMode'] }, function (cur) {
+      var now = cur && cur.settings || {};
+      var dim = cur && cur.dimension || {};
+      var mode = typeof dim.pictureMode === 'string' ? dim.pictureMode : now.pictureMode;
+      if (typeof mode !== 'string' || !mode) return cb(failed);
+      if (dim.input === 'gallery') {
+        return cb({ ok: false, error: msg('srv.lgs.galleryLocked', 'The picture is locked while Gallery is on screen.') });
+      }
+      var isf = now.isfMode && typeof now.isfMode === 'object' ? now.isfMode : null;
+      if (isf && typeof isf[mode] === 'string' && isf[mode] !== 'none') {
+        return cb({ ok: false, error: msg('srv.lgs.resetIsf', 'This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu.') });
+      }
+      // keyListForCopyWb is kept without a dimension, so it is asked for on its own.
+      luna('com.webos.service.settings/getSystemSettings', { category: 'picture', keys: ['keyListForCopyWb'] }, function (got) {
+        var list = got && got.settings && got.settings.keyListForCopyWb;
+        var keys = Array.isArray(list) && list.length && list.every(function (k) { return typeof k === 'string' && k; }) ?
+          list.slice() : WB_RESET_KEYS.slice();
+        luna('com.webos.service.settings/resetSystemSettings', { category: 'picture', keys: keys }, function (res) {
+          clearLunaCache();
+          cb(res && res.returnValue === true ? { ok: true } : failed);
+        });
+      });
+    });
+}
+
 function reapply(cb) {
   cb = cb || function () {};
   var held = readHeld();
@@ -1300,6 +1343,7 @@ module.exports = {
   exportPicture: exportPicture,
   set: set,
   resetPicture: resetPicture,
+  resetWhiteBalance: resetWhiteBalance,
   reapply: reapply,
   ROWS: ROWS
 };

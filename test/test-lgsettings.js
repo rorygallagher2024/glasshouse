@@ -631,6 +631,35 @@ lgs.reapply(function () {
   assert.strictEqual(result.ok, false);
   assert.deepEqual(calls, []);
   console.log('  ✓ Reset leaves an ISF-locked mode and Gallery alone');
+
+  // White balance Reset sends the TV's own keyListForCopyWb, with no dimension,
+  // and leaves the mode marked as adjusted, as LG's White Balance menu does.
+  calls = [];
+  dim.input = 'hdmi2';
+  settings.pictureSettingModified = { eco: true };
+  settings.keyListForCopyWb = ['whiteBalanceMethod', 'whiteBalanceRed', 'colorTemperature'];
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(calls, [{ method: 'resetSystemSettings', payload: { category: 'picture',
+    keys: ['whiteBalanceMethod', 'whiteBalanceRed', 'colorTemperature'] } }]);
+  // A TV that lists none gets the B8's list.
+  calls = [];
+  delete settings.keyListForCopyWb;
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(calls[0].payload.keys.length, 15);
+  assert.ok(calls[0].payload.keys.indexOf('adjustingLuminance') !== -1 && calls[0].payload.dimension === undefined);
+  // Nor an ISF-locked mode, or Gallery.
+  calls = [];
+  settings.isfMode.eco = 'night';
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  settings.isfMode.eco = 'none';
+  dim.input = 'gallery';
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(calls, []);
+  console.log('  ✓ White balance Reset sends the TV\'s own key list, as LG\'s menu does, and refuses ISF and Gallery');
 })();
 
 // Video Range kept for each colour system, as a C2 (webOS 9.2.2) and a B8

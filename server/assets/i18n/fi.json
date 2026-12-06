@@ -4399,5 +4399,9 @@
  "srv.lgs.wbMethod.20code": {"text": "20 pistettä, koodiarvo", "from": "20 points, code value"},
  "srv.lgs.wbMethod.22code": {"text": "22 pistettä, koodiarvo", "from": "22 points, code value"},
  "srv.lgs.wbPoints": {"text": "Pisteet", "from": "Points"},
- "srv.lgs.wbPoints.desc": {"text": "Punainen, vihreä, sininen ja luminanssi jokaisella signaalin tasolla, yllä valitulle menetelmälle.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."}
+ "srv.lgs.wbPoints.desc": {"text": "Punainen, vihreä, sininen ja luminanssi jokaisella signaalin tasolla, yllä valitulle menetelmälle.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Palauta valkotasapaino", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Palauttaa tämän kuvatilan valkotasapainon tälle tulolle LG:n oletuksiin, kuten LG:n oman Valkotasapaino-valikon Palauta tekee.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Palautetaanko tilan {mode} valkotasapaino LG:n oletuksiin?\n\nTilan {mode} menetelmä, vahvistus, siirtymä ja jokainen piste tulolle {input} palaavat sellaisiksi kuin LG ne asetti. Muut tulot ja kuvatilat pysyvät ennallaan. Tätä ei voi perua.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "Televisio ei palauttanut valkotasapainoa.", "from": "The TV did not reset the white balance."}
 }

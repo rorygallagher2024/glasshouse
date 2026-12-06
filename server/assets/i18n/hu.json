@@ -4362,5 +4362,9 @@
  "srv.lgs.wbMethod.20code": {"text": "20 pont, kódérték", "from": "20 points, code value"},
  "srv.lgs.wbMethod.22code": {"text": "22 pont, kódérték", "from": "22 points, code value"},
  "srv.lgs.wbPoints": {"text": "Pontok", "from": "Points"},
- "srv.lgs.wbPoints.desc": {"text": "Vörös, zöld, kék és fénysűrűség minden jelszinten, a fent választott módszerhez.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."}
+ "srv.lgs.wbPoints.desc": {"text": "Vörös, zöld, kék és fénysűrűség minden jelszinten, a fent választott módszerhez.", "from": "Red, green, blue and luminance at each signal level, for the method chosen above."},
+ "pic.wbResetTitle": {"text": "Fehéregyensúly visszaállítása", "from": "Reset white balance"},
+ "pic.wbResetDesc": {"text": "Visszaállítja ennek a képmódnak a fehéregyensúlyát ezen a bemeneten az LG alapértékeire, ahogy az LG saját Fehéregyensúly menüjének Visszaállítás pontja teszi.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
+ "pic.wbResetConfirm": {"text": "Visszaállítja a(z) {mode} fehéregyensúlyát az LG alapértékeire?\n\nA(z) {mode} módszere, erősítése, eltolása és minden pontja a(z) {input} bemeneten visszaáll az LG beállítására. A többi bemenet és képmód nem változik. Ez nem vonható vissza.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
+ "srv.lgs.wbResetFailed": {"text": "A tévé nem állította vissza a fehéregyensúlyt.", "from": "The TV did not reset the white balance."}
 }
