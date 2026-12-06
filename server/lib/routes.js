@@ -2231,6 +2231,13 @@ function handleRequest(req, res) {
     return screensaversModule.videoBusy(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
+  // Live No Signal mode polled by the mounted Screensaver.qml while active so
+  // switching No Signal screens takes effect without restarting inputcommon.
+  if (pathname === '/api/nosignal/live' && req.method === 'GET' && nosignal) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return send(res, 200, JSON.stringify(nosignal.live()));
+  }
+
   /* The Art screen saver's pictures (lib/art). next is what the screen saver
      asks for each picture; image serves one, the owner's or one fetched. */
   // Whether Next or Previous was asked for, polled by the views on screen.
