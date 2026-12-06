@@ -383,14 +383,21 @@ var AUDIO_CODECS = {
   pcm: 'PCM',
   lpcm: 'PCM',
   aac: 'AAC',
+  mpeg4aaclc: 'AAC',
   heaac: 'HE-AAC',
   ac3: 'Dolby Digital',
   eac3: 'Dolby Digital Plus',
+  eac3atmos: 'Dolby Digital Plus',
   ac4: 'Dolby AC-4',
   truehd: 'Dolby TrueHD',
   dts: 'DTS',
+  dtscd: 'DTS',
+  dtsexpress: 'DTS Express',
   dtshd: 'DTS-HD',
+  dtshdma: 'DTS-HD MA',
   dtsx: 'DTS:X',
+  dtsxp1: 'DTS:X',
+  dtsxp2: 'DTS:X',
   mpeg: 'MPEG audio',
   mpegh: 'MPEG-H',
   mp3: 'MP3',
@@ -399,12 +406,15 @@ var AUDIO_CODECS = {
   flac: 'FLAC'
 };
 
+// Sentinel strings LG's audiod and audio drivers emit when no codec is known
+// (e.g. "none", "unknown", "NO_AUDIO", or glibc "(null)" for web/MSE pipelines).
+var NO_AUDIO_VALUE = /^(?:none|unknown|null|\(null\)|nil|undefined|n\/a|na|invalid|no[_\s-]?audio|not[_\s-]?available|unidentified|-+|0)$/;
+
 // A codec outside the table is shown as the TV gives it, in capitals.
-// null for none, unknown, or nothing: getAudioInputProperty returns "none"
-// while nothing plays.
+// null for sentinels or anything with non-codec punctuation such as "(null)".
 function audioCodec(raw) {
-  var codec = String(raw || '').toLowerCase().replace(/^(?:lx_)?aud_codec_/, '');
-  if (!codec || codec === 'none' || codec === 'unknown') return null;
+  var codec = String(raw || '').trim().toLowerCase().replace(/^(?:lx_)?aud_codec_/, '');
+  if (!codec || NO_AUDIO_VALUE.test(codec) || /[()[\]]/.test(codec)) return null;
   var compact = codec.replace(/[_\s-]+/g, '');
   var display = AUDIO_CODECS.hasOwnProperty(codec) ? AUDIO_CODECS[codec]
     : AUDIO_CODECS.hasOwnProperty(compact) ? AUDIO_CODECS[compact]
@@ -418,10 +428,12 @@ function audioCodec(raw) {
 /*
  * The same answer's immersive: none, or the object-based format on top of the
  * codec. The libraries spell Atmos atmos, DOLBY_ATMOS and "Dolby Atmos".
- * null for none or nothing.
+ * null for none, unknown, "(null)", or nothing.
  */
 function audioImmersive(raw) {
-  var v = String(raw || '').toLowerCase().replace(/[\s_:-]+/g, '');
+  var trimmed = String(raw || '').trim().toLowerCase();
+  if (!trimmed || NO_AUDIO_VALUE.test(trimmed) || /[()[\]]/.test(trimmed)) return null;
+  var v = trimmed.replace(/[\s_:-]+/g, '');
   if (!v || v === 'none') return null;
   if (v === 'atmos' || v === 'dolbyatmos') return { display: 'Dolby Atmos', label: 'dolby_atmos' };
   if (v === 'dtsx') return { display: 'DTS:X', label: 'dts_x' };

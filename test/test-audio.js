@@ -761,6 +761,17 @@ add('getAudioInputProperty codec "none" leaves live.input null while keeping inp
   assert.strictEqual(st.live.inputReadable, true);
 });
 
+add('getAudioInputProperty glibc "(null)" codec leaves live.input null', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: '(null)', pipelineId: '0iujcmk5cd06r6at', immersive: '(null)' }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
 add('getAudioInputProperty exposes codec and immersive display strings when playing', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true,
