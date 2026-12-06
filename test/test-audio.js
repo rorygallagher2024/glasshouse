@@ -774,18 +774,45 @@ add('getAudioInputProperty glibc "(null)" marks inputActive true when no DSP dec
   assert.strictEqual(st.live.inputReadable, true);
 });
 
-add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry when DSP is decoding', function () {
+add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry with live bitrate', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true,
     audioInputProperty: [{ codec: '(null)', pipelineId: '_fFU11aCuI2g7UR', immersive: 'none' }]
   };
-  mock.files['/proc/aaudio/dsp0/dot_registry'] = 'subgraph cluster_dec_heaac_0200f030 {\n' +
-    '  dec_heaac_out1 [label="out1\\l channels=(int)2,\\l rate=(int)48000,\\l es=(bool)true,\\l codec=(str)aac,\\l", fillcolor=lightgrey];\n}\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_heaac_0200f05c_0x607d4c20 {\n' +
+    '  label="dec_heaac:0200f05c";\n' +
+    '  dec_heaac_0200f05c_0x607d3bf8_in0 [label="in0\npassed:16775\nlast_ms:2483805.030\\l", fillcolor=lightgrey];\n' +
+    '  dec_heaac_0200f05c_0x6081e460_out0 [label="out0\npassed:1623272\nchannels=(int)8,\\l bits-per-sample=(int)32,\\l rate=(int)48000,\\l", fillcolor=lightgrey];\n' +
+    '  dec_heaac_0200f05c_0x60872458_out1 [label="out1\nchannels=(int)2,\\l rate=(int)48000,\\l es=(bool)true,\\l codec=(str)aac,\\l", fillcolor=lightgrey];\n' +
+    ' }\n';
 }, function (code, st) {
   assert.strictEqual(code, 200);
   assert.deepEqual(st.live.input, { codec: 'AAC', sampleRate: 48000 });
   assert.strictEqual(st.live.inputActive, false);
-  assert.deepEqual(st.live.signal, { channels: 2 });
+  assert.deepEqual(st.live.signal, { channels: 2, bitrateKbps: 127 });
+});
+
+add('back-to-back /proc/aaudio read keeps cached bitrate for the same decoder instance and exposes it alongside getAudioInputProperty', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: 'eac3', immersive: 'atmos', channels: 6, samplingRate: 48000 }]
+  };
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_eac3_0200f05d_0x607d4c20 {\n' +
+    '  label="dec_eac3:0200f05d";\n' +
+    '  dec_eac3_0200f05d_0x607d3bf8_in0 [label="in0\npassed:96000\n", fillcolor=lightgrey];\n' +
+    '  dec_eac3_0200f05d_0x6081e460_out0 [label="out0\npassed:1536000\nchannels=(int)8,\\l bits-per-sample=(int)32,\\l rate=(int)48000,\\l", fillcolor=lightgrey];\n' +
+    '  dec_eac3_0200f05d_0x60872458_out1 [label="out1\nchannels=(int)6,\\l rate=(int)48000,\\l es=(bool)true,\\l codec=(str)eac3,\\l", fillcolor=lightgrey];\n' +
+    ' }\n';
+  var first = audio.aaudioDecoderInput(true);
+  assert.strictEqual(first.bitrateKbps, 768);
+  // Second read immediately after has passed:0 (reset by kernel); cached bitrate is retained.
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = mock.files['/proc/aaudio/dsp0/dot_registry'].replace('passed:1536000', 'passed:0');
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital Plus', immersive: 'Dolby Atmos' });
+  assert.deepEqual(st.live.signal, { sampleRate: 48000, channels: 6, bitrateKbps: 768 });
 });
 
 add('getAudioInputProperty exposes codec and immersive display strings when playing', function () {

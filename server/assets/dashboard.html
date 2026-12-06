@@ -2489,8 +2489,10 @@ function audioRows(d) {
       ? t('audio.decoderAbsent', 'LG DTS-core decoder not registered') : t('tv.audio.decoderUnknown', 'DTS decoder registration is unknown.') });
   var sig = d.live.signal || null;
   var inRate = (d.live.input && d.live.input.sampleRate) || (sig && sig.sampleRate) || 0;
+  var inBitrate = (sig && sig.bitrateKbps) || 0;
+  var inBitrateText = inBitrate > 0 ? (inBitrate >= 1000 ? '~' + (inBitrate / 1000).toFixed(1) + ' Mbps' : '~' + inBitrate + ' kbps') : null;
   var inSub = d.live.input ? [sig && sig.channels ? t('audio.channels', '{count} channels', { count: sig.channels }) : null,
-    inRate ? (inRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
+    inRate ? (inRate / 1000) + ' kHz' : null, inBitrateText].filter(Boolean).join(' · ') : '';
   r.push({ label: t('audio.inputNow', 'Incoming audio'), value: d.live.input ? d.live.input.codec : d.live.inputReadable === false
     ? t('audio.inputUnavailable', 'Live audio status unavailable')
     : d.live.inputActive ? t('audio.formatNotReported', 'Playing (format not reported)')
