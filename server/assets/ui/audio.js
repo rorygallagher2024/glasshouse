@@ -228,14 +228,66 @@ function renderAudio() {
   renderAudioOverride();
 }
 
-// The sound rows, then each input's audio format, live from the same read.
+function renderAudioSettingRow(r) {
+  return lgsRow(r).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+}
+
+function renderAudioSoundTestRow() {
+  if (!(audioState && audioState.soundTestAvailable)) return '';
+  return '<div class="prot-row">' +
+    '<div class="prot-main"><div class="prot-title">' + esc(t('audio.soundTest', 'Sound test')) + '</div>' +
+    '<div class="prot-desc">' + esc(t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.')) + '</div></div>' +
+    '<div class="prot-status"><button type="button" class="pill idle" id="audio-sound-test" onclick="audioSoundTest(this)">' +
+    esc(t('audio.soundTestRun', 'Run on TV')) + '</button></div></div>';
+}
+
+async function audioSoundTest(btn) {
+  if (!btn || btn.disabled) return;
+  const orig = t('audio.soundTestRun', 'Run on TV');
+  btn.disabled = true;
+  btn.textContent = t('audio.soundTestRunning', 'Opening…');
+  try {
+    const ok = await sendCommand('soundTest');
+    if (ok !== false) btn.textContent = t('audio.soundTestOpened', 'Opened on TV');
+  } catch (e) {
+    btn.textContent = orig;
+  }
+  setTimeout(() => {
+    btn.textContent = orig;
+    if (audioState && audioState.writable) btn.disabled = false;
+  }, 2500);
+}
+
+// The sound rows, grouped into core Sound, Tuning & volume, AV sync and each
+// input's audio format, live from the same read.
 function renderAudioSettings(rows) {
   const focused = document.activeElement && document.activeElement.closest('#audio-settings [data-lgs]');
   const focusedId = focused && focused.dataset.lgs;
-  const selected = rows.filter(r => r.section === 'sound').concat(rows.filter(r => r.column === 'audioFormat'));
-  q('audio-sound-head').hidden = !selected.length;
-  q('audio-settings').innerHTML = selected.map(r =>
-    lgsRow(r).replace(/<(select|button|input)\b/, '<$1 aria-label="' + esc(r.title) + '"')).join('');
+  const soundRows = rows.filter(r => r.section === 'sound');
+  const formatRows = rows.filter(r => r.column === 'audioFormat');
+  const core = soundRows.filter(r => !r.group);
+  const tuning = soundRows.filter(r => r.group === 'tuning');
+  const avsync = soundRows.filter(r => r.group === 'avsync');
+  const soundTestHtml = renderAudioSoundTestRow();
+  const hasAny = soundRows.length || formatRows.length || !!soundTestHtml;
+  q('audio-sound-head').hidden = !hasAny;
+
+  const sections = [];
+  if (core.length) sections.push('<div class="prot-table">' + core.map(renderAudioSettingRow).join('') + '</div>');
+  if (tuning.length || soundTestHtml) {
+    sections.push('<div class="pv-g">' + esc(t('audio.group.tuning', 'Tuning & volume')) + '</div>' +
+      '<div class="prot-table">' + tuning.map(renderAudioSettingRow).join('') + soundTestHtml + '</div>');
+  }
+  if (avsync.length) {
+    sections.push('<div class="pv-g">' + esc(t('audio.group.avsync', 'AV sync')) + '</div>' +
+      '<div class="prot-table">' + avsync.map(renderAudioSettingRow).join('') + '</div>');
+  }
+  if (formatRows.length) {
+    sections.push('<div class="pv-g">' + esc(t('audio.group.hdmiFormat', 'HDMI audio formats')) + '</div>' +
+      '<div class="prot-table">' + formatRows.map(renderAudioSettingRow).join('') + '</div>');
+  }
+
+  q('audio-settings').innerHTML = sections.join('');
   if (!audioState.writable) q('audio-settings').querySelectorAll('button,select,input').forEach(el => { el.disabled = true; });
   if (focusedId) {
     const next = q('audio-settings').querySelector('[data-lgs="' + focusedId + '"]');

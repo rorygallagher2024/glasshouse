@@ -563,6 +563,11 @@ function doControl(action, value, cb) {
                   { id: names.inputAppId(value) },
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
 
+    case 'soundTest':
+      return luna('com.webos.applicationManager/launch',
+                  { id: 'com.webos.app.customersupport', params: { target: 'soundTest' } },
+                  function (r) { cb({ ok: !!(r && r.returnValue) }); });
+
     case 'sendText':
       /*
        * The dashboard's keyboard box: types into the text field in focus on
