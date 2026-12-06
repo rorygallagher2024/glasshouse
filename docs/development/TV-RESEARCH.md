@@ -444,6 +444,39 @@ and `avSyncWisa`. Both store `dobyDigitalPlus` without the second `l`, and both
 launch LG's speaker test via `com.webos.applicationManager/launch` on
 `com.webos.app.customersupport` with `{ target: 'soundTest' }`.
 
+## Picture pipeline and low-delay hardware state (B8, webOS 4.4.3; C2, webOS 9.2.2)
+
+Mode sweeps on an OLED65B8SLC (webOS 4.4.3, HDMI 2 Dolby Vision) and an
+OLED42C24LA (webOS 9.2.2, `hdmi3` SDR) showed steady CPU clocks/loads across
+all picture modes (`1008 MHz`, `cpuavs 21 mA` / `coreavs 97 mA` on B8; flat
+`/proc/loadavg` ~`13.3` on C2), confirming picture processing runs in dedicated
+PQE/FRC hardware rather than the Linux CPU or GPU.
+
+On the B8, `/proc/lg/hdmi20/port2/status` reports active HDMI timing
+(`3840x2160`, `pixel-clock-V: 60 Hz`, `pixel-clock: 595426 kHz`, `deep-color-mode`,
+`AVI-Y1-0`, `AVI-Q1-0`), and audio output delay (`45 ms`) did not change between
+`dolbyHdrCinema` and `dolbyHdrGame`. Note: reading `/proc/lg/be/frc/status` on the
+B8 returned shifting `fw_ver` hex values during mode sweeps, and reading
+`/proc/lg/de/win0/status` triggered kernel `DE_IO_GetLowDelay` -> `DE_KIPC_GetData`
+`Wrong msgCnt` errors on `mcu[0]`, deadlocking `tvservice` on `sema(kadp-de-mtx)`
+(`__futex_lock ... blocked!!`) and blanking the display across dynamic-range
+switches until a full reboot (similar `DE_KIPC_SetData` / `DE_KIPC_GetData`
+mailbox errors appeared in C2 `dmesg` before removing those reads).
+`picture-live.js` therefore reads only `/proc/lg/hdmi20` and
+`/proc/lgtv-driver/*`, never `/proc/lg/{be,de,pe}/*`.
+
+On the C2, `/proc/lgtv-driver/hdmi_status/hdmi.p*` exposes active HDMI
+InfoFrames (`allm_mode`, `drm_eotf_type`, `drm_maximum_content_light_level`,
+`spd_vendor_name` / `spd_product_description`, `avi_pixel_encoding`). In SDR,
+switching to `game` alone sets `VPQ_LOW_DELAY_MODE=1` (`0` in `eco`,
+`filmMaker`, `cinema`, `vivid`). `/proc/lgtv-driver/vpq/pq-status`
+`MEMC_MOTION_COMP` reports true hardware interpolation even when UI sliders read
+`0`: `0/0` in `game` and `filmMaker`, `3/3` in `cinemaClear`, `5/5` in `natural`
+(`eco`), and `7/7` in `smooth` (`vivid`). `VPQ_PICTURE_CTRL` tracks silicon
+contrast/saturation (`471`/`128` neutral vs `512`/`153` in `vivid`), and
+`vbe-status` reports `vbe_outputFrameRate=120`, `vbe_orbit_on`, and `vbe_cpc` (`0`
+in `filmMaker` / `cinema`, `112` in `eco`/`game`/`vivid`).
+
 ## Homebrew Channel screen saver apps
 
 Read from their sources on 28 October 2026 (#1067). Custom Screensaver

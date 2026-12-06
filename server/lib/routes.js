@@ -25,6 +25,7 @@ var fetchLib = require('./fetch');
 var devtools = require('./devtools');
 var names = require('./names');
 var nosignal = require('./nosignal');
+var pictureLive = require('./picture-live');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
@@ -2959,9 +2960,14 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/picture') {
     return lgSettingsModule.collect('picture', function (r) {
+      var dim = r.dimensions.picture || null;
+      var liveInput = (dim && /^hdmi[1-4]$/.test(String(dim.input || '')))
+        ? dim.input
+        : names.shortAppId(r.appId || '');
       // available false where the TV offers none: both dashboards then leave the tab out.
       send(res, 200, JSON.stringify({ ok: true, available: r.rows.length > 0, writable: !!config.allowControl, rows: r.rows,
-        dimension: r.dimensions.picture || null, inputs: telemetryModule.inputNameMap }));
+        dimension: dim, inputs: telemetryModule.inputNameMap,
+        live: pictureLive.read({ input: liveInput, pictureMode: dim && dim.pictureMode, dynamicRange: dim && dim.dynamicRange }) }));
     }, 4000);
   }
 

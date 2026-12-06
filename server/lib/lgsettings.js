@@ -849,7 +849,7 @@ function collect(section, cb, ttl, descTtl) {
       if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
         out = out.filter(function (x) { return x.section !== 'picture'; });
       }
-      return cb({ ok: true, rows: out, dimensions: dims });
+      return cb({ ok: true, rows: out, dimensions: dims, appId: appId || null });
     }
     var store = stores[i++];
     var own = rows.filter(function (r) { return storeOf(r) === store; });
