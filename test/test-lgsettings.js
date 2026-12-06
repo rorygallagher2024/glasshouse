@@ -484,4 +484,72 @@ lgs.reapply(function () {
   console.log('  ✓ AV sync bypass reads on/off, writes to sound, and is omitted when absent');
 })();
 
+// Additional B8/C2 sound controls narrow ranges and choices, suppress soundOptimizer via unless, and hide invisible keys.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var written = [];
+  var soundState = {
+    supportATMOS: 'off',
+    smartSoundMode: 'off',
+    magicSpaceSound: 'off',
+    tvSetupConfiguration: 'stand',
+    soundOptimizer: 'normal',
+    volumeControl: 'medium',
+    digitalAudioPriority: 'dobyDigitalPlus',
+    tvPowerSound: 'off',
+    avSync: 'on',
+    avSyncSpeaker: '5',
+    avSyncSpdif: '12'
+  };
+  var soundDesc = [
+    { key: 'supportATMOS', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'smartSoundMode', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'magicSpaceSound', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'off' }, { value: 'standard' }, { value: 'bass' }, { value: 'treble' }] } },
+    { key: 'tvSetupConfiguration', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'stand' }, { value: 'wall_mount' }] } },
+    { key: 'soundOptimizer', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'normal' }, { value: 'stand' }, { value: 'wall_mount' }] } },
+    { key: 'volumeControl', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'low' }, { value: 'medium' }, { value: 'high' }] } },
+    { key: 'digitalAudioPriority', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'auto' }, { value: 'mpeg' }, { value: 'dolbyDigital' }, { value: 'dobyDigitalPlus' }, { value: 'heAaC' }] } },
+    { key: 'tvPowerSound', ui: { visible: false, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'avSync', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'avSyncSpeaker', ui: { visible: true, active: true }, values: { range: { min: 0, max: 15, interval: 1 } } },
+    { key: 'avSyncSpdif', ui: { visible: true, active: true }, values: { range: { min: 0, max: 15, interval: 1 } } }
+  ];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.category === 'sound' ? soundDesc : [] });
+      cb({ returnValue: true, settings: payload.category === 'sound' ? soundState : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: soundDesc.filter(function (d) { return d.key === payload.keys[0]; }) });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  fresh.collect(['sound'], function (r) {
+    var by = {};
+    r.rows.forEach(function (x) { by[x.id] = x; });
+    assert.strictEqual(by.supportATMOS.on, false);
+    assert.strictEqual(by.smartSoundMode.group, 'tuning');
+    assert.deepEqual(by.magicSpaceSound.choices.map(function (c) { return c.value; }), ['off', 'standard', 'bass', 'treble']);
+    assert.ok(by.tvSetupConfiguration, 'tvSetupConfiguration present');
+    assert.strictEqual(by.soundOptimizer, undefined, 'soundOptimizer hidden when tvSetupConfiguration exists');
+    assert.strictEqual(by.digitalAudioPriority.value, 'dobyDigitalPlus');
+    assert.strictEqual(by.tvPowerSound, undefined, 'invisible tvPowerSound hidden on B8');
+    assert.strictEqual(by.avSync.group, 'avsync');
+    assert.strictEqual(by.avSyncSpeaker.max, 15, 'range narrowed to TV 0..15');
+    assert.strictEqual(by.avSyncSpdif.value, 12);
+  });
+  fresh.set('avSyncSpeaker', 16, function (r) { assert.strictEqual(r.ok, false, 'out-of-range delay rejected'); });
+  fresh.set('avSyncSpeaker', 8, function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('digitalAudioPriority', 'dolbyDigital', function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('tvPowerSound', true, function (r) { assert.strictEqual(r.ok, false, 'hidden tvPowerSound write refused'); });
+  assert.deepEqual(written, [
+    { category: 'sound', settings: { avSyncSpeaker: '8' } },
+    { category: 'sound', settings: { digitalAudioPriority: 'dolbyDigital' } }
+  ]);
+  console.log('  ✓ extended sound tuning and AV sync controls follow TV descriptions');
+})();
+
 console.log('ALL test-lgsettings.js assertions passed!\n');

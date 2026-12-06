@@ -2453,6 +2453,10 @@ function audioRows(d) {
   r.push(head(t('adv.sound', 'Sound')));
   ls.forEach(function (g) { if (g.section === 'sound') r.push(lgRow(g)); });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
+  if (d.soundTestAvailable) r.push({ label: t('audio.soundTest', 'Sound test'),
+    value: t('audio.soundTestRun', 'Run on TV'), cls: 'act', act: d.writable !== false ? 'soundTest' : null,
+    press: t('tv.audio.soundTestPress', 'Press OK to open LG’s speaker test'),
+    hint: t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.') });
   r.push(head(t('audio.pathTitle', 'Soundbar and receiver')));
   var unknown = t('audio.unknown', 'Unknown'), receiver = d.receiver, helper = d.override;
   var dts = null;
@@ -3528,6 +3532,8 @@ function activate() {
   switch (r.act) {
     case 'audioRefresh':
       return fetchTab(true);
+    case 'soundTest':
+      return send({ action: 'soundTest' });
     case 'audioOverride':
       if (!r.on && confirmFirst(r, t('tv.audio.confirm', 'Press OK again to enable experimental DTS forwarding'))) return;
       r.value = t('audio.changing', 'Changing…');

@@ -654,7 +654,8 @@ function build(replies, decoder) {
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
     live: { input: liveInput, inputReadable: inputReadable, signal: signal, hdmi: hawk2 ? hdmiMeta : null,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
-      outputDetail: outputDetail }
+      outputDetail: outputDetail },
+    soundTestAvailable: util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport')
   };
 }
 

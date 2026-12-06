@@ -748,6 +748,21 @@ add('TV speaker sndout ignores SpkOutputChannel and BLUETOOTH ignores Delay=NA',
   assert.deepEqual(st.live.outputDetail, { delayMs: 15 });
 });
 
+add('soundTestAvailable reflects whether com.webos.app.customersupport exists', function () {
+  c9Setup();
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.soundTestAvailable, false);
+});
+
+add('soundTestAvailable is true when com.webos.app.customersupport exists', function () {
+  c9Setup();
+  mock.files['/usr/palm/applications/com.webos.app.customersupport'] = '';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.soundTestAvailable, true);
+});
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }
@@ -759,7 +774,7 @@ function next() {
   calls = [];
   Object.keys(fixture.files).forEach(function (key) { mock.files[key] = fixture.files[key]; });
   Object.keys(mock.files).forEach(function (key) {
-    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/)/.test(key)) delete mock.files[key];
+    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/)/.test(key)) delete mock.files[key];
   });
   child.execFile = refuseLaunch;
   crypto.createHash = originalHash;
