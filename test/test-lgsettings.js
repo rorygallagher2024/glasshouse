@@ -394,7 +394,7 @@ lgs.reapply(function () {
       cb({ returnValue: true, settings: payload.category === 'option' ? option : {} });
     },
     luna: function (uri, payload, cb) {
-      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: [] });
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: desc.filter(function (x) { return x.key === payload.keys[0]; }) });
       written.push(payload);
       cb({ returnValue: true });
     },
@@ -408,7 +408,16 @@ lgs.reapply(function () {
   fresh.set('pointerSize', 'large', function (r) { assert.strictEqual(r.ok, true); });
   fresh.set('pointerSpeed', 'turbo', function (r) { assert.strictEqual(r.ok, false); });
   assert.deepEqual(written, [{ category: 'option', settings: { pointerSize: 'large' } }]);
-  console.log('  ✓ the pointer\'s speed and size are offered, and write only LG\'s values');
+  // A TV that keeps the keys but describes them as not shown offers neither.
+  desc = [
+    { key: 'pointerSpeed', ui: { visible: false }, values: desc[0].values },
+    { key: 'pointerSize', ui: { visible: false }, values: desc[1].values }
+  ];
+  fresh.collect('pointer', function (r) { seen = r; }, 1, 1);
+  assert.deepEqual(seen.rows, []);
+  fresh.set('pointerSize', 'medium', function (r) { assert.strictEqual(r.ok, false); });
+  assert.strictEqual(written.length, 1);
+  console.log('  ✓ the pointer\'s speed and size are offered where the TV shows them, and write only LG\'s values');
 })();
 
 // Descriptions may be kept longer than the values, never shorter.

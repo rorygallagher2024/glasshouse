@@ -100,7 +100,7 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 
 ## Pointer
 
-**Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. The section is left out on a TV that has neither.
+**Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. A setting the TV does not have, or keeps but does not show in its own menu, is left out, and so is the section when neither is there.
 
 ## webOS 11
 
