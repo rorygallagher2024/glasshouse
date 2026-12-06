@@ -66,13 +66,16 @@ var MAX_NS_BYTES = 5 * 1024 * 1024;
 var INPUT_APP = 'com.webos.app.inputcommon';
 var APP_QML = '/usr/palm/applications/' + INPUT_APP + '/qml/';
 var CANDIDATES = ['UserInterfaceLayer/Containers/BgViewLayer/Screensaver.qml', 'TvComponent/ScreenSaver/Screensaver.qml'];
+var DYNAMIC_MARKER = 'id: glasshouseNoSignal\n';
 var PATCHES = [
   // The animated picture above the heading.
   { find: /(\n[ \t]*visible: element\.isDynamic && \(headerText\.text \|\| bodyText\.text\))(?=\n)/g,
-    add: ' && currentKey !== "noSignal"' },
+    add: ' && currentKey !== "noSignal"',
+    addDynamic: ' && (currentKey !== "noSignal" || glasshouseNoSignal.mode === "lg")' },
   // The line of advice under it.
   { find: /(\n[ \t]*visible: text\.length > 0)(?=\n)/g,
-    add: ' && currentKey !== "noSignal"' }
+    add: ' && currentKey !== "noSignal"',
+    addDynamic: ' && (currentKey !== "noSignal" || glasshouseNoSignal.mode === "lg")' }
 ];
 var HEADER_START = /\n([ \t]*)ScreensaverMainText \{\s*\n[ \t]*id: headerText(?=\n)/g;
 var HEADER_ID = /(\n([ \t]*)id: headerText)(?=\n)/g;
@@ -90,11 +93,11 @@ var MOVER_ID = /(\n([ \t]*)id: element)(?=\n)/g;
  * It fills the screen even where LG draws its box small, and asks for
  * pictures only while it shows, letting them go when it does not.
  */
-function artBlock(indent, api) {
+function artBlock(indent, api, nested) {
   var lines = [
     'Item {',
     '    id: glasshouseArt',
-    '    property bool active: currentKey === "noSignal" && screensaverRoot.visible',
+    '    property bool active: ' + (nested ? 'glasshouseNoSignal.active && glasshouseNoSignal.mode === "art"' : 'currentKey === "noSignal" && screensaverRoot.visible'),
     '    property string api: ' + JSON.stringify(api),
     '    property string origin: api.split("/api/")[0]',
     '    property real t: Math.random() * 10000',
@@ -109,10 +112,10 @@ function artBlock(indent, api) {
     '    property int corner: Math.floor(Math.random() * 4)',
     '    property real k: height / 1080',
     '    visible: active',
-    '    x: -screensaverRoot.x',
-    '    y: -screensaverRoot.y',
-    '    width: screensaverRoot.parent ? screensaverRoot.parent.width : screensaverRoot.width',
-    '    height: screensaverRoot.parent ? screensaverRoot.parent.height : screensaverRoot.height',
+    nested ? '    anchors.fill: parent' : '    x: -screensaverRoot.x',
+    nested ? '' : '    y: -screensaverRoot.y',
+    nested ? '' : '    width: screensaverRoot.parent ? screensaverRoot.parent.width : screensaverRoot.width',
+    nested ? '' : '    height: screensaverRoot.parent ? screensaverRoot.parent.height : screensaverRoot.height',
     '    onActiveChanged: {',
     '        if (active) { glasshouseArtAsk.interval = 300; glasshouseArtAsk.restart(); return; }',
     '        glasshouseArtAsk.stop();',
@@ -266,10 +269,10 @@ function artBlock(indent, api) {
     '    }',
     '}'
   );
-  return lines.map(function (l) { return indent + l; }).join('\n');
+  return lines.filter(function (l) { return l !== ''; }).map(function (l) { return indent + l; }).join('\n');
 }
 
-function iconBlock(indent) {
+function iconBlock(indent, dynamic) {
   var pad = indent + '    ';
   var body = pad + '    ';
   var lines = [
@@ -278,7 +281,7 @@ function iconBlock(indent) {
     pad + 'anchors.horizontalCenter: parent.horizontalCenter',
     pad + 'width: Math.round(128 * screensaverRoot.height / 1080)',
     pad + 'height: Math.round(64 * screensaverRoot.height / 1080)',
-    pad + 'visible: currentKey === "noSignal"',
+    pad + 'visible: ' + (dynamic ? 'currentKey === "noSignal" && glasshouseNoSignal.mode === "icon"' : 'currentKey === "noSignal"'),
     pad + 'onVisibleChanged: if (visible) requestPaint();',
     pad + 'onWidthChanged: requestPaint();',
     pad + 'onHeightChanged: requestPaint();',
@@ -364,8 +367,7 @@ var changedAt = null;
 var pendingFile = '/var/run/tvweb-nosignal-restart';
 var retryTimer = null;
 var restartPending = false;
-var checkRunning = false;
-var recheckWanted = false;
+var liveSeq = 0;
 // The input open behind an app that holds the restart back, or ''.
 var heldBy = '';
 var inputNames = {};   // short id (hdmi2) to the input's name, as the Inputs tab shows it
@@ -390,7 +392,20 @@ function artUrl() {
 
 function customUrl(id, mainFile) {
   var port = config.port || 8080;
-  return 'http://127.0.0.1:' + port + '/nosignal/' + encodeURIComponent(id) + '/' + encodeURIComponent(mainFile);
+  return 'http://127.0.0.1:' + port + '/nosignal/' + encodeURIComponent(id) + '/' + encodeURIComponent(mainFile) +
+    (config.token ? '?k=' + encodeURIComponent(config.token) : '');
+}
+
+function liveUrl() {
+  var port = config.port || 8080;
+  return 'http://127.0.0.1:' + port + '/api/nosignal/live' + (config.token ? '?k=' + encodeURIComponent(config.token) : '');
+}
+
+function live() {
+  var mode = wanted();
+  var custom = validCustomEntry(mode);
+  var url = custom ? customUrl(custom.id, custom.main) : '';
+  return { mode: mode, url: url, seq: liveSeq };
 }
 
 /*
@@ -398,19 +413,19 @@ function customUrl(id, mainFile) {
  * com.webos.app.inputcommon's Screensaver.qml. LG's drifting box hides while
  * the screen signals ready (hidesLg), and comes back after 3 s if loading stalls.
  */
-function customNoSignalBlock(indent, loadUrl) {
+function customNoSignalBlock(indent, loadUrl, nested) {
   var lines = [
     'Item {',
     '    id: glasshouseCustomNoSignal',
-    '    property bool active: currentKey === "noSignal" && screensaverRoot.visible',
+    '    property bool active: ' + (nested ? 'glasshouseNoSignal.active && glasshouseNoSignal.customUrl !== ""' : 'currentKey === "noSignal" && screensaverRoot.visible'),
     '    property bool late: false',
     '    property bool itemHides: glasshouseCustomNoSignalLoader.item && glasshouseCustomNoSignalLoader.item.hidesLg !== undefined ? !!glasshouseCustomNoSignalLoader.item.hidesLg : (glasshouseCustomNoSignalLoader.status === Loader.Ready)',
     '    property bool hidesLg: glasshouseCustomNoSignalLoader.status === Loader.Ready ? itemHides : (!late && glasshouseCustomNoSignalLoader.status !== Loader.Error)',
     '    visible: active',
-    '    x: -screensaverRoot.x',
-    '    y: -screensaverRoot.y',
-    '    width: screensaverRoot.parent ? screensaverRoot.parent.width : screensaverRoot.width',
-    '    height: screensaverRoot.parent ? screensaverRoot.parent.height : screensaverRoot.height',
+    nested ? '    anchors.fill: parent' : '    x: -screensaverRoot.x',
+    nested ? '' : '    y: -screensaverRoot.y',
+    nested ? '' : '    width: screensaverRoot.parent ? screensaverRoot.parent.width : screensaverRoot.width',
+    nested ? '' : '    height: screensaverRoot.parent ? screensaverRoot.parent.height : screensaverRoot.height',
     '    onActiveChanged: { if (active) late = false; }',
     '    Timer { interval: 3000; running: glasshouseCustomNoSignal.active && glasshouseCustomNoSignalLoader.status !== Loader.Ready; onTriggered: glasshouseCustomNoSignal.late = true }',
     '    Rectangle { anchors.fill: parent; color: "black" }',
@@ -419,12 +434,67 @@ function customNoSignalBlock(indent, loadUrl) {
     '        anchors.fill: parent',
     '        asynchronous: true',
     '        active: glasshouseCustomNoSignal.active',
-    '        source: active ? ' + JSON.stringify(loadUrl) + ' : ""',
+    '        source: active ? ' + (nested ? 'glasshouseNoSignal.customUrl' : JSON.stringify(loadUrl)) + ' : ""',
+    '        onSourceChanged: { glasshouseCustomNoSignal.late = false; }',
     '        onLoaded: { if (item && item.headingText !== undefined) item.headingText = Qt.binding(function () { return headerText.text; }); }',
     '    }',
     '}'
   ];
-  return lines.map(function (l) { return indent + l; }).join('\n');
+  return lines.filter(function (l) { return l !== ''; }).map(function (l) { return indent + l; }).join('\n');
+}
+
+/*
+ * Dynamic No Signal controller mounted once inside Screensaver.qml. Polls
+ * /api/nosignal/live only while No Signal is on screen so switching between
+ * LG, plain, icon, Art and community screens takes effect live without
+ * restarting com.webos.app.inputcommon.
+ */
+function dynamicNoSignalBlock(indent, mode, customLoadUrl, artApi, liveApi) {
+  var childIndent = indent + '    ';
+  var lines = [
+    'Item {',
+    '    id: glasshouseNoSignal',
+    '    property string mode: ' + JSON.stringify(mode),
+    '    property string customUrl: ' + JSON.stringify(customLoadUrl || ''),
+    '    property int seq: 0',
+    '    property string liveApi: ' + JSON.stringify(liveApi),
+    '    property bool active: currentKey === "noSignal" && screensaverRoot.visible',
+    '    property bool hidesLg: (mode === "art" && glasshouseArt.started) || (customUrl !== "" && glasshouseCustomNoSignal.hidesLg)',
+    '    visible: active',
+    '    x: -screensaverRoot.x',
+    '    y: -screensaverRoot.y',
+    '    width: screensaverRoot.parent ? screensaverRoot.parent.width : screensaverRoot.width',
+    '    height: screensaverRoot.parent ? screensaverRoot.parent.height : screensaverRoot.height',
+    '    Component.onCompleted: { if (active) sync(); }',
+    '    onActiveChanged: { if (active) sync(); }',
+    '    function sync() {',
+    '        if (!active) return;',
+    '        var x = new XMLHttpRequest();',
+    '        x.onreadystatechange = function () {',
+    '            if (x.readyState !== XMLHttpRequest.DONE) return;',
+    '            var d = null;',
+    '            try { d = JSON.parse(x.responseText); } catch (e) { d = null; }',
+    '            if (!d || typeof d.mode !== "string") return;',
+    '            var nextUrl = typeof d.url === "string" ? d.url : "";',
+    '            var nextSeq = typeof d.seq === "number" ? d.seq : 0;',
+    '            if (d.mode !== mode) mode = d.mode;',
+    '            if (nextUrl !== customUrl || (nextUrl !== "" && nextSeq !== seq)) {',
+    '                customUrl = "";',
+    '                seq = nextSeq;',
+    '                customUrl = nextUrl;',
+    '            } else {',
+    '                seq = nextSeq;',
+    '            }',
+    '        };',
+    '        x.open("GET", liveApi);',
+    '        x.send();',
+    '    }',
+    '    Timer { interval: 1000; running: glasshouseNoSignal.active; repeat: true; onTriggered: glasshouseNoSignal.sync() }'
+  ];
+  return lines.map(function (l) { return indent + l; }).join('\n') + '\n' +
+    artBlock(childIndent, artApi, true) + '\n' +
+    customNoSignalBlock(childIndent, '', true) + '\n' +
+    indent + '}';
 }
 
 function manifestText(v) {
@@ -553,6 +623,7 @@ function customCatalog() {
 
 function invalidateCatalog() {
   customCache = null;
+  liveSeq += 1;
 }
 
 function listCustom() {
@@ -641,8 +712,7 @@ function init(opts) {
   webosMajor = opts.webos ? parseInt(String(opts.webos), 10) : 0;
   customCache = null;
   restartPending = false;
-  checkRunning = false;
-  recheckWanted = false;
+  liveSeq = 0;
   heldBy = '';
   inputNames = opts.inputNames || {};
   if (retryTimer) clearTimeout(retryTimer);
@@ -718,45 +788,58 @@ function replaceIfUnique(text, find, replacement) {
 /*
  * The TV's own file patched for the requested mode ('plain', 'icon', 'art'
  * or 'user-<id>'), or null where a line this looks for is not there exactly once.
+ * Where RandomMoveItem and headerText are both present (webOS 4 B8, webOS 9+
+ * C2/C3/C4/G4), injects glasshouseNoSignal so all modes switch live via
+ * /api/nosignal/live without restarting inputcommon.
  */
 function patch(text, mode, artApi) {
   var out = String(text || '');
+  var custom = validCustomEntry(mode);
+  if (typeof mode === 'string' && mode.indexOf(USER_PREFIX) === 0 && !custom) return null;
+  var heads = out.match(HEADER_START);
+  var headIds = out.match(HEADER_ID);
+  var movers = out.match(MOVER_START);
+  var moverIds = out.match(MOVER_ID);
+  var hasHeader = !!(heads && heads.length === 1 && headIds && headIds.length === 1);
+  var hasMover = !!(movers && movers.length === 1 && moverIds && moverIds.length === 1);
+  if (mode === 'icon' && !hasHeader) return null;
+  if ((mode === 'art' || custom) && !hasMover) return null;
+  var dynamic = hasMover;
   for (var i = 0; i < PATCHES.length; i++) {
     var found = out.match(PATCHES[i].find);
     if (!found || found.length !== 1) return null;
-    out = out.replace(PATCHES[i].find, '$1' + PATCHES[i].add);
+    out = out.replace(PATCHES[i].find, '$1' + (dynamic ? PATCHES[i].addDynamic : PATCHES[i].add));
+  }
+  if (dynamic) {
+    out = replaceIfUnique(out, PHOTO_MODEL, '$1(glasshouseNoSignal.mode === "lg" ? noSignalPhotoModel : ({ enabled: false, currentIdx: 0, imgArray: [], numOfFileNotFoundError: 0, numOfTryCountInError: 0, updateFile: function () {}, initImgPathToDefault: function () {} }))');
+    out = replaceIfUnique(out, MOVER_PHOTO_VISIBLE, '$1 && ((currentKey === "noSignal" && glasshouseNoSignal.mode !== "lg") || ($2))');
+    if (hasHeader) {
+      out = out.replace(HEADER_START, function (match, indent) {
+        return '\n' + iconBlock(indent, true) + match;
+      });
+      out = out.replace(HEADER_ID, function (match, line, indent) {
+        return line + '\n' + indent + 'visible: currentKey !== "noSignal" || glasshouseNoSignal.mode !== "icon"';
+      });
+    }
+    out = out.replace(MOVER_START, function (match, indent) {
+      var customLoadUrl = custom ? customUrl(custom.id, custom.main) : '';
+      return '\n' + dynamicNoSignalBlock(indent, mode, customLoadUrl, artApi || artUrl(), liveUrl()) + match;
+    });
+    out = out.replace(MOVER_ID, function (match, line, indent) {
+      return line + '\n' + indent + 'opacity: currentKey === "noSignal" && glasshouseNoSignal.hidesLg ? 0 : 1';
+    });
+    return out;
   }
   out = replaceIfUnique(out, PHOTO_MODEL, '$1({ enabled: false, currentIdx: 0, imgArray: [] })');
   out = replaceIfUnique(out, MOVER_PHOTO_VISIBLE, '$1 && (currentKey === "noSignal" || ($2))');
   if (mode === 'icon') {
-    var heads = out.match(HEADER_START);
     if (!heads || heads.length !== 1) return null;
     out = out.replace(HEADER_START, function (match, indent) {
-      return '\n' + iconBlock(indent) + match;
+      return '\n' + iconBlock(indent, false) + match;
     });
-    var ids = out.match(HEADER_ID);
-    if (!ids || ids.length !== 1) return null;
+    if (!headIds || headIds.length !== 1) return null;
     out = out.replace(HEADER_ID, function (match, line, indent) {
       return line + '\n' + indent + 'visible: currentKey !== "noSignal"';
-    });
-  }
-  var custom = validCustomEntry(mode);
-  if (mode === 'art' || custom || (typeof mode === 'string' && mode.indexOf(USER_PREFIX) === 0)) {
-    if (typeof mode === 'string' && mode.indexOf(USER_PREFIX) === 0 && !custom) return null;
-    var movers = out.match(MOVER_START);
-    if (!movers || movers.length !== 1) return null;
-    var moverIds = out.match(MOVER_ID);
-    if (!moverIds || moverIds.length !== 1) return null;
-    var blockId = custom ? 'glasshouseCustomNoSignal' : 'glasshouseArt';
-    var hidesProp = custom ? 'hidesLg' : 'started';
-    out = out.replace(MOVER_START, function (match, indent) {
-      var blk = custom
-        ? customNoSignalBlock(indent, customUrl(custom.id, custom.main))
-        : artBlock(indent, artApi || artUrl());
-      return '\n' + blk + match;
-    });
-    out = out.replace(MOVER_ID, function (match, line, indent) {
-      return line + '\n' + indent + 'opacity: currentKey === "noSignal" && ' + blockId + '.' + hidesProp + ' ? 0 : 1';
     });
   }
   return out;
@@ -857,157 +940,6 @@ function processOf(running, appId) {
   return '';
 }
 
-// Another running input sharing the same input app process as front, or ''.
-function inputsSharingPid(running, front, pid) {
-  for (var i = 0; i < running.length; i++) {
-    var id = running[i] && running[i].id;
-    if (typeof id === 'string' && id !== INPUT_APP && id !== front && INPUT_IN_FRONT.test(id)) {
-      if (String(running[i].processid) === pid) return id;
-    }
-  }
-  return '';
-}
-
-function askLuna(uri, params, cb) {
-  if (luna) return luna(uri, params, cb);
-  cb(null);
-}
-
-// reopen: the input in front. On webOS 9 (a C2) the input closes with the
-// input app and Home opens about 1 s later; an input launched before that is
-// closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
-// stays, and opening it again after the wait changes nothing. Where another
-// app comes to the front meanwhile, it is left there.
-function reopenOnceClosed(reopen) {
-  var waited = 0;
-  var look = function () {
-    askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
-      var front = r && typeof r.appId === 'string' ? r.appId : '';
-      if (HOME_IN_FRONT.test(front) || waited >= reopenWaitMs) {
-        return askLuna('com.webos.applicationManager/launch', { id: reopen }, function () {});
-      }
-      if (front && front !== reopen && front !== INPUT_APP) {
-        return console.log('nosignal: ' + reopen + ' is not opened again, as ' + front + ' came in front');
-      }
-      waited += reopenPollMs;
-      var t = setTimeout(look, reopenPollMs);
-      if (t.unref) t.unref();
-    });
-  };
-  look();
-}
-
-function finishRestartPending() {
-  restartPending = false;
-  heldBy = '';
-  try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
-}
-
-// old: from oldInputs; then only its processes are stopped, else all of them.
-function stopInputApp(reopen, old, keepPending) {
-  if (!keepPending) finishRestartPending();
-  var pids = old ? Object.keys(old.pids) : null;
-  var after = function () {
-    console.log('nosignal: the input app restarted' + (pids ? ' (' + pids.join(', ') + ')' : '') +
-      ', so its No Signal screen is ' + modeLabel(wanted()));
-    if (reopen) reopenOnceClosed(reopen);
-  };
-  if (!pids) return execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, after);
-  pids.forEach(function (pid) {
-    try { killFn(parseInt(pid, 10)); } catch (e) { /* gone meanwhile */ }
-  });
-  setTimeout(after, 0);
-}
-
-function scheduleCheck() {
-  if (!restartPending) return;
-  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
-  if (checkRunning) { recheckWanted = true; return; }
-  checkRestart();
-}
-
-function checkRestart() {
-  retryTimer = null;
-  if (!restartPending) return;
-  checkRunning = true;
-  var finish = function (retry) {
-    checkRunning = false;
-    if (recheckWanted && restartPending) {
-      recheckWanted = false;
-      return checkRestart();
-    }
-    recheckWanted = false;
-    if (retry && restartPending && !retryTimer) {
-      retryTimer = setTimeout(checkRestart, retryMs);
-      if (retryTimer.unref) retryTimer.unref();
-    }
-  };
-  askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
-    var appId = r && typeof r.appId === 'string' ? r.appId : '';
-    askLuna('com.webos.applicationManager/running', {}, function (rr) {
-      if (!restartPending) return finish(false);
-      // Not known which apps run: asked again later, as one may be an input.
-      if (!rr || !Array.isArray(rr.running)) return finish(true);
-      var old = oldInputs(rr.running);
-      if (old && !old.count) {
-        finishRestartPending();
-        console.log('nosignal: each input app process started after the change, so the No Signal screen is ' + modeLabel(wanted()) + ' without a restart');
-        return finish(false);
-      }
-      // On webOS 9+ each input runs in its own inputcommon process, so a
-      // foreground input with nothing coming in can restart its own process
-      // right away even while other inputs remain open in the background.
-      if (old && INPUT_IN_FRONT.test(appId)) {
-        var frontPid = processOf(rr.running, appId);
-        if (frontPid && old.pids[frontPid] && !inputsSharingPid(rr.running, appId, frontPid)) {
-          return askLuna('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
-            if (!restartPending) return finish(false);
-            if (!nothingComingIn(inputs, appId)) {
-              heldBy = inputsBehind(rr.running, appId, old);
-              return finish(true);
-            }
-            askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
-              if (!restartPending) return finish(false);
-              var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
-              if (stillFront !== appId) return finish(true);
-              var single = { pids: {} };
-              single.pids[frontPid] = true;
-              var moreOld = old.count > 1;
-              if (moreOld) heldBy = inputsBehind(rr.running, appId, old);
-              stopInputApp(appId, single, moreOld);
-              finish(moreOld);
-            });
-          });
-        }
-      }
-      var behind = inputsBehind(rr.running, appId, old);
-      if (behind) {
-        if (behind !== heldBy) console.log('nosignal: the input app restarts once ' + behind + ', open behind ' + (appId || 'another app') + ', is closed');
-        heldBy = behind;
-        return finish(true);
-      }
-      heldBy = '';
-      if (!INPUT_IN_FRONT.test(appId)) { stopInputApp(null, old, false); return finish(false); }
-      // The input in front already has the new screen: nothing on screen blanks.
-      if (old && !old.pids[processOf(rr.running, appId)]) { stopInputApp(null, old, false); return finish(false); }
-      askLuna('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
-        if (!restartPending) return finish(false);
-        if (!nothingComingIn(inputs, appId)) return finish(true);
-        // Asked again just before: on a wake, Glasshouse Home opens over the
-        // input a few seconds in, and reopening the input then puts it back
-        // over Home, which a webOS 11.2 C3 left unable to open until the
-        // TV restarted.
-        askLuna('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
-          if (!restartPending) return finish(false);
-          var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
-          if (stillFront === appId) { stopInputApp(appId, old, false); return finish(false); }
-          finish(true);
-        });
-      });
-    });
-  });
-}
-
 /*
  * Restarts the input app: now if no input is in front or the one in front has
  * nothing coming in, otherwise once that is so.
@@ -1017,12 +949,101 @@ function restartWhenFree() {
   // With the change's time, which a server started again in the same boot (the
   // file is gone after a reboot) takes up with the restart.
   try { fs.writeFileSync(pendingFile, changedAt === null ? '1\n' : 'changed ' + changedAt + '\n', 'utf8'); } catch (e) { /* asked again only until the server restarts */ }
-  scheduleCheck();
-}
-
-// Foreground app changed: recheck right away when a restart is owed.
-function onAppChanged() {
-  if (restartPending) scheduleCheck();
+  if (retryTimer) return;
+  var ask = function (uri, params, cb) {
+    if (luna) return luna(uri, params, cb);
+    cb(null);
+  };
+  var later = function () {
+    if (!restartPending || retryTimer) return;
+    retryTimer = setTimeout(check, retryMs);
+    if (retryTimer.unref) retryTimer.unref();
+  };
+  // reopen: the input in front. On webOS 9 (a C2) the input closes with the
+  // input app and Home opens about 1 s later; an input launched before that is
+  // closed too, so it is launched once Home is in front. On webOS 4 (a B8) it
+  // stays, and opening it again after the wait changes nothing. Where another
+  // app comes to the front meanwhile, it is left there.
+  var reopenOnceClosed = function (reopen) {
+    var waited = 0;
+    var look = function () {
+      ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+        var front = r && typeof r.appId === 'string' ? r.appId : '';
+        if (HOME_IN_FRONT.test(front) || waited >= reopenWaitMs) {
+          return ask('com.webos.applicationManager/launch', { id: reopen }, function () {});
+        }
+        if (front && front !== reopen && front !== INPUT_APP) {
+          return console.log('nosignal: ' + reopen + ' is not opened again, as ' + front + ' came in front');
+        }
+        waited += reopenPollMs;
+        var t = setTimeout(look, reopenPollMs);
+        if (t.unref) t.unref();
+      });
+    };
+    look();
+  };
+  var done = function () {
+    restartPending = false;
+    heldBy = '';
+    try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
+  };
+  // old: from oldInputs; then only its processes are stopped, else all of them.
+  var restart = function (reopen, old) {
+    done();
+    var after = function () {
+      console.log('nosignal: the input app restarted' + (old ? ' (' + Object.keys(old.pids).join(', ') + ')' : '') +
+        ', so its No Signal screen is ' + modeLabel(wanted()));
+      if (reopen) reopenOnceClosed(reopen);
+    };
+    if (!old) return execFn('/usr/bin/killall', [INPUT_APP], { timeout: 5000 }, after);
+    Object.keys(old.pids).forEach(function (pid) {
+      try { killFn(parseInt(pid, 10)); } catch (e) { /* gone meanwhile */ }
+    });
+    setTimeout(after, 0);
+  };
+  var check = function () {
+    retryTimer = null;
+    if (!restartPending) return;
+    ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (r) {
+      var appId = r && typeof r.appId === 'string' ? r.appId : '';
+      ask('com.webos.applicationManager/running', {}, function (rr) {
+        if (!restartPending) return;
+        // Not known which apps run: asked again later, as one may be an input.
+        if (!rr || !Array.isArray(rr.running)) return later();
+        var old = oldInputs(rr.running);
+        if (old && !old.count) {
+          done();
+          console.log('nosignal: each input app process started after the change, so the No Signal screen is ' + modeLabel(wanted()) + ' without a restart');
+          return;
+        }
+        var behind = inputsBehind(rr.running, appId, old);
+        if (behind) {
+          if (behind !== heldBy) console.log('nosignal: the input app restarts once ' + behind + ', open behind ' + (appId || 'another app') + ', is closed');
+          heldBy = behind;
+          return later();
+        }
+        heldBy = '';
+        if (!INPUT_IN_FRONT.test(appId)) return restart(null, old);
+        // The input in front already has the new screen: nothing on screen blanks.
+        if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
+        ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
+          if (!restartPending) return;
+          if (!nothingComingIn(inputs, appId)) return later();
+          // Asked again just before: on a wake, Glasshouse Home opens over the
+          // input a few seconds in, and reopening the input then puts it back
+          // over Home, which a webOS 11.2 C3 left unable to open until the
+          // TV restarted.
+          ask('com.webos.applicationManager/getForegroundAppInfo', {}, function (now) {
+            if (!restartPending) return;
+            var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
+            if (stillFront === appId) restart(appId, old);
+            else later();
+          });
+        });
+      });
+    });
+  };
+  check();
 }
 
 // A restart the last server still owed, with the change's time where it kept it.
@@ -1059,6 +1080,7 @@ function mountOwn(file, mode, cb) {
     if (err) problem('could not mount the ' + modeLabel(mode) + ' No Signal screen: ' + err.message);
     else {
       lastProblem = '';
+      liveSeq += 1;
       console.log('nosignal: the ' + modeLabel(mode) + ' No Signal screen is mounted');
       changedNow();
       restartWhenFree();
@@ -1118,20 +1140,42 @@ function apply(cb) {
       return cb(status());
     }
     if (currentOwn !== targetOwn) {
+      var wasDynamic = currentOwn.indexOf(DYNAMIC_MARKER) !== -1;
       if (!writePatched(origText, mode, false)) return cb(status());
       lastProblem = '';
+      liveSeq += 1;
       console.log('nosignal: switched to the ' + modeLabel(mode) + ' No Signal screen');
-      changedNow();
-      restartWhenFree();
+      if (!wasDynamic) {
+        changedNow();
+        restartWhenFree();
+      } else if (!restartPending && fs.existsSync(pendingFile)) {
+        takeUpOwed();
+      }
     } else if (!restartPending && fs.existsSync(pendingFile)) {
       takeUpOwed();
     }
     return cb(status());
   }
   if (!on && isMounted) {
+    var mountedOwn = '';
+    try { mountedOwn = fs.readFileSync(ownFile(), 'utf8'); } catch (e4) { /* unknown */ }
+    var mountedDynamic = mountedOwn.indexOf(DYNAMIC_MARKER) !== -1;
     return execFn('/bin/umount', [file], { timeout: 5000 }, function (err) {
       if (err) problem('could not unmount the No Signal screen: ' + err.message);
-      else { lastProblem = ''; console.log('nosignal: LG\'s No Signal screen is back'); changedNow(); restartWhenFree(); }
+      else {
+        lastProblem = '';
+        liveSeq += 1;
+        console.log('nosignal: LG\'s No Signal screen is back');
+        if (mountedDynamic) {
+          restartPending = false;
+          heldBy = '';
+          if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+          try { fs.unlinkSync(pendingFile); } catch (e5) { /* not there */ }
+        } else {
+          changedNow();
+          restartWhenFree();
+        }
+      }
       cb(status());
     });
   }
@@ -1177,7 +1221,7 @@ module.exports = {
   apply: apply,
   set: set,
   status: status,
-  onAppChanged: onAppChanged,
+  live: live,
   patch: patch,
   validateFolder: validateFolder,
   listCustom: listCustom,

@@ -113,37 +113,40 @@ function inputProcess(pid, s) {
 }
 nosignal.init(opts());
 
-// The patch.
+// The patch (dynamic controller where RandomMoveItem and headerText are present).
 var plain = nosignal.patch(LG, 'plain');
-assert.ok(plain.indexOf('visible: element.isDynamic && (headerText.text || bodyText.text) && currentKey !== "noSignal"') !== -1, 'the picture is left out for No Signal');
-assert.ok(plain.indexOf('                visible: text.length > 0 && currentKey !== "noSignal"\n') !== -1, 'and the line under the heading');
+assert.ok(plain.indexOf('visible: element.isDynamic && (headerText.text || bodyText.text) && (currentKey !== "noSignal" || glasshouseNoSignal.mode === "lg")') !== -1, 'the picture is left out for non-LG No Signal modes');
+assert.ok(plain.indexOf('                visible: text.length > 0 && (currentKey !== "noSignal" || glasshouseNoSignal.mode === "lg")\n') !== -1, 'and the line under the heading');
 assert.ok(plain.indexOf('visible: photoBody.text.length > 0\n') !== -1, 'other lines are left as they are');
-assert.strictEqual(plain.indexOf('glasshouseNoSignalIcon'), -1, 'plain leaves out the cable icon');
+assert.ok(plain.indexOf('id: glasshouseNoSignal\n') !== -1, 'dynamic controller injected');
+assert.ok(plain.indexOf('property string mode: "plain"') !== -1, 'initial mode baked in');
+assert.ok(plain.indexOf('property string liveApi: "http://127.0.0.1:8080/api/nosignal/live?k=a%20b"') !== -1, 'live poll address with token');
 var icon = nosignal.patch(LG, 'icon');
 assert.ok(icon.indexOf('            Canvas {\n                id: glasshouseNoSignalIcon\n') !== -1, 'the icon sits before the heading');
 assert.ok(icon.indexOf('glasshouseNoSignalIcon') < icon.indexOf('            ScreensaverMainText {'), 'and inside the drifting column');
-assert.ok(icon.indexOf('                id: headerText\n                visible: currentKey !== "noSignal"\n') !== -1, 'heading hidden for No Signal');
+assert.ok(icon.indexOf('visible: currentKey === "noSignal" && glasshouseNoSignal.mode === "icon"') !== -1, 'icon shown only in icon mode');
+assert.ok(icon.indexOf('                id: headerText\n                visible: currentKey !== "noSignal" || glasshouseNoSignal.mode !== "icon"\n') !== -1, 'heading hidden only in icon mode');
 assert.strictEqual(nosignal.patch(LG.replace('visible: text.length > 0\n', 'visible: true\n'), 'plain'), null, 'a line missing leaves LG\'s screen');
 assert.strictEqual(nosignal.patch(LG + '                visible: text.length > 0\n', 'plain'), null, 'and so does a line there twice');
 assert.strictEqual(nosignal.patch(LG.replace('id: headerText\n', 'id: otherHeader\n'), 'icon'), null, 'missing header leaves LG\'s screen in icon mode');
-// Art: under LG's drifting box, which fades once a picture is in, asking Art's address with the token.
+// Art: nested inside glasshouseNoSignal beside the box, which fades once a picture is in.
 var art = nosignal.patch(LG, 'art');
-assert.ok(art.indexOf('    Item {\n        id: glasshouseArt\n') !== -1, 'the pictures sit beside the box, at its level');
-assert.ok(art.indexOf('id: glasshouseArt') < art.indexOf('    RandomMoveItem {'), 'and before it, so the box is drawn over them');
-assert.ok(art.indexOf('        id: element\n        opacity: currentKey === "noSignal" && glasshouseArt.started ? 0 : 1\n') !== -1, 'the box fades once a picture is in');
+assert.ok(art.indexOf('    Item {\n        id: glasshouseNoSignal\n') !== -1, 'the controller sits beside the box, at its level');
+assert.ok(art.indexOf('id: glasshouseNoSignal') < art.indexOf('    RandomMoveItem {'), 'and before it, so the box is drawn over them');
+assert.ok(art.indexOf('        id: element\n        opacity: currentKey === "noSignal" && glasshouseNoSignal.hidesLg ? 0 : 1\n') !== -1, 'the box fades once Art or a custom screen hides it');
 assert.ok(art.indexOf('property string api: "http://127.0.0.1:8080/api/art/next?k=a%20b"') !== -1, 'Art\'s address, with the token');
-assert.ok(art.indexOf('visible: element.isDynamic && (headerText.text || bodyText.text) && currentKey !== "noSignal"') !== -1, 'LG\'s picture left out, as plain');
 assert.ok(art.indexOf('text: headerText.text') !== -1, 'LG\'s own words for No Signal on the label');
 assert.strictEqual(nosignal.patch(LG.replace('    RandomMoveItem {\n', '    Item {\n'), 'art'), null, 'no drifting box, no Art');
-assert.ok(nosignal.patch(LG.replace('    RandomMoveItem {\n', '    Item {\n'), 'icon'), 'while the others are still offered');
+var staticIcon = nosignal.patch(LG.replace('    RandomMoveItem {\n', '    Item {\n'), 'icon');
+assert.ok(staticIcon && staticIcon.indexOf('id: glasshouseNoSignal\n') === -1, 'without RandomMoveItem, icon still patches statically');
 // webOS 9+ No Signal Image photo slide and RandomMoveItem guard.
 ['plain', 'icon', 'art'].forEach(function (mode) {
   var patchedPhoto = nosignal.patch(LG_PHOTO, mode);
-  assert.ok(patchedPhoto.indexOf('photoModel: ({ enabled: false, currentIdx: 0, imgArray: [] })') !== -1, mode + ' disables LG PhotoSlide model');
-  assert.ok(patchedPhoto.indexOf('visible: visibleScreensaver && (currentKey === "noSignal" || (noSignalPhotoModel && !noSignalPhotoModel.enabled && !noSignalPhotoModel.opend))') !== -1, mode + ' shows RandomMoveItem for No Signal');
+  assert.ok(patchedPhoto.indexOf('photoModel: (glasshouseNoSignal.mode === "lg" ? noSignalPhotoModel : ({ enabled: false, currentIdx: 0, imgArray: [], numOfFileNotFoundError: 0, numOfTryCountInError: 0, updateFile: function () {}, initImgPathToDefault: function () {} }))') !== -1, mode + ' gates LG PhotoSlide model on lg mode');
+  assert.ok(patchedPhoto.indexOf('visible: visibleScreensaver && ((currentKey === "noSignal" && glasshouseNoSignal.mode !== "lg") || (noSignalPhotoModel && !noSignalPhotoModel.enabled && !noSignalPhotoModel.opend))') !== -1, mode + ' shows RandomMoveItem for non-LG No Signal');
 });
 var patchedOpened = nosignal.patch(LG_PHOTO.replace('!noSignalPhotoModel.opend', '!noSignalPhotoModel.opened'), 'plain');
-assert.ok(patchedOpened.indexOf('currentKey === "noSignal" || (noSignalPhotoModel && !noSignalPhotoModel.enabled && !noSignalPhotoModel.opened)') !== -1, 'also matches opened spelling');
+assert.ok(patchedOpened.indexOf('(currentKey === "noSignal" && glasshouseNoSignal.mode !== "lg") || (noSignalPhotoModel && !noSignalPhotoModel.enabled && !noSignalPhotoModel.opened)') !== -1, 'also matches opened spelling');
 assert.deepEqual(nosignal.status(), { ok: true, available: true, art: true, custom: true, customScreens: [], on: false, mode: 'lg', applied: false, restartPending: false, heldBy: '' });
 console.log('  ✓ LG\'s file is patched only where the expected lines are there once');
 
@@ -170,96 +173,92 @@ var steps = [
     });
   },
   function (next) {
-    // An input open behind an app: on a C9 (webOS 4.10) it never came back
-    // after the input app restarted (#1755), so the restart waits for it.
+    // Switching between plain, icon and Art while dynamically mounted updates
+    // the file and live() endpoint in place with zero input app restarts.
+    execs = [];
+    var seq0 = nosignal.live().seq;
+    nosignal.set('icon', function (r) {
+      assert.strictEqual(r.on, true);
+      assert.strictEqual(r.mode, 'icon');
+      assert.strictEqual(r.applied, true);
+      assert.strictEqual(r.restartPending, false);
+      assert.strictEqual(fs.readFileSync(path.join(state, 'nosignal', 'Screensaver.qml'), 'utf8'), icon);
+      assert.strictEqual(fs.readFileSync(path.join(state, 'nosignal', 'Screensaver.lg.qml'), 'utf8'), LG);
+      assert.strictEqual(nosignal.live().mode, 'icon');
+      assert.ok(nosignal.live().seq > seq0, 'live seq incremented on switch');
+      var seq1 = nosignal.live().seq;
+      nosignal.set('art', function (r2) {
+        assert.strictEqual(r2.mode, 'art');
+        assert.strictEqual(r2.art, true);
+        assert.strictEqual(r2.restartPending, false);
+        assert.strictEqual(fs.readFileSync(path.join(state, 'nosignal', 'Screensaver.qml'), 'utf8'), art);
+        assert.strictEqual(nosignal.live().mode, 'art');
+        assert.ok(nosignal.live().seq > seq1);
+        setTimeout(function () {
+          assert.deepEqual(execs, [], 'no killall when switching modes dynamically');
+          console.log('  ✓ switching between plain, icon and Art updates live without restarting the input app');
+          next();
+        }, 80);
+      });
+    });
+  },
+  function (next) {
+    // Switched off while dynamically mounted: unmounted with no restart (running
+    // inputcommon switches back to LG via /api/nosignal/live).
+    execs = [];
+    nosignal.set(false, function (r) {
+      assert.strictEqual(r.on, false);
+      assert.strictEqual(r.applied, false);
+      assert.strictEqual(r.restartPending, false);
+      assert.strictEqual(nosignal.live().mode, 'lg');
+      setTimeout(function () {
+        assert.deepEqual(execs, ['/bin/umount ' + file], 'unmounted without killing inputcommon');
+        console.log('  ✓ switched off while dynamically mounted, unmounted without restart');
+        next();
+      }, 80);
+    });
+  },
+  function (next) {
+    // An input open behind an app on first mount: on a C9 (webOS 4.10) it never
+    // came back after the input app restarted (#1755), so the restart waits for it.
     execs = []; foreground = 'com.webos.app.browser'; behind = ['com.webos.app.hdmi2'];
     nosignal.set('art', function () {
       setTimeout(function () {
-        assert.strictEqual(execs.length, 0, 'no restart while an input is open behind the browser');
+        assert.strictEqual(execs.length, 1, 'mounted, but no restart while an input is open behind the browser');
         assert.strictEqual(nosignal.status().restartPending, true);
         assert.strictEqual(nosignal.status().heldBy, 'Apple TV', 'the Inputs tab names it');
         behind = [];
-        waitFor(function () { return execs.length === 1; }, function () {
-          assert.deepEqual(execs, ['/usr/bin/killall com.webos.app.inputcommon']);
+        waitFor(function () { return execs.length === 2; }, function () {
+          assert.strictEqual(execs[1], '/usr/bin/killall com.webos.app.inputcommon');
           assert.strictEqual(nosignal.status().heldBy, '');
           foreground = 'com.webos.app.home';
-          nosignal.set('plain', function () {
-            waitFor(function () { return execs.length === 2; }, function () {
-              console.log('  ✓ an input open behind an app holds the restart back until it is closed');
-              next();
-            }, 'the restart back to plain', 2000);
+          nosignal.set(false, function () {
+            console.log('  ✓ an input open behind an app holds the restart back until it is closed');
+            next();
           });
         }, 'the restart once the input is closed', 2000);
       }, 100);
     });
   },
   function (next) {
-    // Switching between plain and icon while mounted updates the file in place from LG's saved copy.
-    execs = [];
-    nosignal.set('icon', function (r) {
-      assert.strictEqual(r.on, true);
-      assert.strictEqual(r.mode, 'icon');
+    // Again at a server start: already mounted, nothing more; an owed restart is taken up.
+    execs = []; foreground = 'com.webos.app.hdmi1'; sending = true;
+    nosignal.set(true, function (r) {
       assert.strictEqual(r.applied, true);
-      assert.strictEqual(fs.readFileSync(path.join(state, 'nosignal', 'Screensaver.qml'), 'utf8'), icon);
-      assert.strictEqual(fs.readFileSync(path.join(state, 'nosignal', 'Screensaver.lg.qml'), 'utf8'), LG);
-      waitFor(function () { return execs.length === 1; }, function () {
-        assert.deepEqual(execs, ['/usr/bin/killall com.webos.app.inputcommon']);
-        console.log('  ✓ switched to the disconnected cable icon while mounted, updating in place');
-        next();
-      }, 'the restart after switching to icon', 2000);
-    });
-  },
-  function (next) {
-    // To Art in place, and the saved copy still says Art can be offered.
-    execs = [];
-    nosignal.set('art', function (r) {
-      assert.strictEqual(r.mode, 'art');
-      assert.strictEqual(r.art, true);
-      assert.strictEqual(fs.readFileSync(path.join(state, 'nosignal', 'Screensaver.qml'), 'utf8'), art);
-      waitFor(function () { return execs.length === 1; }, function () {
-        nosignal.set('icon', function () {
-          waitFor(function () { return execs.length === 2; }, function () {
-            console.log('  ✓ switched to Art and back while mounted');
-            next();
-          }, 'the restart back to icon', 2000);
-        });
-      }, 'the restart after switching to Art', 2000);
-    });
-  },
-  function (next) {
-    // Again at a server start: already mounted, nothing more.
-    execs = [];
-    nosignal.apply(function (r) {
-      assert.strictEqual(r.applied, true);
-      assert.deepEqual(execs, []);
-      // But a restart the last server still owed is taken up.
-      foreground = 'com.webos.app.hdmi1';
-      nosignal.set(false, function () {
-        assert.strictEqual(nosignal.status().restartPending, true);
-        nosignal.init(opts());
-        assert.strictEqual(nosignal.status().restartPending, false);
-        execs = []; foreground = 'com.webos.app.home';
-        nosignal.set(true, function () {
-          waitFor(function () { return execs.length === 2; }, function () {
-            assert.strictEqual(execs[1], '/usr/bin/killall com.webos.app.inputcommon');
+      assert.strictEqual(nosignal.status().restartPending, true);
+      nosignal.init(opts());
+      assert.strictEqual(nosignal.status().restartPending, false);
+      execs = []; foreground = 'com.webos.app.home';
+      nosignal.apply(function (r2) {
+        assert.strictEqual(r2.applied, true);
+        waitFor(function () { return execs.length === 1; }, function () {
+          assert.deepEqual(execs, ['/usr/bin/killall com.webos.app.inputcommon']);
+          nosignal.set(false, function () {
             console.log('  ✓ a restart owed when the server stopped is made by the next one');
             next();
-          }, 'the owed restart', 2000);
-        });
+          });
+        }, 'the owed restart', 2000);
       });
-    });
-  },
-  function (next) {
-    // Switched off: unmounted and restarted, Home in front.
-    execs = [];
-    nosignal.set(false, function (r) {
-      assert.strictEqual(r.on, false);
-      assert.strictEqual(r.applied, false);
-      waitFor(function () { return execs.length === 2; }, function () {
-        assert.deepEqual(execs, ['/bin/umount ' + file, '/usr/bin/killall com.webos.app.inputcommon']);
-        console.log('  ✓ switched off, LG\'s screen is back and the input app restarted');
-        next();
-      }, 'the unmount and restart', 2000);
     });
   },
   function (next) {
@@ -272,9 +271,7 @@ var steps = [
         assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'the input is opened again after the wait where it stays, as on webOS 4');
         console.log('  ✓ an input with nothing coming in does not hold the restart back, and is opened again');
         foreground = 'com.webos.app.home'; sending = true;
-        nosignal.set(false, function () {
-          waitFor(function () { return execs.length === 4; }, next, 'the restart on switching off', 2000);
-        });
+        nosignal.set(false, function () { next(); });
       }, 'the restart over an empty input', 2000);
     });
   },
@@ -282,7 +279,7 @@ var steps = [
     // A C3 after a boot: the boot's input app process (4 s) has HDMI 1 in
     // front with nothing coming in; live TV, preloaded after the mount (76 s),
     // is open behind. It already has the new screen, so it holds nothing back,
-    // and only the boot's process is stopped.
+    // and only the boot's process is stopped (when webosMajor is unset/4).
     fs.mkdirSync(proc); uptime(30); inputProcess(2509, 4);
     nosignal.init(opts(proc));
     execs = []; launched = []; kills = []; foreground = 'com.webos.app.hdmi1'; sending = false;
@@ -295,8 +292,10 @@ var steps = [
         assert.deepEqual(execs, ['/bin/mount --bind ' + state + '/nosignal/Screensaver.qml ' + file], 'no killall');
         assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'the input in front opened again');
         assert.strictEqual(nosignal.status().restartPending, false);
-        console.log('  ✓ an input opened after the change does not hold the restart, and only older processes are stopped');
-        next();
+        nosignal.set(false, function () {
+          console.log('  ✓ an input opened after the change does not hold the restart, and only older processes are stopped');
+          next();
+        });
       }, 'the restart of the old process', 2000);
     });
   },
@@ -316,9 +315,11 @@ var steps = [
         behind = ['com.webos.app.livetv'];
         waitFor(function () { return kills.length === 1; }, function () {
           assert.deepEqual(kills, [2600], 'live TV, opened after the change, is left as it is');
-          assert.deepEqual(execs, []);
-          console.log('  ✓ an input opened before the change still holds the restart back');
-          next();
+          assert.strictEqual(execs.length, 1, 'only the mount, no killall');
+          nosignal.set(false, function () {
+            console.log('  ✓ an input opened before the change still holds the restart back');
+            next();
+          });
         }, 'the restart once the older input is closed', 2000);
       }, 100);
     });
@@ -329,12 +330,12 @@ var steps = [
     behind = ['com.webos.app.hdmi3']; pidOf['com.webos.app.hdmi3'] = 9999;
     nosignal.set('plain', function () {
       setTimeout(function () {
-        assert.deepEqual(execs, [], 'held as before');
+        assert.strictEqual(execs.length, 1, 'mounted, restart held as before');
         assert.deepEqual(kills, []);
         // And with the time since boot not readable, restarted whole.
         behind = []; fs.unlinkSync(path.join(proc, 'uptime'));
-        waitFor(function () { return execs.length === 1; }, function () {
-          assert.deepEqual(execs, ['/usr/bin/killall com.webos.app.inputcommon']);
+        waitFor(function () { return execs.length === 2; }, function () {
+          assert.strictEqual(execs[1], '/usr/bin/killall com.webos.app.inputcommon');
           assert.deepEqual(kills, []);
           console.log('  ✓ where a process is not known, the input app is restarted whole');
           next();
@@ -364,10 +365,8 @@ var steps = [
             // Back to no /proc, and off, for the steps after.
             behind = []; pidOf = {}; nosignal.init(opts());
             nosignal.set(false, function () {
-              waitFor(function () { return execs.length === 2; }, function () {
-                console.log('  ✓ an owed restart keeps the change\'s time, and restarts only what is older');
-                next();
-              }, 'the restart on switching off', 2000);
+              console.log('  ✓ an owed restart keeps the change\'s time, and restarts only what is older');
+              next();
             });
           }, 'the owed restart of the older process', 2000);
         });
@@ -375,9 +374,7 @@ var steps = [
     });
   },
   function (next) {
-    // webOS 9 closes the input with the input app and opens Home about 1 s
-    // later, closing an input launched before then: it is launched once Home
-    // is in front.
+    // webOS 4 / legacy reopenOnceClosed path: waits for Home or reopenWaitMs.
     execs = []; launched = []; foreground = 'com.webos.app.hdmi1'; sending = false;
     onKillall = function () {
       foreground = '';
@@ -391,9 +388,7 @@ var steps = [
         assert.deepEqual(launched, ['com.webos.app.hdmi1 over Home'], 'the input is opened again once Home is in front');
         console.log('  ✓ an empty input closed with the input app is opened again once Home has opened');
         onKillall = null; foreground = 'com.webos.app.home'; sending = true;
-        nosignal.set(false, function () {
-          waitFor(function () { return execs.length === 4; }, next, 'the restart on switching off', 2000);
-        });
+        nosignal.set(false, function () { next(); });
       }, 'the input opened again over Home', 2000);
     });
   },
@@ -407,9 +402,7 @@ var steps = [
           assert.deepEqual(launched, [], 'the input is not opened over the app');
           console.log('  ✓ an app opened after the restart is not covered by the input');
           onKillall = null; foreground = 'com.webos.app.home'; sending = true;
-          nosignal.set(false, function () {
-            waitFor(function () { return execs.length === 4; }, next, 'the restart on switching off', 2000);
-          });
+          nosignal.set(false, function () { next(); });
         }, 120);
       }, 'the restart over an empty input', 2000);
     });
@@ -426,9 +419,7 @@ var steps = [
         assert.deepEqual(launched, [], 'the input is not opened again over Home');
         console.log('  ✓ Home opening over an empty input while it is checked is not covered by the input again');
         onInputsAsked = null; sending = true;
-        nosignal.set(false, function () {
-          waitFor(function () { return nosignal.status().restartPending === false && execs.length >= 3; }, next, 'the restart on switching off', 2000);
-        });
+        nosignal.set(false, function () { next(); });
       }, 'the restart with Home in front', 2000);
     });
   },
@@ -475,8 +466,8 @@ var steps = [
 
     var patchedDvd = nosignal.patch(LG, 'user-dvd');
     assert.ok(patchedDvd.indexOf('id: glasshouseCustomNoSignal') !== -1);
-    assert.ok(patchedDvd.indexOf('http://127.0.0.1:8080/nosignal/dvd/main.qml') !== -1);
-    assert.ok(patchedDvd.indexOf('opacity: currentKey === "noSignal" && glasshouseCustomNoSignal.hidesLg ? 0 : 1') !== -1);
+    assert.ok(patchedDvd.indexOf('http://127.0.0.1:8080/nosignal/dvd/main.qml?k=a%20b') !== -1);
+    assert.ok(patchedDvd.indexOf('opacity: currentKey === "noSignal" && glasshouseNoSignal.hidesLg ? 0 : 1') !== -1);
     assert.strictEqual(nosignal.patch(LG, 'user-bad'), null, 'invalid custom screen refuses patch');
 
     execs = [];
@@ -484,6 +475,8 @@ var steps = [
       assert.strictEqual(r.mode, 'user-dvd');
       assert.strictEqual(r.applied, true);
       assert.strictEqual(r.custom, true);
+      assert.strictEqual(nosignal.live().mode, 'user-dvd');
+      assert.strictEqual(nosignal.live().url, 'http://127.0.0.1:8080/nosignal/dvd/main.qml?k=a%20b');
       waitFor(function () { return execs.length === 2; }, function () {
         // Removing custom folder falls back cleanly to LG's screen on next apply().
         fs.unlinkSync(path.join(dvdDir, 'dvd.png'));
@@ -496,69 +489,52 @@ var steps = [
         nosignal.apply(function (r2) {
           assert.strictEqual(r2.mode, 'lg');
           assert.strictEqual(r2.applied, false);
-          waitFor(function () { return execs.length === 2; }, function () {
+          assert.strictEqual(nosignal.live().mode, 'lg');
+          assert.strictEqual(nosignal.live().url, '');
+          setTimeout(function () {
+            assert.deepEqual(execs, ['/bin/umount ' + file], 'fallback unmounts cleanly without restart');
             console.log('  ✓ custom No Signal folder validation, resolve, Loader patch, set and fallback');
             next();
-          }, 'fallback unmount restart', 2000);
+          }, 80);
         });
       }, 'custom set restart', 2000);
     });
   },
   function (next) {
-    // webOS 9+: per-input processes let a foreground no-signal input restart
-    // its own process right away while another old input stays open behind it.
-    var o = opts(proc); o.retryMs = 5000;
-    inputProcess(4100, 100); inputProcess(4200, 110); uptime(200);
+    // Switching between modes while mounted (including back to LG and on
+    // webOS 9) never triggers a restart, while an unmounted old-static upgrade
+    // still schedules one safely when Home is in front.
+    var o = opts(proc); o.webos = '9.2.2';
+    inputProcess(4100, 100); uptime(200);
     nosignal.init(o);
     execs = []; launched = []; kills = [];
-    foreground = 'com.webos.app.hdmi2'; sending = true;
-    behind = ['com.webos.app.hdmi1'];
-    pidOf = { 'com.webos.app.hdmi1': 4100, 'com.webos.app.hdmi2': 4200 };
+    foreground = 'com.tvweb.home'; sending = true; behind = [];
+    pidOf = {};
     nosignal.set('icon', function () {
-      setTimeout(function () {
-        assert.deepEqual(kills, [], 'active foreground input is not blanked');
-        // Switching to the empty HDMI 1 triggers onAppChanged immediately
-        // without waiting for retryMs (5000 ms), restarting only PID 4100.
-        foreground = 'com.webos.app.hdmi1'; sending = false;
-        behind = ['com.webos.app.hdmi2'];
-        nosignal.onAppChanged();
-        waitFor(function () { return launched.length === 1; }, function () {
-          assert.deepEqual(kills, [4100], 'restarts only the foreground empty input');
-          assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'reopens the empty input');
-          assert.strictEqual(nosignal.status().restartPending, true, 'still pending for background HDMI 2');
-          assert.strictEqual(nosignal.status().heldBy, 'Apple TV');
-          // Once the reopened HDMI 1 has a newer PID and HDMI 2 closes, pending clears.
-          inputProcess(4300, 210); uptime(215);
-          pidOf['com.webos.app.hdmi1'] = 4300;
-          behind = [];
-          nosignal.onAppChanged();
-          waitFor(function () { return !nosignal.status().restartPending; }, function () {
-            assert.deepEqual(kills, [4100, 4200], 'background process cleaned up once closed');
-            // Shared PID (webOS 4 style) with another input behind stays held back.
-            noProcess(4300);
-            inputProcess(4400, 150); uptime(300);
-            kills = []; launched = [];
-            foreground = 'com.webos.app.hdmi1'; sending = false;
-            behind = ['com.webos.app.hdmi2'];
-            pidOf = { 'com.webos.app.hdmi1': 4400, 'com.webos.app.hdmi2': 4400 };
-            nosignal.set('plain', function () {
-              setTimeout(function () {
-                assert.deepEqual(kills, [], 'shared inputcommon PID is not killed while another input shares it');
-                assert.strictEqual(nosignal.status().heldBy, 'Apple TV');
-                behind = []; pidOf = {}; noProcess(4400);
-                nosignal.init(opts());
-                foreground = 'com.webos.app.home'; sending = true;
-                nosignal.set(false, function () {
-                  waitFor(function () { return !nosignal.status().restartPending; }, function () {
-                    console.log('  ✓ per-process foreground no-signal input restarts without being blocked by background inputs, and onAppChanged rechecks immediately');
-                    next();
-                  }, 'cleanup off', 2000);
-                });
-              }, 80);
+      waitFor(function () { return kills.length === 1; }, function () {
+        assert.deepEqual(kills, [4100], 'initial mount restarts older process once Home is in front');
+        assert.strictEqual(nosignal.status().restartPending, false);
+        // Subsequent mode switches require zero restarts even with inputs open.
+        kills = []; execs = [];
+        foreground = 'com.webos.app.hdmi1'; sending = false; behind = ['com.webos.app.hdmi2'];
+        nosignal.set('plain', function () {
+          assert.strictEqual(nosignal.status().restartPending, false);
+          assert.strictEqual(nosignal.live().mode, 'plain');
+          nosignal.set('art', function () {
+            assert.strictEqual(nosignal.status().restartPending, false);
+            assert.strictEqual(nosignal.live().mode, 'art');
+            assert.deepEqual(kills, []);
+            assert.deepEqual(execs, []);
+            behind = []; pidOf = {}; noProcess(4100);
+            nosignal.init(opts());
+            foreground = 'com.webos.app.home'; sending = true;
+            nosignal.set(false, function () {
+              console.log('  ✓ once dynamically mounted, mode switches require zero restarts even with inputs open');
+              next();
             });
-          }, 'clear pending once background input closes', 2000);
-        }, 'foreground empty input per-PID restart', 2000);
-      }, 60);
+          });
+        });
+      }, 'initial mount restart on webOS 9', 2000);
     });
   },
   function (next) {
