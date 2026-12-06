@@ -192,7 +192,7 @@ lgs.collect('picture', function (r) {
   assert.strictEqual(by.skinColor.value, 0);
   assert.strictEqual(by.backlight.value, 80, 'a number kept as text reads as a number');
   assert.strictEqual(by.hdrDynamicToneMapping, undefined, 'a setting LG hides is left out');
-  assert.strictEqual(by.blackLevel, undefined, 'an app\'s Video Range, kept per colour system, is left out');
+  assert.strictEqual(by.blackLevel, undefined, 'Video Range kept per colour system, with none on screen known, is left out');
   assert.strictEqual(by.edgeEnhancer, undefined, 'a key the TV keeps but does not describe is left out');
   assert.strictEqual(by.truMotionMode.value, 'off');
   assert.strictEqual(by.arcPerApp.value, 'original');
@@ -631,6 +631,75 @@ lgs.reapply(function () {
   assert.strictEqual(result.ok, false);
   assert.deepEqual(calls, []);
   console.log('  ✓ Reset leaves an ISF-locked mode and Gallery alone');
+})();
+
+// Video Range kept for each colour system, as a C2 (webOS 9.2.2) and a B8
+// (4.4.3) keep it: the entry for dimensionInfo's colorSystem is shown and
+// changed, the others written back as they were.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var dim = { pictureMode: 'expert2', input: 'hdmi2', _3dStatus: '2d' };
+  var settings = { pictureMode: 'expert2', pictureSettingModified: { expert2: false },
+    blackLevel: { ntsc: 'auto', pal: 'auto', unknown: 'low' } };
+  var factory = { blackLevel: { ntsc: 'auto', pal: 'auto', unknown: 'high' } };
+  var colourSystem = 'unknown';
+  var desc = { pictureMode: { values: { arrayExt: [{ value: 'expert2' }] } },
+    blackLevel: { values: { arrayExt: [{ value: 'auto', visible: false }, { value: 'low' }, { value: 'high' }] } } };
+  var writes = [];
+  function answer(uri, payload) {
+    if (/getForegroundAppInfo$/.test(uri)) return { appId: 'com.webos.app.hdmi2' };
+    if (/Desc$/.test(uri)) {
+      return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
+        .map(function (k) { return { key: k, values: desc[k].values, ui: {} }; }) };
+    }
+    if (/getSystemSettingFactoryValue$/.test(uri)) return { returnValue: true, settings: factory };
+    if (/getSystemSettings$/.test(uri)) {
+      if (payload.app_id) return { returnValue: true, settings: {} };
+      if (payload.category === 'dimensionInfo') return { returnValue: true, settings: colourSystem ? { colorSystem: colourSystem } : {} };
+      var out = {};
+      (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
+      return { returnValue: true, settings: out, dimension: dim };
+    }
+    writes.push(payload);
+    return { returnValue: true };
+  }
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) { cb(answer(uri, payload)); },
+    clearLunaCache: function () {}
+  });
+  var by = {};
+  fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+  assert.strictEqual(by.blackLevel.value, 'low');
+  assert.strictEqual(by.blackLevel.def, 'high', 'the default is the entry for the colour system on screen');
+  assert.deepEqual(by.blackLevel.choices.map(function (c) { return c.value; }), ['low', 'high'], 'Auto, hidden on this input, is left out');
+  console.log('  ✓ Video Range kept per colour system shows the entry for the one on screen');
+
+  var result = null;
+  fresh.set('blackLevel', 'high', function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(writes, [{ category: 'picture', settings: {
+    blackLevel: { ntsc: 'auto', pal: 'auto', unknown: 'high' },
+    pictureSettingModified: { expert2: true } } }]);
+  console.log('  ✓ changing it writes that entry, the others as they were, and marks the mode adjusted');
+
+  // With no colour system reported, it is neither shown nor written.
+  colourSystem = null;
+  writes = [];
+  by = {};
+  fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+  assert.strictEqual(by.blackLevel, undefined);
+  fresh.set('blackLevel', 'low', function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(writes, []);
+
+  // A TV that keeps one value, as a G3 (webOS 9.2) does on HDMI, writes it as one.
+  settings.blackLevel = 'low';
+  fresh.set('blackLevel', 'high', function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(writes[0].settings.blackLevel, 'high');
+  console.log('  ✓ with no colour system known it is left alone; a single value is written as one');
 })();
 
 console.log('ALL test-lgsettings.js assertions passed!\n');

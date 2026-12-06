@@ -663,8 +663,8 @@ function clearLunaCache(match) { lunaCacheObj.forget(match); }
 var LIVE_STALE = {
   power: ['com.webos.service.tvpower/power/getPowerState'],
   audio: ['com.webos.audio/', 'com.webos.service.audio/', '"category":"sound"'],
-  application: ['getForegroundAppInfo', '"category":"picture"', 'getVRRInfo'],
-  picture: ['"category":"picture"']
+  application: ['getForegroundAppInfo', '"category":"picture"', '"category":"dimensionInfo"', 'getVRRInfo'],
+  picture: ['"category":"picture"', '"category":"dimensionInfo"']
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
