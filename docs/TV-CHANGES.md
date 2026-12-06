@@ -223,6 +223,20 @@ opened for reading only. The list carries sizes and checksums, never contents.
 Nothing is shown, and `/api/lutslots` reports `available: false`,
 where the folder does not exist.
 
+`POST /api/externalpq/getExternalPqData` answers the same call a modern LG
+answers, from those files, for a caller that wants the table itself. The body
+is `{command, picMode, profileNo?, colorSpace?}` and the route needs the
+dashboard token when one is set. `GET_3D_LUT_DATA` and `GET_1D_DPG_DATA` reply
+`{returnValue: true, data, dataCount, dataType, source: "stored", file}`, with
+`data` the file as base64 little-endian 16-bit values (107,811 for the 3D
+table, 3,072 for the 1D table). `source: "stored"` means the file, not the live
+picture: a write sent with `dataOpt 0` is not in it, and the slot is the one
+the calibration session was started in. When `picMode` matches more than one
+file (BT709 and BT2020 cubes) and no `colorSpace` names one, the reply is the
+failure `{returnValue: false, errorText: "no file path from tvservice"}` rather
+than a guess, as it is for any other command, a missing file or a file of the
+wrong size. The reply carries table bytes and is not logged.
+
 ## Home-screen app port
 
 Glasshouse Home's page, staged in `/var/lib/tvweb/home-takeover` and mounted over LG's Home, has the port filled in the same way each time the server stages it.
