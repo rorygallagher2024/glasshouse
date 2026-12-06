@@ -1018,6 +1018,10 @@ function doControl(action, value, cb) {
         cb(r);
       });
 
+    // The picture mode on screen back to LG's defaults, as LG's own Reset.
+    case 'pictureReset':
+      return lgSettings.resetPicture(cb);
+
     case 'piccap':
       // PicCap's screen capture, which feeds an ambient light.
       if (!piccap) return cb({ ok: false, error: msg('srv.piccap.unavailable', 'PicCap is not available') });

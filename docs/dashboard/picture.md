@@ -23,6 +23,24 @@ the tab shows within a few seconds.
 A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**
 puts it back.
 
+## LG's defaults, and Reset
+
+Each setting that a picture mode's Reset puts back shows LG's default for the
+mode and input on screen beside its name: **Default** where it is at it, and
+the default itself, such as **Default: 80**, where it has been changed. On the
+web dashboard that marker is a button that puts the one setting back. The mode
+itself, Filmmaker Mode, energy saving, Reduce Blue Light, aspect ratio, Just
+Scan and TruMotion have no marker, since the mode's Reset leaves them alone.
+
+**Reset** (under the settings, and at the end of the TV app's tab) does what
+the Reset in LG's own Picture menu does: every setting of the picture mode on
+screen, for the input on screen, goes back to LG's defaults, and the mode is
+no longer marked as adjusted. Other inputs and picture modes, and the per-app
+settings, stay as they are. The web dashboard asks first, and the TV app asks
+for OK a second time. It cannot be undone; **Export JSON** beforehand keeps a
+record of the values. A mode locked by an ISF calibration is not reset here,
+as LG's menu asks for the calibrator's PIN first.
+
 ## Export current settings
 
 On the web dashboard, **Export JSON** downloads the picture settings for what is on screen now, as the TV reports them, including aspect ratio, Just Scan and TruMotion for that app or input. Nothing on the TV changes. The file is for keeping or comparing; it cannot be loaded back.

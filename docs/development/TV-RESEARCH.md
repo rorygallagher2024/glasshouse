@@ -941,6 +941,54 @@ describes them as visible and active and keeps written values, yet green at
 Expert the same adjustment did. A B8 (webOS 4.4.3) offers `dynamicColor` only
 `off` to `high`.
 
+### Picture mode Reset and LG's defaults (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+LG's Settings app (`com.palm.app.settings/main.js`, read on an OLED42C24LA
+and an OLED65B8SLC) resets a picture mode the same way on both:
+
+1. `com.webos.settingsservice/resetSystemSettings` with `{ "category":
+   "picture", "dimension": { "input", "_3dStatus", "pictureMode" } }` and no
+   `keys`, the dimension taken from its own `getSystemSettings` read. The C2
+   reports no `_3dStatus` (asked for it as a key, it lands in `errorKey`); the
+   B8 reports `"2d"`.
+2. `setSystemSettings` with `pictureSettingModified` for that mode set to
+   false, and, where the mode has an ISF calibration (`isfMode` for it not
+   `none`), `isfMode` for it set to `none`. On the C2 the Reset item is
+   disabled for an ISF mode until the calibrator's PIN has been given.
+
+The White Balance and Colour Management Resets call the same method with
+`keys` (`keyListForCopyWb`, `keyListForCopyCms`) and no dimension; Sound's
+Reset uses `category: "sound"` with `audioBalance`, `userEqualizerValues` and
+`soundModeModified`. A separate "Apply to all inputs" writes
+`applyToAllInput: "picture"`.
+
+`getSystemSettingFactoryValue` with `{ "category": "picture", "keys": [...] }`
+answers LG's defaults for the picture on screen, with the same `dimension` as a
+read (less `dynamicRange`), and changes nothing. Keys with no default (such as
+`pictureMode`, `filmMakerMode`, `edgeEnhancer`, `arcPerApp`, `justScan`) come
+back in `errorKey`, with `returnValue: false` and the others still in
+`settings`. Numbers come back as text, as a mode never adjusted reads them.
+On the C2 in Eco on Live TV, never adjusted, every default matched the
+current value; on the B8 in Expert (Dark Room) on HDMI 2, marked adjusted,
+`sharpness` read 0 against a default of `"10"`.
+
+Both TVs list `getSystemSettingFactoryValue`, `resetSystemSettings`,
+`resetSystemSettingDesc` and `resetAll` among the strings of
+`/usr/sbin/SettingsService`.
+
+### Driver files that must not be read (B8, webOS 4.4.3)
+
+On an OLED65B8SLC, reading `/proc/lg/de/win0/status` while the picture mode
+or dynamic range changed logged `DE_IO_GetLowDelay` -> `DE_KIPC_GetData`
+`Wrong msgCnt` errors on `mcu[0]`, left `tvservice` blocked on
+`sema(kadp-de-mtx)` (`__futex_lock ... blocked!!`) and blanked the picture
+until a reboot. `/proc/lg/be/frc/status` returned a different `fw_ver` on each
+read. Similar `DE_KIPC_SetData` and `DE_KIPC_GetData` errors appeared in an
+OLED42C24LA's `dmesg` (webOS 9.2.2) while such files were read. Glasshouse
+reads none of `/proc/lg/{be,de,pe}/*`; the HDMI status files
+(`/proc/lg/hdmi20/port*/status`, `/proc/lgtv-driver/hdmi_status/hdmi.p*`)
+showed no such errors.
+
 ## The TV's 12 or 24 hour clock (webOS 4.4, 7.6, 9.2)
 
 `com.webos.service.systemservice/getPreferences` with `keys: ["timeFormat"]`

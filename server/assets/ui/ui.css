@@ -2467,6 +2467,14 @@ button.tools-jump:active{background:var(--w80)}
 .pic-kicker{margin-bottom:12px}
 .pic-off-note{margin:-14px 0 6px}
 #picpane .prot-row.pic-off .prot-title{color:var(--w60)}
+/* LG's default for a setting, beside its name: quiet where it is at it, and a
+   button to put it back where it is not. */
+.pic-def{display:inline-block;vertical-align:2px;margin-left:8px;padding:1px 8px;border-radius:999px;font:500 11px/1.6 'Manrope',sans-serif;
+  letter-spacing:.03em;text-transform:none;color:var(--w60);border:1px solid var(--w12);background:none;white-space:nowrap}
+.pic-def.off{color:var(--cand);border-color:currentColor}
+button.pic-def{cursor:pointer}
+button.pic-def:hover{background:var(--w12)}
+button.pic-def:disabled{opacity:.5;cursor:default}
 #picpane .prot-row.pic-off .prot-desc{color:var(--w40)}
 .pic-sec{margin-top:clamp(34px,4.5vw,48px)}
 #pic-groups>.pic-sec:first-child{margin-top:0}

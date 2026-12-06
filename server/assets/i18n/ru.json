@@ -4460,5 +4460,18 @@
  "srv.lgs.avSyncBtSurround": {"text": "Задержка объёмного звука Bluetooth", "from": "Bluetooth surround delay"},
  "srv.lgs.avSyncBtSurround.desc": {"text": "Регулирует задержку липсинка для тыловых Bluetooth-колонок на текущем входе.", "from": "Adjusts the lip-sync delay for Bluetooth surround speakers on the current input."},
  "srv.lgs.avSyncWisa": {"text": "Задержка колонок WiSA", "from": "WiSA speakers delay"},
- "srv.lgs.avSyncWisa.desc": {"text": "Регулирует задержку липсинка для колонок WiSA на текущем входе.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."}
+ "srv.lgs.avSyncWisa.desc": {"text": "Регулирует задержку липсинка для колонок WiSA на текущем входе.", "from": "Adjusts the lip-sync delay for WiSA speakers on the current input."},
+ "pic.default": {"text": "По умолчанию", "from": "Default"},
+ "pic.defaultIs": {"text": "По умолчанию: {value}", "from": "Default: {value}"},
+ "pic.defaultSet": {"text": "Вернуть значение LG по умолчанию", "from": "Put back LG’s default"},
+ "pic.group.reset": {"text": "Сброс", "from": "Reset"},
+ "pic.reset": {"text": "Сброс", "from": "Reset"},
+ "pic.resetConfirm": {"text": "Сбросить {mode} к настройкам LG по умолчанию?\n\nВсе настройки изображения режима {mode} для {input} вернутся к заданным LG. Другие входы и режимы изображения, а также формат экрана останутся как есть. Это нельзя отменить.", "from": "Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone."},
+ "pic.resetDesc": {"text": "Возвращает все настройки этого режима изображения для этого входа к значениям LG по умолчанию, как пункт «Сброс» в собственном меню «Изображение» LG. Настройки со значением LG по умолчанию отмечены как «По умолчанию».", "from": "Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does. Settings at LG’s default are marked Default."},
+ "pic.resetTitle": {"text": "Сбросить режим изображения", "from": "Reset picture mode"},
+ "srv.lgs.resetFailed": {"text": "Телевизор не сбросил режим изображения.", "from": "The TV did not reset the picture mode."},
+ "srv.lgs.resetIsf": {"text": "Этот режим изображения заблокирован калибровкой ISF. Сбросьте его в собственном меню «Изображение» LG.", "from": "This picture mode is locked by an ISF calibration. Reset it from LG’s own Picture menu."},
+ "tv.pic.reset.again": {"text": "Нажмите OK ещё раз, чтобы сбросить этот режим изображения", "from": "Press OK again to reset this picture mode"},
+ "tv.pic.reset.done": {"text": "Режим изображения сброшен", "from": "Picture mode reset"},
+ "tv.pic.reset.press": {"text": "Нажмите OK для сброса", "from": "Press OK to reset"}
 }

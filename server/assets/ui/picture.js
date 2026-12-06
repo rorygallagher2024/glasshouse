@@ -116,10 +116,15 @@ function renderPicture(d, fromPoll) {
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
+  pictureWritable = !!d.writable;
+  lastPictureDim = d.dimension || {};
+  lastPictureInputs = d.inputs || null;
 
   const rows = d.rows || [];
   // Shown once the settings are on the page, not alone while they load.
   if (q('pic-export-table')) q('pic-export-table').hidden = !rows.length;
+  // Reset only where it would change something the tab shows, and can.
+  if (q('pic-reset-row')) q('pic-reset-row').hidden = !d.writable || !rows.some(r => r.def !== undefined);
   const mode = rows.find(r => r.id === 'pictureMode');
   const dim = d.dimension || {};
   q('pic-now').hidden = !mode;
@@ -166,12 +171,57 @@ function pictureOff(r) {
   return r.active === false && !r.inactive && r.section === 'picture';
 }
 
+// LG's default for a setting in this picture mode, beside its name: Default
+// where it is at it, and otherwise the default, which puts it back when pressed.
+let pictureWritable = false;
+function pictureDefault(r) {
+  if (r.def === undefined) return '';
+  const at = r.type === 'switch' ? r.on === r.def : r.value === r.def;
+  if (at) return ' <span class="pic-def">' + esc(t('pic.default', 'Default')) + '</span>';
+  const shown = r.type === 'switch' ? (r.def ? t('common.on', 'On') : t('common.off', 'Off'))
+    : r.type === 'choice' ? ((r.choices || []).find(c => c.value === r.def) || { label: String(r.def) }).label
+    : lgsNumber(r.min, r.def, r.track || 'signed');
+  const label = t('pic.defaultIs', 'Default: {value}', { value: shown });
+  if (!pictureWritable || r.active === false) return ' <span class="pic-def off">' + esc(label) + '</span>';
+  return ' <button type="button" class="pic-def off" data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(r.def)) + '"' +
+    ' title="' + esc(t('pic.defaultSet', 'Put back LG’s default')) + '" aria-label="' + esc(label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '">' + esc(label) + '</button>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#picpane button[data-lgs-def]');
+  if (!b) return;
+  b.disabled = true;
+  const value = JSON.parse(b.dataset.def);
+  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
+  setLgs(el, value);
+});
+
+// The Reset in LG's Picture menu: every setting of this picture mode, for this
+// input, back to LG's.
+async function resetPicture() {
+  const button = q('pic-reset');
+  if (button.disabled) return;
+  const mode = q('pic-mode').textContent;
+  if (!confirm(t('pic.resetConfirm', 'Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone.',
+    { mode, input: pictureInput(lastPictureDim, lastPictureInputs) }))) return;
+  button.disabled = true;
+  // sendCommand shows a refusal, such as an ISF-locked mode, as it does any other.
+  await sendCommand('pictureReset');
+  button.disabled = false;
+  loadPicture();
+}
+let lastPictureDim = {};
+let lastPictureInputs = null;
+
 function pictureRow(r) {
   const off = pictureOff(r);
   // The control stays disabled; the note is the group's, under its heading.
   let html = lgsRow(r);
   if (off) html = html.replace(' ' + esc(lgsInactive(r)), '').replace('<div class="prot-row">', '<div class="prot-row pic-off">');
-  return html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  html = html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  // After the control's label, which goes on the row's first select or button.
+  const mark = pictureDefault(r);
+  if (mark) html = html.replace('<div class="prot-title">' + esc(r.title), '<div class="prot-title">' + esc(r.title) + mark);
+  return html;
 }
 
 // Six colours down, saturation, hue and luminance across, each colour named

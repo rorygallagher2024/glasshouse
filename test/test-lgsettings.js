@@ -552,4 +552,85 @@ lgs.reapply(function () {
   console.log('  ✓ extended sound tuning and AV sync controls follow TV descriptions');
 })();
 
+// LG's defaults for the picture mode on screen, and its Reset.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  // A B8 in Expert (Dark Room) on HDMI 2, with Sharpness turned down.
+  var dim = { pictureMode: 'expert2', input: 'hdmi2', _3dStatus: '2d', dynamicRange: 'sdr' };
+  var settings = { pictureMode: 'expert2', backlight: '60', sharpness: 0, edgeEnhancer: 'off', energySaving: 'off',
+    pictureSettingModified: { expert2: true, cinema: true }, isfMode: { expert1: 'none', expert2: 'none' } };
+  var factory = { backlight: '60', sharpness: '10', energySaving: 'auto' };
+  var desc = { pictureMode: { values: { arrayExt: [{ value: 'expert2' }, { value: 'cinema' }] } },
+    backlight: { values: { range: { min: 0, max: 100 } } }, sharpness: { values: { range: { min: 0, max: 50 } } },
+    energySaving: { values: { arrayExt: [{ value: 'auto' }, { value: 'off' }] } } };
+  var factoryAsked = null, calls = [];
+  function answer(uri, payload) {
+    if (/getForegroundAppInfo$/.test(uri)) return { appId: 'com.webos.app.hdmi2' };
+    if (/Desc$/.test(uri)) {
+      return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
+        .map(function (k) { return { key: k, values: desc[k].values, ui: {} }; }) };
+    }
+    if (/getSystemSettingFactoryValue$/.test(uri)) {
+      factoryAsked = payload;
+      var got = {}, missing = [];
+      payload.keys.forEach(function (k) { if (factory[k] !== undefined) got[k] = factory[k]; else missing.push(k); });
+      return { returnValue: !missing.length, errorKey: missing, settings: got, dimension: { pictureMode: dim.pictureMode, input: dim.input } };
+    }
+    if (/getSystemSettings$/.test(uri)) {
+      if (payload.app_id) return { returnValue: true, settings: {} };
+      var out = {};
+      (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
+      return { returnValue: true, settings: out, dimension: dim };
+    }
+    calls.push({ method: uri.split('/').pop(), payload: payload });
+    return { returnValue: true };
+  }
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) { cb(answer(uri, payload)); },
+    clearLunaCache: function () {}
+  });
+  var by = {};
+  fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+  assert.strictEqual(by.backlight.def, 60, 'a default kept as text reads as a number');
+  assert.strictEqual(by.sharpness.def, 10);
+  assert.strictEqual(by.sharpness.value, 0);
+  assert.strictEqual(by.pictureMode.def, undefined, 'the mode itself has no default');
+  assert.strictEqual(by.energySaving.def, undefined, 'nor a setting the mode\'s Reset leaves alone');
+  assert.ok(factoryAsked.keys.indexOf('backlight') !== -1 && factoryAsked.keys.indexOf('pictureMode') === -1);
+  assert.strictEqual(factoryAsked.dimension, undefined, 'asked for the picture on screen');
+  console.log('  ✓ picture rows carry LG\'s default for the mode on screen, where it has one');
+
+  // The reset names the input, the mode and webOS 4's _3dStatus, then clears the mark.
+  var result = null;
+  fresh.resetPicture(function (r) { result = r; });
+  assert.deepEqual(result, { ok: true, pictureMode: 'expert2', input: 'hdmi2' });
+  assert.deepEqual(calls, [
+    { method: 'resetSystemSettings', payload: { category: 'picture', dimension: { input: 'hdmi2', pictureMode: 'expert2', _3dStatus: '2d' } } },
+    { method: 'setSystemSettings', payload: { category: 'picture', settings: { pictureSettingModified: { expert2: false, cinema: true } } } }
+  ]);
+  // A C2 reports no _3dStatus, and a mode never adjusted needs no mark cleared.
+  calls = [];
+  dim = { pictureMode: 'eco', input: 'dtv', dynamicRange: 'sdr' };
+  settings.pictureMode = 'eco';
+  settings.pictureSettingModified = { expert2: true, eco: false };
+  fresh.resetPicture(function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.deepEqual(calls, [{ method: 'resetSystemSettings', payload: { category: 'picture', dimension: { input: 'dtv', pictureMode: 'eco' } } }]);
+  console.log('  ✓ Reset puts back the picture mode on screen as LG\'s menu does, and clears its mark');
+
+  // An ISF-locked mode, and Gallery, are left alone.
+  calls = [];
+  settings.isfMode.eco = 'day';
+  fresh.resetPicture(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  settings.isfMode.eco = 'none';
+  dim.input = 'gallery';
+  fresh.resetPicture(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(calls, []);
+  console.log('  ✓ Reset leaves an ISF-locked mode and Gallery alone');
+})();
+
 console.log('ALL test-lgsettings.js assertions passed!\n');
