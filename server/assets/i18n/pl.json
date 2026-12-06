@@ -4322,8 +4322,6 @@
  "home.preset.cardsDesc": {"text": "Szerokie karty multimedialne z poświatą zaznaczenia", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Pełny panel", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Podgląd na żywo, szczegóły obrazu i wszystkie wiersze", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "Czysty OLED", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Widok alternatywny ze zwartymi kafelkami na czerni", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "oczekiwano układu", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "nieznany układ startowy", "from": "unknown layout preset"}
 }

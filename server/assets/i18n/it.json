@@ -4262,8 +4262,6 @@
  "home.preset.cardsDesc": {"text": "Schede multimediali ampie con bagliore sul fuoco", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Vista completa", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Anteprima live, dettagli immagine e tutte le righe", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "OLED puro", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Vista alternativa con riquadri compatti su nero", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "layout previsto", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "layout iniziale sconosciuto", "from": "unknown layout preset"}
 }

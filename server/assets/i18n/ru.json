@@ -4387,8 +4387,6 @@
  "home.preset.cardsDesc": {"text": "Широкие карточки с подсветкой фокуса", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Полная панель", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Предпросмотр, данные изображения и все строки", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "Чистый OLED", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Альтернативный вид с компактными плитками на чёрном", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "ожидается макет", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "неизвестный стартовый макет", "from": "unknown layout preset"}
 }

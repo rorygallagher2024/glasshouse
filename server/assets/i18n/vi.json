@@ -4264,8 +4264,6 @@
  "home.preset.cardsDesc": {"text": "Thẻ nội dung rộng với ánh sáng tiêu điểm", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Bảng đầy đủ", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Xem trước trực tiếp, thông tin hình ảnh và mọi hàng", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "OLED thuần túy", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Chế độ thay thế với ô gọn trên nền đen", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "cần dữ liệu bố cục", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "bố cục khởi đầu không hợp lệ", "from": "unknown layout preset"}
 }

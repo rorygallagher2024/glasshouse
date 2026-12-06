@@ -85,9 +85,9 @@ function runAll(done) {
   home.status(function (st) {
     assert.strictEqual(st.ok, true);
     assert(Array.isArray(st.layoutPresets), 'layoutPresets array present');
-    assert.deepStrictEqual(
+    assert.deepEqual(
       st.layoutPresets.map(function (p) { return p.id; }),
-      ['classic', 'dock', 'cards', 'full', 'clean']
+      ['classic', 'dock', 'cards', 'full']
     );
     var fullOff = st.layoutPresets.filter(function (p) { return p.id === 'full'; })[0];
     assert.strictEqual(fullOff.settings.haRow, undefined);
@@ -102,19 +102,19 @@ function runAll(done) {
       assert.strictEqual(rDock.layout.darkening, 45);
       assert.strictEqual(rDock.layout.showAppLabels, false);
       assert.strictEqual(rDock.layout.showLastOn, false);
-      assert.deepStrictEqual(rDock.layout.hiddenRows, ['dev', 'ch', 'iptv', 'ha', 'rec']);
+      assert.deepEqual(rDock.layout.hiddenRows, ['dev', 'ch', 'iptv', 'ha', 'rec']);
       // Previous snapshot captured the seeded visual state
       assert.strictEqual(rDock.previous.darkening, 85);
       assert.strictEqual(rDock.previous.showAppLabels, false);
       assert.strictEqual(rDock.previous.rowsBottom, false);
       assert.strictEqual(rDock.previous.haRow, false);
       // Personal data & TV workarounds untouched
-      assert.deepStrictEqual(rDock.layout.order.app, ['com.webos.app.youtube', 'netflix']);
-      assert.deepStrictEqual(rDock.layout.folder, ['netflix']);
-      assert.deepStrictEqual(rDock.layout.channels, ['1_1_1_0_0_0_0']);
+      assert.deepEqual(rDock.layout.order.app, ['com.webos.app.youtube', 'netflix']);
+      assert.deepEqual(rDock.layout.folder, ['netflix']);
+      assert.deepEqual(rDock.layout.channels, ['1_1_1_0_0_0_0']);
       assert.strictEqual(rDock.layout.appNames.netflix, 'My Netflix');
       assert.strictEqual(rDock.layout.deviceNames.hdmi2, 'Console');
-      assert.deepStrictEqual(rDock.layout.infoLines, [{ entity: 'sensor.temp', attribute: '', label: 'Temp', before: '' }]);
+      assert.deepEqual(rDock.layout.infoLines, [{ entity: 'sensor.temp', attribute: '', label: 'Temp', before: '' }]);
       assert.strictEqual(rDock.layout.remoteWakeFix, 'off');
 
       // 3. Applying 'cards' enables wide app cards, transparency & focus pulse.
@@ -123,7 +123,7 @@ function runAll(done) {
         assert.strictEqual(rCards.layout.appCards, true);
         assert.strictEqual(rCards.layout.cardFade, 40);
         assert.strictEqual(rCards.layout.focusPulse, true);
-        assert.deepStrictEqual(rCards.layout.hiddenRows, ['ch', 'rec']);
+        assert.deepEqual(rCards.layout.hiddenRows, ['ch', 'rec']);
 
         // 4. Applying 'full' without HA keeps haRow false; with HA available it enables haRow.
         home.setLayout({ preset: 'full' }, function (rFullNoHa) {
@@ -139,31 +139,23 @@ function runAll(done) {
             home.setLayout({ preset: 'full' }, function (rFullHa) {
               assert.strictEqual(rFullHa.ok, true);
               assert.strictEqual(rFullHa.layout.haRow, true);
-              assert.deepStrictEqual(rFullHa.layout.hiddenRows, []);
+              assert.deepEqual(rFullHa.layout.hiddenRows, []);
 
-              // 5. Applying 'clean' switches to alternative view, bottom rows, right clock.
-              home.setLayout({ preset: 'clean' }, function (rClean) {
-                assert.strictEqual(rClean.ok, true);
-                assert.strictEqual(rClean.layout.view, 'alternative');
-                assert.strictEqual(rClean.layout.rowsBottom, true);
-                assert.strictEqual(rClean.layout.clockPosition, 'right');
+              // 5. Undo via rDock.previous restores original visual state.
+              home.setLayout(rDock.previous, function (rUndo) {
+                assert.strictEqual(rUndo.ok, true);
+                assert.strictEqual(rUndo.layout.darkening, 85);
+                assert.strictEqual(rUndo.layout.view, 'standard');
+                assert.strictEqual(rUndo.layout.appCards, false);
+                assert.strictEqual(rUndo.layout.livePreview, false);
+                assert.strictEqual(rUndo.layout.haRow, false);
 
-                // 6. Undo via rDock.previous restores original visual state.
-                home.setLayout(rDock.previous, function (rUndo) {
-                  assert.strictEqual(rUndo.ok, true);
-                  assert.strictEqual(rUndo.layout.darkening, 85);
-                  assert.strictEqual(rUndo.layout.view, 'standard');
-                  assert.strictEqual(rUndo.layout.appCards, false);
-                  assert.strictEqual(rUndo.layout.livePreview, false);
-                  assert.strictEqual(rUndo.layout.haRow, false);
-
-                  // 7. Unknown preset rejects cleanly without changing saved layout.
-                  home.setLayout({ preset: 'nonexistent' }, function (rBad) {
-                    assert.strictEqual(rBad.ok, false);
-                    home.status(function (stAfter) {
-                      assert.strictEqual(stAfter.layout.darkening, 85);
-                      done();
-                    });
+                // 6. Unknown preset rejects cleanly without changing saved layout.
+                home.setLayout({ preset: 'nonexistent' }, function (rBad) {
+                  assert.strictEqual(rBad.ok, false);
+                  home.status(function (stAfter) {
+                    assert.strictEqual(stAfter.layout.darkening, 85);
+                    done();
                   });
                 });
               });

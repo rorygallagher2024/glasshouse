@@ -4248,8 +4248,6 @@
  "home.preset.cardsDesc": {"text": "بطاقات وسائط عريضة مع توهج التركيز", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "لوحة كاملة", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "معاينة مباشرة وتفاصيل الصورة وكل الصفوف", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "OLED خالص", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "عرض بديل بمربعات مدمجة على خلفية سوداء", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "التخطيط متوقع", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "تخطيط بداية غير معروف", "from": "unknown layout preset"}
 }

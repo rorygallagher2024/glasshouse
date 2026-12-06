@@ -4396,8 +4396,6 @@
  "home.preset.cardsDesc": {"text": "Breda mediekort med fokusglöd", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Full översikt", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Live-förhandsvisning, bilddetaljer och alla rader", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "Ren OLED", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Alternativ vy med kompakta rutor på svart", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "layout förväntades", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "okänd startlayout", "from": "unknown layout preset"}
 }

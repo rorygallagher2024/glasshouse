@@ -4262,8 +4262,6 @@
  "home.preset.cardsDesc": {"text": "Széles médiakártyák fókuszfénnyel", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Teljes nézet", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Élő előnézet, képadatai és minden sor", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "Tiszta OLED", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Alternatív nézet kompakt csempékkel fekete háttéren", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "elrendezés szükséges", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "ismeretlen kezdő elrendezés", "from": "unknown layout preset"}
 }

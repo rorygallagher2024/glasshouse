@@ -4248,8 +4248,6 @@
  "home.preset.cardsDesc": {"text": "Cartões largos de mídia com brilho de foco", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Painel completo", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Prévia ao vivo, detalhes da imagem e todas as linhas", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "OLED puro", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Visualização alternativa com blocos compactos no preto", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "layout esperado", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "layout inicial desconhecido", "from": "unknown layout preset"}
 }

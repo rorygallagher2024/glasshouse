@@ -316,17 +316,16 @@ rows are labelled **Hidden**.
 
 ## Home customisation
 
-The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers five one-click presets, and a bar underneath switches between **Rows & tiles**, **Appearance & wallpaper**, **Behavior & startup** and **Internet TV**:
+The Home tab's **Home customisation** section holds what applies to whichever Home is the TV's, grouped under headings. While Glasshouse Home is active, **Starting layouts** at the top offers four one-click presets, and a bar underneath switches between **Rows & tiles**, **Appearance & wallpaper**, **Behavior & startup** and **Internet TV**:
 
 ### Starting layouts
 
-Five presets apply layout and appearance bundles in one click without changing your apps, inputs, channels, wallpapers or startup settings:
+Four presets apply layout and appearance bundles in one click without changing your apps, inputs, channels, wallpapers or startup settings:
 
 * **Classic:** Left clock, all rows, app labels on, and full darkening.
 * **Bottom Dock:** Centred clock and squircle app icons docked along the bottom with lighter darkening (`45%`) and no input or channel rows.
 * **Cinema Cards:** Wide app cards with `40%` card transparency and focus pulse glow, leaving the channel and recommended rows off.
 * **Full Dashboard:** Live preview, picture details and every row switched on (including the Home Assistant row where entities are set up).
-* **Pure OLED:** Alternative View along the bottom with translucent icon-only tiles on darker black.
 
 Every setting remains editable afterwards, and **Undo** puts the previous visual settings back.
 

@@ -4299,8 +4299,6 @@
  "home.preset.cardsDesc": {"text": "Leveät mediakortit ja kohdistushohto", "from": "Wide media cards with focus glow"},
  "home.preset.full": {"text": "Täysi näkymä", "from": "Full Dashboard"},
  "home.preset.fullDesc": {"text": "Esikatselu, kuvan tiedot ja kaikki rivit", "from": "Live preview, picture details and all rows"},
- "home.preset.clean": {"text": "Puhdas OLED", "from": "Pure OLED"},
- "home.preset.cleanDesc": {"text": "Vaihtoehtoinen näkymä tiiviillä ruuduilla mustalla pohjalla", "from": "Alternative view with compact tiles on black"},
  "srv.home.layoutExpected": {"text": "asettelua odotettiin", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "tuntematon aloitusasettelu", "from": "unknown layout preset"}
 }

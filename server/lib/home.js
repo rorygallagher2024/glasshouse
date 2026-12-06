@@ -286,17 +286,6 @@ var LAYOUT_PRESETS = [
       appCards: false, cardFade: 20, focusPulse: false,
       livePreview: true, picture: true, darkening: 100, hiddenRows: []
     }
-  },
-  {
-    id: 'clean',
-    settings: {
-      view: 'alternative', rowsBottom: true, centerRows: false,
-      clockPosition: 'right', iconShape: 'auto',
-      showClock: true, showLastOn: false, showAppCount: false, showAppLabels: false,
-      appCards: false, cardFade: 20, focusPulse: false,
-      livePreview: false, picture: false, darkening: 60,
-      hiddenRows: ['ch', 'rec']
-    }
   }
 ];
 

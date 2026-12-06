@@ -120,10 +120,6 @@ function homePresetMeta() {
     full: {
       name: t('home.preset.full', 'Full Dashboard'),
       desc: t('home.preset.fullDesc', 'Live preview, picture details and all rows')
-    },
-    clean: {
-      name: t('home.preset.clean', 'Pure OLED'),
-      desc: t('home.preset.cleanDesc', 'Alternative view with compact tiles on black')
     }
   };
 }
