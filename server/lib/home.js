@@ -236,23 +236,24 @@ var COLOUR_RE = /^#[0-9a-f]{6}$/;
 /*
  * Visual starting points offered at the top of the Home tab. A preset writes
  * only layout and appearance settings, leaving apps, inputs, channels,
- * wallpapers and startup workarounds untouched.
+ * wallpapers, which rows are shown and startup workarounds untouched. Classic
+ * is the layout Glasshouse Home starts with.
  */
 var PRESET_KEYS = [
   'view', 'rowsBottom', 'centerRows', 'clockPosition', 'iconShape',
   'showClock', 'showLastOn', 'showAppCount', 'showAppLabels',
   'appCards', 'cardFade', 'focusPulse', 'livePreview', 'picture',
-  'darkening', 'hiddenRows'
+  'darkening'
 ];
 var LAYOUT_PRESETS = [
   {
     id: 'classic',
     settings: {
       view: 'standard', rowsBottom: false, centerRows: false,
-      clockPosition: 'left', iconShape: 'auto',
+      clockPosition: 'auto', iconShape: 'auto',
       showClock: true, showLastOn: true, showAppCount: true, showAppLabels: true,
       appCards: false, cardFade: 20, focusPulse: false,
-      livePreview: false, picture: false, darkening: 100, hiddenRows: []
+      livePreview: false, picture: false, darkening: 100
     }
   },
   {
@@ -262,8 +263,7 @@ var LAYOUT_PRESETS = [
       clockPosition: 'center', iconShape: 'squircle',
       showClock: true, showLastOn: false, showAppCount: false, showAppLabels: false,
       appCards: false, cardFade: 20, focusPulse: false,
-      livePreview: false, picture: false, darkening: 45,
-      hiddenRows: ['dev', 'ch', 'iptv', 'ha', 'rec']
+      livePreview: false, picture: false, darkening: 45
     }
   },
   {
@@ -273,8 +273,7 @@ var LAYOUT_PRESETS = [
       clockPosition: 'left', iconShape: 'auto',
       showClock: true, showLastOn: true, showAppCount: false, showAppLabels: false,
       appCards: true, cardFade: 40, focusPulse: true,
-      livePreview: false, picture: false, darkening: 75,
-      hiddenRows: ['ch', 'rec']
+      livePreview: false, picture: false, darkening: 75
     }
   },
   {
@@ -284,7 +283,7 @@ var LAYOUT_PRESETS = [
       clockPosition: 'left', iconShape: 'auto',
       showClock: true, showLastOn: true, showAppCount: true, showAppLabels: true,
       appCards: false, cardFade: 20, focusPulse: false,
-      livePreview: true, picture: true, darkening: 100, hiddenRows: []
+      livePreview: true, picture: true, darkening: 100
     }
   }
 ];
@@ -292,7 +291,7 @@ var LAYOUT_PRESETS = [
 function clonePresetSettings(src, withHaRow) {
   var out = {};
   PRESET_KEYS.forEach(function (k) {
-    out[k] = k === 'hiddenRows' ? (src.hiddenRows || []).slice() : src[k];
+    out[k] = src[k];
   });
   if (withHaRow) out.haRow = true;
   return out;
@@ -318,7 +317,7 @@ function layoutPresetsInfo() {
 function snapshotPreset(c) {
   var out = {};
   PRESET_KEYS.forEach(function (k) {
-    out[k] = k === 'hiddenRows' ? (isArray(c.hiddenRows) ? c.hiddenRows.slice() : []) : c[k];
+    out[k] = c[k];
   });
   out.haRow = c.haRow === true;
   return out;

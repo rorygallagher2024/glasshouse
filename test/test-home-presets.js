@@ -76,8 +76,10 @@ function runAll(done) {
     hideLgHomeAtStart: true,
     darkening: 85,
     showAppLabels: false,
+    hiddenRows: ['rec', 'ha'],
     haRow: false
   };
+  var seededHidden = ['rec', 'ha'];
   haAvail = false;
   setup(seeded);
 
@@ -91,6 +93,15 @@ function runAll(done) {
     );
     var fullOff = st.layoutPresets.filter(function (p) { return p.id === 'full'; })[0];
     assert.strictEqual(fullOff.settings.haRow, undefined);
+    // Classic is the layout Glasshouse Home starts with, so a new install shows it as active.
+    var classic = st.layoutPresets.filter(function (p) { return p.id === 'classic'; })[0];
+    var fresh = home.normalise({});
+    Object.keys(classic.settings).forEach(function (k) {
+      assert.deepEqual(classic.settings[k], fresh[k], 'Classic\'s ' + k + ' is the default');
+    });
+    st.layoutPresets.forEach(function (p) {
+      assert.strictEqual(p.settings.hiddenRows, undefined, p.id + ' leaves the rows shown alone');
+    });
 
     // 2. Applying 'dock' updates layout keys, returns previous snapshot, preserves personal data.
     home.setLayout({ preset: 'dock' }, function (rDock) {
@@ -102,7 +113,7 @@ function runAll(done) {
       assert.strictEqual(rDock.layout.darkening, 45);
       assert.strictEqual(rDock.layout.showAppLabels, false);
       assert.strictEqual(rDock.layout.showLastOn, false);
-      assert.deepEqual(rDock.layout.hiddenRows, ['dev', 'ch', 'iptv', 'ha', 'rec']);
+      assert.deepEqual(rDock.layout.hiddenRows, seededHidden, 'a preset leaves the rows shown as they were');
       // Previous snapshot captured the seeded visual state
       assert.strictEqual(rDock.previous.darkening, 85);
       assert.strictEqual(rDock.previous.showAppLabels, false);
@@ -123,7 +134,7 @@ function runAll(done) {
         assert.strictEqual(rCards.layout.appCards, true);
         assert.strictEqual(rCards.layout.cardFade, 40);
         assert.strictEqual(rCards.layout.focusPulse, true);
-        assert.deepEqual(rCards.layout.hiddenRows, ['ch', 'rec']);
+        assert.deepEqual(rCards.layout.hiddenRows, seededHidden);
 
         // 4. Applying 'full' without HA keeps haRow false; with HA available it enables haRow.
         home.setLayout({ preset: 'full' }, function (rFullNoHa) {
@@ -139,7 +150,7 @@ function runAll(done) {
             home.setLayout({ preset: 'full' }, function (rFullHa) {
               assert.strictEqual(rFullHa.ok, true);
               assert.strictEqual(rFullHa.layout.haRow, true);
-              assert.deepEqual(rFullHa.layout.hiddenRows, []);
+              assert.deepEqual(rFullHa.layout.hiddenRows, seededHidden.filter(function (r) { return r !== 'ha'; }), 'only the Home Assistant row is added');
 
               // 5. Undo via rDock.previous restores original visual state.
               home.setLayout(rDock.previous, function (rUndo) {
