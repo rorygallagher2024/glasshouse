@@ -4401,5 +4401,12 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Размер указателя пульта Magic Remote на экране."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Маленький"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Средний"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Большой"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Большой"},
+ "audio.layout.mono": {"text": "1.0 Моно", "from": "1.0 Mono"},
+ "audio.layout.stereo": {"text": "2.0 Стерео", "from": "2.0 Stereo"},
+ "audio.layout.21": {"text": "2.1", "from": "2.1"},
+ "audio.layout.51": {"text": "5.1 Объёмный", "from": "5.1 Surround"},
+ "audio.layout.71": {"text": "7.1 Объёмный", "from": "7.1 Surround"},
+ "audio.downmixed": {"text": "Сведено в стерео", "from": "Downmixed to stereo"},
+ "audio.delayMs": {"text": "Задержка {ms} мс", "from": "{ms} ms delay"}
 }

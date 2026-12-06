@@ -87,33 +87,128 @@ function amstDecoderCodec(d) {
   return raw;
 }
 
+function amstSections(text) {
+  /** @type {Object.<string, Object.<string, string>>} */
+  var sections = { '': {} };
+  var section = '';
+  String(text || '').split(/\r?\n/).forEach(function (line) {
+    var trimmed = line.trim();
+    if (!trimmed) return;
+    var pair = /^([^:]+):\s*(.+)$/.exec(trimmed);
+    if (pair) { sections[section][pair[1].trim()] = pair[2].trim(); return; }
+    if (!/:/.test(trimmed)) { section = trimmed; if (!sections[section]) sections[section] = {}; }
+  });
+  return sections;
+}
+
+function normaliseRate(raw) {
+  var rate = Number(raw);
+  return rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
+}
+
+function validChannels(raw) {
+  var n = parseInt(raw, 10);
+  return n >= 1 && n <= 16 ? n : 0;
+}
+
+function hdmiSourceLabel(raw) {
+  var m = /HDMI(?:_PORT)?(\d+)/i.exec(String(raw || ''));
+  if (!m) return null;
+  var n = parseInt(m[1], 10);
+  return n >= 1 && n <= 4 ? 'HDMI ' + n : null;
+}
+
+function intOrZero(raw) {
+  var s = String(raw == null ? '' : raw).trim();
+  return /^-?\d+$/.test(s) ? parseInt(s, 10) : 0;
+}
+
 // webOS 4 (M16+) lacks getAudioInputProperty and /proc/lgtv-driver/audio,
 // exposing the active DSP decoder and renderer state under /proc/lg/amst0 instead.
 function amstAudioInput() {
-  var status = colonValues(util.readTrimmed('/proc/lg/amst0/status'));
-  if (!Object.keys(status).length) return { readable: false, input: null, codecRaw: null };
+  var sections = amstSections(util.readTrimmed('/proc/lg/amst0/status'));
+  var status = sections[''];
+  if (!Object.keys(status).length) return { readable: false, input: null, codecRaw: null, channels: 0, source: null, downmix: false, sections: sections, renDelayMs: 0 };
   var main = /^[01]$/.test(status['Main Decoder'] || '') ? Number(status['Main Decoder']) : -1;
   // Reading an inactive decN or renN slot triggers AUDIO_GetDevInfo errors in dmesg on M16P.
-  if (main < 0) return { readable: true, input: null, codecRaw: null };
+  if (main < 0) return { readable: true, input: null, codecRaw: null, channels: 0, source: null, downmix: false, sections: sections, renDelayMs: 0 };
   var dec = colonValues(util.readTrimmed('/proc/lg/amst0/dec' + main + '/status'));
   var codec = amstDecoderCodec(dec);
   if (codec) {
-    var rate = Number(dec.samplingFreq);
-    var sampleRate = rate > 0 ? (rate < 1000 ? rate * 1000 : rate) : 0;
+    var sampleRate = normaliseRate(dec.samplingFreq);
     var input = { codec: names.audioCodec(codec).display };
     if (sampleRate > 0) input.sampleRate = sampleRate;
-    return { readable: true, input: input, codecRaw: codec.toLowerCase() };
+    var ren = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
+    var ch = validChannels(dec.channels) || (ren.bStarted === 'ON' ? validChannels(ren.channels) : 0);
+    var renDelay = ren.bStarted === 'ON' && /^\d+$/.test(ren.delay || '') ? parseInt(ren.delay, 10) : 0;
+    return {
+      readable: true,
+      input: input,
+      codecRaw: codec.toLowerCase(),
+      channels: ch,
+      source: hdmiSourceLabel(dec.input) || hdmiSourceLabel(ren.input),
+      downmix: ch > 2 && dec.downmix === '1',
+      sections: sections,
+      renDelayMs: renDelay
+    };
   }
   var r = colonValues(util.readTrimmed('/proc/lg/amst0/ren' + main + '/status'));
-  var renRate = Number(r.samplingFreq);
+  var renRate = normaliseRate(r.samplingFreq);
   if (r.bStarted === 'ON' && r.bSetMainRen === '1' && renRate > 0 && /^AUD_INPUT_HDMI/i.test(r.input || '')) {
     return {
       readable: true,
-      input: { codec: 'PCM', sampleRate: renRate < 1000 ? renRate * 1000 : renRate },
-      codecRaw: 'pcm'
+      input: { codec: 'PCM', sampleRate: renRate },
+      codecRaw: 'pcm',
+      channels: validChannels(r.channels),
+      source: hdmiSourceLabel(r.input),
+      downmix: false,
+      sections: sections,
+      renDelayMs: /^\d+$/.test(r.delay || '') ? parseInt(r.delay, 10) : 0
     };
   }
-  return { readable: true, input: null, codecRaw: null };
+  return { readable: true, input: null, codecRaw: null, channels: 0, source: null, downmix: false, sections: sections, renDelayMs: 0 };
+}
+
+function liveOutputDetail(settings, sound, link, amst, hasLiveInput) {
+  var outKey = settings && settings.soundOutput;
+  if (!outKey) return null;
+  var out = {};
+  if (sound && Object.keys(sound).length > 1) {
+    var sec = null;
+    var digital = false;
+    if (outKey === 'tv_speaker') sec = sound.SPK;
+    else if (outKey === 'external_arc') {
+      sec = link === 'eARC' && sound.EARC ? sound.EARC : sound.ARC;
+      digital = true;
+    } else if (outKey === 'external_optical') {
+      sec = sound.OPTIC_LG && sound.OPTIC_LG.Open === '1' ? sound.OPTIC_LG : sound.OPTIC;
+      digital = true;
+    } else if (outKey === 'headphone' || outKey === 'lineout') sec = sound.HP;
+    else if (outKey === 'bt_soundbar' || outKey === 'bluetooth' || outKey === 'mobile_phone') sec = sound.BLUETOOTH;
+    else if (outKey === 'wisa_speaker') { sec = sound.WISA; digital = true; }
+    if (!sec || (sec.Open !== '1' && sec.Connect !== '1' && sec.EArcOnOff !== 'On')) return null;
+    if (digital && hasLiveInput) {
+      var codecSec = sec.OutputCodec ? sec : (outKey === 'external_arc' ? sound.ARC : null);
+      if (codecSec && codecSec.OutputCodec && !/^(NONE|UNKNOWN)$/i.test(codecSec.OutputCodec)) {
+        out.codec = names.audioCodec(codecSec.OutputCodec).display;
+      }
+      var ch = validChannels(sec.OutputChannel || sec.Channel_num || (codecSec && codecSec.OutputChannel));
+      if (ch) out.channels = ch;
+      var rate = normaliseRate(sec.Sample_rate);
+      if (rate) out.sampleRate = rate;
+    }
+    var totalDelay = intOrZero(sec.Delay) + intOrZero(sec.ProcessingDelay);
+    if (totalDelay > 0) out.delayMs = totalDelay;
+  } else if (amst && amst.sections) {
+    var map = { tv_speaker: 'Speaker', headphone: 'Headphone', lineout: 'Headphone', external_optical: 'Spdif', external_arc: 'Spdif' };
+    var secName = map[outKey];
+    var asec = secName ? amst.sections[secName] : null;
+    if (asec) {
+      var delay = intOrZero(asec.Delay) + intOrZero(asec['Adjust Delay']) + (hasLiveInput ? (amst.renDelayMs || 0) : 0);
+      if (delay > 0) out.delayMs = delay;
+    }
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 // SAD strings can include CTA's audio-block header, or be bare triplets.
@@ -513,6 +608,28 @@ function build(replies, decoder) {
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
   var link = earc ? 'eARC' : arcActive ? 'ARC' : arc ? 'inactive' : 'unknown';
+  var hdmiMeta = hdmiChannelInfo(port, replies.receiverMap);
+  var activeAdec = adecs.filter(function (a) { return a.Start === '1'; })[0] || null;
+  var signal = null;
+  if (liveInput) {
+    var sig = {};
+    var adecSrcCh = activeAdec ? validChannels(activeAdec.SrcChannel) : 0;
+    var adecOutCh = activeAdec ? validChannels(activeAdec.OutputChannel) : 0;
+    var sigCh = (activeInput && validChannels(activeInput.channels)) || adecSrcCh || amst.channels || (hdmiMeta ? hdmiMeta.channels : 0);
+    var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) ||
+      (activeAdec && normaliseRate(activeAdec.SrcSamplingRate)) || 0;
+    if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
+    if (sigCh) sig.channels = sigCh;
+    if (hdmiMeta && hdmiMeta.channelAllocation !== null && (!sigCh || sigCh === hdmiMeta.channels)) {
+      sig.channelAllocation = hdmiMeta.channelAllocation;
+    }
+    var sigSource = (activeAdec && hdmiSourceLabel(activeAdec.Connect)) || amst.source;
+    if (sigSource) sig.source = sigSource;
+    var downmix = !!(amst.downmix || (adecSrcCh > 2 && adecOutCh > 0 && adecOutCh < adecSrcCh));
+    if (downmix) sig.downmix = true;
+    if (Object.keys(sig).length) signal = sig;
+  }
+  var outputDetail = liveOutputDetail(settings, sound, link, amst, !!liveInput);
   var detected = detectedReceiver(replies.devices);
   var arcPort = edid && Number(edid.arcHDMIPort) || (detected ? detected.port : null);
   var devices = records(replies.devices && replies.devices.devices);
@@ -535,8 +652,9 @@ function build(replies, decoder) {
       formatsKnown: receiverFormats !== null },
     settings: settings,
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
-    live: { input: liveInput, inputReadable: inputReadable, hdmi: hawk2 ? hdmiChannelInfo(port, replies.receiverMap) : null,
-      output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null }
+    live: { input: liveInput, inputReadable: inputReadable, signal: signal, hdmi: hawk2 ? hdmiMeta : null,
+      output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
+      outputDetail: outputDetail }
   };
 }
 

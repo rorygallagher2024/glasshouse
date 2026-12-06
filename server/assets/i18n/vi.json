@@ -4279,5 +4279,12 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Kích thước con trỏ của Magic Remote trên màn hình."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Nhỏ"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Vừa"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Lớn"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Lớn"},
+ "audio.layout.mono": {"text": "1.0 Mono", "from": "1.0 Mono"},
+ "audio.layout.stereo": {"text": "2.0 Stereo", "from": "2.0 Stereo"},
+ "audio.layout.21": {"text": "2.1", "from": "2.1"},
+ "audio.layout.51": {"text": "5.1 Vòm", "from": "5.1 Surround"},
+ "audio.layout.71": {"text": "7.1 Vòm", "from": "7.1 Surround"},
+ "audio.downmixed": {"text": "Trộn xuống stereo", "from": "Downmixed to stereo"},
+ "audio.delayMs": {"text": "Độ trễ {ms} ms", "from": "{ms} ms delay"}
 }

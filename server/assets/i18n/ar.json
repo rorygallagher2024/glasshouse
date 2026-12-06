@@ -4263,5 +4263,12 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "حجم مؤشر ريموت Magic Remote على الشاشة."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "صغير"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "متوسط"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "كبير"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "كبير"},
+ "audio.layout.mono": {"text": "1.0 أحادي", "from": "1.0 Mono"},
+ "audio.layout.stereo": {"text": "2.0 ستيريو", "from": "2.0 Stereo"},
+ "audio.layout.21": {"text": "2.1", "from": "2.1"},
+ "audio.layout.51": {"text": "5.1 محيطي", "from": "5.1 Surround"},
+ "audio.layout.71": {"text": "7.1 محيطي", "from": "7.1 Surround"},
+ "audio.downmixed": {"text": "مخفض إلى ستيريو", "from": "Downmixed to stereo"},
+ "audio.delayMs": {"text": "تأخير {ms} مللي ثانية", "from": "{ms} ms delay"}
 }

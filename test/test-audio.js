@@ -684,6 +684,70 @@ add('active HDMI port keeps its own EDID when other ports differ', function () {
   assert.strictEqual(format(st, 'dtsx').advertised, null);
 });
 
+add('B8 amst0 stereo reports channels, HDMI source, matching InfoFrame allocation and output delay without false downmix', function () {
+  c9Setup();
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { input: 'hdmi2' };
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'headphone';
+  mock.files['/proc/lg/hdmi20/port2/status'] = 'connected: on\ntiming-invalid: no (0)\nstable_cnt: 47 (VIDEO Status)\nAIF-CC2-0: 0x00000001 (channel count)\nAIF-CA7-0: 0x00000000 (channel allocation)\n';
+  mock.files['/proc/lg/amst0/status'] = [
+    'AUDIO DSP F/W Ver : 04.00.27. .00',
+    'Main Decoder      : 0',
+    'Headphone',
+    'Delay             : 35',
+    'Adjust Delay      : 0'
+  ].join('\n');
+  mock.files['/proc/lg/amst0/dec0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI2\ncodec:           AUD_CODEC_PCM\ndownmix:         1\nsamplingFreq:    44100\nchannels:        2\nbitPerSample:    32\n';
+  mock.files['/proc/lg/amst0/ren0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI2\nsamplingFreq:    44100\nchannels:        2\ndelay:           10\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 2, channelAllocation: 0, source: 'HDMI 2' });
+  assert.deepEqual(st.live.outputDetail, { delayMs: 45 });
+});
+
+add('B8 amst0 multichannel with downmix reports downmix true', function () {
+  c9Setup();
+  mock.files['/proc/lg/amst0/status'] = 'AUDIO DSP F/W Ver : 04.00.27. .00\nMain Decoder      : 0\n';
+  mock.files['/proc/lg/amst0/dec0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI1\ncodec:           AUD_CODEC_AC3\ndownmix:         1\nsamplingFreq:    48000\nchannels:        6\n';
+  mock.files['/proc/lg/amst0/ren0/status'] = 'bStarted:        OFF\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 6, channelAllocation: 11, source: 'HDMI 1', downmix: true });
+});
+
+add('adec and sndout report multichannel downmix, ARC output detail and ignore invalid driver fields', function () {
+  setupLgEarcCapabilities(true);
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'external_arc';
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p0'] = 'AdecPortNum=0\nStart=1\nConnect=HDMI_PORT2\nSrcChannel=6\nOutputChannel=2\nSrcSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/sndout'] = [
+    '[ARC]',
+    'Open=1',
+    'Connect=1',
+    'OutputCodec=AC3',
+    'OutputChannel=6',
+    'Sample_rate=48000',
+    'Delay=12',
+    'ProcessingDelay=8',
+    '[EARC]',
+    'EArcOnOff=On',
+    'Sample_rate=48000',
+    'Underflow=0'
+  ].join('\n');
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 6, source: 'HDMI 2', downmix: true });
+  assert.deepEqual(st.live.outputDetail, { codec: 'Dolby Digital', channels: 6, sampleRate: 48000 });
+});
+
+add('TV speaker sndout ignores SpkOutputChannel and BLUETOOTH ignores Delay=NA', function () {
+  c9Setup();
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'tv_speaker';
+  mock.files['/proc/lgtv-driver/audio/sndout'] = '[SPK]\nOpen=1\nConnect=1\nSpkOutputChannel=1\nDelay=0\nProcessingDelay=15\n[BLUETOOTH]\nOpen=1\nConnect=1\nDelay=NA\nProcessingDelay=0\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.outputDetail, { delayMs: 15 });
+});
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }

@@ -4263,5 +4263,12 @@
  "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "El tamaño del puntero del Magic Remote en la pantalla."},
  "srv.lgs.pointerSize.small": {"from": "Small", "text": "Pequeño"},
  "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Mediano"},
- "srv.lgs.pointerSize.large": {"from": "Large", "text": "Grande"}
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Grande"},
+ "audio.layout.mono": {"text": "1.0 Mono", "from": "1.0 Mono"},
+ "audio.layout.stereo": {"text": "2.0 Estéreo", "from": "2.0 Stereo"},
+ "audio.layout.21": {"text": "2.1", "from": "2.1"},
+ "audio.layout.51": {"text": "5.1 Envolvente", "from": "5.1 Surround"},
+ "audio.layout.71": {"text": "7.1 Envolvente", "from": "7.1 Surround"},
+ "audio.downmixed": {"text": "Mezclado a estéreo", "from": "Downmixed to stereo"},
+ "audio.delayMs": {"text": "{ms} ms de retardo", "from": "{ms} ms delay"}
 }
