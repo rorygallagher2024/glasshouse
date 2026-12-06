@@ -1079,5 +1079,17 @@
  "srv.home.layoutExpected": {"text": "Layout erwartet", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "Unbekanntes Startlayout", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "Bildschirm „Kein Signal“ wählen", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} Bildschirme „Kein Signal“", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} Bildschirme „Kein Signal“", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "Zeiger"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "Der Zeiger der Magic Remote, wie ihn LGs eigenes Menü „Zeigeroptionen“ einstellt."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "Zeigergeschwindigkeit"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "Wie weit sich der Zeiger bei einer Drehung der Magic Remote bewegt."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "Langsam"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "Normal"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "Schnell"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "Zeigergröße"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Die Größe des Zeigers der Magic Remote auf dem Bildschirm."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "Klein"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Mittel"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Groß"}
 }

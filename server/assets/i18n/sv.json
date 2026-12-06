@@ -4398,5 +4398,17 @@
  "srv.home.layoutExpected": {"text": "layout förväntades", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "okänd startlayout", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "Välj en skärm för Ingen signal", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} skärmar för Ingen signal", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} skärmar för Ingen signal", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "Pekare"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "Magic Remote-pekaren, så som LG:s egen meny Pekaralternativ ställer in den."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "Pekarhastighet"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "Hur långt pekaren flyttas när Magic Remote vrids."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "Långsam"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "Normal"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "Snabb"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "Pekarstorlek"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Storleken på Magic Remote-pekaren på skärmen."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "Liten"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Mellan"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Stor"}
 }

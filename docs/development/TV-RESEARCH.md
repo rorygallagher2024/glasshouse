@@ -4600,3 +4600,46 @@ presses were each reported. Pressing a volume key on the remote, or calling
 What the TV sends is logged as `TX`
 (its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also
 holds LG's own state dumps between the messages, and is rotated.
+
+## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Read on 6 December 2026 on an OLED42C24LA and an OLED65B8SLC.
+
+**The pointer.** Both keep the same four settings in the settings service's
+`option` category: `pointerSpeed` (slow, normal, fast), `pointerSize` (small,
+medium, large), `pointerShape` (a to d) and `pointerAlignment` (on, off). LG's
+Settings app (`com.palm.app.settings`) reads only speed and size; shape and
+alignment are in no menu. The C2 also has `cursorAutoRemover` (`on`) in
+`other`, which the B8 lacks. The cursor is drawn on a hardware plane by LG's
+input manager, `libim`, which `lginput2` and the compositor's platform plugin
+both load, from PNGs in `/usr/share/im/`: `cursorTypeAsz{S,M,L}stN.png` for
+the three sizes (60 x 85 for medium), with pressed and animation frames and H,
+Q and T turns of each (the B8 has the turns for medium only). An app's own
+cursor goes through `IM_SetCustomCursor`, which writes `/tmp/customCursor.png`.
+The cursor is never in a screen capture, even while it moves on screen
+through `/tmp/netinput.pointer.sock`, and a change of size logs nothing.
+
+**Splashes on switching inputs.** sam sends a `splash` life event with
+`showSplash: true` and the app's `splashBackground` (`HDMI-N_splash.png`) only
+when an input app starts cold; switching to one already running sends none,
+and it is in front in about 0.1 s. A cold start is one after a boot, after
+`closeByAppId`, or after the input app restarts. On the C2 no splash is
+drawn: captures from 60 ms after the launch showed LG's No Signal screen.
+On the B8 the compositor (`qrc:///YSM`, `ImageSplash.qml`) shows it as
+`com.webos.app.splash`: in `/var/log/messages`, it was visible 0.09 s after
+the launch, HDMI 1's surface went full screen at 0.44 s, and the splash went
+at 0.79 s, so it held the picture back by about 0.35 s. On webOS 9 the splash
+is `views/StarfishImageSplash.qml`, opened from `StarfishViewStateController.qml`;
+`open` skips it when `Settings.local.imageSplash.disabled` is set, where the
+default settings spell the key `disable`.
+
+**The B8's pink volume bar.** On webOS 4 the compositor's QML is compiled
+into `surface-manager-starfish`; its volume bar fills with
+`colorToRgbString(defaultFocusColor)`, which the style module
+`/usr/lib/qt5/qml/SystemUIAssets/StyleYSM.qml` sets to `#cf0652`. LG ships a
+second style, `StyleYSMBlueGray.qml` (`#68819b`), loaded when configd's
+`tv.model.supportBNO` is true; many of LG's apps read that key too. A key
+filter's `init()` there has only `lunaCall`, `genericTimer`, `configdService`
+(a QtObject with no parent) and `Qt` in scope, with no `views` or style, so
+the colour cannot be changed from a filter. On the C2 the bar is drawn from
+images (`vol_gage.png` is `#E6E6E6`), so it is not pink.

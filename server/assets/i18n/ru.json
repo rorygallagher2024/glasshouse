@@ -4389,5 +4389,17 @@
  "srv.home.layoutExpected": {"text": "ожидается макет", "from": "layout expected"},
  "srv.home.presetUnknown": {"text": "неизвестный стартовый макет", "from": "unknown layout preset"},
  "inputs.noSignal.heading": {"text": "Выберите экран «Нет сигнала»", "from": "Choose a No Signal screen"},
- "inputs.noSignal.count": {"text": "{n} экранов «Нет сигнала»", "from": "{n} No Signal screens"}
+ "inputs.noSignal.count": {"text": "{n} экранов «Нет сигнала»", "from": "{n} No Signal screens"},
+ "remote.pointer": {"from": "Pointer", "text": "Указатель"},
+ "remote.pointer.desc": {"from": "The Magic Remote’s pointer, as LG’s own Pointer options menu sets it.", "text": "Указатель пульта Magic Remote, как его настраивает меню LG «Параметры указателя»."},
+ "srv.lgs.pointerSpeed": {"from": "Pointer speed", "text": "Скорость указателя"},
+ "srv.lgs.pointerSpeed.desc": {"from": "How far the pointer moves for a turn of the Magic Remote.", "text": "Насколько сдвигается указатель при повороте пульта Magic Remote."},
+ "srv.lgs.pointerSpeed.slow": {"from": "Slow", "text": "Медленная"},
+ "srv.lgs.pointerSpeed.normal": {"from": "Normal", "text": "Обычная"},
+ "srv.lgs.pointerSpeed.fast": {"from": "Fast", "text": "Быстрая"},
+ "srv.lgs.pointerSize": {"from": "Pointer size", "text": "Размер указателя"},
+ "srv.lgs.pointerSize.desc": {"from": "The size of the Magic Remote's pointer on the screen.", "text": "Размер указателя пульта Magic Remote на экране."},
+ "srv.lgs.pointerSize.small": {"from": "Small", "text": "Маленький"},
+ "srv.lgs.pointerSize.medium": {"from": "Medium", "text": "Средний"},
+ "srv.lgs.pointerSize.large": {"from": "Large", "text": "Большой"}
 }

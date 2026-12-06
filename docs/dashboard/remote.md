@@ -1,9 +1,10 @@
 # Remote
 
-The **Remote** tab, `/?tab=remote`, sets what the remote's buttons do. It has two parts:
+The **Remote** tab, `/?tab=remote`, sets what the remote's buttons do, and the Magic Remote's pointer. It has three parts:
 
 * **Quick Access:** what holding a number key opens.
 * **Remote keys:** what the other buttons do, such as the streaming buttons, the color keys and the channel keys.
+* **Pointer:** the Magic Remote pointer's speed and size.
 
 The tab is left out on a TV that has neither.
 
@@ -96,6 +97,10 @@ Glasshouse puts its own filter first in the TV's key handling, so a button it ha
 
 > [!WARNING]
 > **LG Input Hook:** if [LG Input Hook](https://repo.webosbrew.org/apps/org.webosbrew.inputhook/) is installed from the Homebrew Channel, it takes the streaming buttons first, and Glasshouse cannot change them. Uninstall it and restart the TV.
+
+## Pointer
+
+**Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. The section is left out on a TV that has neither.
 
 ## webOS 11
 

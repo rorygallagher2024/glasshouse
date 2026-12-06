@@ -378,6 +378,39 @@ lgs.reapply(function () {
   });
 });
 
+// The pointer's speed and size, as a C2 and a B8 keep them in option.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var written = [];
+  var option = { livePromotion: 'off', pointerSpeed: 'normal', pointerSize: 'small', pointerShape: 'auto', pointerAlignment: 'off' };
+  var desc = [
+    { key: 'pointerSpeed', values: { arrayExt: [{ value: 'slow' }, { value: 'normal' }, { value: 'fast' }] } },
+    { key: 'pointerSize', values: { arrayExt: [{ value: 'small' }, { value: 'medium' }, { value: 'large' }] } }
+  ];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.category === 'option' ? desc : [] });
+      cb({ returnValue: true, settings: payload.category === 'option' ? option : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: [] });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  var seen = null;
+  fresh.collect('pointer', function (r) { seen = r; });
+  assert.deepEqual(seen.rows.map(function (x) { return x.id; }), ['pointerSpeed', 'pointerSize']);
+  assert.strictEqual(seen.rows[0].value, 'normal');
+  assert.deepEqual(seen.rows[1].choices.map(function (c) { return c.value; }), ['small', 'medium', 'large']);
+  fresh.set('pointerSize', 'large', function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('pointerSpeed', 'turbo', function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(written, [{ category: 'option', settings: { pointerSize: 'large' } }]);
+  console.log('  ✓ the pointer\'s speed and size are offered, and write only LG\'s values');
+})();
+
 // Descriptions may be kept longer than the values, never shorter.
 (function () {
   delete require.cache[require.resolve('../server/lib/lgsettings')];

@@ -32,7 +32,7 @@ var msg = require('./say').msg;
 
 var FORMAT = 'glasshouse-backup';
 var VERSION = 1;
-var SECTIONS = ['promotions', 'uploads', 'sound', 'devices', 'hdmi'];
+var SECTIONS = ['promotions', 'uploads', 'sound', 'devices', 'hdmi', 'pointer'];
 // lgsettings.js's other sections, kept per input, genre or picture mode.
 var SECTIONS_NOT_CARRIED = ['game', 'picture'];
 
