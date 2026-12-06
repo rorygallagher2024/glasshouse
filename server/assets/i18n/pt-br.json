@@ -396,6 +396,7 @@
  "audio.nativeRestore": {"text": "Uma alteração anterior precisa ser restaurada. Desative o encaminhamento antes de ativá-lo de novo.", "from": "A previous change needs restoration. Disable forwarding before enabling it again."},
  "audio.nativeWaiting": {"text": "Ativado para apps da TV que usam o pipeline de áudio compartilhado. Encaminha DTS core de 48 kHz por eARC; extensões DTS-HD não são encaminhadas.", "from": "Enabled for TV apps using the shared audio pipeline. Forwards 48 kHz DTS core over eARC; DTS-HD extensions are not forwarded."},
  "audio.noInput": {"text": "Sem áudio", "from": "No audio"},
+ "audio.formatNotReported": {"text": "Reproduzindo (formato não informado)", "from": "Playing (format not reported)"},
  "audio.notAdvertised": {"text": "Não anunciado", "from": "Not advertised"},
  "audio.outputNow": {"text": "Saída de som", "from": "Sound output"},
  "audio.overrideActive": {"text": "O auxiliar informa uma rota ativa de encaminhamento comprimido. Verifique o formato recebido no receiver para confirmar a recepção de DTS.", "from": "The helper reports an active compressed forwarding route. Check the receiver’s incoming format to confirm DTS reception."},

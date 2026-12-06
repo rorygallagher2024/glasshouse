@@ -2409,7 +2409,11 @@ function readSoundAndMediaStats(out, done) {
             soundFormatSupported = true;
             var prop = Array.isArray(ap.audioInputProperty) ? ap.audioInputProperty[0] : null;
             var codec = prop ? names.audioCodec(prop.codec) : null;
-            if (!codec) { lastSoundInput = null; return; }
+            if (!codec) {
+              var aa = audio.aaudioDecoderInput();
+              lastSoundInput = aa ? { codec: aa.input.codec, codec_raw: aa.codecRaw } : null;
+              return;
+            }
             var input = { codec: codec.display, codec_raw: String(prop.codec) };
             var immersive = names.audioImmersive(prop.immersive);
             if (immersive) {

@@ -2070,6 +2070,7 @@
  "audio.linkInactive": {"text": "Sin enlace ARC activo", "from": "No active ARC link"},
  "audio.loading": {"text": "Leyendo las capacidades de audio…", "from": "Reading audio capabilities…"},
  "audio.noInput": {"text": "Sin audio", "from": "No audio"},
+ "audio.formatNotReported": {"text": "Reproduciendo (formato no informado)", "from": "Playing (format not reported)"},
  "audio.notAdvertised": {"text": "No anunciado", "from": "Not advertised"},
  "audio.outputNow": {"text": "Salida de sonido", "from": "Sound output"},
  "audio.pathDesc": {"text": "Si hay una barra de sonido o un receptor conectado por HDMI ARC o eARC, y qué formatos de audio dicen admitir la TV y el receptor. Útil cuando Dolby Atmos o DTS no llegan.", "from": "Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through."},

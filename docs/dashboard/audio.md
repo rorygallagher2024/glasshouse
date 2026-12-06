@@ -67,7 +67,9 @@ one soundbar or receiver is connected over HDMI, the tab then shows **HDMI
 audio device detected**, with its name and HDMI port. That says it is plugged
 in, not that ARC or eARC is working or which formats it takes.
 
-**No audio** means nothing is playing that the TV can see. **Live
+**No audio** means nothing is playing that the TV can see. **Playing (format
+not reported)** means an audio pipeline is active but the TV did not report a
+codec name for it. **Live
 audio status unavailable** means the TV cannot report what audio comes in; it
 does not mean the sound has stopped. Where the TV reports how many channels
 come in, **Incoming audio** gives the number. Where the HDMI source also says

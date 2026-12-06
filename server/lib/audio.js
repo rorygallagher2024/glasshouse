@@ -147,6 +147,34 @@ function amstAudioInput() {
   return none;
 }
 
+// webOS 9+ (O22/C2) exposes the active DSP decoder graph under
+// /proc/aaudio/dsp0/dot_registry. LG's getAudioInputProperty returns "(null)"
+// for some media pipelines (such as HLS/MSE streams in Glasshouse Home) even
+// while the DSP is actively decoding AAC/AC3/etc.
+function aaudioDecoderInput() {
+  var text = util.readTrimmed('/proc/aaudio/dsp0/dot_registry');
+  if (!text) return null;
+  var re = /\[label="([^"]*codec=\(str\)([A-Za-z0-9_+-]+)[^"]*)"/g;
+  var match;
+  while ((match = re.exec(text)) !== null) {
+    var label = match[1];
+    var rawCodec = match[2];
+    var info = names.audioCodec(rawCodec);
+    if (!info) continue;
+    var chMatch = /channels=\(int\)(\d+)/.exec(label);
+    var rateMatch = /rate=\(int\)(\d+)/.exec(label);
+    var sampleRate = rateMatch ? normaliseRate(rateMatch[1]) : 0;
+    var input = { codec: info.display };
+    if (sampleRate > 0) input.sampleRate = sampleRate;
+    return {
+      input: input,
+      codecRaw: rawCodec.toLowerCase(),
+      channels: chMatch ? validChannels(chMatch[1]) : 0
+    };
+  }
+  return null;
+}
+
 /*
  * The audio delay the TV adds to the sound output, where it says so. Only the
  * B8's /proc/lg/amst0 is read: there AV sync bypass took the Headphone Delay
@@ -576,11 +604,17 @@ function build(replies, decoder) {
   var sampleRate = rawRate > 0 ? (rawRate < 1000 ? rawRate * 1000 : rawRate) : 0;
   var hdmiCodec = !activeInput && started && hdmi.AudioData === '1' && sampleRate > 0 ? names.audioCodec(hdmi.Codec) : null;
   var fromHdmiDriver = !!hdmiCodec;
+  var aaudio = !activeInput && !hdmiCodec ? aaudioDecoderInput() : null;
   var activeImmersive = activeInput && activeInput.immersive ? names.audioImmersive(activeInput.immersive) : null;
   var liveInput = activeInput && activeCodec ? { codec: activeCodec.display,
     immersive: activeImmersive ? activeImmersive.display : null } :
     hdmiCodec ?
-      { codec: hdmiCodec.display, sampleRate: sampleRate } : amst.input;
+      { codec: hdmiCodec.display, sampleRate: sampleRate } :
+      aaudio ? aaudio.input : amst.input;
+  // An active audio pipeline whose codec audiod reported as "(null)"/"unknown"
+  // rather than "none", and no driver/DSP fallback resolved it.
+  var rawCodecLower = activeRaw && typeof activeRaw.codec === 'string' ? activeRaw.codec.trim().toLowerCase() : '';
+  var inputActive = !liveInput && !!activeRaw && !!rawCodecLower && rawCodecLower !== 'none';
   // getARCEDIDInfo.eARC describes EDID policy, not the negotiated link. The
   // G3 returned true there while getARCState and its driver reported ARC.
   var earc = sound.EARC && sound.EARC.EArcOnOff === 'On';
@@ -595,6 +629,7 @@ function build(replies, decoder) {
   if (liveInput) {
     var sig = {};
     var sigCh = (activeInput && validChannels(activeInput.channels)) || (hdmiAdec && validChannels(hdmiAdec.SrcChannel)) ||
+      (aaudio && liveInput === aaudio.input ? aaudio.channels : 0) ||
       (liveInput === amst.input ? amst.channels : 0);
     var sigRate = liveInput.sampleRate || (activeInput && normaliseRate(activeInput.samplingRate)) || 0;
     if (sigRate && !liveInput.sampleRate) sig.sampleRate = sigRate;
@@ -628,7 +663,7 @@ function build(replies, decoder) {
       formatsKnown: receiverFormats !== null },
     settings: settings,
     outputName: settings.soundOutput ? names.soundOutput(settings.soundOutput).display : null,
-    live: { input: liveInput, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
+    live: { input: liveInput, inputActive: inputActive, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
       tvDelayMs: tvDelayMs },
     soundTestAvailable: util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport')
@@ -725,4 +760,4 @@ function init(opts) {
   receiverMap = opts.hdmiReceiverMap || null;
 }
 
-module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput };
+module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
