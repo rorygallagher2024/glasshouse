@@ -107,7 +107,7 @@ function homePresetMeta() {
   return {
     classic: {
       name: t('home.preset.classic', 'Classic'),
-      desc: t('home.preset.classicDesc', 'Left clock, all rows and balanced darkening')
+      desc: t('home.preset.classicDesc', 'Glasshouse Home as it comes')
     },
     dock: {
       name: t('home.preset.dock', 'Bottom Dock'),
@@ -119,7 +119,7 @@ function homePresetMeta() {
     },
     full: {
       name: t('home.preset.full', 'Full Dashboard'),
-      desc: t('home.preset.fullDesc', 'Live preview, picture details and all rows')
+      desc: t('home.preset.fullDesc', 'Live preview and picture details')
     }
   };
 }
@@ -128,11 +128,11 @@ function homePresetMatches(preset, lay) {
   if (!preset || !preset.settings || !lay) return false;
   const s = preset.settings;
   for (const k of Object.keys(s)) {
-    if (k === 'hiddenRows') {
-      const a = Array.isArray(s.hiddenRows) ? s.hiddenRows : [];
-      const b = Array.isArray(lay.hiddenRows) ? lay.hiddenRows : [];
-      if (a.length !== b.length || a.some(id => !b.includes(id))) return false;
-    } else if (k === 'clockPosition' || k === 'iconShape') {
+    if (k === 'clockPosition') {
+      // The standard view's own clock place is the left, so auto and left look the same there.
+      const own = pos => (pos || 'auto') === 'auto' && lay.view !== 'alternative' ? 'left' : (pos || 'auto');
+      if (own(lay[k]) !== own(s[k])) return false;
+    } else if (k === 'iconShape') {
       if ((lay[k] || 'auto') !== s[k]) return false;
     } else if (lay[k] !== s[k]) {
       return false;
@@ -153,7 +153,6 @@ function renderHomePresetPreview(preset, st) {
   const cards = s.appCards === true;
   const pulse = s.focusPulse === true;
   const brightWall = typeof s.darkening === 'number' && s.darkening <= 55;
-  const hideDev = Array.isArray(s.hiddenRows) && s.hiddenRows.includes('dev');
   const clockAt = ['left', 'center', 'right'].includes(s.clockPosition) ? ` clock-${s.clockPosition}` : '';
   const shape = !cards && ['square', 'squircle', 'circle', 'leaf', 'arch', 'drop'].includes(s.iconShape) ? ` shape-${s.iconShape}` : '';
   const apps = homePreviewTiles(4);
@@ -180,7 +179,7 @@ function renderHomePresetPreview(preset, st) {
     <span class="hm-gh-rows">
       <span class="hm-gh-lbl">${esc(t('home.row.apps', 'Apps'))}</span>
       <span class="hm-gh-row">${tiles}</span>
-      ${hideDev ? '' : `<span class="hm-gh-lbl">${esc(t('home.row.inputs', 'Inputs'))}</span><span class="hm-gh-row">${inputs}</span>`}
+      <span class="hm-gh-lbl">${esc(t('home.row.inputs', 'Inputs'))}</span><span class="hm-gh-row">${inputs}</span>
     </span>
   </span>`;
 }
