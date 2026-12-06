@@ -167,5 +167,33 @@ setTimeout(function () {
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
+
+  // 4. home.html applies chosen accent & text colours to home-iptv.css (guide, player, channel list).
+  (function () {
+    var fs = require('fs');
+    var path = require('path');
+    var vm = require('vm');
+    var homeHtml = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
+    var iptvCss = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home-iptv.css'), 'utf8');
+    assert.ok(homeHtml.indexOf("cssReq.open('GET', '/assets/home-iptv.css'") !== -1, 'home.html fetches home-iptv.css into an inline style');
+    assert.ok(homeHtml.indexOf("st.id = 'iptv-look'") !== -1, 'home.html creates #iptv-look style element');
+    var mHex = homeHtml.match(/function hexRgb\([\s\S]*?\n  \}/);
+    var mShade = homeHtml.match(/function shade\([\s\S]*?\n  \}/);
+    var mRgba = homeHtml.match(/function rgbaStr\([\s\S]*?\n  \}/);
+    var mSwap = homeHtml.match(/function swapColours\([\s\S]*?\n  \}/);
+    assert.ok(mHex && mShade && mRgba && mSwap, 'colour swap helpers present in home.html');
+    var sandbox = {};
+    vm.runInNewContext([mHex[0], mShade[0], mRgba[0], mSwap[0]].join('\n'), sandbox);
+    var pure = sandbox.swapColours(iptvCss, { text: '#ffffff', accent: '#ffffff' }, '');
+    assert.strictEqual(pure.indexOf('#e9ad55'), -1, 'Pure white theme replaces every hardcoded amber #e9ad55 in home-iptv.css');
+    assert.ok(pure.indexOf('#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#ffffff;') !== -1, '#gNow line uses white accent');
+    assert.ok(pure.indexOf('#gTabs.focus span.on{color:#ffffff;border-bottom-color:#ffffff}') !== -1, 'focused guide tab uses white accent');
+    assert.ok(pure.indexOf('#d8443a') !== -1, 'recording red indicator stays red');
+    var green = sandbox.swapColours(iptvCss, { text: '#ece7df', accent: '#30de61' }, '');
+    assert.strictEqual(green.indexOf('#e9ad55'), -1, 'Green accent replaces every #e9ad55 in home-iptv.css');
+    assert.ok(green.indexOf('.gc.focus{background:rgba(20,19,16,.86);outline-color:#30de61}') !== -1, 'guide cell focus outline takes chosen accent');
+    console.log('  \u2713 home.html applies chosen accent and text colours to home-iptv.css');
+  })();
+
   console.log('ALL test-home-iptv.js assertions passed!\n');
 }, 25);

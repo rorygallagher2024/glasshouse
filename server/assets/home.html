@@ -896,12 +896,27 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (!ok) iptvFailed = true;
       waiting.forEach(function (f) { f(); });
     }
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.onload = function () { one(true); };
-    link.onerror = function () { one(false); };
-    link.href = '/assets/home-iptv.css';
-    document.head.appendChild(link);
+    // Loaded into an inline style element so applyColours() swaps the chosen
+    // text, accent and tile-highlight colours into Internet TV's rules too.
+    var cssReq = new XMLHttpRequest();
+    cssReq.open('GET', '/assets/home-iptv.css', true);
+    cssReq.onload = function () {
+      if (cssReq.status >= 200 && cssReq.status < 300) {
+        iptvLook = cssReq.responseText || '';
+        var st = $('iptv-look');
+        if (!st) {
+          st = document.createElement('style');
+          st.id = 'iptv-look';
+          document.head.appendChild(st);
+        }
+        st.textContent = swapColours(iptvLook, lookColours, lookHighlight);
+        one(true);
+      } else {
+        one(false);
+      }
+    };
+    cssReq.onerror = function () { one(false); };
+    cssReq.send();
     // In this order: home-iptv-ui.js uses home-iptv.js as it is installed.
     ['/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
       var s = document.createElement('script');
@@ -5844,7 +5859,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * colour, always as outline-color:#ece7df (a shaped tile's ring as
    * box-shadow:0 0 0 2px #ece7df); chosen colours frame it in the accent.
    */
-  var LOOK = $('look').textContent, lookShown = '';
+  var LOOK = $('look').textContent, iptvLook = '', lookShown = '', lookColours = null, lookHighlight = '';
   function hexRgb(hex) {
     var n = parseInt(hex.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
@@ -5915,15 +5930,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
   }
 
-  function applyColours(c, highlight) {
-    var key = (c ? c.text + c.accent : '') + '|' + (highlight || '');
-    if (key === lookShown) return;
-    lookShown = key;
-    // Rebuilt at the next render, so the tiles take the colours at once
-    // rather than fading their frames to them.
-    renderedRows = '';
-    if (!c && !highlight) { $('look').textContent = LOOK; return; }
-    var css = LOOK;
+  function swapColours(src, c, highlight) {
+    if (!c && !highlight) return src;
+    var css = src;
     if (c) {
       var swap = { '#ece7df': c.text, '#a39d93': shade(c.text, 0.69), '#6b665e': shade(c.text, 0.45),
                    '#e9ad55': c.accent, '#231d12': shade(c.accent, 0.15) };
@@ -5946,7 +5955,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         return focusRgba;
       });
     }
-    $('look').textContent = css;
+    return css;
+  }
+
+  function applyColours(c, highlight) {
+    var key = (c ? c.text + c.accent : '') + '|' + (highlight || '');
+    if (key === lookShown) return;
+    lookShown = key;
+    lookColours = c || null;
+    lookHighlight = highlight || '';
+    // Rebuilt at the next render, so the tiles take the colours at once
+    // rather than fading their frames to them.
+    renderedRows = '';
+    $('look').textContent = swapColours(LOOK, lookColours, lookHighlight);
+    if (iptvLook && $('iptv-look')) $('iptv-look').textContent = swapColours(iptvLook, lookColours, lookHighlight);
   }
 
   // ---------------------------------------------------------------- data
