@@ -80,5 +80,24 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.notStrictEqual(large.cam.style.display, 'none');
   console.log('  ✓ a large card is unchanged');
 
+  var compactBare = page(card({ size: 'compact', title: '', message: '', options: [] }));
+  assert.strictEqual(compactBare.card.className, 'bottom-right compact bare');
+  compactBare.cam.onerror();
+  assert.strictEqual(compactBare.cam.style.visibility, 'hidden', 'a bare compact card keeps the picture\'s space on error');
+  assert.notStrictEqual(compactBare.cam.style.display, 'none');
+
+  var compactOptionsOnly = page(card({ size: 'compact', title: '', message: '', options: [{ id: 'ok', label: 'OK' }] }));
+  assert.strictEqual(compactOptionsOnly.card.className, 'bottom-right compact');
+
+  var compactMsgOnly = page(card({ size: 'compact', title: '', message: 'Back garden', options: [] }));
+  assert.strictEqual(compactMsgOnly.card.className, 'bottom-right compact');
+
+  var largeBare = page(card({ size: 'large', title: '', message: '', options: [] }));
+  assert.strictEqual(largeBare.card.className, 'bottom-right bare');
+
+  assert.notStrictEqual(html.indexOf('#card.compact.bare{width:auto;'), -1, 'bare compact card shrinks to the picture');
+  assert.notStrictEqual(html.indexOf('.bare #text{display:none}'), -1, 'bare card hides the empty text column');
+  console.log('  ✓ a picture-only compact card gets bare and shrinks to the picture');
+
   console.log('ALL test-hacamera-page.js assertions passed!');
 }
