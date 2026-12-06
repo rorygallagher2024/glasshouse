@@ -142,7 +142,7 @@ assert.ok(staticIcon && staticIcon.indexOf('id: glasshouseNoSignal\n') === -1, '
 // webOS 9+ No Signal Image photo slide and RandomMoveItem guard.
 ['plain', 'icon', 'art'].forEach(function (mode) {
   var patchedPhoto = nosignal.patch(LG_PHOTO, mode);
-  assert.ok(patchedPhoto.indexOf('photoModel: (glasshouseNoSignal.mode === "lg" ? noSignalPhotoModel : ({ enabled: false, currentIdx: 0, imgArray: [] }))') !== -1, mode + ' gates LG PhotoSlide model on lg mode');
+  assert.ok(patchedPhoto.indexOf('photoModel: (glasshouseNoSignal.mode === "lg" ? noSignalPhotoModel : ({ enabled: false, currentIdx: 0, imgArray: [], numOfFileNotFoundError: 0, numOfTryCountInError: 0, updateFile: function () {}, initImgPathToDefault: function () {} }))') !== -1, mode + ' gates LG PhotoSlide model on lg mode');
   assert.ok(patchedPhoto.indexOf('visible: visibleScreensaver && ((currentKey === "noSignal" && glasshouseNoSignal.mode !== "lg") || (noSignalPhotoModel && !noSignalPhotoModel.enabled && !noSignalPhotoModel.opend))') !== -1, mode + ' shows RandomMoveItem for non-LG No Signal');
 });
 var patchedOpened = nosignal.patch(LG_PHOTO.replace('!noSignalPhotoModel.opend', '!noSignalPhotoModel.opened'), 'plain');

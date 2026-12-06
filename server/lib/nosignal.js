@@ -811,7 +811,7 @@ function patch(text, mode, artApi) {
     out = out.replace(PATCHES[i].find, '$1' + (dynamic ? PATCHES[i].addDynamic : PATCHES[i].add));
   }
   if (dynamic) {
-    out = replaceIfUnique(out, PHOTO_MODEL, '$1(glasshouseNoSignal.mode === "lg" ? noSignalPhotoModel : ({ enabled: false, currentIdx: 0, imgArray: [] }))');
+    out = replaceIfUnique(out, PHOTO_MODEL, '$1(glasshouseNoSignal.mode === "lg" ? noSignalPhotoModel : ({ enabled: false, currentIdx: 0, imgArray: [], numOfFileNotFoundError: 0, numOfTryCountInError: 0, updateFile: function () {}, initImgPathToDefault: function () {} }))');
     out = replaceIfUnique(out, MOVER_PHOTO_VISIBLE, '$1 && ((currentKey === "noSignal" && glasshouseNoSignal.mode !== "lg") || ($2))');
     if (hasHeader) {
       out = out.replace(HEADER_START, function (match, indent) {
