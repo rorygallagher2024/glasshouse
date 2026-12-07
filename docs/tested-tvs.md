@@ -88,7 +88,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | OLED65B7V-Z | 3.9.3        | 06.10.65 | OLED  | No SoC temperature or eMMC wear readings                       |
     | 55SJ800V-ZB | 3.9.3        | 06.10.65 | LCD   | Working fine                                                   |
     | 43UJ634V-ZD | 3.9.3        | 06.10.70 | LCD   | Rooted with dejavuln-autoroot; tracking and ads disabled       |
-    | 60UJ6519-ZA | 3.9.3        | 06.10.75 | LCD   | Glasshouse Home opens straight from the Magic Remote's Home, with no LG ribbon first ([#1222](https://github.com/rorygallagher2024/glasshouse/issues/1222)) |
+    | 60UJ6519-ZA | 3.9.3        | 06.10.75 | LCD   |                                                                |
     | 43UJ750V-ZB | 3.9.3        | 06.10.65 | LCD   | Glasshouse Home, Minimal, photos, weather and the Magic Remote confirmed ([#1573](https://github.com/rorygallagher2024/glasshouse/issues/1573)) |
     | OLED65C8PUA | 4.4.0        | 05.50.15 | OLED  | No `getAdid` on this firmware                                  |
     | OLED65B8SLC | 4.4.3        | 05.50.70 | OLED  | Everything works. Misses a few metrics found on newer versions |
