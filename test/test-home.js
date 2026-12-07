@@ -1841,6 +1841,46 @@ step('woken with Quick Start+ on and the TV still on its input, Glasshouse Home 
   });
 });
 
+step('leaving Home for Live TV right after a wake does not reopen Home over it (#2004)', function (done) {
+  start(null, { webosVersion: '10.3.1', wakeSettleMs: 40 });
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.quickStartMode = 'on';
+  tv.channels = ['c1'];
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    // Case 1: Home is already in front when Active arrives; owner switches to Live TV via remote.
+    foreground(LG_HOME);
+    powerState('Active');
+    powerState('Active Standby');
+    tv.launched = [];
+    powerState('Active');
+    foreground('com.webos.app.livetv');
+    wait(80, function () {
+      assert.deepEqual(tv.launched, [], 'Home already in front must not reopen over Live TV');
+      // Case 2: owner picks Live TV from Home during wake before Active arrives.
+      foreground(LG_HOME);
+      powerState('Active Standby');
+      tv.launched = [];
+      home.open({ kind: 'dev', id: 'tv' }, function (openRes) {
+        assert.ok(openRes.ok, openRes.error);
+        foreground('com.webos.app.livetv');
+        powerState('Active');
+        wait(80, function () {
+          assert.deepEqual(tv.launched, ['com.webos.app.livetv'], 'a tile picked while waking must not be covered');
+          // Case 3: next standby clears the guard; a normal wake on Live TV still opens Home.
+          powerState('Active Standby');
+          tv.launched = [];
+          powerState('Active');
+          wait(80, function () {
+            assert.deepEqual(tv.launched, [LG_HOME], 'normal wake on Live TV still opens Home');
+            home.disable(function () { done(); });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('a layout saved from a dashboard keeps LG\'s Home auto launch as it was', function (done) {
   start({ enabled: true, lgAutoLaunch: 'on', lgAutoLaunchCheck: 'default' });
   home.setLayout({ reset: true, colours: null }, function (r) {
