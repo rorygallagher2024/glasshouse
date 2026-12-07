@@ -2039,6 +2039,24 @@ step('webOS 11 is offered as tried; webOS 12, untried, is offered with the links
   });
 });
 
+step('webOS 7 uses takeover, but a webOS TV Lite build runs standalone and keeps Home open on close', function (done) {
+  start(null, { webosVersion: '7.6.0' });
+  home.status(function (st7) {
+    assert.strictEqual(st7.supported.standalone, undefined, 'a full webOS 7 build takes LG\'s Home\'s place');
+    assert.strictEqual(st7.supported.lgHomeOnClose, undefined);
+    start(null, { webosVersion: '7.6.0', webosLite: true });
+    home.status(function (lite) {
+      assert.strictEqual(lite.supported.standalone, true, 'the Lite compositor closes a web app under LG\'s Home\'s id');
+      assert.strictEqual(lite.supported.lgHomeOnClose, true, 'closing an app opens LG\'s Home, so Glasshouse Home comes back over it');
+      start(null, { webosVersion: '9.2.2', webosLite: true });
+      home.status(function (lite9) {
+        assert.strictEqual(lite9.supported.standalone, undefined, 'only webOS 7 Lite has been seen to refuse the takeover');
+        done();
+      });
+    });
+  });
+});
+
 step('webOS 8, untried, is offered and uses takeover', function (done) {
   start(null, { webosVersion: '8.3.1' });
   home.status(function (st) {

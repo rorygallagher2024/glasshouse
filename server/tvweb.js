@@ -2693,6 +2693,7 @@ function startGlasshouseHome() {
     history: history,
     stateDir: __dirname,
     webosVersion: telemetry.detectWebosVersion(),
+    webosLite: telemetry.isWebosLite(),
     port: CONFIG.port,
     samrescan: samrescan,
     injectKey: controls.injectKey,
