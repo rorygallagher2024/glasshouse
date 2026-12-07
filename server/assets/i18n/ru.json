@@ -1492,6 +1492,8 @@
  "srv.service.rdxd.desc": {"text": "Непрерывно записывает диагностические трассировки, дампы памяти и данные о событиях во внутреннюю флеш-память.", "from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory."},
  "srv.service.remotelogger": {"text": "Служба удаленного журналирования", "from": "Remote Logging Daemon"},
  "srv.service.remotelogger.desc": {"text": "Отправляет системные сообщения журнала на удаленные серверы.", "from": "Ships system log messages to remote servers."},
+ "srv.service.servicelogger": {"text": "Журнал использования LG", "from": "LG Usage Logger"},
+ "srv.service.servicelogger.desc": {"text": "Записывает в системный журнал открываемые приложения, игровые консоли на HDMI и данные первого включения телевизора, которые службы отправки LG могут передать дальше. Больше ничему на телевизоре он не нужен.", "from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it."},
  "srv.service.unsupported": {"text": "Управление службами на этой платформе не поддерживается", "from": "Service management is not supported on this platform"},
  "srv.service.uploadd": {"text": "Отправка телеметрии и диагностики", "from": "Telemetry & Diagnostics Uploader"},
  "srv.service.uploadd.desc": {"text": "Отправляет на серверы LG журналы сбоев, диагностические трассировки и телеметрию использования.", "from": "Uploads crash logs, diagnostic traces, and usage telemetry to LG servers."},

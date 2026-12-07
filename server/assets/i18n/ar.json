@@ -1632,6 +1632,8 @@
  "srv.service.rdxd.desc": {"text": "تسجل باستمرار سجلات التشخيص وتفريغ الذاكرة والأحداث على ذاكرة التخزين الداخلية (Flash).", "from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory."},
  "srv.service.remotelogger": {"text": "خدمة إرسال السجلات عن بُعد", "from": "Remote Logging Daemon"},
  "srv.service.remotelogger.desc": {"text": "ترسل رسائل سجل النظام إلى خوادم خارجية.", "from": "Ships system log messages to remote servers."},
+ "srv.service.servicelogger": {"text": "مسجل الاستخدام من LG", "from": "LG Usage Logger"},
+ "srv.service.servicelogger.desc": {"text": "يكتب التطبيقات التي تفتحها وأجهزة الألعاب المتصلة عبر HDMI وتفاصيل الاستخدام الأول للتلفاز في سجل النظام، الذي يمكن لبرامج الرفع من LG إرساله. لا يحتاج إليه أي شيء آخر في التلفاز.", "from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it."},
  "srv.service.unsupported": {"text": "إدارة الخدمات غير مدعومة على هذه المنصة", "from": "Service management is not supported on this platform"},
  "srv.service.uploadd": {"text": "رافع بيانات التتبع والتشخيص (uploadd)", "from": "Telemetry & Diagnostics Uploader"},
  "srv.service.uploadd.desc": {"text": "يرفع سجلات الأعطال والتشخيص وبيانات الاستخدام إلى خوادم LG.", "from": "Uploads crash logs, diagnostic traces, and usage telemetry to LG servers."},

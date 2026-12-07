@@ -3403,6 +3403,8 @@
  "srv.service.rdxd.desc": {"from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory.", "text": "Kirjaa jatkuvasti diagnostiikkajälkiä, muistivedoksia ja tapahtumatietoja sisäiseen flash-muistiin."},
  "srv.service.remotelogger": {"from": "Remote Logging Daemon", "text": "Etälokipalvelu"},
  "srv.service.remotelogger.desc": {"from": "Ships system log messages to remote servers.", "text": "Lähettää järjestelmän lokiviestejä etäpalvelimille."},
+ "srv.service.servicelogger": {"from": "LG Usage Logger", "text": "LG:n käyttöloki"},
+ "srv.service.servicelogger.desc": {"from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it.", "text": "Kirjaa järjestelmälokiin avaamasi sovellukset, HDMI:hin liitetyt pelikonsolit ja television käyttöönoton tiedot, joita LG:n lähetyspalvelut voivat lähettää eteenpäin. Mikään muu televisiossa ei tarvitse sitä."},
  "srv.service.stubFailed": {"from": "The TV did not allow the change", "text": "TV ei sallinut muutosta"},
  "srv.service.unsupported": {"from": "Service management is not supported on this platform", "text": "Palveluiden hallintaa ei tueta tällä alustalla"},
  "srv.service.uploadd": {"from": "Telemetry & Diagnostics Uploader", "text": "Telemetrian ja diagnostiikan lähettäjä"},

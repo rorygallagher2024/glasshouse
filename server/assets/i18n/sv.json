@@ -3111,6 +3111,8 @@
  "srv.service.rdxd.desc": {"from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory.", "text": "Loggar kontinuerligt diagnostikspår, minnesdumpar och händelsedata till det interna flashminnet."},
  "srv.service.remotelogger": {"from": "Remote Logging Daemon", "text": "Tjänst för fjärrloggning"},
  "srv.service.remotelogger.desc": {"from": "Ships system log messages to remote servers.", "text": "Skickar systemloggmeddelanden till fjärrservrar."},
+ "srv.service.servicelogger": {"from": "LG Usage Logger", "text": "LG:s användningslogg"},
+ "srv.service.servicelogger.desc": {"from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it.", "text": "Skriver in apparna du öppnar, spelkonsoler på HDMI och tv:ns uppgifter från första start i systemloggen, som LG:s uppladdare kan skicka vidare. Inget annat på tv:n behöver den."},
  "srv.service.stubFailed": {"from": "The TV did not allow the change", "text": "TV:n tillät inte ändringen"},
  "srv.service.unsupported": {"from": "Service management is not supported on this platform", "text": "Tjänsthantering stöds inte på den här plattformen"},
  "srv.service.uploadd": {"from": "Telemetry & Diagnostics Uploader", "text": "Uppladdare av telemetri och diagnostik"},

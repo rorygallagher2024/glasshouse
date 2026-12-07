@@ -1492,6 +1492,8 @@
  "srv.service.rdxd.desc": {"text": "Folyamatosan naplózza a diagnosztikai nyomkövetéseket, memóriaképeket és eseményadatokat a belső flash-memóriába.", "from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory."},
  "srv.service.remotelogger": {"text": "Távnaplózó szolgáltatás", "from": "Remote Logging Daemon"},
  "srv.service.remotelogger.desc": {"text": "A rendszernapló üzeneteit távoli szerverekre küldi.", "from": "Ships system log messages to remote servers."},
+ "srv.service.servicelogger": {"text": "LG használatnaplózó", "from": "LG Usage Logger"},
+ "srv.service.servicelogger.desc": {"text": "A rendszernaplóba írja a megnyitott alkalmazásokat, a HDMI-n csatlakoztatott játékkonzolokat és a TV első használatának adatait, amelyeket az LG feltöltői továbbküldhetnek. A TV-n semmi más nem igényli.", "from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it."},
  "srv.service.unsupported": {"text": "A szolgáltatáskezelés ezen a platformon nem támogatott", "from": "Service management is not supported on this platform"},
  "srv.service.uploadd": {"text": "Telemetriai és diagnosztikai adatok feltöltése", "from": "Telemetry & Diagnostics Uploader"},
  "srv.service.uploadd.desc": {"text": "Hibanaplókat, diagnosztikai nyomkövetéseket és használati telemetriát tölt fel az LG szervereire.", "from": "Uploads crash logs, diagnostic traces, and usage telemetry to LG servers."},
