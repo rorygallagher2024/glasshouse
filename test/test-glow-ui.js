@@ -53,19 +53,6 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     return vm.runInContext('glowTick()', context);
   }).then(function () {
     assert.strictEqual(els['nav-pref-glow-note'].hidden, true, 'switched off: nothing to say');
-
-    // Display-P3 glow output when supported by display and browser.
-    var p3Ctx = Object.assign({}, context, {
-      window: { CSS: { registerProperty: function () {}, supports: function () { return true; } }, matchMedia: function () { return { matches: true }; } },
-      CSS: { registerProperty: function () {}, supports: function () { return true; } }
-    });
-    vm.createContext(p3Ctx);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '../server/assets/ui/glow.js'), 'utf8'), p3Ctx);
-    var p3Val = vm.runInContext('glowRgb([200, 40, 40], 0.8)', p3Ctx);
-    assert.ok(/^color\(display-p3 /.test(p3Val), 'uses color(display-p3 ...) on wide-gamut displays: ' + p3Val);
-    var srgbVal = vm.runInContext('glowRgb([200, 40, 40], 0.8)', context);
-    assert.ok(/^rgba\(/.test(srgbVal), 'falls back to rgba(...) on sRGB displays: ' + srgbVal);
-
     console.log('test-glow-ui.js passed');
   }).catch(function (e) { console.error(e); process.exit(1); });
 }

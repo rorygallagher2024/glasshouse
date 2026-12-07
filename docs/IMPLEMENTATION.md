@@ -1852,10 +1852,6 @@ the layer behind the page paints it, and the sidebar paints it as a
 background fixed to the window, so it runs across the sidebar's edge, and
 into the menu that slides in on a phone, without a seam.
 
-On wide-gamut displays (`color-gamut: p3`), the glow colours, dark-theme
-semantic accents and Picture tab slider tracks step up to Display-P3, and
-`--glow-paint` mixes in `oklch`.
-
 ---
 
 ## Counting watch time

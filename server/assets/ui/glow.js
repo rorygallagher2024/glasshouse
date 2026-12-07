@@ -23,10 +23,6 @@ let glowReady = false;
 // What is capturing the screen in the glow's place, 'piccap' or 'huesync', or ''.
 let glowBusy = '';
 
-const glowP3Mq = typeof window.matchMedia === 'function' ? window.matchMedia('(color-gamut: p3)') : null;
-const glowSupportsP3 = !!(window.CSS && typeof CSS.supports === 'function' && CSS.supports('color', 'color(display-p3 1 0 0)'));
-function glowUseP3() { return !!(glowSupportsP3 && glowP3Mq && glowP3Mq.matches); }
-
 try {
   // ?glow=1 and ?glow=0 still switch it, for a link or a kiosk.
   const p = new URLSearchParams(location.search).get('glow');
@@ -150,9 +146,6 @@ function glowRgb(c, a) {
   // Each channel's place between the brightest and the dimmest, at the new saturation and brightness.
   const ch = x => Math.round(255 * v * (1 - s * (max - x) / ((max - min) || 1)));
   const rgb = sat < 0.08 ? [255 * v, 255 * v, 255 * v].map(Math.round) : c.map(ch);
-  if (glowUseP3()) {
-    return `color(display-p3 ${(rgb[0] / 255).toFixed(4)} ${(rgb[1] / 255).toFixed(4)} ${(rgb[2] / 255).toFixed(4)} / ${a})`;
-  }
   return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
 }
 
