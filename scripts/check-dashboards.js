@@ -3656,6 +3656,59 @@ async function visitAudioOverride(browser, base, problems) {
   await page.close();
 }
 
+// Issue #1984: the Audio tab's 8 s poll redrew the settings and readings even
+// when nothing had changed, moving the page under the pointer so a click aimed
+// at one setting landed on another.
+async function visitAudioPollStill(browser, base, problems) {
+  const page = await browser.newPage();
+  const fail = msg => problems.push('Audio poll: ' + msg);
+  page.on('pageerror', e => fail(e.message));
+  try {
+    await page.setViewportSize({ width: 1000, height: 500 });
+    const state = await page.request.get(base + '/api/audio?with=settings').then(r => r.json());
+    await page.route('**/api/audio*', route => route.request().method() === 'POST'
+      ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, status: state }) })
+      : route.fulfill({ contentType: 'application/json', body: JSON.stringify(state) }));
+    await page.goto(base + '/?tab=audio');
+    await page.waitForFunction(() => audioState && document.querySelectorAll('#audio-settings [data-lgs]').length);
+    const choice = (state.lgSettings || []).find(r => r.section === 'sound' && r.type === 'choice' && r.active !== false &&
+      r.choices && r.choices.length > 1);
+    if (!choice) return fail('the fake TV reports no sound setting with a choice to change');
+    // Scroll part way down the settings, mark the drawn nodes, then poll.
+    const mark = () => page.evaluate(() => {
+      document.querySelector('#audio-settings [data-lgs]').dataset.still = '1';
+      for (const id of ['audio-path', 'audio-formats', 'audio-playback']) if (q(id).firstElementChild) q(id).firstElementChild.dataset.still = '1';
+    });
+    const kept = id => page.evaluate(id => !!document.querySelector('#' + id + ' [data-still]'), id);
+    const poll = () => page.evaluate(() => loadAudio(true));
+    await page.evaluate(() => { const rows = document.querySelectorAll('#audio-settings .prot-row'); rows[rows.length - 1].scrollIntoView({ block: 'end' }); });
+    const y = await page.evaluate(() => window.scrollY);
+    if (!(y > 0)) fail('the Audio tab is not tall enough to scroll at 1000x500');
+    await mark();
+    await poll();
+    for (const id of ['audio-settings', 'audio-path', 'audio-formats', 'audio-playback'])
+      if (!await kept(id)) fail('a poll with nothing new redrew #' + id);
+    if (await page.evaluate(() => window.scrollY) !== y) fail('a poll with nothing new moved the page');
+    // A changed setting is drawn, and the page stays where it was.
+    const other = choice.choices.find(c => c.value !== choice.value).value;
+    choice.value = other;
+    await poll();
+    const shown = await page.locator('#audio-settings select[data-lgs="' + choice.id + '"]').inputValue();
+    if (shown !== other) fail('a poll did not show a changed setting');
+    if (await page.evaluate(() => window.scrollY) !== y) fail('a poll that redrew the settings moved the page');
+    // A list with focus is left alone until it loses it.
+    await page.locator('#audio-settings select[data-lgs="' + choice.id + '"]').focus();
+    await mark();
+    choice.value = choice.choices.find(c => c.value !== other).value;
+    await poll();
+    if (!await kept('audio-settings')) fail('a poll redrew the settings under a focused list');
+    await page.evaluate(() => document.activeElement.blur());
+    await poll();
+    if (await kept('audio-settings')) fail('the settings stayed stale after the focused list lost focus');
+  } catch (e) { fail(e.message); }
+  await page.close();
+}
+
 async function visitHomeReadiness(browser, base, problems) {
   const page = await browser.newPage();
   page.on('pageerror', e => problems.push('Home readiness: ' + e.message));
@@ -5735,7 +5788,7 @@ function groups(web, tv) {
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
-      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitHomeRecents, visitHomeGuide,
+      visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
     { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels] },
     /*
