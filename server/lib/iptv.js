@@ -2145,11 +2145,12 @@ function relayStream(id, key, req, res, as, pick) {
   // Before the stream has started, Home hears why; after, the stream is asked for again.
   function fail(code, why) {
     if (closed) return;
-    if (!res.headersSent) return refuse(code, why);
-    if (!splice) return res.end();
+    if (!res.headersSent) { stopKeepAlive(); return refuse(code, why); }
+    if (!splice) { stopKeepAlive(); return res.end(); }
     if (flowingSince && nowMs() - flowingSince > RELAY_STEADY_MS) tries = 0;
     if (tries >= relayRetryMs.length) {
       console.log('iptv: relay for ' + id + ' gave up rejoining after ' + tries + ' tries');
+      stopKeepAlive();
       return res.end();
     }
     if (!lostAt) lostAt = nowMs();
@@ -2221,7 +2222,7 @@ function relayStream(id, key, req, res, as, pick) {
       else if (rejoins++ < RELAY_REJOIN_LOGS) console.log('iptv: relay for ' + id + ' rejoined the stream after ' + (nowMs() - lostAt) + ' ms');
       if (radio && !keepAlive) {
         keepAlive = setInterval(function () {
-          if (closed) return stopKeepAlive();
+          if (closed || res.finished) return stopKeepAlive();
           if (nowMs() - sentAt < RADIO_IDLE_MS) return;
           sentAt = nowMs();
           res.write(TS_NULLS);

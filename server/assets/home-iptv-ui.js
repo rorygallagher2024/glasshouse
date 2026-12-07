@@ -554,7 +554,7 @@
     var RADIO_DEFAULT = '#3a4f78';
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
-      var on = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it && hasLogo(it);
+      var on = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
         if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.className = '';
@@ -562,15 +562,19 @@
         box.removeAttribute('data-for');
         return;
       }
-      if (box.getAttribute('data-for') !== it.id) {
-        box.setAttribute('data-for', it.id);
-        box.innerHTML = '<canvas class="glow"></canvas><div class="soft"></div>';
-        box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+      var withLogo = hasLogo(it);
+      var key = it.id + (withLogo ? ':' + it.logo : '');
+      if (box.getAttribute('data-for') !== key) {
+        box.setAttribute('data-for', key);
+        box.innerHTML = '<canvas class="glow"></canvas>' + (withLogo ? '<div class="soft"></div>' : '');
         var canvas = box.firstChild;
         h.radioGlow.start(canvas, RADIO_DEFAULT);
-        logoColour(it.logo, function (hex) {
-          if (hex && box.getAttribute('data-for') === it.id) h.radioGlow.start(canvas, hex);
-        });
+        if (withLogo) {
+          box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          logoColour(it.logo, function (hex) {
+            if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
+          });
+        }
       }
       box.className = 'on';
     }
