@@ -14,7 +14,10 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     live: { input: null, inputReadable: false, hdmi: { channels: 6, sampleRate: null }, output: null }, outputName: 'HDMI ARC',
     override: { offered: false }
   };
+  // The page's document and window, as far as audio.js reaches for them outside a render.
   var context = { q: q, currentState: state,
+    document: { addEventListener: function () {}, activeElement: null },
+    window: { scrollX: 0, scrollY: 0, scrollTo: function () {} },
     t: function (key, text, values) { return text.replace(/\{(\w+)\}/g, function (match, key) { return values && values[key] !== undefined ? values[key] : match; }); },
     esc: function (text) { return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   };
