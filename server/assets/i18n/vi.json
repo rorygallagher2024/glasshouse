@@ -1284,7 +1284,7 @@
  "home.tvm.addGroup": {"text": "Thêm cả nhóm", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "Các kênh nhà cung cấp thêm vào nhóm sau này cũng sẽ tự động được thêm vào", "from": "Channels the provider adds to the group later join too"},
  "home.tvm.addShownN": {"text": "Thêm {n} kênh đang hiện", "from": "Add the {n} shown"},
- "home.tvm.back": {"text": "Màn hình chính", "from": "Home"},
+ "home.tvm.back": {"text": "Quay lại", "from": "Back"},
  "home.tvm.bar.add": {"text": "Thêm {n} vào danh sách kênh", "from": "Add {n} to the lineup"},
  "home.tvm.bar.addGroup": {"text": "Thêm cả nhóm", "from": "Add the whole group"},
  "home.tvm.bar.addGroups": {"text": "Thêm cả {n} nhóm", "from": "Add {n} whole groups"},

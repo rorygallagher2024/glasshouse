@@ -2957,7 +2957,7 @@
  "home.tvm.addGroup": {"text": "Aggiungi l’intero gruppo", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "Entreranno anche i canali che il fornitore aggiungerà al gruppo in seguito", "from": "Channels the provider adds to the group later join too"},
  "home.tvm.addShownN": {"text": "Aggiungi i {n} mostrati", "from": "Add the {n} shown"},
- "home.tvm.back": {"text": "Home", "from": "Home"},
+ "home.tvm.back": {"text": "Indietro", "from": "Back"},
  "home.tvm.bar.add": {"text": "Aggiungi {n} all’elenco canali", "from": "Add {n} to the lineup"},
  "home.tvm.bar.addGroup": {"text": "Aggiungi l’intero gruppo", "from": "Add the whole group"},
  "home.tvm.bar.addGroups": {"text": "Aggiungi {n} gruppi interi", "from": "Add {n} whole groups"},

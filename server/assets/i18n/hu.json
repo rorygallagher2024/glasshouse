@@ -2925,7 +2925,7 @@
  "home.tvm.addGroup": {"text": "Teljes csoport hozzáadása", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "A szolgáltató által később hozzáadott csatornák is bekerülnek", "from": "Channels the provider adds to the group later join too"},
  "home.tvm.addShownN": {"text": "A látható {n} hozzáadása", "from": "Add the {n} shown"},
- "home.tvm.back": {"text": "Kezdőképernyő", "from": "Home"},
+ "home.tvm.back": {"text": "Vissza", "from": "Back"},
  "home.tvm.bar.add": {"text": "{n} hozzáadása a csatornalistához", "from": "Add {n} to the lineup"},
  "home.tvm.bar.addGroup": {"text": "Teljes csoport hozzáadása", "from": "Add the whole group"},
  "home.tvm.bar.addGroups": {"text": "{n} teljes csoport hozzáadása", "from": "Add {n} whole groups"},

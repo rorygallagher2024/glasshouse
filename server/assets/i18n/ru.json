@@ -2925,7 +2925,7 @@
  "home.tvm.addGroup": {"text": "Добавить всю группу", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "Каналы, которые провайдер добавит в группу позже, тоже появятся", "from": "Channels the provider adds to the group later join too"},
  "home.tvm.addShownN": {"text": "Добавить показанные {n}", "from": "Add the {n} shown"},
- "home.tvm.back": {"text": "Главный экран", "from": "Home"},
+ "home.tvm.back": {"text": "Назад", "from": "Back"},
  "home.tvm.bar.add": {"text": "Добавить {n} в список каналов", "from": "Add {n} to the lineup"},
  "home.tvm.bar.addGroup": {"text": "Добавить всю группу", "from": "Add the whole group"},
  "home.tvm.bar.addGroups": {"text": "Добавить целые группы: {n}", "from": "Add {n} whole groups"},

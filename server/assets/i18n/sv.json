@@ -1284,7 +1284,7 @@
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Lägg till hela gruppen"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Kanaler som leverantören lägger till i gruppen senare kommer också med"},
  "home.tvm.addShownN": {"from": "Add the {n} shown", "text": "Lägg till de {n} som visas"},
- "home.tvm.back": {"from": "Home", "text": "Home"},
+ "home.tvm.back": {"text": "Tillbaka", "from": "Back"},
  "home.tvm.bar.add": {"from": "Add {n} to the lineup", "text": "Lägg till {n} i kanallistan"},
  "home.tvm.bar.addGroup": {"from": "Add the whole group", "text": "Lägg till hela gruppen"},
  "home.tvm.bar.addGroups": {"from": "Add {n} whole groups", "text": "Lägg till {n} hela grupper"},

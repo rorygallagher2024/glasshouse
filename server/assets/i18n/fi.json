@@ -1505,7 +1505,7 @@
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Lisää koko ryhmä"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Myös kanavat, jotka palveluntarjoaja lisää ryhmään myöhemmin, tulevat mukaan"},
  "home.tvm.addShownN": {"from": "Add the {n} shown", "text": "Lisää näytetyt {n}"},
- "home.tvm.back": {"from": "Home", "text": "Koti"},
+ "home.tvm.back": {"text": "Takaisin", "from": "Back"},
  "home.tvm.bar.add": {"from": "Add {n} to the lineup", "text": "Lisää {n} kanavaluetteloon"},
  "home.tvm.bar.addGroup": {"from": "Add the whole group", "text": "Lisää koko ryhmä"},
  "home.tvm.bar.addGroups": {"from": "Add {n} whole groups", "text": "Lisää {n} kokonaista ryhmää"},

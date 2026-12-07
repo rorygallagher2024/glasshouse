@@ -2942,7 +2942,7 @@
  "home.tvm.addGroup": {"text": "Dodaj całą grupę", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "Kanały dodane później przez dostawcę do tej grupy również dołączą", "from": "Channels the provider adds to the group later join too"},
  "home.tvm.addShownN": {"text": "Dodaj widoczne ({n})", "from": "Add the {n} shown"},
- "home.tvm.back": {"text": "Ekran główny", "from": "Home"},
+ "home.tvm.back": {"text": "Wstecz", "from": "Back"},
  "home.tvm.bar.add": {"text": "Dodaj {n} do układu kanałów", "from": "Add {n} to the lineup"},
  "home.tvm.bar.addGroup": {"text": "Dodaj całą grupę", "from": "Add the whole group"},
  "home.tvm.bar.addGroups": {"text": "Dodaj całe grupy ({n})", "from": "Add {n} whole groups"},

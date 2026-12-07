@@ -1247,5 +1247,6 @@
  "home.tv.secPlayback": {"text": "Guide und Wiedergabe", "from": "Guide and playback"},
  "home.tv.secOnTv": {"text": "Auf dem TV", "from": "On the TV"},
  "home.tv.openNeedsHome": {"text": "Glasshouse Home ist auf diesem TV ausgeschaltet. Schalten Sie es auf dem Reiter Home ein, um den IPTV-Guide von hier oder mit der Guide-Taste zu öffnen.", "from": "Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button."},
- "srv.iptv.noPlaylists": {"text": "keine Wiedergabelisten hinzugefügt", "from": "no playlists added"}
+ "srv.iptv.noPlaylists": {"text": "keine Wiedergabelisten hinzugefügt", "from": "no playlists added"},
+ "home.tvm.back": {"text": "Zurück", "from": "Back"}
 }

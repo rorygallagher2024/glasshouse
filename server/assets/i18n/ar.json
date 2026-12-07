@@ -2926,7 +2926,7 @@
  "home.tvm.addGroup": {"text": "إضافة المجموعة كاملة", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "تُضاف أيضاً القنوات التي يضيفها مزوّد الخدمة إلى المجموعة لاحقاً", "from": "Channels the provider adds to the group later join too"},
  "home.tvm.addShownN": {"text": "إضافة القنوات المعروضة ({n})", "from": "Add the {n} shown"},
- "home.tvm.back": {"text": "الرئيسية", "from": "Home"},
+ "home.tvm.back": {"text": "رجوع", "from": "Back"},
  "home.tvm.bar.add": {"text": "إضافة {n} إلى قائمة القنوات", "from": "Add {n} to the lineup"},
  "home.tvm.bar.addGroup": {"text": "إضافة المجموعة كاملة", "from": "Add the whole group"},
  "home.tvm.bar.addGroups": {"text": "إضافة مجموعات كاملة ({n})", "from": "Add {n} whole groups"},
