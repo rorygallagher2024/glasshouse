@@ -50,6 +50,7 @@ var appFn = function (action, cb) { cb({ ok: false }); };
 var onFn = function () { return true; };
 var byKeyFn = function () { return false; };
 var hour12Fn = function () { return false; };
+var showClockFn = function () { return true; };
 var Subscription = luna.Subscription;
 var sub = null, running = null, timer = null, failures = 0;
 
@@ -201,6 +202,7 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
   if (typeof opts.hour12 === 'function') hour12Fn = opts.hour12;
+  if (typeof opts.showClock === 'function') showClockFn = opts.showClock;
   if (opts.Subscription) Subscription = opts.Subscription;
   if (opts.delaysMs) afterCloseMs = afterStartMs = afterSwitchOnMs = confirmRetryMs = opts.delaysMs;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
@@ -471,7 +473,7 @@ function state(cb) {
   var list = cfg.entities;
   var configured = !!(haEntityFn && haEntityFn.configured());
   if (!configured || !list.length) {
-    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
+    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
   }
   var ids = list.map(function (it) { return it.id; });
   haEntityFn.readMany(ids, function (r) {
@@ -480,7 +482,7 @@ function state(cb) {
     var tiles = list.map(function (it) {
       return formatTile(it, ents[it.id] || null, errs[it.id] || '');
     });
-    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
+    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
   });
 }
 

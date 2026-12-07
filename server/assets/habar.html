@@ -18,6 +18,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #shade,.on #head,.on #bar{opacity:1}
 #hint{font-size:24px;color:rgba(255,255,255,.72);letter-spacing:.02em}
 #clock{font-size:40px;font-weight:400;color:#fff}
+#clock.off{display:none}
 #bar{position:absolute;left:0;right:0;bottom:64px;height:236px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #bar{-webkit-transform:none;transform:none}
@@ -129,6 +130,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var closing = false;
   var busyId = '';
   var useHour12 = false;
+  var showClock = true;
   var showHints = true;
   var flashUntil = {};
   var closeTimer = null;
@@ -256,6 +258,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function tick() {
+    $('clock').className = showClock ? '' : 'off';
+    if (!showClock) return;
     var d = new Date();
     var h = d.getHours();
     var m = pad(d.getMinutes());
@@ -682,6 +686,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         return;
       }
       useHour12 = !!j.hour12;
+      showClock = j.showClock !== false;
       showHints = j.showHints !== false;
       notePage(j.page);
       var nextRefresh = j.refreshMs >= 500 ? j.refreshMs : 5000;

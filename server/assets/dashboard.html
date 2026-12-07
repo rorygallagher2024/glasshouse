@@ -1290,7 +1290,7 @@ function glasshouseHomeRows(d) {
              warn: d.bar.report ? tvCompatWarn(d.bar.webos) : undefined });
     if ((barOn || d.bar.byKey) && d.layout) {
       r.push(homeSwitchRow(d, 'homeBarClock', t('home.bar.clock', 'Clock'),
-        t('home.bar.clockDesc', 'Shows the time above the right end of Glasshouse Bar.'),
+        t('home.bar.clockDesc', 'Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.'),
         'homeBarClock', d.layout.homeBarClock !== false));
     }
     if (barOn && d.haBarAvailable && d.layout) {

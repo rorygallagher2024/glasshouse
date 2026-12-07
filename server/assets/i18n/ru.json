@@ -4536,5 +4536,5 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK переключить, удерживайте OK для цвета, Ch +/- изменить"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} не поддерживает управление светом"},
  "home.bar.clock": {"from": "Clock", "text": "Часы"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar.", "text": "Показывает время над правым краем Glasshouse Bar."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Показывает время над правым краем Glasshouse Bar и панели Home Assistant."}
 }

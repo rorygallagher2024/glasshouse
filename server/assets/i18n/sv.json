@@ -4545,5 +4545,5 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK för att växla, håll in OK för färg, Ch +/- för att justera"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} stöder inte ljuskontroller"},
  "home.bar.clock": {"from": "Clock", "text": "Klocka"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar.", "text": "Visar tiden ovanför högra änden av Glasshouse Bar."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Visar tiden ovanför högra änden av Glasshouse Bar och Home Assistant-raden."}
 }
