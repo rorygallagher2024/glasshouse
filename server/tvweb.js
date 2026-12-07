@@ -848,6 +848,7 @@ haBar.init({
   stateDir: __dirname,
   haEntity: haEntity,
   hour12: clockFormat.hour12,
+  showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
   byKey: function () {

@@ -4452,5 +4452,7 @@
  "habar.light.controls": {"from": "Light colour and warmth", "text": "Valon väri ja värilämpötila"},
  "habar.light.off": {"from": "Off", "text": "Pois päältä"},
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK vaihtaa tilaa, pidä OK pohjassa värille, Ch +/- säätää"},
- "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} ei tue valon säätimiä"}
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} ei tue valon säätimiä"},
+ "home.bar.clock": {"from": "Clock", "text": "Kello"},
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Näyttää kellonajan Glasshouse Barin ja Home Assistant -palkin oikean reunan yläpuolella."}
 }

@@ -4415,5 +4415,7 @@
  "habar.light.controls": {"from": "Light colour and warmth", "text": "Fény színe és színhőmérséklete"},
  "habar.light.off": {"from": "Off", "text": "Ki"},
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK a váltáshoz, OK hosszan a színhez, Ch +/- az állításhoz"},
- "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "a(z) {domain} nem támogatja a fényvezérlést"}
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "a(z) {domain} nem támogatja a fényvezérlést"},
+ "home.bar.clock": {"from": "Clock", "text": "Óra"},
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Megjeleníti az időt a Glasshouse Bar és a Home Assistant sáv jobb vége felett."}
 }

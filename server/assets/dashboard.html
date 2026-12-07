@@ -1288,6 +1288,11 @@ function glasshouseHomeRows(d) {
              press: barOn ? t('tv.home.switch.off', 'Press OK to use LG Home again') : t('tv.home.bar.on', 'Press OK to use Glasshouse Bar'),
              hint: t('home.bar.isOnDesc', 'The Home button opens a row of your apps and inputs over the picture; Back or Home closes it. LG’s Home stays in its place, and its tile is at the end of the apps.'),
              warn: d.bar.report ? tvCompatWarn(d.bar.webos) : undefined });
+    if ((barOn || d.bar.byKey) && d.layout) {
+      r.push(homeSwitchRow(d, 'homeBarClock', t('home.bar.clock', 'Clock'),
+        t('home.bar.clockDesc', 'Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.'),
+        'homeBarClock', d.layout.homeBarClock !== false));
+    }
     if (barOn && d.haBarAvailable && d.layout) {
       r.push(homeSwitchRow(d, 'haBarInHomeBar', t('home.bar.haTile', 'Home Assistant bar tile'),
         t('home.bar.haTileDesc', 'Adds a Home Assistant tile at the end of Glasshouse Bar to open the Home Assistant control bar.'),
@@ -3739,6 +3744,8 @@ function activate() {
       return homeLayout({ recommended: !r.on });
     case 'homeHaRow':
       return homeLayout({ haRow: !r.on });
+    case 'homeBarClock':
+      return homeLayout({ homeBarClock: !r.on });
     case 'homeBarHaTile':
       return homeLayout({ haBarInHomeBar: !r.on });
     case 'homeHideUnused':

@@ -4401,5 +4401,7 @@
  "habar.light.controls": {"from": "Light colour and warmth", "text": "Couleur et chaleur de la lumière"},
  "habar.light.off": {"from": "Off", "text": "Éteinte"},
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK pour basculer, maintenir OK pour la couleur, Ch +/- pour ajuster"},
- "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} ne prend pas en charge les commandes d’éclairage"}
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} ne prend pas en charge les commandes d’éclairage"},
+ "home.bar.clock": {"from": "Clock", "text": "Horloge"},
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Affiche l’heure au-dessus de l’extrémité droite de Glasshouse Bar et de la barre Home Assistant."}
 }

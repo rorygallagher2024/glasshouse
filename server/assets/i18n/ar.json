@@ -4401,5 +4401,7 @@
  "habar.light.controls": {"from": "Light colour and warmth", "text": "لون الإضاءة ودفئها"},
  "habar.light.off": {"from": "Off", "text": "متوقف"},
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK للتبديل، اضغط مطولاً على OK للون، Ch +/- للضبط"},
- "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} لا يدعم عناصر التحكم في الإضاءة"}
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} لا يدعم عناصر التحكم في الإضاءة"},
+ "home.bar.clock": {"from": "Clock", "text": "الساعة"},
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "يعرض الوقت فوق الطرف الأيمن من Glasshouse Bar وشريط Home Assistant."}
 }

@@ -4417,5 +4417,7 @@
  "habar.light.controls": {"from": "Light colour and warmth", "text": "Màu và độ ấm ánh sáng"},
  "habar.light.off": {"from": "Off", "text": "Tắt"},
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK để bật/tắt, giữ OK để chọn màu, Ch +/- để chỉnh"},
- "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} không hỗ trợ điều khiển đèn"}
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} không hỗ trợ điều khiển đèn"},
+ "home.bar.clock": {"from": "Clock", "text": "Đồng hồ"},
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Hiển thị giờ phía trên đầu bên phải của Glasshouse Bar và thanh Home Assistant."}
 }
