@@ -56,7 +56,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Control your home from Home: a row of your Home Assistant lights, switches, thermostats, fans, blinds, locks and scenes, with sensors shown as readings. **OK** toggles, and the step buttons, or **Ch +** and **Ch -**, dim or adjust. Off by default. See [Home Assistant row](#home-assistant-row).
+    Control your home from Home: a row of your Home Assistant lights, switches, thermostats, fans, blinds, locks and scenes, with sensors shown as readings. **OK** toggles, holding **OK** on a light opens brightness, colour-temperature and colour presets, and the step buttons, or **Ch +** and **Ch -**, dim or adjust. Off by default. See [Home Assistant row](#home-assistant-row).
 
 -   **Recent apps (`Back` button)**
 
