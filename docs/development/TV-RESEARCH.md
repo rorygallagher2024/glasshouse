@@ -4270,6 +4270,19 @@ re-wrote that input's EDID and hot-plugged it, and the app stayed in front.
   60UJ6519-ZA, Home then opened Glasshouse Home with no ribbon, and the
   pointer, D-pad and volume kept working (#1222). `native/homerelay` is
   Glasshouse's adaptation of it.
+- The standard IR remote (`LGE RCU`, Home = 773) has no sibling of its own, and
+  `surface-manager` ignores both `CHECK INPUT` and newly created `/dev/uinput`
+  devices. `LGE Simple Premium` (present on both the 60UJ6519-ZA and the
+  49UJ6200-UA) is read by `surface-manager` from boot and carries nearly every
+  IR key including OK (28), missing 33 keys (mostly teletext/service keys,
+  `QMENU` 793, `FLASHBACK` 772 and `PIP` 794). Grabbing `LGE RCU` and writing
+  supported events into `LGE Simple Premium` — briefly dropping the grab and
+  re-injecting unsupported keys into `LGE RCU` until key-up — lets the IR
+  remote open Glasshouse Home without LG's ribbon too (#1222).
+- After waking from Quick Start+ suspend on webOS 3.9.3, `homerelay` could hit
+  its 2 s keepalive timeout before Node sent the next `P` (`EXIT 20`), leaving
+  Home ungrabbed for ~3 s until restarted; detecting a >1 s jump in
+  `CLOCK_BOOTTIME` between loop turns grants a 10 s grace window (#1222).
 - `/usr/lib/qml` does not exist; `/usr/lib/qt5/qml` has `WebOSCompositor`,
   `FavoriteChannels` (whose `SuperRibbon` names the ribbon) and LG's other QML
   modules.

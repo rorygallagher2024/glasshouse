@@ -1,9 +1,9 @@
-# homerelay: the Magic Remote's Home before LG's ribbon
+# homerelay: the remote's Home before LG's ribbon
 
 webOS 2 and 3 have no remote key filters, so every Home press opens LG's
 ribbon before Glasshouse Home, which reads the press from the remote alongside
-LG's compositor (#1222, #1522). This takes the Magic Remote's Home button
-before the compositor sees it.
+LG's compositor (#1222, #1522). This takes the Magic Remote's and standard IR
+remote's Home button before the compositor sees it.
 
 The Magic Remote shows up as two input devices with the same capabilities:
 
@@ -23,19 +23,27 @@ the TV has both devices; there is nothing to switch on.
 It lets go of the remote:
 
 - when it hears nothing on stdin for 2 seconds (the server sends `P` every
-  half second, so a stopped or hung server gives the remote back),
+  half second, so a stopped or hung server gives the remote back; after waking
+  from Quick Start+ suspend, a jump of more than 1 s in `CLOCK_BOOTTIME` gives
+  the server 10 seconds to resume keepalives),
 - on `Q`, `SIGTERM` or `SIGINT`,
 - on three quick Home presses within 2 seconds, so the remote can always be
   given back to LG from the remote itself,
 - when the kernel reports lost events, or the remote goes away (standby).
 
-Before letting go it lifts any key still down in `[1]`. Whatever way it ends,
-the kernel drops the grab when the process exits. Before the grab it checks
-that both devices have the same capabilities and pointer axes, and waits until
-no key is down on either.
+Before letting go it lifts any key still down in each sibling. Whatever way it
+ends, the kernel drops the grab when the process exits. Before the grab it
+checks that both Magic Remote devices have the same capabilities and pointer
+axes, and waits until no key is down on either.
 
-The standard IR remote (`LGE RCU`) is not touched, so with it LG's ribbon
-still opens first.
+Where the standard IR remote (`LGE RCU`) and `LGE Simple Premium` are also
+present, `homerelay` holds `LGE RCU` the same way and writes every event except
+Home into `LGE Simple Premium`, which the compositor reads from boot. For the
+few IR keys `LGE Simple Premium` lacks (mostly teletext, service keys, `QMENU`,
+`FLASHBACK` and `PIP`), `homerelay` drops the grab on `LGE RCU` and writes the
+press back into it so the compositor receives it directly, then takes the grab
+back on key-up (or after 5 seconds). If either IR device is missing or busy,
+only the Magic Remote is relayed.
 
 ## Building
 
