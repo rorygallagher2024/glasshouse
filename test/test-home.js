@@ -736,6 +736,20 @@ step('an input with no signal is marked on a copy, so the saved list does not ch
   });
 });
 
+step('an input whose source is powered but sends no picture has no signal; one with a link is connected', function (done) {
+  // A MacBook asleep on a C2: +5V on the cable, no link, as with the TV off.
+  var sig = { 2: { powered: true, locked: false }, 3: { powered: true, locked: true } };
+  start(null, { hdmiSignal: function (cb) { cb(sig); } });
+  tv.devices = [{ id: 'HDMI_2', label: 'HDMI 2', hdmiPlugIn: true, subList: [] },
+    { id: 'HDMI_3', label: 'HDMI 3', hdmiPlugIn: true, subList: [] }];
+  home.catalogueReply(function (c) {
+    function dev(id) { return c.devices.filter(function (d) { return d.id === id; })[0]; }
+    assert.strictEqual(dev('hdmi2').noSignal, true, 'powered with no link is no signal');
+    assert.strictEqual(dev('hdmi3').noSignal, undefined, 'a link is connected');
+    done();
+  });
+});
+
 step('media servers listed in a new order are the same list, and do not reload the view', function (done) {
   var now = 1000;
   start(null, { now: function () { return now; } });

@@ -2040,8 +2040,11 @@ function catalogueText() {
 
 /*
  * The Inputs tab's state for each HDMI input agrees with the HDMI view:
- * plugged in by the TV's input service, but with no powered source on the
- * cable and no picture, it is no signal, not connected. On copies: the
+ * plugged in by the TV's input service, but with no picture coming in, it is
+ * no signal, not connected. A source's +5V on the cable is not enough: a
+ * MacBook asleep on a C2's HDMI 2 kept it up, with no link, while the HDMI
+ * view said "Device seen, no signal", and so does every input with the TV
+ * off. Connected takes the receiver's link (PHY lock). On copies: the
  * devices are the cached list itself, and a flag set on it would be saved to
  * home-lists.json and differ from every fresh read, reloading the view each
  * time the list was read again.
@@ -2051,7 +2054,7 @@ function markNoSignal(c, done) {
   hdmiSignalFn(function (byInput) {
     c.devices = c.devices.map(function (d) {
       var sig = d && !d.unused && !d.kind && d.port ? byInput[d.port] : null;
-      if (!sig || sig.powered || sig.locked) return d;
+      if (!sig || sig.locked) return d;
       var copy = {};
       Object.keys(d).forEach(function (k) { copy[k] = d[k]; });
       copy.noSignal = true;
