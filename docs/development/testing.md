@@ -624,7 +624,9 @@ setting kept and refused when it is no zone.
 
 `test-iptv-enigma2.js` does the same against a stand-in for a satellite
 receiver's OpenWebif behind a Basic login: a wrong login stopping at the
-first request, bouquets read as groups with markers left out, a bare
+first request, TV and radio bouquets read as groups (each with its band, a radio one named for
+its provider and Radio) with markers left out, a radio station played through the
+relay with a black picture and null packets while the receiver is silent, a bare
 `host:port` accepted, picons fetched with the login and kept, the guide
 matched by service reference and cut at a week, a channel with no guide not
 breaking the others, an edit keeping or clearing the login, no address, user
@@ -692,7 +694,11 @@ the others' packets are dropped, though not a PCR riding on one. A PAT of severa
 programs is read for the channel's own, a PMT over two packets is gathered and
 sent on with its continuity counter counting on by one, and the output is the
 same however the stream is cut. A teletext descriptor's subtitle pages are read,
-not its index page, and every packet is handed on for the teletext decoder.
+not its index page, and every packet is handed on for the teletext decoder. A
+radio station goes out with its own PAT and PMT (H.264 beside the station's
+entry for its sound, the PCR where it sends it, the CRC right), its sound's
+packets as they came, and a black frame every 40 ms of its PTS, up to 0.2 s
+ahead.
 
 `test-iptv-teletext.js` checks the decoding of a tuner channel's teletext
 subtitles: a page's rows gathered until its magazine's next header, with Polish

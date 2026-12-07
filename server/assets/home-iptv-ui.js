@@ -78,6 +78,7 @@
       '' +
       '<section id="player">' +
       '  <div id="tvsubs"></div>' +
+      '  <div id="radioArt"></div>' +
       '  <div id="pmsg"></div>' +
       '  <div id="digits"></div>' +
       '  <div id="band">' +
@@ -543,8 +544,67 @@
       playTvStream(it, false, playerState);
     }
 
+    /*
+     * A radio station plays with a black picture. While neither the band nor
+     * the list is open, Home's Glow fills the screen in the colour of its logo
+     * (the mean of its opaque pixels, read once on a small canvas), with the
+     * logo softly blurred in the middle. Nothing on it is sharp or still: the
+     * logo drifts slowly, so an OLED panel does not keep it.
+     */
+    var RADIO_DEFAULT = '#3a4f78';
+    function radioArt() {
+      var box = $('radioArt'), it = playerChannel();
+      var on = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      if (!on) {
+        if (box.getAttribute('data-for')) h.radioGlow.stop();
+        box.className = '';
+        box.innerHTML = '';
+        box.removeAttribute('data-for');
+        return;
+      }
+      var withLogo = hasLogo(it);
+      var key = it.id + (withLogo ? ':' + it.logo : '');
+      if (box.getAttribute('data-for') !== key) {
+        box.setAttribute('data-for', key);
+        box.innerHTML = '<canvas class="glow"></canvas>' + (withLogo ? '<div class="soft"></div>' : '');
+        var canvas = box.firstChild;
+        h.radioGlow.start(canvas, RADIO_DEFAULT);
+        if (withLogo) {
+          box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          logoColour(it.logo, function (hex) {
+            if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
+          });
+        }
+      }
+      box.className = 'on';
+    }
+
+    // The mean colour of a logo's opaque pixels as #rrggbb, or null.
+    function logoColour(src, cb) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement('canvas'), w = 40, hgt = 24;
+          c.width = w;
+          c.height = hgt;
+          var g = c.getContext('2d');
+          g.drawImage(img, 0, 0, w, hgt);
+          var d = g.getImageData(0, 0, w, hgt).data, r = 0, gr = 0, b = 0, n = 0;
+          for (var i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 128) continue;
+            r += d[i]; gr += d[i + 1]; b += d[i + 2]; n++;
+          }
+          if (!n) return cb(null);
+          cb('#' + [r, gr, b].map(function (x) { return ('0' + Math.round(x / n).toString(16)).slice(-2); }).join(''));
+        } catch (e) { cb(null); }
+      };
+      img.onerror = function () { cb(null); };
+      img.src = src;
+    }
+
     function playerState(s) {
       if (!player.open) return;
+      radioArt();
       if (player.catchup) return catchupState(s);
       if (s !== 'format') endAskLive();
       if (s === 'playing') { player.failed = false; renderPmsg(); renderBand(); }
@@ -596,6 +656,7 @@
       if (it) { player.lastId = it.id; try { window.localStorage.setItem(LAST_KEY, it.id); } catch (e) {} }
       player.fromGuide = null;
       player.open = false;
+      radioArt();
       player.list = false;
       clearTimeout(player.bandTimer);
       clearTimeout(player.listTimer);
@@ -659,6 +720,7 @@
 
     function renderBand() {
       var it = playerChannel();
+      radioArt();
       if (!it) return;
       if (player.catchup) return renderCatchupBand(it);
       $('bdGlyph').innerHTML = glyphHtml(it);

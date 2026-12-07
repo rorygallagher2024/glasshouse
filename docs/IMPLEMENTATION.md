@@ -253,8 +253,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   guessed. A key gone after a refresh is matched again only to the one entry
   with its name and group, else shown as gone.
 - **Enigma2 tuner.** A tuner is a playlist kind (`enigma2`) read through
-  its OpenWebif: `/api/getservices` lists the bouquets (references starting
-  `1:7:`), and each bouquet's `/web/services.m3u` is read as an M3U feed, so a
+  its OpenWebif: `/api/getservices` lists the TV bouquets (references starting
+  `1:7:`), and with `sRef` set to the radio root (`1:7:2:…FROM BOUQUET
+  "bouquets.radio"`) the radio ones, which it names `1:7:1` like a TV
+  bouquet; their M3U gives radio services (`1:0:2:`) that stream from the same
+  port. A radio bouquet's group is named for its provider and Radio
+  (`CANAL+ - Kanały radiowe` is `CANAL+ Radio`, with no dash, which would
+  read as a prefix), so a section made of it reads the same on the dashboard
+  and the TV in any language the receiver uses. Their names go into `meta.json` as `radioGroups`, and `groups` gives a
+  tuner's groups a `band` of `tv` or `radio` for the dashboard to list them
+  apart. A radio list that cannot be read leaves the TV bouquets as they are.
+  Each bouquet's `/web/services.m3u` is read as an M3U feed, so a
   channel's key is the SHA-1 carry of its stream URL and its `tvg-id` is the
   service reference the guide is matched on. Markers (`1:64:`) are dropped.
   Picons come from the same host and are the only logos fetched with the
@@ -331,6 +340,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   second time while the first plays, a transcoded channel's relays share one
   request to the encoder (`encoderRequest`), each getting the stream from
   when it joined, and the request ends when the last relay goes.
+  A radio station (service type 2 or 0xA) is offered as MPEG-TS only and
+  relayed through `RadioMux` (lib/iptv-tsaudio): a PAT and PMT of its own
+  (program 1, H.264 on `BLACK_PID` and the station's own entry for its
+  chosen track, its PCR where the station sends it), the track's and PCR's
+  packets as they come, and one black 640x360 frame 25 times a second along
+  the track's PTS, up to 0.2 s ahead. While the receiver is silent for 100
+  ms the relay sends seven null packets: it sends a station in 3 s bursts,
+  and the TV's player asks again after 3 s with nothing. Why sound alone,
+  layer II alone and fewer frames do not play on webOS 11.2 is in
+  TV-RESEARCH.md. Home shows such a station with Glow in its logo's colour
+  (`radioArt` in home-iptv-ui.js, `radioGlow` in home.html).
   The playlist's `transcodePort` replaces 8002 where set, for a
   receiver whose encoder is on another port. Nothing asks the port before a
   channel is played on it, as a request there starts the encoder. `transcode`

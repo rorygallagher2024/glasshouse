@@ -1502,6 +1502,8 @@
  "home.tv.xtream": {"from": "Xtream login", "text": "Xtream-tunnukset"},
  "home.tv.zapAsk": {"from": "Change channel?", "text": "Vaihdetaanko kanavaa?"},
  "home.tv.zapAskDetail": {"from": "The recording of this channel is lost. OK changes. Back stays here.", "text": "Tämän kanavan tallenne menetetään. OK vaihtaa. Takaisin jää tähän."},
+ "home.tvm.bandTv": {"text": "TV", "from": "TV"},
+ "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"from": "Add all {n}", "text": "Lisää kaikki {n}"},
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Lisää koko ryhmä"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Myös kanavat, jotka palveluntarjoaja lisää ryhmään myöhemmin, tulevat mukaan"},

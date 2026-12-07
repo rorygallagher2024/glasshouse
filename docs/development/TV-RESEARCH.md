@@ -783,6 +783,35 @@ video variant alone failed the same way, and both TVs' OpenSSL verified
 `live.rte.ie`'s certificate (GlobalSign ECC Root CA - R5, in both TVs' store).
 Their other Irish channels in the list carried no key.
 
+## A radio station in a web page (C3, webOS 11.2.0)
+
+Measured on 7 December 2026 on an OLED48C31LA from Glasshouse Home's page,
+with radio stations from a satellite receiver's stream port (Enigma2, MPEG-1
+audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
+
+- MPEG-TS with a sound track and no video fails at once in the `<video>`
+  (`MEDIA_ERR_SRC_NOT_SUPPORTED`, 4).
+- The same layer II sound sent alone as `audio/mpeg` plays (`playing`, the
+  time moves, the pipeline holds an `ADEC`) and is not heard. The same
+  station as MP3 or as AAC (ADTS) sent alone is heard.
+- Layer II beside an H.264 picture in MPEG-TS is heard. Black 640x360 frames
+  (SPS, PPS and an IDR each, 750 bytes) at 2 a second took 6 s to start, or
+  not within 12, and stalled the sound; at 25 a second it plays.
+- The receiver sends a station in bursts of 64 KB, about 3 s of it, the
+  first 3.5 s after the request. `starfish-media-pipeline` found the type in
+  0.9 s on a TV channel and 3.3 s on a station, then spent 0.85 s on a TV
+  channel and 9 s on a station in `Getting TS file duration` (both ending in
+  `Failed to get file duration!!!`), and asked again, with no User-Agent,
+  whenever 3 s passed with nothing. Null packets sent whenever 100 ms pass
+  with nothing kept it on one request: stations then started 3.6 to 3.7 s
+  after they were asked for.
+- Neither null packets at 8 Mbit/s, nor 22 KB of filler NAL units a frame,
+  nor the PCR moved a second earlier shortened that 9 s.
+- mpegts.js has no layer II (Home's MSE player gave up with `mp3`), and the
+  receiver's encoder (its transcoding port) sent nothing for a radio service.
+- The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
+  without, so it cannot stand in for Home's page in such tests.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing

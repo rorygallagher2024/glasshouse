@@ -1836,7 +1836,7 @@ function handleIptvRoute(req, res, u, pathname) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
           switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null,
-          output: stream.output || null, outputs: stream.outputs || null }));
+          output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true }));
       }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang });
     }
     if (pathname === '/api/iptv/tracks') {

@@ -2952,6 +2952,8 @@
  "home.tv.waitMemory": {"text": "In attesa che la TV abbia memoria disponibile.", "from": "Waiting for the TV to have memory to spare."},
  "home.tv.waitPlaying": {"text": "Gli aggiornamenti attendono mentre l’IPTV è in riproduzione.", "from": "Refreshes wait while IPTV plays."},
  "home.tv.xtream": {"text": "Accesso Xtream", "from": "Xtream login"},
+ "home.tvm.bandTv": {"text": "TV", "from": "TV"},
+ "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"text": "Aggiungi tutti i {n}", "from": "Add all {n}"},
  "home.tvm.addGroup": {"text": "Aggiungi l’intero gruppo", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "Entreranno anche i canali che il fornitore aggiungerà al gruppo in seguito", "from": "Channels the provider adds to the group later join too"},

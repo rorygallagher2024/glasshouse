@@ -476,7 +476,7 @@
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
       engine: '', mse: null,
-      pastCache: false, account: false, switchable: false, output: '', outputs: [], boost: 0, boostAt: 0, starved: false, trickleAt: 0,
+      pastCache: false, account: false, switchable: false, output: '', outputs: [], radio: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
       slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
       // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
       catchup: null,
@@ -644,6 +644,7 @@
       tvStream.switchable = false;
       tvStream.output = '';
       tvStream.outputs = [];
+      tvStream.radio = false;
       tvStream.serverTracks = false;
       tvStream.serverAudio = null;
       tvStream.audioPick = 0;
@@ -690,6 +691,8 @@
         // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
         tvStream.output = r.output || '';
         tvStream.outputs = r.outputs || [];
+        // A tuner's radio station: sound with a black picture, over which Home shows the station's logo.
+        tvStream.radio = r.radio === true;
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
         // A new recording starts at the live point.
@@ -1199,6 +1202,7 @@
       tvStream.switchable = false;
       tvStream.output = '';
       tvStream.outputs = [];
+      tvStream.radio = false;
       // A recording (prog.url, a file on the stick) always opens at its start.
       var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
       tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };

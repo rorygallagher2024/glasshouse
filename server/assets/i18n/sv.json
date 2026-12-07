@@ -1281,6 +1281,8 @@
  "home.tv.xtream": {"from": "Xtream login", "text": "Xtream-inloggning"},
  "home.tv.zapAsk": {"from": "Change channel?", "text": "Byta kanal?"},
  "home.tv.zapAskDetail": {"from": "The recording of this channel is lost. OK changes. Back stays here.", "text": "Inspelningen av den här kanalen går förlorad. OK byter. Bakåt stannar kvar här."},
+ "home.tvm.bandTv": {"text": "TV", "from": "TV"},
+ "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"from": "Add all {n}", "text": "Lägg till alla {n}"},
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Lägg till hela gruppen"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Kanaler som leverantören lägger till i gruppen senare kommer också med"},
