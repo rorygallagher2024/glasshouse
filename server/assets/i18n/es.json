@@ -1249,6 +1249,8 @@
  "srv.service.rdxd.desc": {"text": "Registra continuamente trazas de diagnóstico, volcados de núcleo y datos de eventos en la memoria flash interna.", "from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory."},
  "srv.service.remotelogger": {"text": "Demonio de registro remoto", "from": "Remote Logging Daemon"},
  "srv.service.remotelogger.desc": {"text": "Envía mensajes del registro del sistema a servidores remotos.", "from": "Ships system log messages to remote servers."},
+ "srv.service.servicelogger": {"text": "Registro de uso de LG", "from": "LG Usage Logger"},
+ "srv.service.servicelogger.desc": {"text": "Escribe en el registro del sistema las aplicaciones que abres, las consolas conectadas por HDMI y los datos del primer uso del televisor, que los cargadores de LG pueden enviar. Nada más en el televisor lo necesita.", "from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it."},
  "srv.service.unsupported": {"text": "La gestión de servicios no es compatible con esta plataforma", "from": "Service management is not supported on this platform"},
  "srv.service.uploadd": {"text": "Subidor de telemetría y diagnóstico", "from": "Telemetry & Diagnostics Uploader"},
  "srv.service.uploadd.desc": {"text": "Sube registros de fallos, trazas de diagnóstico y telemetría de uso a los servidores de LG.", "from": "Uploads crash logs, diagnostic traces, and usage telemetry to LG servers."},

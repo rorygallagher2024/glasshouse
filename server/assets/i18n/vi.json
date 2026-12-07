@@ -3063,6 +3063,8 @@
  "srv.service.rdxd.desc": {"text": "Liên tục ghi dấu vết chẩn đoán, bản kết xuất bộ nhớ (core dump) và dữ liệu sự kiện vào bộ nhớ flash trong.", "from": "Continuously logs diagnostic traces, core dumps, and event data to internal flash memory."},
  "srv.service.remotelogger": {"text": "Tiến trình ghi nhật ký từ xa", "from": "Remote Logging Daemon"},
  "srv.service.remotelogger.desc": {"text": "Gửi thông điệp nhật ký hệ thống đến các máy chủ từ xa.", "from": "Ships system log messages to remote servers."},
+ "srv.service.servicelogger": {"text": "Trình ghi nhật ký sử dụng của LG", "from": "LG Usage Logger"},
+ "srv.service.servicelogger.desc": {"text": "Ghi các ứng dụng bạn mở, máy chơi game qua HDMI và thông tin lần dùng đầu tiên của TV vào nhật ký hệ thống, mà các trình tải lên của LG có thể gửi đi. Không có gì khác trên TV cần đến nó.", "from": "Writes the apps you open, game consoles on HDMI and the TV's first-use details into its system log, which LG's uploaders can send on. Nothing else on the TV needs it."},
  "srv.service.stubFailed": {"text": "TV không cho phép thay đổi", "from": "The TV did not allow the change"},
  "srv.service.unsupported": {"text": "Nền tảng này không hỗ trợ quản lý dịch vụ", "from": "Service management is not supported on this platform"},
  "srv.service.uploadd": {"text": "Trình tải lên dữ liệu đo từ xa và chẩn đoán", "from": "Telemetry & Diagnostics Uploader"},

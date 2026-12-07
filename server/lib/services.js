@@ -80,6 +80,23 @@ var CATALOG = [
     desc: msg('srv.service.remotelogger.desc', 'Ships system log messages to remote servers.')
   },
   /*
+   * LG's usage logger (com.webos.service.logger). Its rule.json in
+   * /etc/palm/service-logger/rules runs scripts that write the apps opened,
+   * game consoles on HDMI, first-use and screen details into the system log
+   * with PmLogCtl. It opens no network socket, and only its own rules call it:
+   * stopped on a B4 (webOS 10.3.2), apps, inputs and the Game Dashboard
+   * opened as before (#1977).
+   */
+  {
+    id: 'servicelogger',
+    bin: 'service-logger',
+    title: msg('srv.service.servicelogger', 'LG Usage Logger'),
+    unit: 'service-logger.service',
+    upstart: null,
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.9' }),
+    desc: msg('srv.service.servicelogger.desc', 'Writes the apps you open, game consoles on HDMI and the TV\'s first-use details into its system log, which LG\'s uploaders can send on. Nothing else on the TV needs it.')
+  },
+  /*
    * LG's account client. Settings waits for its getLoginUserData before it
    * shows, which took 6.8 to over 30 s with LG's servers blocked and an
    * account signed in (an OLED77B46LA, webOS 10.3.2): off, Settings showed
