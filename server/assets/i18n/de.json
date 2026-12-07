@@ -185,7 +185,7 @@
  "home.search.foundOne": {"text": "1 Titel in den Apps dieses TVs", "from": "1 title on this TV’s apps"},
  "home.search.foundOneMore": {"text": "1 Titel in den Apps dieses TVs, {more} weitere in Apps, die er nicht hat", "from": "1 title on this TV’s apps, {more} more on apps it does not have"},
  "home.search.hintDesc": {"text": "Drücke auf der ersten Kachel einer Reihe nach links, um einen Film oder eine Serie zu finden und in einer App auf diesem TV zu öffnen", "from": "Press left on a row’s first tile to find a film or series and open it in an app on this TV"},
- "home.search.hintTitle": {"text": "Die Suche ist links neben den Reihen", "from": "Search is left of the rows"},
+ "home.search.hintTitle": {"text": "Die Suche steht vor dem Tag unter der Uhr", "from": "Search is before the day under the clock"},
  "home.search.hours": {"text": "{h} Std.", "from": "{h} h"},
  "home.search.hoursMinutes": {"text": "{h} Std. {m} Min.", "from": "{h} h {m} min"},
  "home.search.looking": {"text": "Suche nach „{query}“", "from": "Looking for “{query}”"},

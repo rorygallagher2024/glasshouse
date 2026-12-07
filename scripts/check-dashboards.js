@@ -3902,8 +3902,20 @@ async function visitHomeSearch(browser, base, problems) {
   });
   const result = title => ({ ok: true, elsewhere: 0,
     results: [{ id: title, title, kind: 'film', apps: [{ id: 'amazon', title: 'Prime Video' }] }] });
+  let markChecked = false;
   const enterSearch = async () => {
     await page.keyboard.press('ArrowLeft');
+    if (!markChecked) {
+      // Search's mark stands before the day under the clock, lit by Left from a row's first tile.
+      markChecked = true;
+      const mark = await page.evaluate(() => {
+        const m = document.getElementById('find');
+        return { beforeDay: !!(m && m.parentNode.id === 'date' && m.nextElementSibling && m.nextElementSibling.id === 'dateText'),
+          shown: !!(m && m.offsetWidth), lit: !!(m && m.classList.contains('focus')) };
+      });
+      if (!mark.beforeDay || !mark.shown) problems.push('Home search: the mark is not before the day under the clock');
+      if (!mark.lit) problems.push('Home search: Left from the first tile did not light the mark');
+    }
     await page.keyboard.press('Enter');
     await page.waitForSelector('#stage.typing');
   };

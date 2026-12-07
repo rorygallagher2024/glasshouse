@@ -1629,7 +1629,7 @@ function homeSortRow(kind, d) {
 
 function homeSearchRow(d) {
   var searchOn = d.layout.search === true, blocked = d.layout.searchBlocked;
-  var searchAbout = t('home.searchDesc', 'Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.');
+  var searchAbout = t('home.searchDesc', 'Before the day under the clock on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.');
   // Greyed while the ad blocker blocks LG's search; the setting itself is kept.
   if (blocked) {
     return { label: t('home.search', 'Search'), value: t('home.searchUnavailable', 'Unavailable'), cls: 'off', hint: searchAbout,

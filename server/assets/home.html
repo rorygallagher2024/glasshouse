@@ -584,31 +584,26 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #fault h1{font-family:'Outfit',sans-serif;font-weight:300;font-size:56px;margin-bottom:18px}
 #fault p{font-size:26px;color:#a39d93}
 
-/* Search. A rail in the left gutter, one quiet mark level with the rows,
-   lit with its word when Left from a row's first tile reaches it. OK slides
-   it out into a panel over the left of Home, which dims behind as it does
+/* Search. A magnifier before the day under the clock, lit when Left from a
+   row's first tile reaches it.
+   OK slides out a panel over the left of Home, which dims behind as it does
    for Recent apps: the question at headline size on a rule, the titles
    below. Each title lists the apps on this TV that have it, framed as tiles
    are when focused. While the TV's keyboard covers the lower screen the
    titles are single lines, so several stay in view above it. */
-#rail{position:absolute;left:0;top:296px;bottom:40px;width:112px;display:-webkit-flex;display:flex;
-  -webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;
-  -webkit-justify-content:center;justify-content:center;color:#3a3732;
-  -webkit-transition:color .12s,opacity .32s;transition:color .12s,opacity .32s}
-#rail svg{display:block;width:34px;height:34px;padding:12px;box-sizing:content-box;border-radius:50%;outline:2px solid transparent;
-  -webkit-transition:background-color .12s,outline-color .12s;transition:background-color .12s,outline-color .12s}
-#rail .word{font-size:18px;font-weight:600;margin-top:10px;visibility:hidden}
-#rail.focus{color:#ece7df}
-#rail.focus svg{background:rgba(20,19,16,.86);outline-color:#ece7df}
-#rail.focus .word{visibility:visible}
-.arranging #rail,.no-search #rail{visibility:hidden}
+#find{display:inline-block;vertical-align:middle;margin:-8px 8px -6px -6px;padding:6px;border-radius:50%;color:#6b665e;outline:2px solid transparent;
+  -webkit-transition:color .12s,background-color .12s,outline-color .12s;transition:color .12s,background-color .12s,outline-color .12s}
+#find svg{display:block;width:26px;height:26px}
+#find.focus{color:#ece7df;background:rgba(20,19,16,.86);outline-color:#ece7df}
+.no-search #find{display:none}
+.arranging #find{visibility:hidden}
 
 #finder{position:absolute;left:0;top:0;bottom:0;width:1120px;padding:96px 72px 0 112px;
   background:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);
   -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
 .finding #finder{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-.finding #now,.finding #rows,.finding #rail{opacity:.25}
+.finding #now,.finding #rows{opacity:.25}
 .finding #rows .tile.focus{outline-color:transparent;background:none}
 #ask{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;border-bottom:2px solid #2a2825;
   -webkit-transition:border-color .12s;transition:border-color .12s}
@@ -668,7 +663,7 @@ html.faded #stage{opacity:0}
 html.guidewait #stage>*:not(#guide){visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){
-  .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
+  .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#find,#ask,html.fades #stage,
   #band,#chlist,#clItems,#adder,#adItems,#adAsk,#preview.full,#rows{-webkit-transition:none;transition:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
@@ -688,7 +683,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   <section id="now">
     <div id="when">
       <div id="clock"><span id="hm">&mdash;</span><span id="mer" hidden></span></div>
-      <div id="date"><span id="dateText">&mdash;</span><span id="rbat" class="none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="1.6"/><path d="M10 14h4M10 17.5h4"/></svg><span id="rbatPct"></span></span></div>
+      <div id="date"><span id="find" class="find" title="Search" data-t-title="home.search.rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span id="dateText">&mdash;</span><span id="rbat" class="none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="1.6"/><path d="M10 14h4M10 17.5h4"/></svg><span id="rbatPct"></span></span></div>
     </div>
     <div id="source" class="none">
       <div id="srcKind">&mdash;</div>
@@ -719,7 +714,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   <main id="rows"></main>
   <div id="wxCredit"></div>
   <div id="news" class="none"><div id="newsRun"></div></div>
-  <div id="rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="word" data-t="home.search.rail">Search</span></div>
   <section id="finder">
     <div id="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="query" type="text" autocomplete="off" spellcheck="false" maxlength="80" placeholder="Film or series" data-t-placeholder="home.search.placeholder"></div>
     <div id="status">&mdash;</div>
@@ -1857,7 +1851,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!noScroll) keepRowInView(instant);
     syncHaKeys();
     for (var b = 0; b < BAR.length; b++) setClass($(BAR[b]), 'btn' + (state.bar === b ? ' focus' : ''));
-    setClass($('rail'), state.rail && !finder.open ? 'focus' : '');
+    setClass($('find'), 'find' + (state.rail && !finder.open ? ' focus' : ''));
     followApps();
     if (state.bar < 0) {
       var focused = items(rowKey())[colOf(rowKey())];
@@ -4202,6 +4196,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return null;
   }
 
+  // Whether the pointer is on Search's mark before the day.
+  function onFindMark(target) {
+    while (target && target !== document.body) {
+      if (target.className && typeof target.className === 'string' && /\bfind\b/.test(target.className)) return true;
+      target = target.parentNode;
+    }
+    return false;
+  }
+
   function within(target, id) {
     while (target && target !== document.body) {
       if (target.id === id) return true;
@@ -4656,7 +4659,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       return;
     }
-    if (!state.arranging && searchOn() && within(target, 'rail')) {
+    if (!state.arranging && searchOn() && onFindMark(target)) {
       if (!state.rail) { state.rail = true; state.bar = -1; navTick(); applyFocus(false, true); }
       return;
     }
@@ -4696,7 +4699,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (recents.open) return recentsClick(e.target);
     if (finder.open) return finderClick(e.target);
-    if (!state.arranging && searchOn() && within(e.target, 'rail')) return openSearch();
+    if (!state.arranging && searchOn() && onFindMark(e.target)) return openSearch();
     var btn = e.target && e.target.id;
     if (BAR.indexOf(btn) !== -1) return pressBar(BAR.indexOf(btn));
     if (state.arranging && /\bsort\b/.test(e.target.className || '')) {
@@ -6077,7 +6080,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         layout.hintSeen = true;
       } else if (!layout.searchHintSeen && searchOn()) {
         // Once, for a TV that had Glasshouse Home before search came.
-        toast(t('home.search.hintTitle', 'Search is left of the rows'), t('home.search.hintDesc', 'Press left on a row\u2019s first tile to find a film or series and open it in an app on this TV'));
+        toast(t('home.search.hintTitle', 'Search is before the day under the clock'), t('home.search.hintDesc', 'Press left on a row\u2019s first tile to find a film or series and open it in an app on this TV'));
         postJson('/api/home/layout', { searchHintSeen: true });
         layout.searchHintSeen = true;
       }
