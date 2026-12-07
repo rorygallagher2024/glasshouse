@@ -40,6 +40,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tile{display:inline-block;vertical-align:top;position:relative;width:180px;height:200px;margin-right:24px;padding-top:22px;border-radius:24px;
   text-align:center;background:#1e1e1e;color:#c8c8c8;border:2px solid #2e2e2e;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.tile:last-child{margin-right:0}
 .tile.input{width:300px;padding:0 22px;text-align:left}
 .tile.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.07);transform:scale(1.07)}
 /*
@@ -298,11 +299,21 @@ img.ico{background:none;object-fit:contain}
   function applyShift() {
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
+  function alignRow() {
+    var row = $('row');
+    var tiles = row.querySelectorAll('.tile');
+    if (!tiles.length) { row.style.left = '96px'; return 0; }
+    var last = tiles[tiles.length - 1];
+    var total = last.offsetLeft + last.offsetWidth;
+    row.style.left = (total <= ROOM ? Math.round((1920 - total) / 2) : 96) + 'px';
+    return total;
+  }
   function scrollTo() {
+    alignRow();
     var el = $('row').querySelector('[data-i="' + focus + '"]');
     if (!el) return;
     var right = el.offsetLeft + el.offsetWidth;
-    shift = right > ROOM ? right - ROOM + 24 : 0;
+    shift = right > ROOM ? right - ROOM : 0;
     applyShift();
   }
 
@@ -319,7 +330,7 @@ img.ico{background:none;object-fit:contain}
     if (!tiles.length) return false;
     var step = tiles[1] ? tiles[1].offsetLeft - tiles[0].offsetLeft : tiles[0].offsetWidth;
     var last = tiles[tiles.length - 1];
-    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM + 24);
+    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
     var next = Math.max(0, Math.min(most, shift + dir * step));
     if (next === shift) return false;
     shift = next;
