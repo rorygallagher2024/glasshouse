@@ -277,11 +277,12 @@ var KEYS = [
   { key: 'slingtv', lg: 'IR_KEY_SLINGTV', symbol: 'WebOS.Key_webOS_SlingTV', title: 'Sling TV', regions: ['us'] },
   { key: 'globoplay', lg: 'IR_KEY_GLOBOPLAY', symbol: 'WebOS.Key_webOS_Globoplay', title: 'Globoplay', regions: ['br'] },
   { key: 'shahid', lg: 'IR_KEY_SHAHID', symbol: 'WebOS.Key_webOS_Shahid', title: 'Shahid', regions: ['ae'] },
-  // Verified in a C3's webOS 11 mapping_info; older Qt key symbols are unverified.
-  { key: 'ivi', title: 'Ivi', nativeMapping: true },
-  { key: 'okko', title: 'Okko', nativeMapping: true },
-  { key: 'kinopoisk', title: 'Kinopoisk', nativeMapping: true },
-  { key: 'shop', title: 'LG Shop', nativeMapping: true },
+  // Verified in a C3's webOS 11 mapping_info, and in appLaunch.js / xkb keycodes
+  // on an OLED48C3RLA (webOS 10.3.1, fw 33.31.68) and an OLED42C24LA (webOS 9.2.2) (#2003).
+  { key: 'ivi', lg: 'IR_KEY_IVI', symbol: 'WebOS.Key_webOS_IVI', title: 'Ivi', regions: ['ru', 'by', 'kz'] },
+  { key: 'okko', lg: 'IR_KEY_OKKO', symbol: 'WebOS.Key_webOS_Okko', title: 'Okko', regions: ['ru', 'by', 'kz'] },
+  { key: 'kinopoisk', lg: 'IR_KEY_KINOPOISK', symbol: 'WebOS.Key_webOS_Kinopoisk', title: 'Kinopoisk', regions: ['ru', 'by', 'kz'] },
+  { key: 'shop', lg: 'IR_KEY_SHOP', symbol: 'WebOS.Key_webOS_Shop', title: 'LG Shop', regions: ['ru', 'by', 'kz'] },
   // Verified in an OLED48C6PSA's webOS 11 mapping_info (#1738); older Qt key symbols are unverified.
   { key: 'stan', title: 'Stan', nativeMapping: true },
   { key: 'youtube', title: 'YouTube', nativeMapping: true },
@@ -295,6 +296,7 @@ var KEYS = [
   // control comes back with LG's own (a CX, webOS 5.5).
   { key: 'alexa', lg: 'IR_KEY_ALEXA', log: 'KEY_ALEXAVOICE', symbol: 'WebOS.Key_webOS_ALEXA', title: 'Alexa' },
   { key: 'googleassistant', lg: 'IR_KEY_GOOGLEVOICE', symbol: 'WebOS.Key_webOS_GoogleVoice', title: 'Google Assistant' },
+  { key: 'yandex', lg: 'IR_KEY_YANDEX', symbol: 'WebOS.Key_webOS_Yandex', title: 'Yandex Alice', regions: ['ru', 'by', 'kz'] },
   { key: 'voice', lg: 'RF_KEY_VOICE', log: 'KEY_VOICE', symbol: 'WebOS.Key_webOS_Voice', title: 'Microphone', replacesVoice: true },
   { key: 'apps', lg: 'IR_KEY_APPS', symbol: 'WebOS.Key_webOS_Apps', title: 'Apps' },
   // webOS 11's native filters change these (NATIVE_ACTIONS, NATIVE_SETTINGS).

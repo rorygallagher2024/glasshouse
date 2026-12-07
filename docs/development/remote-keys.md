@@ -22,16 +22,17 @@ The **Remotes** column lists entries in the [remote catalogue](remotes.md) known
 | Sling TV | yes | yes (where listed) | – | – |
 | Globoplay | yes | yes (where listed) | – | – |
 | Shahid | yes | yes (where listed) | – | – |
-| Ivi | – | yes (where listed) | – | MR26GA |
-| Okko | – | yes (where listed) | – | MR26GA |
-| Kinopoisk | – | yes (where listed) | – | – |
-| LG Shop | – | yes (where listed) | – | MR26GA |
+| Ivi | yes | yes (where listed) | – | MR26GA |
+| Okko | yes | yes (where listed) | – | MR26GA |
+| Kinopoisk | yes | yes (where listed) | – | – |
+| LG Shop | yes | yes (where listed) | – | MR26GA |
 | Stan | – | yes (where listed) | – | MR26GC |
 | YouTube | – | yes (where listed) | – | MR26GC |
 | VK Video | – | yes (where listed) | – | MR26GA |
 | Premier | – | yes (where listed) | – | MR26GA |
 | Alexa | yes | yes (blocks Alexa) | yes | MR25GA, MR23, MR22N |
 | Google Assistant | yes | yes (where listed) | yes | MR22N |
+| Yandex Alice | yes | yes (where listed) | – | – |
 | Microphone | yes | yes (where listed) | yes | MR26GA, MR26GC, MR25GA, MR23, MR22N, MR20, MR18 |
 | Apps | yes | yes (where listed) | – | – |
 | Home Hub | yes (key table checked) | yes | – | MR26GA, MR26GC, MR25GA |
@@ -109,16 +110,17 @@ LG's codes and Qt keys below are as read on an OLED48C56LB (webOS 10.3.0). "–"
 | `slingtv` | `IR_KEY_SLINGTV` | 1115 (1107) | `Key_webOS_SlingTV` | – | `mapping_info` |
 | `globoplay` | `IR_KEY_GLOBOPLAY` | 1053 (1045) | `Key_webOS_Globoplay` | – | `mapping_info` |
 | `shahid` | `IR_KEY_SHAHID` | 1100 (1092) | `Key_webOS_Shahid` | – | `mapping_info` |
-| `ivi` | – | – | – | – | `mapping_info` |
-| `okko` | – | – | – | – | `mapping_info` |
-| `kinopoisk` | – | – | – | – | `mapping_info` |
-| `shop` | – | – | – | – | `mapping_info` |
+| `ivi` | `IR_KEY_IVI` | 1047 (1039) | `Key_webOS_IVI` | – | `mapping_info` |
+| `okko` | `IR_KEY_OKKO` | 1055 (1047) | `Key_webOS_Okko` | – | `mapping_info` |
+| `kinopoisk` | `IR_KEY_KINOPOISK` | 1096 (1088) | `Key_webOS_Kinopoisk` | – | `mapping_info` |
+| `shop` | `IR_KEY_SHOP` | 1120 (1112) | `Key_webOS_Shop` | – | `mapping_info` |
 | `stan` | – | – | – | – | `mapping_info` |
 | `youtube` | – | – | – | – | `mapping_info` |
 | `vkvideo` | – | – | – | – | `mapping_info` |
 | `premier` | – | – | – | – | `mapping_info` |
 | `alexa` | `IR_KEY_ALEXA` | 1094 (1086) | `Key_webOS_ALEXA` | `KEY_ALEXAVOICE` | blocking `amazon.alexa.view` |
 | `googleassistant` | `IR_KEY_GOOGLEVOICE` | 1125 (1117) | `Key_webOS_GoogleVoice` | – | `mapping_info` |
+| `yandex` | `IR_KEY_YANDEX` | 1122 (1114) | `Key_webOS_Yandex` | – | `mapping_info` |
 | `voice` | `RF_KEY_VOICE` | 436 (428) | `Key_webOS_Voice` | `KEY_VOICE` | `mapping_info` |
 | `apps` | `IR_KEY_APPS` | 1106 (1098) | `Key_webOS_Apps` | – | `mapping_info` |
 | `homehub` | `IR_KEY_INPUT_HUB` | 1031 (1023) | `Key_Video` | `KEY_HOMEDASHBOARD` | key action `inputHub` |
