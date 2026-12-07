@@ -342,7 +342,7 @@ function enforce() {
     var pids = item.bin && procs[item.bin];
     if (!pids || disabled.indexOf(item.id) === -1) return;
     console.log('services: ' + item.id + ' was running while switched off, stopping it');
-    if (systemctl && item.unit) execFile(systemctl, ['stop', item.unit], function () {});
+    if (systemctl && item.unit) execFile(systemctl, ['stop', '--no-block', item.unit], function () {});
     if (initctl && item.upstart) execFile(initctl, ['stop', item.upstart], function () {});
     setTimeout(function () {
       var left = runningPrograms()[item.bin] || [];
@@ -427,7 +427,8 @@ function syncBootScript(disabledList) {
     if (disabledList.indexOf(item.id) !== -1) {
       if (item.unit) {
         lines.push('  ln -sf /dev/null "/run/systemd/transient/' + item.unit + '"');
-        lines.push('  systemctl stop "' + item.unit + '" 2>/dev/null');
+        // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
+        lines.push('  systemctl stop --no-block "' + item.unit + '" 2>/dev/null');
       }
       if (item.upstart) {
         upstartJobs.push(item.upstart);
@@ -687,8 +688,14 @@ function switchService(id, disabled, cb, hiddenToo) {
         if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
         if (!fs.existsSync(maskFile)) fs.symlinkSync('/dev/null', maskFile);
       } catch (e) {}
+      /*
+       * Not waited for where the program is known: service-logger ignores
+       * SIGTERM, so systemd held the stop for its 90 s timeout before killing
+       * it, and the switch showed Updating all that time (a C2, webOS 9.2.2).
+       * stopPrograms ends it with SIGKILL after a few seconds instead.
+       */
       run(systemctl, ['daemon-reload'], function () {
-        run(systemctl, ['stop', catItem.unit], function () {
+        run(systemctl, catItem.bin ? ['stop', '--no-block', catItem.unit] : ['stop', catItem.unit], function () {
           if (catItem.bin) {
             return stopPrograms(catItem, function () { cb({ ok: true, id: id, disabled: true, running: false }); });
           }
