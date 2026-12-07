@@ -1396,6 +1396,17 @@
       <div class="pv-sub apps-sec-desc" data-t="apps.pages.desc">Web pages on the TV's home screen, each opening in its browser. A page saved
         from the browser takes its whole title as its name, so a long one can be given a shorter name
         here. Pages can also be added, pointed at a new address, or removed.</div>
+      <div class="prot-table apps-surface" id="apps-page-browser-wrap" hidden>
+        <div class="prot-row row-alone">
+          <div class="prot-main">
+            <div class="prot-title" data-t="apps.pages.browser">Open pages in</div>
+            <div class="prot-desc" data-t="apps.pages.browser.desc">Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.</div>
+          </div>
+          <div class="prot-status">
+            <select class="pill-sel" id="apps-page-browser" aria-label="Open pages in" data-t-aria-label="apps.pages.browser" onchange="setPageBrowser(this)"></select>
+          </div>
+        </div>
+      </div>
       <div class="prot-table apps-surface" id="apps-pages-list"></div>
       <form class="toast-form page-add" id="page-add" onsubmit="event.preventDefault();addPage();">
         <input type="text" id="page-add-url" placeholder="Web address, such as bbc.co.uk/weather" data-t-placeholder="apps.pages.urlPlaceholder" maxlength="2048"

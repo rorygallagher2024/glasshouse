@@ -27,6 +27,7 @@ var fs = require('fs');
 var path = require('path');
 var util = require('./util');
 var screentime = require('./screentime');
+var browsers = require('./browsers');
 
 var msg = require('./say').msg;
 
@@ -58,6 +59,7 @@ var GLASSHOUSE = {
   ntp: { server: isString, port: isPort, enabled: isBool },
   history: { enabled: isBool },
   screenGlow: { allowed: isBool },
+  savedPages: { browser: browsers.isPageBrowser },
   backup: { daily: isBool },
   inputs: { closeBanner: isBool, hideBanner: isBool },
   screenTime: screentime.VALID,

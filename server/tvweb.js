@@ -28,6 +28,7 @@ var readTrimmed = require('./lib/util').readTrimmed;
 var readJson = require('./lib/util').readJson;
 var writeJsonAtomic = require('./lib/util').writeJsonAtomic;
 var existsQuiet = require('./lib/util').existsQuiet;
+var browsers = require('./lib/browsers');
 var listenDualStack = require('./lib/util').listenDualStack;
 var hostPort = require('./lib/util').hostPort;
 var url = require('url');
@@ -2664,6 +2665,7 @@ function startGlasshouseHome() {
   // A feed is stopped at its size limit as it downloads, not after (lib/fetch).
   news.init({ fetchFile: function (url, file, cb) { return fetchLib.fetchLimited(url, file, news.FEED_MAX_BYTES, cb); } });
   glasshouseHome.init({
+    pageBrowser: function () { return browsers.chosen(CONFIG); },
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
     screensavers: screensavers,

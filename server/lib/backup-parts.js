@@ -39,7 +39,7 @@ var haBar = null;
 /** @type {function(function(boolean): void): void} */
 var alwaysOnSupported = function (cb) { cb(false); };
 
-var BROWSER_APP = 'com.webos.app.browser';
+var browsers = require('./browsers');
 
 function isBool(v) { return typeof v === 'boolean'; }
 function isOn(v) { return v === true || v === 'on' || v === 'ON' || v === 'true'; }
@@ -250,7 +250,7 @@ var PARTS = [
       luna('com.webos.applicationManager/listLaunchPoints', {}, function (r) {
         if (!r || !Array.isArray(r.launchPoints)) return cb(undefined);
         cb(r.launchPoints.filter(function (p) {
-          return p && p.id === BROWSER_APP && p.lptype === 'bookmark' && p.params && typeof p.params.target === 'string';
+          return browsers.isSavedPage(p) && p.params && typeof p.params.target === 'string';
         }).map(function (p) { return { title: String(p.title || ''), address: p.params.target }; }));
       });
     },
@@ -441,7 +441,7 @@ var NOT_CARRIED = {
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
   screensaverRandomPool: 'choose',
   powerOn: 'action', powerOff: 'action', reboot: 'action', refresherSchedule: 'action', refresherCancel: 'action',
-  soundTest: 'action',
+  soundTest: 'action', channel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',
@@ -458,6 +458,8 @@ var NOT_CARRIED = {
   appAutoUpdate: 'choose',
   // Rewrites LG's app list and restarts its app manager; Glasshouse Home's own hiding is in the layout.
   tileHiding: 'choose',
+  // Rewrites LG's No Signal screen, as tile hiding rewrites its app list.
+  plainNoSignal: 'choose',
   // Screen saver entity slots and colors can be chosen per TV.
   screensaverEntities: 'choose', screensaverColor: 'choose',
   setTileHidingAllowed: 'experimental', setWebos10ScreensaversAllowed: 'experimental', setInputBarAllowed: 'experimental', setPointerEnabled: 'experimental', setLunaViaPalmbus: 'experimental', setPointerSettings: 'experimental',
@@ -467,7 +469,7 @@ var NOT_CARRIED = {
   // The adBlock part's control under its other names.
   adblock: 'carried', toggleAdBlock: 'carried',
   updateAutoCheck: 'carried', updateAskOnTv: 'carried', closeInputBanner: 'carried', hideInputBanner: 'carried', setPrometheusEnabled: 'carried', setNtpServer: 'carried', setNtpEnabled: 'carried',
-  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setScreenGlowAllowed: 'carried',
+  setHistoryEnabled: 'carried', setBackupDaily: 'carried', setScreenGlowAllowed: 'carried', setPageBrowser: 'carried',
   // One of lgsettings.js's rows: carried by its section.
   lgSetting: 'carried'
 };

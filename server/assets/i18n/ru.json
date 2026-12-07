@@ -176,6 +176,8 @@
  "apps.pages": {"text": "Сохраненные веб-страницы", "from": "Saved web pages"},
  "apps.pages.add": {"text": "Добавить на главный экран", "from": "Add to home screen"},
  "apps.pages.addFailed": {"text": "Не удалось добавить", "from": "Could not add it"},
+ "apps.pages.browser": {"from": "Open pages in", "text": "Открывать страницы в"},
+ "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal и свои лаунчеры открывают сохраненные страницы в этом браузере. Главный экран LG открывает их в браузере LG."},
  "apps.pages.count": {"text": "Страниц: {n}", "from": "{n} pages"},
  "apps.pages.desc": {"text": "Веб-страницы на главном экране телевизора, каждая открывается в его браузере. Страница, сохраненная из браузера, получает в качестве имени весь свой заголовок, поэтому длинному можно задать здесь более короткое имя. Страницы также можно добавлять, переадресовывать на новый адрес и удалять.", "from": "Web pages on the TV's home screen, each opening in its browser. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed."},
  "apps.pages.edit": {"text": "Изменить", "from": "Edit"},

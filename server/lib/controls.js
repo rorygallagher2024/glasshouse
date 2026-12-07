@@ -12,6 +12,7 @@ var saverPowerOff = require('./saverpoweroff');
 var nosignal = require('./nosignal');
 var clock = require('./clock');
 var names = require('./names');
+var browsers = require('./browsers');
 var typing = require('./typing');
 var barPress = require('./barpress');
 
@@ -1607,6 +1608,19 @@ function doControl(action, value, cb) {
           config.screenGlow.allowed = glowOn;
         }
         cb(getUpdateSummary());
+      });
+
+    // The browser Glasshouse Home and custom launchers open saved web pages in.
+    case 'setPageBrowser':
+      if (!writeSettingsFn) return cb({ ok: false, error: 'settings cannot be saved' });
+      if (!browsers.isPageBrowser(value)) return cb({ ok: false, error: 'not a browser that opens saved pages' });
+      return writeSettingsFn({ savedPages: { browser: value } }, function (err) {
+        if (err) return cb({ ok: false, error: 'could not save setting: ' + err.message });
+        if (config) {
+          config.savedPages = config.savedPages || {};
+          config.savedPages.browser = value;
+        }
+        cb({ ok: true, browser: value });
       });
 
     // Daily backups. Those already kept stay when it is switched off.

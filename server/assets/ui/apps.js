@@ -118,7 +118,26 @@ function pageHost(url) {
   try { return new URL(url).host.replace(/^www\./, ''); } catch (e) { return url || ''; }
 }
 
+// Offered once a second browser that opens saved pages, Chromium, is installed.
+function renderPageBrowser(d) {
+  const browsers = d.pageBrowsers || [];
+  const wrap = q('apps-page-browser-wrap'), sel = q('apps-page-browser');
+  wrap.hidden = browsers.length < 2;
+  if (wrap.hidden || document.activeElement === sel) return;
+  sel.innerHTML = browsers.map(b =>
+    `<option value="${esc(b.id)}"${b.id === d.pageBrowser ? ' selected' : ''}>${esc(b.title)}</option>`).join('');
+  sel.disabled = !d.writable;
+}
+
+async function setPageBrowser(sel) {
+  sel.disabled = true;
+  await sendCommand('setPageBrowser', sel.value);
+  sel.disabled = false;
+  loadApps();
+}
+
 function renderSavedPages(d) {
+  renderPageBrowser(d);
   const pages = d.savedPages || [];
   q('apps-pages-summary').textContent = !pages.length ? t('apps.pages.none', 'None yet')
     : pages.length === 1 ? t('apps.pages.one', '1 page') : t('apps.pages.count', '{n} pages', { n: pages.length });

@@ -182,6 +182,8 @@
  "apps.pages": {"text": "صفحات الويب المحفوظة", "from": "Saved web pages"},
  "apps.pages.add": {"text": "إضافة إلى الشاشة الرئيسية", "from": "Add to home screen"},
  "apps.pages.addFailed": {"text": "تعذرت الإضافة", "from": "Could not add it"},
+ "apps.pages.browser": {"from": "Open pages in", "text": "فتح الصفحات في"},
+ "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "يفتح Glasshouse Home وGlasshouse Minimal والمشغّلات المخصصة الصفحات المحفوظة في هذا المتصفح. تفتحها شاشة LG الرئيسية في متصفح LG."},
  "apps.pages.count": {"text": "{n} صفحات", "from": "{n} pages"},
  "apps.pages.desc": {"text": "صفحات ويب مثبتة على الشاشة الرئيسية للتلفاز وتفتح في المتصفح. تأخذ الصفحة المحفوظة عنوانها الكامل كاسم لها، ويمكنك هنا اختصار اسمها أو إضافة صفحات جديدة أو تعديل روابطها أو حذفها.", "from": "Web pages on the TV's home screen, each opening in its browser. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed."},
  "apps.pages.edit": {"text": "تعديل", "from": "Edit"},
