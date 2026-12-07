@@ -1555,7 +1555,7 @@ function handleHomeRoute(req, res, u, pathname) {
       });
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
-    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12() });
+    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12(), showClock: typeof homeModule.layout === 'function' ? homeModule.layout().homeBarClock !== false : true });
     if (pathname === '/api/home/wake-focus') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();

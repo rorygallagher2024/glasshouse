@@ -4415,5 +4415,7 @@
  "habar.light.controls": {"from": "Light colour and warmth", "text": "Colore e calore della luce"},
  "habar.light.off": {"from": "Off", "text": "Spenta"},
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK per attivare, tieni premuto OK per il colore, Ch +/- per regolare"},
- "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} non supporta i controlli luce"}
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} non supporta i controlli luce"},
+ "home.bar.clock": {"from": "Clock", "text": "Orologio"},
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar.", "text": "Mostra l’ora sopra l’estremità destra di Glasshouse Bar."}
 }

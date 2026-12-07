@@ -613,6 +613,15 @@ function renderHome() {
     updateToggle(alt, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     alt.disabled = !homeWritable();
   }
+  const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
+  const barClockRow = q('home-bar-clock-row');
+  if (barClockRow) barClockRow.hidden = !barUsed;
+  const barClockBtn = q('home-bar-clock');
+  if (barClockBtn) {
+    const on = !st.layout || st.layout.homeBarClock !== false;
+    updateToggle(barClockBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    barClockBtn.disabled = !homeWritable();
+  }
   const barHaRow = q('home-bar-habar-row');
   if (barHaRow) barHaRow.hidden = !homeBarOn() || !st.haBarAvailable;
   const barHaBtn = q('home-bar-habar');
@@ -940,6 +949,10 @@ function homeRecommended() {
 
 function homeToggleHaRow() {
   homeSaveLayout({ haRow: homeLayout.haRow !== true });
+}
+
+function homeToggleBarClock() {
+  homeSaveLayout({ homeBarClock: homeLayout.homeBarClock === false });
 }
 
 async function homeToggleHaBarTile() {
