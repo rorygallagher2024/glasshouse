@@ -56,7 +56,7 @@ console.log('Running test-services.js ...');
   var lines = text.split('\n');
   assert.strictEqual(lines[2], '(', 'the work is in a subshell');
   assert.ok(/^\) <\/dev\/null >\/dev\/null 2>&1 &$/.test(lines[lines.length - 2]), 'run in the background');
-  assert.ok(text.indexOf('systemctl stop "uploadd.service"') !== -1);
+  assert.ok(text.indexOf('systemctl stop --no-block "uploadd.service"') !== -1);
   console.log('  ✓ an older boot hook is rewritten at start, its work in the background');
 
   var old = new Date(2020, 0, 1);
@@ -220,11 +220,31 @@ function testStopLeftoverUnitProcess() {
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.disabled, true);
     assert.strictEqual(res.running, false);
-    assert.ok(cmds.indexOf('/fake/systemctl stop com.webos.service.camera.service') !== -1);
+    assert.ok(cmds.indexOf('/fake/systemctl stop --no-block com.webos.service.camera.service') !== -1);
     assert.deepEqual(killed, ['4321:SIGTERM'], 'stops camera2 process running outside the unit');
     assert.strictEqual(camPids.length, 0);
-    services.init({ systemctl: null, running: null, kill: null, stopWaitMs: 500 });
     console.log('  ✓ disabling a unit-backed service stops matching bin processes outside the unit (#1869)');
+    testStopIgnoresSigterm(dir, tDir, initDir);
+  });
+}
+
+// service-logger ignores SIGTERM: the switch answers once SIGKILL has ended it, not after systemd's 90 s.
+function testStopIgnoresSigterm(dir, tDir, initDir) {
+  var cmds = [], killed = [], pids = [2804];
+  services.init({
+    stateDir: dir, initDir: initDir, transientDir: tDir, systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return pids.length ? { 'service-logger': pids.slice() } : {}; },
+    kill: function (pid, sig) { killed.push(sig); if (sig === 'SIGKILL') pids = []; }
+  });
+  services.toggleService('servicelogger', true, function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.running, false);
+    assert.ok(cmds.indexOf('/fake/systemctl stop --no-block service-logger.service') !== -1, cmds.join('; '));
+    assert.strictEqual(killed[killed.length - 1], 'SIGKILL');
+    assert.strictEqual(pids.length, 0);
+    services.init({ systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+    console.log('  ✓ a service that ignores SIGTERM is killed, and the switch answers in seconds');
     console.log('ALL test-services.js assertions passed!\n');
   });
 }
