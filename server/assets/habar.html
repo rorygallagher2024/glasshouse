@@ -7,7 +7,7 @@
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype');font-weight:400}
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600}
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default}
+html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default;-webkit-user-select:none;user-select:none}
 #shade{position:absolute;left:0;right:0;bottom:0;height:460px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.82));
   background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.82));
@@ -45,11 +45,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tile.flash .ico{background:#23442e;color:#4ae37b}
 .tile.focus .ico{background:#e9e9ec;color:#222}
 .tile.focus.active .ico{background:#dff5e6;color:#177c3c}
-.tile.focus.active.dom-light .ico{background:#fff0c8;color:#9b6500}
+.tile.focus.active.dom-light .ico{background:#fff0c8;color:#9b6500 !important}
 .tile.focus.active.dom-climate .ico{background:#dceefa;color:#0e5f8f}
 .tile.focus.err .ico{background:#fde2e2;color:#a52828}
-.arrows{display:none;-webkit-align-items:center;align-items:center;gap:4px}
-.tile.adj.focus .arrows{display:-webkit-flex;display:flex}
+.arrows{display:none;-webkit-align-items:center;align-items:center}
+.arrows>*+*{margin-left:4px}
+.tile.adj.focus .arrows,.tile.has-light.focus .arrows{display:-webkit-flex;display:flex}
 .step-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
 .step-btn:active{background:#d4d4d8}
 .nm{font-size:24px;font-weight:600;margin-top:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -72,11 +73,43 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .dom-light .meter-fill{background:#f5b82e}
 .dom-climate .meter-fill{background:#47b6f5}
 .tile.focus .meter-fill{background:#177c3c}
-.tile.focus.dom-light .meter-fill{background:#c27d00}
+.tile.focus.dom-light .meter-fill{background:#c27d00 !important}
+.color-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.color-btn:active{background:#d4d4d8}
+.color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
+#shade.light-open{height:680px}
+#lightPop{position:absolute;bottom:364px;left:96px;min-width:680px;max-width:1200px;padding:22px 26px;border-radius:26px;
+  background:rgba(24,24,28,.96);border:2px solid rgba(255,255,255,.16);
+  box-shadow:0 24px 60px rgba(0,0,0,.72);color:#fff;display:none;z-index:20}
+#lightPop.open{display:block}
+.lp-head{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:18px}
+.lp-name{font-size:24px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:720px;margin-right:24px}
+.lp-state{font-size:19px;color:#b8b8c0;white-space:nowrap}
+.lp-sec{margin-bottom:16px}
+.lp-sec:last-of-type{margin-bottom:0}
+.lp-lbl{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8e8e98;margin-bottom:10px}
+.lp-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.lp-row>*+*{margin-left:12px}
+.lp-chip{border:2px solid rgba(255,255,255,.1);background:#2a2a30;color:#e6e6ec;border-radius:14px;padding:10px 18px;
+  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.lp-chip.active{border-color:#ffca45;color:#fff}
+.lp-chip.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
+.lp-kelvin{border:2px solid rgba(0,0,0,.18);color:#1a1714;border-radius:14px;padding:10px 14px;
+  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.lp-kelvin.active{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
+.lp-kelvin.focus{border-color:#fff;box-shadow:0 0 0 3px #fff;-webkit-transform:scale(1.1);transform:scale(1.1)}
+.lp-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.lp-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.lp-swatch.focus{border-color:#fff;box-shadow:0 0 0 3px #fff;-webkit-transform:scale(1.14);transform:scale(1.14)}
+.lp-hint{margin-top:16px;font-size:17px;color:rgba(255,255,255,.62)}
 </style>
 </head>
 <body>
 <div id="shade"></div>
+<div id="lightPop" role="dialog" aria-modal="true"></div>
 <div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
 <div id="bar"><div id="row"></div></div>
 <script>
@@ -116,6 +149,27 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var PAGE_CHECK_MS = 60000;
   var seq = 0;
   var keyToken = (/[?&]k=([^&]+)/.exec(location.search) || [])[1] || '';
+  var HOLD_OK_MS = 450;
+  var okDown = false;
+  var okLong = false;
+  var okDeferredToggle = false;
+  var okTimer = null;
+  var ptrTimer = null;
+  var ptrLong = false;
+  var ptrSuppressClick = false;
+  var ptrClearTimer = null;
+  var ptrX = 0;
+  var ptrY = 0;
+  var ptrIdx = -1;
+  var lastTileInner = [];
+  var lastPopHtml = '';
+  var BRI_PRESETS = [10, 25, 50, 75, 100];
+  var KELVIN_PRESETS = [2200, 2700, 3200, 4000, 5000, 6500];
+  var COLOR_PRESETS = [
+    [255, 59, 48], [255, 138, 0], [255, 200, 36], [255, 240, 80], [48, 209, 88],
+    [32, 201, 176], [50, 210, 255], [45, 125, 255], [160, 80, 255], [255, 64, 155]
+  ];
+  var lightPop = { open: false, id: '', rows: [], r: 0, c: 0 };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -213,6 +267,205 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function isOneShot(domain) {
     return domain === 'scene' || domain === 'script' || domain === 'button' || domain === 'input_button';
   }
+  function canOpenLightMenu(tile) {
+    return !!(tile && !tile.empty && !tile.readOnly && !tile.error && tile.domain === 'light' &&
+      (tile.adjustable || tile.hasTemp || tile.hasColor));
+  }
+  function kelvinColor(k) {
+    if (k <= 2300) return '#ff9e44';
+    if (k <= 2850) return '#ffbe73';
+    if (k <= 3500) return '#ffd8aa';
+    if (k <= 4500) return '#fff1dc';
+    if (k <= 5500) return '#edf5ff';
+    return '#d4e8ff';
+  }
+  function tileTint(tile) {
+    if (!tile || !tile.active || tile.error || tile.domain !== 'light') return '';
+    if (tile.rgb && tile.rgb.length === 3 && tile.colorMode !== 'color_temp') {
+      return 'rgb(' + tile.rgb[0] + ',' + tile.rgb[1] + ',' + tile.rgb[2] + ')';
+    }
+    if (typeof tile.kelvin === 'number' && tile.kelvin > 0) return kelvinColor(tile.kelvin);
+    return '';
+  }
+  function kelvinChoices(tile) {
+    var minK = typeof tile.minKelvin === 'number' && tile.minKelvin > 0 ? tile.minKelvin : 2000;
+    var maxK = typeof tile.maxKelvin === 'number' && tile.maxKelvin > 0 ? tile.maxKelvin : 6500;
+    var out = [];
+    for (var i = 0; i < KELVIN_PRESETS.length; i++) {
+      var k = KELVIN_PRESETS[i];
+      if (k >= minK && k <= maxK) out.push(k);
+    }
+    if (!out.length) {
+      out.push(minK);
+      if (maxK > minK) out.push(maxK);
+    } else {
+      if (out[0] - minK >= 300) out.unshift(minK);
+      if (maxK - out[out.length - 1] >= 300) out.push(maxK);
+    }
+    return out;
+  }
+  function closestIdx(list, val) {
+    var best = -1, bestD = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var d = Math.abs(list[i] - val);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function closestRgbIdx(rgb) {
+    if (!rgb || rgb.length !== 3) return -1;
+    var best = -1, bestD = Infinity;
+    for (var i = 0; i < COLOR_PRESETS.length; i++) {
+      var c = COLOR_PRESETS[i];
+      var dr = c[0] - rgb[0], dg = c[1] - rgb[1], db = c[2] - rgb[2];
+      var d = dr * dr + dg * dg + db * db;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function findTileIndex(id) {
+    for (var i = 0; i < tiles.length; i++) if (tiles[i].id === id) return i;
+    return -1;
+  }
+  function findTile(id) {
+    var i = findTileIndex(id);
+    return i >= 0 ? tiles[i] : null;
+  }
+  function buildLightRows(tile) {
+    var rows = [];
+    if (tile.adjustable) {
+      rows.push({ kind: 'brightness', label: t('habar.light.brightness', 'Brightness'), items: BRI_PRESETS });
+    }
+    if (tile.hasTemp) {
+      rows.push({ kind: 'color_temp', label: t('habar.light.white', 'White'), items: kelvinChoices(tile) });
+    }
+    if (tile.hasColor) {
+      rows.push({ kind: 'color', label: t('habar.light.colour', 'Colour'), items: COLOR_PRESETS });
+    }
+    return rows;
+  }
+  function positionLightPop() {
+    var pop = $('lightPop');
+    var idx = findTileIndex(lightPop.id);
+    if (idx < 0) idx = focus;
+    var el = $('row').querySelector('[data-i="' + idx + '"]');
+    pop.style.left = '96px';
+    var w = pop.offsetWidth || 680;
+    var left = 96;
+    if (el) {
+      var center = 96 + el.offsetLeft - shift + el.offsetWidth / 2;
+      left = Math.round(center - w / 2);
+    }
+    left = Math.max(96, Math.min(1920 - 96 - w, left));
+    pop.style.left = left + 'px';
+  }
+  function renderLightPop() {
+    var pop = $('lightPop');
+    if (!lightPop.open) {
+      pop.className = '';
+      pop.innerHTML = '';
+      lastPopHtml = '';
+      $('shade').className = '';
+      return;
+    }
+    var tile = findTile(lightPop.id);
+    if (!tile || !canOpenLightMenu(tile)) return closeLightPop();
+    lightPop.rows = buildLightRows(tile);
+    if (!lightPop.rows.length) return closeLightPop();
+    if (lightPop.r >= lightPop.rows.length) lightPop.r = lightPop.rows.length - 1;
+    if (lightPop.c >= lightPop.rows[lightPop.r].items.length) lightPop.c = lightPop.rows[lightPop.r].items.length - 1;
+    var stateParts = [];
+    if (tile.active) {
+      if (tile.adjustable && typeof tile.pct === 'number') stateParts.push(tile.pct + '%');
+      if (tile.hasTemp && tile.colorMode === 'color_temp' && tile.kelvin) stateParts.push(tile.kelvin + 'K');
+    } else {
+      stateParts.push(t('habar.light.off', 'Off'));
+    }
+    var html = '<div class="lp-head"><div class="lp-name">' + esc(tile.label) + '</div><div class="lp-state">' + esc(stateParts.join('  ·  ')) + '</div></div>';
+    for (var r = 0; r < lightPop.rows.length; r++) {
+      var row = lightPop.rows[r];
+      var activeIdx = -1;
+      if (tile.active) {
+        if (row.kind === 'brightness' && typeof tile.pct === 'number') activeIdx = closestIdx(row.items, tile.pct);
+        else if (row.kind === 'color_temp' && tile.colorMode === 'color_temp' && tile.kelvin) activeIdx = closestIdx(row.items, tile.kelvin);
+        else if (row.kind === 'color' && tile.colorMode !== 'color_temp' && tile.rgb) activeIdx = closestRgbIdx(tile.rgb);
+      }
+      html += '<div class="lp-sec"><div class="lp-lbl">' + esc(row.label) + '</div><div class="lp-row">';
+      for (var c = 0; c < row.items.length; c++) {
+        var foc = r === lightPop.r && c === lightPop.c;
+        var act = c === activeIdx;
+        if (row.kind === 'brightness') {
+          html += '<button type="button" class="lp-chip' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" data-lr="' + r + '" data-lc="' + c + '">' + row.items[c] + '%</button>';
+        } else if (row.kind === 'color_temp') {
+          html += '<button type="button" class="lp-kelvin' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:' + kelvinColor(row.items[c]) + '" data-lr="' + r + '" data-lc="' + c + '">' + row.items[c] + 'K</button>';
+        } else {
+          var rgb = row.items[c];
+          html += '<button type="button" class="lp-swatch' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')" data-lr="' + r + '" data-lc="' + c + '"></button>';
+        }
+      }
+      html += '</div></div>';
+    }
+    if (showHints) html += '<div class="lp-hint">' + esc(t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')) + '</div>';
+    if (html !== lastPopHtml) {
+      pop.innerHTML = html;
+      lastPopHtml = html;
+    }
+    pop.className = 'open';
+    $('shade').className = 'light-open';
+    positionLightPop();
+  }
+  function openLightPop(tile) {
+    if (!canOpenLightMenu(tile)) return;
+    lightPop.open = true;
+    lightPop.id = tile.id;
+    lightPop.rows = buildLightRows(tile);
+    // Start on White or Colour row when available (Up/Down already steps brightness).
+    lightPop.r = lightPop.rows.length > 1 && lightPop.rows[0].kind === 'brightness' ? 1 : 0;
+    lightPop.c = 0;
+    renderLightPop();
+  }
+  function closeLightPop() {
+    if (!lightPop.open) return;
+    lightPop.open = false;
+    lightPop.id = '';
+    lightPop.rows = [];
+    renderLightPop();
+  }
+  function applyLightChoice() {
+    var row = lightPop.rows[lightPop.r];
+    if (!row) return;
+    var val = row.items[lightPop.c];
+    if (val === undefined) return;
+    sendAction(row.kind, val, lightPop.id);
+  }
+  function lightPopKey(k) {
+    if (k === KEY.back || k === KEY.backspace || k === KEY.esc) { closeLightPop(); return; }
+    var row = lightPop.rows[lightPop.r];
+    if (!row) return closeLightPop();
+    if (k === KEY.left) {
+      if (lightPop.c > 0) { lightPop.c--; renderLightPop(); }
+    } else if (k === KEY.right) {
+      if (lightPop.c < row.items.length - 1) { lightPop.c++; renderLightPop(); }
+    } else if (k === KEY.up) {
+      if (lightPop.r > 0) {
+        var fracU = row.items.length > 1 ? lightPop.c / (row.items.length - 1) : 0;
+        lightPop.r--;
+        var nextU = lightPop.rows[lightPop.r].items.length;
+        lightPop.c = Math.round(fracU * (nextU - 1));
+        renderLightPop();
+      }
+    } else if (k === KEY.down) {
+      if (lightPop.r < lightPop.rows.length - 1) {
+        var fracD = row.items.length > 1 ? lightPop.c / (row.items.length - 1) : 0;
+        lightPop.r++;
+        var nextD = lightPop.rows[lightPop.r].items.length;
+        lightPop.c = Math.round(fracD * (nextD - 1));
+        renderLightPop();
+      }
+    } else if (k === KEY.ok) {
+      applyLightChoice();
+    }
+  }
   function updateHint() {
     if (!tiles.length || tiles[0].empty) {
       $('hint').textContent = 'Home Assistant';
@@ -223,11 +476,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return;
     }
     var cur = tiles[focus];
-    var parts = cur && cur.readOnly ? [] : [isOneShot(cur && cur.domain) ? t('habar.hint.run', 'OK run') : t('habar.hint.toggle', 'OK toggle')];
+    var parts = cur && cur.readOnly ? [] : [isOneShot(cur && cur.domain) ? t('habar.hint.run', 'OK to run') : t('habar.hint.toggle', 'OK to toggle')];
     if (cur && cur.adjustable) {
-      parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down temp') : t('habar.hint.adjust', 'Up/Down adjust'));
+      parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
-    parts.push(t('habar.hint.close', 'Back close'));
+    if (cur && !cur.readOnly && !cur.error && cur.domain === 'light') {
+      if (cur.hasColor) parts.push(t('habar.hint.colour', 'Hold OK for colour'));
+      else if (cur.hasTemp) parts.push(t('habar.hint.warmth', 'Hold OK for warmth'));
+    }
+    parts.push(t('habar.hint.close', 'Back to close'));
     $('hint').textContent = parts.join('  ·  ');
   }
   function isFlashed(tile) {
@@ -237,32 +494,44 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return 'tile dom-' + tile.domain +
       (tile.active ? ' active' : '') +
       (tile.adjustable ? ' adj' : '') +
+      (!tile.readOnly && !tile.error && tile.domain === 'light' && (tile.hasColor || tile.hasTemp) ? ' has-light' : '') +
       (tile.error ? ' err' : '') +
       (isFlashed(tile) ? ' flash' : '') +
       (i === focus ? ' focus' : '') +
       (busyId === tile.id ? ' busy' : '');
   }
-  function tileHtml(tile, i) {
+  function tileInnerHtml(tile) {
     if (tile.empty) {
-      return '<div class="tile wide focus" data-i="0"><div class="nm">' + esc(tile.label) + '</div><div class="val">' + esc(tile.valueText) + '</div></div>';
+      return '<div class="nm">' + esc(tile.label) + '</div><div class="val">' + esc(tile.valueText) + '</div>';
     }
     var flashed = isFlashed(tile);
     var valText = flashed ? flashUntil[tile.id].text : tile.valueText;
+    var tint = tileTint(tile);
+    var icoStyle = tint ? ' style="color:' + tint + '"' : '';
+    var fillStyle = 'width:' + Math.max(0, Math.min(100, tile.pct)) + '%' + (tint ? ';background:' + tint : '');
     var meter = typeof tile.pct === 'number' && tile.active && !tile.error
-      ? '<div class="meter"><div class="meter-fill" style="width:' + Math.max(0, Math.min(100, tile.pct)) + '%"></div></div>'
+      ? '<div class="meter"><div class="meter-fill" style="' + fillStyle + '"></div></div>'
       : '';
     var subHtml = tile.subText ? '<div class="sub">' + esc(tile.subText) + '</div>' : '';
-    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' +
-      '<div class="top"><div class="ico">' + iconSvg(tile.domain, tile.deviceClass) + '</div>' +
-      '<div class="arrows">' +
-        '<button type="button" class="step-btn" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">&#9650;</button>' +
-        '<button type="button" class="step-btn" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&#9660;</button>' +
-      '</div></div>' +
+    var colorBtn = !tile.readOnly && !tile.error && tile.domain === 'light' && (tile.hasColor || tile.hasTemp)
+      ? '<button type="button" class="color-btn" data-light="1" aria-label="' + esc(t('habar.light.controls', 'Light colour and warmth')) + '"><span class="color-dot"' + (tint ? ' style="background:' + tint + '"' : '') + '></span></button>'
+      : '';
+    var stepBtns = tile.adjustable
+      ? '<button type="button" class="step-btn" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">&#9650;</button>' +
+        '<button type="button" class="step-btn" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&#9660;</button>'
+      : '';
+    return '<div class="top"><div class="ico"' + icoStyle + '>' + iconSvg(tile.domain, tile.deviceClass) + '</div>' +
+      '<div class="arrows">' + colorBtn + stepBtns + '</div></div>' +
       '<div class="nm">' + esc(tile.label) + '</div>' +
       '<div class="val">' + esc(valText) + '</div>' +
       subHtml +
-      meter +
-      '</div>';
+      meter;
+  }
+  function tileHtml(tile, i) {
+    if (tile.empty) {
+      return '<div class="tile wide focus" data-i="0">' + tileInnerHtml(tile) + '</div>';
+    }
+    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + tileInnerHtml(tile) + '</div>';
   }
   function applyShift() {
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
@@ -287,11 +556,36 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return true;
   }
   function render(skipScroll) {
-    var html = '';
-    for (var i = 0; i < tiles.length; i++) html += tileHtml(tiles[i], i);
-    $('row').innerHTML = html;
+    var rowEl = $('row');
+    var nodes = rowEl.childNodes;
+    var same = nodes.length === tiles.length && (!tiles.length || !tiles[0].empty);
+    if (same) {
+      for (var j = 0; j < tiles.length; j++) {
+        if (!nodes[j] || nodes[j].nodeType !== 1 || nodes[j].getAttribute('data-i') !== String(j) || /\bwide\b/.test(nodes[j].className)) { same = false; break; }
+      }
+    }
+    if (same) {
+      for (var k = 0; k < tiles.length; k++) {
+        var cls = tileClass(tiles[k], k);
+        if (nodes[k].className !== cls) nodes[k].className = cls;
+        var inner = tileInnerHtml(tiles[k]);
+        if (lastTileInner[k] !== inner) {
+          nodes[k].innerHTML = inner;
+          lastTileInner[k] = inner;
+        }
+      }
+    } else {
+      var html = '';
+      lastTileInner = [];
+      for (var i = 0; i < tiles.length; i++) {
+        lastTileInner.push(tileInnerHtml(tiles[i]));
+        html += tileHtml(tiles[i], i);
+      }
+      rowEl.innerHTML = html;
+    }
     updateHint();
     if (!skipScroll) scrollToFocus();
+    if (lightPop.open) renderLightPop();
   }
   function setFocus(i, byPointer) {
     if (!tiles.length || tiles[0].empty) return;
@@ -314,15 +608,30 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armRefresh();
     document.body.className = 'on';
   }
+  function cancelPtrHold() {
+    clearTimeout(ptrTimer);
+    ptrTimer = null;
+    ptrIdx = -1;
+  }
   function armRefresh() {
     clearInterval(refreshTimer);
     refreshTimer = setInterval(function () {
-      if (!busyId && !closing && document.body.className === 'on') loadState(true);
+      if (!busyId && !closing && !ptrTimer && !okTimer && document.body.className === 'on') loadState(true);
     }, refreshMs);
   }
   function close() {
     if (closing) return;
     closing = true;
+    clearTimeout(okTimer);
+    okTimer = null;
+    okDown = false;
+    okLong = false;
+    okDeferredToggle = false;
+    cancelPtrHold();
+    clearTimeout(ptrClearTimer);
+    ptrLong = false;
+    ptrSuppressClick = false;
+    closeLightPop();
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
     visibleSince = 0;
@@ -406,8 +715,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
     }, 1250);
   }
-  function sendAction(action, value) {
-    var cur = tiles[focus];
+  function sendAction(action, value, explicitId) {
+    var cur = explicitId ? findTile(explicitId) : tiles[focus];
     if (!cur || cur.empty) return close();
     if (action === 'step' && !cur.adjustable) return;
     // A reading: nothing to do.
@@ -499,17 +808,79 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    if (lightPop.open) {
+      if (k === KEY.ok) {
+        e.preventDefault();
+        if (okDown) return;
+        okDown = true;
+        applyLightChoice();
+        return;
+      }
+      if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down ||
+          k === KEY.back || k === KEY.backspace || k === KEY.esc) {
+        e.preventDefault();
+        lightPopKey(k);
+      }
+      return;
+    }
     if (k === KEY.left) setFocus(focus - 1);
     else if (k === KEY.right) setFocus(focus + 1);
     else if (k === KEY.up) sendAction('step', 1);
     else if (k === KEY.down) sendAction('step', -1);
-    else if (k === KEY.ok) sendAction('toggle');
+    else if (k === KEY.ok) {
+      e.preventDefault();
+      if (okDown) return;
+      okDown = true;
+      okLong = false;
+      var cur = tiles[focus];
+      if (canOpenLightMenu(cur)) {
+        okDeferredToggle = true;
+        okTimer = setTimeout(function () {
+          okTimer = null;
+          okLong = true;
+          okDeferredToggle = false;
+          openLightPop(tiles[focus]);
+        }, HOLD_OK_MS);
+      } else {
+        okDeferredToggle = false;
+        sendAction('toggle');
+      }
+      return;
+    }
     else if (k === KEY.back || k === KEY.backspace || k === KEY.esc) close();
     else return;
     e.preventDefault();
   }, true);
+  document.addEventListener('keyup', function (e) {
+    if (e.keyCode !== KEY.ok) return;
+    clearTimeout(okTimer);
+    okTimer = null;
+    var doToggle = okDown && !okLong && okDeferredToggle && !lightPop.open;
+    okDown = false;
+    okLong = false;
+    okDeferredToggle = false;
+    if (doToggle) sendAction('toggle');
+  }, true);
+  $('lightPop').addEventListener('mousemove', function (e) {
+    if (!lightPop.open) return;
+    var el = e.target;
+    while (el && el !== this && !el.hasAttribute('data-lr')) el = el.parentNode;
+    if (!el || el === this) return;
+    var r = +el.getAttribute('data-lr'), c = +el.getAttribute('data-lc');
+    if (r !== lightPop.r || c !== lightPop.c) { lightPop.r = r; lightPop.c = c; renderLightPop(); }
+  });
+  $('lightPop').addEventListener('click', function (e) {
+    if (!lightPop.open) return;
+    var el = e.target;
+    while (el && el !== this && !el.hasAttribute('data-lr')) el = el.parentNode;
+    if (!el || el === this) return;
+    lightPop.r = +el.getAttribute('data-lr');
+    lightPop.c = +el.getAttribute('data-lc');
+    renderLightPop();
+    applyLightChoice();
+  });
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (ev) {
-    if (document.body.className !== 'on') return;
+    if (document.body.className !== 'on' || lightPop.open) return;
     var d = ev.deltaY !== undefined ? ev.deltaY : -ev.wheelDelta;
     if (ev.deltaX && Math.abs(ev.deltaX) > Math.abs(d || 0)) d = ev.deltaX;
     if (!d) return;
@@ -519,6 +890,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var lastPtrX = -1;
   var lastPtrY = -1;
   $('row').addEventListener('mousemove', function (e) {
+    if (lightPop.open) return;
     if (e.clientX === lastPtrX && e.clientY === lastPtrY) return;
     lastPtrX = e.clientX;
     lastPtrY = e.clientY;
@@ -526,7 +898,68 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
     if (el && el !== this) setFocus(+el.getAttribute('data-i'), true);
   });
+  $('row').addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || lightPop.open) return;
+    cancelPtrHold();
+    var sub = e.target;
+    while (sub && sub !== this && !sub.getAttribute('data-light') && !sub.getAttribute('data-step')) sub = sub.parentNode;
+    if (sub && sub !== this) return;
+    var el = e.target;
+    while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
+    if (!el || el === this) return;
+    var idx = +el.getAttribute('data-i');
+    var tile = tiles[idx];
+    if (!canOpenLightMenu(tile)) return;
+    e.preventDefault();
+    setFocus(idx, true);
+    ptrIdx = idx;
+    ptrX = e.clientX;
+    ptrY = e.clientY;
+    ptrLong = false;
+    ptrTimer = setTimeout(function () {
+      var holdIdx = ptrIdx;
+      ptrTimer = null;
+      ptrLong = true;
+      ptrSuppressClick = true;
+      if (holdIdx >= 0 && tiles[holdIdx]) {
+        setFocus(holdIdx, true);
+        openLightPop(tiles[holdIdx]);
+      }
+    }, HOLD_OK_MS);
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (ptrTimer && (Math.abs(e.clientX - ptrX) > 48 || Math.abs(e.clientY - ptrY) > 48)) cancelPtrHold();
+  });
+  function endPtrHold() {
+    cancelPtrHold();
+    if (ptrLong || ptrSuppressClick) {
+      clearTimeout(ptrClearTimer);
+      ptrClearTimer = setTimeout(function () { ptrLong = false; ptrSuppressClick = false; }, 400);
+    }
+  }
+  document.addEventListener('mouseup', endPtrHold);
+  if (window.addEventListener) window.addEventListener('blur', endPtrHold);
+  document.addEventListener('click', function (e) {
+    if (ptrLong || ptrSuppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTimeout(ptrClearTimer);
+      ptrLong = false;
+      ptrSuppressClick = false;
+    }
+  }, true);
   $('row').addEventListener('click', function (e) {
+    if (lightPop.open) { closeLightPop(); e.stopPropagation(); return; }
+    var lightEl = e.target;
+    while (lightEl && lightEl !== this && !lightEl.getAttribute('data-light')) lightEl = lightEl.parentNode;
+    if (lightEl && lightEl !== this) {
+      var ltEl = lightEl.parentNode;
+      while (ltEl && ltEl !== this && !ltEl.getAttribute('data-i')) ltEl = ltEl.parentNode;
+      if (ltEl && ltEl !== this) setFocus(+ltEl.getAttribute('data-i'), true);
+      openLightPop(tiles[focus]);
+      e.stopPropagation();
+      return;
+    }
     var stepEl = e.target;
     while (stepEl && stepEl !== this && !stepEl.getAttribute('data-step')) stepEl = stepEl.parentNode;
     if (stepEl && stepEl !== this) {
@@ -543,7 +976,20 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     sendAction('toggle');
   });
   $('shade').addEventListener('click', function (e) {
-    if (e.target === this) close();
+    if (e.target === this) {
+      if (lightPop.open) { closeLightPop(); e.stopPropagation(); }
+      else close();
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (!lightPop.open) return;
+    var el = e.target;
+    var pop = $('lightPop');
+    while (el && el !== document.body) {
+      if (el === pop) return;
+      el = el.parentNode;
+    }
+    closeLightPop();
   });
 
   if (idleUntilOpened) loadState(true);
