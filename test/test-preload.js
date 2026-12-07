@@ -26,10 +26,12 @@ var LG = [
   entry('com.webos.app.browser', true, 72),
   entry('com.webos.app.hdmi1', true, 40),
   entry('com.webos.app.tips', true, 55),
+  // LG's Search, loaded once at boot (C2, webOS 9.2.2).
+  { id: 'com.webos.app.voice', isEnabled: true, preloadMode: 'partial', preloadType: 'oneshot', requiredMemory: 55, staticPriority: 10 },
   entry('pooq', true, 100)
 ];
 var INSTALLED = ['com.webos.app.home', 'com.webos.app.container', 'netflix', 'airplay', 'com.webos.app.browser',
-  'com.webos.app.hdmi1', 'com.webos.app.tips'];
+  'com.webos.app.hdmi1', 'com.webos.app.tips', 'com.webos.app.voice'];
 
 var tv;
 function freshTv(list) {
@@ -46,7 +48,7 @@ function luna(uri, params, cb) {
   } else if (uri === 'com.webos.service.preloadmanager/setPreloadPolicy') {
     tv.live.push(params.application.id + '=' + params.application.isEnabled);
   } else if (uri === 'com.webos.applicationManager/listApps') {
-    r.apps = INSTALLED.map(function (id) { return { id: id, title: id === 'netflix' ? 'Netflix' : id.replace('com.webos.app.', '') }; });
+    r.apps = INSTALLED.map(function (id) { return { id: id, title: id === 'netflix' ? 'Netflix' : id === 'com.webos.app.voice' ? 'Search' : id.replace('com.webos.app.', '') }; });
   }
   process.nextTick(function () { cb(r); });
 }
@@ -74,10 +76,11 @@ function checked(fn) {
 // 1. Only installed apps LG preloads and the TV can do without.
 preload.getPreload(checked(function (r) {
   assert.strictEqual(r.supported, true);
-  assert.deepEqual(r.apps.map(function (a) { return a.id; }), ['com.webos.app.browser', 'netflix', 'com.webos.app.tips']);
+  assert.deepEqual(r.apps.map(function (a) { return a.id; }), ['com.webos.app.browser', 'netflix', 'com.webos.app.voice', 'com.webos.app.tips']);
   assert.strictEqual(r.apps[1].memoryMb, 100);
   assert.ok(r.apps.every(function (a) { return !a.off; }));
-  console.log('  ✓ the list offers installed apps LG preloads, not Home, inputs, the container or AirPlay');
+  assert.strictEqual(r.apps[2].title, 'Search', 'LG\'s Search is offered, under its own name');
+  console.log('  ✓ the list offers installed apps LG preloads, Search included, not Home, inputs, the container or AirPlay');
 
   // 2. Nothing changed: LG's list is never written.
   preload.reapply(checked(function () {

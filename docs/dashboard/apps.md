@@ -66,7 +66,7 @@ Lists user-facing apps currently open or loaded in memory on the TV, sorted with
 
 LG keeps some apps loaded so they open faster, including ones that are never used, and each takes up memory. Each app is a tile with roughly how much memory it takes once loaded, and whether it is loaded now; choosing one switches it off, or keeps it ready again. A switched-off app's tile is dimmed and marked in orange, the colour the Apps tab uses for a change from LG's own setting.
 
-Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
+Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. **Search**, LG's search and voice app, is listed too: LG loads it once at each start, and with it off Search opens about a second slower (on a C2, 1.35 s rather than 0.28 s), which matters little if the remote's microphone button is set to something else. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
 
 ### Turn off background services
 
