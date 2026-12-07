@@ -141,6 +141,7 @@ var audioCapabilities = require('./lib/audio');
 var btAudio = require('./lib/btaudio');
 var huesyncTransport = require('./lib/huesync');
 var remotebuttons = require('./lib/remotebuttons');
+var homerelay = require('./lib/homerelay');
 var remoteDetect = require('./lib/remotedetect');
 var logsModule = require('./lib/logs');
 var syslogForwarder = require('./lib/syslog');
@@ -977,6 +978,13 @@ var republishDiscovery = function () {};
 var onRemoteButton = function (button, code) {
   console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
 };
+
+// The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522).
+homerelay.init({
+  onHome: function (down) {
+    if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
+  }
+});
 
 remotebuttons.init({
   onButton: function (button, code) {
@@ -2708,6 +2716,7 @@ function startGlasshouseHome() {
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
     readsHomeKey: function () { return remotebuttons.isSupported(); },
+    homeRelay: homerelay,
     build: TVWEB_DISPLAY_VERSION + '@' + Date.now(),
     homeKeys: function (on) {
       if (remotebuttons.isSupported()) remotebuttons.want('home', on);

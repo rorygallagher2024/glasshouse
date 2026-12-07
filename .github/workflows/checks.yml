@@ -67,6 +67,10 @@ jobs:
     name: Package build
     steps:
       - uses: actions/checkout@v7
+      # Zig builds the Magic Remote's Home relay (native/homerelay) into the package.
+      - run: pip install ziglang==0.14.1
+      - name: Home relay filter test
+        run: python3 native/homerelay/build.py --test
       - run: npm install -g @webos-tools/cli@3.2.6 && python3 scripts/build-ipk.py
       # The Homebrew Channel's own compatibility check, as its listing runs it:
       # it reads every .js file in the package as code for the TV's browser.

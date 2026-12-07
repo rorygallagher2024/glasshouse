@@ -549,6 +549,11 @@ var preloadRefusalLogged = false;
 var beats = 0;
 var holdTimer = null;
 var homeDownAt = 0;
+// The press now down came through lib/homerelay, so LG's ribbon did not open for it.
+var homeDownFromRelay = false;
+// lib/homerelay, which takes the Magic Remote's Home on webOS 2 and 3.
+/** @type {{want: function(boolean): void, running: function(): boolean, available: function(): boolean, status: function(): {state: string}}} */
+var homeRelayModule = { want: function () {}, running: function () { return false; }, available: function () { return false; }, status: function () { return { state: 'off' }; } };
 // After a short Home press, the check that the view came to the front.
 var openTimer = null;
 // WebAppMgr being started again for a view that did not draw.
@@ -1015,7 +1020,7 @@ function readConfig() {
     wasEnabled = false;
     escaped = false;
     stopBeatWatch();
-    homeKeysFn(false);
+    homeKeys(false);
   }
   return config;
 }
@@ -3105,8 +3110,8 @@ function toLgHome(why, cb) {
     escaped = true;
     stopBeatWatch();
     return setHomeKey('', function () {
-      // webOS 3: the press itself opened LG's ribbon.
-      if (homeKeyRead()) return cb({ ok: true });
+      // webOS 3: the press itself opened LG's ribbon, unless the relay took it.
+      if (homeKeyRead() && !homeDownFromRelay) return cb({ ok: true });
       readSettings(['defaultApps'], function (s) {
         var homeApp = (s && s.defaultApps && s.defaultApps.home) || '';
         if (homeApp && homeApp !== HOME_APP) {
@@ -3337,6 +3342,16 @@ function lgHomeOpensOnClose() {
   return /^[56]\./.test(String(webosVersion || '')) || liteSeven();
 }
 
+
+/*
+ * The remote's Home button watched (lib/remotebuttons) while Glasshouse Home
+ * is on. On webOS 2 and 3 the Magic Remote's is also taken before LG's ribbon
+ * (lib/homerelay), where the TV has the relay and the remote's two devices.
+ */
+function homeKeys(on) {
+  homeKeysFn(on);
+  homeRelayModule.want(homeKeyRead() && on);
+}
 
 // The Home key's target in the key filter, where the TV has one.
 function setHomeKey(id, cb) {
@@ -4289,8 +4304,8 @@ function foregroundChanged(id) {
   });
 }
 
-// The remote's Home button, as remotebuttons reports it: held, LG's Home.
-function homeKey(down) {
+// The remote's Home button, as remotebuttons or homerelay report it: held, LG's Home.
+function homeKey(down, from) {
   var wasHeld = !holdTimer && homeDownAt && nowMs() - homeDownAt >= holdMs;
   if (holdTimer) clearTimeout(holdTimer);
   holdTimer = null;
@@ -4337,6 +4352,7 @@ function homeKey(down) {
     return;
   }
   homeDownAt = nowMs();
+  homeDownFromRelay = from === 'relay';
   homeDownInSaver = powerState === 'Screen Saver';
   if (escaped) return;
   holdTimer = setTimeout(function () {
@@ -4788,6 +4804,8 @@ function status(cb) {
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: startLayoutAvailable(),
+        // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
+        magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
         history: !!(historyModule && historyModule.enabled && historyModule.enabled()),
         wallpapers: wallpapers.status(),
@@ -4893,6 +4911,7 @@ function init(opts) {
   onDeviceNamesFn = opts.onDeviceNames || function () {};
   setHomeKeyFn = opts.setHomeKey || function (id, cb) { cb({ ok: true, none: true }); };
   readsHomeKeyFn = opts.readsHomeKey || function () { return false; };
+  if (opts.homeRelay) homeRelayModule = opts.homeRelay;
   holdMs = opts.holdMs || HOLD_MS;
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
@@ -5088,7 +5107,7 @@ function start(done) {
       return disable(function (r) { if (!r.ok) console.error('home: ' + r.error); done(); });
     }
     if (c.enabled) {
-      homeKeysFn(true);
+      homeKeys(true);
       handOverFn(hideApps);
     }
     function clearPreviousTakeover(next) {
@@ -5184,7 +5203,7 @@ function stop() {
   followLiveChannel(false);
   clearTimeout(appRefreshTimer);
   appRefreshTimer = null;
-  homeKeysFn(false);
+  homeKeys(false);
   recent.flush();
 }
 
@@ -5240,14 +5259,14 @@ module.exports = {
     change(function (done) {
       enable(function (r) {
         if (r.ok) {
-          homeKeysFn(true);
+          homeKeys(true);
           handOverFn(hideApps);
         }
         done(r);
       });
     }, cb);
   },
-  disable: function (cb) { change(function (done) { disable(function (r) { homeKeysFn(false); done(r); }); }, cb); },
+  disable: function (cb) { change(function (done) { disable(function (r) { homeKeys(false); done(r); }); }, cb); },
   uninstall: function (cb) { change(uninstall, cb); },
   beat: beat,
   wakeFocusReported: wakeFocusReported,
