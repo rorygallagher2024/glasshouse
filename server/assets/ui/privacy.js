@@ -320,7 +320,7 @@ function renderAdBlockCards(mode) {
     {
       id: 'full',
       title: t('pv.adblock.full', 'Everything'),
-      sub: t('pv.adblock.full.detail', 'Also blocks LG\'s platform services, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working.'),
+      sub: t('pv.adblock.full.detail', 'Also blocks LG\'s platform services and LG force-pushing promoted apps, so the LG ThinQ app can no longer control the TV, and the app store, software updates and LG Channels may stop working.'),
       rows: [
         [t('pv.adblock.row.ads', 'Home ads & ACR'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],
         [t('pv.adblock.row.diag', 'Diagnostics & logs'), t('pv.adblock.state.blocked', 'Blocked'), 'good'],

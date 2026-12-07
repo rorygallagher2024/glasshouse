@@ -33,7 +33,7 @@ var RCU_KEY_CODES = {
   fastForward: 208,
   fastforward: 208,
   rewind: 168,
-  // The remote's CH+ and CH-: Live TV changes channel, and so does Internet TV in Home.
+  // The remote's CH+ and CH-: Live TV changes channel, and so does IPTV in Home.
   channelUp: 402,
   channelDown: 403
 };
@@ -84,6 +84,15 @@ var ENERGY_SAVING_VALUES = names.ENERGY_SAVING_STEPS;
 var LOGO_DIMMING_VALUES = Object.keys(names.LOGO_DIMMING);
 
 var luna = null;
+/*
+ * LG's own switch for updating store apps by themselves, option.appUpdateMode,
+ * 'auto' or 'manual' ('manual' as LG ships it). LG's menus hide it; its apps
+ * screen reads it (com.webos.app.homeconnect, a C2 on webOS 9.2.2). null where
+ * not read yet or where the TV has no such setting. With Glasshouse Home in
+ * LG's Home's place, LG's Home cannot ask about a pending update when an app
+ * is opened (#1927), so updating by themselves keeps them from waiting.
+ */
+var appUpdateMode = null;
 // luna's callUrgent: remote key presses go ahead of telemetry's queued reads.
 var lunaUrgent = null;
 var clearLunaCache = function () {};
@@ -279,6 +288,22 @@ function sendMediaKey(cmd, cb) {
 // at the call, where it shows, rather than answering as though it had worked.
 function isFromHbc() { return fromHbcFn(); }
 function getUpdateSummary() { return updateSummaryFn(); }
+
+function readAppUpdateMode(cb) {
+  cb = typeof cb === 'function' ? cb : function () {};
+  if (!luna) return cb(appUpdateMode);
+  luna('com.webos.settingsservice/getSystemSettings', { category: 'option', keys: ['appUpdateMode'] }, function (r) {
+    var v = r && r.settings && r.settings.appUpdateMode;
+    appUpdateMode = v === 'auto' || v === 'manual' ? v : null;
+    cb(appUpdateMode);
+  });
+}
+
+// Whether store apps update by themselves, as last read (read again for the next ask); null where unknown.
+function appAutoUpdate() {
+  readAppUpdateMode();
+  return appUpdateMode === null ? null : appUpdateMode === 'auto';
+}
 
 /*
  * Writes ntp settings and restarts the client with them. The answer waits for
@@ -538,6 +563,11 @@ function doControl(action, value, cb) {
                   { id: names.inputAppId(value) },
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
 
+    case 'soundTest':
+      return luna('com.webos.applicationManager/launch',
+                  { id: 'com.webos.app.customersupport', params: { target: 'soundTest' } },
+                  function (r) { cb({ ok: !!(r && r.returnValue) }); });
+
     case 'sendText':
       /*
        * The dashboard's keyboard box: types into the text field in focus on
@@ -772,6 +802,7 @@ function doControl(action, value, cb) {
           }, next);
         } : function (next) { next(null); };
         setLive(function (r) {
+          if (hasLive && r && r.returnValue) privacy.rememberHeld('livePlus', '', !acrOn);
           /* Whichever consent flags this firmware's ACR client reads. A flag
              withdrawn takes its agreements with it, and with them any other
              flag resting on them, counted in alsoChanged. */
@@ -986,6 +1017,14 @@ function doControl(action, value, cb) {
         privacy.clearCache();
         cb(r);
       });
+
+    // The picture mode on screen back to LG's defaults, as LG's own Reset.
+    case 'pictureReset':
+      return lgSettings.resetPicture(cb);
+
+    // The white balance of the picture on screen back to LG's, as LG's own Reset.
+    case 'whiteBalanceReset':
+      return lgSettings.resetWhiteBalance(cb);
 
     case 'piccap':
       // PicCap's screen capture, which feeds an ambient light.
@@ -1334,6 +1373,17 @@ function doControl(action, value, cb) {
         cb((r && r.ok) ? getUpdateSummary() : r);
       });
 
+    case 'appAutoUpdate':
+      var appAuto = value === true || value === 'on' || value === 'true';
+      if (appUpdateMode === null) return cb({ ok: false, error: msg('srv.appUpdate.notOffered', 'This TV has no such setting') });
+      return luna('com.webos.settingsservice/setSystemSettings',
+                  { category: 'option', settings: { appUpdateMode: appAuto ? 'auto' : 'manual' } }, function (r) {
+        if (!(r && r.returnValue)) return cb({ ok: false, error: msg('srv.appUpdate.refused', 'The TV did not take the change') });
+        appUpdateMode = appAuto ? 'auto' : 'manual';
+        console.log('controls: store apps ' + (appAuto ? 'update by themselves' : 'wait to be updated'));
+        cb(typeof updateSummaryFn === 'function' ? getUpdateSummary() : { ok: true });
+      });
+
     case 'updateAutoCheck':
       return updater.setAutoCheck(value === true || value === 'on' || value === 'true', function (r) {
         if (r && !r.ok) return cb(r);
@@ -1350,6 +1400,12 @@ function doControl(action, value, cb) {
     case 'closeInputBanner':
       if (!inputBanner) return cb({ ok: false, error: 'not available' });
       return inputBanner.setEnabled(value === true || value === 'on' || value === 'true', function (r) {
+        cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
+      });
+
+    case 'hideInputBanner':
+      if (!inputBanner) return cb({ ok: false, error: 'not available' });
+      return inputBanner.setHideEnabled(value === true || value === 'on' || value === 'true', function (r) {
         cb(r && r.ok ? { ok: true, inputBanner: inputBanner.summary() } : r);
       });
 
@@ -1656,6 +1712,8 @@ function init(opts) {
 
 module.exports = {
   init: init,
+  readAppUpdateMode: readAppUpdateMode,
+  appAutoUpdate: appAutoUpdate,
   doControl: doControl,
   injectKey: injectKey,
   sendMediaKey: sendMediaKey,

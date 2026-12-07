@@ -40,7 +40,7 @@ var RESUBSCRIBE_MS = 200;
  */
 var cfg = { enabled: true, url: '', token: '', tlsRejectUnauthorized: true, updateMode: 'websocket' };
 var lastStatus = { ok: null, message: '', error: '', checkedAt: 0 };
-// For the HA & MQTT tab's Connection box, as the MQTT one shows its broker:
+// For the Home Assistant tab's connection strip, as the MQTT one shows its broker:
 // how long Home Assistant last took to answer, and when an entity was last read.
 var lastLatencyMs = null;
 var lastReadAt = 0;
@@ -68,9 +68,12 @@ var wsSubscribed = {};
 var wsPending = null;
 var wsResubTimer = null;
 // A change to the watched ids while a subscription is unanswered waits for
-// it; a refused one is not asked again until the socket reconnects.
+// it; a refused one is not asked again until the socket reconnects. Where
+// subscribe_trigger is refused as unauthorized (non-admin token), the socket
+// falls back to subscribe_events (state_changed) once for its lifetime.
 var wsResubAgain = false;
 var wsRefused = false;
+var wsEventsFallback = false;
 // Home Assistant's own ping, for the Connection box's response time where
 // reads come from the push and no longer measure it, and to notice a
 // connection that died without closing.
@@ -241,6 +244,81 @@ function requestHaJson(targetUrl, token, opts, cb) {
   });
   if (payload !== null) req.write(payload);
   req.end();
+}
+
+/*
+ * Relays a camera's live picture to res, as Home Assistant's MJPEG stream
+ * (/api/camera_proxy_stream), so the TV's page gets it without the token.
+ * Ends when either side does. cb(error) once, with '' when the stream
+ * started; a stream that never starts is answered 502 here.
+ *
+ * The doorbell of the first install measured (a UniFi G4 Doorbell Pro) sent
+ * 2 frames a second of about 108 KB, its first byte 0.1 s after the request.
+ */
+function streamCamera(entityId, req, res, cb) {
+  cb = cb || function () {};
+  if (!configured()) {
+    res.writeHead(503, { 'Content-Type': 'text/plain' });
+    res.end('Home Assistant API not set up');
+    return cb('not configured');
+  }
+  var parsed = url.parse(cfg.url + '/api/camera_proxy_stream/' + encodeURIComponent(entityId));
+  var isHttps = parsed.protocol === 'https:';
+  var lib = isHttps ? https : http;
+  var done = false;
+  var piped = null;
+  /** @type {https.RequestOptions} */
+  var reqOpts = {
+    hostname: parsed.hostname,
+    port: parsed.port || (isHttps ? 443 : 80),
+    path: parsed.path,
+    method: 'GET',
+    headers: { 'Authorization': 'Bearer ' + cfg.token }
+  };
+  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  function fail(code, text) {
+    if (done) return;
+    done = true;
+    if (!res.headersSent) {
+      res.writeHead(code, { 'Content-Type': 'text/plain' });
+      res.end(text);
+    } else {
+      res.end();
+    }
+    cb(text);
+  }
+  var upstream = lib.request(reqOpts, function (up) {
+    if (up.statusCode !== 200) {
+      up.resume();
+      return fail(502, 'Home Assistant answered ' + up.statusCode + ' for ' + entityId);
+    }
+    done = true;
+    upstream.setTimeout(0);
+    res.writeHead(200, {
+      'Content-Type': up.headers['content-type'] || 'multipart/x-mixed-replace',
+      'Cache-Control': 'no-store'
+    });
+    piped = up;
+    up.pipe(res);
+    cb('');
+  });
+  upstream.setTimeout(TIMEOUT_MS, function () {
+    upstream.abort();
+    fail(504, 'Home Assistant did not start the camera within ' + TIMEOUT_MS + ' ms');
+  });
+  upstream.on('error', function (e) {
+    fail(502, formatRequestError(e, parsed.hostname, isHttps, cfg.tlsRejectUnauthorized !== false));
+  });
+  // The page closed, or the response was ended here: nothing more is read
+  // from Home Assistant.
+  function stop() {
+    if (piped) piped.unpipe(res);
+    upstream.abort();
+  }
+  req.on('close', stop);
+  res.on('close', stop);
+  res.on('finish', stop);
+  upstream.end();
 }
 
 // A cache entry as read() hands it back, or null for one not yet seeded.
@@ -463,6 +541,7 @@ function wsStop() {
   wsPending = null;
   wsResubAgain = false;
   wsRefused = false;
+  wsEventsFallback = false;
   // Changes made while the socket was down never arrive, so nothing cached
   // before it is trusted after it: reads go to REST until it is back.
   cache = {};
@@ -490,7 +569,9 @@ function wsScheduleReconnect() {
  * a change to one of those (its state or any attribute) and nothing else. The
  * new subscription is asked for before the old one is dropped, so no change
  * falls between them. subscribe_trigger is in Home Assistant's documented
- * WebSocket API; "platform" is accepted by every version that has it.
+ * WebSocket API (admin-only in Home Assistant); on an unauthorized refusal the
+ * socket falls back to subscribe_events (state_changed) and filters locally to
+ * watched ids.
  */
 function wsResubscribe() {
   wsResubTimer = null;
@@ -506,8 +587,22 @@ function wsResubscribe() {
     wsPending = null;
     return;
   }
+  if (wsEventsFallback && old) {
+    var prev = wsSubscribed;
+    wsSubscribed = {};
+    for (var i = 0; i < ids.length; i++) {
+      wsSubscribed[ids[i]] = true;
+      if (!prev[ids[i]]) fetchAndCache(ids[i], function () {});
+    }
+    return;
+  }
   var id = wsNextId++;
-  wsPending = { id: id, ids: ids, old: old };
+  if (wsEventsFallback) {
+    wsPending = { id: id, ids: ids, old: 0, mode: 'events' };
+    wsSend(ws, { id: id, type: 'subscribe_events', event_type: 'state_changed' });
+    return;
+  }
+  wsPending = { id: id, ids: ids, old: old, mode: 'trigger' };
   wsSend(ws, { id: id, type: 'subscribe_trigger', trigger: { platform: 'state', entity_id: ids } });
 }
 
@@ -517,13 +612,19 @@ function wsScheduleResubscribe() {
   if (wsResubTimer.unref) wsResubTimer.unref();
 }
 
-// Home Assistant's answer to a subscribe_trigger.
+// Home Assistant's answer to subscribe_trigger or subscribe_events.
 function wsSubscribeResult(message) {
   var pending = wsPending;
   wsPending = null;
   var again = wsResubAgain;
   wsResubAgain = false;
   if (!message.success) {
+    if (pending.mode === 'trigger' && message.error && message.error.code === 'unauthorized') {
+      console.log('haentity: subscribe_trigger is unauthorized (non-admin token); falling back to state_changed events');
+      wsEventsFallback = true;
+      wsResubscribe();
+      return;
+    }
     var why = message.error && message.error.message ? message.error.message : 'no reason given';
     console.error('haentity: Home Assistant refused the state subscription (' + why + '); reads stay with REST');
     wsRefused = true;
@@ -542,12 +643,19 @@ function wsSubscribeResult(message) {
   }
 }
 
-// cache[entity_id] from a state trigger's to_state, for a watched id.
+// cache[entity_id] from a state trigger's to_state or state_changed's new_state, for a watched id.
 function wsHandleEvent(message) {
-  var trigger = message && message.event && message.event.variables && message.event.variables.trigger;
-  var entityId = trigger && trigger.entity_id;
+  var ev = message && message.event;
+  if (!ev) return;
+  var entityId, newState;
+  if (ev.variables && ev.variables.trigger) {
+    entityId = ev.variables.trigger.entity_id;
+    newState = ev.variables.trigger.to_state;
+  } else if (ev.event_type === 'state_changed' && ev.data) {
+    entityId = ev.data.entity_id;
+    newState = ev.data.new_state;
+  }
   if (typeof entityId !== 'string' || !Object.prototype.hasOwnProperty.call(watchedAt, entityId)) return;
-  var newState = trigger.to_state;
   if (!newState || typeof newState.state !== 'string') { delete cache[entityId]; return; }
   cache[entityId] = {
     state: newState.state,
@@ -803,6 +911,7 @@ module.exports = {
   readMany: readMany,
   list: list,
   callService: callService,
+  streamCamera: streamCamera,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,

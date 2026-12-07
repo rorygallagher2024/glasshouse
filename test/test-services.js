@@ -187,7 +187,44 @@ function testRetiredStub() {
     services.switchHidden('iotframework', true, function (r) {
       assert.strictEqual(r.ok, false, 'and it cannot be switched off again');
       console.log('  ✓ Smart Home Device Polling, no longer offered, is put back at start');
-      console.log('ALL test-services.js assertions passed!\n');
+      testStopLeftoverUnitProcess();
     });
+  });
+}
+
+// Disabling a systemd-backed service also stops any matching bin process left running outside the unit (#1869).
+function testStopLeftoverUnitProcess() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-unit-' + process.pid);
+  var tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
+  var cmds = [], killed = [], camPids = [4321];
+  services.init({
+    stateDir: dir,
+    initDir: initDir,
+    transientDir: tDir,
+    systemctl: '/fake/systemctl',
+    stopWaitMs: 5,
+    run: function (cmd, args, cb) {
+      cmds.push([cmd].concat(args).join(' '));
+      setImmediate(function () { cb(null, '', ''); });
+    },
+    running: function () {
+      return camPids.length ? { 'com.webos.service.camera2': camPids.slice() } : {};
+    },
+    kill: function (pid, sig) {
+      killed.push(pid + ':' + sig);
+      camPids = [];
+    }
+  });
+  services.toggleService('camera', true, function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(res.disabled, true);
+    assert.strictEqual(res.running, false);
+    assert.ok(cmds.indexOf('/fake/systemctl stop com.webos.service.camera.service') !== -1);
+    assert.deepEqual(killed, ['4321:SIGTERM'], 'stops camera2 process running outside the unit');
+    assert.strictEqual(camPids.length, 0);
+    services.init({ systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+    console.log('  ✓ disabling a unit-backed service stops matching bin processes outside the unit (#1869)');
+    console.log('ALL test-services.js assertions passed!\n');
   });
 }

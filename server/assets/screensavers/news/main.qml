@@ -32,6 +32,9 @@ WebOSWindow {
 
     Text { id: metric; visible: false; text: "0" }
 
+    // A headline shown on its own is measured here, on one line at the full size.
+    Text { id: probe; visible: false; textFormat: Text.StyledText; wrapMode: Text.NoWrap; font.pixelSize: win.tickerPx }
+
     property string digitFamily: ""
 
     // The first face whose "0" comes out a plausible digit width at this size:
@@ -74,6 +77,9 @@ WebOSWindow {
     // Each headline on its own for this long, fading to the next, as Home's
     // strip shows them unless set to running: 0 runs them right to left.
     property int flipMs: 8000
+    // The headlines' size, and the smallest one too long for its line is shown at.
+    property int tickerPx: Math.round(42 * win.unit)
+    property int tickerMinPx: Math.round(30 * win.unit)
     property var flipPart: []
     property int flipAt: 0
     property bool flipShown: false
@@ -147,6 +153,9 @@ WebOSWindow {
             return;
         }
         ticker.elide = Text.ElideNone;
+        ticker.font.pixelSize = win.tickerPx;
+        ticker.wrapMode = Text.NoWrap;
+        ticker.maximumLineCount = 1;
         ticker.horizontalAlignment = Text.AlignLeft;
         ticker.width = Qt.binding(function () { return ticker.implicitWidth; });
         ticker.opacity = 1;
@@ -161,6 +170,20 @@ WebOSWindow {
         run.start();
     }
 
+    // A headline on its own is read whole: one too long for its line is
+    // shown smaller, down to tickerMinPx, then on two lines, and only one too
+    // long for those is cut short.
+    function fitHeadline(text) {
+        probe.text = text;
+        var wide = probe.implicitWidth, room = ticker.width;
+        var px = wide > room && wide > 0 ? Math.max(win.tickerMinPx, Math.floor(win.tickerPx * room / wide * 0.98)) : win.tickerPx;
+        var twoLines = wide * px / win.tickerPx > room;
+        ticker.font.pixelSize = px;
+        ticker.wrapMode = twoLines ? Text.WordWrap : Text.NoWrap;
+        ticker.maximumLineCount = twoLines ? 2 : 1;
+        ticker.text = text;
+    }
+
     // Fade out, then the next headline in; after the run's last, the next run.
     function nextFlip() {
         if (win.flipShown) {
@@ -171,7 +194,7 @@ WebOSWindow {
             return;
         }
         if (win.flipAt >= win.flipPart.length) { win.startRun(); return; }
-        ticker.text = win.runOf([win.flipPart[win.flipAt]]);
+        win.fitHeadline(win.runOf([win.flipPart[win.flipAt]]));
         win.flipAt = win.flipAt + 1;
         ticker.opacity = 1;
         win.flipShown = true;
@@ -231,8 +254,9 @@ WebOSWindow {
         id: strip
         x: win.withClock ? Math.max(0, Math.min(win.width - width, block.x + (block.width - width) / 2)) : 0
         width: win.withClock ? Math.round(1200 * win.unit) : win.width
-        height: Math.round(70 * win.unit)
-        y: win.height - height - Math.round(60 * win.unit)
+        // Room for two lines of the smallest size; one line sits at its middle.
+        height: Math.round(104 * win.unit)
+        y: win.height - height - Math.round(43 * win.unit)
         clip: true
 
         Behavior on y { NumberAnimation { duration: 2600; easing.type: Easing.InOutQuad } }
@@ -241,7 +265,7 @@ WebOSWindow {
             id: ticker
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.StyledText
-            font.pixelSize: Math.round(42 * win.unit)
+            font.pixelSize: win.tickerPx
             color: win.inkBright
             wrapMode: Text.NoWrap
             text: ""
@@ -282,7 +306,8 @@ WebOSWindow {
         var margin = Math.round(40 * win.unit);
         var spanX = Math.max(0, win.width - block.width - margin * 2);
         if (win.withClock) {
-            var gap = Math.round(20 * win.unit);
+            // The strip is taller than a line by 34: its one line stays 20 under the clock.
+            var gap = Math.round(3 * win.unit);
             var spanUnder = Math.max(0, win.height - block.height - gap - strip.height - margin * 2);
             // From the new place, not block.y, which its Behavior is still moving.
             var underY = margin + Math.random() * spanUnder;
@@ -294,7 +319,7 @@ WebOSWindow {
         var spanY = Math.max(0, strip.y - block.height - margin * 2);
         block.x = margin + Math.random() * spanX;
         block.y = margin + Math.random() * spanY;
-        strip.y = win.height - strip.height - Math.round((40 + Math.random() * 40) * win.unit);
+        strip.y = win.height - strip.height - Math.round((23 + Math.random() * 40) * win.unit);
     }
 
     Timer { interval: 1000; running: true; repeat: true; onTriggered: win.refresh() }

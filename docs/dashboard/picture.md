@@ -23,6 +23,26 @@ the tab shows within a few seconds.
 A change marks the mode as adjusted, as LG's menu does, so LG's own **Reset**
 puts it back.
 
+## LG's defaults, and Reset
+
+Each setting that a picture mode's Reset puts back shows LG's default for the
+mode and input on screen. A slider has a short mark under its track at LG's
+value; on the web dashboard, clicking the mark puts that one setting back. A
+list labels LG's value **(default)**. A switch set differently from LG says
+**Default value: On** (or Off) in its description. In the TV app, a setting
+that differs shows its default value under its name. The mode itself,
+Filmmaker Mode, energy saving, Reduce Blue Light, aspect ratio, Just Scan and
+TruMotion have none, since the mode's Reset leaves them alone.
+
+**Reset** (under the settings, and at the end of the TV app's tab) does what
+the Reset in LG's own Picture menu does: every setting of the picture mode on
+screen, for the input on screen, goes back to LG's defaults, and the mode is
+no longer marked as adjusted. Other inputs and picture modes, and the per-app
+settings, stay as they are. The web dashboard asks first, and the TV app asks
+for OK a second time. It cannot be undone; **Export JSON** beforehand keeps a
+record of the values. A mode locked by an ISF calibration is not reset here,
+as LG's menu asks for the calibrator's PIN first.
+
 ## Export current settings
 
 On the web dashboard, **Export JSON** downloads the picture settings for what is on screen now, as the TV reports them, including aspect ratio, Just Scan and TruMotion for that app or input. Nothing on the TV changes. The file is for keeping or comparing; it cannot be loaded back.
@@ -38,6 +58,20 @@ for each app and input, and show while video is on screen.
 
 Hidden settings and choices LG marks inactive cannot be written. If a change
 is refused, the web tab restores the value read from the TV.
+
+White balance has LG's **Method** where the TV offers one: 2 points uses the
+gain and offset, and a multipoint method (10 or 22 points on a C2, 20 on a B8)
+adds a table on the web dashboard with red, green, blue and luminance at each
+signal level. In HDR, LG offers 10 or 22 points by code value instead, and
+the table names each point by its code value, as LG's menu does. Only the
+points of the method chosen are shown, as in LG's menu.
+The gain and offset stay, since they still change the picture with a
+multipoint method on. The TV app has the method but not the table.
+
+**Reset white balance**, at the end of the White balance section on the web
+dashboard, puts the method, gain, offset and every point of the picture mode on
+screen back to LG's defaults, as Reset in LG's White Balance menu does. It asks
+first, and leaves other inputs and picture modes alone.
 
 Colour management follows LG's **Colour adjustment** where the TV has one, as
 a C2 does: it heads the section, and the colours are greyed out until it is set

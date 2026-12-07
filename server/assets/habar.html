@@ -381,11 +381,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       tick();
       if (!j.configured) {
-        if (!silent) showFallback(t('srv.habar.notConfigured', 'Home Assistant is not configured'), t('habar.setUp', 'Set it up on the HA & MQTT tab'));
+        if (!silent) showFallback(t('srv.habar.notConfigured', 'Home Assistant is not configured'), t('habar.setUpTab', 'Set it up on the Home Assistant tab'));
         return;
       }
       if (!j.tiles || !j.tiles.length) {
-        if (!silent) showFallback(t('habar.empty', 'No entities on bar yet'), t('habar.emptyHint', 'Add entities on the HA & MQTT tab'));
+        if (!silent) showFallback(t('habar.empty', 'No entities on bar yet'), t('habar.emptyHintTab', 'Add entities on the Home Assistant tab'));
         return;
       }
       tiles = j.tiles;

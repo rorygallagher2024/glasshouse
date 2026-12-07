@@ -91,7 +91,7 @@
     <button type="button" role="tab" data-tab="privacy"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z"/></svg><span data-t="tab.privacy">Privacy</span></button>
     <button type="button" role="tab" data-tab="advanced"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span data-t="tab.system">System</span></button>
     <div class="nav-grp" role="presentation" translate="no">Glasshouse</div>
-    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">HA &amp; MQTT</span></button>
+    <button type="button" role="tab" data-tab="mqtt"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg><span translate="no">Home Assistant</span></button>
     <button type="button" role="tab" data-tab="server"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/></svg><span data-t="tab.server">Server</span></button>
     <button type="button" role="tab" data-tab="tools"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 10l3 2.5L7 15M12.5 15h4"/></svg><span data-t="tab.tools">Tools</span></button>
   </nav>
@@ -710,6 +710,18 @@
   </div>
   <div id="pic-groups" data-reload="loadPicture"></div>
   <div id="pic-export-table" hidden>
+    <div id="pic-reset-row" hidden>
+      <div class="pv-sec pic-sec" data-t="pic.group.reset">Reset</div>
+      <div class="prot-table">
+        <div class="prot-row">
+          <div class="prot-main">
+            <div class="prot-title" data-t="pic.resetTitle">Reset picture mode</div>
+            <div class="prot-desc" data-t="pic.resetDesc">Puts every setting of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own Picture menu does.</div>
+          </div>
+          <div class="prot-status"><button type="button" class="pill idle" id="pic-reset" onclick="resetPicture()" data-t="pic.reset">Reset</button></div>
+        </div>
+      </div>
+    </div>
     <div class="pv-sec pic-sec" data-t="pic.group.export">Export</div>
     <div class="prot-table">
       <div class="prot-row">
@@ -730,7 +742,7 @@
     <ol class="audio-path" id="audio-path"></ol>
   </div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
-  <div class="prot-table" id="audio-settings" data-reload="loadAudio"></div>
+  <div id="audio-settings" data-reload="loadAudio"></div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -1024,6 +1036,13 @@
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-tvblock" onclick="toggleTvUpdates()">&mdash;</button></div>
     </div>
+    <div class="prot-row" id="upd-appauto-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="server.appUpdates.auto">Update apps automatically</div>
+        <div class="prot-desc" data-t="server.appUpdates.auto.desc">Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="upd-appauto" onclick="toggleAppAutoUpdate()">&mdash;</button></div>
+    </div>
   </div>
 
   <div class="pv-sec adv-sec" id="adv-display" hidden data-t="adv.display">Display</div>
@@ -1110,101 +1129,133 @@
       <div class="prot-status"><button type="button" class="pill idle" id="ss-exp-btn" onclick="toggleSsExperimental()">&mdash;</button></div>
     </div>
   </div>
-  <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
-  <div class="ss-split">
-  <div id="ss-list" class="ss-list"></div>
-  <div class="ss-side">
-  <div class="ss-level-row" id="ss-level-row" hidden>
-    <div class="ss-level-lbl"><span data-t="ss.brightness">Brightness</span> &middot; <span id="ss-bright-lbl" class="num">&mdash;</span></div>
-    <div class="vol-row ss-bright-row">
-      <div class="vol-wrap full" id="ss-bright-wrap" role="group" aria-label="Brightness" data-t-aria-label="ss.brightness">
-        <div class="vol-fill" id="ss-bright-fill"></div>
-        <input type="range" id="ss-bright-slider" min="5" max="100" step="5" value="65" aria-label="Brightness" data-t-aria-label="ss.brightness">
+  <div class="ss-hero" id="ss-hero">
+    <div class="ss-hero-main">
+      <div class="ss-hero-visual">
+        <div class="ss-hero-frame">
+          <img class="ss-hero-img" id="ss-hero-img" alt="" hidden onerror="this.hidden=true;q('ss-hero-empty').hidden=false;">
+          <div class="ss-thumb-empty" id="ss-hero-empty" hidden></div>
+          <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+        </div>
+        <div class="ss-hero-act">
+          <button type="button" id="ss-toggle" onclick="pressScreensaver('ss-toggle')">&mdash;</button>
+        </div>
+      </div>
+      <div class="ss-hero-info">
+        <div class="ss-hero-head">
+          <div class="ss-hero-title" id="ss-hero-title">&mdash;</div>
+          <div class="ss-hero-desc" id="ss-hero-desc"></div>
+          <div class="ss-hero-meta" id="ss-hero-meta" hidden></div>
+        </div>
+        <div class="ss-hero-controls">
+          <div class="ss-level-row" id="ss-level-row" hidden>
+            <div class="ss-level-lbl"><span data-t="ss.brightness">Brightness</span> &middot; <span id="ss-bright-lbl" class="num">&mdash;</span></div>
+            <div class="vol-row ss-bright-row">
+              <div class="vol-wrap full" id="ss-bright-wrap" role="group" aria-label="Brightness" data-t-aria-label="ss.brightness">
+                <div class="vol-fill" id="ss-bright-fill"></div>
+                <input type="range" id="ss-bright-slider" min="5" max="100" step="5" value="65" aria-label="Brightness" data-t-aria-label="ss.brightness">
+              </div>
+            </div>
+          </div>
+
+          <div class="ss-level-row" id="ss-choice-row" hidden>
+            <div class="ss-level-lbl" id="ss-choice-lbl"></div>
+            <!-- A list of its own rather than a select: a select's open list takes no
+                 headings worth the name, and some screen savers have hundreds of options. -->
+            <div class="ss-pick" id="ss-pick">
+              <button type="button" class="pill-sel ss-pick-btn" id="ss-choice" aria-haspopup="listbox" aria-expanded="false"
+                aria-labelledby="ss-choice-lbl ss-choice" onclick="ssPickOpen(q('ss-pick-list').hidden)" onkeydown="ssPickKey(event)">&mdash;</button>
+              <div class="ss-pick-list" id="ss-pick-list" role="listbox" aria-labelledby="ss-choice-lbl" tabindex="-1" hidden
+                onkeydown="ssPickKey(event)"></div>
+            </div>
+          </div>
+
+          <div class="ss-level-row" id="ss-color-row" hidden>
+            <div class="ss-level-lbl" id="ss-color-lbl" data-t="ss.valueColor">Value colour</div>
+            <select class="pill-sel ss-sel" id="ss-color" aria-labelledby="ss-color-lbl ss-color" onchange="pickSsColor(this.value)"></select>
+          </div>
+
+          <div class="ss-level-row" id="ss-poweroff-row">
+            <div class="ss-level-lbl" data-t="ss.powerOff">Power off after</div>
+            <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
+              aria-label="Minutes of screen saver before standby" data-t-aria-label="ss.powerOff.input"></select>
+            <div class="pv-sub" id="ss-poweroff-desc"></div>
+          </div>
+
+          <!-- The picture frame (id "art", lib/art): what it shows now, and its settings in their own dialog -->
+          <div class="ss-level-row ss-control-wide" id="ss-art-row" hidden>
+            <div class="ss-level-lbl" data-t="ss.art.now">Now showing</div>
+            <div class="ss-art-now" id="ss-art-now"></div>
+            <p class="prot-desc ss-art-summary" id="ss-art-summary"></p>
+            <div class="set-actions"><button type="button" class="pill idle" id="ss-frame-open" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+          </div>
+
+          <!-- A Home Assistant screen saver: what it reads, and its settings in their own dialog -->
+          <div class="ss-level-row ss-control-wide" id="ss-ha-row" hidden>
+            <div class="ss-level-lbl" data-t="ss.ha.reads">Reads</div>
+            <p class="prot-desc ss-art-summary" id="ss-ha-summary"></p>
+            <div class="set-actions"><button type="button" class="pill idle" id="ss-ha-open" onclick="openHaSaverSettings()" data-t="ss.ha.settings">Screen saver settings</button></div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="ss-level-row" id="ss-choice-row" hidden>
-    <div class="ss-level-lbl" id="ss-choice-lbl"></div>
-    <!-- A list of its own rather than a select: a select's open list takes no
-         headings worth the name, and some screen savers have hundreds of options. -->
-    <div class="ss-pick" id="ss-pick">
-      <button type="button" class="pill-sel ss-pick-btn" id="ss-choice" aria-haspopup="listbox" aria-expanded="false"
-        aria-labelledby="ss-choice-lbl ss-choice" onclick="ssPickOpen(q('ss-pick-list').hidden)" onkeydown="ssPickKey(event)">&mdash;</button>
-      <div class="ss-pick-list" id="ss-pick-list" role="listbox" aria-labelledby="ss-choice-lbl" tabindex="-1" hidden
-        onkeydown="ssPickKey(event)"></div>
+    <div class="ss-hero-extra" id="ss-hero-extra" hidden>
+      <!-- The News saver's feeds, the same as the Home tab's news strip -->
+      <div class="ss-level-row" id="ss-news-row" hidden>
+        <div class="ss-level-lbl" data-t="home.news.feeds">News feeds</div>
+        <div class="ss-leagues-box">
+          <div class="sub home-info-note" data-t="home.news.feedsDesc">Up to three RSS or Atom feeds, each read every 10 minutes while the strip or the News screen saver shows. The strip and the News screen saver use the same feeds.</div>
+          <div id="ss-news-feeds"></div>
+        </div>
+      </div>
+
+      <!-- The Video saver's details over the video, kept with Home's playlist -->
+      <div class="ss-level-row" id="ss-video-row" hidden>
+        <div class="ss-video-grid">
+          <div class="ss-video-col">
+            <div class="ss-level-lbl" data-t="ss.video.shown">Shown over the video</div>
+            <div class="ss-pool-box ss-video-box" id="ss-video-show"></div>
+          </div>
+          <div class="ss-video-col">
+            <div class="ss-level-lbl" id="ss-video-info-lbl" data-t="ss.video.info">Clock and weather</div>
+            <select class="pill-sel ss-sel" id="ss-video-info-position" aria-labelledby="ss-video-info-lbl ss-video-info-position" onchange="ssVideoStyle('infoPosition', this.value)"></select>
+            <select class="pill-sel ss-sel" id="ss-video-info-size" aria-labelledby="ss-video-info-lbl ss-video-info-size" onchange="ssVideoStyle('infoSize', Number(this.value))"></select>
+            <select class="pill-sel ss-sel" id="ss-video-clock-font" aria-labelledby="ss-video-info-lbl ss-video-clock-font" onchange="ssVideoStyle('clockFont', this.value)"></select>
+          </div>
+          <div class="ss-video-col">
+            <div class="ss-level-lbl" id="ss-video-text-lbl" data-t="ss.video.text">Date, weather and captions</div>
+            <select class="pill-sel ss-sel" id="ss-video-text-font" aria-labelledby="ss-video-text-lbl ss-video-text-font" onchange="ssVideoStyle('textFont', this.value)"></select>
+            <label class="ss-video-colour"><input type="color" id="ss-video-text-color" onchange="ssVideoStyle('textColor', this.value)"> <span data-t="ss.video.colour">Text colour</span></label>
+            <div class="ss-pool-actions ss-video-actions"><button type="button" class="ss-pool-btn" id="ss-video-reset" onclick="ssVideoReset()" data-t="ss.video.reset">Use the default look</button></div>
+          </div>
+        </div>
+        <div class="pv-sub" data-t="ss.video.where">The videos, their order and the captions are set on the Home tab, under Background.</div>
+      </div>
+
+      <div class="ss-level-row" id="ss-pool-row" hidden>
+        <div class="ss-pool-head">
+          <div class="ss-level-lbl"><span data-t="ss.poolTitle">Included in rotation</span> &middot; <span id="ss-pool-count" class="num">&mdash;</span></div>
+          <div class="ss-pool-actions">
+            <button type="button" class="ss-pool-btn" id="ss-pool-all" onclick="ssPoolSelectAll(true)" data-t="ss.poolSelectAll">Select all</button>
+            <button type="button" class="ss-pool-btn" id="ss-pool-none" onclick="ssPoolSelectAll(false)" data-t="ss.poolDeselectAll">Deselect all</button>
+          </div>
+        </div>
+        <div class="ss-pool-box" id="ss-pool-box"></div>
+      </div>
+    </div>
+
+    <div class="ss-hero-foot">
+      <div class="pv-note" id="ss-note"></div>
     </div>
   </div>
 
-  <div class="ss-level-row" id="ss-color-row" hidden>
-    <div class="ss-level-lbl" id="ss-color-lbl" data-t="ss.valueColor">Value colour</div>
-    <select class="pill-sel ss-sel" id="ss-color" aria-labelledby="ss-color-lbl ss-color" onchange="pickSsColor(this.value)"></select>
-  </div>
-
-  <!-- The News saver's feeds, the same as the Home tab's news strip -->
-  <div class="ss-level-row" id="ss-news-row" hidden>
-    <div class="ss-level-lbl" data-t="home.news.feeds">News feeds</div>
-    <div class="ss-leagues-box">
-      <div class="sub home-info-note" data-t="home.news.feedsDesc">Up to three RSS or Atom feeds, each read every 10 minutes while the strip or the News screen saver shows. The strip and the News screen saver use the same feeds.</div>
-      <div id="ss-news-feeds"></div>
+  <div class="ss-gallery-sec">
+    <div class="ss-gallery-head">
+      <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
+      <span class="ss-gallery-count num" id="ss-gallery-count"></span>
     </div>
-  </div>
-
-  <!-- The Video saver's details over the video, kept with Home's playlist -->
-  <div class="ss-level-row" id="ss-video-row" hidden>
-    <div class="ss-level-lbl" data-t="ss.video.shown">Shown over the video</div>
-    <div class="ss-pool-box ss-video-box" id="ss-video-show"></div>
-    <div class="ss-level-lbl ss-video-lbl" id="ss-video-info-lbl" data-t="ss.video.info">Clock and weather</div>
-    <select class="pill-sel ss-sel" id="ss-video-info-position" aria-labelledby="ss-video-info-lbl ss-video-info-position" onchange="ssVideoStyle('infoPosition', this.value)"></select>
-    <select class="pill-sel ss-sel" id="ss-video-info-size" aria-labelledby="ss-video-info-lbl ss-video-info-size" onchange="ssVideoStyle('infoSize', Number(this.value))"></select>
-    <select class="pill-sel ss-sel" id="ss-video-clock-font" aria-labelledby="ss-video-info-lbl ss-video-clock-font" onchange="ssVideoStyle('clockFont', this.value)"></select>
-    <div class="ss-level-lbl ss-video-lbl" id="ss-video-text-lbl" data-t="ss.video.text">Date, weather and captions</div>
-    <select class="pill-sel ss-sel" id="ss-video-text-font" aria-labelledby="ss-video-text-lbl ss-video-text-font" onchange="ssVideoStyle('textFont', this.value)"></select>
-    <label class="ss-video-colour"><input type="color" id="ss-video-text-color" onchange="ssVideoStyle('textColor', this.value)"> <span data-t="ss.video.colour">Text colour</span></label>
-    <div class="ss-pool-actions ss-video-actions"><button type="button" class="ss-pool-btn" id="ss-video-reset" onclick="ssVideoReset()" data-t="ss.video.reset">Use the default look</button></div>
-    <div class="pv-sub" data-t="ss.video.where">The videos, their order and the captions are set on the Home tab, under Background.</div>
-  </div>
-
-  <!-- The picture frame (id "art", lib/art): what it shows now, and its settings in their own dialog -->
-  <div class="ss-level-row" id="ss-art-row" hidden>
-    <div class="ss-level-lbl" data-t="ss.art.now">Now showing</div>
-    <div class="ss-art-now" id="ss-art-now"></div>
-    <p class="prot-desc ss-art-summary" id="ss-art-summary"></p>
-    <div class="set-actions"><button type="button" class="pill idle" id="ss-frame-open" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
-  </div>
-
-  <!-- A Home Assistant screen saver: what it reads, and its settings in their own dialog -->
-  <div class="ss-level-row" id="ss-ha-row" hidden>
-    <div class="ss-level-lbl" data-t="ss.ha.reads">Reads</div>
-    <p class="prot-desc ss-art-summary" id="ss-ha-summary"></p>
-    <div class="set-actions"><button type="button" class="pill idle" id="ss-ha-open" onclick="openHaSaverSettings()" data-t="ss.ha.settings">Screen saver settings</button></div>
-  </div>
-
-  <div class="ss-level-row" id="ss-pool-row" hidden>
-    <div class="ss-level-lbl"><span data-t="ss.poolTitle">Included in rotation</span> &middot; <span id="ss-pool-count" class="num">&mdash;</span></div>
-    <div class="ss-pool-actions">
-      <button type="button" class="ss-pool-btn" id="ss-pool-all" onclick="ssPoolSelectAll(true)" data-t="ss.poolSelectAll">Select all</button>
-      <button type="button" class="ss-pool-btn" id="ss-pool-none" onclick="ssPoolSelectAll(false)" data-t="ss.poolDeselectAll">Deselect all</button>
-    </div>
-    <div class="ss-pool-box" id="ss-pool-box"></div>
-  </div>
-
-  <div class="ss-level-row">
-    <div class="ss-level-lbl" data-t="ss.showNow">Show it now</div>
-    <div class="btns">
-      <button id="ss-toggle" onclick="pressScreensaver('ss-toggle')">&mdash;</button>
-    </div>
-  </div>
-
-  <div class="ss-level-row" id="ss-poweroff-row">
-    <div class="ss-level-lbl" data-t="ss.powerOff">Power off after</div>
-    <select class="pill-sel ss-sel" id="ss-poweroff" onchange="saveSsPowerOff()"
-      aria-label="Minutes of screen saver before standby" data-t-aria-label="ss.powerOff.input"></select>
-    <div class="pv-sub" id="ss-poweroff-desc"></div>
-  </div>
-
-  <div class="pv-note" id="ss-note"></div>
-  </div>
+    <div id="ss-list" class="ss-grid"></div>
   </div>
 
   <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">
@@ -1232,21 +1283,68 @@
   </details>
 </section>
 
-<section class="priv panel" id="appspane" role="tabpanel" hidden>
-  <div class="lbl" data-t="apps.heading">Apps &amp; Home Screen Launcher</div>
+<section class="priv panel" id="appspane" role="tabpanel" data-apps-view="installed" hidden>
+  <div class="apps-top-head">
+    <div class="lbl" data-t="apps.group.apps">Apps</div>
+    <div class="pv-sub apps-top-sub" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
+  </div>
 
-  <div class="apps-grp" id="apps-grp-apps">
-    <div class="apps-grp-h" data-t="apps.group.apps">Apps</div>
-    <div class="pv-sub apps-grp-d" data-t="apps.group.apps.desc">The apps and web pages on the TV: adding them and removing them.</div>
+  <div class="apps-kpi-grid" id="apps-kpi-grid">
+    <button type="button" class="apps-kpi on" id="apps-kpi-installed" data-apps-kpi="installed" aria-pressed="true" onclick="setAppsSubView('installed')">
+      <span class="apps-kpi-lbl" data-t="apps.sub.installed">Installed</span>
+      <span class="apps-kpi-val num" id="apps-kpi-installed-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-installed-sub">&mdash;</span>
+    </button>
+    <button type="button" class="apps-kpi" id="apps-kpi-catalog" data-apps-kpi="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')">
+      <span class="apps-kpi-lbl" data-t="apps.sub.catalog">Catalog</span>
+      <span class="apps-kpi-val num" id="apps-kpi-catalog-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-catalog-sub">&mdash;</span>
+    </button>
+    <button type="button" class="apps-kpi" id="apps-kpi-bg" data-apps-kpi="background" aria-pressed="false" onclick="setAppsSubView('background')">
+      <span class="apps-kpi-lbl" data-t="apps.group.bg">Background</span>
+      <span class="apps-kpi-val num" id="apps-kpi-bg-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-bg-sub">&mdash;</span>
+    </button>
+    <button type="button" class="apps-kpi" id="apps-kpi-net" data-apps-kpi="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden>
+      <span class="apps-kpi-lbl" data-t="apps.dns">DNS app configuration</span>
+      <span class="apps-kpi-val num" id="apps-kpi-net-n">&mdash;</span>
+      <span class="apps-kpi-sub" id="apps-kpi-net-sub">&mdash;</span>
+    </button>
+  </div>
 
-    <details class="pv-d" id="disc-installed-apps">
-      <summary><span data-t="apps.manage">Manage applications</span> <span class="cur" id="apps-installed-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
-      <div class="prot-table catalog-grid" id="apps-installed-list">
-        <div class="sub" style="padding:16px 0" data-t="apps.loadingInstalled">Loading installed apps&hellip;</div>
+  <div class="catalog-seg home-subnav apps-subnav" id="apps-subnav" role="group" aria-label="Apps" data-t-aria-label="apps.group.apps">
+    <button type="button" class="home-sub-btn on" data-apps-view="installed" aria-pressed="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
+    <button type="button" class="home-sub-btn" data-apps-view="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
+    <button type="button" class="home-sub-btn" data-apps-view="background" aria-pressed="false" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
+    <button type="button" class="home-sub-btn" id="apps-sub-net" data-apps-view="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
+  </div>
+
+  <div id="install-modal" class="modal-backdrop" hidden onclick="if(event.target===this)cancelInstall()">
+    <div class="modal-card" id="install-panel" hidden>
+      <div class="prot-title" id="inst-title">&mdash;</div>
+      <div class="prot-desc" id="inst-meta">&mdash;</div>
+      <div class="prot-desc" id="inst-apps"></div>
+      <div id="inst-services-row" hidden>
+        <div class="prot-desc" id="inst-services"></div>
+        <label class="cfg-ent-chk"><input type="checkbox" id="inst-root"><span data-t="apps.install.root">Run services as root (needs the Homebrew Channel)</span></label>
+        <div class="prot-desc" id="inst-root-note" hidden></div>
       </div>
-    </details>
+      <div class="prot-desc" id="inst-cpu" hidden></div>
+      <div class="prot-desc" id="inst-screensaver" hidden></div>
+      <div class="prot-desc" id="inst-space"></div>
+      <div class="prot-desc" id="inst-hash" hidden></div>
+      <div id="inst-store-row" hidden>
+        <div class="prot-desc" data-t="apps.install.store.warn">This app was installed from the LG store. Replacing it stops store updates for it.</div>
+        <label class="cfg-ent-chk"><input type="checkbox" id="inst-replace"><span data-t="apps.install.store.replace">Replace the store version</span></label>
+      </div>
+      <div class="btns" style="margin-top:16px;max-width:420px">
+        <button type="button" id="inst-confirm" onclick="confirmInstall()" data-t="apps.install.confirm">Install</button>
+        <button type="button" id="inst-cancel" onclick="cancelInstall()" data-t="common.cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
 
+  <div class="apps-view" data-apps-sub="installed">
     <div class="pv-note restore-apps" id="restore-apps" hidden>
       <div class="pv-sub" id="restore-apps-text"></div>
       <div class="btns backup-btns">
@@ -1254,108 +1352,51 @@
         <button type="button" id="restore-apps-dismiss" onclick="dismissRestoredApps()" data-t="apps.restore.dismiss">Dismiss</button>
       </div>
     </div>
-    <details class="pv-d" id="disc-install-apps">
-      <summary><span data-t="apps.install">Install homebrew apps</span> <span class="cur" id="apps-catalog-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.install.desc">Apps from the Homebrew Channel catalog.</div>
-      <div class="catalog-seg" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
-        <button type="button" class="catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
-        <button type="button" class="catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
-        <button type="button" class="catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
-        <button type="button" class="catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
-        <button type="button" class="catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
-        <button type="button" class="catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
-      </div>
-      <form class="toast-form" onsubmit="event.preventDefault();">
-        <input type="search" id="catalog-search" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
-          autocomplete="off" spellcheck="false" oninput="renderCatalog()">
-      </form>
-      <div class="sub page-add-msg" id="catalog-msg" role="alert"></div>
-      <div class="pv-note" id="install-status" hidden>
-        <div class="upd-prog" id="inst-prog">
-          <div class="upd-step" id="inst-step"></div>
-          <div class="track" id="inst-track" hidden><b id="inst-bar"></b></div>
+
+    <div class="apps-sec" id="disc-installed-apps">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.manage">Manage applications</div>
+          <span class="apps-sec-count num" id="apps-installed-summary"></span>
+        </div>
+        <div class="apps-sec-acts" id="apps-installed-search-wrap" hidden>
+          <input type="search" id="apps-installed-search" class="apps-filter-in" placeholder="Filter installed apps" data-t-placeholder="apps.installed.search" maxlength="60"
+            autocomplete="off" spellcheck="false" oninput="renderInstalledApps()">
         </div>
       </div>
-      <div id="install-modal" class="modal-backdrop" hidden onclick="if(event.target===this)cancelInstall()">
-        <div class="modal-card" id="install-panel" hidden>
-          <div class="prot-title" id="inst-title">&mdash;</div>
-          <div class="prot-desc" id="inst-meta">&mdash;</div>
-          <div class="prot-desc" id="inst-apps"></div>
-          <div id="inst-services-row" hidden>
-            <div class="prot-desc" id="inst-services"></div>
-            <label class="cfg-ent-chk"><input type="checkbox" id="inst-root"><span data-t="apps.install.root">Run services as root (needs the Homebrew Channel)</span></label>
-            <div class="prot-desc" id="inst-root-note" hidden></div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.manage.desc">Store downloads and user-installed applications. Launch opens the application on the TV, or click Uninstall to permanently remove it and free up internal eMMC flash storage space.</div>
+      <div class="prot-table catalog-grid" id="apps-installed-list">
+        <div class="sub" style="padding:16px 0" data-t="apps.loadingInstalled">Loading installed apps&hellip;</div>
+      </div>
+    </div>
+
+    <div class="apps-sec" id="apps-pushed-wrap">
+      <div class="prot-table apps-surface">
+        <div class="prot-row row-alone">
+          <div class="prot-main">
+            <div class="prot-title" data-t="apps.pushed.title">Remove LG-pushed apps</div>
+            <div class="prot-desc" data-t="apps.pushed.desc">Automatically uninstalls new promotional stub apps LG pushes to the TV in the background, while keeping the LG Content Store working. Existing apps are left alone.</div>
+            <div class="prot-desc" id="apps-pushed-adblock-note" hidden></div>
+            <div class="prot-desc" id="apps-pushed-status" hidden></div>
           </div>
-          <div class="prot-desc" id="inst-cpu" hidden></div>
-          <div class="prot-desc" id="inst-screensaver" hidden></div>
-          <div class="prot-desc" id="inst-space"></div>
-          <div class="prot-desc" id="inst-hash" hidden></div>
-          <div id="inst-store-row" hidden>
-            <div class="prot-desc" data-t="apps.install.store.warn">This app was installed from the LG store. Replacing it stops store updates for it.</div>
-            <label class="cfg-ent-chk"><input type="checkbox" id="inst-replace"><span data-t="apps.install.store.replace">Replace the store version</span></label>
-          </div>
-          <div class="btns" style="margin-top:16px;max-width:420px">
-            <button type="button" id="inst-confirm" onclick="confirmInstall()" data-t="apps.install.confirm">Install</button>
-            <button type="button" id="inst-cancel" onclick="cancelInstall()" data-t="common.cancel">Cancel</button>
+          <div class="prot-status">
+            <button type="button" class="pill idle" id="btn_apps_pushed" onclick="togglePushedApps()" aria-pressed="false">&mdash;</button>
           </div>
         </div>
       </div>
-      <div id="apps-catalog-list">
-        <div class="sub" style="padding:16px 0" data-t="apps.install.loading">Loading the catalog&hellip;</div>
-      </div>
-    </details>
+    </div>
 
-    <details class="pv-d" id="disc-other-catalogs">
-      <summary><span data-t="apps.catalogs">Other app catalogs</span> <span class="cur" id="apps-catalogs-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.catalogs.desc">Catalogs other than the Homebrew Channel's, such as one a developer keeps for their own app. Their apps are listed here and checked for updates, as the Homebrew Channel's are.</div>
-      <div class="pv-note" id="catalogs-off" hidden>
-        <div class="prot-desc" data-t="apps.catalogs.off">Adding a catalog needs Install app from a URL or file turned on, or a token, since whoever runs a catalog chooses what it offers to install.</div>
+    <div class="apps-sec" id="disc-saved-pages">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.pages">Saved web pages</div>
+          <span class="apps-sec-count num" id="apps-pages-summary"></span>
+        </div>
       </div>
-      <form class="toast-form page-add" id="catalog-add-form" hidden onsubmit="event.preventDefault();addCatalog();">
-        <input type="text" id="catalog-url" placeholder="Catalog address, or its GitHub page" data-t-placeholder="apps.catalogs.placeholder" maxlength="2048"
-          autocomplete="off" spellcheck="false">
-        <button type="submit" id="catalog-add-btn" data-t="apps.catalogs.add">Add catalog</button>
-      </form>
-      <div class="sub page-add-msg" id="catalogs-msg" role="alert"></div>
-      <div class="prot-table" id="apps-catalogs-repos"></div>
-      <form class="toast-form" id="others-search-form" hidden onsubmit="event.preventDefault();">
-        <input type="search" id="others-search" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
-          autocomplete="off" spellcheck="false" oninput="renderOtherCatalogs()">
-      </form>
-      <div id="apps-others-list"></div>
-    </details>
-    <details class="pv-d" id="disc-sideload-apps">
-      <summary><span data-t="apps.sideload.heading">Install app from a URL or file</span> <span class="cur" id="apps-sideload-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.sideload.desc">Install an application package (.ipk) directly from a download link or by uploading a file from your computer.</div>
-      <div class="pv-note" id="sideload-off" hidden>
-        <div class="prot-title" data-t="apps.sideload.off.title">Install from a URL or a file</div>
-        <div class="prot-desc" data-t="apps.sideload.off.desc">This is off, because a package from outside the catalog can run anything on the TV. You can turn it on below, or by setting a token.</div>
-        <div style="margin-top:10px"><button type="button" class="pill warn" id="btn-sideload-enable" onclick="toggleSideload(true)" data-t="apps.sideload.enable">Turn on install from URL or file&hellip;</button></div>
-      </div>
-      <div id="sideload-box" hidden>
-        <div class="prot-title" data-t="apps.sideload.url.title">From URL&hellip;</div>
-        <form class="toast-form page-add" id="sl-url-form" onsubmit="event.preventDefault();startUrlInstall();">
-          <input type="text" id="sl-url" placeholder="Address of an .ipk, such as https://example.org/app.ipk" data-t-placeholder="apps.sideload.url.placeholder" maxlength="2048"
-            autocomplete="off" spellcheck="false">
-          <input type="text" id="sl-sha" placeholder="sha256 (optional)" data-t-placeholder="apps.sideload.sha.placeholder" maxlength="64"
-            autocomplete="off" spellcheck="false">
-          <button type="submit" id="sl-url-btn" data-t="apps.sideload.url.go">Download and check</button>
-        </form>
-        <div class="prot-title" data-t="apps.sideload.file.title">Upload .ipk</div>
-        <form class="toast-form page-add" id="sl-file-form" onsubmit="event.preventDefault();uploadIpk();">
-          <input type="file" id="sl-file" accept=".ipk" aria-label="Package file" data-t-aria-label="apps.sideload.file.label">
-          <button type="submit" id="sl-file-btn" data-t="apps.sideload.file.go">Upload and check</button>
-        </form>
-        <div style="margin-top:12px"><button type="button" class="pill idle" id="btn-sideload-disable" onclick="toggleSideload(false)" data-t="apps.sideload.disable">Turn off install from URL or file</button></div>
-      </div>
-    </details>
-
-    <details class="pv-d" id="disc-saved-pages">
-      <summary><span data-t="apps.pages">Saved web pages</span> <span class="cur" id="apps-pages-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.pages.desc">Web pages on the TV's home screen, each opening in its browser. A page saved
+      <div class="pv-sub apps-sec-desc" data-t="apps.pages.desc">Web pages on the TV's home screen, each opening in its browser. A page saved
         from the browser takes its whole title as its name, so a long one can be given a shorter name
         here. Pages can also be added, pointed at a new address, or removed.</div>
-      <div class="prot-table" id="apps-pages-list"></div>
+      <div class="prot-table apps-surface" id="apps-pages-list"></div>
       <form class="toast-form page-add" id="page-add" onsubmit="event.preventDefault();addPage();">
         <input type="text" id="page-add-url" placeholder="Web address, such as bbc.co.uk/weather" data-t-placeholder="apps.pages.urlPlaceholder" maxlength="2048"
           autocomplete="off" spellcheck="false">
@@ -1363,55 +1404,167 @@
         <button type="submit" id="page-add-btn" data-t="apps.pages.add">Add to home screen</button>
       </form>
       <div class="sub page-add-msg" id="page-add-msg" role="alert"></div>
+    </div>
+  </div>
+
+  <div class="apps-view" data-apps-sub="catalog">
+    <div class="apps-sec" id="disc-install-apps">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.install">Install homebrew apps</div>
+          <span class="apps-sec-count num" id="apps-catalog-summary"></span>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill idle apps-refresh-btn" id="apps-catalog-refresh" onclick="loadCatalog(true)" data-t="community.refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.install.desc">Apps from the Homebrew Channel catalog.</div>
+      <div class="apps-catalog-toolbar">
+        <div class="catalog-seg" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
+          <button type="button" class="catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
+          <button type="button" class="catalog-cat-btn" id="catalog-cat-updates" data-cat="updates" onclick="setCatalogCategory('updates')" hidden data-t="apps.cat.updates">Updates</button>
+          <button type="button" class="catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
+          <button type="button" class="catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
+          <button type="button" class="catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
+          <button type="button" class="catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
+          <button type="button" class="catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
+        </div>
+        <form class="apps-catalog-search" onsubmit="event.preventDefault();">
+          <input type="search" id="catalog-search" class="apps-filter-in" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
+            autocomplete="off" spellcheck="false" oninput="renderCatalog()">
+        </form>
+      </div>
+      <div class="sub page-add-msg" id="catalog-msg" role="alert"></div>
+      <div class="pv-note" id="install-status" hidden>
+        <div class="upd-prog" id="inst-prog">
+          <div class="upd-step" id="inst-step"></div>
+          <div class="track" id="inst-track" hidden><b id="inst-bar"></b></div>
+        </div>
+      </div>
+      <div id="apps-catalog-list">
+        <div class="sub" style="padding:16px 0" data-t="apps.install.loading">Loading the catalog&hellip;</div>
+      </div>
+    </div>
+
+    <details class="pv-d apps-fold" id="disc-other-catalogs">
+      <summary><span data-t="apps.catalogs">Other app catalogs</span> <span class="cur" id="apps-catalogs-summary"></span></summary>
+      <div class="apps-fold-body">
+        <div class="pv-sub" data-t="apps.catalogs.desc">Catalogs other than the Homebrew Channel's, such as one a developer keeps for their own app. Their apps are listed here and checked for updates, as the Homebrew Channel's are.</div>
+        <div class="pv-note" id="catalogs-off" hidden>
+          <div class="prot-desc" data-t="apps.catalogs.off">Adding a catalog needs Install app from a URL or file turned on, or a token, since whoever runs a catalog chooses what it offers to install.</div>
+        </div>
+        <form class="toast-form page-add" id="catalog-add-form" hidden onsubmit="event.preventDefault();addCatalog();">
+          <input type="text" id="catalog-url" placeholder="Catalog address, or its GitHub page" data-t-placeholder="apps.catalogs.placeholder" maxlength="2048"
+            autocomplete="off" spellcheck="false">
+          <button type="submit" id="catalog-add-btn" data-t="apps.catalogs.add">Add catalog</button>
+        </form>
+        <div class="sub page-add-msg" id="catalogs-msg" role="alert"></div>
+        <div class="prot-table" id="apps-catalogs-repos"></div>
+        <form class="toast-form" id="others-search-form" hidden onsubmit="event.preventDefault();">
+          <input type="search" id="others-search" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
+            autocomplete="off" spellcheck="false" oninput="renderOtherCatalogs()">
+        </form>
+        <div id="apps-others-list"></div>
+      </div>
+    </details>
+
+    <details class="pv-d apps-fold" id="disc-sideload-apps">
+      <summary><span data-t="apps.sideload.heading">Install app from a URL or file</span> <span class="cur" id="apps-sideload-summary"></span></summary>
+      <div class="apps-fold-body">
+        <div class="pv-sub" data-t="apps.sideload.desc">Install an application package (.ipk) directly from a download link or by uploading a file from your computer.</div>
+        <div class="pv-note" id="sideload-off" hidden>
+          <div class="prot-title" data-t="apps.sideload.off.title">Install from a URL or a file</div>
+          <div class="prot-desc" data-t="apps.sideload.off.desc">This is off, because a package from outside the catalog can run anything on the TV. You can turn it on below, or by setting a token.</div>
+          <div style="margin-top:10px"><button type="button" class="pill warn" id="btn-sideload-enable" onclick="toggleSideload(true)" data-t="apps.sideload.enable">Turn on install from URL or file&hellip;</button></div>
+        </div>
+        <div id="sideload-box" hidden>
+          <div class="apps-sideload-grid">
+            <div class="apps-sideload-card">
+              <div class="prot-title" data-t="apps.sideload.url.title">From URL&hellip;</div>
+              <form class="toast-form page-add" id="sl-url-form" onsubmit="event.preventDefault();startUrlInstall();">
+                <input type="text" id="sl-url" placeholder="Address of an .ipk, such as https://example.org/app.ipk" data-t-placeholder="apps.sideload.url.placeholder" maxlength="2048"
+                  autocomplete="off" spellcheck="false">
+                <input type="text" id="sl-sha" placeholder="sha256 (optional)" data-t-placeholder="apps.sideload.sha.placeholder" maxlength="64"
+                  autocomplete="off" spellcheck="false">
+                <button type="submit" id="sl-url-btn" data-t="apps.sideload.url.go">Download and check</button>
+              </form>
+            </div>
+            <div class="apps-sideload-card">
+              <div class="prot-title" data-t="apps.sideload.file.title">Upload .ipk</div>
+              <form class="toast-form page-add" id="sl-file-form" onsubmit="event.preventDefault();uploadIpk();">
+                <input type="file" id="sl-file" accept=".ipk" aria-label="Package file" data-t-aria-label="apps.sideload.file.label">
+                <button type="submit" id="sl-file-btn" data-t="apps.sideload.file.go">Upload and check</button>
+              </form>
+            </div>
+          </div>
+          <div class="apps-sideload-foot"><button type="button" class="pill idle" id="btn-sideload-disable" onclick="toggleSideload(false)" data-t="apps.sideload.disable">Turn off install from URL or file</button></div>
+        </div>
+      </div>
     </details>
   </div>
 
-  <div class="apps-grp" id="apps-grp-bg">
-    <div class="apps-grp-h" data-t="apps.group.bg">Background</div>
-    <div class="pv-sub apps-grp-d" data-t="apps.group.bg.desc">What the TV runs without being asked. Switching some of it off frees memory.</div>
-
-    <details class="pv-d" id="disc-running-apps" ontoggle="if(this.open)loadApps()">
-      <summary><span data-t="apps.running.title">Apps in memory</span> <span class="cur" id="apps-running-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.running.desc">Apps currently open or loaded in memory on the TV. Closing an app stops its process and frees its memory right away.</div>
-      <div id="apps-running-actions" style="display:none; margin-top:12px;">
-        <button type="button" class="pill bad" id="btn-close-all-running" onclick="closeAllRunningApps()" data-t="apps.running.closeAll">Close all</button>
+  <div class="apps-view" data-apps-sub="background">
+    <div class="apps-sec" id="disc-running-apps">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.running.title">Apps in memory</div>
+          <span class="apps-sec-count num" id="apps-running-summary"></span>
+        </div>
+        <div class="apps-sec-acts" id="apps-running-actions" style="display:none">
+          <button type="button" class="pill bad" id="btn-close-all-running" onclick="closeAllRunningApps()" data-t="apps.running.closeAll">Close all</button>
+        </div>
       </div>
-      <div class="prot-table catalog-grid" id="apps-running-list" style="margin-top:14px"></div>
-    </details>
+      <div class="pv-sub apps-sec-desc" data-t="apps.running.desc">Apps currently open or loaded in memory on the TV. Closing an app stops its process and frees its memory right away.</div>
+      <div class="prot-table catalog-grid" id="apps-running-list"></div>
+    </div>
 
-    <details class="pv-d" id="disc-preload" hidden>
-      <summary><span data-t="apps.preload">Apps kept ready in the background</span> <span class="cur" id="apps-preload-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.preload.desc">LG keeps these apps loaded in the background so they open
+    <div class="apps-sec" id="disc-preload" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.preload">Apps kept ready in the background</div>
+          <span class="apps-sec-count num" id="apps-preload-summary"></span>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.preload.desc">LG keeps these apps loaded in the background so they open
         faster, including ones that are never used, and each takes up memory. An app switched off frees its
         memory once it is next closed or the TV restarts, and takes a few seconds longer to open.</div>
-      <div id="apps-preload-list" style="margin-top:16px"></div>
-    </details>
+      <div id="apps-preload-list"></div>
+    </div>
 
-    <details class="pv-d" id="disc-system-services" hidden>
-      <summary><span data-t="apps.services">Turn off background services</span> <span class="cur" id="apps-services-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.services.desc">Non-essential background services discovered on this TV. Disable unnecessary services to reduce memory usage, eliminate background telemetry, and speed up boot times.</div>
-      <div class="prot-table" id="apps-services-list">
+    <div class="apps-sec" id="disc-system-services" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.services">Turn off background services</div>
+          <span class="apps-sec-count num" id="apps-services-summary"></span>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="apps.services.desc">Non-essential background services discovered on this TV. Disable unnecessary services to reduce memory usage, eliminate background telemetry, and speed up boot times.</div>
+      <div class="prot-table apps-surface" id="apps-services-list">
         <div class="sub" style="padding:16px 0" data-t="apps.loadingServices">Loading background services&hellip;</div>
       </div>
-    </details>
+    </div>
   </div>
 
-  <div class="apps-grp" id="apps-grp-net">
-    <div class="apps-grp-h" data-t="apps.group.net">Network</div>
-    <div class="pv-sub apps-grp-d" data-t="apps.group.net.desc">How apps reach the internet.</div>
-
-    <details class="pv-d" id="disc-appdns" hidden>
-      <summary><span data-t="apps.dns">DNS app configuration</span> <span class="cur" id="apps-dns-summary"></span></summary>
-      <div class="pv-sub" data-t="apps.dns.desc">An app here can look names up with DNS servers of its own, such as
-        1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the
-        next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been
-        opened; web apps share one process and cannot have their own.</div>
-      <div class="pv-sub" data-t="apps.dns.doh.desc">Instead of addresses, an app can be given one https:// address for
-        DNS over HTTPS, such as https://dns.nextdns.io/ followed by a NextDNS profile ID. Glasshouse then answers
-        the app's lookups on the TV and sends each on over HTTPS, so the app finds nothing while Glasshouse is not
-        running, as in the first minute after the TV starts.</div>
-      <div class="prot-table" id="apps-dns-list"></div>
-    </details>
+  <div class="apps-view" data-apps-sub="network">
+    <div class="apps-sec" id="disc-appdns" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="apps.dns">DNS app configuration</div>
+          <span class="apps-sec-count num" id="apps-dns-summary"></span>
+        </div>
+      </div>
+      <div class="apps-dns-notes">
+        <div class="pv-note" data-t="apps.dns.desc">An app here can look names up with DNS servers of its own, such as
+          1.1.1.1 or a Pi-hole, while everything else on the TV keeps using the TV's. A change takes effect the
+          next time the app starts. Only apps LG runs in a sandbox of their own are listed, once they have been
+          opened; web apps share one process and cannot have their own.</div>
+        <div class="pv-note" data-t="apps.dns.doh.desc">Instead of addresses, an app can be given one https:// address for
+          DNS over HTTPS, such as https://dns.nextdns.io/ followed by a NextDNS profile ID. Glasshouse then answers
+          the app's lookups on the TV and sends each on over HTTPS, so the app finds nothing while Glasshouse is not
+          running, as in the first minute after the TV starts.</div>
+      </div>
+      <div class="prot-table apps-surface" id="apps-dns-list"></div>
+    </div>
   </div>
 </section>
 
@@ -1440,17 +1593,37 @@
   <div class="tab-grp" id="inputs-grp-nosignal" hidden>
     <div class="pv-sec" data-t="ss.noSignal">No Signal screen</div>
     <div class="pv-sub apps-grp-d" data-t="inputs.noSignal.desc">What an input with nothing coming in shows.</div>
-    <div class="hm-grid hm-grid-4" id="inputs-nosignal-cards">
-      <button type="button" class="hm-card" id="inputs-nosignal-lg" onclick="setNoSignal('lg')">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-nosignal-plain" onclick="setNoSignal('plain')">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-nosignal-icon" onclick="setNoSignal('icon')">&mdash;</button>
-      <button type="button" class="hm-card" id="inputs-nosignal-art" onclick="setNoSignal('art')" hidden>&mdash;</button>
+    <div class="ss-hero ns-hero" id="ns-hero">
+      <div class="ss-hero-main">
+        <div class="ss-hero-visual">
+          <div class="ss-hero-frame">
+            <img class="ss-hero-img" id="ns-hero-img" alt="" hidden onerror="this.hidden=true;q('ns-hero-empty').hidden=false;">
+            <div class="ss-thumb-empty" id="ns-hero-empty" hidden></div>
+            <span class="ss-live-badge"><span class="ss-live-dot" aria-hidden="true"></span><span data-t="ss.inUse">In use</span></span>
+          </div>
+        </div>
+        <div class="ss-hero-info">
+          <div class="ss-hero-head">
+            <div class="ss-hero-title" id="ns-hero-title">&mdash;</div>
+            <div class="ss-hero-desc" id="ns-hero-desc"></div>
+            <div class="ss-hero-meta" id="ns-hero-meta" hidden></div>
+          </div>
+          <div class="inputs-frame" id="inputs-frame" hidden>
+            <div class="ss-art-now" id="inputs-art-now"></div>
+            <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="ss-hero-foot" id="ns-hero-foot" hidden>
+        <div class="pv-note" id="inputs-nosignal-desc"></div>
+      </div>
     </div>
-    <div class="prot-table" id="inputs-nosignal-custom" hidden></div>
-    <div class="pv-sub" id="inputs-nosignal-desc" hidden></div>
-    <div class="inputs-frame" id="inputs-frame" hidden>
-      <div class="ss-art-now" id="inputs-art-now"></div>
-      <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
+    <div class="ss-gallery-sec">
+      <div class="ss-gallery-head">
+        <div class="pv-sec ss-head" data-t="inputs.noSignal.heading">Choose a No Signal screen</div>
+        <span class="ss-gallery-count num" id="ns-gallery-count"></span>
+      </div>
+      <div id="ns-list" class="ss-grid"></div>
     </div>
     <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
       <summary><span data-t="community.ns.heading">Community No Signal screens</span> <span class="cur" id="ns-community-summary"></span></summary>
@@ -1480,7 +1653,14 @@
   <div class="tab-grp" id="inputs-grp-banner" hidden>
     <div class="pv-sec" data-t="inputs.banner">Input banner</div>
     <div class="prot-table">
-      <div class="prot-row">
+      <div class="prot-row" id="inputs-row-hide-banner" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="inputs.banner.hide">Hide the input launch banner</div>
+          <div class="prot-desc" data-t="inputs.banner.hideDesc">Stops LG&rsquo;s banner from appearing when switching to an HDMI input. Pressing OK or Info still shows it manually.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_hide_banner" onclick="toggleHideBanner()">&mdash;</button></div>
+      </div>
+      <div class="prot-row" id="inputs-row-close-banner">
         <div class="prot-main">
           <div class="prot-title" data-t="inputs.banner.close">Close the input banner at once</div>
           <div class="prot-desc" data-t="inputs.banner.closeDesc">Switching to an HDMI input shows LG&rsquo;s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).</div>
@@ -1516,6 +1696,12 @@
       </div>
     </div>
     <div id="apps-rk-list"></div>
+  </details>
+
+  <details class="pv-d" id="disc-remote-pointer" open hidden>
+    <summary><span data-t="remote.pointer">Pointer</span></summary>
+    <div class="pv-sub" data-t="remote.pointer.desc">The Magic Remote&rsquo;s pointer, as LG&rsquo;s own Pointer options menu sets it.</div>
+    <div class="prot-table" id="remote-lgs-pointer" data-reload="loadRemotePointer"></div>
   </details>
 </section>
 
@@ -1601,11 +1787,19 @@
        own options while it is on, LG's Home's layout while that is, and system apps -->
   <div id="home-custom" hidden>
   <div class="pv-sec" data-t="home.customisation">Home customisation</div>
+  <div class="home-presets home-gh-row" id="home-presets" hidden>
+    <div class="home-presets-head">
+      <div class="pv-g" data-t="home.presets.heading">Starting layouts</div>
+      <button type="button" class="pill idle" id="home-preset-undo" hidden onclick="homeUndoPreset()" data-t="home.presets.undo">Undo</button>
+    </div>
+    <div class="pv-sub home-presets-desc" data-t="home.presets.desc">Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are.</div>
+    <div class="hm-grid home-preset-grid" id="home-preset-grid" role="group" aria-label="Starting layouts" data-t-aria-label="home.presets.heading"></div>
+  </div>
   <div class="catalog-seg home-subnav" id="home-subnav" role="group" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
     <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-    <button type="button" data-home-view="iptv" onclick="setHomeSubView('iptv')" data-t="home.sub.iptv">Internet TV</button>
+    <button type="button" data-home-view="iptv" onclick="setHomeSubView('iptv')" data-t="home.sub.iptv">IPTV</button>
   </div>
   <div class="home-group" id="home-g-start" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.start">Starting up</div>
@@ -1619,10 +1813,14 @@
     </div>
     <div class="prot-row home-gh-row" id="home-reopen-wake-row" hidden>
       <div class="prot-main">
-        <div class="prot-title" data-t="home.reopenWake">Reopen Home after a wake</div>
-        <div class="prot-desc" data-t="home.reopenWakeDesc">A few seconds after the TV wakes, Glasshouse Home is closed and opened again. On a C5 the remote stopped answering after a wake without it. Switch it off if the remote answers on this TV without it, and Home no longer goes away and comes back. webOS 11 only.</div>
+        <div class="prot-title" data-t="home.reopenWake">Unresponsive remote control after a wake</div>
+        <div class="prot-desc" data-t="home.reopenWakeDesc">On webOS 11 the remote control can stop answering on Glasshouse Home after the TV wakes. Off leaves Home as it is. Reopen Home closes it and opens it again a few seconds later, which brought the remote control back on a C5, and Home goes away and comes back. Refocus Home opens a blank window for a moment and closes it, which hands the remote control back to Home without closing it. webOS 11 only.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-reopen-wake" onclick="homeReopenWake()">&mdash;</button></div>
+      <div class="prot-status"><select class="pill-sel" id="home-reopen-wake" onchange="homeReopenWake(this.value)" aria-label="Unresponsive remote control after a wake" data-t-aria-label="home.reopenWake">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
+        <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
+      </select></div>
     </div>
     <div class="prot-row home-gh-row" id="home-hide-lg-row" hidden>
       <div class="prot-main">
@@ -1912,6 +2110,13 @@
       </div>
       <div class="sub" data-t="home.board.placeDesc2">Along the bottom, the board's lines open every run of the strip the news uses, with the next headlines after them.</div>
     </div>
+    <div class="prot-row home-gh-row" id="home-top-order-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.topOrder">Order beside the clock</div>
+        <div class="prot-desc" data-t="home.topOrderDesc">From left to right beside the clock: the weather, Home Assistant's values at a glance and its board. The Alternative View keeps its own layout.</div>
+        <div id="home-top-order"></div>
+      </div>
+    </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.news">News strip</div>
@@ -2124,7 +2329,7 @@
   <div class="btns home-arrange" data-home-sub="rows" style="max-width:240px"><button type="button" class="pill idle" id="home-reset" onclick="homeResetLayout()" data-t="home.reset">Reset the layout</button></div>
   <div class="sub home-arrange" data-home-sub="rows" data-t="home.resetDesc">The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are.</div>
 
-  <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">Internet TV</div>
+  <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">IPTV</div>
   <div class="sub" data-home-sub="iptv" data-t="home.tv.intro">Channels from your IPTV provider, in a row of their own on Glasshouse Home. Add the same M3U link or Xtream login your IPTV app uses, It is kept on the TV and never shown here again.</div>
   <div id="home-tv" data-home-sub="iptv"></div>
   <!-- In a wrapper of its own: the table's grid rule outranks the one that
@@ -2134,7 +2339,7 @@
       <div class="prot-row home-gh-row home-show-row" hidden>
         <div class="prot-main">
           <div class="prot-title" data-t="home.showTvLogos">Channel logos</div>
-          <div class="prot-desc" data-t="home.showTvLogosDescName">On Internet TV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
+          <div class="prot-desc" data-t="home.showTvLogosDescName">On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
         </div>
         <div class="prot-status"><button type="button" class="pill idle" id="home-show-tv-logos" onclick="homeShow('showTvLogos')">&mdash;</button></div>
       </div>
@@ -2271,7 +2476,7 @@
       the LG ThinQ app can no longer control the TV, and the app store, software updates and LG
       Channels may stop working.</b> <span data-t="pv.adblock.full.search">Where it blocks LG's search, Glasshouse Home's
       search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
-      updates in the Advanced tab.</span></div>
+      updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
   </div>
 
   <div class="pv-adid-sec">
@@ -2365,268 +2570,143 @@
 </section>
 
 <section class="priv panel" id="mqttpane" role="tabpanel" hidden>
-  <div class="lbl" translate="no">HA &amp; MQTT</div>
+  <div class="lbl" translate="no">Home Assistant</div>
+  <div class="pv-sub ha-intro" data-t="ha.tab.intro">Glasshouse and Home Assistant work together in two ways. Set up either or both: each says what it gives you.</div>
 
-  <div id="mqtt-section">
-  <div class="pv-h" style="margin-top:0" data-t="mqtt.section">MQTT bridge</div>
-  <div class="pv-sub" data-t="mqtt.section.desc">Control and observe this TV from Home Assistant or an MQTT client. Publishes TV telemetry, sensors, and settings to your broker and accepts remote commands.</div>
-
-  <div class="cfg-cols">
-  <div class="cfg-side">
-    <div class="cfg-toggles" style="margin-top:0">
-      <button id="cfg-enabled" onclick="cfgToggle('cfg-enabled')" data-t="mqtt.bridge">MQTT bridge</button>
-    </div>
-    <div class="sub" id="cfg-enabled-note" style="margin-top:8px"></div>
-
-    <div class="mqtt-net" id="mqtt-net">
-      <div class="mqtt-net-header">
-        <span class="mqtt-net-title" data-t="mqtt.net.title">Connection</span>
+  <div class="ha-goals">
+    <div class="ha-goal">
+      <div class="ha-goal-h" data-t="ha.goal.show">Show Home Assistant on the TV</div>
+      <ul class="ha-goal-what">
+        <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
+        <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
+        <li data-t="ha.goal.show.savers">Your readings in the screen savers</li>
+      </ul>
+      <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
+      <div class="ha-goal-st">
+        <span class="mqtt-dot idle" id="ha-goal-dot"></span>
+        <span class="ha-goal-txt" id="ha-goal-txt">&mdash;</span>
+        <button type="button" class="pill idle" id="ha-goal-btn" onclick="haGoTo('ha-api-section')">&mdash;</button>
       </div>
+    </div>
+    <div class="ha-goal">
+      <div class="ha-goal-h" data-t="ha.goal.mqtt">Let Home Assistant see and control this TV</div>
+      <ul class="ha-goal-what">
+        <li data-t="ha.goal.mqtt.device">The TV as a device: power, volume, inputs, apps and its readings</li>
+        <li data-t="ha.goal.mqtt.send">Notifications, questions and a doorbell camera on the TV from automations</li>
+        <li data-t="ha.goal.mqtt.home">Your own lines, the weather and a board on Glasshouse Home</li>
+      </ul>
+      <div class="ha-goal-needs" data-t="ha.goal.mqtt.needs">Needs an MQTT broker, such as Home Assistant's Mosquitto add-on.</div>
+      <div class="ha-goal-st">
+        <span class="mqtt-dot idle" id="mqtt-goal-dot"></span>
+        <span class="ha-goal-txt" id="mqtt-goal-txt">&mdash;</span>
+        <button type="button" class="pill idle" id="mqtt-goal-btn" onclick="haGoTo('mqtt-section')">&mdash;</button>
+      </div>
+    </div>
+  </div>
 
+  <div class="ha-api-section" id="ha-api-section">
+    <div class="pv-h" data-t="ha.connect.title">Connect to Home Assistant</div>
+    <div class="pv-sub" data-t="ha.connect.desc">Glasshouse reads your Home Assistant over your network for the control bar, the screen savers and Glasshouse Home. Changes here take effect at once.</div>
+
+    <div class="mqtt-net" id="ha-net">
       <div class="mqtt-net-flow">
-        <div class="mqtt-net-node" id="mqtt-node-tv">
+        <div class="mqtt-net-node">
           <div class="mqtt-net-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>
           </div>
           <div class="mqtt-net-body">
-            <div class="mqtt-net-name" id="mqtt-node-tv-name">&mdash;</div>
+            <div class="mqtt-net-name" id="ha-node-tv-name">&mdash;</div>
             <div class="mqtt-net-sub" translate="no">Glasshouse</div>
           </div>
           <div class="mqtt-net-state">
-            <span class="mqtt-dot good" id="mqtt-dot-tv"></span>
+            <span class="mqtt-dot good" id="ha-dot-tv"></span>
           </div>
         </div>
 
-        <div class="mqtt-net-link" id="mqtt-link-tv-broker">
+        <div class="mqtt-net-link">
           <div class="mqtt-net-track">
-            <div class="mqtt-packet" id="mqtt-packet-pub"></div>
+            <div class="mqtt-packet back" id="ha-packet-read"></div>
           </div>
           <div class="mqtt-net-meta">
-            <span class="mqtt-net-metric" id="mqtt-net-last-pub">&mdash;</span>
+            <span class="mqtt-net-metric" id="ha-net-metric">&mdash;</span>
           </div>
         </div>
 
-        <div class="mqtt-net-node" id="mqtt-node-broker">
+        <div class="mqtt-net-node" id="ha-node-server">
           <div class="mqtt-net-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14" r="2"/></svg>
           </div>
           <div class="mqtt-net-body">
-            <div class="mqtt-net-name" id="mqtt-node-broker-name">&mdash;</div>
-            <div class="mqtt-net-sub"><span id="mqtt-node-broker-sub">&mdash;</span><span class="mqtt-tls-tag" id="mqtt-node-broker-tls" hidden translate="no">TLS</span></div>
+            <div class="mqtt-net-name" data-t="ha.net.server">Home Assistant</div>
+            <div class="mqtt-net-sub"><span id="ha-node-server-sub">&mdash;</span><span class="mqtt-tls-tag" id="ha-node-server-tls" hidden translate="no">HTTPS</span></div>
           </div>
           <div class="mqtt-net-state">
-            <span class="mqtt-dot idle" id="mqtt-dot-broker"></span>
+            <span class="mqtt-dot idle" id="ha-dot-server"></span>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="cfg-main">
-  <div class="pv-h" style="margin-top:0" data-t="mqtt.broker">Broker</div>
-  <div class="pv-sub" data-t="mqtt.broker.desc">Where this TV publishes its telemetry. Home Assistant picks the
-    entities up automatically once the broker is reachable.</div>
-
-  <div class="cfg-grid">
-    <div class="cfg-f">
-      <label for="cfg-host" data-t="mqtt.host">Broker address</label>
-      <input type="text" id="cfg-host" placeholder="192.168.1.10" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.host.hint">Hostname or IP of the MQTT broker.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-port" data-t="mqtt.port">Port</label>
-      <input type="number" id="cfg-port" placeholder="auto" data-t-placeholder="mqtt.port.auto" min="1" max="65535" autocomplete="off">
-      <div class="hint" data-t="mqtt.port.hint">Left blank: 1883, or 8883 with TLS.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-user" data-t="mqtt.user">Username</label>
-      <input type="text" id="cfg-user" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.user.hint">Blank for an anonymous broker.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-pass" data-t="mqtt.password">Password</label>
-      <input type="password" id="cfg-pass" autocomplete="new-password">
-      <div class="hint" id="cfg-pass-hint"></div>
-    </div>
-  </div>
-
-  <div class="pv-table" style="margin-top:8px">
-    <div class="pv-row">
-      <div>
-        <div class="n" translate="no">TLS</div>
-        <div class="d" data-t="mqtt.tls.note">Without TLS the username and password cross the network in
-          cleartext. The config file is readable by anything with root on this TV, so use a
-          broker account restricted to these topics rather than a shared one.</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-tls" onclick="cfgToggle('cfg-tls')">&mdash;</button>
-    </div>
-    <div class="pv-row">
-      <div>
-        <div class="n" data-t="mqtt.verify">Verify certificate</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-verify" onclick="cfgToggle('cfg-verify')">&mdash;</button>
-    </div>
-  </div>
-
-  <div class="pv-h" data-t="mqtt.topics">Topics &amp; identity</div>
-  <div class="pv-sub" data-t="mqtt.topics.desc">Changing the device ID orphans any entities Home Assistant has
-    already created &mdash; it appears as a second device rather than renaming the first.</div>
-
-  <div class="cfg-grid">
-    <div class="cfg-f">
-      <label for="cfg-prefix" data-t="mqtt.prefix">Topic prefix</label>
-      <input type="text" id="cfg-prefix" placeholder="lgtv" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.prefix.hint">Must differ per TV. Telemetry goes to this prefix followed by /telemetry.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-disc" data-t="mqtt.discovery">Discovery prefix</label>
-      <input type="text" id="cfg-disc" placeholder="homeassistant" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.discovery.hint">Only change if Home Assistant was reconfigured.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-devid" data-t="mqtt.deviceId">Device ID</label>
-      <input type="text" id="cfg-devid" placeholder="lg_tv" translate="no" autocomplete="off" spellcheck="false">
-      <div class="hint" data-t="mqtt.deviceId.hint">Lowercase letters, digits and underscores.</div>
-    </div>
-    <div class="cfg-f">
-      <label for="cfg-interval" data-t="mqtt.interval">Telemetry interval</label>
-      <input type="number" id="cfg-interval" placeholder="10000" translate="no" min="1000" max="600000" autocomplete="off">
-      <div class="hint" data-t="mqtt.interval.hint">Milliseconds between publishes.</div>
-    </div>
-  </div>
-
-  <div class="pv-h" data-t="mqtt.icons">App icons</div>
-  <div class="pv-table">
-    <div class="pv-row">
-      <div>
-        <div class="n" data-t="mqtt.icons.toggle">Share app icons</div>
-        <div class="d" data-t="mqtt.icons.desc">Lets a launcher or dashboard on another device show this TV's apps with their own
-          icons. Launch App in Home Assistant then lists each icon's address. Anyone on the network can
-          fetch the icons, and so tell which apps are installed.</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-icons" onclick="cfgToggleIcons()">&mdash;</button>
-    </div>
-  </div>
-
-  <div class="pv-h" data-t="mqtt.entities">Published TV entities</div>
-  <div class="pv-sub" data-t="mqtt.entities.desc">Choose which entity categories are published over MQTT Discovery.
-    Disabling an entity removes it cleanly from Home Assistant without leaving an orphaned state.</div>
-
-  <div class="pv-table" id="cfg-ents"></div>
-  <div class="pv-table">
-    <div class="pv-row">
-      <div>
-        <div class="n" data-t="mqtt.mediaPlayer.toggle">Media player</div>
-        <div class="d" data-t="mqtt.mediaPlayer.desc">One media player entity with power, volume, sound output, playback, the TV's inputs and apps as sources and the
-          current app's icon as its cover. Home Assistant shows it only with the MQTT Media Player integration
-          (grzegorz914/homeassistant-mqtt-media-player) installed. The icons need Share app icons on.</div>
-      </div>
-      <button type="button" class="pill idle" id="cfg-mediaplayer" onclick="cfgToggleMediaPlayer()">&mdash;</button>
-    </div>
-  </div>
-
-  <details class="pv-d" id="cfg-fine" style="margin-top:16px">
-    <summary>
-      <span data-t="mqtt.fineTune">Fine-tune individual entities</span>
-      <span class="cur" id="cfg-fine-count">&mdash;</span>
-    </summary>
-    <div id="cfg-subents" style="padding:10px 0 20px"></div>
-  </details>
-
-  <div class="cfg-save">
-    <button id="cfg-save-btn" onclick="saveSettings()" data-t="mqtt.save">Save &amp; restart</button>
-    <span class="cfg-msg" id="cfg-msg"></span>
-  </div>
-  </div>
-  </div>
-  </div>
-
-  <div class="ha-api-section" id="ha-api-section">
-    <div class="pv-h" style="margin-top:0" data-t="ha.api">Home Assistant API</div>
-    <div class="pv-sub" data-t="ha.api.desc">Reads live Home Assistant entities for the Home Assistant screen savers (Ambient and Data Display) on the Screensaver tab, values at a glance beside Glasshouse Home's clock, and the Home Assistant control bar. Connects straight to Home Assistant over HTTP/HTTPS without using MQTT, and saves without restarting.</div>
-
-    <div class="cfg-cols">
-      <div class="cfg-side">
-        <div class="cfg-toggles" style="margin-top:0">
-          <button type="button" id="cfg-ha-enabled" onclick="toggleHaEnabled()" data-t="ha.api">Home Assistant API</button>
+    <div class="pv-table ha-use">
+      <div class="pv-row">
+        <div>
+          <div class="n" data-t="ha.use">Use Home Assistant</div>
+          <div class="d" id="cfg-ha-enabled-note"></div>
         </div>
-        <div class="sub" id="cfg-ha-enabled-note" style="margin-top:8px"></div>
+        <button type="button" class="pill idle" id="cfg-ha-enabled" onclick="toggleHaEnabled()">&mdash;</button>
+      </div>
+    </div>
 
-        <div class="mqtt-net" id="ha-net">
-          <div class="mqtt-net-header">
-            <span class="mqtt-net-title" data-t="mqtt.net.title">Connection</span>
+    <div class="ha-done" id="ha-done" hidden>
+      <span class="cfg-msg" id="ha-done-msg"></span>
+      <button type="button" class="pill idle" id="ha-edit-btn" onclick="haShowForm('ha')" data-t="ha.editConnection">Change connection</button>
+    </div>
+
+    <ol class="ha-steps" id="ha-form">
+      <li class="ha-step" id="ha-step-url">
+        <span class="ha-step-num" aria-hidden="true">1</span>
+        <div class="ha-step-body cfg-f">
+          <label class="ha-step-h" for="cfg-ha-url" data-t="ha.step.url">Your Home Assistant's address</label>
+          <div class="ha-step-d" data-t="ha.url.how">The address you open it at in a browser.</div>
+          <input type="text" id="cfg-ha-url" placeholder="http://homeassistant.local:8123" translate="no" autocomplete="off" spellcheck="false">
+        </div>
+      </li>
+      <li class="ha-step" id="ha-step-token">
+        <span class="ha-step-num" aria-hidden="true">2</span>
+        <div class="ha-step-body cfg-f">
+          <label class="ha-step-h" for="cfg-ha-token" data-t="ha.step.token">A token, so Glasshouse can read it</label>
+          <div class="ha-step-d" data-t="ha.step.token.how">In Home Assistant, open your profile's Security page, choose Create token under Long-lived access tokens, name it Glasshouse, and paste it here.</div>
+          <div class="ha-step-row">
+            <a class="pill idle" id="ha-token-link" href="#" target="_blank" rel="noopener" aria-disabled="true" onclick="return haTokenLinkClick(event)"><span data-t="ha.tokenLink">Open the token page</span><span aria-hidden="true">&#8599;</span></a>
+            <span class="hint" id="ha-token-link-note"></span>
           </div>
-
-          <div class="mqtt-net-flow">
-            <div class="mqtt-net-node">
-              <div class="mqtt-net-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>
-              </div>
-              <div class="mqtt-net-body">
-                <div class="mqtt-net-name" id="ha-node-tv-name">&mdash;</div>
-                <div class="mqtt-net-sub" translate="no">Glasshouse</div>
-              </div>
-              <div class="mqtt-net-state">
-                <span class="mqtt-dot good" id="ha-dot-tv"></span>
-              </div>
-            </div>
-
-            <div class="mqtt-net-link">
-              <div class="mqtt-net-track">
-                <div class="mqtt-packet" id="ha-packet-read"></div>
-              </div>
-              <div class="mqtt-net-meta">
-                <span class="mqtt-net-metric" id="ha-net-metric">&mdash;</span>
-              </div>
-            </div>
-
-            <div class="mqtt-net-node" id="ha-node-server">
-              <div class="mqtt-net-ico" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14" r="2"/></svg>
-              </div>
-              <div class="mqtt-net-body">
-                <div class="mqtt-net-name" data-t="ha.net.server">Home Assistant</div>
-                <div class="mqtt-net-sub"><span id="ha-node-server-sub">&mdash;</span><span class="mqtt-tls-tag" id="ha-node-server-tls" hidden translate="no">HTTPS</span></div>
-              </div>
-              <div class="mqtt-net-state">
-                <span class="mqtt-dot idle" id="ha-dot-server"></span>
-              </div>
-            </div>
+          <input type="password" id="cfg-ha-token" autocomplete="new-password">
+          <div class="hint" id="cfg-ha-token-hint"></div>
+        </div>
+      </li>
+      <li class="ha-step" id="ha-step-save">
+        <span class="ha-step-num" aria-hidden="true">3</span>
+        <div class="ha-step-body">
+          <div class="ha-step-h" data-t="ha.step.connect">Connect</div>
+          <div class="ha-step-d" data-t="ha.step.save.how">Save, and Glasshouse checks it can reach Home Assistant with the token. Test connection checks without saving.</div>
+      <div class="pv-table" id="cfg-ha-verify-row" style="margin-top:8px" hidden>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.verify">Verify certificate</div>
+            <div class="d" data-t="ha.verify.desc">Turn off for a self-signed certificate or an HTTPS address reached by LAN IP.</div>
           </div>
+          <button type="button" class="pill idle" id="cfg-ha-verify" onclick="toggleHaVerify()">&mdash;</button>
         </div>
       </div>
-
-      <div class="cfg-main">
-        <div class="cfg-grid">
-          <div class="cfg-f">
-            <label for="cfg-ha-url" data-t="ha.url">Home Assistant address</label>
-            <input type="text" id="cfg-ha-url" placeholder="http://192.168.1.10:8123" translate="no" autocomplete="off" spellcheck="false">
-            <div class="hint" data-t="ha.url.hint">Address and port of your Home Assistant instance.</div>
-          </div>
-          <div class="cfg-f">
-            <label for="cfg-ha-token" data-t="ha.token">Long-Lived Access Token</label>
-            <input type="password" id="cfg-ha-token" autocomplete="new-password">
-            <div class="hint" id="cfg-ha-token-hint" data-t="ha.token.hint">From your Home Assistant profile &rarr; Long-Lived Access Tokens.</div>
-          </div>
-        </div>
-        <div class="pv-table" id="cfg-ha-verify-row" style="margin-top:8px" hidden>
-          <div class="pv-row">
-            <div>
-              <div class="n" data-t="mqtt.verify">Verify certificate</div>
-              <div class="d" data-t="ha.verify.desc">Turn off for a self-signed certificate or an HTTPS address reached by LAN IP.</div>
-            </div>
-            <button type="button" class="pill idle" id="cfg-ha-verify" onclick="toggleHaVerify()">&mdash;</button>
-          </div>
-        </div>
-        <div class="cfg-save" style="margin-top:14px">
-          <button type="button" id="cfg-ha-save-btn" onclick="saveHaSettings()" data-t="ha.save">Save</button>
-          <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
-          <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
-        </div>
-        <div class="err-note" id="cfg-ha-error" role="alert" hidden></div>
+      <div class="cfg-save" style="margin-top:14px">
+        <button type="button" id="cfg-ha-save-btn" onclick="saveHaSettings()" data-t="ha.save">Save</button>
+        <button type="button" id="cfg-ha-test-btn" onclick="testHaConnection()" data-t="ha.test">Test connection</button>
+        <span class="cfg-msg" id="cfg-ha-msg" role="status" aria-live="polite"></span>
       </div>
-    </div>
-
+        </div>
+      </li>
+    </ol>
+    <div class="err-note" id="cfg-ha-error" role="alert" hidden></div>
     <div class="ha-bar-section" id="ha-bar-section" hidden>
       <div class="pv-h" data-t="ha.bar.title">Home Assistant control bar</div>
       <div class="pv-sub" data-t="ha.bar.intro">A row of Home Assistant controls over the picture, opened with a remote key: lights, switches, climate, fans, covers, locks, scenes and scripts.</div>
@@ -2683,6 +2763,231 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="mqtt-see" id="mqtt-section">
+  <div class="pv-h" data-t="mqtt.see.title">Let Home Assistant see this TV</div>
+  <div class="pv-sub" data-t="mqtt.see.desc">Home Assistant talks to devices like this TV through MQTT, a small messaging service called a broker. Glasshouse sends the TV's state to the broker and takes commands from it, and Home Assistant adds the TV by itself.</div>
+
+  <div class="mqtt-net" id="mqtt-net">
+    <div class="mqtt-net-flow">
+      <div class="mqtt-net-node" id="mqtt-node-tv">
+        <div class="mqtt-net-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 20h8M12 17v3"/></svg>
+        </div>
+        <div class="mqtt-net-body">
+          <div class="mqtt-net-name" id="mqtt-node-tv-name">&mdash;</div>
+          <div class="mqtt-net-sub" translate="no">Glasshouse</div>
+        </div>
+        <div class="mqtt-net-state">
+          <span class="mqtt-dot good" id="mqtt-dot-tv"></span>
+        </div>
+      </div>
+
+      <div class="mqtt-net-link" id="mqtt-link-tv-broker">
+        <div class="mqtt-net-track">
+          <div class="mqtt-packet" id="mqtt-packet-pub"></div>
+        </div>
+        <div class="mqtt-net-meta">
+          <span class="mqtt-net-metric" id="mqtt-net-last-pub">&mdash;</span>
+        </div>
+      </div>
+
+      <div class="mqtt-net-node" id="mqtt-node-broker">
+        <div class="mqtt-net-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/></svg>
+        </div>
+        <div class="mqtt-net-body">
+          <div class="mqtt-net-name" id="mqtt-node-broker-name">&mdash;</div>
+          <div class="mqtt-net-sub"><span id="mqtt-node-broker-sub">&mdash;</span><span class="mqtt-tls-tag" id="mqtt-node-broker-tls" hidden translate="no">TLS</span></div>
+        </div>
+        <div class="mqtt-net-state">
+          <span class="mqtt-dot idle" id="mqtt-dot-broker"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pv-table ha-use">
+    <div class="pv-row">
+      <div>
+        <div class="n" data-t="mqtt.use">Connect to the broker</div>
+        <div class="d" id="cfg-enabled-note"></div>
+      </div>
+      <button type="button" class="pill idle" id="cfg-enabled" onclick="cfgToggle('cfg-enabled')">&mdash;</button>
+    </div>
+  </div>
+
+  <div class="ha-done" id="mqtt-done" hidden>
+    <span class="cfg-msg" id="mqtt-done-msg"></span>
+    <button type="button" class="pill idle" id="mqtt-edit-btn" onclick="haShowForm('mqtt')" data-t="ha.editConnection">Change connection</button>
+  </div>
+
+  <div class="ha-try" id="mqtt-try" hidden>
+    <div class="pv-h ha-sub-h" data-t="mqtt.try.title">Try it</div>
+    <div class="pv-sub" data-t="mqtt.try.desc">Send one to the TV now through your broker, as Home Assistant would, or copy an automation that does it to paste into Home Assistant.</div>
+    <div class="ha-try-cards">
+      <div class="ha-try-card">
+        <div class="ha-try-n" data-t="mqtt.try.notify">A notification</div>
+        <div class="ha-try-d" data-t="mqtt.try.notify.desc">A line on the screen, such as "The washing machine is done".</div>
+        <div class="ha-try-acts">
+          <button type="button" class="pill idle" id="mqtt-try-notify" onclick="mqttTry('notify')" data-t="mqtt.try.send">Send a test</button>
+          <button type="button" class="pill idle" onclick="mqttCopyAutomation('notify')" data-t="mqtt.try.copy">Copy automation</button>
+        </div>
+      </div>
+      <div class="ha-try-card">
+        <div class="ha-try-n" data-t="mqtt.try.ask">A question</div>
+        <div class="ha-try-d" data-t="mqtt.try.ask.desc">Answered with the remote, such as "Dim the lights for the film?". Home Assistant gets the answer.</div>
+        <div class="ha-try-acts">
+          <button type="button" class="pill idle" id="mqtt-try-ask" onclick="mqttTry('ask')" data-t="mqtt.try.send">Send a test</button>
+          <button type="button" class="pill idle" onclick="mqttCopyAutomation('ask')" data-t="mqtt.try.copy">Copy automation</button>
+        </div>
+      </div>
+      <div class="ha-try-card">
+        <div class="ha-try-n" data-t="mqtt.try.camera">A doorbell camera</div>
+        <div class="ha-try-d" data-t="mqtt.try.camera.desc">The camera's live picture over what's playing, with buttons such as Unlock.</div>
+        <div class="ha-try-d ha-try-note" id="mqtt-try-cam-note" hidden></div>
+        <div class="ha-try-acts">
+          <button type="button" class="pill idle" onclick="mqttCopyAutomation('camera')" data-t="mqtt.try.copy">Copy automation</button>
+        </div>
+      </div>
+    </div>
+    <div class="cfg-msg ha-try-msg" id="mqtt-try-msg" role="status" aria-live="polite"></div>
+    <pre class="ha-yaml" id="mqtt-try-yaml" translate="no" hidden></pre>
+  </div>
+
+  <ol class="ha-steps" id="mqtt-form">
+    <li class="ha-step" id="mqtt-step-broker">
+      <span class="ha-step-num" aria-hidden="true">1</span>
+      <div class="ha-step-body">
+        <div class="ha-step-h" data-t="mqtt.step.broker">A broker</div>
+        <div class="ha-step-d"><span data-t="mqtt.step.broker.how">Most people use Home Assistant's Mosquitto broker add-on, with Home Assistant's MQTT integration. If you have both, go on.</span>
+          <a href="https://www.home-assistant.io/integrations/mqtt/" target="_blank" rel="noopener" data-t="mqtt.see.howLink">How to add them</a></div>
+      </div>
+    </li>
+    <li class="ha-step" id="mqtt-step-where">
+      <span class="ha-step-num" aria-hidden="true">2</span>
+      <div class="ha-step-body">
+        <div class="ha-step-h" data-t="mqtt.step.where">Where it is, and a login for it</div>
+  <div class="cfg-grid">
+    <div class="cfg-f">
+      <label for="cfg-host" data-t="mqtt.host">Broker address</label>
+      <input type="text" id="cfg-host" placeholder="192.168.1.10" translate="no" autocomplete="off" spellcheck="false">
+      <div class="hint" id="cfg-host-hint" data-t="mqtt.host.how">With Mosquitto, your Home Assistant's address.</div>
+      <div class="hint ha-from" id="cfg-host-from" hidden></div>
+    </div>
+    <div class="cfg-f">
+      <label for="cfg-user" data-t="mqtt.user">Username</label>
+      <input type="text" id="cfg-user" autocomplete="off" spellcheck="false">
+      <div class="hint" data-t="mqtt.user.how">With Mosquitto, a Home Assistant user. One just for Glasshouse is best.</div>
+    </div>
+    <div class="cfg-f">
+      <label for="cfg-pass" data-t="mqtt.password">Password</label>
+      <input type="password" id="cfg-pass" autocomplete="new-password">
+      <div class="hint" id="cfg-pass-hint"></div>
+    </div>
+  </div>
+      </div>
+    </li>
+    <li class="ha-step" id="mqtt-step-connect">
+      <span class="ha-step-num" aria-hidden="true">3</span>
+      <div class="ha-step-body">
+        <div class="ha-step-h" data-t="ha.step.connect">Connect</div>
+        <div class="ha-step-d" data-t="mqtt.step.connect.how">Glasshouse's server restarts, and this page reconnects by itself. The TV then appears in Home Assistant under Settings, Devices &amp; services.</div>
+        <div class="cfg-save">
+          <button type="button" id="mqtt-connect-btn" onclick="mqttConnect()" data-t="ha.step.connect">Connect</button>
+          <span class="cfg-msg" id="mqtt-connect-msg" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </li>
+  </ol>
+
+  <div class="pv-h ha-sub-h" data-t="mqtt.gets">What Home Assistant gets</div>
+  <div class="pv-sub" data-t="mqtt.gets.desc">Turning a group off removes its entities from Home Assistant cleanly.</div>
+  <div class="pv-table" id="cfg-ents"></div>
+
+  <details class="pv-d ha-adv" id="cfg-adv">
+    <summary>
+      <span data-t="mqtt.adv">Advanced</span>
+      <span class="cur" data-t="mqtt.adv.sum">Port, encryption, names and extras</span>
+    </summary>
+    <div class="ha-adv-body">
+      <div class="cfg-grid">
+        <div class="cfg-f">
+          <label for="cfg-port" data-t="mqtt.port">Port</label>
+          <input type="number" id="cfg-port" placeholder="auto" data-t-placeholder="mqtt.port.auto" min="1" max="65535" autocomplete="off">
+          <div class="hint" data-t="mqtt.port.hint">Left blank: 1883, or 8883 with TLS.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-interval" data-t="mqtt.every">Update every</label>
+          <input type="number" id="cfg-interval" placeholder="10" translate="no" min="1" max="600" step="1" autocomplete="off">
+          <div class="hint" data-t="mqtt.every.hint">Seconds between updates of the TV's readings.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-prefix" data-t="mqtt.prefix">Topic prefix</label>
+          <input type="text" id="cfg-prefix" placeholder="lgtv" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="mqtt.prefix.how">Different for each TV on the same broker.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-devid" data-t="mqtt.deviceId">Device ID</label>
+          <input type="text" id="cfg-devid" placeholder="lg_tv" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="mqtt.deviceId.how">Lowercase letters, digits and underscores. Changing it makes Home Assistant add the TV again, as a second device.</div>
+        </div>
+        <div class="cfg-f">
+          <label for="cfg-disc" data-t="mqtt.discovery">Discovery prefix</label>
+          <input type="text" id="cfg-disc" placeholder="homeassistant" translate="no" autocomplete="off" spellcheck="false">
+          <div class="hint" data-t="mqtt.discovery.hint">Only change if Home Assistant was reconfigured.</div>
+        </div>
+      </div>
+
+      <div class="pv-table" style="margin-top:14px">
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.tls.title">Encrypt the connection (TLS)</div>
+            <div class="d" data-t="mqtt.tls.why">Without it, the broker login crosses your network readable. The login is kept on the TV unencrypted, so give Glasshouse a broker user of its own.</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-tls" onclick="cfgToggle('cfg-tls')">&mdash;</button>
+        </div>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.verify">Verify certificate</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-verify" onclick="cfgToggle('cfg-verify')">&mdash;</button>
+        </div>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.icons.toggle">Share app icons</div>
+            <div class="d" data-t="mqtt.icons.desc">Lets a launcher or dashboard on another device show this TV's apps with their own
+              icons. Launch App in Home Assistant then lists each icon's address. Anyone on the network can
+              fetch the icons, and so tell which apps are installed.</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-icons" onclick="cfgToggleIcons()">&mdash;</button>
+        </div>
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="mqtt.mediaPlayer.toggle">Media player</div>
+            <div class="d" data-t="mqtt.mediaPlayer.desc">One media player entity with power, volume, sound output, playback, the TV's inputs and apps as sources and the
+              current app's icon as its cover. Home Assistant shows it only with the MQTT Media Player integration
+              (grzegorz914/homeassistant-mqtt-media-player) installed. The icons need Share app icons on.</div>
+          </div>
+          <button type="button" class="pill idle" id="cfg-mediaplayer" onclick="cfgToggleMediaPlayer()">&mdash;</button>
+        </div>
+      </div>
+
+      <details class="pv-d" id="cfg-fine" style="margin-top:16px">
+        <summary>
+          <span data-t="mqtt.fineTune">Fine-tune individual entities</span>
+          <span class="cur" id="cfg-fine-count">&mdash;</span>
+        </summary>
+        <div id="cfg-subents" style="padding:10px 0 20px"></div>
+      </details>
+    </div>
+  </details>
+
+  <div class="cfg-save">
+    <button id="cfg-save-btn" onclick="saveSettings()" data-t="mqtt.save">Save &amp; restart</button>
+    <span class="cfg-msg" id="cfg-msg"></span>
+  </div>
   </div>
 </section>
 
@@ -3048,7 +3353,7 @@
         <p class="set-note ha-ents-note" id="ss-entities-note"></p>
         <div id="ss-entities-list"></div>
         <div class="set-actions" id="ss-entities-setup" hidden>
-          <button type="button" class="pill idle" onclick="closeHaSaverSettings();openHaSettings()" data-t="ss.openMqtt">Open HA and MQTT settings</button>
+          <button type="button" class="pill idle" onclick="closeHaSaverSettings();openHaSettings()" data-t="ss.openHaTab">Open Home Assistant settings</button>
         </div>
       </section>
     </div>
@@ -3130,7 +3435,7 @@
   <header class="tvm-top">
     <button type="button" class="tvm-back" onclick="tvmClose()"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span data-t="home.tvm.back">Home</span></button>
     <div class="tvm-titles">
-      <h2 id="tvm-title" data-t="home.tvm.title">Internet TV channels</h2>
+      <h2 id="tvm-title" data-t="home.tvm.title">IPTV channels</h2>
       <div id="tvm-summary" class="tvm-sub"></div>
     </div>
     <button type="button" id="tvm-undo" class="tvm-undo" disabled onclick="tvmUndo()" title="Undo the last change (Ctrl+Z)" data-t-title="home.tvm.undoTip"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M5.5 3.5L2.5 6.5l3 3" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M3 6.5h6.5a3.5 3.5 0 010 7H7" stroke="currentColor" stroke-width="1.5" fill="none"/></svg><span data-t="home.tvm.undo">Undo</span></button>

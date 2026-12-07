@@ -10,6 +10,7 @@ var msg = require('./say').msg;
 var screensavers = require('./screensavers');
 var remotebuttons = require('./remotebuttons');
 var askQuestion = require('./ask');
+var haCamera = require('./hacamera');
 var topics = require('./topics');
 var names = require('./names');
 var hexColor = require('./util').hexColor;
@@ -118,6 +119,7 @@ var HA_ENTITIES = [
   { id: 'keyboard_backspace', type: 'button', name: 'Keyboard Backspace', cat: 'controls' },
   { id: 'remote_button', type: 'event', name: 'Remote Button', cat: 'controls' },
   { id: 'question_answer', type: 'event', name: 'Question Answer', cat: 'controls' },
+  { id: 'camera_answer', type: 'event', name: 'Camera Answer', cat: 'controls' },
   { id: 'play', type: 'button', name: 'Play', cat: 'controls' },
   { id: 'pause', type: 'button', name: 'Pause', cat: 'controls' },
   { id: 'play_pause', type: 'button', name: 'Play / Pause', cat: 'controls' },
@@ -532,7 +534,7 @@ function mediaPlayerConfig(opts, topic) {
   Object.keys(appsById).forEach(function (id) {
     addSource(id, appsById[id], 'launch_app', iconUrl(id));
   });
-  // Internet TV is not an app of the TV's: its source opens its guide on Glasshouse Home, where there is a lineup.
+  // IPTV is not an app of the TV's: its source opens its guide on Glasshouse Home, where there is a lineup.
   if ((opts.channels || []).length) addSource('iptv', 'IPTV', 'openInternetTv');
 
   /*
@@ -543,7 +545,7 @@ function mediaPlayerConfig(opts, topic) {
   var soundModes = soundModeRow && soundModeRow.choices
     ? soundModeRow.choices.map(function (c) { return { id: c.value, name: c.label }; })
     : [];
-  // Internet TV's lineup, { id: 'playlist:key', name, image }: its own folder of the media browser.
+  // IPTV's lineup, { id: 'playlist:key', name, image }: its own folder of the media browser.
   var channels = opts.channels || [];
   // Picking a channel needs play_media, which then also carries the apps of the browser (tvweb.js).
   function withPlayMedia(commands) {
@@ -596,7 +598,7 @@ function mediaPlayerConfig(opts, topic) {
  * value_templates over telemetry - see mediaPlayerConfig. Built from the same
  * publish telemetry already computed, so this costs no extra reads.
  */
-function mediaPlayerState(pub, iconBaseUrl, channel) {   // channel: { name, logoUrl } of Internet TV playing
+function mediaPlayerState(pub, iconBaseUrl, channel) {   // channel: { name, logoUrl } of IPTV playing
   pub = pub || {};
   var media = pub.media || {};
   /*
@@ -615,24 +617,24 @@ function mediaPlayerState(pub, iconBaseUrl, channel) {   // channel: { name, log
     state: pub.tvOff ? 'off' : mediaState,
     volume: typeof pub.volume === 'number' ? pub.volume : null,
     muted: typeof pub.muted === 'boolean' ? pub.muted : null,
-    // Internet TV plays inside Home, which would otherwise show as the source.
+    // IPTV plays inside Home, which would otherwise show as the source.
     source: channel ? 'IPTV' : (pub.input_source || pub.app || null),
     // The TV's own Sound Mode (Standard, Cinema...) - see mediaPlayerConfig.
-    // Internet TV lists its channels in the selector in place of the sound modes (the integration's sound_mode_list).
+    // IPTV lists its channels in the selector in place of the sound modes (the integration's sound_mode_list).
     sound_mode: channel ? (channel.id || null) : ((pub.lgs && pub.lgs.soundMode) || null),
     sound_mode_list: channel ? 'channels' : null,
     // The sound mode in use, which the channel list in the selector hides.
     sound_mode_current: (pub.lgs && pub.lgs.soundMode) || null,
     app_name: channel ? 'IPTV' : (pub.display_title || pub.app_name || pub.app || ''),
     app_id: appId,
-    // The Internet TV channel playing full screen, when there is one.
+    // The IPTV channel playing full screen, when there is one.
     media_title: channel ? channel.name : null,
     media_channel: channel ? channel.name : null,
     // Always sent, null when there is none: the integration merges each state
     // into the last, so a field left out would keep the last channel's value.
-    // false while Internet TV plays and live TV cannot be paused, null otherwise.
+    // false while IPTV plays and live TV cannot be paused, null otherwise.
     pausable: channel ? channel.pausable === true : null,
-    // Internet TV has no stop.
+    // IPTV has no stop.
     stoppable: channel ? false : null,
     media_content_type: null,
     media_series_title: null,
@@ -1671,6 +1673,17 @@ function buildEntities(opts) {
           state_topic: topic.eventsAsk,
           event_types: askQuestion.EVENT_TYPES,
           icon: 'mdi:help-box-outline'
+        }
+      },
+      {
+        // What became of a camera card sent to command/haCamera
+        // (lib/hacamera.js); a button pressed is the event's "choice".
+        type: 'event', id: 'camera_answer',
+        payload: {
+          name: 'Camera Answer',
+          state_topic: topic.eventsHaCamera,
+          event_types: haCamera.EVENT_TYPES,
+          icon: 'mdi:doorbell-video'
         }
       },
       {

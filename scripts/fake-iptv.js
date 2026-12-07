@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * scripts/fake-iptv.js - a fake IPTV provider for driving Internet TV hard
+ * scripts/fake-iptv.js - a fake IPTV provider for driving IPTV hard
  * (dev only, not deployed)
  *
  *   node scripts/fake-iptv.js [--port 8090] [--channels 3000] [--guide-channels 400] [--no-video]
@@ -22,6 +22,14 @@
  *                            max_connections 1, active_cons counted from
  *                            segment fetches in the last 12 s.
  *   /live/u/p/<id>.m3u8      302 to a token that expires in 90 s.
+ *   /live/u/p/<id>.ts        the same channel as one MPEG-TS stream, for as
+ *                            long as it is read (Home's own player, recordings).
+ *   /timeshift/u/p/<min>/<YYYY-MM-DD:HH-MM>/<id>.m3u8
+ *                            a programme from the archive, which every third
+ *                            channel keeps for two days: a finished HLS
+ *                            playlist of a six-minute recording with a clock,
+ *                            cut to the length asked for. The panel's clock is an hour ahead of
+ *                            UTC; a start outside the days kept is a 404.
  *   /xmltv.php, /guide.xml.gz  an XMLTV guide, gzipped, for every channel.
  *   /hls/<n>/index.m3u8      three live test-pattern channels from ffmpeg
  *                            (a clock, a tone): 1 with CORS, 2 without, 3 with.
@@ -54,6 +62,9 @@ const GROUPS = ['UK | Sport', 'UK | News', 'UK | Entertainment', 'Kids', 'Docume
 const COUNTRIES = ['DE', 'FR', 'ES', 'IT', 'NL', 'PT', 'PL', 'TR', 'AR', 'IN', 'PK', 'CA', 'AU', 'IE', 'SE', 'NO', 'DK', 'GR', 'RO', 'BR'];
 const KINDS = ['Sport', 'News', 'Entertainment', 'Movies', 'Kids', 'Music'];
 const ALL_GROUPS = GROUPS.concat([].concat(...COUNTRIES.map(c => KINDS.map(k => `${c} | ${k}`))).slice(0, Math.max(0, moreGroups)));
+// Channels named after the one event each carries, as a sport provider's are: Home's Sport row reads these.
+const EVENT_GROUP = 'Sport | Events';
+ALL_GROUPS.push(EVENT_GROUP);
 const NAMES = {
   'UK | Sport': ['Harbour Sport 1', 'Harbour Sport 2', 'Harbour Sport News', 'Northlight Arena', 'Velo Channel', 'Racing Live', 'Fight Night'],
   'UK | News': ['Harbour News', 'World Today', 'Parliament Live', 'Market Watch'],
@@ -65,7 +76,7 @@ const NAMES = {
 };
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-iptv-'));
 let rotation = 1;
-const state = { logins: 0, failedLogins: {}, blocked: {}, segments: [], requests: 0, playlistRequests: 0 };
+const state = { logins: 0, failedLogins: {}, blocked: {}, segments: [], requests: 0, playlistRequests: 0, archive: [] };
 
 function lanAddress() {
   for (const list of Object.values(os.networkInterfaces())) {
@@ -89,6 +100,22 @@ function channelList() {
     out.push({ id: n, num: n, name: `${g.split('|').pop().trim()} ${n}`, group: g, epg: `filler${n}.fake` });
     n++;
   }
+  // Event channels, in the shapes providers write them: two on now, three to come, and ones that are not today's.
+  const pad = v => (v < 10 ? '0' : '') + v, MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const at = min => new Date(Math.floor(Date.now() / 60000) * 60000 + min * 60000);
+  const clock = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const twelve = d => `${d.getHours() % 12 || 12}:${pad(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+  const a = at(-50), b = at(-20), c = at(12), d = at(45), e = at(90), old = at(-5 * 1440);
+  [`${clock(a)} Northlight - Harbour | Premier Hockey ${a.getMonth() + 1}/${a.getDate()} [Fake SE]`,
+    `Riverside vs Eastfield @ ${MON[b.getMonth()]} ${b.getDate()} ${twelve(b)} :Fake SE 02`,
+    `Northlight vs Harbour @ ${MON[a.getMonth()]} ${a.getDate()} ${twelve(a)} :Fake SE 03`,
+    `NEXT | VELO CLASSIC STAGE 4 | ${DAY[c.getDay()]} ${pad(c.getDate())} ${MON[c.getMonth()]} ${clock(c)} | 8K EXCLUSIVE | SE: FAKE PPV 4`,
+    `${clock(d)} Fight Night: Main Card FHD ${d.getMonth() + 1}/${d.getDate()} [Fake SE]`,
+    `SE: FAKE PPV 6 - GRIDIRON: EAST VS. WEST | ${DAY[e.getDay()]} ${pad(e.getDate())} ${MON[e.getMonth()]} ${clock(e)} | 8K EXCLUSIVE`,
+    `SE: FAKE PPV 7 - LAST WEEK'S FINAL | ${DAY[old.getDay()]} ${pad(old.getDate())} ${MON[old.getMonth()]} ${clock(old)} | 8K EXCLUSIVE`,
+    '- NO EVENT STREAMING - | 8K EXCLUSIVE | SE: FAKE PPV 8', '-= Reload your playlist =-'
+  ].forEach((name) => { out.push({ id: n, num: n, name, group: EVENT_GROUP, epg: '' }); n++; });
   return out;
 }
 const LIST = channelList();
@@ -137,9 +164,27 @@ function m3u(token) {
 const SHOWS = ['Live: Leeds v Fulham', 'World Today', 'The Final Word', 'Darts Live', 'Tour Highlights', 'Morning Briefing',
   'Deep Planet: Oceans', 'Retro Gold Hour', 'Market Close', 'Late Kick-Off', 'Classic Rounds', 'Cartoon Marathon'];
 
+// Every third channel keeps an archive (catch-up) of two days; the panel's clock is an hour ahead of UTC.
+const ARCHIVE_DAYS = 2;
+const PANEL_OFFSET_MS = 3600000;
+function hasArchive(id) { return id % 3 === 1; }
+
+// The programmes of a channel from a time on: the same from the guide, the short EPG and the archive's table.
+function programmes(c, from, to) {
+  const out = [];
+  let t = Math.floor(from / (36 * 1800000)) * (36 * 1800000), i = c.id;
+  while (t < to) {
+    const len = (1 + (i % 3)) * 1800000;
+    if (t + len > from) out.push({ start: t, stop: t + len, title: SHOWS[i % SHOWS.length], n: i });
+    t += len;
+    i++;
+  }
+  return out;
+}
+
 function xmltv() {
   const now = Date.now();
-  const start0 = Math.floor((now - 2 * 3600000) / 1800000) * 1800000;
+  const start0 = now - 2 * 3600000;
   const fmt = t => {
     const d = new Date(t);
     const p = n => String(n).padStart(2, '0');
@@ -148,14 +193,10 @@ function xmltv() {
   const parts = ['<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE tv SYSTEM "xmltv.dtd">\n<tv generator-info-name="fake-iptv">\n'];
   for (const c of LIST) parts.push(`<channel id="${c.epg}"><display-name lang="en">${c.name.replace(/&/g, '&amp;')}</display-name></channel>\n`);
   for (const c of LIST.slice(0, guideChannels)) {
-    let t = start0;
-    let i = c.id;
-    while (t < now + 50 * 3600000) {
-      const len = (1 + (i % 3)) * 1800000;
-      const title = SHOWS[i % SHOWS.length].replace(/&/g, '&amp;');
-      parts.push(`<programme start="${fmt(t)}" stop="${fmt(t + len)}" channel="${c.epg}"><title lang="en">${title}</title><desc lang="en">About ${title} on ${c.name.replace(/&/g, '&amp;')} &#8211; part ${i}.</desc></programme>\n`);
-      t += len;
-      i++;
+    // A channel with an archive lists the days it keeps as well.
+    for (const p of programmes(c, hasArchive(c.id) ? now - ARCHIVE_DAYS * 86400000 : start0, now + 50 * 3600000)) {
+      const title = p.title.replace(/&/g, '&amp;');
+      parts.push(`<programme start="${fmt(p.start)}" stop="${fmt(p.stop)}" channel="${c.epg}"><title lang="en">${title}</title><desc lang="en">About ${title} on ${c.name.replace(/&/g, '&amp;')} &#8211; part ${p.n}.</desc></programme>\n`);
     }
   }
   parts.push('</tv>\n');
@@ -176,7 +217,8 @@ function account(user, pass) {
   return {
     user_info: { username: user, password: pass, auth: 1, status: 'Active', exp_date: String(now + 120 * 86400), is_trial: '0',
       active_cons: String(activeCons()), max_connections: '1', allowed_output_formats: ['m3u8', 'ts', 'rtmp'] },
-    server_info: { url: HOST, port: String(port), server_protocol: 'http', timezone: 'Europe/London', timestamp_now: now }
+    server_info: { url: HOST, port: String(port), server_protocol: 'http', timezone: 'Europe/Stockholm', timestamp_now: now,
+      time_now: new Date(now * 1000 + PANEL_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 19) }
   };
 }
 
@@ -207,29 +249,67 @@ function issueToken(id) {
   return t;
 }
 
+function epgListing(c, p, now) {
+  const local = t => new Date(t + PANEL_OFFSET_MS).toISOString().replace('T', ' ').slice(0, 19);
+  return { id: String(p.n), title: Buffer.from(p.title).toString('base64'),
+    description: Buffer.from('Short EPG for ' + c.name).toString('base64'), lang: 'en',
+    start: local(p.start), end: local(p.stop),
+    start_timestamp: String(Math.floor(p.start / 1000)), stop_timestamp: String(Math.floor(p.stop / 1000)),
+    now_playing: p.start <= now && now < p.stop ? 1 : 0, has_archive: hasArchive(c.id) && p.stop <= now ? 1 : 0 };
+}
+
 function shortEpg(id, limit) {
   const c = LIST.find(x => x.id === id);
   if (!c) return { epg_listings: [] };
-  const now = Date.now(), out = [];
-  let t = Math.floor((now - 3600000) / 1800000) * 1800000, i = id;
-  while (out.length < limit) {
-    const len = (1 + (i % 3)) * 1800000;
-    if (t + len > now) {
-      out.push({ id: String(i), title: Buffer.from(SHOWS[i % SHOWS.length]).toString('base64'),
-        description: Buffer.from('Short EPG for ' + c.name).toString('base64'), lang: 'en',
-        start: new Date(t).toISOString().replace('T', ' ').slice(0, 19), end: new Date(t + len).toISOString().replace('T', ' ').slice(0, 19),
-        start_timestamp: String(Math.floor(t / 1000)), stop_timestamp: String(Math.floor((t + len) / 1000)) });
-    }
-    t += len;
-    i++;
-  }
-  return { epg_listings: out };
+  const now = Date.now();
+  return { epg_listings: programmes(c, now, now + 50 * 3600000).slice(0, limit).map(p => epgListing(c, p, now)) };
+}
+
+// The whole guide of a channel, the archive's days included, as get_simple_data_table gives it.
+function dataTable(id) {
+  const c = LIST.find(x => x.id === id);
+  if (!c) return { epg_listings: [] };
+  const now = Date.now();
+  return { epg_listings: programmes(c, now - (hasArchive(id) ? ARCHIVE_DAYS * 86400000 : 0), now + 50 * 3600000).map(p => epgListing(c, p, now)) };
+}
+
+/*
+ * A programme from the archive, as a finished HLS playlist: the test
+ * channel's segments on disk, repeated to the length asked for. Its start
+ * must be in the panel's own time and within the days kept, or it is a 404,
+ * as a panel answers a start it has nothing for.
+ */
+function archivePlaylist(id, start, minutes, search) {
+  const m = /^(\d{4})-(\d\d)-(\d\d):(\d\d)-(\d\d)$/.exec(start);
+  if (!m || !hasArchive(id)) return null;
+  const at = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - PANEL_OFFSET_MS;
+  if (at > Date.now() || at < Date.now() - ARCHIVE_DAYS * 86400000) return null;
+  state.archive.push({ id, at, minutes });
+  // The recording made at start (startVideo), as far as it goes: ARCHIVE_CLIP_S at most.
+  let segs = [];
+  try { segs = fs.readdirSync(path.join(work, 'vod')).filter(f => /^vod-\d+\.ts$/.test(f)).sort(); } catch (e) {}
+  const lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', '#EXT-X-PLAYLIST-TYPE:VOD', '#EXT-X-MEDIA-SEQUENCE:0'];
+  for (const f of segs.slice(0, minutes * 30)) lines.push('#EXTINF:2.0,', `${BASE}/vod/${f}${search}`);
+  lines.push('#EXT-X-ENDLIST');
+  return lines.join('\n') + '\n';
 }
 
 // ---------------------------------------------------------------- video
 
+const ARCHIVE_CLIP_S = 360;
 function startVideo() {
   if (!video) return;
+  // The archive's programme: one recording with a clock, made once, faster than real time.
+  const vod = path.join(work, 'vod');
+  fs.mkdirSync(vod, { recursive: true });
+  const rec = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error',
+    '-f', 'lavfi', '-i', `testsrc=size=1280x720:rate=25:duration=${ARCHIVE_CLIP_S}`,
+    '-f', 'lavfi', '-i', `sine=frequency=220:sample_rate=48000:duration=${ARCHIVE_CLIP_S}`,
+    '-vf', 'drawbox=x=0:y=0:w=iw:h=90:color=0x444444@1:t=fill', '-c:v', 'libx264', '-preset', 'ultrafast', '-g', '50', '-sc_threshold', '0',
+    '-c:a', 'aac', '-b:a', '96k', '-f', 'hls', '-hls_time', '2', '-hls_list_size', '0',
+    '-hls_segment_filename', path.join(vod, 'vod-%05d.ts'), path.join(vod, 'index.m3u8')],
+  { stdio: ['ignore', 'ignore', 'inherit'] });
+  process.on('exit', () => rec.kill('SIGKILL'));
   for (const n of [1, 2, 3]) {
     const out = path.join(work, 'hls', String(n));
     fs.mkdirSync(out, { recursive: true });
@@ -293,7 +373,7 @@ const server = http.createServer((req, res) => {
   const p = u.pathname, q = u.searchParams;
   const who = req.socket.remoteAddress;
   if (p === '/admin/rotate') { rotation++; return send(res, 200, { rotation }); }
-  if (p === '/admin/state') return send(res, 200, { rotation, logins: state.logins, active: activeCons(), concurrentSessions: concurrentSessions(), requests: state.requests, playlistRequests: state.playlistRequests, blocked: state.blocked });
+  if (p === '/admin/state') return send(res, 200, { rotation, logins: state.logins, active: activeCons(), concurrentSessions: concurrentSessions(), archive: state.archive.slice(-20), requests: state.requests, playlistRequests: state.playlistRequests, blocked: state.blocked });
   if (p === '/playlist.m3u' || p === '/get.php') {
     state.playlistRequests++;
     const mode = q.get('mode');
@@ -340,11 +420,12 @@ const server = http.createServer((req, res) => {
       LIST.forEach((c, i) => {
         res.write((i ? ',' : '') + JSON.stringify({ num: c.num, name: c.name, stream_type: 'live', stream_id: c.id,
           stream_icon: `${BASE}/logo/${c.id}.png`, epg_channel_id: c.epg, added: '1700000000', category_id: String(ALL_GROUPS.indexOf(c.group) + 1),
-          custom_sid: '', tv_archive: 0, direct_source: '', tv_archive_duration: 0 }));
+          custom_sid: '', tv_archive: hasArchive(c.id) ? 1 : 0, direct_source: '', tv_archive_duration: hasArchive(c.id) ? ARCHIVE_DAYS : 0 }));
       });
       return res.end(']');
     }
     if (action === 'get_short_epg') return send(res, 200, shortEpg(+q.get('stream_id'), +(q.get('limit') || 4)));
+    if (action === 'get_simple_data_table') return send(res, 200, dataTable(+q.get('stream_id')));
     if (action === 'get_vod_streams' || action === 'get_series') return send(res, 500, 'catalogue requested', 'text/plain');
     return send(res, 200, []);
   }
@@ -354,7 +435,41 @@ const server = http.createServer((req, res) => {
     if (ACCOUNTS[decodeURIComponent(m[1])] !== decodeURIComponent(m[2])) return send(res, 401, 'no', 'text/plain');
     if (activeCons(who) >= 1) return send(res, 403, 'max connections', 'text/plain');
     const id = +m[3];
+    if (m[4] === 'ts') {
+      // MPEG-TS as a panel sends it: the test channel's segments one after another, for as long as it is read.
+      const segDir = path.join(work, 'hls', String(streamFor(id)));
+      let last = '';
+      res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Access-Control-Allow-Origin': '*' });
+      const feed = () => {
+        let names = [];
+        try { names = fs.readdirSync(segDir).filter(f => /^seg-\d+\.ts$/.test(f)).sort(); } catch (e) {}
+        // The newest is still being written.
+        for (const f of names.slice(0, -1)) {
+          if (f <= last) continue;
+          last = f;
+          try { res.write(fs.readFileSync(path.join(segDir, f))); } catch (e) {}
+        }
+        state.segments.push({ client: who, session: 'ts-' + id, at: Date.now() });
+      };
+      feed();
+      const timer = setInterval(feed, 1000);
+      req.on('close', () => clearInterval(timer));
+      return;
+    }
     return send(res, 302, '', 'text/plain', { Location: `${BASE}/hls/${streamFor(id)}/index.m3u8?ch=${id}&token=${issueToken(id)}` });
+  }
+  m = /^\/timeshift\/([^/]+)\/([^/]+)\/(\d+)\/([^/]+)\/(\d+)\.(m3u8|ts)$/.exec(p);
+  if (m) {
+    if (ACCOUNTS[decodeURIComponent(m[1])] !== decodeURIComponent(m[2])) return send(res, 401, 'no', 'text/plain');
+    const list = archivePlaylist(+m[5], decodeURIComponent(m[4]), +m[3], `?ch=${m[5]}&token=${issueToken(+m[5])}`);
+    if (!list) return send(res, 404, 'no archive', 'text/plain');
+    return send(res, 200, list, 'application/vnd.apple.mpegurl', { 'Access-Control-Allow-Origin': '*' });
+  }
+  m = /^\/vod\/(vod-\d+\.ts)$/.exec(p);
+  if (m) {
+    const vf = path.join(work, 'vod', m[1]);
+    if (!fs.existsSync(vf)) return send(res, 404, 'not yet', 'text/plain', { 'Access-Control-Allow-Origin': '*' });
+    return send(res, 200, fs.readFileSync(vf), 'video/mp2t', { 'Access-Control-Allow-Origin': '*' });
   }
   m = /^\/hls\/(\d)\/(index\.m3u8|seg-\d+\.ts)$/.exec(p);
   if (m) {

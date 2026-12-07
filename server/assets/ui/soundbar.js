@@ -24,6 +24,7 @@ function soundbarGroups() {
     }],
     [t('audio.bar.processing', 'Sound processing'), {
       i_curr_eq: t('srv.lgs.soundMode', 'Sound mode'), b_night_time: t('audio.bar.night', 'Night mode'),
+      b_night_mode: t('audio.bar.night', 'Night mode'),
       b_auto_vol: t('audio.bar.autoVol', 'Auto volume'), b_drc: t('audio.bar.drc', 'Dynamic range control'), b_neuralx: 'DTS Neural:X'
     }],
     [t('audio.bar.levels', 'Speaker levels'), {
@@ -36,6 +37,7 @@ function soundbarGroups() {
     }],
     [t('audio.bar.device', 'Device settings'), {
       b_auto_power: t('audio.bar.autoPower', 'Auto power'), i_back_light: t('adv.display', 'Display'),
+      b_auto_display: t('adv.display', 'Display'),
       b_voice_feedback: t('audio.bar.voice', 'Voice feedback')
     }]
   ];
@@ -44,15 +46,18 @@ function soundbarGroups() {
 function soundbarChoice(key, value) {
   if (typeof value === 'boolean') return value ? t('common.on', 'On') : t('common.off', 'Off');
   if (key === 'i_curr_eq') {
-    const names = { 0: t('srv.lgs.soundMode.standard', 'Standard'), 6: t('srv.lgs.soundMode.music', 'Music'),
-      7: t('srv.lgs.soundMode.movie', 'Cinema'), 14: 'Bass Blast', 15: 'Dolby Atmos', 17: 'Bass Blast+',
-      18: 'DTS:X', 19: 'AI Sound Pro', 21: t('srv.lgs.soundMode.sports', 'Sports'),
-      22: t('tab.game', 'Game'), 26: 'Clear Voice Pro' };
+    const names = { 0: t('srv.lgs.soundMode.standard', 'Standard'), 1: 'Bass', 2: 'Flat', 3: 'Boost',
+      4: 'Treble and Bass', 5: 'User', 6: t('srv.lgs.soundMode.music', 'Music'),
+      7: t('srv.lgs.soundMode.movie', 'Cinema'), 8: 'Night', 9: 'News', 10: 'Voice', 11: 'IA Sound',
+      12: 'Adaptive Sound Control', 13: 'Movie', 14: 'Bass Blast', 15: 'Dolby Atmos',
+      16: 'DTS Virtual:X', 17: 'Bass Blast+', 18: 'DTS:X', 19: 'AI Sound Pro',
+      21: t('srv.lgs.soundMode.sports', 'Sports'), 22: t('tab.game', 'Game'), 26: 'Clear Voice Pro' };
     return names[value] || t('audio.bar.modeId', 'Mode {id}', { id: value });
   }
   if (key === 'i_curr_func') {
-    const names = { 0: 'Wi-Fi', 1: 'Bluetooth', 4: 'OPT', 6: 'HDMI', 7: 'ARC', 8: 'Spotify',
-      10: 'HDMI 2', 11: 'HDMI 3', 12: 'LG TV', 14: 'Chromecast', 15: 'OPT / HDMI ARC', 18: 'USB', 20: 'HDMI eARC' };
+    const names = { 0: 'Wi-Fi', 1: 'Bluetooth', 2: 'Portable', 3: 'Aux', 4: 'OPT', 6: 'HDMI', 7: 'ARC',
+      8: 'Spotify', 9: 'OPT 2', 10: 'HDMI 2', 11: 'HDMI 3', 12: 'LG TV', 13: 'Mic',
+      14: 'Chromecast', 15: 'OPT / HDMI ARC', 16: 'LG Optical', 17: 'FM', 18: 'USB', 19: 'USB 2', 20: 'HDMI eARC' };
     return names[value] || t('audio.bar.inputId', 'Input {id}', { id: value });
   }
   if (key === 'i_back_light') {

@@ -26,8 +26,11 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('Synthetic &lt;soundbar&gt; · HDMI 2') !== -1);
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') !== -1, 'a TV that cannot say what comes in says so');
   state.live.inputReadable = true; render();
-  assert(q('audio-path').innerHTML.indexOf('No audio reported') !== -1, 'a TV that can, with nothing playing, reports no audio');
+  assert(q('audio-path').innerHTML.indexOf('No audio') !== -1, 'a TV that can, with nothing playing, reports no audio');
   assert(q('audio-path').innerHTML.indexOf('Live audio status unavailable') === -1);
+  state.live.inputActive = true; render();
+  assert(q('audio-path').innerHTML.indexOf('Playing (format not reported)') !== -1, 'an active pipeline without a reported codec does not say No audio');
+  state.live.inputActive = false;
   state.live.inputReadable = false; render();
   assert(q('audio-link-note').textContent.indexOf('does not report its ARC/eARC link type') !== -1);
   assert(q('audio-formats').innerHTML.indexOf('Unknown') !== -1);
@@ -45,5 +48,39 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert(q('audio-path').innerHTML.indexOf('Not in use') !== -1, 'an inactive link with the sound elsewhere is not in use');
   state.settings = { soundOutput: 'external_arc' }; state.outputName = 'HDMI ARC'; render();
   assert(q('audio-path').innerHTML.indexOf('No active ARC link') !== -1, 'with the sound on ARC, an inactive link says so');
+
+  // A count alone: no layout name and no diagram.
+  state.live = { input: { codec: 'PCM', sampleRate: 44100 }, inputReadable: true, signal: { channels: 2, bitrateKbps: 127 }, hdmi: null, output: null, tvDelayMs: 45 };
+  state.settings = { soundOutput: 'headphone' }; state.outputName = 'Headphone / AUX';
+  render();
+  var html = q('audio-path').innerHTML;
+  assert(html.indexOf('PCM · 2 channels · 44.1 kHz · ~127 kbps') !== -1, 'incoming audio gives the count, rate, and estimated bitrate');
+  state.live.signal.bitrateKbps = 3420; render();
+  assert(q('audio-path').innerHTML.indexOf('~3.4 Mbps') !== -1, 'bitrates at or above 1000 kbps format in Mbps');
+  state.live.signal.bitrateKbps = 0; render();
+  html = q('audio-path').innerHTML;
+  assert(html.indexOf('audio-chmap') === -1, 'no diagram without the source naming its speakers');
+  assert(html.indexOf('TV audio delay: 45 ms') !== -1);
+
+  // The source's own speakers: drawn, and named from them.
+  state.live = { input: { codec: 'Dolby Digital', sampleRate: 48000 }, inputReadable: true,
+    signal: { channels: 6, speakers: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'] }, hdmi: null, output: null, tvDelayMs: null };
+  render();
+  html = q('audio-path').innerHTML;
+  assert(html.indexOf('Dolby Digital · 6 channels · 48 kHz') !== -1);
+  assert(html.indexOf('5.1 Surround') !== -1);
+  ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'].forEach(function (id) {
+    assert(html.indexOf('data-spk="' + id + '" class="audio-spk on"') !== -1, id + ' active for 5.1');
+  });
+  assert(html.indexOf('data-spk="RL" class="audio-spk on"') === -1);
+  assert(html.indexOf('TV audio delay') === -1);
+
+  // Left, centre and right is 3.0, not 2.1.
+  state.live.signal = { channels: 3, speakers: ['FL', 'FC', 'FR'] };
+  render();
+  html = q('audio-path').innerHTML;
+  assert(html.indexOf('audio-chmap-label">3.0<') !== -1);
+  assert(html.indexOf('data-spk="LFE" class="audio-spk on"') === -1);
+
   console.log('test-audio-detection-ui.js passed');
 }

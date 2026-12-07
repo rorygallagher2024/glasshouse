@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- Internet TV
+// ---------------------------------------------------------------- IPTV
 
 /*
  * The owner's IPTV playlists (lib/iptv) and the channels added from them. The
@@ -13,9 +13,17 @@ const HOME_TV_BYTES_PER_MB = 1024 * 1024;
 
 let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, with the choices
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
+let homeTvPin = null;      // /api/iptv/pin status: whether a PIN is set, and how many channels it locks
+let homeTvOwn = null;      // what was made on Glasshouse Home: { lists, reminders, recordings }
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
+  try { homeTvPin = await homePost('/api/iptv/pin', { action: 'status' }); } catch (e) { homeTvPin = null; }
+  try {
+    const [lu, rem, rec] = await Promise.all([homeGet('/api/iptv/lineup'), homeGet('/api/iptv/reminders'), homeGet('/api/iptv/recordings')]);
+    homeTvOwn = { lists: lu.lists || [], reminders: rem.reminders || [], recordings: rec.recordings || [],
+      names: Object.fromEntries((lu.channels || []).map(c => [c.id, c.name])) };
+  } catch (e) { homeTvOwn = null; }
   try {
     const rk = await homeGet('/api/remotekeys');
     const key = rk.supported && (rk.keys || []).find(k => k.key === 'guide');
@@ -92,9 +100,9 @@ function renderHomeTv() {
       </div></div>`;
   }).join('');
   const waiting = homeTv.waiting === 'disk' ? t('home.tv.waitDisk', 'Waiting for space on the TV: refreshes need {mb} MB free.', { mb: homeTv.disk ? Math.round(homeTv.disk.need / 1048576) : 100 })
-    : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while Internet TV plays.')
+    : homeTv.waiting === 'playing' ? t('home.tv.waitPlaying', 'Refreshes wait while IPTV plays.')
     : homeTv.waiting === 'memory' ? homeTvWaitMemory() : '';
-  const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() : '');
+  const extras = homeGuideKeyHtml() + (homeTv.playlists.some(p => p.ready) ? homeTvManageHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvOwnHtml() + homeTvZoneHtml() : '');
   box.innerHTML = `<div class="prot-table">${rows || `<div class="sub">${esc(t('home.tv.none', 'No playlists yet.'))}</div>`}</div>
     ${waiting ? `<div class="pv-note">${esc(waiting)}</div>` : ''}
     ${homeTvForm ? homeTvFormHtml() : `<div class="wall-foot-btns" style="margin-top:12px">
@@ -105,7 +113,7 @@ function renderHomeTv() {
 }
 
 /*
- * Pausing live Internet TV (lib/iptv-timeshift): the channel played full
+ * Pausing live IPTV (lib/iptv-timeshift): the channel played full
  * screen is recorded to a USB stick while it plays, MPEG-TS channels only.
  */
 function homeTvPauseHtml() {
@@ -115,11 +123,123 @@ function homeTvPauseHtml() {
     ? t('home.tv.pauseStick', 'USB stick found, {gb} GB free.', { gb: (p.stick.free / 1073741824).toFixed(1) })
     : t('home.tv.pauseNoStick', 'No USB stick with room found: plug one in, formatted FAT32 or exFAT, with at least 512 MB free.');
   return `<div class="prot-row">
-    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live Internet TV'))}</div>
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pauseTitle', 'Pause live IPTV'))}</div>
       <div class="prot-desc">${esc(t('home.tv.pauseDesc', 'Pause on the remote pauses a channel played full screen. Left and right go back and forward 30 seconds, and Back goes to live again. While a channel plays, the TV records it to a USB stick, up to about half an hour, and deletes it when the channel stops. MPEG-TS channels only.'))}</div>
       <div class="prot-desc">${esc(stick)}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${p.on ? 'good' : 'idle'}" ${homeWritable() ? '' : 'disabled'} onclick="homeTvSetPause(${p.on ? 'false' : 'true'})">${esc(p.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
+}
+
+/*
+ * The PIN for locked channels (lib/iptv pinAction) is chosen and used on the
+ * TV; a forgotten one is cleared here, which unlocks every channel.
+ */
+/*
+ * The zone of the times in event channels' names (lib/iptv setEvents), for
+ * the Sport row: a provider writes them in its own country's time, which a
+ * name seldom says. The TV's own until set.
+ */
+const SPORT_ZONES = [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390,
+  420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840];
+function sportZoneName(min) {
+  const a = Math.abs(min), m = a % 60;
+  return 'UTC' + (min < 0 ? '\u2212' : '+') + Math.floor(a / 60) + (m ? ':' + (m < 10 ? '0' : '') + m : '');
+}
+function homeTvZoneHtml() {
+  const now = homeTv.eventZone;
+  const opt = (v, label, on) => `<option value="${v}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title"><label for="home-tv-zone">${esc(t('home.tv.zone', 'Times in channel names'))}</label></div>
+      <div class="prot-desc">${esc(t('home.tv.zoneDesc', 'For Glasshouse Home\u2019s Sport now row: the time zone a provider writes an event\u2019s start in, where the channel\u2019s name gives none. A zone in the name, such as CET or ET, is always kept to.'))}</div></div>
+    <div class="prot-status"><select id="home-tv-zone" class="pill-sel" ${homeWritable() ? '' : 'disabled'} onchange="homeTvSetZone(this.value)">
+      ${opt('tv', t('home.tv.zoneTv', 'The TV\u2019s own time'), typeof now !== 'number')}${SPORT_ZONES.map(z => opt(z, sportZoneName(z), now === z)).join('')}
+    </select></div></div>`;
+}
+async function homeTvSetZone(value) {
+  try { await homePost('/api/iptv/events', { zone: value === 'tv' ? 'tv' : Number(value) }); } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
+}
+
+function homeTvPinHtml() {
+  const p = homeTvPin;
+  if (!p || !p.ok) return '';
+  const desc = p.set && p.locked === 1
+    ? t('home.tv.pinSetDescOne', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. One channel is locked.')
+    : p.set ? t('home.tv.pinSetDesc', 'Glasshouse Home asks for the PIN before playing a locked channel, and before a lock changes. {n} channels are locked.', { n: p.locked })
+    : t('home.tv.pinNoneDesc2', 'The menu on a channel in Glasshouse Home’s guide (OK held, or Yellow) can lock it: the TV then asks for a PIN, chosen there, before playing it.');
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.pinTitle', 'PIN lock'))}</div>
+      <div class="prot-desc">${esc(desc)}</div></div>
+    <div class="prot-status">${p.set ? `<button type="button" class="pill idle" ${homeWritable() ? '' : 'disabled'} onclick="homeTvClearPin()">${esc(t('home.tv.pinClear', 'Clear the PIN'))}</button>` : ''}</div>
+  </div>`;
+}
+
+/*
+ * What the owner made on Glasshouse Home with the guide's Yellow menu and OK:
+ * their own lists, reminders and recordings (lib/iptv-lineup lists,
+ * lib/iptv-reminders, lib/iptv-recordings). Shown here, and removed or, for a
+ * list, renamed; they are made on the TV.
+ */
+function homeTvOwnHtml() {
+  const o = homeTvOwn;
+  if (!o || (!o.lists.length && !o.reminders.length && !o.recordings.length)) return '';
+  const usable = homeWritable() ? '' : 'disabled';
+  const when = ms => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const line = (text, buttons) => `<div class="prot-desc" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 240px" translate="no">${esc(text)}</span>${buttons}</div>`;
+  const btn = (label, call) => `<button type="button" class="pill idle" ${usable} onclick="${call}">${esc(label)}</button>`;
+  const section = (title, desc, lines) => lines.length ? `<div class="prot-row"><div class="prot-main"><div class="prot-title">${esc(title)}</div>
+    <div class="prot-desc">${esc(desc)}</div>${lines.join('')}</div></div>` : '';
+  const state = r => ({ recording: t('home.tv.recStateOn', 'Recording now'), scheduled: t('home.tv.recStateSet', 'To be recorded'), done: t('home.tv.recStateDone', 'Recorded'),
+    cut: t('home.tv.recStateCut', 'Recorded in part') }[r.state] || (r.error === 'missed' ? t('home.tv.recStateMissed', 'Missed: the TV was off') : t('home.tv.recStateFailed', 'Not recorded')));
+  const size = b => b >= 1073741824 ? (b / 1073741824).toFixed(1) + ' GB' : Math.round(b / 1048576) + ' MB';
+  return section(t('home.tv.own.lists', 'Lists'), t('home.tv.own.listsDesc2', 'Your own lists of channels, made from the menu in Glasshouse Home’s guide (OK held, or Yellow). They are tabs in the guide and pages of the channel list.'),
+      o.lists.map((l, i) => line(t('home.tv.own.list', '{name} ({n})', { name: l.name, n: l.ids.length }),
+        (o.lists.length > 1 ? `<button type="button" class="pill idle" ${usable || (i ? '' : 'disabled')} onclick="homeTvOwnAct('list-up', '${jsq(l.id)}')">${esc(t('home.tv.own.up', 'Up'))}</button><button type="button" class="pill idle" ${usable || (i < o.lists.length - 1 ? '' : 'disabled')} onclick="homeTvOwnAct('list-down', '${jsq(l.id)}')">${esc(t('home.tv.own.down', 'Down'))}</button>` : '') +
+        btn(t('home.tv.own.rename', 'Rename'), `homeTvOwnAct('list-name', '${jsq(l.id)}')`) + btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('list-remove', '${jsq(l.id)}')`)))) +
+    section(t('home.tv.own.reminders', 'Reminders'), t('home.tv.own.remindersDesc', 'The TV asks a minute before each starts, with Watch.'),
+      o.reminders.map((r, i) => line(`${when(r.start)}  ${r.title}${o.names[r.id] ? ', ' + o.names[r.id] : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('reminder', ${i})`)))) +
+    section(t('home.tv.recordings', 'Recordings'), t('home.tv.own.recordingsDesc', 'On the USB stick in the TV, in the folder Glasshouse recordings. Removing one deletes its file.'),
+      o.recordings.map(r => line(`${when(r.start)}  ${r.title}, ${r.channel}: ${state(r)}${r.bytes ? ', ' + size(r.bytes) : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('recording', '${jsq(r.rid)}')`))));
+}
+
+async function homeTvOwnAct(what, ref) {
+  const o = homeTvOwn;
+  try {
+    if (what === 'list-name') {
+      const l = o.lists.find(x => x.id === ref);
+      const name = prompt(t('home.tv.own.renameAsk', 'The list’s name'), l ? l.name : '');
+      if (!name || !name.trim()) return;
+      await homePost('/api/iptv/lineup', { action: 'list-name', list: ref, name: name.trim() });
+    } else if (what === 'list-up' || what === 'list-down') await homePost('/api/iptv/lineup', { action: 'list-move', list: ref, dir: what === 'list-up' ? -1 : 1 });
+    else if (what === 'list-remove') await homePost('/api/iptv/lineup', { action: 'list-remove', list: ref });
+    else if (what === 'reminder') {
+      const r = o.reminders[ref];
+      if (r) await homePost('/api/iptv/reminder', { id: r.id, start: r.start, end: r.end, title: r.title, on: false });
+    } else if (what === 'recording') {
+      if (!confirm(t('home.tv.own.recordingSure', 'Remove the recording and delete its file from the USB stick?'))) return;
+      await homePost('/api/iptv/record', { action: 'remove', rid: ref });
+    }
+  } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
+}
+
+async function homeTvClearPin() {
+  if (!confirm(t('home.tv.pinClearSure', 'Clear the PIN and unlock every channel?'))) return;
+  try {
+    await homePost('/api/iptv/pin', { action: 'clear' });
+  } catch (e) {
+    /*
+     * Refused to anything reaching the server as the TV itself: the TV's own
+     * dashboard, or one opened through an SSH tunnel to the TV, which comes
+     * from 127.0.0.1 as well.
+     */
+    if (e.message === 'forbidden') showErr(t('home.tv.pinClearHere', 'The PIN can only be cleared from a phone or computer on the same network as the TV, not on the TV or through an SSH tunnel to it.'));
+    else showErr(t('home.tv.pinClearFailed', 'The PIN wasn’t cleared.') + ' ' + e.message);
+  }
+  await homeTvLoad();
+  renderHomeTv();
 }
 
 async function homeTvSetPause(on) {
@@ -152,6 +272,7 @@ function homeTvFormHtml() {
   if (f.takeOver === undefined) f.takeOver = !!(p && p.takeOver);
   if (f.noLogin === undefined) f.noLogin = false;
   if (f.streamLogin === undefined) f.streamLogin = !!(p && p.streamLogin);
+  if (f.hlsFirst === undefined) f.hlsFirst = !!(p && p.hlsFirst);
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
@@ -170,8 +291,10 @@ function homeTvFormHtml() {
           t('home.tv.takeOverDesc', 'Moves the tuner showing live TV. A tuner that is recording or streaming for someone else is never touched.'))}` +
         homeTvSwitchHtml('streamLogin', t('home.tv.streamLoginTitle', 'The tuner asks for a login to play a channel'),
           t('home.tv.streamLoginDesc', 'Sends the same login when a channel plays, through the TV, for a tuner that asks for one on its stream port. Needs a user name above.')) +
+        homeTvSwitchHtml('hlsFirst', t('home.tv.hlsFirstTitle', 'Play channels as HLS'),
+          t('home.tv.hlsFirstDesc', 'Where the tuner serves HLS (on openATV, HLS in Transcoding Settings, found by itself), starts every channel as HLS rather than MPEG-TS: the picture transcoded to H.264 with one AAC sound track, one channel at a time. Yellow on the TV switches a channel either way.')) +
         (editing ? homeTvSwitchHtml('noLogin', t('home.tv.noLogin', 'The tuner needs no login any more'), t('home.tv.noLoginDesc', 'Remove the saved login.')) : '') +
-        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture streams straight from the tuner.'))}</div>`
+        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture comes from the tuner through the TV, or straight from it as HLS.'))}</div>`
       : f.kind === 'xtream'
       ? field('home-tv-server', t('home.tv.server', 'Server'), 'url', keep || 'http://example.host:8080') +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
@@ -218,6 +341,7 @@ async function homeTvSave() {
     body.takeOver = !!f.takeOver; if (f.streamLogin) body.streamLogin = true; if (f.noLogin) body.noLogin = true;
     const streamPort = val('home-tv-streamport');
     if (streamPort || f.id) body.streamPort = streamPort;
+    body.hlsFirst = !!f.hlsFirst;
   }
   else {
     const guide = val('home-tv-guide');
@@ -276,7 +400,7 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse Home’s lists the Internet TV channels added here. Info on the Internet TV row opens Glasshouse Home’s guide either way.'))}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse Home’s lists the IPTV channels added here. Info on the IPTV row opens Glasshouse Home’s guide either way.'))}</div>
       ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${homeWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
       ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse Home’s guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}

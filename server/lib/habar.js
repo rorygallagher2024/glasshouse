@@ -292,6 +292,18 @@ function tileFor(item, ent, err) {
     return tile;
   }
 
+  if (domain === 'media_player') {
+    tile.active = rawState !== 'off' && rawState !== 'standby' && rawState !== 'unavailable' && rawState !== 'unknown' && rawState !== '';
+    if (rawState === 'on') tile.valueText = msg('srv.habar.on', 'On');
+    else if (rawState === 'off') tile.valueText = msg('srv.habar.off', 'Off');
+    else tile.valueText = rawState || msg('srv.habar.unknown', 'Unknown');
+    // Home Assistant TURN_ON (128) | TURN_OFF (256); players without either cannot power toggle.
+    if (typeof attrs.supported_features === 'number' && (attrs.supported_features & (128 | 256)) === 0) {
+      tile.readOnly = true;
+    }
+    return tile;
+  }
+
   if (domain === 'fan') {
     tile.active = rawState === 'on';
     tile.adjustable = typeof attrs.percentage === 'number' || (typeof attrs.percentage_step === 'number' && attrs.percentage_step > 0);
@@ -383,9 +395,9 @@ function barText(locale) {
     'habar.unavailable': say.textForLocale('habar.unavailable', 'Home Assistant unavailable', locale),
     'habar.unavailableHint': say.textForLocale('habar.unavailableHint', 'Check the Glasshouse dashboard', locale),
     'srv.habar.notConfigured': say.textForLocale('srv.habar.notConfigured', 'Home Assistant is not configured', locale),
-    'habar.setUp': say.textForLocale('habar.setUp', 'Set it up on the HA & MQTT tab', locale),
+    'habar.setUpTab': say.textForLocale('habar.setUpTab', 'Set it up on the Home Assistant tab', locale),
     'habar.empty': say.textForLocale('habar.empty', 'No entities on bar yet', locale),
-    'habar.emptyHint': say.textForLocale('habar.emptyHint', 'Add entities on the HA & MQTT tab', locale),
+    'habar.emptyHintTab': say.textForLocale('habar.emptyHintTab', 'Add entities on the Home Assistant tab', locale),
     'home.ha.activated': say.textForLocale('home.ha.activated', 'Activated', locale),
     'home.ha.ran': say.textForLocale('home.ha.ran', 'Ran', locale)
   };
@@ -456,7 +468,7 @@ function act(entityId, action, value, prevState, cb) {
   var mode = String(action || 'toggle');
 
   if (mode === 'toggle') {
-    if (domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan') {
+    if (domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan' || domain === 'media_player') {
       return haEntityFn.callService(domain, 'toggle', { entity_id: item.id }, function (r) { finishAction(item, r, prevState, cb); });
     }
     if (domain === 'scene' || domain === 'script') {

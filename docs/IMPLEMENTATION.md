@@ -62,6 +62,11 @@ and then kept beside the file. The TV's own pages get them as they are: over
 loopback fewer bytes save nothing, and `gzipSync` holds the server's thread,
 126 to 161 ms for a translation file on a B8 (webOS 4.4.3, node 0.12.2).
 
+Local `.m3u` and `.m3u8` files under `/assets/` are read on each request,
+with `Cache-Control: no-cache` and a content-hashed ETag. A playlist can change
+between releases, including a replacement URL of the same length. It is not
+kept in the static asset cache.
+
 ### What it costs the TV
 
 Measured with `scripts/footprint.sh` on 2026-10-03, over a minute each, with MQTT publishing every 10s and no dashboard open:
@@ -77,9 +82,9 @@ The children are the five subscriptions held open for live state, to which a TV 
 
 ---
 
-## Internet TV: worker processes and published snapshots
+## IPTV: worker processes and published snapshots
 
-Glasshouse Home's Internet TV row (`lib/iptv.js`) reads the owner's IPTV
+Glasshouse Home's IPTV row (`lib/iptv.js`) reads the owner's IPTV
 playlists, which run to tens of MB with films and series in them, and XMLTV
 guides of 50 to 200 MB. None of that is read in the server, whose one thread
 also answers the remote, the dashboards and MQTT. Each job is a process of
@@ -120,6 +125,18 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   300. In either mode a job also needs 70 MB free where the snapshots live (`df`). Its output is not known before it runs, so the
   worker counts every byte it writes and stops with `disk` once only 50 MB
   would be left.
+- **Home loads its IPTV part only where a playlist is set up.** The
+  row's channels, the player, the guide and adding channels are in
+  `assets/home-iptv-ui.js` and `assets/home-iptv.css`, beside the stream
+  player `assets/home-iptv.js`. `home.html` starts on all three once the
+  catalogue says a playlist is set up (`sources.iptv`), or at once where the
+  last load said so (`glasshouse.iptv.on` in local storage), and draws that
+  catalogue when they are in. Until then, and for good if they fail to load
+  in 10 s, `iptv` in `home.html` holds stand-ins that do nothing, so a TV
+  without a playlist never fetches or parses them. `install(h)` is handed what
+  the module uses of the page and returns what the page calls. The three are
+  served `no-cache`, as `home.html` is, so a new Home never meets a day-old
+  module.
 - **A stream that fails** is reconnected with a fresh URL, which opens a live
   channel at the live point. A stall is the picture's `currentTime` not
   moving for 8 s, whatever events the `<video>` sent, or for 3 s with under
@@ -253,13 +270,53 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `streamPort`, set, replaces it in `streamUrl` for every channel, for a
   tuner whose channels are to come from a different port instead, such as a
   transcoding profile on its own port.
-  A tuner whose stream port asks for a login (`streamLogin`) is played through
-  `/api/iptv/relay`, for the TV's own Home only: a `<video>` cannot send a
-  login and drops one written into its URL. The server asks the tuner with
-  Basic auth and pipes the transport stream through unread. Only the tuner's
-  own host name is asked, an answer other than 200 is a 502 (`login` for a
-  401 or 403), a silent tuner is dropped after 20 s, and the recording that
-  lets Home pause is not used for such a channel.
+  A tuner's channels are played through `/api/iptv/relay`, for the TV's own
+  Home only. For a tuner whose stream port asks for a login (`streamLogin`),
+  the server asks it with Basic auth: a `<video>` cannot send a login and
+  drops one written into its URL. The stream passes through
+  `lib/iptv-tsaudio`, which reads the channel's sound tracks from its PMT:
+  the receiver streams every track a channel carries (TVN 7 HD: Polish in
+  MPEG audio and the original in AC-3), but the TV's player plays the first
+  one listed and offers no other (webOS 11 listed one). The PMT is found by
+  the program number in the channel's reference, as the receiver passes the
+  transponder's whole PAT, and gathered over the packets it takes (TVN 7
+  HD's is 194 bytes). With a track asked for (`audio=PID` or `lang=` ISO
+  639, from Home), each PMT is rewritten to list that one alone, with its
+  CRC, in as many packets as it needs, and the other tracks' packets are
+  dropped (not the PCR's, should it ride on one). Nothing asked for, the
+  stream passes unchanged. `/api/iptv/tracks` gives Home the list the relay
+  read; switching opens the channel again with the new choice, and the
+  language is kept for the next channel.
+  The same PMT's teletext descriptor names the subtitle pages (types 2 and
+  5); `lib/iptv-teletext` reads those PIDs' PES as each is whole (by its
+  length), decodes rows 1 to 23 of the pages (bit-reversed bytes, Hamming
+  8/4 addresses and header, odd-parity 7-bit text, the 13 national
+  characters chosen by the page's language: TVN 7 HD's `|@_}{` are
+  `śąółż`), and keeps a cue at the next header of the page's magazine, with
+  the header's PTS, an empty one for a cleared page and none for a page sent
+  again. `/api/iptv/subs?page=777&since=` gives Home the cues and the relay's
+  clock: the first and latest video PTS it sent. Home draws a cue at its PTS
+  against the `<video>`'s `currentTime`, read as PTS when it is within two
+  minutes of the latest, else as time since the first (which one the TV's
+  player does is logged as a `subs` stream event).
+  A tuner that serves HLS (openATV's `enigma2-live555`, HLS in Transcoding
+  Settings) is found when its playlist is read: OpenWebif's `/ajax/webtv`
+  page passes the HLS server's address to its player setup
+  (`playerObj.setup('', '8001', 'http://host:8090/stream.m3u8', …)`), empty
+  while it is off, and its port and path go into the snapshot's `meta.json`
+  as `hls`. The HLS port itself is never asked: any request there, even for
+  `/`, starts the receiver's encoder on the last channel. Such a tuner's
+  channels are switchable: HLS is `http://<tuner>:8090/stream.m3u8?ref=<ref>`,
+  played by the TV's player straight from the tuner (H.264 with one AAC
+  track, a few seconds of a placeholder first), and MPEG-TS goes through the
+  relay as above, which always asks for MPEG-TS. `hlsFirst` makes HLS the
+  default and `flip` lists the channels the owner switched the other way
+  (`setOutput`). An address with a login is not used, as the TV's player
+  cannot send one. HLS fails behind a stream port login on openATV 8.1:
+  `enigma2-live555` reads 8001 without one (openatv/enigma2#4118).
+  Only the tuner's own host name is asked, an answer other than 200 is a 502 (`login` for a 401 or 403), a
+  silent tuner is dropped after 20 s, and the recording that lets Home pause
+  is not used for such a channel.
 - **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
   the row's favourites, and its short EPG for the favourites every 30
@@ -270,14 +327,48 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
   While Home plays a stream it renews a 2-minute lease, and background jobs
   wait for it, but none more than two hours past due.
+- **Archive (catch-up).** An Xtream channel's `tv_archive_duration` (days,
+  seven at most) is kept as the last column of `index.tsv` and goes to the
+  lineup as `archive`. Such a channel's guide keeps its past programmes for
+  those days: the XMLTV job reads them, a favourite's EPG job asks
+  `get_simple_data_table` (the whole guide, past included) rather than
+  `get_short_epg`, and days a new guide no longer lists stay from the last
+  one. `/api/iptv/catchup` (the TV's own Home only, as the address carries
+  the login) answers
+  `/timeshift/user/pass/minutes/YYYY-MM-DD:HH-MM/stream.m3u8`, the start in
+  the panel's local time: its offset from UTC is worked out from
+  `server_info`'s `time_now` and `timestamp_now` at each playlist refresh,
+  so it can be an hour out for a day after a change to or from summer time.
+  The length is the guide's and five minutes. Home plays it in the TV's own
+  player, which seeks within an HLS archive; elsewhere a seek opens the
+  address again from that minute.
+- **Recordings** (`lib/iptv-recordings.js`, `lib/iptv-record-worker.js`).
+  `recordings.json` lists what is recorded or set to be; one is started 30 s
+  before its programme and runs to 5 minutes past its end, one at a time.
+  The worker, a child of the server, opens the file on the stick and starts
+  curl or wget with it as standard output, so the stream passes through no
+  node process; a dropped download is asked for again into the same file, a
+  part is closed at 3.5 GB (FAT32), and the recording ends with 256 MB left
+  on the stick. The stream is the channel's MPEG-TS one (`streamUrl` asked
+  for `ts`). The server stopping cuts a recording, and what was written
+  stays. `/api/iptv/recording` gives Home's player a part's file with byte
+  ranges, to requests from the TV itself.
+- **Search.** `/api/iptv/find` matches the lineup's channel names in the
+  server and the guide's programmes in the worker's `find` job, on the
+  interactive lane, a playlist at a time: every word of the query in the
+  title or description, folded to lower case without accents
+  (`iptv-parse.js` `fold`). It reads the day files of the lineup's channels
+  from now on, and back as far as a channel's archive. At most 20 on now,
+  25 to come and 15 from the archive; ids and times only, no link.
 - **The lineup** (`lib/iptv-lineup.js`, pure functions over `selection.json`)
   is sections in order: a group section names a provider group and the keys
   taken out of it, and the select job reads the group's channels afresh each
   time, so it follows the provider; a pick section lists channels by key, in
   the owner's order. Channels are numbered through the sections, a section
   starting at its own number where it has one; a channel in two sections is
-  in the first. Favourites (60, Home's row), renames and hidden groups are
-  kept beside them. The selection's generation moves only when which channels
+  in the first. Favourites (60, Home's row), renames, hidden groups and the
+  owner's lists (`lists`: 20 of 300 channels, a channel in any number, shown
+  only while the lineup carries it) are kept beside them. The selection's generation moves only when which channels
   are carried does, so a star, rename or new number reaches Home without the
   select job running. At most 2,000 channels, 1,000 from a group, 100
   sections. An edit can name many channels, groups or sections at once (a

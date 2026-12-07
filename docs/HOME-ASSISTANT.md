@@ -6,7 +6,7 @@ Glasshouse connects a rooted LG webOS TV to Home Assistant both ways:
 
 * **The TV in Home Assistant:** readings (temperatures, processor and memory, HDMI signal, picture mode, OLED panel wear, what is playing) and controls (power, inputs, volume, playback, picture presets, screen off, apps), over MQTT. [Entities](HOME-ASSISTANT-ENTITIES.md) lists every one.
 * **The remote in Home Assistant:** the colour keys, streaming buttons, channel keys and voice buttons arrive as [remote button events](HOME-ASSISTANT-REMOTE-BUTTONS.md) for automations, whatever they do on the TV.
-* **Home Assistant on the TV:** a [control bar](#home-assistant-control-bar) of your lights, heating and blinds over whatever is playing, the same on [Glasshouse Home](dashboard/home.md#home-assistant-row), [questions on screen](#8-ask-a-question-on-the-tv) answered with the remote, [notifications](#3-a-doorbell-notification-on-the-tv), and on Glasshouse Home the [weather](#6-the-weather-on-glasshouse-home), [values at a glance](dashboard/home.md#home-assistant-values-at-a-glance) and a [board](#9-a-board-on-glasshouse-home), plus [screen savers](dashboard/screen-savers.md#home-assistant-ambient) showing your readings.
+* **Home Assistant on the TV:** a [control bar](#home-assistant-control-bar) of your lights, heating and blinds over whatever is playing, the same on [Glasshouse Home](dashboard/home.md#home-assistant-row), [questions on screen](#8-ask-a-question-on-the-tv) answered with the remote, a [doorbell camera](#10-a-doorbell-camera-on-the-tv) with buttons such as Unlock, [notifications](#3-a-doorbell-notification-on-the-tv), and on Glasshouse Home the [weather](#6-the-weather-on-glasshouse-home), [values at a glance](dashboard/home.md#home-assistant-values-at-a-glance) and a [board](#9-a-board-on-glasshouse-home), plus [screen savers](dashboard/screen-savers.md#home-assistant-ambient) showing your readings.
 
 Everything stays on your network. With [Home Assistant Cloud](https://www.nabucasa.com/) or your own remote access, the TV can be watched and controlled from anywhere without exposing the TV itself to the internet.
 
@@ -39,13 +39,20 @@ Connecting Glasshouse to Home Assistant takes only a few minutes.
 
 ### Setting it up from the dashboard
 
-1. Open the dashboard in a browser, then navigate to the **HA & MQTT** tab (`/?tab=mqtt`).
-2. Fill in the broker address, port (`1883`), and credentials.
-3. Switch **MQTT bridge** to **On** and save.
+Open the dashboard in a browser, go to the **Home Assistant** tab (`/?tab=mqtt`) and find **Let Home Assistant see this TV**. It takes three steps:
+
+1. **A broker:** have one running, such as Home Assistant's Mosquitto add-on with the MQTT integration.
+2. **Where it is, and a login for it:** the broker address and credentials. If Home Assistant's address is already set above, the broker address is filled in from it, which is right for Mosquitto; change it if your broker runs elsewhere. The port is under **Advanced**: left blank, it is `1883`, or `8883` with TLS.
+3. **Connect:** switches **Connect to the broker** on and saves, as the switch and **Save & restart** would.
 
 The server saves `config.json` on the TV and restarts itself; the dashboard reconnects automatically after a few seconds. Home Assistant discovers the TV within seconds of the bridge connecting under **Settings** → **Devices & Services** → **MQTT**.
 
-The MQTT panel displays a live connection visual between the TV and MQTT server, animating telemetry publishes, tracking reachability and round-trip ping latency automatically, and surfacing rejected credentials or unreachable hosts immediately.
+A live strip from Glasshouse to the broker animates each update, shows the round-trip ping time and reports a refused login or an unreachable broker at once. Once the TV is connected, the settings fold away behind a line naming the broker and the TV's name in Home Assistant, and **Change connection** shows them again.
+
+Once it is connected, **Try it** shows what Home Assistant can do with the TV:
+
+- **Send a test** sends a [notification](#4-a-notification-with-an-icon) or a [question](#8-ask-a-question-on-the-tv) to the TV through your broker, on the TV's own command topic, as an automation in Home Assistant would. A question's answer reaches Home Assistant as usual.
+- **Copy automation** copies one for Home Assistant that sends a notification, asks a question, or shows a [doorbell camera](#10-a-doorbell-camera-on-the-tv), with this TV's topic prefix and entity IDs already in it. In Home Assistant, add an automation, choose **Edit in YAML**, paste it, and change the entities marked `# yours` to your own. Where copying isn't allowed, the automation is shown under the cards to copy by hand.
 
 ### Setting it up from a config file
 
@@ -71,7 +78,7 @@ For config-file deployments, `deploy.sh` checks for `server/config.<tv-ip>.json`
 
 The dashboard can change the broker, credentials, topic prefix and device identity, the settings that decide *where* telemetry goes, along with the Home Assistant API URL and token used by screen savers and Glasshouse Home's values at a glance.
 
-`port`, `host`, `allowControl`, `allowPower` and `token` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the HA & MQTT tab ([App icons](#app-icons-for-launchers)).
+`port`, `host`, `allowControl`, `allowPower` and `token` are file-only. They decide *who can reach the server at all*, and a web UI able to widen its own exposure would defeat the point of setting them. `syslog` is file-only too. `allowTileHiding`, `allowExperimentalScreensavers`, `allowNetworkDebugger`, `prometheus.enabled` and `ntp` can be set in `config.json` or from the Server tab, and `iconServer` from the Home Assistant tab ([App icons](#app-icons-for-launchers)).
 
 Edit those in `config.json` and redeploy, or edit `/var/lib/tvweb/config.json` on the TV and restart.
 
@@ -112,27 +119,30 @@ Node-RED, Telegraf into InfluxDB, or scripts subscribing to that topic work the 
 
 ### Reading Home Assistant entities
 
-**Home Assistant API** and **MQTT bridge** do separate jobs and are arranged in two sections on the **HA & MQTT** tab (`/?tab=mqtt`):
+The **Home Assistant** tab (`/?tab=mqtt`) sets up two separate connections. A card for each at the top of the tab says what it gives you and whether it is set up:
 
-* **MQTT bridge** publishes the TV's telemetry, sensors, and settings to your broker and receives remote control commands from Home Assistant.
-* **Home Assistant API** connects straight from the TV to Home Assistant over HTTP/HTTPS (using Home Assistant's REST API, without MQTT) so built-in screen savers, custom QML screen savers and Glasshouse Home's [values at a glance](dashboard/home.md#home-assistant-values-at-a-glance) can read live entities from your smart home.
+* **Let Home Assistant see this TV** (the MQTT bridge) publishes the TV's telemetry, sensors, and settings to your broker and receives remote control commands from Home Assistant.
+* **Show Home Assistant on the TV** (the Home Assistant API, set up under **Connect to Home Assistant**) connects straight from the TV to Home Assistant over HTTP/HTTPS (using Home Assistant's REST API, without MQTT) so built-in screen savers, custom QML screen savers and Glasshouse Home's [values at a glance](dashboard/home.md#home-assistant-values-at-a-glance) can read live entities from your smart home.
 
-![HA & MQTT tab showing MQTT bridge and Home Assistant API separated](screenshots/mqtt.png)
+![The two cards at the top of the Home Assistant tab, Show Home Assistant on the TV and Let Home Assistant see this TV, each listing what it gives you and saying Connected](screenshots/mqtt.png)
 
-*The HA & MQTT tab separates the MQTT bridge (controlling and observing the TV) from the Home Assistant API (reading Home Assistant entities into screen savers and Glasshouse Home).*
+*The Home Assistant tab starts with a card for each connection: reading Home Assistant into the TV's control bar, screen savers and Glasshouse Home, and letting Home Assistant see and control the TV.*
 
 #### Configuring the Home Assistant API
 
-1. In Home Assistant, open your profile (bottom-left) → **Security** → **Long-Lived Access Tokens** → **Create Token** and copy the token.
-2. Open Glasshouse in a browser and navigate to **HA & MQTT** → **Home Assistant API**.
-3. Enter your **Home Assistant address** (for example `http://192.168.1.10:8123` or `http://homeassistant.local:8123`) and paste the **Long-Lived Access Token** (or set `homeAssistant.url` and `homeAssistant.token` in `config.json`). If your address uses `https://` with a self-signed certificate or a LAN IP address, switch **Verify certificate** off (or set `homeAssistant.tlsRejectUnauthorized` to `false` in `config.json`).
-4. Click **Save**. The settings apply at once, without restarting the server, and Glasshouse checks the connection. The **Connection** box beside the settings draws the TV and Home Assistant as the MQTT bridge's box draws the TV and its broker: the link reads **Reachable** with Home Assistant's response time and how long ago Glasshouse last read an entity, **Off**, or **Unreachable** with the reason. You can switch the **Home Assistant API** button off at any time to disable Home Assistant screen savers while keeping your saved address and token.
+Open Glasshouse in a browser, go to the **Home Assistant** tab and find **Connect to Home Assistant**. It takes three steps (or set `homeAssistant.url` and `homeAssistant.token` in `config.json`):
 
-Glasshouse keeps a connection open to Home Assistant's WebSocket API, `/api/websocket`, and Home Assistant sends it each change to the entities the control bar, Glasshouse Home and the screen savers use, as it happens. A change made elsewhere, such as a wall switch or another app, shows on the open control bar and Glasshouse Home's Home Assistant row within about a second. Until the connection is up, and while it reconnects after a drop, Glasshouse asks over HTTP instead, every five seconds on the bar and every ten on Glasshouse Home. The **Connection** box adds **pushing changes** or **reconnecting…**.
+1. **Your Home Assistant's address:** the one you open it at in a browser, for example `http://192.168.1.10:8123` or `http://homeassistant.local:8123`.
+2. **A token:** **Open the token page** opens your profile's **Security** page at that address. There, under **Long-lived access tokens**, choose **Create token**, name it Glasshouse, copy the token and paste it into Glasshouse.
+3. **Connect:** if your address uses `https://` with a self-signed certificate or a LAN IP address, switch **Verify certificate** off (or set `homeAssistant.tlsRejectUnauthorized` to `false` in `config.json`). Then click **Save**. The settings apply at once, without restarting the server, and Glasshouse checks the connection. **Test connection** checks without saving.
+
+A live strip draws Glasshouse and Home Assistant as the MQTT section's strip draws Glasshouse and its broker: it reads **Reachable** with Home Assistant's response time and how long ago Glasshouse last read an entity, **Off**, or **Unreachable** with the reason. Once connected, the address and token fold away behind a line saying where Glasshouse is connected, and **Change connection** shows them again. You can switch **Use Home Assistant** off at any time to disable Home Assistant screen savers while keeping your saved address and token.
+
+Glasshouse keeps a connection open to Home Assistant's WebSocket API, `/api/websocket`, and Home Assistant sends it each change to the entities the control bar, Glasshouse Home and the screen savers use, as it happens. A change made elsewhere, such as a wall switch or another app, shows on the open control bar and Glasshouse Home's Home Assistant row within about a second. Until the connection is up, and while it reconnects after a drop, Glasshouse asks over HTTP instead, every five seconds on the bar and every ten on Glasshouse Home. The strip adds **pushing changes** or **reconnecting…**.
 
 If your setup can't keep a WebSocket open, set `homeAssistant.updateMode` to `"polling"` in `config.json` and Glasshouse only ever asks over HTTP.
 
-![Home Assistant API settings showing the toggle, address, saved token, and the Connection box with Home Assistant reachable](screenshots/ha-api.png)
+![Connect to Home Assistant: the live strip with Home Assistant reachable, Use Home Assistant on, and the address and saved token shown with Change connection](screenshots/ha-api.png)
 
 Once enabled and connected, the API is used in three places. While it is off or unconfigured, none of them offers it.
 
@@ -143,21 +153,21 @@ Once enabled and connected, the API is used in three places. While it is off or 
 * [**Home Assistant: Ambient**](dashboard/screen-savers.md#home-assistant-ambient): shows the TV clock, date, and up to three configurable entities with optional custom display labels.
 * [**Home Assistant: Data Display**](dashboard/screen-savers.md#home-assistant-data-display): cycles sequentially through 2 to 100 entities one at a time on black.
 
-**On the TV screen over whatever is playing**, the **Home Assistant control bar** opens a single-row overlay bar of up to 16 interactive Home Assistant tiles (`light`, `switch`, `input_boolean`, `climate`, `fan`, `cover`, `lock`, `scene`, `script`, `button`, `input_button`, and read-only sensors) from a remote key or Quick Access slot.
+**On the TV screen over whatever is playing**, the **Home Assistant control bar** opens a single-row overlay bar of up to 16 interactive Home Assistant tiles (`light`, `switch`, `input_boolean`, `climate`, `fan`, `cover`, `lock`, `media_player`, `scene`, `script`, `button`, `input_button`, and read-only sensors) from a remote key or Quick Access slot.
 
 Custom QML screen savers added on the TV can read Home Assistant entities too. Each declares what it needs in `saver.json`, and Glasshouse serves only those entity IDs at local URLs, so the Home Assistant token never reaches a QML file. Those URLs carry Glasshouse's own dashboard token, where one is set, as the stats URL does. A saver that wants every value at once declares `ha-all` instead and is handed one address, `/api/homeassistant`, which answers with all of its entities in a single request. See [Screen saver design principles](development/SCREENSAVER-DESIGN.md#a-screen-savers-own-values) for the manifest and QML format.
 
 #### Home Assistant control bar
 
-1. Configure and save the **Home Assistant API** connection above so the **Home Assistant control bar** section appears underneath.
+1. Set up **Connect to Home Assistant** above so the **Home Assistant control bar** section appears underneath.
 2. Add up to 16 entities with optional custom display labels and reorder them as they should appear from left to right. Clear **Control** beside an entity to have the TV show it without changing it, on the bar and on Glasshouse Home's row alike, for a child's TV say. The server refuses any change to it, whichever page asks. The list is included in [settings backups](dashboard/server.md).
 3. Assign **Home Assistant bar** to a button on the [**Remote** tab](dashboard/remote.md) (webOS 4 to 10 keys, webOS 11 streaming keys, and Quick Access keys 1 to 9), or click **Open on TV** to try it straight away. **Button hints** shows which remote buttons do what, above the bar and on Glasshouse Home's row.
 4. On the [**Home** tab](dashboard/home.md#home-assistant-row), Glasshouse Home can show the same entities as a **Home Assistant** row, and Glasshouse Bar can add a tile that opens the control bar.
-5. On the TV, **Left** and **Right** (or the Magic Remote pointer) move between tiles. **OK** toggles a light, switch, climate device, cover or lock, or runs a scene or script; sensors are shown, not toggled. **Up** and **Down** on the bar (on Glasshouse Home's row, **Ch +** and **Ch -**, or the on-screen step buttons) step a light's brightness, a thermostat's target, a fan's speed or a cover. **Back**, or the bar's button again, closes it. Only the entities on the bar can be controlled from it, and the Home Assistant token never leaves the TV's server.
+5. On the TV, **Left** and **Right** (or the Magic Remote pointer) move between tiles. **OK** toggles a light, switch, climate device, cover, lock or media player, or runs a scene or script; sensors are shown, not toggled. **Up** and **Down** on the bar (on Glasshouse Home's row, **Ch +** and **Ch -**, or the on-screen step buttons) step a light's brightness, a thermostat's target, a fan's speed or a cover. **Back**, or the bar's button again, closes it. Only the entities on the bar can be controlled from it, and the Home Assistant token never leaves the TV's server.
 
 ![Home Assistant control bar along the bottom of the TV screen showing lights, thermostat, switches, fan, blinds, lock and scene tiles with remote hints and clock](screenshots/ha-bar.png)
 
-![Home Assistant control bar settings on the HA & MQTT tab: adding an entity, Open on TV and Preview, and Button hints on the left, and the five entities on the bar, with their labels and order, on the right](screenshots/ha-bar-settings.png)
+![Home Assistant control bar settings on the Home Assistant tab: adding an entity, Open on TV and Preview, and Button hints on the left, and the five entities on the bar, with their labels and order, on the right](screenshots/ha-bar-settings.png)
 
 ---
 
@@ -167,7 +177,7 @@ Once connected to the MQTT broker, Home Assistant discovers the TV as a single d
 
 ### Entity Selection
 
-You can choose which entity categories are published from the **HA & MQTT** tab in the dashboard (`/?tab=mqtt`), or fine-tune individual entities. When a category or entity is disabled, `tvweb` publishes an empty discovery payload so Home Assistant unregisters the entity immediately, without leaving orphaned unavailable entities.
+You can choose which entity categories are published under **What Home Assistant gets** on the dashboard's **Home Assistant** tab (`/?tab=mqtt`), or fine-tune individual entities under **Advanced**. When a category or entity is disabled, `tvweb` publishes an empty discovery payload so Home Assistant unregisters the entity immediately, without leaving orphaned unavailable entities.
 
 Categories:
 * **Controls & Media** (`controls`): Power, volume, mute, playback buttons, apps, and input sources.
@@ -298,6 +308,8 @@ action:
       value: "Motion detected at front door"
 ```
 
+To see who is at the door, with the camera's picture and buttons such as **Unlock**, send a [camera card](#10-a-doorbell-camera-on-the-tv) instead.
+
 ### 4. A notification with an icon
 
 `<topicPrefix>/command/notify/<type>` shows its text as one of LG's three toasts:
@@ -400,13 +412,15 @@ action:
 ### 8. Ask a question on the TV
 `<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. Like the other commands, it is refused when control is switched off in `config.json`.
 
+![A question over the TV's picture, Turn the lights on?, with Yes focused, No beside it, and the time left as a bar under them](screenshots/ha-question.jpg)
+
 For a yes/no question there is a blueprint that needs no YAML: [![Open the blueprint in Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fraw.githubusercontent.com%2Frorygallagher2024%2Fglasshouse%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fask-on-tv.yaml)
 
 Its form asks what puts the question up, the question and its buttons, how long it waits, which phones to ask at the same time, and what to do on Yes, on No and when nobody answers. An answer on a phone takes the question off the TV and the notification off the other phones. Without the button, import `https://raw.githubusercontent.com/rorygallagher2024/glasshouse/main/blueprints/automation/glasshouse/ask-on-tv.yaml` under **Settings → Automations & scenes → Blueprints**.
 
 The rest of this section is for writing the automation by hand, for more than two answers or a question that needs more than the form has.
 
-The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question came first), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
+The answer fires `event.lg_tv_question_answer`: its event type is `answer` with the chosen option's `id` in its `choice` attribute, or `dismissed`, `timeout`, `replaced` (another question, or a camera card, took its place), `closed` or `failed` (the TV would not show it). Its `id` attribute is the question's, so one automation can tell its own question from another's. Up to four options; without any, the buttons are Yes and No (`yes`, `no`). `focus` picks the option focused at first, counted from 0.
 
 Sending the question's `id` to `<topicPrefix>/command/askClose` takes it off the screen, with `closed`, as when the same question was answered in a phone notification. An empty payload closes whichever question is up.
 
@@ -467,6 +481,62 @@ action:
         {{ {'title': 'Football today', 'minutes': 30, 'lines': ns.lines} | to_json }}
 ```
 
+### 10. A doorbell camera on the TV
+To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it (beside it in a compact card), and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
+
+```yaml
+alias: "Doorbell on the TV"
+triggers:
+  - trigger: state
+    entity_id: event.front_doorbell
+conditions:
+  - condition: state
+    entity_id: event.front_doorbell
+    attribute: event_type
+    state: ring
+actions:
+  - action: mqtt.publish
+    data:
+      topic: lgtv/command/haCamera
+      payload: >-
+        {{ {'id': 'doorbell', 'title': 'Someone is at the door', 'message': 'Front door',
+            'camera': 'camera.front_doorbell',
+            'options': [{'id': 'unlock', 'label': 'Unlock'}, {'id': 'dismiss', 'label': 'Dismiss'}],
+            'focus': 1, 'timeout': 30} | to_json }}
+  - wait_for_trigger:
+      - trigger: state
+        entity_id: event.lg_tv_camera_answer
+    timeout: "00:00:35"
+  - condition: template
+    value_template: >-
+      {{ wait.trigger is not none and wait.trigger.to_state.attributes.id == 'doorbell'
+         and wait.trigger.to_state.attributes.choice == 'unlock' }}
+  - action: lock.unlock
+    target:
+      entity_id: lock.front_door
+```
+
+| Field | What it does |
+| :---- | :----------- |
+| `camera` | The `camera.*` entity to show. A name that is missing or not a camera entity, such as a typo, leaves the card without a picture, with a line in the TV's log, so the alert still shows. |
+| `id` | Named in the answer, so an automation can tell its own card's answer from another's. `camera` unless given. |
+| `title`, `message` | The lines under the picture, up to 200 characters each. Both optional. A compact card shows them beside the picture, two lines of each at most. |
+| `options` | Up to four buttons, each an `id` and a `label` (up to 40 characters). None unless given. |
+| `focus` | The button focused at first, counted from 0. Focusing Dismiss keeps a stray OK from unlocking the door. |
+| `position` | `top-right` (unless given), `top-left`, `bottom-right` or `bottom-left`. |
+| `size` | `large` (unless given), the picture over the text, or `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted). |
+| `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
+
+`event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
+
+The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **Home Assistant** tab, so those must be set up: without them a card with a camera is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
+
+![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card.jpg)
+
+![A compact camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here) beside the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card-compact.jpg)
+
+![A picture-only compact camera card in the top right corner over the TV's picture, shrunk around the doorbell camera's live picture (blurred here) with no title, message or buttons](screenshots/ha-camera-card-compact-picture.jpg)
+
 ---
 
 ## Universal Media Player Setup
@@ -475,9 +545,9 @@ Home Assistant's own MQTT discovery has no `media_player` platform, so Glasshous
 
 ### Through a separate integration
 
-With [grzegorz914/homeassistant-mqtt-media-player](https://github.com/grzegorz914/homeassistant-mqtt-media-player) (v0.10.3 or newer) installed through HACS, turning on **Media player** under **Published TV entities** on the dashboard's HA & MQTT tab (`universalMediaPlayer` under `mqtt` in `config.json`) publishes one real `media_player` entity: power, volume, mute, sound output, play/pause/stop/skip, the current app or input's icon as the card's cover (through the icon server, so `iconServer` needs to be on too), and a media browser of the TV's inputs and installed apps with the same icons. **Save & restart** applies it, and a change made in `config.json` needs the server restarted.
+With [grzegorz914/homeassistant-mqtt-media-player](https://github.com/grzegorz914/homeassistant-mqtt-media-player) (v0.10.3 or newer) installed through HACS, turning on **Media player** under **Advanced** on the dashboard's Home Assistant tab (`universalMediaPlayer` under `mqtt` in `config.json`) publishes one real `media_player` entity: power, volume, mute, sound output, play/pause/stop/skip, the current app or input's icon as the card's cover (through the icon server, so `iconServer` needs to be on too), and a media browser of the TV's inputs and installed apps with the same icons. **Save & restart** applies it, and a change made in `config.json` needs the server restarted.
 
-Where Internet TV has a lineup, **IPTV** is one of the card's sources, and picking it opens Internet TV's guide on Glasshouse Home. A channel is picked in the media browser.
+Where IPTV has a lineup, **IPTV** is one of the card's sources, and picking it opens IPTV's guide on Glasshouse Home. A channel is picked in the media browser.
 
 While the TV is off, in Active Standby or asleep, the card shows off with only power left, at the moment **Power** reads off. Switching it on sends a Wake-on-LAN packet to the TV's MAC address, which Glasshouse gives the integration once it knows it, so the TV needs Wake-on-LAN or Wake on Wi-Fi turned on.
 

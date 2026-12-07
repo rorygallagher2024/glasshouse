@@ -66,6 +66,14 @@ Item {
 * `requires` (optional): `{ "webos": 9 }` if a screen needs a newer webOS
   release.
 
+## Preview picture
+
+Add a `preview.png` (or `preview.jpg`, `preview.webp`) of the screen as it
+looks on a TV, 16:9 and at least 640×360: a capture of the TV at 1920×1080 is
+ideal. The **Inputs** tab shows it on the screen's card and, while the screen
+is in use, at the top. In the catalog it is published as the item's picture,
+so every catalog submission needs one.
+
 Folder names (and catalog IDs) use lowercase letters, digits, and `-`, up to 32
 characters (`^[a-z0-9][a-z0-9-]{0,31}$`). Up to 200 files and 5 MB total, with
 no symlinks.
@@ -106,7 +114,7 @@ no symlinks.
    Signal screens**, paste your GitHub URL under **Install from a GitHub link
    or .zip URL** (requires **Install app from a URL or file** enabled on the
    **Apps** tab, a token, or the TV's browser).
-4. Pick your screen under **Custom No Signal screen** and switch to an empty HDMI
+4. Pick your screen's card under **Choose a No Signal screen** and switch to an empty HDMI
    input to verify.
 
 ## Sharing it

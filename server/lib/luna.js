@@ -728,6 +728,25 @@ function queueCall(uri, payload, cb, appId, urgent, first) {
   dispatch({ args: args, cb: cb, urgent: urgent, first: !urgent && !!first, slow: slow, appId: appId || null });
 }
 
+/*
+ * A call whose answer waits on someone at the TV: sam holds a launch made with
+ * checkUpdateOnLaunch until its question about the app's update is answered,
+ * Back or No giving -313 "canceled to launch" (a C2, webOS 9.2.2, #1927). Made
+ * at once through luna-send, outside the queue, so it holds no place the other
+ * calls wait for; waitMs bounds it. cb(parsed answer, or null).
+ */
+function callHeld(uri, payload, waitMs, cb) {
+  uri = resolveUri(uri);
+  execFile(LUNA_SEND, ['-n', '1', '-w', String(waitMs), '-f', 'luna://' + uri, JSON.stringify(payload || {})],
+    { timeout: waitMs + 1500, maxBuffer: MAX_REPLY }, function (err, stdout) {
+      var parsed = null;
+      if (stdout) {
+        try { parsed = JSON.parse(stdout); } catch (e) {}
+      }
+      cb(parsed);
+    });
+}
+
 function call(uri, payload, cb, appId) {
   queueCall(uri, payload, cb, appId, false);
 }
@@ -913,6 +932,7 @@ module.exports = {
   setParallel: setParallel,
   hasService: hasService,
   call: call,
+  callHeld: callHeld,
   callUrgent: callUrgent,
   callFirst: callFirst,
   Subscription: Subscription,

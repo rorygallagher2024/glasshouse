@@ -202,7 +202,7 @@ function luna(uri, p, cb) {
       tv.oldAppRunning = !!tv.oldAppStuck;
     } else tv.events.push('close page');
   } else if (uri === 'com.webos.applicationManager/running') {
-    r.running = tv.oldAppRunning ? [{ id: OLD_APP }] : [];
+    r.running = (tv.oldAppRunning ? [{ id: OLD_APP }] : []).concat(tv.running || []);
   } else if (uri === 'com.webos.service.tvpower/power/getPowerOnReason') {
     r.reason = tv.powerOnReason || 'remoteKey';
   } else if (uri === 'com.webos.applicationManager/closeByAppId') {
@@ -210,6 +210,8 @@ function luna(uri, p, cb) {
   } else if (uri === 'airplay.service/showAirplayPage') {
     tv.order.push('airplay page');
     if (tv.airplayPageRefused) r = { returnValue: false, errorText: 'Denied method call' };
+  } else if (uri === 'com.webos.service.pkgUpdate/statusAll') {
+    r.status = { apps: tv.updates || [] };
   } else if (uri === 'com.webos.applicationManager/launch') {
     tv.order.push('launch ' + p.id);
     tv.launched.push(p.id);
@@ -734,6 +736,20 @@ step('an input with no signal is marked on a copy, so the saved list does not ch
   });
 });
 
+step('an input whose source is powered but sends no picture has no signal; one with a link is connected', function (done) {
+  // A MacBook asleep on a C2: +5V on the cable, no link, as with the TV off.
+  var sig = { 2: { powered: true, locked: false }, 3: { powered: true, locked: true } };
+  start(null, { hdmiSignal: function (cb) { cb(sig); } });
+  tv.devices = [{ id: 'HDMI_2', label: 'HDMI 2', hdmiPlugIn: true, subList: [] },
+    { id: 'HDMI_3', label: 'HDMI 3', hdmiPlugIn: true, subList: [] }];
+  home.catalogueReply(function (c) {
+    function dev(id) { return c.devices.filter(function (d) { return d.id === id; })[0]; }
+    assert.strictEqual(dev('hdmi2').noSignal, true, 'powered with no link is no signal');
+    assert.strictEqual(dev('hdmi3').noSignal, undefined, 'a link is connected');
+    done();
+  });
+});
+
 step('media servers listed in a new order are the same list, and do not reload the view', function (done) {
   var now = 1000;
   start(null, { now: function () { return now; } });
@@ -989,7 +1005,7 @@ step('an input keeps its hiding, place and name whether the TV lists its device 
   });
 });
 
-step('opening an unstarred Internet TV channel accepts the lineup and refuses an unknown channel', function (done) {
+step('opening an unstarred IPTV channel accepts the lineup and refuses an unknown channel', function (done) {
   start(null, { iptv: {
     rowItems: function () { return []; },
     lineup: function () { return { channels: [{ id: 'p0a1b2c3d:x1' }] }; }
@@ -1057,14 +1073,14 @@ step('the LG Home tile can be hidden, and unknown rows are dropped', function (d
   start(null);
   home.setLayout({ hidden: { app: ['lg-home', 'netflix'] }, rows: ['ch', 'bogus'] }, function (r) {
     assert.deepEqual(r.layout.hidden.app, ['lg-home', 'netflix']);
-    assert.deepEqual(r.layout.rows, ['ch', 'app', 'rec', 'dev', 'iptv', 'ha']);
+    assert.deepEqual(r.layout.rows, ['ch', 'app', 'rec', 'dev', 'sport', 'iptv', 'ha']);
     done();
   });
 });
 
 step('a layout saved before the Recommended row gets it under Apps', function (done) {
   start({ rows: ['dev', 'app', 'ch'] });
-  assert.deepEqual(home.layout().rows, ['dev', 'app', 'rec', 'ch', 'iptv', 'ha']);
+  assert.deepEqual(home.layout().rows, ['dev', 'app', 'rec', 'ch', 'sport', 'iptv', 'ha']);
   done();
 });
 
@@ -1177,7 +1193,7 @@ function startRecent(cb) {
   // Opened while the rows are in their own order: nothing is recorded.
   at('netflix');
   home.setLayout({ sort: { app: 'recent', dev: 'recent', ch: 'recent', bogus: 'recent' } }, function (r) {
-    assert.deepEqual(r.layout.sort, { app: 'recent', dev: 'recent', ch: 'recent', rec: 'custom', iptv: 'custom', ha: 'custom' });
+    assert.deepEqual(r.layout.sort, { app: 'recent', dev: 'recent', ch: 'recent', rec: 'custom', iptv: 'custom', ha: 'custom', sport: 'custom' });
     cb();
   });
 }
@@ -1359,7 +1375,7 @@ step('a device\'s own tile counts for that device, and a row back in its own ord
           // Inputs held the only records, so the file goes with them.
           assert.ok(!fs.existsSync(path.join(dir, 'home-recent.json')), 'a row back in its own order forgets what was opened');
           home.setLayout({ reset: true }, function (r) {
-            assert.deepEqual(r.layout.sort, { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', ha: 'custom' });
+            assert.deepEqual(r.layout.sort, { app: 'custom', dev: 'custom', ch: 'custom', rec: 'custom', iptv: 'custom', ha: 'custom', sport: 'custom' });
             done();
           });
         });
@@ -2050,12 +2066,14 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
       assert.strictEqual(st6.supported.restartsApps, undefined);
       assert.strictEqual(st6.supported.lgHomeOnClose, true, 'closing the view opens LG\'s Home, so Back keeps it open');
       assert.strictEqual(st5.supported.lgHomeOnClose, true);
+      assert.strictEqual(home.guideWithoutHome(), false, 'Home\'s guide needs Home on where closing opens LG\'s Home');
       start(null, { webosVersion: '9.2.2' });
       home.status(function (st9) {
         assert.strictEqual(st9.supported.restartsApps, undefined, 'not where sam reads the files without a restart');
         start(null, { webosVersion: '11.2.0' });
         home.status(function (st11) {
           assert.strictEqual(st11.supported.restartsApps, undefined, 'nor on webOS 11');
+          assert.strictEqual(home.guideWithoutHome(), false, 'Home\'s guide follows Home where Home takes LG\'s place');
           start(null, { webosVersion: '4.4.3' });
           home.status(function (st4) {
             assert.strictEqual(st4.supported.ok, true, 'offered on webOS 4 without the setting');
@@ -2064,6 +2082,7 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
             assert.strictEqual(st4.supported.previewOptions, false, 'webOS 4 omits live preview options');
             assert.strictEqual(st4.supported.restartsApps, undefined);
             assert.strictEqual(st4.supported.lgHomeOnClose, undefined, 'webOS 4 shows the input behind, so Back closes the view');
+            assert.strictEqual(home.guideWithoutHome(), true, 'so Guide can open Home\'s guide with Home off');
             start(null, { webosVersion: '3.9.3' });
             home.status(function (st3on) {
               assert.strictEqual(st3on.supported.ok, true, 'offered on webOS 3, reported working (#1573)');
@@ -2218,6 +2237,125 @@ step('on webOS 5 and 6, LG\'s Home opened by the TV is covered by Glasshouse Hom
       });
       });
     });
+    });
+  });
+});
+
+/*
+ * With Quick Start+ and auto launch on, a C1 (webOS 6.5.3) and a 50NANO776PA
+ * (webOS 6.4.0) woke on LG's Home, put in front by bootd before the screen was
+ * reported on, and it stayed until Home was pressed (#1592). On the
+ * 50NANO776PA only sam's life events named it; on the C1 getForegroundAppInfo
+ * did too.
+ */
+step('on webOS 5 and 6, LG\'s Home that bootd opens at a wake is covered by Glasshouse Home', function (done) {
+  var subs = [];
+  function FakeSub(uri, payload, appId, handlers) { this.uri = uri; this.handlers = handlers || {}; subs.push(this); }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.started = false; };
+  function life(id, windowType) {
+    subs.filter(function (s) { return s.started && /getAppLifeEvents/.test(s.uri); }).forEach(function (s) {
+      s.handlers.message({ appId: id, event: 'foreground', windowType: windowType || '_WEBOS_WINDOW_TYPE_CARD' });
+    });
+  }
+  function startOn(version) {
+    subs = [];
+    start(null, {
+      webosVersion: version,
+      lgHomeWakeMs: 50,
+      lgHomeSettleMs: 20,
+      Subscription: FakeSub,
+      allowExperimental: function () { return true; },
+      installApp: function (action, cb) { tv.oldAppInstalled = true; cb({ ok: true }); },
+      setHomeKey: function (id, cb) { cb({ ok: true }); },
+      injectKey: function (code, cb) { if (cb) cb(true); }
+    });
+    tv.settings.homeAutoLaunch = 'on';
+    tv.settings.quickStartMode = 'on';
+  }
+  // Switched off on an app and woken by the remote: LG's Home comes to the
+  // front, named by getForegroundAppInfo only where named is set.
+  function wake(screenOnAfter, named) {
+    foreground('netflix');
+    life('netflix');
+    powerState('Active');
+    power(true);
+    power(false);
+    powerState('Suspend');
+    tv.launched = [];
+    life(LG_HOME, '_WEBOS_WINDOW_TYPE_HOME');
+    if (named) foreground(LG_HOME);
+    powerState('Active');
+    wait(screenOnAfter, function () { power(true); });
+  }
+  function homeOpened() {
+    foreground(OLD_APP);
+    life(OLD_APP);
+  }
+  startOn('6.4.0');
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    wake(10);
+    wait(200, function () {
+      assert.deepEqual(tv.launched, [OLD_APP], 'covered well inside the wait for an input');
+      homeOpened();
+      // The screen reported on only after the shorter wait: the rest is waited.
+      wake(300);
+      wait(200, function () {
+        assert.deepEqual(tv.launched, [], 'not while the screen is off');
+        wait(1500, function () {
+          assert.deepEqual(tv.launched, [OLD_APP], 'opened once the wait for an input is over');
+          homeOpened();
+          // bootd or eim putting an input in front after LG's Home: Home is
+          // opened over the input, after the full wait.
+          wake(10);
+          life('com.webos.app.hdmi3');
+          foreground('com.webos.app.hdmi3');
+          wait(200, function () {
+            assert.deepEqual(tv.launched, [], 'the input is given the full wait');
+            wait(1500, function () {
+              assert.deepEqual(tv.launched, [OLD_APP], 'opened over the input');
+              homeOpened();
+              // An app chosen on LG's Home before the wait is over stays,
+              // although getForegroundAppInfo still names it from before.
+              wake(10);
+              life('netflix');
+              wait(200, function () {
+                assert.deepEqual(tv.launched, [], 'the app chosen is left');
+                // Auto launch off: the owner does not have Home at power-on.
+                tv.settings.homeAutoLaunch = 'off';
+                wake(10);
+                wait(200, function () {
+                  assert.deepEqual(tv.launched, [], 'nothing opened with auto launch off');
+                  home.disable(function () {
+                    // Named by getForegroundAppInfo, as on the C1.
+                    startOn('6.5.3');
+                    home.enable(function (r2) {
+                      assert.ok(r2.ok, r2.error);
+                      wake(10, true);
+                      wait(200, function () {
+                        assert.deepEqual(tv.launched, [OLD_APP], 'covered on the C1 too');
+                        home.disable(function () {
+                          // webOS 4 shows LG's ribbon over the input, which is not covered.
+                          startOn('4.4.3');
+                          home.enable(function (r3) {
+                            assert.ok(r3.ok, r3.error);
+                            wake(10, true);
+                            wait(200, function () {
+                              assert.deepEqual(tv.launched, [], 'webOS 4 left as it was');
+                              home.disable(function () { done(); });
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
     });
   });
 });
@@ -2824,6 +2962,34 @@ step('LG\'s notifications and search are on the Apps row where the TV has them',
         assert.ok(r.ok, r.error);
         assert.deepEqual(tv.launched, ['com.webos.app.voice']);
         done();
+      });
+    });
+  });
+});
+
+step('an app with an update waiting is launched for the TV to ask about it, and the view answered at once (#1927)', function (done) {
+  var held = [];
+  start(null, { lunaHeld: function (uri, payload, waitMs, cb) { held.push({ uri: uri, payload: payload, waitMs: waitMs, cb: cb }); } });
+  tv.updates = [{ nsu: 'N', status: 'F', prohibit: 'N', id: 'netflix', type: 'A' }];
+  home.open({ kind: 'app', id: 'youtube.leanback.v4' }, function (yt) {
+    assert.ok(yt.ok, yt.error);
+    assert.deepEqual(tv.launched, ['youtube.leanback.v4'], 'an app with no update opens as before');
+    assert.strictEqual(held.length, 0);
+    home.open({ kind: 'app', id: 'netflix' }, function (r) {
+      assert.strictEqual(r.ok, false);
+      assert.strictEqual(r.asking, true, 'the view is told the TV asks, not that it failed');
+      assert.strictEqual(held.length, 1);
+      assert.strictEqual(held[0].uri, 'com.webos.applicationManager/launch');
+      assert.deepEqual(held[0].payload, { id: 'netflix', checkUpdateOnLaunch: true });
+      assert.ok(held[0].waitMs >= 60000, 'waits as long as someone may take to answer');
+      held[0].cb({ returnValue: false, errorCode: -313, errorText: 'canceled to launch' });
+      assert.deepEqual(tv.launched, ['youtube.leanback.v4'], 'declined: nothing more is launched');
+      home.open({ kind: 'app', id: 'netflix' }, function () {
+        held[1].cb({ returnValue: false, errorCode: -1, errorText: 'Could not validate json message against schema' });
+        setTimeout(function () {
+          assert.deepEqual(tv.launched, ['youtube.leanback.v4', 'netflix'], 'a TV that does not know the flag opens it as before');
+          done();
+        }, 20);
       });
     });
   });
@@ -3876,7 +4042,7 @@ function webos11() {
 }
 
 step('on webOS 11, Glasshouse Home is closed and opened again once after a wake, while it is in front', function (done) {
-  start(null, webos11());
+  start({ remoteWakeFix: 'reopen', remoteWakeFixSettled: true }, webos11());
   home.enable(function () {
     foreground(LG_HOME);
     home.beat({ focused: true, visible: 'visible' });
@@ -3897,16 +4063,224 @@ step('on webOS 11, Glasshouse Home is closed and opened again once after a wake,
   });
 });
 
-step('the Reopen Home after a wake switch off skips the reopening', function (done) {
+step('the old switch saved on, its default, is Refocus Home, and off stays off', function (done) {
+  function stored() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')); }
+  start({ reopenAfterWake: true });
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus', 'true, saved by every TV, is the default');
+  start({ reopenAfterWake: true, remoteWakeFix: 'off' });
+  assert.strictEqual(home.layout().remoteWakeFix, 'off', 'the choice wins over the switch');
+  start({ reopenAfterWake: false });
+  assert.strictEqual(home.layout().remoteWakeFix, 'off', 'false stays off');
+  home.setLayout({ hintSeen: true }, function () {
+    assert.strictEqual(stored().remoteWakeFix, 'off', 'the next save stores the choice');
+    assert.ok(!('reopenAfterWake' in stored()), 'and not the switch');
+    done();
+  });
+});
+
+step('Reopen Home that 0.164.0 gave every upgraded TV moves to Refocus Home once; one chosen after is kept (#1122)', function (done) {
+  function stored() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')); }
+  start({ remoteWakeFix: 'reopen' });
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus', 'moved to Refocus Home');
+  start({ remoteWakeFix: 'off' });
+  assert.strictEqual(home.layout().remoteWakeFix, 'off', 'Off is kept');
+  start({ remoteWakeFix: 'reopen', remoteWakeFixSettled: true });
+  assert.strictEqual(home.layout().remoteWakeFix, 'reopen', 'a Reopen Home chosen after the move is kept');
+  start({ remoteWakeFix: 'reopen' });
+  home.setLayout({ hintSeen: true }, function () {
+    assert.strictEqual(stored().remoteWakeFix, 'focus', 'the move is saved');
+    assert.strictEqual(stored().remoteWakeFixSettled, true, 'and only made once');
+    home.setLayout({ remoteWakeFix: 'reopen' }, function (r) {
+      assert.strictEqual(r.layout.remoteWakeFix, 'reopen');
+      start(stored());
+      assert.strictEqual(home.layout().remoteWakeFix, 'reopen', 'Reopen Home chosen now survives a restart');
+      done();
+    });
+  });
+});
+
+step('a blank window the TV will not load at the standby is installed', function (done) {
+  var installed = 0;
+  var opts = webos11();
+  opts.ensureWakeFocusApp = function () { installed++; };
+  start({ remoteWakeFix: 'reopen' }, opts);
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus');
+  home.enable(function () {
+    installed = 0;
+    foreground(LG_HOME);
+    tv.launchFails = true;
+    power(false);
+    wait(50, function () {
+      tv.launchFails = false;
+      assert.strictEqual(installed, 1, 'installed when its load at the standby is refused');
+      power(true);
+      home.disable(function () { done(); });
+    });
+  });
+});
+
+step('the unresponsive remote control choice is saved as one of off, reopen, focus', function (done) {
+  function stored() { return JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')); }
+  start({});
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus', 'a missing key is the default');
+  var installed = 0;
+  start(null, { ensureWakeFocusApp: function () { installed++; } });
+  home.setLayout({ remoteWakeFix: 'off' }, function (r) {
+    assert.strictEqual(r.layout.remoteWakeFix, 'off');
+    assert.strictEqual(stored().remoteWakeFix, 'off');
+    home.setLayout({ remoteWakeFix: 'bogus' }, function (r2) {
+      assert.strictEqual(r2.layout.remoteWakeFix, 'off', 'an unknown value keeps the choice');
+      home.setLayout({ remoteWakeFix: 'focus' }, function (r3) {
+        assert.strictEqual(r3.layout.remoteWakeFix, 'focus');
+        assert.strictEqual(installed, 1, 'the blank window is installed when chosen');
+        assert.strictEqual(stored().remoteWakeFix, 'focus');
+        home.setLayout({ hintSeen: true }, function (r4) {
+          assert.strictEqual(r4.layout.remoteWakeFix, 'focus', 'kept by a save that does not name it');
+          assert.strictEqual(installed, 1, 'a later save does not install it again');
+          home.setLayout({ remoteWakeFix: 'reopen' }, function (r5) {
+            assert.strictEqual(r5.layout.remoteWakeFix, 'reopen');
+            assert.strictEqual(stored().remoteWakeFix, 'reopen');
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
+step('a file saved before the switch, with no value, gets the blank window after a wake', function (done) {
+  start({}, webos11());
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus');
+  home.enable(function () {
+    foreground(LG_HOME);
+    power(false);
+    tv.running = [{ id: 'com.tvweb.wakefocus' }];
+    tv.events = [];
+    tv.launched = [];
+    power(true);
+    wait(600, function () {
+      assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'the fix runs, as the reopen did before');
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home stays open');
+      home.disable(function () { done(); });
+    });
+  });
+});
+
+step('Unresponsive remote control after a wake off skips the reopening', function (done) {
+  start({ reopenAfterWake: false }, webos11());
+  assert.strictEqual(home.layout().remoteWakeFix, 'off', 'a saved off switch stays off');
+  home.enable(function () {
+    foreground(LG_HOME);
+    power(false);
+    power(true);
+    wait(4500, function () {
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when the file says off');
+      home.setLayout({ remoteWakeFix: 'off' }, function (r) {
+        assert.strictEqual(r.layout.remoteWakeFix, 'off', 'the choice is saved');
+        assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).remoteWakeFix, 'off');
+        tv.events = [];
+        power(false);
+        power(true);
+        wait(4500, function () {
+          assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when chosen off');
+          home.disable(function () { done(); });
+        });
+      });
+    });
+  });
+});
+
+step('a question or camera card showing at the wake keeps it, with no blank window', function (done) {
+  var opts = webos11();
+  var showing = true;
+  opts.cardShowing = function () { return showing; };
+  start({ remoteWakeFix: 'focus' }, opts);
+  home.enable(function () {
+    foreground(LG_HOME);
+    power(false);
+    tv.running = [{ id: 'com.tvweb.wakefocus' }];
+    tv.events = [];
+    tv.launched = [];
+    power(true);
+    wait(600, function () {
+      assert.strictEqual(tv.launched.indexOf('com.tvweb.wakefocus'), -1, 'no blank window over the card');
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home stays open');
+      showing = false;
+      power(false);
+      tv.running = [{ id: 'com.tvweb.wakefocus' }];
+      tv.launched = [];
+      power(true);
+      wait(600, function () {
+        assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'with no card, the next wake gets it');
+        home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
+step('a new TV restores the remote control with a blank window after a wake and does not close Home', function (done) {
+  var installed = 0;
+  var opts = webos11();
+  opts.ensureWakeFocusApp = function () { installed++; };
+  start(null, opts);
+  assert.strictEqual(home.layout().remoteWakeFix, 'focus', 'the default');
+  home.enable(function () {
+    assert.strictEqual(installed, 1, 'the blank window is installed with Home');
+    foreground(LG_HOME);
+    tv.launches = [];
+    power(false);
+    assert.deepEqual(tv.launches, [{ id: 'com.tvweb.wakefocus', preload: 'full' }], 'loaded out of sight at the standby');
+    tv.running = [{ id: 'com.tvweb.wakefocus' }];
+    power(true);
+    tv.launched = [];
+    tv.events = [];
+    wait(300, function () {
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home stays open');
+      assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'the loaded window is launched once');
+      var launch = tv.launches[tv.launches.length - 1];
+      assert.strictEqual(launch.params.glasshouse, 'wakefocus');
+      assert.strictEqual(tv.events.indexOf('close com.tvweb.wakefocus'), -1, 'and held open');
+      wait(250, function () {
+        assert.ok(tv.events.indexOf('close com.tvweb.wakefocus') !== -1, 'then closed by the server');
+        assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'Home still open');
+        home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
+step('a blank window not loaded at the wake is launched twice', function (done) {
   start(null, webos11());
   home.enable(function () {
-    home.setLayout({ reopenAfterWake: false }, function (r) {
-      assert.strictEqual(r.layout.reopenAfterWake, false, 'the switch is saved');
+    foreground(LG_HOME);
+    power(false);
+    power(true);
+    tv.launched = [];
+    tv.events = [];
+    wait(300, function () {
+      assert.deepEqual(tv.launched, ['com.tvweb.wakefocus'], 'launched once');
+      wait(1000, function () {
+        assert.deepEqual(tv.launched, ['com.tvweb.wakefocus', 'com.tvweb.wakefocus'], 'and again, which brings its window up');
+        wait(300, function () {
+          assert.ok(tv.events.indexOf('close com.tvweb.wakefocus') !== -1, 'then closed');
+          home.disable(function () { done(); });
+        });
+      });
+    });
+  });
+});
+
+step('an app opened after the wake cancels the blank window', function (done) {
+  start(null, webos11());
+  home.enable(function () {
+    home.setLayout({ remoteWakeFix: 'focus' }, function () {
       foreground(LG_HOME);
       power(false);
       power(true);
-      wait(4500, function () {
-        assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'skipped when switched off');
+      foreground('netflix');
+      tv.launched = [];
+      wait(1200, function () {
+        assert.deepEqual(tv.launched, [], 'nothing else opened since');
         home.disable(function () { done(); });
       });
     });
@@ -3914,7 +4288,7 @@ step('the Reopen Home after a wake switch off skips the reopening', function (do
 });
 
 step('on webOS 11, an app opened after the wake, or a switch-off, cancels it; other webOS never does it', function (done) {
-  start(null, webos11());
+  start({ remoteWakeFix: 'reopen', remoteWakeFixSettled: true }, webos11());
   home.enable(function () {
     foreground(LG_HOME);
     power(false);
@@ -4221,6 +4595,21 @@ step('lines from entities chosen on the dashboard are read through Home Assistan
         });
       });
     });
+  });
+});
+
+step('the order beside the clock: weather, lines and board unless chosen, each once', function (done) {
+  start();
+  assert.deepEqual(home.layout().topOrder, ['weather', 'info', 'board'], 'as before unless chosen');
+  assert.deepEqual(home.normalise({ topOrder: ['info', 'weather'] }).topOrder, ['info', 'weather', 'board'],
+    'one left out goes after those saved');
+  assert.deepEqual(home.normalise({ topOrder: ['board', 'board', 'clock', 7] }).topOrder, ['board', 'weather', 'info'],
+    'nothing twice, and nothing unknown');
+  assert.deepEqual(home.normalise({ topOrder: 'info' }).topOrder, ['weather', 'info', 'board']);
+  home.setLayout({ topOrder: ['info', 'weather', 'board'] }, function (r) {
+    assert.ok(r.ok, 'saved');
+    assert.deepEqual(home.layout().topOrder, ['info', 'weather', 'board'], 'kept as chosen');
+    done();
   });
 });
 
@@ -4860,6 +5249,75 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
               assert.strictEqual(cGone.haBarAvailable, false);
               assert.strictEqual(cGone.haBar, false);
               done();
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('compositor restart reopens Home only when Home or nothing is in front, leaving HDMI inputs alone', function (done) {
+  start(null, webos11());
+  home.enable(function () {
+    // 1. Cold boot onto an HDMI input (Home enabled): never launches or closes Home.
+    tv.front = 'com.webos.app.hdmi2';
+    foreground('com.webos.app.hdmi2');
+    tv.launched = [];
+    tv.events = [];
+    home.reopenAfterCompositor();
+    wait(11000, function () {
+      assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'does not pull Home over an HDMI input when enabled');
+      assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'does not close Home when it was not open');
+
+      // 2. Home previously open when restart began, then switched to an HDMI input before settle: closes dead Home without launching.
+      foreground(LG_HOME);
+      tv.launched = [];
+      tv.events = [];
+      home.reopenAfterCompositor();
+      tv.front = 'com.webos.app.hdmi2';
+      foreground('com.webos.app.hdmi2');
+      wait(11000, function () {
+        assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes stale Home window in the background');
+        assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'leaves HDMI input in front');
+
+        // 3. Blank screen / Home left after restart (enabled): closes and relaunches Home.
+        tv.front = '';
+        foreground('');
+        tv.launched = [];
+        tv.events = [];
+        home.reopenAfterCompositor();
+        wait(11000, function () {
+          assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes Home before relaunching');
+          assert.deepEqual(tv.launched, [LG_HOME], 'reopens Glasshouse Home when restart left no app');
+
+          // 4. Power off before settle cancels pending reopen.
+          tv.front = '';
+          tv.launched = [];
+          tv.events = [];
+          home.reopenAfterCompositor();
+          power(false);
+          wait(11000, function () {
+            assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'standby cancels compositor reopen');
+            power(true);
+
+            // 5. Glasshouse Home disabled: keeps HDMI input alone, reopens LG Home when blank.
+            home.disable(function () {
+              tv.front = 'com.webos.app.hdmi2';
+              foreground('com.webos.app.hdmi2');
+              tv.launched = [];
+              home.reopenAfterCompositor();
+              wait(9000, function () {
+                assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'does not open LG Home over an HDMI input when disabled');
+                tv.front = '';
+                foreground('');
+                tv.launched = [];
+                home.reopenAfterCompositor();
+                wait(9000, function () {
+                  assert.deepEqual(tv.launched, [LG_HOME], 'opens LG Home when restart left no app');
+                  done();
+                });
+              });
             });
           });
         });

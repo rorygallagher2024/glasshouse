@@ -182,7 +182,7 @@ var POWER_OFF = 'action:powerOff';
  */
 var HOME_ASSISTANT = 'action:homeAssistant';
 /*
- * Glasshouse Home's Internet TV guide: the key opens Home as the Home key
+ * Glasshouse Home's IPTV guide: the key opens Home as the Home key
  * does, with { glasshouse: 'guide' }, and the view opens its guide. LG's
  * filters otherwise take the Guide key for LG's own broadcast guide, and the
  * page never sees it (G3, webOS 9.2.2). Offered while Glasshouse Home is on
@@ -404,6 +404,8 @@ var KEYS = [
 var lunaFn = null;
 // Told when a key is set to open the input bar (lib/inputbar.js preloads it).
 var keySetFn = null;
+/** @type {function(boolean): void} */
+var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
 var barAppFn = null;
@@ -445,6 +447,10 @@ var homeAssistantOn = function () { return false; };
 // Glasshouse Home on, with an IPTV playlist: its guide is a key's choice.
 /** @type {function(): boolean} */
 var homeGuideOn = function () { return false; };
+// The app the filter opens for Home's guide where it is not the Home key's
+// (webOS 4, Glasshouse Home's own app, opened with Home off), and how it is put on the TV.
+var homeGuideAppFn = function () { return ''; };
+var homeGuidePrepareFn = function (cb) { cb(true); };
 // Whether LG's Home's id opens Glasshouse Home, as on webOS 7 and later while it is on.
 var homeIsGlasshouseFn = function () { return false; };
 // PicCap installed on webOS 3+: Ambient light toggle is a key's choice.
@@ -479,6 +485,7 @@ function init(opts) {
   lunaFn = opts.luna || null;
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
+  speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
   homeBarAppFn = typeof opts.homeBarApp === 'function' ? opts.homeBarApp : null;
@@ -509,10 +516,16 @@ function init(opts) {
   servicesModule = opts.services || null;
   homeAssistantOn = opts.homeAssistant || function () { return false; };
   homeGuideOn = opts.homeGuide || function () { return false; };
+  homeGuideAppFn = opts.homeGuideApp || function () { return ''; };
+  homeGuidePrepareFn = opts.prepareHomeGuide || function (cb) { cb(true); };
   homeIsGlasshouseFn = opts.homeIsGlasshouse || function () { return false; };
   piccapOn = typeof opts.piccap === 'function' ? opts.piccap : function () { return false; };
   piccapToggleFn = typeof opts.togglePiccap === 'function' ? opts.togglePiccap : null;
   serverPort = parseInt(opts.port, 10) || 8080;
+  webosMajor = parseInt(opts.webosVersion, 10) || 0;
+  holdFirstMs = opts.holdFirstMs || HOLD_FIRST_MS;
+  holdRepeatMs = opts.holdRepeatMs || HOLD_REPEAT_MS;
+  stopHold();
   piccapToggleBusy = false;
   compositorRestartedFn = opts.compositorRestarted || function () {};
   messagesPath = opts.messagesPath || MESSAGES_LOG;
@@ -683,8 +696,30 @@ function readStoredBarStyle() {
   }
 }
 
+// Whether an ARC receiver's volume is drawn as the volume bar (lib/speakerbar.js), kept with the keys.
+function readStoredSpeakerBar() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    return !!(j && j.speakerVolumeBar === true);
+  } catch (e) {
+    return false;
+  }
+}
+
+// On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
+function speakerBarOn() {
+  return readStoredSpeakerBar() && barAvailable();
+}
+
 function brightnessBarStyle() {
   return readStoredBarStyle() || 'lg';
+}
+
+// An external speaker's level, for the filter's bar: only where that bar can be
+// drawn (the filter in the compositor, not webOS 11's native filters).
+function setSpeakerVolume(level, cb) {
+  if (!speakerBarOn()) return (cb || function () {})({ ok: false });
+  levelBar.setSpeakerVolume(level, cb);
 }
 
 // A Brightness key shows a level bar unless the style is 'none'.
@@ -696,6 +731,27 @@ function levelBarShown() {
 // level bar, which only a TV offered the input bar shows (not webOS 11).
 function needsBarApp(id) {
   return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable());
+}
+
+/*
+ * Switches drawing an ARC receiver's volume as the volume bar on or off. On
+ * puts the filter in the chain, even with no key set; off leaves it as the
+ * keys need it, and the filter stops taking LG's volume bar's place at once.
+ * cb({ ok }).
+ */
+function setSpeakerVolumeBar(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (on && !barAvailable()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
+  } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  applyAny(function (ok) {
+    speakerBarChangedFn(speakerBarOn());
+    cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
+  });
 }
 
 /*
@@ -713,13 +769,14 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style and selection are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection) {
+// step, style, selection and speakerBar are kept as they were in the file unless one is given ('' for the default step or style).
+function writeMap(map, home, starting, step, style, selection, speakerBar) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
   if (selection === undefined) selection = readRemoteSelection();
-  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto') {
+  if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
+  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     return;
   }
@@ -729,6 +786,7 @@ function writeMap(map, home, starting, step, style, selection) {
   if (step) j.brightnessStep = step;
   if (style) j.brightnessBarStyle = style;
   if (selection.mode !== 'auto') j.remotes = selection;
+  if (speakerBar) j.speakerVolumeBar = true;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
 }
 
@@ -761,6 +819,7 @@ function filterSource() {
     // Glasshouse Home has a Home Assistant tile in focus that steps: Channel
     // up and down set to Brightness go to Home instead, while it is in front.
     'var glasshouseHomeAdjust = false;',
+    'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
     '',
@@ -789,12 +848,14 @@ function filterSource() {
     '        if (typeof value.home === "string" && value.home) ids[Qt.Key_Super_L] = value.home;',
     '        glasshouseKeyIds = ids;',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
+    '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
     '        if (codes.channelup !== undefined) glasshouseChannelCodes[codes.channelup] = true;',
     '        if (codes.channeldown !== undefined) glasshouseChannelCodes[codes.channeldown] = true;',
     '        glasshousePowerOffArmed = {};',
     '        glasshouseStarting = typeof value.starting === "string" ? value.starting : "";',
     levelBar.filterConfig(),
+    '        glasshouseBrightnessServer = value.serverHolds === true;',
     '        glasshouseBrightnessStep = typeof value.brightnessStep === "number" && value.brightnessStep >= 1 ? value.brightnessStep : ' + BRIGHTNESS_DEFAULT_STEP + ';',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; keys left as they were");',
@@ -836,15 +897,35 @@ function filterSource() {
     'var glasshouseBrightnessPending = [];',
     // The level this press last wrote, so its repeats while the key is held skip the read (-1: none).
     'var glasshouseBrightnessLevel = -1;',
+    // On webOS 4 the server holds the key (brightnessHoldFromFilter), as the filter never hears its answers.
+    'var glasshouseBrightnessServer = false;',
     // The bar's app shows the new level (assets/inputbar-app), opened once for each press (lib/levelbar.js):
     levelBar.filterShow(INPUT_BAR),
     'function glasshouseBrightnessKey(direction, pressed, autoRepeat) {',
+    '    if (glasshouseBrightnessServer) return glasshouseBrightnessTell(direction, pressed, autoRepeat);',
     '    if (!pressed) { glasshouseBrightnessHeld = 0; glasshouseBrightnessLevel = -1; return; }',
     '    if (autoRepeat) return;',
     '    glasshouseBrightnessHeld = direction;',
     '    glasshouseBrightnessSteps = 0;',
     '    glasshouseBrightnessLevel = -1;',
     '    glasshouseBrightnessRequest(direction, ++glasshouseBrightnessPress);',
+    '}',
+    // webOS 4: an XMLHttpRequest from the filter reaches the server, but its
+    // onreadystatechange never runs (an OLED65B8SLC, 4.4.3), so the filter
+    // only says when the key goes down and up, and the server steps it, repeats
+    // it while held and opens the bar. The key sends no auto-repeat there.
+    'function glasshouseBrightnessTell(direction, pressed, autoRepeat) {',
+    '    if (autoRepeat) return;',
+    '    var body = pressed ? { "delta": direction * glasshouseBrightnessStep, "press": ++glasshouseBrightnessPress } : { "release": glasshouseBrightnessPress };',
+    '    glasshouseBrightnessHeld = pressed ? direction : 0;',
+    '    try {',
+    '        var x = new XMLHttpRequest();',
+    '        x.open("POST", "http://127.0.0.1:' + serverPort + '/api/remotekeys/brightness/hold");',
+    '        x.setRequestHeader("Content-Type", "application/json");',
+    '        x.send(JSON.stringify(body));',
+    '    } catch (e) {',
+    '        console.warn("glasshouse keyfilter: " + e + "; brightness not changed");',
+    '    }',
     '}',
     // A press while a step is still being written waits its turn, so quick taps each count.
     'function glasshouseBrightnessRequest(direction, press) {',
@@ -1046,6 +1127,7 @@ function filterSource() {
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; no keys set");',
     '    }',
+    levelBar.filterInit(),
     '    try {',
     '        lunaCall.subscribe("com.webos.service.tvpower", "/power/getPowerState",',
     '            JSON.stringify({ "subscribe": true }), glasshousePowerChanged, true);',
@@ -1082,8 +1164,9 @@ function filterSource() {
     '        } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
     '            if (pressed && !autoRepeat) {',
     '                console.info("glasshouse keyfilter: key", key, "opens Glasshouse Home\'s guide");',
-    // webOS 4 uses Glasshouse Home's standalone app, named by the Home key.
-    '                applicationManager.launch(glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
+    // the Home key may open Glasshouse Bar or LG's Home instead.
+    '                applicationManager.launch(glasshouseGuideApp || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
     '            }',
     '        } else if (id === ' + JSON.stringify(SCREEN_OFF) + ') {',
     '            if (!pressed && glasshouseScreenOffArmed) console.info("glasshouse keyfilter: key", key, "turns the screen off");',
@@ -1151,9 +1234,13 @@ function writeKeys(map, cb, home, starting) {
   var step = readStoredBrightnessStep();
   if (step) value.brightnessStep = step;
   if (homeAdjust) value.homeAdjust = true;
+  var guideApp = homeGuideAppFn();
+  if (guideApp && value.keys.guide === HOME_GUIDE) value.guideApp = guideApp;
   if (levelBarShown() && barAvailable() && Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) value.osd = true;
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
+  if (speakerBarOn()) value.speakerBar = true;
+  if (serverHolds()) value.serverHolds = true;
   configs[MAP_KEY] = value;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     cb(!!(r && r.returnValue));
@@ -1200,11 +1287,14 @@ function availabilityChanged() {
     if (map[k] === PICCAP_TOGGLE) setPiccap = true;
   }
   if ((!setGuide && !setPiccap) || !lunaFn) return;
-  applyAny(function (ok) {
+  // Home's app, for a guide that became available (webOS 4, Home off): put on the TV should it be missing.
+  if (setGuide && on && guideChanged && homeGuideAppFn()) return homeGuidePrepareFn(function () { applyAny(said); });
+  applyAny(said);
+  function said(ok) {
     if (guideChanged && !(firstGuide && on && ok)) {
       console.log('remotekeys: Guide ' + (on ? 'opens Glasshouse Home\'s guide' : 'left to LG while Glasshouse Home\'s guide is unavailable') + (ok ? '' : ' (not applied)'));
     }
-  });
+  }
 }
 
 function writeChain(list, cb) {
@@ -1240,7 +1330,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain) return applyFilterTable(function () { cb(true); });
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn()) return applyFilterTable(function () { cb(true); });
     var src = filterSource();
     var current = null;
     try { current = fs.readFileSync(filterFile(), 'utf8'); } catch (e) {}
@@ -2074,6 +2164,95 @@ function brightnessFromFilter(delta, from, cb) {
   });
 }
 
+/*
+ * A Brightness key on webOS 4, held here (routes.js). The filter's
+ * XMLHttpRequest reaches the server there, but its answer never reaches the
+ * filter, so the filter could not repeat a held key or open the bar: a press
+ * moved the brightness one step, with no bar (an OLED65B8SLC, 4.4.3, #1815).
+ * The filter says when the key goes down, { delta, press }, and up,
+ * { release: press }, each sent without waiting; the two can arrive in either
+ * order. A press steps at once, then 0.4 s later and every 0.1 s while held,
+ * as the filter does on webOS 5 to 10, until its release, the end of the range
+ * or 60 steps. Quick presses each count, a step at a time. The bar's app opens
+ * once for each press with the level, and its page follows the level.
+ */
+var HOLD_FIRST_MS = 400;
+var HOLD_REPEAT_MS = 100;
+var HOLD_MAX_STEPS = 60;
+var webosMajor = 0;
+var holdFirstMs = HOLD_FIRST_MS;
+var holdRepeatMs = HOLD_REPEAT_MS;
+var hold = null;          // the press held: { press, delta, steps, level, timer, released, shown }
+var holdReleased = 0;     // a release that came before its press
+var holdBusy = false;
+var holdQueue = [];
+
+// Whether the server holds Brightness keys for the filter: webOS 4 only.
+function serverHolds() {
+  return webosMajor === 4;
+}
+
+function stopHold() {
+  if (hold) {
+    hold.released = true;
+    if (hold.timer) clearTimeout(hold.timer);
+    hold.timer = null;
+  }
+  hold = null;
+}
+
+function brightnessHoldFromFilter(body, cb) {
+  cb = cb || function () {};
+  body = body || {};
+  if (!lunaFn) return cb({ ok: false, error: 'no luna' });
+  if (typeof body.release === 'number') {
+    if (hold && hold.press === body.release) stopHold();
+    else holdReleased = body.release;
+    return cb({ ok: true });
+  }
+  var delta = Math.max(-100, Math.min(100, Math.round(Number(body.delta) || 0)));
+  var press = Number(body.press) || 0;
+  if (!delta) return cb({ ok: false, error: 'no delta' });
+  stopHold();
+  var h = { press: press, delta: delta, steps: 0, level: -1, timer: null, released: press !== 0 && press === holdReleased, shown: false };
+  if (h.released) holdReleased = 0;
+  else hold = h;
+  holdStep(h);
+  cb({ ok: true });
+}
+
+function holdStep(h) {
+  if (holdBusy) {
+    if (holdQueue.length < 5) holdQueue.push(h);
+    return;
+  }
+  holdBusy = true;
+  brightnessFromFilter(h.delta, h.steps > 0 && h.level >= 0 ? h.level : null, function (r) {
+    holdBusy = false;
+    var ok = !!(r && r.ok && typeof r.level === 'number');
+    if (ok) {
+      h.level = r.level;
+      holdShow(h);
+    }
+    if (holdQueue.length) return holdStep(holdQueue.shift());
+    if (!ok || r.unchanged || r.level === 0 || r.level === 100) return;
+    if (hold !== h || h.released || ++h.steps > HOLD_MAX_STEPS) return;
+    h.timer = setTimeout(function () {
+      h.timer = null;
+      if (hold === h && !h.released) holdStep(h);
+    }, h.steps === 1 ? holdFirstMs : holdRepeatMs);
+  });
+}
+
+// The bar's app, opened once for each press, as the filter does where it hears the server.
+function holdShow(h) {
+  if (h.shown || !levelBarShown() || !barAvailable()) return;
+  h.shown = true;
+  lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: { glasshouse: 'osd', kind: 'brightness', level: h.level, style: brightnessBarStyle() } }, function (r) {
+    if (!(r && r.returnValue)) console.log('remotekeys: the brightness bar could not be opened');
+  });
+}
+
 // The filter's Ambient light key, asked of the server (routes.js). cb({ ok }).
 function piccapFromFilter(cb) {
   cb = cb || function () {};
@@ -2570,6 +2749,9 @@ function describeKeys(keys, inChain, cb, native) {
           ok: true, supported: true, keys: out, brightnessStep: brightnessStep(), brightnessBarStyle: brightnessBarStyle(),
           // Where the JavaScript filter runs and the bar's app can be put on the TV, which the level bar needs.
           brightnessBar: !native && barAvailable(),
+          // The receiver's volume as the volume bar: offered where the same bar can draw it.
+          speakerVolumeBar: readStoredSpeakerBar(),
+          speakerBarOffered: !native && barAvailable(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), appChoices(apps)),
           inChain: inChain,
           remotes: {
@@ -2684,6 +2866,13 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (id === HA_BAR && haBarAppFn) {
         return haBarAppFn('install', function (r) {
           if (!r || !r.ok) return cb({ ok: false, error: msg('srv.remoteKeys.haBarInstall', 'The Home Assistant bar could not be put on the TV. Try again in a moment.') });
+          store();
+        });
+      }
+      // Home's guide opens Home's own app, put on the TV first where Home is off and it never was.
+      if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
+        return homeGuidePrepareFn(function (ok) {
+          if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
           store();
         });
       }
@@ -3071,8 +3260,12 @@ module.exports = {
   piccapFromFilter: piccapFromFilter,
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
+  setSpeakerVolumeBar: setSpeakerVolumeBar,
+  speakerBarOn: speakerBarOn,
   getBrightness: levelBar.getBrightness,
+  setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,
+  brightnessHoldFromFilter: brightnessHoldFromFilter,
   setRemoteSelection: setRemoteSelection,
   setStarting: setStarting,
   homeApp: readHome,

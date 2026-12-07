@@ -94,12 +94,46 @@ function problem(src, name, webos) {
   return null;
 }
 
+function noComments(src) {
+  return src.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, function (m) {
+    return (m[0] === '"' || m[0] === "'") ? m : '';
+  });
+}
+
+var LOCAL_URL_PH = '__TVWEB_(?:AUDIO|URL|HA_ALL|HA_[a-z0-9_]+|HOME_WEATHER|NEWS|ART)__';
+var LOCAL_PROP_RE = new RegExp('\\bproperty\\s+(?:string|var|url)\\s+([A-Za-z_$][\\w$]*)\\s*:\\s*["\']' + LOCAL_URL_PH + '["\']', 'g');
+var LOCAL_OPEN_RE = new RegExp('^\\.open\\s*\\(\\s*["\'](?:GET|HEAD)["\']\\s*,\\s*(?:["\']' + LOCAL_URL_PH + '["\']|(?:[A-Za-z_$][\\w$]*\\.)?([A-Za-z_$][\\w$]*))\\s*(?:,\\s*(?:true|false))?\\s*\\)$');
+
+// True when every XHR opens a declared Glasshouse local-server placeholder via GET/HEAD.
+function localXhrOnly(src, code) {
+  var xhrs = code.match(/\bnew\s+XMLHttpRequest\b/g) || [];
+  var allOpens = code.match(/\.open\s*\(/g) || [];
+  if (!allOpens.length || allOpens.length < xhrs.length) return false;
+  var safeProps = {}, m;
+  LOCAL_PROP_RE.lastIndex = 0;
+  while ((m = LOCAL_PROP_RE.exec(src)) !== null) safeProps[m[1]] = true;
+  Object.keys(safeProps).forEach(function (name) {
+    if (new RegExp('\\b' + name + '\\s*(?:[-+*/]?=[^=])').test(code)) delete safeProps[name];
+  });
+  var clean = noComments(src);
+  var openRe = /\.open\s*\([^;()\n]*\)/g, openCount = 0;
+  while ((m = openRe.exec(clean)) !== null) {
+    openCount++;
+    var parsed = LOCAL_OPEN_RE.exec(m[0]);
+    if (!parsed) return false;
+    if (parsed[1] && !Object.prototype.hasOwnProperty.call(safeProps, parsed[1])) return false;
+  }
+  return openCount === allOpens.length;
+}
+
 // What in it reaches past the screen, as notes: [] for none.
 function reaches(src) {
   var code = codeOnly(src), out = [];
   // A quoted web address, such as an Image's source, loads from the network.
-  if (/\bXMLHttpRequest\b|\bWebSocket\b|^\s*import\s+Qt(WebSockets|WebEngine|WebKit|Network)\b/m.test(code) ||
-      /["']https?:\/\//.test(src)) {
+  var hasNetImportOrUrl = /\bWebSocket\b|^\s*import\s+Qt(WebSockets|WebEngine|WebKit|Network)\b/m.test(code) ||
+    /["']https?:\/\//.test(src);
+  var hasXhr = /\bXMLHttpRequest\b/.test(code);
+  if (hasNetImportOrUrl || (hasXhr && !localXhrOnly(src, code))) {
     out.push(msg('srv.saver.reachNetwork', 'It reaches the network.'));
   }
   if (/^\s*import\s+QtMultimedia\b/m.test(code) || /\b(Audio|SoundEffect|MediaPlayer|Video)\s*\{/.test(code)) {

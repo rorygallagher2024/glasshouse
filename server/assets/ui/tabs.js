@@ -46,12 +46,18 @@ const appBridge = /Glasshouse-Android\//.test(navigator.userAgent) && window.Gla
   typeof window.GlasshouseApp.navState === 'function' ? window.GlasshouseApp : null;
 if (appBridge) document.documentElement.classList.add('in-app');
 
-// Tells the app whether the tabs are a drawer here, the tab's name, and whether the drawer is open.
+/*
+ * Tells the app whether the tabs are a drawer here, the tab's name, and
+ * whether the drawer is open; and, where its bridge has tabState, which tab
+ * is on screen, by its key rather than its translated name: on Control the
+ * phone's volume keys step the TV's volume.
+ */
 function reportNav() {
   if (!appBridge) return;
   const cur = q('nav-current');
   const nav = q('sidenav');
   appBridge.navState(navIsDrawer(), cur ? cur.textContent : '', !!nav && nav.classList.contains('open'));
+  if (typeof appBridge.tabState === 'function') appBridge.tabState(activeTab || '');
 }
 // null until the first telemetry says either way.
 let isOledSet = null;
@@ -104,7 +110,7 @@ function showTab(name) {
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
-  if (name === 'remote') loadApps();
+  if (name === 'remote') { loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
   if (name === 'server') checkOnOpen();
   if (name === 'server') loadTvApp();
@@ -175,6 +181,9 @@ function navIsDrawer() {
 function openNav() {
   const nav = q('sidenav');
   if (!nav || !navIsDrawer()) return;
+  // The remote's modal sits above the menu, and the Android app's menu button
+  // stays in reach while it shows: it is closed rather than left covering it.
+  if (document.documentElement.classList.contains('remote-open')) closeRemote();
   nav.classList.add('open');
   q('nav-backdrop').hidden = false;
   q('nav-toggle').setAttribute('aria-expanded', 'true');

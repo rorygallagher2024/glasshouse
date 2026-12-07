@@ -122,13 +122,31 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    A replacement Home app with full control over what displays, and no ads: your own pictures or videos as the background, the remote's battery after the date, a row of Internet TV channels from your own IPTV playlist or satellite tuner, and your Home Assistant lights and switches. Or choose Glasshouse Minimal, Glasshouse Bar along the bottom of the picture, a launcher of your own, or a web page such as a Home Assistant dashboard. Reported working on webOS 3 to 7 and 9 to 11, and offered with a note on other versions.
+    A replacement Home app with full control over what displays, and no ads: your own pictures or videos as the background, the remote's battery after the date, a row of [IPTV](dashboard/iptv.md) channels, a layout preset to start from, and your Home Assistant lights and switches. Or choose Glasshouse Minimal, Glasshouse Bar along the bottom of the picture, a launcher of your own, or a web page such as a Home Assistant dashboard. Reported working on webOS 3 to 7 and 9 to 11, and offered with a note on other versions.
 
 -   **[Controlling the TV without the cloud](dashboard/control.md)**
 
     ---
 
-    A remote that comes up over any tab or sits on a phone's Home Screen, with a D-pad, touchpad and keyboard, plus volume, inputs, power, sleep timer, comprehensive picture and sound settings, Game Optimizer, and much more.
+    A remote that comes up over any tab or sits on a phone's Home Screen, with a D-pad, touchpad and keyboard, plus volume, inputs, power, sleep timer, Game Optimizer, and much more.
+
+-   **[Watching IPTV](dashboard/iptv.md)**
+
+    ---
+
+    Channels from your own IPTV playlist or a satellite receiver on your network, with a TV guide, catch-up, reminders and recording.
+
+-   **[Picture and sound settings](dashboard/picture.md)**
+
+    ---
+
+    LG's picture and [sound](dashboard/audio.md) settings in one place, from white balance to AV sync, with a Reset back to LG's defaults. LG Wi-Fi soundbars can be controlled too.
+
+-   **[Inputs and the No Signal screen](dashboard/inputs.md)**
+
+    ---
+
+    Rename, reorder and hide inputs, and replace LG's No Signal screen with a quieter one, your own photos, or a community design.
 
 -   **[Seeing what the TV is configured to collect, and switching it off](dashboard/privacy.md)**
 
@@ -140,7 +158,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    Install apps from the Homebrew Channel catalog, uninstall apps, disable unnecessary background system services to free up RAM and CPU cycles, stop LG keeping apps loaded in the background that are never used, and hide non-removable built-in LG system apps from LG's Home.
+    Install apps from the Homebrew Channel catalog, uninstall apps, keep LG's promotional apps off your TV, disable unnecessary background system services to free up RAM and CPU cycles, stop LG keeping apps loaded in the background that are never used, and hide non-removable built-in LG system apps from LG's Home.
 
 -   **[Remapping the remote's buttons](dashboard/remote.md)**
 
@@ -152,19 +170,19 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    Over a dozen screensavers to choose from, and customisable brightness settings. The picture frame turns the TV into a frame for your own photos, a folder on your NAS, or openly licensed paintings and space photography.
+    Over 20 screensavers to choose from, including community screensavers to download, and customisable brightness settings. The picture frame turns the TV into a frame for your own photos, a folder on your NAS, or openly licensed paintings and space photography.
 
 -   **[Integrating the TV with a smart home](HOME-ASSISTANT.md)**
 
     ---
 
-    The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and Internet TV channels together, and button press events let your TV remote control your smart home.
+    The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and IPTV channels together, and button press events let your TV remote control your smart home.
 
 -   **[Controlling your home from the TV](HOME-ASSISTANT.md#home-assistant-control-bar)**
 
     ---
 
-    A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock.
+    A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
 
 -   **[Seeing what the TV is actually doing](dashboard/metrics.md)**
 
@@ -172,17 +190,11 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     SoC temperature, CPU load, memory, Wi-Fi signal and throughput, storage health, watch time and much more.
 
--   **[Observing OLED panel wear](dashboard/oled-care.md)**
+-   **[OLED panel wear and burn-in protection](dashboard/oled-care.md)**
 
     ---
 
-    Track the lifetime use of your TV with cumulative panel hours, compensation cycle progress, Pixel Refresher countdown with scheduling, completed cycle counters and refresher failure alerts.
-
--   **[Controlling the OLED burn-in protections](dashboard/oled-care.md)**
-
-    ---
-
-    Surfaces all the burn-in protections, explains what each one does and allows you to switch them off. This includes ASBL and Global Stress Reduction which is normally reachable only from a TV's service menu with a service remote and a PIN.
+    Track panel hours, compensation cycles and the Pixel Refresher, and switch off any of the burn-in protections, including ones normally reachable only from the service menu.
 
 -   **[Opening the service menu, and unlocking it where it is locked](dashboard/service-menu.md)**
 
@@ -208,29 +220,11 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     Switch [Hue Sync](huesync.md) and [PicCap](piccap.md) on and off from the dashboard or Home Assistant, and PicCap from a button on the remote too.
 
--   **[Reading all of it on the TV itself](apps/tv-app.md)**
+-   **[On the TV, a phone or a Mac](apps/tv-app.md)**
 
     ---
 
-    An optional app on the home screen puts the same readings and controls on the TV, driven by the remote, for when there is no phone or laptop to hand.
-
--   **[Managing TVs from Android](apps/android.md)**
-
-    ---
-
-    A phone app that keeps a list of TVs, shows which are online, wakes them over Wake-on-LAN, and opens each one's dashboard or remote full screen, with the phone's volume keys stepping the TV's volume while the remote shows.
-
--   **[Menu-bar remote for macOS](apps/pane.md)**
-
-    ---
-
-    A macOS menu-bar companion app by the community for controlling TVs, switching inputs, adjusting settings, and running keyboard shortcuts.
-
--   **[Remote for iPhone and iPad](apps/pane-ios.md)**
-
-    ---
-
-    An iOS and iPadOS companion app by the community for couch remote control, input switching, picture settings, and pinned shortcuts.
+    An optional app puts the same readings and controls on the TV itself. [The Android app](apps/android.md) keeps a list of your TVs and wakes them, and [Pane](apps/pane.md), an independent community project, is a remote for Mac, iPhone and iPad.
 
 </div>
 

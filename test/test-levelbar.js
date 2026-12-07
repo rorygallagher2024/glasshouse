@@ -234,7 +234,7 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
   });
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
   assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
-  assert.ok(/function show\(value, style\)/.test(qml));
+  assert.ok(/function show\(value, style, which\)/.test(qml));
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
   done();
@@ -277,6 +277,129 @@ step('the bar is drawn once for each level and no app is opened', function (done
   ready = false; made.length = 0; shown.length = 0;
   vm.runInNewContext(code, sandbox);
   assert.deepEqual(launched, [60, 80], 'the app, once for each press');
+  done();
+});
+
+step('a speaker level is written to configd one at a time, only the latest waiting, and a non-number is refused', function (done) {
+  var writes = [], answers = [];
+  levelBar.init({ luna: function (uri, payload, cb) {
+    assert.strictEqual(uri, 'com.webos.service.config/setConfigs');
+    writes.push(payload.configs[levelBar.SPEAKER_KEY]);
+    answers.push(cb);
+  } });
+  var results = [];
+  levelBar.setSpeakerVolume('28', function (r) { results.push(r.ok); });
+  levelBar.setSpeakerVolume(29.4, function (r) { results.push(r.ok); });
+  levelBar.setSpeakerVolume('150', function (r) { results.push(r.ok); });
+  levelBar.setSpeakerVolume('loud', function (r) { results.push(r.ok); });
+  assert.deepEqual(results, [true, true, true, false]);
+  assert.strictEqual(writes.length, 1, 'one write at a time');
+  assert.strictEqual(writes[0].level, 28);
+  assert.strictEqual(typeof writes[0].at, 'number');
+  answers[0]({ returnValue: true });
+  assert.strictEqual(writes.length, 2, 'the latest level follows once the first is answered');
+  assert.strictEqual(writes[1].level, 100, '29 was passed over, 150 is held to 100');
+  answers[1]({ returnValue: true });
+  assert.strictEqual(writes.length, 2, 'nothing more waits');
+  levelBar.setSpeakerVolume(-5);
+  assert.strictEqual(writes[2].level, -1, 'below 0 clears it');
+  answers[2]({ returnValue: true });
+  levelBar.init({});
+  levelBar.setSpeakerVolume(10, function (r) { assert.strictEqual(r.ok, false, 'no luna, no write'); done(); });
+});
+
+step('switched on, the filter draws a speaker level written just now, keeps an old one without drawing it, and makes the bar with no Brightness key set', function (done) {
+  var shown = [], made = 0, subscribed = [];
+  var volumeBar = { restartClosingTimer: function () {}, closeView: function () {} };
+  var volumeView = { children: [volumeBar] };
+  volumeView.parent = { children: [volumeView] };
+  var sandbox = vm.createContext({
+    console: console,
+    JSON: JSON,
+    Date: Date,
+    applicationManager: { launch: function () { throw new Error('no app for a speaker level'); } },
+    lunaCall: { subscribe: function (service, method, params, fn) { subscribed.push(JSON.parse(params).configNames); } },
+    views: { starfishVolume: volumeView },
+    Qt: { createQmlObject: function () { made++; return { show: function (level, style, which) { shown.push([level, style, which]); return true; } }; } }
+  });
+  var key = levelBar.SPEAKER_KEY;
+  var payload = function (level, at) { var c = {}; c[key] = { level: level, at: at }; return JSON.stringify({ configs: c }); };
+  vm.runInContext(levelBar.filterShow('com.example.bar') + '\nvar value = { speakerBar: true };\n' + levelBar.filterConfig() + '\nfunction init() {\n' + levelBar.filterInit() + '\n}\ninit();', sandbox);
+  assert.deepEqual(subscribed, [[key]], 'init subscribes to the speaker level');
+  assert.strictEqual(made, 0, 'nothing made before a level arrives');
+  sandbox.p = payload(30, Date.now() - levelBar.SPEAKER_FRESH_MS - 1000);
+  vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
+  assert.strictEqual(made, 1, 'the bar is made for a speaker level');
+  assert.deepEqual(shown, [], 'an old level is kept, not drawn');
+  assert.strictEqual(vm.runInContext('glasshouseOsdBar.speakerLevel', sandbox), 30);
+  assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeBar', sandbox), volumeBar, 'told LG\'s volume bar, whose exterior says the sound goes out over ARC');
+  sandbox.p = payload(28, Date.now());
+  vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
+  assert.deepEqual(shown, [[28, 'lg', 'volume']], 'a level written just now is drawn as a volume');
+  vm.runInContext('var value = { speakerBar: true };\n' + levelBar.filterConfig(), sandbox);
+  assert.strictEqual(vm.runInContext('glasshouseOsdBar', sandbox) !== null, true, 'clearing the keys keeps the bar while a speaker level is known');
+  var before = shown.length;
+  vm.runInContext('glasshouseSpeakerChanged("not json"); glasshouseSpeakerChanged({ configs: {} });', sandbox);
+  assert.strictEqual(shown.length, before, 'a bad payload draws nothing');
+  done();
+});
+
+step('switched off or cleared, the filter forgets the level and gives LG\'s bar back; a level read before the switch is used once it is on', function (done) {
+  var made = [];
+  var volumeBar = { restartClosingTimer: function () {}, closeView: function () {} };
+  var volumeView = { children: [volumeBar] };
+  volumeView.parent = { children: [volumeView] };
+  var sandbox = vm.createContext({
+    console: { warn: function () {}, log: console.log }, JSON: JSON, Date: Date,
+    applicationManager: { launch: function () {} },
+    lunaCall: { subscribe: function () {} },
+    views: { starfishVolume: volumeView },
+    Qt: { createQmlObject: function () {
+      var bar = { hidden: 0, destroyed: 0, speakerLevel: -1, show: function () { return true; },
+        hideLg: function (h) { if (!h) bar.hidden++; }, destroy: function () { bar.destroyed++; } };
+      made.push(bar);
+      return bar;
+    } }
+  });
+  var key = levelBar.SPEAKER_KEY;
+  var payload = function (level, at) { var c = {}; c[key] = { level: level, at: at }; return JSON.stringify({ configs: c }); };
+  var config = function (value) { return 'var value = ' + JSON.stringify(value) + ';\n' + levelBar.filterConfig(); };
+  vm.runInContext(levelBar.filterShow('com.example.bar'), sandbox);
+  sandbox.p = payload(30, Date.now());
+  vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
+  assert.strictEqual(made.length, 0, 'switched off (or not yet told), a level makes nothing');
+  vm.runInContext(config({ speakerBar: true }), sandbox);
+  assert.strictEqual(made.length, 1, 'the level read before the switch is used once it is on');
+  assert.strictEqual(made[0].speakerLevel, 30);
+  sandbox.p = payload(-1, Date.now());
+  vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
+  assert.strictEqual(made[0].speakerLevel, -1, 'a cleared level (sound no longer over ARC) gives LG\'s bar back');
+  assert.strictEqual(vm.runInContext('glasshouseSpeakerLevel', sandbox), -1);
+  sandbox.p = payload(31, Date.now());
+  vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);
+  vm.runInContext(config({}), sandbox);
+  assert.strictEqual(made[0].speakerLevel, -1, 'switched off, the level is forgotten');
+  assert.strictEqual(made[0].hidden, 1, 'and LG\'s bar is given its size back before this one is taken off');
+  assert.strictEqual(made[0].destroyed, 1);
+  done();
+});
+
+step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it otherwise', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  assert.ok(/property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar\.exterior === true/.test(qml));
+  assert.ok(/onOpening: bar\.lgVolume\(false\); onOpened: bar\.lgVolume\(true\)/.test(qml), 'LG\'s volume bar goes through lgVolume');
+  assert.ok(/onClosed: bar\.hideLg\(false\)/.test(qml), 'LG\'s bar gets its content back as it closes');
+  var flat = qml.replace(/\n/g, ' ');
+  assert.ok(/if \(!done\) \{ hideLg\(true\); show\(speakerLevel, speakerStyle, "volume"\); \}/.test(flat), 'as LG\'s opens, its content is hidden and this one drawn');
+  assert.ok(!/volumeBar\.closeView\(\); \}\s*'?,?\s*'?\s*else show\(speakerLevel/.test(flat), 'LG\'s bar is no longer closed against its own reopening');
+  assert.ok(/volumeBar\.isOpen && !lgHidden\) volumeBar\.closeView\(\)/.test(flat), 'a hidden LG bar is left to close by itself');
+  assert.ok(/lgScale = volumeBar\.scale; volumeBar\.scale = 0;/.test(flat) && /else volumeBar\.scale = lgScale;/.test(flat), 'hidden by its scale, which LG\'s open animation leaves alone, and put back');
+  assert.ok(/function lgVolume\(done\) \{\s*'?,?\s*'?\s*if \(!speakerOwns\) \{ giveWay\(done\); return; \}/.test(qml.replace(/\n/g, ' ')), 'without a speaker level it gives way as before');
+  assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
+  assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
+  assert.ok(/visible: bar\.kind === "volume" && speakerImage\.status !== Image\.Ready/.test(qml), 'and a drawn one where it does not');
+  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 2, 'the pill draws its speaker too');
+  assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
 

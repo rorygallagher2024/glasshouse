@@ -1,5 +1,5 @@
 /*
- * lib/iptv-timeshift-worker.js - records the Internet TV channel Glasshouse
+ * lib/iptv-timeshift-worker.js - records the IPTV channel Glasshouse
  * Home plays full screen to a USB stick, and serves it back to Home's player
  *
  * A child of the server (lib/iptv-timeshift), so the bytes never pass

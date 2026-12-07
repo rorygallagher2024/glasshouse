@@ -205,6 +205,7 @@ jsonMap[CAT_URL] = {
       name: { en: 'Pigs' }, description: { en: 'Flying pigs' },
       author: 'Michael Nestrud', license: 'MIT', version: '1.0.0',
       sourceUrl: 'https://github.com/example/pigs',
+      previewUrl: 'https://rorygallagher2024.github.io/glasshouse-catalog/previews/screensaver-pigs.png',
       downloadUrl: PIGS_URL, sha256: sha256Hex(saverV1Zip), size: saverV1Zip.length
     },
     {
@@ -271,6 +272,11 @@ run([
         assert.strictEqual(r2.items[0].installed, true);
         assert.strictEqual(r2.items[0].installedVersion, '1.0.0');
         assert.strictEqual(r2.items[0].updateAvailable, false);
+        assert.strictEqual(
+          catalog.previewUrl('screensaver', 'pigs'),
+          'https://rorygallagher2024.github.io/glasshouse-catalog/previews/screensaver-pigs.png'
+        );
+        assert.strictEqual(catalog.previewUrl('screensaver', '../bad'), '');
         console.log('  ✓ installs screensaver from catalog zip, stripping wrapper directory');
         next();
       });

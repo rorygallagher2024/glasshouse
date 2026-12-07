@@ -140,4 +140,16 @@ ask.progress('upd', { title: 'Updating', step: 9, steps: 4, state: 'bogus' });
 assert.strictEqual(ask.progressFor(updToken).state, 'working', 'an unknown state is shown as working');
 console.log('  ✓ an answer can be followed on its card, by that card only');
 
+// A camera card going up ends the question at once, as the TV closes its window.
+events = [];
+refuseLaunch = false;
+var shown = 0;
+ask.init({ onShow: function () { shown++; } });
+ask.ask({ id: 'lights', title: 'Lights?' });
+assert.strictEqual(shown, 1, 'the camera card up is told to give way');
+assert.strictEqual(ask.replace(), true);
+assert.strictEqual(ask.replace(), false);
+assert.deepEqual(events, [{ event_type: 'replaced', id: 'lights' }]);
+console.log('  ✓ a question gives way to a camera card with replaced');
+
 console.log('\nALL test-ask.js assertions passed!\n');

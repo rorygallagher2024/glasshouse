@@ -50,7 +50,7 @@ add('TV, receiver, local playback and negotiated transport stay separate', null,
   assert.strictEqual(format(st, 'dtshd').advertised, true, 'the actual input EDID is readable with speakers selected');
   assert.strictEqual(format(st, 'dts').receiver, false, 'a PCM-only receiver must not inherit the TV DTS declaration');
   assert.strictEqual(format(st, 'mat').playback, false, 'HDMI MAT advertisement does not declare a local TrueHD decoder');
-  assert.strictEqual(format(st, 'dtsx').advertised, null, 'a DTS-HD descriptor does not certify DTS:X');
+  assert.strictEqual(format(st, 'dtsx').advertised, true, 'the captured EDID contains 5f7e07, including the DTS:X P1 bit');
   assert.strictEqual(st.live.input, null, 'AudioData with zero rate and an unstarted decoder is not live PCM');
   assert.strictEqual(st.live.inputReadable, true, 'the driver can say what comes in, so no audio is reported, not unavailable');
   assert.strictEqual(st.live.output, null);
@@ -112,6 +112,70 @@ add('malformed optional records cannot crash the capability endpoint', function 
   assert.strictEqual(format(st, 'dts').playback, true);
   assert.strictEqual(format(st, 'dts').receiver, null);
 });
+
+function setupLgEarcCapabilities(dtsx) {
+  var arc = responses['com.webos.service.arccontroller/getARCState'];
+  arc.arcActivation = 'eARC';
+  arc.advancedEarcCapability = [
+    { audioCodingType: 'PCM', maxChannelNumber: 8 },
+    { audioCodingType: 'DD', maxChannelNumber: 6, hexSAD: '150750' },
+    { audioCodingType: 'DD+', maxChannelNumber: 8, hexSAD: '570603' },
+    { audioCodingType: 'MAT2PCM', maxChannelNumber: 8, hexSAD: '677e03' },
+    { audioCodingType: 'DTSHD_MA', maxChannelNumber: 8, hexSAD: dtsx ? '5f5403' : '5f5401' },
+    { audioCodingType: 'ONE_BIT_AUDIO', maxChannelNumber: 6 }
+  ];
+  if (dtsx) arc.advancedEarcCapability.push({ audioCodingType: 'DTSX_P1', maxChannelNumber: 8, hexSAD: '5f5403' });
+  arc.earcCapability = arc.advancedEarcCapability.map(function (x) { return x.audioCodingType; });
+}
+add('LG capability names keep DD and DD+ distinct and do not infer receiver DTS:X', function () {
+  setupLgEarcCapabilities(false);
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  ['ac3', 'eac3', 'mat', 'dtshd'].forEach(function (id) { assert.strictEqual(format(st, id).receiver, true); });
+  assert.strictEqual(format(st, 'dtsx').advertised, true);
+  assert.strictEqual(format(st, 'dtsx').receiver, null);
+});
+add('explicit LG DTSX_P1 is recognised in advanced capabilities', function () {
+  setupLgEarcCapabilities(true);
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(format(st, 'dtsx').receiver, true);
+});
+add('LG aliases are also recognised in the basic capability list', function () {
+  setupLgEarcCapabilities(true);
+  var arc = responses['com.webos.service.arccontroller/getARCState'];
+  arc.advancedEarcCapability = [];
+  arc.earcCapability = ['DD+', 'MAT2PCM', 'DTS_X_P1'];
+}, function (code, st) {
+  assert.strictEqual(format(st, 'eac3').receiver, true);
+  assert.strictEqual(format(st, 'ac3').receiver, false);
+  assert.strictEqual(format(st, 'mat').receiver, true);
+  assert.strictEqual(format(st, 'dtsx').receiver, true);
+});
+function sadFallback(sad) {
+  mock.files['/proc/lg/hdmi20/port0/edid'] = null;
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'].edidInfo = [
+    { inputType: 'hdmi', port: 4, SADs: sad }
+  ];
+}
+['235f5403', '5f7e07', '265f54035f5401'].forEach(function (sad) {
+  add('LG SAD ' + sad + ' advertises DTS:X', function () {
+    sadFallback(sad);
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(format(st, 'dtsx').advertised, true);
+  });
+});
+
+['235f5401', '23677e03', '5f54'].forEach(function (sad) {
+  add('LG SAD ' + sad + ' leaves DTS:X unknown', function () {
+    sadFallback(sad);
+  }, function (code, st) {
+    assert.strictEqual(code, 200);
+    assert.strictEqual(format(st, 'dtsx').advertised, null);
+  });
+});
+
 function c9Setup() {
   responses['com.webos.service.config/getConfigs'].configs['tv.model.hdmiSwitchType'] = 'HAWK2';
   responses['com.webos.service.config/getConfigs'].configs['tv.model.edidType'] = 'TrueHD';
@@ -208,6 +272,22 @@ add('ambiguous audio systems do not select an arbitrary port', function () {
   d.id = 'HDMI_3'; d.port = 3; d.subList[0].portId = 3;
   responses['com.webos.service.eim/getAllInputStatus'].devices.push(d);
 }, function (code, st) { assert.strictEqual(st.receiver.name, null); assert.strictEqual(st.receiver.port, null); });
+add('B8 detects an ARC receiver from top-level arcDevice when subList is empty', function () {
+  c9Setup();
+  delete responses['com.webos.service.arccontroller/getARCState'];
+  delete responses['com.webos.service.arccontroller/getARCEDIDInfo'];
+  responses['com.webos.service.eim/getAllInputStatus'] = {
+    returnValue: true, arcDevice: true, atmosDevice: true,
+    devices: [{ id: 'HDMI_2', port: 2, activate: true, lastUniqueId: 255, subList: [], subCount: 0 }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.receiver.detected, true);
+  assert.strictEqual(st.receiver.name, null);
+  assert.strictEqual(st.receiver.port, null);
+  assert.strictEqual(st.receiver.link, 'unknown');
+});
+
 add('explicit inactive ARC state is preserved despite CEC presence', function () {
   c9ReceiverSetup(); responses['com.webos.service.arccontroller/getARCState'] = { returnValue: true, arcActivation: 'None' };
 }, function (code, st) { assert.strictEqual(st.receiver.name, 'Synthetic soundbar'); assert.strictEqual(st.receiver.connected, false); assert.strictEqual(st.receiver.link, 'inactive'); });
@@ -453,6 +533,22 @@ add('Realtek reads checksummed EDID bytes from hdmi_status when hdmi20 is absent
   assert.strictEqual(format(st, 'dtshd').advertised, false);
 });
 
+add('full EDID keeps explicit DTS:X across multiple DTS-HD descriptors', function () {
+  sadFallback('');
+  mock.files['/proc/lgtv-driver/hdmi_status/hdmi.p0'] =
+    realtekEdidStatus([0x26, 0x5f, 0x54, 0x03, 0x5f, 0x54, 0x01]);
+}, function (code, st) {
+  assert.strictEqual(format(st, 'dtshd').advertised, true);
+  assert.strictEqual(format(st, 'dtsx').advertised, true);
+});
+add('full EDID with DTS-HD MA alone leaves DTS:X unknown', function () {
+  sadFallback('');
+  mock.files['/proc/lgtv-driver/hdmi_status/hdmi.p0'] =
+    realtekEdidStatus([0x23, 0x5f, 0x54, 0x01]);
+}, function (code, st) {
+  assert.strictEqual(format(st, 'dtshd').advertised, true);
+  assert.strictEqual(format(st, 'dtsx').advertised, null);
+});
 add('Realtek bad EDID checksum stays unknown instead of reporting formats', function () {
   mock.files['/proc/lg/hdmi20/port0/edid'] = null;
   responses['com.webos.service.arccontroller/getARCEDIDInfo'].edidInfo = [];
@@ -505,6 +601,231 @@ add('B8 reports no live audio when /proc/lg/amst0 decoders are off', function ()
   assert.strictEqual(st.live.input, null);
 });
 
+add('B8 skips inactive /proc/lg/amst0 decoder and renderer slots', function () {
+  c9Setup();
+  mock.files['/proc/lg/amst0/status'] = 'AUDIO DSP F/W Ver : 04.00.27. .00\nMain Decoder      : 1\n';
+  Object.defineProperty(mock.files, '/proc/lg/amst0/dec0/status', {
+    configurable: true, enumerable: true,
+    get: function () { throw new Error('must not read inactive dec0'); }
+  });
+  Object.defineProperty(mock.files, '/proc/lg/amst0/ren0/status', {
+    configurable: true, enumerable: true,
+    get: function () { throw new Error('must not read inactive ren0'); }
+  });
+  mock.files['/proc/lg/amst0/dec1/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_SYSTEM\ncodec:           AUD_CODEC_AC3\nsamplingFreq:    48000\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital', sampleRate: 48000 });
+});
+
+add('non-HDMI app shows TV-advertised capabilities when all HDMI ports agree (#1888)', function () {
+  responses['com.webos.service.settings/getSystemSettings'].dimension = {
+    audioOutput: 'default',
+    audioInput: 'media',
+    soundMode: 'standard',
+    soundOutput: 'external_arc'
+  };
+  responses['com.webos.service.config/getConfigs'].configs['tv.model.edidType'] = 'TrueHD+dts';
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    eARC: true,
+    returnValue: true,
+    arcHDMIPort: 2,
+    edidInfo: [
+      { inputType: 'hdmi', port: 1, SADs: '320f7f075706031507503d1ec05f7e07677e03' },
+      { inputType: 'hdmi', port: 2, SADs: '320f7f075706031507503d1ec05f7e07670407' },
+      { inputType: 'hdmi', port: 3, SADs: '320f7f075706031507503d1ec05f7e07670407' },
+      { inputType: 'hdmi', port: 4, SADs: '320f7f075706031507503d1ec05f7e07670407' }
+    ]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.input, null);
+  ['pcm', 'ac3', 'eac3', 'mat', 'dts', 'dtshd', 'dtsx'].forEach(function (id) {
+    assert.strictEqual(format(st, id).advertised, true, id + ' advertised across all HDMI ports');
+  });
+});
+
+add('non-HDMI app keeps differing HDMI port capabilities unknown without edidType override (#1888)', function () {
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'media' };
+  responses['com.webos.service.config/getConfigs'].configs['tv.model.edidType'] = 'TrueHD+dts';
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [
+      { inputType: 'hdmi', port: 1, SADs: '320f7f075706031507503d1ec05f7e07677e03' },
+      { inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }
+    ]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  ['pcm', 'ac3', 'eac3', 'mat'].forEach(function (id) {
+    assert.strictEqual(format(st, id).advertised, true, id + ' agreed across HDMI ports');
+  });
+  ['dts', 'dtshd', 'dtsx'].forEach(function (id) {
+    assert.strictEqual(format(st, id).advertised, null, id + ' differs between ports so stays unknown');
+  });
+});
+
+add('active HDMI port keeps its own EDID when other ports differ', function () {
+  mock.files['/proc/lg/hdmi20/port2/edid'] = null;
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { audioInput: 'hdmi2' };
+  responses['com.webos.service.arccontroller/getARCEDIDInfo'] = {
+    returnValue: true,
+    edidInfo: [
+      { inputType: 'hdmi', port: 1, SADs: '320f7f075706031507503d1ec05f7e07677e03' },
+      { inputType: 'hdmi', port: 2, SADs: '2c0f7f07570603150750670407' }
+    ]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.tv.input, 2);
+  assert.strictEqual(format(st, 'pcm').advertised, true);
+  assert.strictEqual(format(st, 'dts').advertised, false);
+  assert.strictEqual(format(st, 'dtshd').advertised, false);
+  assert.strictEqual(format(st, 'dtsx').advertised, null);
+});
+
+function b8AmstSetup(status) {
+  responses['com.webos.service.settings/getSystemSettings'].dimension = { input: 'hdmi2' };
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'headphone';
+  mock.files['/proc/lg/amst0/status'] = status;
+  mock.files['/proc/lg/amst0/dec0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI2\ncodec:           AUD_CODEC_PCM\ndownmix:         1\nsamplingFreq:    44100\nchannels:        2\n';
+  mock.files['/proc/lg/amst0/ren0/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_HDMI2\nsamplingFreq:    44100\nchannels:        2\ndelay:           10\n';
+}
+
+add('B8 amst0 gives the channel count and the TV audio delay of the measured headphone path', function () {
+  b8AmstSetup('Main Decoder      : 0\nSpeaker         \nDelay             : 30\nAdjust Delay      : 0\nHeadphone       \nDelay             : 35\nAdjust Delay      : 0\nSpdif           \nDelay             : 20\n');
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 2 }, 'no port name, no downmix and no speakers from a count alone');
+  assert.strictEqual(st.live.tvDelayMs, 45);
+});
+
+add('an output whose delay was not measured reports none', function () {
+  b8AmstSetup('Main Decoder      : 0\nHeadphone\nDelay             : 35\nSpdif\nDelay             : 20\n');
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'external_optical';
+}, function (code, st) {
+  assert.strictEqual(st.live.tvDelayMs, null);
+});
+
+add('the HDMI driver path names no port and leaves ARC output codec to the guarded reading', function () {
+  setupLgEarcCapabilities(true);
+  responses['com.webos.service.settings/getSystemSettings'].settings.soundOutput = 'external_arc';
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p0'] = 'AdecPortNum=0\nStart=1\nConnect=HDMI_PORT2\nSrcChannel=6\nOutputChannel=2\nSrcSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/sndout'] = '[ARC]\nOpen=1\nConnect=1\nOutputCodec=AC3\nOutputChannel=6\nDelay=12\nProcessingDelay=8\n[EARC]\nEArcOnOff=On\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.signal, { channels: 6 });
+  assert.strictEqual(st.live.tvDelayMs, null, 'sndout delays were not measured');
+});
+
+add('speakers come from the InfoFrame allocation only where it agrees with the live count', function () {
+  c9Setup();
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=AC3\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'AdecPortNum=1\nStart=1\nConnect=HDMI_PORT0\nSrcChannel=6\n';
+}, function (code, st) {
+  assert.deepEqual(st.live.signal, { channels: 6, speakers: ['FL', 'FC', 'FR', 'LFE', 'SL', 'SR'] });
+});
+
+add('an InfoFrame that disagrees with the live count draws no speakers', function () {
+  c9Setup();
+  mock.files['/proc/lgtv-driver/audio/hdmi'] = 'HDMIConnected=1\nAudioData=1\nCodec=PCM\nSamplingRate=48000\n';
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'AdecPortNum=1\nStart=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+}, function (code, st) {
+  assert.deepEqual(st.live.signal, { channels: 2 });
+});
+
+add('soundTestAvailable reflects whether com.webos.app.customersupport exists', function () {
+  c9Setup();
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.soundTestAvailable, false);
+});
+
+add('soundTestAvailable is true when com.webos.app.customersupport exists', function () {
+  c9Setup();
+  mock.files['/usr/palm/applications/com.webos.app.customersupport'] = '';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.soundTestAvailable, true);
+});
+
+add('getAudioInputProperty codec "none" leaves live.input null while keeping inputReadable true', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: 'none', pipelineId: '0iujcmk5cd06r6at', immersive: 'none' }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, false);
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
+add('getAudioInputProperty glibc "(null)" marks inputActive true when no DSP decoder is present', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: '(null)', pipelineId: '_fFU11aCuI2g7UR', immersive: 'none' }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.live.input, null);
+  assert.strictEqual(st.live.inputActive, true);
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
+add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry with live bitrate', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: '(null)', pipelineId: '_fFU11aCuI2g7UR', immersive: 'none' }]
+  };
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_heaac_0200f05c_0x607d4c20 {\n' +
+    '  label="dec_heaac:0200f05c";\n' +
+    '  dec_heaac_0200f05c_0x607d3bf8_in0 [label="in0\npassed:16775\nlast_ms:2483805.030\\l", fillcolor=lightgrey];\n' +
+    '  dec_heaac_0200f05c_0x6081e460_out0 [label="out0\npassed:1623272\nchannels=(int)8,\\l bits-per-sample=(int)32,\\l rate=(int)48000,\\l", fillcolor=lightgrey];\n' +
+    '  dec_heaac_0200f05c_0x60872458_out1 [label="out1\nchannels=(int)2,\\l rate=(int)48000,\\l es=(bool)true,\\l codec=(str)aac,\\l", fillcolor=lightgrey];\n' +
+    ' }\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'AAC', sampleRate: 48000 });
+  assert.strictEqual(st.live.inputActive, false);
+  assert.deepEqual(st.live.signal, { channels: 2, bitrateKbps: 127 });
+});
+
+add('back-to-back /proc/aaudio read keeps cached bitrate for the same decoder instance and exposes it alongside getAudioInputProperty', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: 'eac3', immersive: 'atmos', channels: 6, samplingRate: 48000 }]
+  };
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_eac3_0200f05d_0x607d4c20 {\n' +
+    '  label="dec_eac3:0200f05d";\n' +
+    '  dec_eac3_0200f05d_0x607d3bf8_in0 [label="in0\npassed:96000\n", fillcolor=lightgrey];\n' +
+    '  dec_eac3_0200f05d_0x6081e460_out0 [label="out0\npassed:1536000\nchannels=(int)8,\\l bits-per-sample=(int)32,\\l rate=(int)48000,\\l", fillcolor=lightgrey];\n' +
+    '  dec_eac3_0200f05d_0x60872458_out1 [label="out1\nchannels=(int)6,\\l rate=(int)48000,\\l es=(bool)true,\\l codec=(str)eac3,\\l", fillcolor=lightgrey];\n' +
+    ' }\n';
+  var first = audio.aaudioDecoderInput(true);
+  assert.strictEqual(first.bitrateKbps, 768);
+  // Second read immediately after has passed:0 (reset by kernel); cached bitrate is retained.
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = mock.files['/proc/aaudio/dsp0/dot_registry'].replace('passed:1536000', 'passed:0');
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital Plus', immersive: 'Dolby Atmos' });
+  assert.deepEqual(st.live.signal, { sampleRate: 48000, channels: 6, bitrateKbps: 768 });
+});
+
+add('getAudioInputProperty exposes codec and immersive display strings when playing', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: 'eac3', immersive: 'atmos', channels: 6, samplingRate: 48000 }]
+  };
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'Dolby Digital Plus', immersive: 'Dolby Atmos' });
+  assert.strictEqual(st.live.inputReadable, true);
+});
+
 function restore() {
   os.release = originalRelease; child.execFile = originalExec; crypto.createHash = originalHash; fs.statSync = originalStat; mock.restore();
 }
@@ -516,7 +837,7 @@ function next() {
   calls = [];
   Object.keys(fixture.files).forEach(function (key) { mock.files[key] = fixture.files[key]; });
   Object.keys(mock.files).forEach(function (key) {
-    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/)/.test(key)) delete mock.files[key];
+    if (/^\/(var\/lib\/lg-dts-|sys\/module\/gh_dts_native|proc\/aaudio\/|proc\/lg\/amst0\/|run\/systemd\/|proc\/lgtv-driver\/hdmi_status\/|usr\/palm\/applications\/)/.test(key)) delete mock.files[key];
   });
   child.execFile = refuseLaunch;
   crypto.createHash = originalHash;

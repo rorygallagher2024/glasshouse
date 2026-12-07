@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse</title>
+<style>
+html,body{margin:0;background:transparent}
+#px{position:fixed;left:0;top:0;width:1px;height:1px;background:rgba(0,0,0,0.02)}
+</style>
+</head>
+<body>
+<div id="px"></div>
+<script>
+/*
+ * Blank overlay for a wake on webOS 11 (lib/home.js). The server loads it
+ * out of sight as the TV goes to standby, as the Home Assistant bar is kept
+ * loaded: on a C5 a web app's first launch got no window, and a launch of
+ * one already loaded did. That launch comes after the wake, the window takes
+ * the keyboard, and the server closes it so Home has it again. It draws one
+ * pixel no one can see, as WebAppMgr maps a window with its first frame.
+ * It closes itself only if the server never does.
+ * Strict ES5: the TV's own browser runs it.
+ */
+(function () {
+  var PORT = 8080;                // tvweb:port
+  var CLOSE_MS = 5000;
+
+  document.addEventListener('webOSRelaunch', function () {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'http://localhost:' + PORT + '/api/home/wake-focus', true);
+    x.timeout = 800;
+    x.send();
+    setTimeout(function () { window.close(); }, CLOSE_MS);
+  });
+})();
+</script>
+</body>
+</html>

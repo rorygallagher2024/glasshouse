@@ -105,7 +105,7 @@ img.ico{background:none;object-fit:contain}
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
   var LG_HOME_TILE = 'lg-home';
-  var list = [], focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null;
+  var list = [], focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -169,7 +169,16 @@ img.ico{background:none;object-fit:contain}
   function pad(n) { return n < 10 ? '0' + n : String(n); }
   function tick() {
     var d = new Date();
-    $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var h = d.getHours();
+    var m = pad(d.getMinutes());
+    $('clock').textContent = useHour12
+      ? ((h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'PM' : 'AM'))
+      : (pad(h) + ':' + m);
+  }
+  function applyHour12(val) {
+    if (typeof val !== 'boolean' || val === useHour12) return;
+    useHour12 = val;
+    if (document.body.className === 'on') tick();
   }
 
   var HA_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
@@ -553,7 +562,13 @@ img.ico{background:none;object-fit:contain}
   }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
-    if (document.body.className !== 'on') getJson(BASE + '/api/home/bar-open', function (j) { if (j && j.lgHomeUnder === true) $('backdrop').className = 'on'; });
+    if (document.body.className !== 'on') {
+      getJson(BASE + '/api/home/bar-open', function (j) {
+        if (!j) return;
+        if (j.lgHomeUnder === true) $('backdrop').className = 'on';
+        applyHour12(j.clockHour12);
+      });
+    }
     tick();
     clearInterval(clockTimer);
     clockTimer = setInterval(tick, 10000);
@@ -563,6 +578,7 @@ img.ico{background:none;object-fit:contain}
     try {
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
+        applyHour12(kept.hour12);
         applyRow(kept.list, kept.onPort, !!kept.labelsOff);
         return true;
       }
@@ -572,8 +588,8 @@ img.ico{background:none;object-fit:contain}
   function portFrom(j) {
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
-  function saveCache(fresh, port, nextLabelsOff) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff })); } catch (e) {}
+  function saveCache(fresh, port, nextLabelsOff, nextHour12) {
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12 })); } catch (e) {}
   }
 
   /*
@@ -627,7 +643,9 @@ img.ico{background:none;object-fit:contain}
       if (!fresh.length) return;
       applySmooth(preCat.layout);
       var nextLabelsOff = !!(preCat.layout && preCat.layout.showAppLabels === false);
-      saveCache(fresh, onPort, nextLabelsOff);
+      var nextHour12 = typeof preCat.clockHour12 === 'boolean' ? preCat.clockHour12 : useHour12;
+      applyHour12(nextHour12);
+      saveCache(fresh, onPort, nextLabelsOff, nextHour12);
       applyRow(fresh, onPort, nextLabelsOff);
     }
     ensureDevIcons(donePrewarm);
@@ -660,8 +678,10 @@ img.ico{background:none;object-fit:contain}
       if (!fresh.length) return close();
       applySmooth(cat.layout);
       var nextLabelsOff = !!(cat.layout && cat.layout.showAppLabels === false);
+      var nextHour12 = typeof cat.clockHour12 === 'boolean' ? cat.clockHour12 : useHour12;
       var port = portFrom(now);
-      saveCache(fresh, port, nextLabelsOff);
+      applyHour12(nextHour12);
+      saveCache(fresh, port, nextLabelsOff, nextHour12);
       applyRow(fresh, port, nextLabelsOff);
       if (document.body.className !== 'on') openWindow();
     }
