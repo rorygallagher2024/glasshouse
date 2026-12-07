@@ -4432,5 +4432,7 @@
  "home.tv.watchNext": {"text": "Ensuite", "from": "Next"},
  "home.tv.watchMore": {"text": "Afficher plus ({n} restantes)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Rechercher des chaînes ou programmes…", "from": "Search channels or programmes…"},
- "srv.iptv.unknownChannel": {"text": "chaîne absente de la liste", "from": "channel not in lineup"}
+ "srv.iptv.unknownChannel": {"text": "chaîne absente de la liste", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "La TV est en veille. Allumez-la pour regarder une chaîne.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "La TV est en veille", "from": "The TV is in standby"}
 }

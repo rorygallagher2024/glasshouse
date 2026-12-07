@@ -4565,5 +4565,7 @@
  "home.tv.watchNext": {"text": "Далее", "from": "Next"},
  "home.tv.watchMore": {"text": "Показать ещё (осталось {n})", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Поиск каналов или передач…", "from": "Search channels or programmes…"},
- "srv.iptv.unknownChannel": {"text": "канала нет в списке", "from": "channel not in lineup"}
+ "srv.iptv.unknownChannel": {"text": "канала нет в списке", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "ТВ находится в режиме ожидания. Включите его, чтобы смотреть канал.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "ТВ находится в режиме ожидания", "from": "The TV is in standby"}
 }

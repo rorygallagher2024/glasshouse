@@ -2967,6 +2967,12 @@ function openAirPlay(cb) {
  * Plays an IPTV channel full screen on Home: the view is launched with
  * the channel in its parameters and opens its player on it.
  */
+function tvAwake() {
+  if (!powerActive) return false;
+  if (powerState !== null && !names.powerState(powerState).systemOn) return false;
+  return true;
+}
+
 /*
  * Plays an IPTV channel full screen: on Glasshouse Home while it is in use, or
  * in the standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or
@@ -2976,6 +2982,7 @@ function playChannel(pl, key, cb, opts) {
   if (!/^[0-9A-Za-z_-]{1,40}$/.test(String(pl)) || !/^[a-z][0-9a-z]{1,24}$/.test(String(key))) {
     return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
   }
+  if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
   var on = readConfig().enabled && !(opts && opts.standalone);
   if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, { glasshouse: 'play', pl: pl, key: key }, cb);
   if (iptvAppFn) {
@@ -3002,6 +3009,7 @@ function canOpenInternetTv() {
  * launcher is active.
  */
 function openInternetTv(cb, opts) {
+  if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
   var on = readConfig().enabled && !(opts && opts.standalone);
   var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
   if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, params, cb);
@@ -5326,6 +5334,7 @@ module.exports = {
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
   canOpenInternetTv: canOpenInternetTv,
+  tvAwake: tvAwake,
   openInternetTv: openInternetTv,
   init: init,
   start: start,

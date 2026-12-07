@@ -4574,5 +4574,7 @@
  "home.tv.watchNext": {"text": "Nästa", "from": "Next"},
  "home.tv.watchMore": {"text": "Visa fler ({n} kvar)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Sök kanaler eller program…", "from": "Search channels or programmes…"},
- "srv.iptv.unknownChannel": {"text": "kanalen finns inte i kanallistan", "from": "channel not in lineup"}
+ "srv.iptv.unknownChannel": {"text": "kanalen finns inte i kanallistan", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "TV:n är i vänteläge. Slå på den för att titta på en kanal.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "TV:n är i vänteläge", "from": "The TV is in standby"}
 }

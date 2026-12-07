@@ -27,10 +27,25 @@ let iptvWatchFilter = 'all'; // 'all' | 'fav' | 'list:<id>' | 'sec:<id>'
 let iptvWatchQuery = '';
 let iptvWatchLimit = 120;
 let iptvPlayingId = null;  // channel id currently being launched
-let iptvLaunchedId = null; // channel id just launched from this browser
+let iptvTvOff = null;      // true while TV is in standby / off (from readouts.js)
 let iptvGuideTimer = null;
 function iptvWritable() {
   return !!(homeTv && homeTv.writable !== false);
+}
+function iptvTvStandby() {
+  if (iptvTvOff !== null) return iptvTvOff;
+  return !!(homeTv && homeTv.tvOn === false);
+}
+function iptvPowerChanged(off) {
+  const next = !!off;
+  if (iptvTvOff === next) return;
+  iptvTvOff = next;
+  if (activeTab === 'iptv' && homeTv) {
+    renderIptvOpenBtn();
+    const note = q('iptv-standby-note');
+    if (note) note.hidden = !iptvTvStandby();
+    renderIptvWatchGrid();
+  }
 }
 
 function setIptvSubView(view) {
@@ -102,18 +117,26 @@ function iptvWatchMore() {
 
 async function iptvPlayChannel(pl, key) {
   const id = pl + ':' + key;
-  if (!iptvWritable() || iptvPlayingId) return;
+  if (!iptvWritable() || iptvTvStandby() || iptvPlayingId) return;
   iptvPlayingId = id;
   renderIptvWatchGrid();
   try {
     await homePost('/api/iptv/play', { pl, key });
-    iptvLaunchedId = id;
-    if (homeTv) {
-      const ch = (homeTvLineup && homeTvLineup.channels || []).find(c => c.id === id);
-      homeTv.nowPlaying = { id, name: ch ? ch.name : id, pl };
-    }
-    // Refresh app status in case com.tvweb.iptv was installed on demand.
-    try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) {}
+    // Refresh real nowPlaying state from the TV rather than assuming it started.
+    const refreshPlaying = async () => {
+      if (activeTab !== 'iptv') return;
+      try {
+        const [st, appSt] = await Promise.all([homeGet('/api/iptv/playlists'), homeGet('/api/iptv/app').catch(() => null)]);
+        if (st && homeTv) {
+          homeTv.nowPlaying = st.nowPlaying || null;
+          homeTv.tvOn = st.tvOn;
+        }
+        if (appSt) iptvApp = appSt;
+        renderIptvWatchGrid();
+      } catch (e) {}
+    };
+    setTimeout(refreshPlaying, 1500);
+    setTimeout(refreshPlaying, 4500);
   } catch (e) {
     showErr(e.message);
   } finally {
@@ -164,8 +187,8 @@ function renderIptvWatchChips() {
   lists.forEach(l => chips.push({ id: 'list:' + l.id, label: l.name, count: l.ids.length, raw: true }));
   if (secs.length > 1) secs.forEach(s => chips.push({ id: 'sec:' + s.id, label: iptvSectionLabel(s), count: s.count, raw: s.kind === 'group' }));
   if (!chips.some(c => c.id === iptvWatchFilter)) iptvWatchFilter = 'all';
-  box.innerHTML = chips.map(c => `<button type="button" class="iptv-chip${iptvWatchFilter === c.id ? ' on' : ''}" onclick="iptvWatchSetFilter('${jsq(c.id)}')">
-    <span${c.raw ? ' translate="no"' : ''}>${esc(c.label)}</span><span class="iptv-chip-n num">${esc(c.count.toLocaleString())}</span></button>`).join('');
+  box.innerHTML = chips.map(c => `<button type="button" class="iptv-ftab${iptvWatchFilter === c.id ? ' on' : ''}" aria-pressed="${iptvWatchFilter === c.id ? 'true' : 'false'}" onclick="iptvWatchSetFilter('${jsq(c.id)}')">
+    <span${c.raw ? ' translate="no"' : ''}>${esc(c.label)}</span><span class="iptv-ftab-n num">${esc(c.count.toLocaleString())}</span></button>`).join('');
 }
 
 function renderIptvWatchGrid() {
@@ -175,8 +198,9 @@ function renderIptvWatchGrid() {
   const shown = filtered.slice(0, iptvWatchLimit);
   const showLogos = !homeLayout || homeLayout.showTvLogos !== false;
   const now = Date.now();
-  const activeId = (homeTv && homeTv.nowPlaying && homeTv.nowPlaying.id) || iptvLaunchedId || '';
-  const usable = iptvWritable() && !!(homeTv && homeTv.canOpen);
+  const standby = iptvTvStandby();
+  const activeId = (!standby && homeTv && homeTv.nowPlaying && homeTv.nowPlaying.id) || '';
+  const usable = iptvWritable() && !standby && !!(homeTv && homeTv.canOpen);
   const secNames = {};
   (homeTvLineup.sections || []).forEach(s => { secNames[s.id] = iptvSectionLabel(s); });
   if (!shown.length) {
@@ -210,7 +234,7 @@ function renderIptvWatchGrid() {
       : progNext
       ? `<div class="iptv-ch-next"><span class="iptv-ch-next-lbl">${esc(t('home.tv.watchNext', 'Next'))} ${esc(iptvProgTime(progNext.start))}</span> <span translate="no">${esc(progNext.title)}</span></div>`
       : `<div class="iptv-ch-sub" translate="no">${esc(c.group || secNames[c.sid] || '')}</div>`;
-    return `<button type="button" class="iptv-ch-card${isPlaying ? ' playing' : ''}${isOpening ? ' opening' : ''}" ${disabled ? 'disabled' : ''} onclick="iptvPlayChannel('${jsq(c.pl)}', '${jsq(c.key)}')">
+    return `<button type="button" class="iptv-ch-card${isPlaying ? ' playing' : ''}${isOpening ? ' opening' : ''}${standby ? ' standby' : ''}" ${disabled ? 'disabled' : ''} onclick="iptvPlayChannel('${jsq(c.pl)}', '${jsq(c.key)}')">
       <div class="iptv-ch-head">
         ${c.number ? `<span class="iptv-ch-num num">${esc(c.number)}</span>` : ''}
         ${logoHtml}
@@ -230,13 +254,14 @@ function renderIptvWatchGrid() {
 function iptvWatchSectionHtml() {
   if (!homeTvLineup || !homeTvLineup.channels || !homeTvLineup.channels.length) return '';
   return `<div class="iptv-watch" data-iptv-sub="watch">
+    <div class="pv-note" id="iptv-standby-note" ${iptvTvStandby() ? '' : 'hidden'}>${esc(t('home.tv.watchStandby', 'The TV is in standby. Switch it on to watch a channel.'))}</div>
     <div class="iptv-watch-bar">
+      <div class="iptv-ftabs" id="iptv-watch-chips" role="group"></div>
       <div class="iptv-search-wrap">
         <svg class="iptv-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
         <input type="text" id="iptv-watch-q" value="${esc(iptvWatchQuery)}" placeholder="${esc(t('home.tv.watchSearch', 'Search channels or programmes…'))}" autocomplete="off" spellcheck="false" oninput="iptvWatchSearch(this.value)">
         <button type="button" class="iptv-search-clr" id="iptv-watch-clear" ${iptvWatchQuery ? '' : 'hidden'} aria-label="${esc(t('common.clear', 'Clear'))}" onclick="iptvWatchClearSearch()">&times;</button>
       </div>
-      <div class="iptv-chips" id="iptv-watch-chips"></div>
     </div>
     <div id="iptv-watch-results"></div>
   </div>`;
@@ -273,7 +298,7 @@ async function iptvToggleApp() {
 }
 
 async function iptvOpenOnTv() {
-  if (!iptvWritable() || iptvOpening) return;
+  if (!iptvWritable() || iptvTvStandby() || iptvOpening) return;
   iptvOpening = true;
   iptvOpened = false;
   clearTimeout(iptvOpenTimer);
@@ -295,7 +320,7 @@ async function iptvOpenOnTv() {
 function renderIptvOpenBtn() {
   const btn = q('iptv-open-btn');
   if (!btn) return;
-  btn.disabled = !iptvWritable() || iptvOpening;
+  btn.disabled = !iptvWritable() || iptvTvStandby() || iptvOpening;
   btn.className = 'pill ' + (iptvOpened ? 'good' : 'idle');
   btn.textContent = iptvOpening ? t('home.tv.opening', 'Opening…')
     : iptvOpened ? t('home.tv.opened', 'Opened')
@@ -472,7 +497,7 @@ function renderHomeTv() {
         </div>
         <div class="iptv-hero-acts">
           ${hasReady ? `<button type="button" class="pill iptv-primary" onclick="tvmOpen()">${esc(t('home.tvm.entryOpen', 'Manage channels'))}</button>` : ''}
-          ${canOpen ? `<button type="button" class="pill ${iptvOpened ? 'good' : 'idle'}" id="iptv-open-btn" ${usable && !iptvOpening ? '' : 'disabled'} onclick="iptvOpenOnTv()">${esc(iptvOpening ? t('home.tv.opening', 'Opening…') : iptvOpened ? t('home.tv.opened', 'Opened') : t('home.tv.openGuide', 'Open guide on TV'))}</button>` : ''}
+          ${canOpen ? `<button type="button" class="pill ${iptvOpened ? 'good' : 'idle'}" id="iptv-open-btn" ${usable && !iptvTvStandby() && !iptvOpening ? '' : 'disabled'} onclick="iptvOpenOnTv()">${esc(iptvOpening ? t('home.tv.opening', 'Opening…') : iptvOpened ? t('home.tv.opened', 'Opened') : t('home.tv.openGuide', 'Open guide on TV'))}</button>` : ''}
         </div>
       </div>
       <div class="iptv-stats">

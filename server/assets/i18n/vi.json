@@ -4448,5 +4448,7 @@
  "home.tv.watchNext": {"text": "Tiếp theo", "from": "Next"},
  "home.tv.watchMore": {"text": "Hiển thị thêm (còn {n})", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Tìm kênh hoặc chương trình…", "from": "Search channels or programmes…"},
- "srv.iptv.unknownChannel": {"text": "kênh không có trong danh sách", "from": "channel not in lineup"}
+ "srv.iptv.unknownChannel": {"text": "kênh không có trong danh sách", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "TV đang ở chế độ chờ. Hãy bật TV để xem kênh.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "TV đang ở chế độ chờ", "from": "The TV is in standby"}
 }

@@ -1791,6 +1791,7 @@ function handleIptvRoute(req, res, u, pathname) {
       // Whether this page may change anything: the POSTs below say the same.
       st.writable = !!(config.allowControl || fromTV(req));
       st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv());
+      st.tvOn = !homeModule || !homeModule.tvAwake || homeModule.tvAwake();
       st.nowPlaying = iptvModule.nowPlaying ? iptvModule.nowPlaying() : null;
       return reply(st);
     }

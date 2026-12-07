@@ -4432,5 +4432,7 @@
  "home.tv.watchNext": {"text": "A seguir", "from": "Next"},
  "home.tv.watchMore": {"text": "Mostrar mais ({n} restantes)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Procurar canais ou programas…", "from": "Search channels or programmes…"},
- "srv.iptv.unknownChannel": {"text": "o canal não está na lista", "from": "channel not in lineup"}
+ "srv.iptv.unknownChannel": {"text": "o canal não está na lista", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "A TV está em modo de espera. Ligue-a para ver um canal.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "A TV está em modo de espera", "from": "The TV is in standby"}
 }
