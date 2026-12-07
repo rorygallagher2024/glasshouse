@@ -1,12 +1,12 @@
 # Tested TVs
 
-Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **103 TVs across 63 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
 * **Older firmware:** webOS 2 and 3 have fewer of LG's services, so readings and controls that rely on them are automatically omitted there.
 
-=== "By series (62)"
+=== "By series (63)"
 
     | Series        | Year | Panel | webOS seen        | Reports |
     | :------------ | :--- | :---- | :---------------- | :------ |
@@ -47,6 +47,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | C2            | 2022 | OLED  | 7.3, 9.2, 10.3    | 5       |
     | G2            | 2022 | OLED  | 7.4, 10.3         | 2       |
     | QNED82        | 2022, 2025 | LCD   | 7.6, 10.3         | 2       |
+    | UQ75          | 2022 | LCD   | 7.6               | 1       |
     | UQ80          | 2022 | LCD   | 7.6               | 2       |
     | LX3           | 2022 | OLED  | —                 | 1       |
     | SQ700S        | 2022 | LCD   | 7.0               | 1       |
@@ -73,7 +74,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (102)"
+=== "All reports (103)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -129,6 +130,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | 50QNED80UQA | 7.6.0        | 04.60.85 | LCD   | Rooted with slopbro; SSH install; telemetry disabled and ad blocker confirmed |
     | 65UQ801C0SB | 7.6.0        | 04.60.90 | LCD   | Rooted with slopbro; SSH install; Glasshouse Home confirmed    |
     | 50UQ8050PSB | 7.6.0        | 04.60.90 | LCD   | Glasshouse Bar and the input bar confirmed ([#1503](https://github.com/rorygallagher2024/glasshouse/issues/1503), [#1504](https://github.com/rorygallagher2024/glasshouse/issues/1504)) |
+    | 43UQ7500PSF | 7.6.0        | 04.60.92 | LCD   | Rooted with flipperbro; webOS TV Lite; dashboard, privacy, ad blocker (Ads & telemetry), services, preload, remote keys and standalone Glasshouse Home confirmed ([#1982](https://github.com/rorygallagher2024/glasshouse/pull/1982), [#1983](https://github.com/rorygallagher2024/glasshouse/issues/1983)); kernel has no ip_tables |
     | OLED42C3PUA | 8.3.1        | 03.33.25 | OLED  | First webOS 8 report                                           |
     | OLED77G3PUA | 8.4.0        | 13.40.76 | OLED  | Glasshouse Bar confirmed; Glasshouse Home not taken as Home ([#1493](https://github.com/rorygallagher2024/glasshouse/issues/1493)) |
     | OLED42C24LA | 9.2.2        | 23.25.55 | OLED  | Rooted with jsbro-autoroot                                     |
