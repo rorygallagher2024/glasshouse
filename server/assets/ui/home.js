@@ -1044,7 +1044,8 @@ function homeAppDragMove(e) {
 }
 
 // The card under the pointer marks one side of itself as where the app would
-// land: the half it is over decides which.
+// land: the half it is over decides which. Right to left, as in Arabic, the
+// right half is the earlier one.
 function homeAppDragHover() {
   const drag = homeAppDrag;
   if (!drag) return;
@@ -1055,7 +1056,7 @@ function homeAppDragHover() {
   const card = el && el.closest ? el.closest('.home-tile[data-home-app]') : null;
   if (!card || card === drag.card) return;
   const rect = card.getBoundingClientRect();
-  drag.after = drag.x > rect.left + rect.width / 2;
+  drag.after = (drag.x > rect.left + rect.width / 2) !== (getComputedStyle(card).direction === 'rtl');
   drag.target = card.dataset.homeApp;
   card.classList.add(drag.after ? 'home-drop-after' : 'home-drop-before');
 }

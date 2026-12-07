@@ -3014,6 +3014,20 @@ async function visitHomeOrder(browser, base, problems) {
       problems.push('Home order: dragging an app card did not save its new place: ' + JSON.stringify(dragged));
     }
 
+    // Right to left, as in Arabic, a card's left half is the later one.
+    await page.goto(base + '/?tab=home');
+    await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.waitForSelector('#home-rows .home-row[data-kind="app"] .home-grip');
+    const savesBefore = saves.length;
+    saved = page.waitForResponse(r => new URL(r.url()).pathname === '/api/home/layout', { timeout: 5000 }).catch(() => null);
+    await appCards.nth(0).locator('.home-grip').dragTo(appCards.nth(1), { targetPosition: { x: 12, y: 20 } });
+    await saved;
+    const rtlDragged = saves.length > savesBefore && saves[saves.length - 1].order && saves[saves.length - 1].order.app;
+    if (JSON.stringify(rtlDragged) !== JSON.stringify(['two', 'one', 'lg-home'])) {
+      problems.push('Home order: right to left, dropping on a card\'s left half did not put the app after it: ' + JSON.stringify(rtlDragged));
+    }
+
     layout.folder = ['two'];
     layout.hiddenRows = ['ch'];
     await page.goto(base + '/assets/dashboard.html?tab=home');
