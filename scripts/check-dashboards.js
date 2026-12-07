@@ -923,7 +923,7 @@ async function visitHaBar(browser, base, problems) {
     await page.goto(base + '/assets/habar.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 3 && document.body.className === 'on');
     const hintOn = await page.textContent('#hint');
-    if (hintOn.indexOf('OK toggle') === -1) fail('expected hint text when showHints=true, got ' + hintOn);
+    if (hintOn.indexOf('OK to toggle') === -1) fail('expected hint text when showHints=true, got ' + hintOn);
     const focusStyle = await page.evaluate(() => {
       const el = document.querySelector('.tile.focus.active.dom-light');
       const cs = el ? getComputedStyle(el) : null;
