@@ -24,9 +24,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
 #row{position:absolute;left:96px;top:18px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.25,.25,.15,1);transition:transform .32s cubic-bezier(.25,.25,.15,1)}
-.tile{display:inline-block;vertical-align:top;position:relative;width:236px;height:200px;margin-right:22px;padding:18px 20px;border-radius:24px;
+.tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:18px 20px;border-radius:24px;
   text-align:left;background:#1c1c1e;color:#d0d0d4;border:2px solid #2e2e32;overflow:hidden;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.tile:last-child{margin-right:0}
 .tile.wide{width:440px}
 .tile.active{background:#23262c;border-color:#44505e;color:#fff}
 .tile.active.dom-light{border-color:#8a6a2a;background:#262118}
@@ -540,7 +541,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var el = $('row').querySelector('[data-i="' + focus + '"]');
     if (!el) return;
     var right = el.offsetLeft + el.offsetWidth;
-    shift = right > ROOM ? right - ROOM + 24 : 0;
+    shift = right > ROOM ? right - ROOM : 0;
     applyShift();
   }
   function slide(dir) {
@@ -548,7 +549,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!els.length) return false;
     var step = els[1] ? els[1].offsetLeft - els[0].offsetLeft : els[0].offsetWidth;
     var last = els[els.length - 1];
-    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM + 24);
+    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
     var next = Math.max(0, Math.min(most, shift + dir * step));
     if (next === shift) return false;
     shift = next;
