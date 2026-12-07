@@ -136,7 +136,17 @@ function amstAudioInput() {
     var sampleRate = normaliseRate(dec.samplingFreq);
     var input = { codec: codecInfo.display };
     if (sampleRate > 0) input.sampleRate = sampleRate;
-    return { readable: true, input: input, codecRaw: codec.toLowerCase(), channels: validChannels(dec.channels),
+    /*
+     * For HDMI, channels is the source's count (2 for stereo PCM on HDMI 2).
+     * For the TV's own apps (AUD_INPUT_SYSTEM) it is the DSP's working format:
+     * 8 channels at 32 bits for a stereo AAC radio stream, on dec1 and ren1
+     * alike, so it says nothing about the stream. avgBitRate is not used
+     * either: it read a steady 128000 for a stream that a C2 measured at
+     * 320 kbps, while the B8's Wi-Fi took in about 450 kbps.
+     */
+    var fromHdmi = /^AUD_INPUT_HDMI/i.test(dec.input || '');
+    return { readable: true, input: input, codecRaw: codec.toLowerCase(),
+      channels: fromHdmi ? validChannels(dec.channels) : 0,
       sections: sections, renDelayMs: renDelayMs };
   }
   var renRate = normaliseRate(ren.samplingFreq);
