@@ -32,6 +32,7 @@ var say = require('./say');
 var msg = say.msg;
 var clock = require('./clock');
 var names = require('./names');
+var browsers = require('./browsers');
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var wallpapers = require('./home-wallpapers');
 var takeover = require('./home-takeover');
@@ -113,12 +114,13 @@ var PROMO_APPS = ['com.webos.app.lgchannels', 'com.webos.app.sportsteamsettings'
 // hidden like any app; the remote's Home button still leads back.
 var LG_HOME_TILE = 'lg-home';
 /*
- * A web page saved to the Home screen is a bookmark of LG's browser, with its
- * address in the bookmark's target. Its tile id is this and its launch point
- * id: several pages share the browser's app id, and no app id has a colon.
+ * A web page saved to the Home screen is a bookmark of a browser (lib/browsers),
+ * with its address in the bookmark's target. Its tile id is this and its launch
+ * point id: several pages share a browser's app id, and no app id has a colon.
  */
 var PAGE_PREFIX = 'page:';
-var BROWSER_APP = 'com.webos.app.browser';
+// The browser saved pages open in, from config.json (lib/browsers).
+var pageBrowserFn = function () { return browsers.LG_BROWSER; };
 // The moving backgrounds the view can draw in place of the wallpaper pictures.
 var WALL_ANIMS = ['off', 'waves', 'particles', 'aquarium', 'aurora', 'glow', 'stars', 'ripples'];
 // How many minutes each picture of the shuffled collection stays (lib/home-wallpapers).
@@ -430,6 +432,8 @@ var iptvModule = null;
 var historyModule = null;
 var stateDir = '/var/lib/tvweb';
 var webosVersion = null;
+// A webOS TV Lite build (os_info.json's webos_name), where the takeover is refused.
+var webosLite = false;
 /*
  * LG's Flutter Home (webOS 11) kept from coming back while Glasshouse
  * Home has its place. On a G3 (webOS 11.2.0, #1042) the preload manager started
@@ -1662,10 +1666,10 @@ function launchPoints(cb, allowStale) {
       r.launchPoints.forEach(function (p) {
         if (!p || typeof p.id !== 'string' || p.visible === false) return;
         if (p.lptype === 'bookmark') {
-          var target = p.id === BROWSER_APP && p.params && p.params.target;
+          var target = browsers.isSavedPage(p) && p.params && p.params.target;
           if (typeof target !== 'string' || !target || p.launchPointId == null) return;
           out.push({ id: PAGE_PREFIX + p.launchPointId, title: String(p.title || target),
-                     icon: p.largeIcon || p.icon || '', page: target });
+                     icon: p.largeIcon || p.icon || '', page: target, browser: p.id });
           return;
         }
         if (p.id === HOME_APP || p.id === LG_HOME || p.id === HA_BAR_APP || isInputApp(p.id)) return;
@@ -2045,8 +2049,11 @@ function catalogueText() {
 
 /*
  * The Inputs tab's state for each HDMI input agrees with the HDMI view:
- * plugged in by the TV's input service, but with no powered source on the
- * cable and no picture, it is no signal, not connected. On copies: the
+ * plugged in by the TV's input service, but with no picture coming in, it is
+ * no signal, not connected. A source's +5V on the cable is not enough: a
+ * MacBook asleep on a C2's HDMI 2 kept it up, with no link, while the HDMI
+ * view said "Device seen, no signal", and so does every input with the TV
+ * off. Connected takes the receiver's link (PHY lock). On copies: the
  * devices are the cached list itself, and a flag set on it would be saved to
  * home-lists.json and differ from every fresh read, reloading the view each
  * time the list was read again.
@@ -2056,7 +2063,7 @@ function markNoSignal(c, done) {
   hdmiSignalFn(function (byInput) {
     c.devices = c.devices.map(function (d) {
       var sig = d && !d.unused && !d.kind && d.port ? byInput[d.port] : null;
-      if (!sig || sig.powered || sig.locked) return d;
+      if (!sig || sig.locked) return d;
       var copy = {};
       Object.keys(d).forEach(function (k) { copy[k] = d[k]; });
       copy.noSignal = true;
@@ -2869,6 +2876,22 @@ function launch(id, params, cb) {
 }
 
 /*
+ * A saved page, in the browser chosen on the Apps tab, at its address. Chromium
+ * reads target as LG's browser does (lib/browsers). Where the chosen one does
+ * not open, as once Chromium is uninstalled, the tile's own app does, as LG's
+ * Home would open it.
+ */
+function openPage(hit, cb) {
+  var params = { target: hit.page };
+  var chosen = pageBrowserFn();
+  if (chosen === hit.browser) return launch(hit.browser, params, cb);
+  launch(chosen, params, function (r) {
+    if (r.ok) return cb(r);
+    launch(hit.browser, params, cb);
+  });
+}
+
+/*
  * An app opened from Home, asking about its update where one waits (#1927).
  * sam asks whether to update an app that has one waiting only when the launch
  * says checkUpdateOnLaunch, which LG's Home sends and a plain launch does not:
@@ -2994,8 +3017,7 @@ function open(body, cb) {
       var hit = null;
       (apps || []).forEach(function (a) { if (a.id === id) hit = a; });
       if (!hit) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
-      // A saved page opens as LG's tile opens it: the browser, at its address.
-      if (hit.page) return launch(BROWSER_APP, { target: hit.page }, opened('app', id, cb));
+      if (hit.page) return openPage(hit, opened('app', id, cb));
       if (id === AIRPLAY_APP) return openAirPlay(opened('app', id, cb));
       launchApp(id, opened('app', id, cb));
     });
@@ -3286,8 +3308,17 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // webOS 2-6 run Glasshouse Home as a standalone app (com.tvweb.home) with the
 // Home key directed to it by the remote key filter, avoiding the sam restarts
 // of takeover that break Widevine DRM, ESN, and HDMI EDID audio on webOS 5 and 6.
+// So does webOS 7 where it is a "webOS TV Lite" build (a 43UQ7500PSF on
+// 7.6.0-1902): there the compositor closes com.webos.app.home as a relaunch
+// of its full-screen card the moment the web app under LG's id is launched
+// (StarfishViewStateController.qml, closeByAppId reason windowPolicy), before
+// the page loads, so the takeover never shows.
 function isStandalone() {
-  return /^[23456]\./.test(String(webosVersion || ''));
+  return /^[23456]\./.test(String(webosVersion || '')) || liteSeven();
+}
+
+function liteSeven() {
+  return webosLite && /^7\./.test(String(webosVersion || ''));
 }
 
 /*
@@ -3308,7 +3339,7 @@ function homeKeyRead() {
  * Home after every app (#1454).
  */
 function lgHomeOpensOnClose() {
-  return /^[56]\./.test(String(webosVersion || ''));
+  return /^[56]\./.test(String(webosVersion || '')) || liteSeven();
 }
 
 
@@ -4816,6 +4847,7 @@ function init(opts) {
   liveState = opts.liveState || null;
   historyModule = opts.history || null;
   iptvModule = opts.iptv || null;
+  pageBrowserFn = typeof opts.pageBrowser === 'function' ? opts.pageBrowser : function () { return browsers.LG_BROWSER; };
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.homeHubMain) homeHubMain = opts.homeHubMain;
   hubGuideKnown = null;
@@ -4847,6 +4879,7 @@ function init(opts) {
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
   webosVersion = opts.webosVersion || null;
+  webosLite = opts.webosLite === true;
   lgHomeWatchMs = opts.lgHomeWatchMs || LG_HOME_WATCH_MS;
   wakeSettleMs = typeof opts.wakeSettleMs === 'number' ? opts.wakeSettleMs : WAKE_SETTLE_MS;
   lgHomeWakeMs = typeof opts.lgHomeWakeMs === 'number' ? opts.lgHomeWakeMs : LG_HOME_WAKE_MS;

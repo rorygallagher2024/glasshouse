@@ -179,7 +179,14 @@ function aaudioDecoderInput(withBitrate) {
     var input = { codec: info.display };
     if (sampleRate > 0) input.sampleRate = sampleRate;
     var bitrateKbps = 0;
-    if (withBitrate) {
+    /*
+     * PCM has no bitrate of its own to estimate: the ratio gives the DSP's
+     * 32-bit working format (3.1 Mbps for stereo at 48 kHz on a C2, webOS
+     * 9.2.2), the same for silence as for sound, and a computer on HDMI sends
+     * PCM even when nothing plays.
+     */
+    if (withBitrate && info.display === 'PCM') lastAaudioBitrate = null;
+    else if (withBitrate) {
       var inMatch = /_in0\s+\[label="in0[\s\S]*?passed:(\d+)/.exec(body);
       var outMatch = /_out0\s+\[label="out0([\s\S]*?)"/.exec(body);
       if (inMatch && outMatch) {

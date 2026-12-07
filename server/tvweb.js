@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.166.0';
+var TVWEB_VERSION = '0.167.1';
 
 var http = require('http');
 var fs = require('fs');
@@ -28,6 +28,7 @@ var readTrimmed = require('./lib/util').readTrimmed;
 var readJson = require('./lib/util').readJson;
 var writeJsonAtomic = require('./lib/util').writeJsonAtomic;
 var existsQuiet = require('./lib/util').existsQuiet;
+var browsers = require('./lib/browsers');
 var listenDualStack = require('./lib/util').listenDualStack;
 var hostPort = require('./lib/util').hostPort;
 var url = require('url');
@@ -2672,6 +2673,7 @@ function startGlasshouseHome() {
   // A feed is stopped at its size limit as it downloads, not after (lib/fetch).
   news.init({ fetchFile: function (url, file, cb) { return fetchLib.fetchLimited(url, file, news.FEED_MAX_BYTES, cb); } });
   glasshouseHome.init({
+    pageBrowser: function () { return browsers.chosen(CONFIG); },
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
     screensavers: screensavers,
@@ -2701,6 +2703,7 @@ function startGlasshouseHome() {
     history: history,
     stateDir: __dirname,
     webosVersion: telemetry.detectWebosVersion(),
+    webosLite: telemetry.isWebosLite(),
     port: CONFIG.port,
     samrescan: samrescan,
     injectKey: controls.injectKey,

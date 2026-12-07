@@ -92,8 +92,8 @@ function renderInputList() {
         ? `<span class="pill idle">${esc(t('home.leftOut', 'Left out'))}</span>`
         : d.unused
           ? `<span class="inp-status"><i></i>${esc(t('home.dev.unused', 'Nothing connected'))}</span>`
-          // Plugged in by the TV's count, but nothing powered on the cable,
-          // as the Metrics tab's HDMI view shows it.
+          // Plugged in by the TV's count, but no picture coming in, as the
+          // Metrics tab's HDMI view shows it.
           : d.noSignal
             ? `<span class="inp-status nosig"><i></i>${esc(t('home.dev.noSignal', 'No signal'))}</span>`
             : `<span class="inp-status conn"><i></i>${esc(t('home.dev.connected', 'Connected'))}</span>`;

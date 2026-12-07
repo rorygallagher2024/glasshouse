@@ -62,7 +62,9 @@ is refused, the web tab restores the value read from the TV.
 White balance has LG's **Method** where the TV offers one: 2 points uses the
 gain and offset, and a multipoint method (10 or 22 points on a C2, 20 on a B8)
 adds a table on the web dashboard with red, green, blue and luminance at each
-signal level. Only the points of the method chosen are shown, as in LG's menu.
+signal level. In HDR, LG offers 10 or 22 points by code value instead, and
+the table names each point by its code value, as LG's menu does. Only the
+points of the method chosen are shown, as in LG's menu.
 The gain and offset stay, since they still change the picture with a
 multipoint method on. The TV app has the method but not the table.
 

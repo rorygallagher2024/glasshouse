@@ -6,6 +6,38 @@ let audioRevision = 0;
 let audioChanging = false;
 let audioArmed = false;
 let audioArmTimer = null;
+let audioPointerHeld = false;
+
+/*
+ * A poll redraws a block only when what it would draw has changed, so a read
+ * with nothing new leaves the page alone and a click lands where it was aimed.
+ * Where a block does change, the page keeps its scroll position. force redraws
+ * it anyway, as after a change, whose clicked control was disabled until the
+ * TV answered. Returns whether the block was redrawn.
+ */
+function audioSetHtml(el, html, force) {
+  if (!el || (el.audioHtml === html && !force)) return false;
+  const x = window.scrollX, y = window.scrollY;
+  el.innerHTML = html;
+  el.audioHtml = html;
+  if (window.scrollY !== y || window.scrollX !== x) window.scrollTo(x, y);
+  return true;
+}
+
+// A setting held under the pointer (a slider mid-drag) or a list or slider
+// with focus is being changed: a poll leaves the settings as they are, and the
+// next one draws them.
+function audioSettingsBusy() {
+  const box = q('audio-settings');
+  if (!box) return false;
+  if (audioPointerHeld) return true;
+  const el = document.activeElement;
+  return !!(el && box.contains(el) && /^(SELECT|INPUT)$/.test(el.tagName));
+}
+document.addEventListener('pointerdown', e => {
+  audioPointerHeld = !!(e.target.closest && e.target.closest('#audio-settings'));
+}, true);
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => { audioPointerHeld = false; }, true));
 
 function audioPolling(on) {
   clearTimeout(audioTimer);
@@ -49,7 +81,7 @@ async function loadAudio(fromPoll) {
     if (q('audio-now')) q('audio-now').hidden = false;
     q('audio-readings').hidden = false;
     renderAudio();
-    renderAudioSettings(st.lgSettings || []);
+    renderAudioSettings(st.lgSettings || [], fromPoll === true);
     if (fromPoll !== true) {
       if (!audioChanging) audioError('');
       loadAudioBluetooth();
@@ -63,7 +95,7 @@ async function loadAudio(fromPoll) {
       if (q('audio-now')) q('audio-now').hidden = true;
       q('audio-readings').hidden = true;
       q('audio-sound-head').hidden = true;
-      q('audio-settings').innerHTML = '';
+      audioSetHtml(q('audio-settings'), '');
       audioError(e.message);
     }
   } finally {
@@ -166,16 +198,16 @@ function renderAudio() {
     metadata.sampleRate ? (metadata.sampleRate / 1000) + ' kHz' : null].filter(Boolean).join(' · ') : '';
   const outDetailText = [st.live.output,
     st.live.tvDelayMs ? t('audio.tvDelay', 'TV audio delay: {ms} ms', { ms: st.live.tvDelayMs }) : null].filter(Boolean).join(' · ');
-  q('audio-path').innerHTML =
+  audioSetHtml(q('audio-path'),
     item(t('audio.inputNow', 'Incoming audio'), sourceText, source && source.immersive || '', mapHtml) +
     (metadata ? item(t('audio.hdmiChannels', 'HDMI channel information'), metadataText,
       t('audio.hdmiMetadataHint', 'Channel metadata reported by the HDMI source. It can remain during a pause and does not confirm playback at the receiver.')) : '') +
     item(t('audio.outputNow', 'Sound output'), st.outputName || t('audio.unknown', 'Unknown'), outDetailText) +
     item(t('audio.receiverNow', 'Return channel'), linkText, [linkDetail, receiver.name, receiver.port
-      ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · '));
-  q('audio-formats').innerHTML = tv.formats.map(f => '<tr><th scope="row">' + esc(f.name) + '</th>' +
+      ? t('audio.receiverPort', 'HDMI {port}', { port: receiver.port }) : null].filter(Boolean).join(' · ')));
+  audioSetHtml(q('audio-formats'), tv.formats.map(f => '<tr><th scope="row">' + esc(f.name) + '</th>' +
     '<td class="' + (f.advertised === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.advertised)) + '</td>' +
-    '<td class="' + (f.receiver === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.receiver)) + '</td></tr>').join('');
+    '<td class="' + (f.receiver === true ? 'audio-yes' : '') + '">' + esc(audioDeclaration(f.receiver)) + '</td></tr>').join(''));
   q('audio-link-note').textContent = !receiver.formatsKnown
     ? linkDetail ? t('audio.receiverNotInUse', 'A receiver\u2019s formats show here when the sound goes to one over HDMI ARC or eARC.')
     : receiver.detected && receiver.link === 'unknown'
@@ -185,10 +217,10 @@ function renderAudio() {
   if (tv.input) q('audio-link-note').textContent += ' ' + t('audio.inputDeclaration', 'The TV column describes HDMI {port}.', { port: tv.input });
   const declarations = tv.playbackDeclarations;
   const playbackNames = { AC3: 'Dolby Digital', EAC3: 'Dolby Digital Plus', DTSH: 'DTS-HD', DTSE: 'DTS Express', WMAP: 'WMA Pro', WMAL: 'WMA Lossless', OPUS: 'Opus' };
-  q('audio-playback').innerHTML = declarations === null
+  audioSetHtml(q('audio-playback'), declarations === null
     ? '<p class="sub">' + esc(t('audio.playbackUnknown', 'The TV did not expose a playback declaration list.')) + '</p>'
     : declarations.map(f => '<div><span>' + esc(playbackNames[f.name] || f.name) + '</span><span>' + esc(f.channels
-      ? t('audio.channels', '{count} channels', { count: f.channels }) : t('audio.unknown', 'Unknown')) + '</span></div>').join('');
+      ? t('audio.channels', '{count} channels', { count: f.channels }) : t('audio.unknown', 'Unknown')) + '</span></div>').join(''));
   renderAudioOverride();
 }
 
@@ -223,8 +255,9 @@ async function audioSoundTest(btn) {
 }
 
 // The sound rows, grouped into core Sound, Tuning & volume, AV sync and each
-// input's audio format, live from the same read.
-function renderAudioSettings(rows) {
+// input's audio format, live from the same read. A poll (fromPoll true) leaves
+// a setting being changed alone.
+function renderAudioSettings(rows, fromPoll) {
   const focused = document.activeElement && document.activeElement.closest('#audio-settings [data-lgs]');
   const focusedId = focused && focused.dataset.lgs;
   const soundRows = rows.filter(r => r.section === 'sound');
@@ -251,7 +284,10 @@ function renderAudioSettings(rows) {
       '<div class="prot-table">' + formatRows.map(renderAudioSettingRow).join('') + '</div>');
   }
 
-  q('audio-settings').innerHTML = sections.join('');
+  // A read-only TV's controls are drawn disabled, so that is part of what is compared.
+  const html = sections.join('') + (audioState.writable ? '' : '<!-- read-only -->');
+  if (fromPoll && q('audio-settings').audioHtml !== html && audioSettingsBusy()) return;
+  if (!audioSetHtml(q('audio-settings'), html, !fromPoll)) return;
   if (!audioState.writable) q('audio-settings').querySelectorAll('button,select,input').forEach(el => { el.disabled = true; });
   if (focusedId) {
     const next = q('audio-settings').querySelector('[data-lgs="' + focusedId + '"]');

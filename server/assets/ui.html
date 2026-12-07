@@ -1039,7 +1039,7 @@
     <div class="prot-row" id="upd-appauto-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="server.appUpdates.auto">Update apps automatically</div>
-        <div class="prot-desc" data-t="server.appUpdates.auto.desc">Updates apps from LG's store by themselves. With Glasshouse Home on, an app waiting for an update may not open, because LG's Home, which asks about the update, is not shown. LG keeps this switch out of its menus.</div>
+        <div class="prot-desc" data-t="server.appUpdates.auto.desc">Updates apps from LG's store by themselves. With it off, the TV asks whether to update an app that has one waiting when you open it, from LG's Home or Glasshouse Home. LG keeps this switch out of its menus.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="upd-appauto" onclick="toggleAppAutoUpdate()">&mdash;</button></div>
     </div>
@@ -1396,6 +1396,17 @@
       <div class="pv-sub apps-sec-desc" data-t="apps.pages.desc">Web pages on the TV's home screen, each opening in its browser. A page saved
         from the browser takes its whole title as its name, so a long one can be given a shorter name
         here. Pages can also be added, pointed at a new address, or removed.</div>
+      <div class="prot-table apps-surface" id="apps-page-browser-wrap" hidden>
+        <div class="prot-row row-alone">
+          <div class="prot-main">
+            <div class="prot-title" data-t="apps.pages.browser">Open pages in</div>
+            <div class="prot-desc" data-t="apps.pages.browser.desc">Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.</div>
+          </div>
+          <div class="prot-status">
+            <select class="pill-sel" id="apps-page-browser" aria-label="Open pages in" data-t-aria-label="apps.pages.browser" onchange="setPageBrowser(this)"></select>
+          </div>
+        </div>
+      </div>
       <div class="prot-table apps-surface" id="apps-pages-list"></div>
       <form class="toast-form page-add" id="page-add" onsubmit="event.preventDefault();addPage();">
         <input type="text" id="page-add-url" placeholder="Web address, such as bbc.co.uk/weather" data-t-placeholder="apps.pages.urlPlaceholder" maxlength="2048"
@@ -2330,7 +2341,7 @@
   <div class="sub home-arrange" data-home-sub="rows" data-t="home.resetDesc">The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are.</div>
 
   <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">IPTV</div>
-  <div class="sub" data-home-sub="iptv" data-t="home.tv.intro">Channels from your IPTV provider, in a row of their own on Glasshouse Home. Add the same M3U link or Xtream login your IPTV app uses, It is kept on the TV and never shown here again.</div>
+  <div class="sub" data-home-sub="iptv" data-t="home.tv.intro">Channels from your IPTV provider, in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again.</div>
   <div id="home-tv" data-home-sub="iptv"></div>
   <!-- In a wrapper of its own: the table's grid rule outranks the one that
        hides #home-more's sections for a launcher or Glasshouse Bar. -->

@@ -217,6 +217,7 @@ function luna(uri, p, cb) {
     tv.launched.push(p.id);
     tv.launches.push(copy(p));
     if (tv.launchFails) r.returnValue = false;
+    if (tv.refuseApp === p.id) r.returnValue = false;
   } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
     r.launchPoints = [
       { id: 'netflix', title: 'Netflix', icon: '/x/netflix.png' },
@@ -236,6 +237,10 @@ function luna(uri, p, cb) {
         largeIcon: '/x/browser.png', params: { target: 'http://192.168.1.125:8123' } },
       { id: 'com.webos.app.browser', launchPointId: '576151', lptype: 'bookmark', title: 'Weather',
         largeIcon: '/x/browser.png', params: { target: 'https://example.com/weather' } });
+    // One saved for the Chromium port, which reads target as LG's browser does.
+    if (tv.chromiumPage) r.launchPoints.push(
+      { id: 'io.github.sarahahzub.chromium', launchPointId: '576152', lptype: 'bookmark', title: 'Live Sports',
+        largeIcon: '/x/chromium.png', params: { target: 'https://example.com/sports' } });
   } else if (uri === 'com.webos.service.eim/getAllInputStatus') {
     // As a G3 reports them: a receiver with a console behind it on HDMI 2, HDMI 1 empty.
     r.devices = tv.devices || [
@@ -521,6 +526,33 @@ step('saved web pages are apps of their own, opened in the browser at their addr
   });
 });
 
+step('saved pages open in the browser chosen on the Apps tab, or their own where it will not open', function (done) {
+  var chosen = 'io.github.sarahahzub.chromium';
+  start(null, { pageBrowser: function () { return chosen; } });
+  tv.savedPages = true;
+  tv.chromiumPage = true;
+  home.catalogue(function (c) {
+    assert.ok(c.order.app.indexOf('page:576152') !== -1, 'a tile of Chromium\'s is a page too');
+    home.open({ kind: 'app', id: 'page:576151' }, function (r) {
+      assert.ok(r.ok, JSON.stringify(r));
+      assert.deepEqual(tv.launches.pop(), { id: chosen, params: { target: 'https://example.com/weather' } });
+      tv.refuseApp = chosen;
+      home.open({ kind: 'app', id: 'page:576151' }, function (r2) {
+        assert.ok(r2.ok, JSON.stringify(r2));
+        assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.browser', params: { target: 'https://example.com/weather' } },
+          'Chromium uninstalled: LG\'s browser, as the tile would open');
+        chosen = 'com.webos.app.browser';
+        tv.refuseApp = null;
+        home.open({ kind: 'app', id: 'page:576152' }, function (r3) {
+          assert.ok(r3.ok, JSON.stringify(r3));
+          assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.browser', params: { target: 'https://example.com/sports' } });
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('the saved layout keeps its order, drops what has gone and appends what is new', function (done) {
   start({ order: { app: ['cdp-30', 'gone.app', 'netflix'], dev: [], ch: [] }, hidden: { app: [], dev: [], ch: [] } });
   home.catalogue(function (c) {
@@ -733,6 +765,20 @@ step('an input with no signal is marked on a copy, so the saved list does not ch
         });
       });
     });
+  });
+});
+
+step('an input whose source is powered but sends no picture has no signal; one with a link is connected', function (done) {
+  // A MacBook asleep on a C2: +5V on the cable, no link, as with the TV off.
+  var sig = { 2: { powered: true, locked: false }, 3: { powered: true, locked: true } };
+  start(null, { hdmiSignal: function (cb) { cb(sig); } });
+  tv.devices = [{ id: 'HDMI_2', label: 'HDMI 2', hdmiPlugIn: true, subList: [] },
+    { id: 'HDMI_3', label: 'HDMI 3', hdmiPlugIn: true, subList: [] }];
+  home.catalogueReply(function (c) {
+    function dev(id) { return c.devices.filter(function (d) { return d.id === id; })[0]; }
+    assert.strictEqual(dev('hdmi2').noSignal, true, 'powered with no link is no signal');
+    assert.strictEqual(dev('hdmi3').noSignal, undefined, 'a link is connected');
+    done();
   });
 });
 
@@ -2021,6 +2067,24 @@ step('webOS 11 is offered as tried; webOS 12, untried, is offered with the links
       assert.strictEqual(st.supported.untried, true);
       assert.ok(/issues\/new/.test(st.supported.report.problem) && /issues\/new/.test(st.supported.report.works));
       done();
+    });
+  });
+});
+
+step('webOS 7 uses takeover, but a webOS TV Lite build runs standalone and keeps Home open on close', function (done) {
+  start(null, { webosVersion: '7.6.0' });
+  home.status(function (st7) {
+    assert.strictEqual(st7.supported.standalone, undefined, 'a full webOS 7 build takes LG\'s Home\'s place');
+    assert.strictEqual(st7.supported.lgHomeOnClose, undefined);
+    start(null, { webosVersion: '7.6.0', webosLite: true });
+    home.status(function (lite) {
+      assert.strictEqual(lite.supported.standalone, true, 'the Lite compositor closes a web app under LG\'s Home\'s id');
+      assert.strictEqual(lite.supported.lgHomeOnClose, true, 'closing an app opens LG\'s Home, so Glasshouse Home comes back over it');
+      start(null, { webosVersion: '9.2.2', webosLite: true });
+      home.status(function (lite9) {
+        assert.strictEqual(lite9.supported.standalone, undefined, 'only webOS 7 Lite has been seen to refuse the takeover');
+        done();
+      });
     });
   });
 });

@@ -80,6 +80,23 @@ var CATALOG = [
     desc: msg('srv.service.remotelogger.desc', 'Ships system log messages to remote servers.')
   },
   /*
+   * LG's usage logger (com.webos.service.logger). Its rule.json in
+   * /etc/palm/service-logger/rules runs scripts that write the apps opened,
+   * game consoles on HDMI, first-use and screen details into the system log
+   * with PmLogCtl. It opens no network socket, and only its own rules call it:
+   * stopped on a B4 (webOS 10.3.2), apps, inputs and the Game Dashboard
+   * opened as before (#1977).
+   */
+  {
+    id: 'servicelogger',
+    bin: 'service-logger',
+    title: msg('srv.service.servicelogger', 'LG Usage Logger'),
+    unit: 'service-logger.service',
+    upstart: null,
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.9' }),
+    desc: msg('srv.service.servicelogger.desc', 'Writes the apps you open, game consoles on HDMI and the TV\'s first-use details into its system log, which LG\'s uploaders can send on. Nothing else on the TV needs it.')
+  },
+  /*
    * LG's account client. Settings waits for its getLoginUserData before it
    * shows, which took 6.8 to over 30 s with LG's servers blocked and an
    * account signed in (an OLED77B46LA, webOS 10.3.2): off, Settings showed
@@ -325,7 +342,7 @@ function enforce() {
     var pids = item.bin && procs[item.bin];
     if (!pids || disabled.indexOf(item.id) === -1) return;
     console.log('services: ' + item.id + ' was running while switched off, stopping it');
-    if (systemctl && item.unit) execFile(systemctl, ['stop', item.unit], function () {});
+    if (systemctl && item.unit) execFile(systemctl, ['stop', '--no-block', item.unit], function () {});
     if (initctl && item.upstart) execFile(initctl, ['stop', item.upstart], function () {});
     setTimeout(function () {
       var left = runningPrograms()[item.bin] || [];
@@ -410,7 +427,8 @@ function syncBootScript(disabledList) {
     if (disabledList.indexOf(item.id) !== -1) {
       if (item.unit) {
         lines.push('  ln -sf /dev/null "/run/systemd/transient/' + item.unit + '"');
-        lines.push('  systemctl stop "' + item.unit + '" 2>/dev/null');
+        // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
+        lines.push('  systemctl stop --no-block "' + item.unit + '" 2>/dev/null');
       }
       if (item.upstart) {
         upstartJobs.push(item.upstart);
@@ -670,8 +688,14 @@ function switchService(id, disabled, cb, hiddenToo) {
         if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
         if (!fs.existsSync(maskFile)) fs.symlinkSync('/dev/null', maskFile);
       } catch (e) {}
+      /*
+       * Not waited for where the program is known: service-logger ignores
+       * SIGTERM, so systemd held the stop for its 90 s timeout before killing
+       * it, and the switch showed Updating all that time (a C2, webOS 9.2.2).
+       * stopPrograms ends it with SIGKILL after a few seconds instead.
+       */
       run(systemctl, ['daemon-reload'], function () {
-        run(systemctl, ['stop', catItem.unit], function () {
+        run(systemctl, catItem.bin ? ['stop', '--no-block', catItem.unit] : ['stop', catItem.unit], function () {
           if (catItem.bin) {
             return stopPrograms(catItem, function () { cb({ ok: true, id: id, disabled: true, running: false }); });
           }

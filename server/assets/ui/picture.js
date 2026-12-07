@@ -276,8 +276,11 @@ function pointsTable(r) {
   const names = { red: t('pic.cms.red', 'Red'), green: t('pic.cms.green', 'Green'), blue: t('pic.cms.blue', 'Blue'),
     luminance: t('pic.cms.luminance', 'Luminance') };
   const off = r.active === false;
+  // HDR methods name their points by code value rather than a percentage.
+  const code = r.unit === 'code';
   const cell = (ch, i, level) => {
-    const title = t('pic.wb.pointTitle', '{colour} at {level}%', { colour: names[ch.channel], level });
+    const title = code ? t('pic.wb.codeTitle', '{colour} at code value {level}', { colour: names[ch.channel], level })
+      : t('pic.wb.pointTitle', '{colour} at {level}%', { colour: names[ch.channel], level });
     const row = { id: r.id, section: 'picture', type: 'number', title, min: ch.min, max: ch.max, value: ch.values[i],
       track: ch.channel === 'luminance' ? undefined : ch.channel, active: off || ch.active === false ? false : undefined,
       def: ch.def ? ch.def[i] : undefined };
@@ -287,9 +290,9 @@ function pointsTable(r) {
   };
   return '<div class="pic-wbp-t">' + esc(r.title) + '</div><div class="sub pic-wbp-d">' + esc(r.desc) +
     (off ? ' ' + esc(lgsInactive(r)) : '') + '</div>' +
-    '<div class="pic-cms pic-wbp' + (off ? ' off' : '') + '" style="--wbp-n:' + r.channels.length + '"><div class="hh">' + esc(t('pic.wb.level', 'Signal level')) + '</div>' +
+    '<div class="pic-cms pic-wbp' + (off ? ' off' : '') + '" style="--wbp-n:' + r.channels.length + '"><div class="hh">' + esc(code ? t('pic.wb.code', 'Code value') : t('pic.wb.level', 'Signal level')) + '</div>' +
     r.channels.map(ch => '<div class="hh">' + esc(names[ch.channel]) + '</div>').join('') +
-    r.levels.map((level, i) => '<div class="in">' + esc(level) + '%</div>' + r.channels.map(ch => cell(ch, i, level)).join('')).join('') +
+    r.levels.map((level, i) => '<div class="in">' + esc(level) + (code ? '' : '%') + '</div>' + r.channels.map(ch => cell(ch, i, level)).join('')).join('') +
     '</div>';
 }
 
