@@ -2148,6 +2148,42 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
   });
 });
 
+step('openInternetTv launches Glasshouse Home or webOS 4 standalone guide-only app', function (done) {
+  var launched = [];
+  var installed = false;
+  start(null, {
+    webosVersion: '9.2.2',
+    luna: function (uri, payload, cb) {
+      if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+      cb({ returnValue: true });
+    }
+  });
+  assert.strictEqual(home.canOpenInternetTv(), false, 'webOS 9 cannot open guide while Home is off');
+  home.openInternetTv(function (r) {
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(launched.length, 0);
+    // On webOS 4, standalone app installs and launches in guide mode even with Home off.
+    start(null, {
+      webosVersion: '4.4.3',
+      luna: function (uri, payload, cb) {
+        if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+        if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.home' } } : { returnValue: false });
+        cb({ returnValue: true });
+      },
+      installApp: function (action, cb) { if (action === 'install') installed = true; cb({ ok: true }); }
+    });
+    assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 4 can open guide with Home off');
+    home.openInternetTv(function (r4) {
+      assert.strictEqual(r4.ok, true);
+      assert.strictEqual(installed, true, 'installs standalone app when needed');
+      assert.strictEqual(launched.length, 1);
+      assert.strictEqual(launched[0].id, 'com.tvweb.home');
+      assert.strictEqual(launched[0].params.glasshouse, 'guide');
+      done();
+    });
+  });
+});
+
 step('on webOS 4, enabling installs the standalone app and sets the Home key filter, without mounting', function (done) {
   var installed = false;
   var homeKey = '';

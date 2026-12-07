@@ -1230,5 +1230,22 @@
  "home.tv.intro": {"text": "Sender Ihres IPTV-Anbieters im Glasshouse-Programmführer und in einer eigenen Reihe auf Glasshouse Home. Fügen Sie den M3U-Link, den Xtream-Zugang oder den Satellitenreceiver hinzu, den Ihre IPTV-App nutzt. Die Daten bleiben auf dem TV und werden hier nie wieder angezeigt.", "from": "Channels from your IPTV provider, in Glasshouse’s guide and in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again."},
  "home.tv.rowEmpty": {"text": "Noch keine Sender. Auf dem Reiter IPTV oder direkt in der Reihe auf dem TV hinzufügen.", "from": "No channels yet. Add them on the IPTV tab, or from the row on the TV."},
  "home.tvm.noPlaylist": {"text": "Zuerst eine Wiedergabeliste auf dem Reiter IPTV hinzufügen.", "from": "Add a playlist on the IPTV tab first."},
- "tv.home.tv.addOnWeb": {"text": "Eine Wiedergabeliste wird auf dem Reiter IPTV des Browser-Dashboards hinzugefügt, wo Link oder Zugangsdaten eingegeben werden können.", "from": "A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed."}
+ "tv.home.tv.addOnWeb": {"text": "Eine Wiedergabeliste wird auf dem Reiter IPTV des Browser-Dashboards hinzugefügt, wo Link oder Zugangsdaten eingegeben werden können.", "from": "A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed."},
+ "home.tv.opening": {"text": "Wird geöffnet…", "from": "Opening…"},
+ "home.tv.opened": {"text": "Geöffnet", "from": "Opened"},
+ "home.tv.openGuide": {"text": "Guide auf TV öffnen", "from": "Open guide on TV"},
+ "home.tv.addXtreamDesc": {"text": "Serveradresse, Benutzername und Passwort. Enthält den TV-Guide automatisch.", "from": "Server address, user name and password. Includes the TV guide automatically."},
+ "home.tv.addM3uDesc": {"text": "Eine Wiedergabelisten-URL mit optionalem XMLTV-Link für Programmdaten.", "from": "A playlist URL, with an optional XMLTV link for programme listings."},
+ "home.tv.addEnigma2Desc": {"text": "Ein Enigma2-Receiver im Netzwerk über OpenWebif, mit Bouquets und Picons.", "from": "An Enigma2 receiver on your network via OpenWebif, with bouquets and picons."},
+ "home.tv.statSourceOne": {"text": "Quelle", "from": "Source"},
+ "home.tv.statSources": {"text": "Quellen", "from": "Sources"},
+ "home.tv.statLive": {"text": "Live-Sender", "from": "Live channels"},
+ "home.tv.statLineup": {"text": "In der Liste", "from": "In lineup"},
+ "home.tv.statStarred": {"text": "Favoriten", "from": "Starred"},
+ "home.tv.secSources": {"text": "Quellen", "from": "Sources"},
+ "home.tv.secOpening": {"text": "IPTV öffnen", "from": "Opening IPTV"},
+ "home.tv.secPlayback": {"text": "Guide und Wiedergabe", "from": "Guide and playback"},
+ "home.tv.secOnTv": {"text": "Auf dem TV", "from": "On the TV"},
+ "home.tv.openNeedsHome": {"text": "Glasshouse Home ist auf diesem TV ausgeschaltet. Schalten Sie es auf dem Reiter Home ein, um den IPTV-Guide von hier oder mit der Guide-Taste zu öffnen.", "from": "Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button."},
+ "srv.iptv.noPlaylists": {"text": "keine Wiedergabelisten hinzugefügt", "from": "no playlists added"}
 }
