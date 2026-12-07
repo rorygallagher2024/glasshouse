@@ -476,7 +476,7 @@
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
       engine: '', mse: null,
-      pastCache: false, account: false, switchable: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
+      pastCache: false, account: false, switchable: false, output: '', outputs: [], boost: 0, boostAt: 0, starved: false, trickleAt: 0,
       slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
       // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
       catchup: null,
@@ -642,6 +642,8 @@
       tvStream.pastCache = false;
       tvStream.account = false;
       tvStream.switchable = false;
+      tvStream.output = '';
+      tvStream.outputs = [];
       tvStream.serverTracks = false;
       tvStream.serverAudio = null;
       tvStream.audioPick = 0;
@@ -685,6 +687,9 @@
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;
         tvStream.switchable = !!r.switchable;
+        // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
+        tvStream.output = r.output || '';
+        tvStream.outputs = r.outputs || [];
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
         // A new recording starts at the live point.
@@ -1048,7 +1053,8 @@
     function swapFormat(it, why, detail) {
       var id = it.pl + ':' + it.key, now = Date.now();
       var kind = tvStream.format === 'HLS' ? 'hls' : tvStream.format === 'MPEG-TS' ? 'ts' : '';
-      if (!kind || !tvStream.switchable || tvStream.timeshift || !deps.isFullOpen()) return;
+      // A channel the viewer chose to have transcoded stays so.
+      if (!kind || !tvStream.switchable || tvStream.timeshift || tvStream.output === 'transcode' || !deps.isFullOpen()) return;
       // The kind switched to failed before playing: back to the one that played.
       if (tvStream.swapFrom && !tvStream.playing && kind !== tvStream.swapFrom) {
         var back = tvStream.swapFrom;
@@ -1191,6 +1197,8 @@
       tvStream.everPlayed = false;
       tvStream.account = false;
       tvStream.switchable = false;
+      tvStream.output = '';
+      tvStream.outputs = [];
       // A recording (prog.url, a file on the stick) always opens at its start.
       var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
       tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };

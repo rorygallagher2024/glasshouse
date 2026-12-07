@@ -268,12 +268,14 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   becomes unresponsive under many rapid requests.
   The M3U carries the receiver's own streaming port in each channel's URL;
   `streamPort`, set, replaces it in `streamUrl` for every channel, for a
-  tuner whose channels are to come from a different port instead, such as a
-  transcoding profile on its own port.
+  tuner whose channels are to come from a different port instead.
   A tuner's channels are played through `/api/iptv/relay`, for the TV's own
-  Home only. For a tuner whose stream port asks for a login (`streamLogin`),
-  the server asks it with Basic auth: a `<video>` cannot send a login and
-  drops one written into its URL. The stream passes through
+  Home only. The stream port is asked without a login; one that answers 401
+  or 403 is asked again at once with the OpenWebif login, with Basic auth,
+  and that tuner gets it from the start until the server restarts
+  (`streamAuth`). A `<video>` cannot send a login and drops one written into
+  its URL. A playlist saved with the former `streamLogin` switch starts with
+  it known and loses the switch when read. The stream passes through
   `lib/iptv-tsaudio`, which reads the channel's sound tracks from its PMT:
   the receiver streams every track a channel carries (TVN 7 HD: Polish in
   MPEG audio and the original in AC-3), but the TV's player plays the first
@@ -309,11 +311,31 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   channels are switchable: HLS is `http://<tuner>:8090/stream.m3u8?ref=<ref>`,
   played by the TV's player straight from the tuner (H.264 with one AAC
   track, a few seconds of a placeholder first), and MPEG-TS goes through the
-  relay as above, which always asks for MPEG-TS. `hlsFirst` makes HLS the
-  default and `flip` lists the channels the owner switched the other way
-  (`setOutput`). An address with a login is not used, as the TV's player
+  relay as above, which always asks for MPEG-TS. `flip` lists the channels
+  the owner switched to HLS (`setOutput`); the rest play as MPEG-TS. A
+  playlist saved with the former `hlsFirst` (every channel as HLS, `flip`
+  then listing the MPEG-TS ones) loses both when read. An address with a login is not used, as the TV's player
   cannot send one. HLS fails behind a stream port login on openATV 8.1:
   `enigma2-live555` reads 8001 without one (openatv/enigma2#4118).
+  A tuner whose OpenWebif's `/api/about` says `transcoding: true` (read with
+  its playlist into `meta.json` as `transcoding`) can also play a channel
+  transcoded by the receiver's encoder, on its
+  transcoding port (8002 by default), asked as `http://<tuner>:8002/<ref>`.
+  On the receiver tried it answered with MPEG-TS of one program numbered 1
+  (not the service ID), H.264 at the size set in the receiver's transcoding
+  settings (720p) and one AAC track, about 7 Mbit/s, the first picture after
+  some 6 s. It goes through the relay with
+  `as=transcode`, which reads the stream's only program rather than the
+  channel's. The encoder serves one stream at a time: a second request takes
+  it and the first is answered 502. As the TV's player opens a channel a
+  second time while the first plays, a transcoded channel's relays share one
+  request to the encoder (`encoderRequest`), each getting the stream from
+  when it joined, and the request ends when the last relay goes.
+  The playlist's `transcodePort` replaces 8002 where set, for a
+  receiver whose encoder is on another port. Nothing asks the port before a
+  channel is played on it, as a request there starts the encoder. `transcode`
+  lists the channels the owner chose to have transcoded, which keep their
+  place in `flip`; a transcoded channel is never switched on its own.
   Only the tuner's own host name is asked, an answer other than 200 is a 502 (`login` for a 401 or 403), a
   silent tuner is dropped after 20 s, and the recording that lets Home pause
   is not used for such a channel.

@@ -630,14 +630,23 @@ matched by service reference and cut at a week, a channel with no guide not
 breaking the others, an edit keeping or clearing the login, no address, user
 name or password in any reply, and the tuner's own takeover: a tuner showing
 live TV moved only when none is free and never one that records or streams,
-and the relay for a tuner's channels (asked without the login until it is on,
-then with it, a refused one a 502), its sound tracks read from the PMT of the
+and the relay for a tuner's channels (asked without the login, again with it
+once refused and with it at once from then on, a refused one a 502, and a
+login switch on with none saved refused), its sound tracks read from the PMT of the
 channel's program and let go with its subtitles once the stream ends, and a
 track asked for by language or PID the only one passed on. A tuner's HLS is read from its OpenWebif's WebTV page (off, an
 older OpenWebif and an address with a login are none), its channels play as
 MPEG-TS through the relay or as HLS straight from the tuner, switched per
-channel or all by `hlsFirst`, and are MPEG-TS only again once the tuner stops
-serving HLS.
+channel and kept across a restart (a saved `hlsFirst` dropped), and no longer
+offer HLS once the tuner stops serving it. A tuner whose OpenWebif's `/api/about` says it transcodes (an older one, or
+`transcoding: false`, is not offered it, and its transcoded channels play as
+MPEG-TS) can play a channel transcoded by its encoder, on 8002
+unless another port is set (one out of range refused, and 8002 again once
+emptied): kept for the channel and relayed from the encoder's port with that
+stream's own program read for its sound track. A transcoded channel opened
+twice at once asks a stand-in encoder that, like a receiver's, gives its one
+stream to the latest request only once, and the first relay plays on after
+the second goes.
 
 `test-iptv.js` runs the server module with real worker processes and curl
 against a local provider: a playlist read and published 0600 in a 0700

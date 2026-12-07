@@ -1829,14 +1829,15 @@ function handleIptvRoute(req, res, u, pathname) {
       // The play URL carries the login on Xtream: for the TV's own Home only.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
       // full=1: the full-screen player, which may play a recording it can pause (lib/iptv-timeshift);
-      // as=hls or ts: the channel's other kind of stream, for this play only;
+      // as=hls, ts or transcode: another kind of stream for the channel, for this play only;
       // audio=PID or lang=ISO 639: a tuner channel's sound track (lib/iptv-tsaudio).
       return iptvModule.playUrl(String(qs.pl || ''), String(qs.key || ''), qs.full === '1', function (stream) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-stream' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
-          switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null }));
-      }, qs.as === 'hls' || qs.as === 'ts' ? qs.as : '', { audio: qs.audio, lang: qs.lang });
+          switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null,
+          output: stream.output || null, outputs: stream.outputs || null }));
+      }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang });
     }
     if (pathname === '/api/iptv/tracks') {
       // A tuner channel's sound tracks, as the relay read them: { audio: [{ pid, lang, codec, ad }], chosen }.
@@ -1864,7 +1865,7 @@ function handleIptvRoute(req, res, u, pathname) {
     if (pathname === '/api/iptv/relay') {
       // A channel's stream, with a tuner's login or for Home's own player: for the TV's own Home only, like the play link.
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
-      return iptvModule.relay(String(qs.pl || ''), String(qs.key || ''), req, res, qs.as === 'hls' || qs.as === 'ts' ? qs.as : '',
+      return iptvModule.relay(String(qs.pl || ''), String(qs.key || ''), req, res, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '',
         iptvModule.soundPick({ audio: qs.audio, lang: qs.lang }));
     }
     if (pathname === '/api/iptv/timeshift') {

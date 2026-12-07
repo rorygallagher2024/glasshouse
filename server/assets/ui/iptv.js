@@ -270,9 +270,7 @@ function homeTvFormHtml() {
   const f = homeTvForm, editing = !!f.id;
   const p = editing ? homeTv.playlists.find(x => x.id === f.id) : null;
   if (f.takeOver === undefined) f.takeOver = !!(p && p.takeOver);
-  if (f.noLogin === undefined) f.noLogin = false;
-  if (f.streamLogin === undefined) f.streamLogin = !!(p && p.streamLogin);
-  if (f.hlsFirst === undefined) f.hlsFirst = !!(p && p.hlsFirst);
+  if (f.login === undefined) f.login = !!(p && p.login);
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
@@ -281,27 +279,28 @@ function homeTvFormHtml() {
     ${field('home-tv-label', t('home.tv.label', 'Name on the row'), 'text', p ? p.label : t('home.tv.labelPh', 'Home IPTV'))}
     ${f.kind === 'enigma2'
       ? field('home-tv-server', t('home.tv.tunerAddress', 'Tuner address'), 'text', keep || '192.168.1.10') +
-        field('home-tv-user', t('home.tv.tunerUser', 'User name (if the tuner asks for one)'), 'text', keep) +
-        field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep) +
+        // The login is used for OpenWebif and, once the tuner asks for it, for the stream; turned off, it is removed.
+        `<div class="prot-table">${homeTvSwitchHtml('login', t('home.tv.loginTitle', 'The tuner requires authorization'),
+          t('home.tv.loginDesc', 'OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it.'))}</div>` +
+        `<div id="home-tv-login"${f.login ? '' : ' hidden'}>` +
+        field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
+        field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep) + '</div>' +
         // Shown as saved (a port is no secret), so emptying the field clears it.
         field('home-tv-streamport', t('home.tv.streamPort', 'Stream port (optional)'), 'number',
-          t('home.tv.streamPortPh', 'Empty: the tuner’s own, usually 8001'), p && p.streamPort ? String(p.streamPort) : '') +
-        `<div class="sub">${esc(t('home.tv.streamPortNote', 'Only needed when the channel is to come from a different port than the tuner’s own address, such as a transcoding profile on 8002.'))}</div>` +
-        `<div class="prot-table">${homeTvSwitchHtml('takeOver', t('home.tv.takeOverTitle', 'When every tuner is busy, switch a tuner to the requested channel'),
-          t('home.tv.takeOverDesc', 'Moves the tuner showing live TV. A tuner that is recording or streaming for someone else is never touched.'))}` +
-        homeTvSwitchHtml('streamLogin', t('home.tv.streamLoginTitle', 'The tuner asks for a login to play a channel'),
-          t('home.tv.streamLoginDesc', 'Sends the same login when a channel plays, through the TV, for a tuner that asks for one on its stream port. Needs a user name above.')) +
-        homeTvSwitchHtml('hlsFirst', t('home.tv.hlsFirstTitle', 'Play channels as HLS'),
-          t('home.tv.hlsFirstDesc', 'Where the tuner serves HLS (on openATV, HLS in Transcoding Settings, found by itself), starts every channel as HLS rather than MPEG-TS: the picture transcoded to H.264 with one AAC sound track, one channel at a time. Yellow on the TV switches a channel either way.')) +
-        (editing ? homeTvSwitchHtml('noLogin', t('home.tv.noLogin', 'The tuner needs no login any more'), t('home.tv.noLoginDesc', 'Remove the saved login.')) : '') +
-        `</div><div class="sub">${esc(t('home.tv.tunerNote', 'Reads the bouquets, channels, logos and a week of guide from the tuner’s web interface (OpenWebif). The picture comes from the tuner through the TV, or straight from it as HLS.'))}</div>`
+          t('home.tv.streamPortPh', 'Default 8001'), p && p.streamPort ? String(p.streamPort) : '') +
+        `<div class="sub">${esc(t('home.tv.streamPortNote', 'Only needed when another port is set on the tuner.'))}</div>` +
+        field('home-tv-transcodeport', t('home.tv.transcodePort', 'Transcoded stream port (optional)'), 'number',
+          t('home.tv.transcodePortPh', 'Default 8002'), p && p.transcodePort ? String(p.transcodePort) : '') +
+        `<div class="sub">${esc(t('home.tv.transcodePortNote', 'Only needed when another port is set on the tuner for the transcoded stream.'))}</div>` +
+        `<div class="prot-table">${homeTvSwitchHtml('takeOver', t('home.tv.takeOverTitle', 'Switch a tuner to the requested channel'),
+          t('home.tv.takeOverDesc', 'When every tuner is busy, a tuner is switched to the requested channel to start the stream.'))}` +
+        '</div>'
       : f.kind === 'xtream'
       ? field('home-tv-server', t('home.tv.server', 'Server'), 'url', keep || 'http://example.host:8080') +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
         field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep)
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…')}
     ${f.kind === 'enigma2' ? '' : field('home-tv-guide', t('home.tv.guideLink', 'Guide link (optional)'), 'url', p && p.hasGuideLink ? keep : f.kind === 'xtream' ? t('home.tv.guidePhX', 'Not needed: the guide comes from the login') : t('home.tv.guidePh', 'XMLTV link, if the playlist has none'))}
-    <div class="sub">${esc(t('home.tv.private', 'Kept on the TV only, readable by Glasshouse alone. It is never sent to Home Assistant, the logs or this page.'))}</div>
     <div class="wall-foot-btns" style="margin-top:12px">
       <button type="button" class="pill idle" onclick="homeTvSave()">${esc(editing ? t('home.tv.saveEdit', 'Save and read it again') : t('home.tv.saveAdd', 'Add and read it'))}</button>
       <button type="button" class="pill idle" onclick="homeTvForm = null; renderHomeTv()">${esc(t('common.cancel', 'Cancel'))}</button></div>
@@ -322,6 +321,7 @@ function homeTvSwitch(name, btn) {
   homeTvForm[name] = !homeTvForm[name];
   btn.className = 'pill pill-toggle ' + (homeTvForm[name] ? 'good' : 'idle');
   btn.textContent = homeTvForm[name] ? t('common.on', 'On') : t('common.off', 'Off');
+  if (name === 'login' && q('home-tv-login')) q('home-tv-login').hidden = !homeTvForm.login;
 }
 
 function homeTvOpenForm(kind, id) {
@@ -335,13 +335,18 @@ async function homeTvSave() {
   const f = homeTvForm;
   const val = id => (q(id) ? q(id).value.trim() : '');
   const body = { action: f.id ? 'edit' : 'add', id: f.id || undefined, kind: f.kind, label: val('home-tv-label') };
-  if (f.kind === 'xtream' || f.kind === 'enigma2') { body.server = val('home-tv-server'); body.user = val('home-tv-user'); body.pass = val('home-tv-pass'); }
+  if (f.kind === 'xtream' || (f.kind === 'enigma2' && f.login)) { body.server = val('home-tv-server'); body.user = val('home-tv-user'); body.pass = val('home-tv-pass'); }
+  else if (f.kind === 'enigma2') body.server = val('home-tv-server');
   else body.url = val('home-tv-url');
   if (f.kind === 'enigma2') {
-    body.takeOver = !!f.takeOver; if (f.streamLogin) body.streamLogin = true; if (f.noLogin) body.noLogin = true;
+    body.takeOver = !!f.takeOver;
+    // On, a login must be there; off, a saved one goes.
+    if (f.login) body.login = true;
+    else if (f.id) body.noLogin = true;
     const streamPort = val('home-tv-streamport');
     if (streamPort || f.id) body.streamPort = streamPort;
-    body.hlsFirst = !!f.hlsFirst;
+    const transcodePort = val('home-tv-transcodeport');
+    if (transcodePort || f.id) body.transcodePort = transcodePort;
   }
   else {
     const guide = val('home-tv-guide');
@@ -356,6 +361,7 @@ async function homeTvSave() {
       login: t('home.tv.bad.login', 'A user name and password are both needed.'),
       guide: t('home.tv.bad.guide', 'The guide link must start with http:// or https://.'),
       streamPort: t('home.tv.bad.streamPort', 'The stream port must be a number from 1 to 65535.'),
+      transcodePort: t('home.tv.bad.transcodePort', 'The transcoded stream port must be a number from 1 to 65535.'),
       'too-many': t('home.tv.bad.many', 'Eight playlists is the most the TV keeps.') }[e.message];
     return showErr(why || e.message);
   }

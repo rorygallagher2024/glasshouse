@@ -718,6 +718,24 @@ function enigma2HlsFrom(text) {
   return { port: port, path: name };
 }
 
+/*
+ * Whether the receiver can transcode a channel, as OpenWebif's /api/about
+ * says (info.transcoding, from the box's own capabilities). Its encoder's
+ * port is never asked here: a request there starts the encoder.
+ */
+var ENIGMA2_ABOUT_MAX = 256 * 1024;
+function enigma2Transcoding(src, cb) {
+  var text = '';
+  var sink = { push: function (t) { if (text.length < ENIGMA2_ABOUT_MAX) text += t; } };
+  download(enigma2Url(src, '/api/about'), { maxBytes: ENIGMA2_ABOUT_MAX, timeoutS: 30, auth: enigma2Auth(src) }, sink, function (err) {
+    if (err) return cb(false);
+    cb(enigma2TranscodingFrom(text));
+  });
+}
+function enigma2TranscodingFrom(text) {
+  try { return JSON.parse(text).info.transcoding === true; } catch (e) { return false; }
+}
+
 function enigma2Playlist(src, cb) {
   enigma2Bouquets(src, function (err, bouquets) {
     if (err) return cb(err);
@@ -744,7 +762,9 @@ function enigma2Playlist(src, cb) {
     });
     say({ progress: { bouquets: bouquets.length } });
     enigma2Hls(src, function (hls) {
-      readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls });
+      enigma2Transcoding(src, function (transcoding) {
+        readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls, transcoding: transcoding });
+      });
     });
   });
 }
@@ -1556,4 +1576,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { _download: download, _downloadError: downloadError, _tidy: tidy, _enigma2HlsFrom: enigma2HlsFrom };
+module.exports = { _download: download, _downloadError: downloadError, _tidy: tidy, _enigma2HlsFrom: enigma2HlsFrom,
+  _enigma2TranscodingFrom: enigma2TranscodingFrom };
