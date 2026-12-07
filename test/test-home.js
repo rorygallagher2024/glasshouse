@@ -2396,7 +2396,18 @@ step('on webOS 5 and 6, LG\'s Home that bootd opens at a wake is covered by Glas
         wait(1500, function () {
           assert.deepEqual(tv.launched, [OLD_APP], 'opened once the wait for an input is over');
           homeOpened();
-          // bootd or eim putting an input in front after LG's Home: Home is
+          // Switched off while on Glasshouse Home (stale foreground stays OLD_APP):
+          // LG's Home at wake is still covered (#1858, #2004).
+          power(false);
+          powerState('Suspend');
+          tv.launched = [];
+          life(LG_HOME, '_WEBOS_WINDOW_TYPE_HOME');
+          powerState('Active');
+          wait(10, function () { power(true); });
+          wait(200, function () {
+            assert.deepEqual(tv.launched, [OLD_APP], 'covered even when foreground stayed OLD_APP');
+            homeOpened();
+            // bootd or eim putting an input in front after LG's Home: Home is
           // opened over the input, after the full wait.
           wake(10);
           life('com.webos.app.hdmi3');
@@ -2446,6 +2457,7 @@ step('on webOS 5 and 6, LG\'s Home that bootd opens at a wake is covered by Glas
           });
         });
       });
+    });
     });
   });
 });

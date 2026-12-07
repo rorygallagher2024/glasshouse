@@ -4245,9 +4245,11 @@ function foregroundChanged(id) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   if (wakeReopen) reopenAfterWake(was, id);
   if (id && id !== homeId && id !== was) otherOpenedAt = nowMs();
-  // Leaving Glasshouse Home for an input is the owner's move, not a boot input.
+  // Leaving Glasshouse Home for an input is the owner's move, not a boot input
+  // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
+  // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
   if (id !== was) {
-    if (was === homeId) cancelWake();
+    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake();
     else wakeSeen(id);
   }
   if (legacyAppPending) tryRemoveLegacyApp();
@@ -4556,12 +4558,14 @@ function powerStateChanged(raw) {
   if (!names.powerState(powerState).systemOn) viewOpenedSinceStandby = false;
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
-  // Home already in front, or a tile already opened from it while waking (#2004):
-  // do not arm a wake open, or leaving Home for Live TV / HDMI within WAKE_SETTLE_MS
-  // would be mistaken for a boot input and reopen Home over it.
+  // Home already in front (with no LG Home to cover on webOS 5/6), or a tile
+  // already opened from it while waking (#2004): do not arm a wake open, or
+  // leaving Home for Live TV / HDMI within WAKE_SETTLE_MS would be mistaken
+  // for a boot input and reopen Home over it.
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
-  if (foreground === homeId || viewOpenedSinceStandby) return;
-  var request = { input: wakeFront() };
+  var over = wakeFront();
+  if ((!over && foreground === homeId) || viewOpenedSinceStandby) return;
+  var request = { input: over };
   wakeRequest = request;
   function canOpen() {
     return wakeRequest === request && readConfig().enabled &&
