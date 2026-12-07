@@ -207,7 +207,7 @@
  "home.tv.channels": {"text": "{n} Sender", "from": "{n} channels"},
  "home.tv.matchesSome": {"text": "Die ersten {n} von {total}", "from": "The first {n} of {total}"},
  "home.tv.myChannels": {"text": "Meine Sender", "from": "My channels"},
- "home.tv.rowNone": {"text": "IPTV-Wiedergabeliste im Dashboard unter Home hinzufügen", "from": "Add your IPTV playlist on the dashboard’s Home tab"},
+ "home.tv.rowNone": {"text": "IPTV-Wiedergabeliste im Dashboard unter IPTV hinzufügen", "from": "Add your IPTV playlist on the dashboard’s IPTV tab"},
  "home.search.placeholder": {"text": "Film oder Serie", "from": "Film or series"},
  "home.tv.addTitle": {"text": "Sender hinzufügen", "from": "Add channels"},
  "home.tv.find": {"text": "Sender suchen", "from": "Find a channel"},
@@ -375,7 +375,7 @@
  "home.tv.archiveKeys": {"from": "Left and right: 30 s back and on", "text": "Links und rechts: 30 s zurück und vor"},
  "home.tv.loading": {"text": "Wiedergabelisten werden eingelesen…", "from": "Reading your playlists…"},
  "home.tv.notReady": {"text": "Die Wiedergabeliste wird noch eingelesen. In einer Minute erneut versuchen.", "from": "Your playlist is still being read. Try again in a minute."},
- "home.tv.noPlaylists": {"text": "Zuerst eine Wiedergabeliste im Dashboard unter Home hinzufügen.", "from": "Add a playlist on the dashboard’s Home tab first."},
+ "home.tv.noPlaylists": {"text": "Zuerst eine Wiedergabeliste im Dashboard unter IPTV hinzufügen.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.pickPlaylist": {"text": "Wiedergabeliste auswählen", "from": "Pick a playlist"},
  "home.tv.liveCount": {"text": "{n} Live-Sender", "from": "{n} live channels"},
  "home.tv.loadingGroups": {"text": "{name} wird eingelesen…", "from": "Reading {name}…"},
@@ -1225,5 +1225,10 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK zum Umschalten, OK halten für Farbe, Ch +/- zum Anpassen"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} unterstützt keine Lichtsteuerung"},
  "home.bar.clock": {"from": "Clock", "text": "Uhr"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Zeigt die Uhrzeit über dem rechten Ende von Glasshouse Bar und der Home-Assistant-Leiste an."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Zeigt die Uhrzeit über dem rechten Ende von Glasshouse Bar und der Home-Assistant-Leiste an."},
+ "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+ "home.tv.intro": {"text": "Sender Ihres IPTV-Anbieters im Glasshouse-Programmführer und in einer eigenen Reihe auf Glasshouse Home. Fügen Sie den M3U-Link, den Xtream-Zugang oder den Satellitenreceiver hinzu, den Ihre IPTV-App nutzt. Die Daten bleiben auf dem TV und werden hier nie wieder angezeigt.", "from": "Channels from your IPTV provider, in Glasshouse’s guide and in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again."},
+ "home.tv.rowEmpty": {"text": "Noch keine Sender. Auf dem Reiter IPTV oder direkt in der Reihe auf dem TV hinzufügen.", "from": "No channels yet. Add them on the IPTV tab, or from the row on the TV."},
+ "home.tvm.noPlaylist": {"text": "Zuerst eine Wiedergabeliste auf dem Reiter IPTV hinzufügen.", "from": "Add a playlist on the IPTV tab first."},
+ "tv.home.tv.addOnWeb": {"text": "Eine Wiedergabeliste wird auf dem Reiter IPTV des Browser-Dashboards hinzugefügt, wo Link oder Zugangsdaten eingegeben werden können.", "from": "A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed."}
 }

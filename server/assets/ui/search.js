@@ -24,6 +24,7 @@
       case 'metrics': return t('tab.metrics', 'Metrics');
       case 'apps': return t('tab.apps', 'Apps');
       case 'home': return t('tab.home', 'Home');
+      case 'iptv': return t('tab.iptv', 'IPTV');
       case 'inputs': return t('tab.inputs', 'Inputs');
       case 'remote': return t('tab.remote', 'Remote');
       case 'ambient': return t('adv.ambient', 'Ambient Light');
@@ -130,7 +131,7 @@
     if (!panel) return null;
     const tabMap = {
       'tab-control': 'control', 'tab-metrics': 'metrics', 'appspane': 'apps',
-      'homepane': 'home', 'inputspane': 'inputs', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
+      'homepane': 'home', 'iptvpane': 'iptv', 'inputspane': 'inputs', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
       'sspane': 'screensaver', 'privpane': 'privacy',
       'advpane': 'advanced', 'mqttpane': 'mqtt', 'serverpane': 'server', 'toolspane': 'tools'
     };

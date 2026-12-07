@@ -78,6 +78,7 @@
     <button type="button" role="tab" data-tab="metrics"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span data-t="tab.metrics">Metrics</span></button>
     <div class="nav-grp" role="presentation" data-t="nav.grp.customise">Customise</div>
     <button type="button" role="tab" data-tab="home" id="tab-btn-home" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10.5 19v-5h3v5"/></svg><span data-t="tab.home">Home</span></button>
+    <button type="button" role="tab" data-tab="iptv" id="tab-btn-iptv" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M10 9.5l5 2.5-5 2.5z"/></svg><span data-t="tab.iptv">IPTV</span></button>
     <button type="button" role="tab" data-tab="inputs"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M13 5h6.5v14H13"/></svg><span data-t="tab.inputs">Inputs</span></button>
     <button type="button" role="tab" data-tab="remote" id="tab-btn-remote" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span data-t="tab.remote">Remote</span></button>
     <button type="button" role="tab" data-tab="screensaver" id="tab-btn-screensaver"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span data-t="tab.screensaver">Screensaver</span></button>
@@ -1810,7 +1811,6 @@
     <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-    <button type="button" data-home-view="iptv" onclick="setHomeSubView('iptv')" data-t="home.sub.iptv">IPTV</button>
   </div>
   <div class="home-group" id="home-g-start" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.start">Starting up</div>
@@ -2347,23 +2347,6 @@
   <div class="btns home-arrange" data-home-sub="rows" style="max-width:240px"><button type="button" class="pill idle" id="home-reset" onclick="homeResetLayout()" data-t="home.reset">Reset the layout</button></div>
   <div class="sub home-arrange" data-home-sub="rows" data-t="home.resetDesc">The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are.</div>
 
-  <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">IPTV</div>
-  <div class="sub" data-home-sub="iptv" data-t="home.tv.intro">Channels from your IPTV provider, in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again.</div>
-  <div id="home-tv" data-home-sub="iptv"></div>
-  <!-- In a wrapper of its own: the table's grid rule outranks the one that
-       hides #home-more's sections for a launcher or Glasshouse Bar. -->
-  <div data-home-sub="iptv">
-    <div class="prot-table home-custom-table">
-      <div class="prot-row home-gh-row home-show-row" hidden>
-        <div class="prot-main">
-          <div class="prot-title" data-t="home.showTvLogos">Channel logos</div>
-          <div class="prot-desc" data-t="home.showTvLogosDescName">On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="home-show-tv-logos" onclick="homeShow('showTvLogos')">&mdash;</button></div>
-      </div>
-    </div>
-  </div>
-
   <div class="pv-g" data-home-sub="appearance" data-t="home.colours.title">Colours</div>
   <div class="sub" data-home-sub="appearance" data-t="home.colours.desc">The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.</div>
   <div class="home-looks" id="home-looks" data-home-sub="appearance"></div>
@@ -2453,6 +2436,21 @@
   </div>
   </div>
 
+</section>
+
+<section class="priv panel" id="iptvpane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.iptv">IPTV</div>
+  <div class="sub" data-t="home.tv.intro">Channels from your IPTV provider, in Glasshouse’s guide and in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again.</div>
+  <div id="home-tv"></div>
+  <div class="prot-table" style="margin-top:16px">
+    <div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.showTvLogos">Channel logos</div>
+        <div class="prot-desc" data-t="home.showTvLogosDescName">On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-show-tv-logos" onclick="homeShowTvLogos()">&mdash;</button></div>
+    </div>
+  </div>
 </section>
 
 <section class="priv panel" id="privpane" role="tabpanel" hidden>

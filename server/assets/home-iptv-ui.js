@@ -2618,7 +2618,7 @@
         if (!adder.playlists.length) {
           adCrumb([]);
           return setAdStatus(r && r.playlists && r.playlists.length ? t('home.tv.notReady', 'Your playlist is still being read. Try again in a minute.')
-            : t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s Home tab first.'));
+            : t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s IPTV tab first.'));
         }
         if (adder.playlists.length === 1) return adGroups(adder.playlists[0]);
         adPlaylists();
