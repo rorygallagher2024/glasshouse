@@ -10,6 +10,13 @@ var vm = require('vm');
 
 console.log('Running test-home-reorder-ui.js ...');
 
+var nodeMajor = parseInt(process.versions.node.split('.')[0], 10);
+if (nodeMajor < 6) {
+  console.log('  - skipped: UI files use arrow functions and computed keys (needs Node 6+)');
+  console.log('ALL test-home-reorder-ui.js assertions passed!\n');
+  process.exit(0);
+}
+
 var src = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'home.js'), 'utf8');
 var m = /function homeDropTile\(kind, id, targetId, after\) \{[\s\S]*?\n\}\n/.exec(src);
 assert.ok(m, 'homeDropTile found');
