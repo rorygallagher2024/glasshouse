@@ -259,7 +259,9 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
    carried by weight rather than by an alarm colour. */
 .st{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);
     display:flex;align-items:center;gap:7px;justify-content:flex-end;margin-bottom:4px}
-.st i{width:7px;height:7px;border-radius:50%;background:var(--w100);flex:none}
+.st i{width:7px;height:7px;border-radius:50%;background:var(--w100);flex:none;overflow:hidden;position:relative}
+.st i .hdr-led{display:block;width:100%;height:100%;border-radius:50%;object-fit:fill;dynamic-range-limit:no-limit}
+[data-theme="light"] .st i .hdr-led,.st.off i .hdr-led{display:none !important}
 .st.on i{background:var(--green);box-shadow:0 0 6px rgba(48,222,97,.6)}
 .st.standby i{background:var(--cand);box-shadow:0 0 6px rgba(255,176,79,.6)}
 .st.standby{color:var(--w60)}

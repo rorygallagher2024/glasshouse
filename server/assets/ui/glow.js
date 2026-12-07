@@ -114,9 +114,70 @@ function toggleGlow() {
   glowSchedule(true);
 }
 
-// From each reading of the stats (readouts.js tick): whether the source says a game is playing.
+// Precomputed 1x1 16-bit Rec.2020 PQ (cICP: 9,16,0,1) HDR PNGs for the header's
+// 7 px power status dot in dark theme on (dynamic-range: high) displays:
+// emerald (~440 nits) for On, amber (~390 nits) for Standby / Maintenance.
+const HDR_LED_PNG = {
+  on: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAIAAADA54+dAAAABGNJQ1AJEAABTSMj/gAAABJJREFUeAEBBwD4/wB9V6JCdq4JkALdoYAepgAAAABJRU5ErkJggg==',
+  amber: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABEAIAAADA54+dAAAABGNJQ1AJEAABTSMj/gAAABJJREFUeAEBBwD4/wChxJGxYoYNQgOQMI4lbQAAAABJRU5ErkJggg=='
+};
+const hdrLedMq = typeof window.matchMedia === 'function' ? window.matchMedia('(dynamic-range: high)') : null;
+let hdrLedKind = '';
+
+function hdrLedEnabled() {
+  const root = document.documentElement;
+  const light = !!(root && typeof root.getAttribute === 'function' && root.getAttribute('data-theme') === 'light');
+  return !!(hdrLedMq && hdrLedMq.matches) && !light;
+}
+
+function updateHdrLed(kind) {
+  if (kind !== undefined) hdrLedKind = kind;
+  const st = q('state');
+  if (!st || typeof st.querySelector !== 'function') return;
+  const dot = st.querySelector('i');
+  if (!dot) return;
+  const want = hdrLedEnabled() && (hdrLedKind === 'on' || hdrLedKind === 'standby' || hdrLedKind === 'comp');
+  let img = typeof dot.querySelector === 'function' ? dot.querySelector('.hdr-led') : null;
+  if (!want) {
+    if (img && img.style) img.style.display = 'none';
+    return;
+  }
+  if (!img && typeof dot.appendChild === 'function') {
+    img = document.createElement('img');
+    img.className = 'hdr-led';
+    img.alt = '';
+    img.setAttribute('aria-hidden', 'true');
+    dot.appendChild(img);
+  }
+  if (!img) return;
+  const url = HDR_LED_PNG[hdrLedKind === 'on' ? 'on' : 'amber'];
+  if (img.src !== url) img.src = url;
+  if (img.style) img.style.display = 'block';
+}
+
+if (hdrLedMq) {
+  if (hdrLedMq.addEventListener) hdrLedMq.addEventListener('change', () => updateHdrLed());
+  else if (hdrLedMq.addListener) hdrLedMq.addListener(() => updateHdrLed());
+}
+if (typeof MutationObserver === 'function' && document.documentElement) {
+  try {
+    new MutationObserver(() => updateHdrLed()).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['data-theme']
+    });
+  } catch (e) {}
+}
+
+// From each reading of the stats (readouts.js tick): game mode and power state
+// for the HDR status LED.
 function glowNoteStats(d) {
-  glowGame = !!(d.signal_format && d.signal_format.game_mode);
+  glowGame = !!(d && d.signal_format && d.signal_format.game_mode);
+  const ps = (d && d.powerState) || {};
+  const o = (d && d.oled) || {};
+  const isComp = o.comp_status === 'Running';
+  const isStandby = !isComp && (ps.systemOn === false || ps.raw === 'Standby' || ps.raw === 'Active Standby');
+  const isScreenOff = !isComp && !isStandby && ps.screenOn === false;
+  const isOn = !isComp && !isStandby && !isScreenOff && ps.screenOn !== false && (ps.systemOn === true || ps.label === 'On');
+  updateHdrLed(isComp ? 'comp' : isStandby ? 'standby' : isOn ? 'on' : 'off');
 }
 
 function glowFade() {
