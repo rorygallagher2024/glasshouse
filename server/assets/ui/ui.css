@@ -3503,6 +3503,27 @@ html.glow .sidenav{background-color:var(--bg);background-image:var(--glow-paint)
 html.glow body{background:transparent}
 @media (prefers-reduced-motion:reduce){html.glow{transition:none}}
 
+/* Wide-gamut (Display-P3) polish: richer semantic accents and picture slider
+   tracks on capable screens. Light theme keeps its contrast-checked sRGB values. */
+@media (color-gamut:p3){
+  :root:not([data-theme="light"]){
+    --cool:color(display-p3 .82 .90 1);
+    --warm:color(display-p3 1 .88 .62);
+    --cand:color(display-p3 1 .70 .28);
+    --red:color(display-p3 1 .18 .18);
+    --blue:color(display-p3 .18 .40 1);
+    --green:color(display-p3 .16 .91 .38);
+    --purple:color(display-p3 .58 .18 1);
+    --purple-t:color(display-p3 .73 .48 1);
+  }
+  .lgs-track[data-track="tint"]{--trk:linear-gradient(90deg,color(display-p3 1 .26 .22),var(--w25) 50%,color(display-p3 .16 .91 .38))}
+  .lgs-track[data-track="temperature"]{--trk:linear-gradient(90deg,var(--cand),var(--warm) 30%,var(--w25) 50%,var(--cool) 70%,color(display-p3 .48 .66 1))}
+  .lgs-track[data-track="saturation"]{--trk:linear-gradient(90deg,var(--w25),color(display-p3 1 .22 .50) 60%,color(display-p3 1 .48 .08))}
+  .lgs-track[data-track="red"]{--trk:linear-gradient(90deg,var(--w12),color(display-p3 1 .26 .22))}
+  .lgs-track[data-track="green"]{--trk:linear-gradient(90deg,var(--w12),color(display-p3 .16 .91 .38))}
+  .lgs-track[data-track="blue"]{--trk:linear-gradient(90deg,var(--w12),color(display-p3 .28 .50 1))}
+}
+
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope (which
    covers them all) for text headings in Vietnamese so words do not mix faces. */
 html[lang="vi"] .src.now .t,
