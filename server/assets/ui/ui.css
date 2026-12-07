@@ -1370,6 +1370,9 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 #appspane .prot-table.apps-surface .prot-row{padding:15px 0;border-top:0;border-bottom:1px solid var(--w06)}
 #appspane .prot-table.apps-surface .prot-row:last-child{border-bottom:0}
 #appspane .prot-table.apps-surface .sub:only-child{padding:16px 0}
+/* Remove LG-pushed apps is one switch: as wide as a column of the two-column
+   tabs, so its switch stays beside the text instead of across the page. */
+#apps-pushed-wrap .apps-surface{max-width:max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))}
 
 #appspane .pv-d.apps-fold{margin-top:24px;border:1px solid var(--w12);border-radius:var(--r-lg);
   background:rgba(var(--fg),.02);padding:0 18px}
