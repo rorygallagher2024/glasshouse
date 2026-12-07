@@ -4433,5 +4433,11 @@
  "home.tv.secPlayback": {"text": "Lịch phát sóng và phát lại", "from": "Guide and playback"},
  "home.tv.secOnTv": {"text": "Trên TV", "from": "On the TV"},
  "home.tv.openNeedsHome": {"text": "Glasshouse Home đang tắt trên TV này. Hãy bật trong tab Màn hình chính để mở lịch IPTV từ đây hoặc bằng nút Guide.", "from": "Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button."},
- "srv.iptv.noPlaylists": {"text": "chưa thêm danh sách phát nào", "from": "no playlists added"}
+ "srv.iptv.noPlaylists": {"text": "chưa thêm danh sách phát nào", "from": "no playlists added"},
+ "home.tv.appTitle": {"text": "Ứng dụng Glasshouse IPTV", "from": "Glasshouse IPTV app"},
+ "home.tv.appDesc": {"text": "Cài đặt ứng dụng Glasshouse IPTV độc lập trên TV để bạn mở IPTV từ màn hình chính LG, Glasshouse Bar, Truy cập nhanh, nút Guide hoặc bảng điều khiển này ngay cả khi tắt Glasshouse Home. Không tốn bộ nhớ khi đã đóng.", "from": "Installs a standalone Glasshouse IPTV app on the TV so you can open IPTV from LG’s Home, Glasshouse Bar, Quick Access, the Guide button, or this dashboard even with Glasshouse Home off. Uses no memory while closed."},
+ "home.tv.appInstalling": {"text": "Đang cài đặt…", "from": "Installing…"},
+ "home.tv.appRemoving": {"text": "Đang gỡ bỏ…", "from": "Removing…"},
+ "srv.iptv.appInstallFailed": {"text": "Không thể cài đặt Glasshouse IPTV lên TV. Vui lòng thử lại sau giây lát.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
+ "srv.iptv.appUnsupported": {"text": "không được hỗ trợ trên TV này", "from": "not supported on this TV"}
 }

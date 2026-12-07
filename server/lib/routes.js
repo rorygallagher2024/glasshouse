@@ -1790,9 +1790,12 @@ function handleIptvRoute(req, res, u, pathname) {
       var st = iptvModule.status();
       // Whether this page may change anything: the POSTs below say the same.
       st.writable = !!(config.allowControl || fromTV(req));
-      var hasLauncher = !!(homeLauncherModule && homeLauncherModule.status().chosen);
-      st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv() && !hasLauncher);
+      st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv());
       return reply(st);
+    }
+    if (pathname === '/api/iptv/app') {
+      if (!homeModule || !homeModule.iptvAppStatus) return reply({ ok: true, supported: false, installed: false });
+      return homeModule.iptvAppStatus(reply);
     }
     if (pathname === '/api/iptv/groups') return iptvModule.groups(String(qs.pl || ''), reply);
     if (pathname === '/api/iptv/browse') {
@@ -1902,10 +1905,14 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/open') {
         if (!iptvModule.hasPlaylists()) return reply({ ok: false, error: msg('srv.iptv.noPlaylists', 'no playlists added') });
         var launcherOn = !!(homeLauncherModule && homeLauncherModule.status().chosen);
-        if (!homeModule || !homeModule.openInternetTv || launcherOn) {
+        if (!homeModule || !homeModule.openInternetTv) {
           return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
         }
-        return homeModule.openInternetTv(reply);
+        return homeModule.openInternetTv(reply, { standalone: launcherOn });
+      }
+      if (pathname === '/api/iptv/app') {
+        if (!homeModule || !homeModule.iptvAppAction) return reply({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });
+        return homeModule.iptvAppAction(String(body && body.action || ''), reply);
       }
       send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     }, pathname === '/api/iptv/lineup' ? 524288 : 8192);

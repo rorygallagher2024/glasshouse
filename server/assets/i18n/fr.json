@@ -4417,5 +4417,11 @@
  "home.tv.secPlayback": {"text": "Guide et lecture", "from": "Guide and playback"},
  "home.tv.secOnTv": {"text": "Sur la TV", "from": "On the TV"},
  "home.tv.openNeedsHome": {"text": "Glasshouse Home est désactivé sur cette TV. Activez-le dans l’onglet Accueil pour ouvrir le guide IPTV depuis ici ou avec le bouton Guide.", "from": "Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button."},
- "srv.iptv.noPlaylists": {"text": "aucune playlist ajoutée", "from": "no playlists added"}
+ "srv.iptv.noPlaylists": {"text": "aucune playlist ajoutée", "from": "no playlists added"},
+ "home.tv.appTitle": {"text": "Application Glasshouse IPTV", "from": "Glasshouse IPTV app"},
+ "home.tv.appDesc": {"text": "Installe une application autonome Glasshouse IPTV sur la TV pour ouvrir l’IPTV depuis l’accueil LG, Glasshouse Bar, Accès rapide, le bouton Guide ou ce tableau de bord même lorsque Glasshouse Home est désactivé. N’utilise aucune mémoire lorsqu’elle est fermée.", "from": "Installs a standalone Glasshouse IPTV app on the TV so you can open IPTV from LG’s Home, Glasshouse Bar, Quick Access, the Guide button, or this dashboard even with Glasshouse Home off. Uses no memory while closed."},
+ "home.tv.appInstalling": {"text": "Installation…", "from": "Installing…"},
+ "home.tv.appRemoving": {"text": "Suppression…", "from": "Removing…"},
+ "srv.iptv.appInstallFailed": {"text": "Glasshouse IPTV n’a pas pu être installé sur la TV. Réessayez dans un instant.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
+ "srv.iptv.appUnsupported": {"text": "non pris en charge sur cette TV", "from": "not supported on this TV"}
 }

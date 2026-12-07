@@ -1237,7 +1237,8 @@ function writeKeys(map, cb, home, starting) {
   if (step) value.brightnessStep = step;
   if (homeAdjust) value.homeAdjust = true;
   var guideApp = homeGuideAppFn();
-  if (guideApp && value.keys.guide === HOME_GUIDE) value.guideApp = guideApp;
+  var hasGuideKey = Object.keys(value.keys).some(function (k) { return value.keys[k] === HOME_GUIDE; });
+  if (guideApp && hasGuideKey) value.guideApp = guideApp;
   if (levelBarShown() && barAvailable() && Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) value.osd = true;
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
@@ -1274,13 +1275,15 @@ function inEffect(map) {
 
 // Glasshouse Home, its playlists, or PicCap came or went: keys set to them follow.
 var lastHomeGuide = null;
+var lastHomeGuideApp = null;
 var lastPiccap = null;
 function availabilityChanged() {
-  var on = homeGuideOn(), pOn = piccapOn();
-  if (on === lastHomeGuide && pOn === lastPiccap) return;
+  var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
+  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap) return;
   var firstGuide = lastHomeGuide === null && on !== lastHomeGuide;
-  var guideChanged = on !== lastHomeGuide;
+  var guideChanged = on !== lastHomeGuide || app !== lastHomeGuideApp;
   lastHomeGuide = on;
+  lastHomeGuideApp = app;
   lastPiccap = pOn;
   var map = readMap(), setGuide = false, setPiccap = false;
   for (var k in map) {

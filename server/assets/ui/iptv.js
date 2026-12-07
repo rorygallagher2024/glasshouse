@@ -15,11 +15,28 @@ let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, w
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
 let homeTvPin = null;      // /api/iptv/pin status: whether a PIN is set, and how many channels it locks
 let homeTvOwn = null;      // what was made on Glasshouse Home: { lists, reminders, recordings }
+let iptvApp = null;        // /api/iptv/app: { supported, installed }
+let iptvAppBusy = false;
 let iptvOpening = false;
 let iptvOpened = false;
 let iptvOpenTimer = null;
 function iptvWritable() {
   return !!(homeTv && homeTv.writable !== false);
+}
+
+async function iptvToggleApp() {
+  if (!iptvWritable() || iptvAppBusy || !iptvApp || !iptvApp.supported) return;
+  iptvAppBusy = true;
+  renderHomeTv();
+  try {
+    const r = await homePost('/api/iptv/app', { action: iptvApp.installed ? 'remove' : 'install' });
+    iptvApp = { supported: !!r.supported, installed: !!r.installed };
+  } catch (e) {
+    showErr(e.message);
+  } finally {
+    iptvAppBusy = false;
+    renderHomeTv();
+  }
 }
 
 async function iptvOpenOnTv() {
@@ -32,6 +49,8 @@ async function iptvOpenOnTv() {
     await homePost('/api/iptv/open', {});
     iptvOpened = true;
     iptvOpenTimer = setTimeout(() => { iptvOpened = false; renderIptvOpenBtn(); }, 2500);
+    // Opening without Glasshouse Home installs com.tvweb.iptv on demand: refresh its status.
+    try { iptvApp = await homeGet('/api/iptv/app'); renderHomeTv(); } catch (e) {}
   } catch (e) {
     showErr(e.message);
   } finally {
@@ -87,6 +106,7 @@ async function homeShowTvLogos() {
 
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
+  try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) { iptvApp = null; }
   try { homeTvPause = await homeGet('/api/iptv/timeshift'); } catch (e) { homeTvPause = null; }
   try { homeTvPin = await homePost('/api/iptv/pin', { action: 'status' }); } catch (e) { homeTvPin = null; }
   try {
@@ -156,6 +176,19 @@ function homeTvLogosHtml() {
     <div class="prot-main"><div class="prot-title">${esc(t('home.showTvLogos', 'Channel logos'))}</div>
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
+function iptvAppRowHtml() {
+  if (!iptvApp || !iptvApp.supported) return '';
+  const on = !!iptvApp.installed;
+  const label = iptvAppBusy
+    ? (on ? t('home.tv.appRemoving', 'Removing…') : t('home.tv.appInstalling', 'Installing…'))
+    : (on ? t('common.on', 'On') : t('common.off', 'Off'));
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.appTitle', 'Glasshouse IPTV app'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.appDesc', 'Installs a standalone Glasshouse IPTV app on the TV so you can open IPTV from LG’s Home, Glasshouse Bar, Quick Access, the Guide button, or this dashboard even with Glasshouse Home off. Uses no memory while closed.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="iptv-app-btn" ${iptvWritable() && !iptvAppBusy ? '' : 'disabled'} onclick="iptvToggleApp()">${esc(label)}</button></div>
   </div>`;
 }
 
@@ -259,12 +292,14 @@ function renderHomeTv() {
   </div>` : '';
 
   const guideRow = homeGuideKeyHtml();
+  const appRow = iptvAppRowHtml();
   const homeOffNote = hasReady && homeTv.canOpen === false
     ? `<div class="pv-note">${esc(t('home.tv.openNeedsHome', 'Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button.'))} <a href="?tab=home" onclick="event.preventDefault(); showTab('home');">${esc(t('ha.bar.homeLink', 'Home tab'))}</a></div>`
     : '';
-  const openingSec = (guideRow || homeOffNote) ? `<div class="tab-grp iptv-sec">
+  const openingRows = guideRow + appRow;
+  const openingSec = (openingRows || homeOffNote) ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secOpening', 'Opening IPTV'))}</div>
-    ${guideRow ? `<div class="prot-table">${guideRow}</div>` : ''}
+    ${openingRows ? `<div class="prot-table">${openingRows}</div>` : ''}
     ${homeOffNote}
   </div>` : '';
 

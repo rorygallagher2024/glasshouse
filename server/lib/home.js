@@ -46,6 +46,7 @@ var screensaversModule = null;
 
 // The separate app earlier builds installed: removed, and its settings undone.
 var HOME_APP = 'com.tvweb.home';
+var IPTV_APP = 'com.tvweb.iptv';
 var HA_BAR_APP = 'com.tvweb.habar';
 var LG_HOME = takeover.LG_HOME;
 var LIVE_TV = 'com.webos.app.livetv';
@@ -453,6 +454,7 @@ var lgHomeWatch = null;
 var lgHomeTicks = 0;
 var lgHomeHeld = false;
 var installFn = null;
+var iptvAppFn = null;
 var injectKeyFn = null;
 var hdmiInputsFn = null;
 /** @type {null | function(function(Object<string, {powered: boolean, locked: boolean}>): void): void} */
@@ -2965,44 +2967,57 @@ function openAirPlay(cb) {
  * Plays an IPTV channel full screen on Home: the view is launched with
  * the channel in its parameters and opens its player on it.
  */
-function playChannel(pl, key, cb) {
+/*
+ * Plays an IPTV channel full screen: on Glasshouse Home while it is in use, or
+ * in the standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or
+ * another launcher is active.
+ */
+function playChannel(pl, key, cb, opts) {
   if (!/^[0-9A-Za-z_-]{1,40}$/.test(String(pl)) || !/^[a-z][0-9a-z]{1,24}$/.test(String(key))) {
     return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
   }
-  if (!readConfig().enabled) return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
-  launch(LG_HOME, { glasshouse: 'play', pl: pl, key: key }, cb);
+  var on = readConfig().enabled && !(opts && opts.standalone);
+  if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, { glasshouse: 'play', pl: pl, key: key }, cb);
+  if (iptvAppFn) {
+    return ensureIptvApp(function (ok) {
+      if (!ok) return cb({ ok: false, error: msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
+      launch(IPTV_APP, { glasshouse: 'play', pl: pl, key: key }, cb);
+    });
+  }
+  return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
 }
 
 /*
  * Whether IPTV's guide can be opened on the TV right now: whenever Glasshouse
- * Home is on, or on webOS 4 where Home's standalone app opens for the guide
- * alone and closes back to the previous app.
+ * Home is on, via the standalone Glasshouse IPTV app (com.tvweb.iptv), or on
+ * webOS 4 via Home's standalone app.
  */
 function canOpenInternetTv() {
-  return !!(readConfig().enabled || guideWithoutHome());
+  return !!(readConfig().enabled || iptvAppFn || guideWithoutHome());
 }
 
 /*
- * Opens IPTV's guide on Home, for the IPTV tab or a source picked in Home
- * Assistant's media player: the view is launched asking for its guide, as the
- * remote's Guide key does (lib/remotekeys).
+ * Opens IPTV's guide: on Glasshouse Home while it is in use, or in the
+ * standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or another
+ * launcher is active.
  */
-function openInternetTv(cb) {
-  var on = readConfig().enabled;
-  if (!on && !guideWithoutHome()) {
-    return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
-  }
+function openInternetTv(cb, opts) {
+  var on = readConfig().enabled && !(opts && opts.standalone);
   var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
-  if (isStandalone()) {
-    if (!on) {
-      return ensureGuideApp(function (ok) {
-        if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
-        launch(HOME_APP, params, cb);
-      });
-    }
-    return launch(HOME_APP, params, cb);
+  if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, params, cb);
+  if (iptvAppFn) {
+    return ensureIptvApp(function (ok) {
+      if (!ok) return cb({ ok: false, error: msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
+      launch(IPTV_APP, { glasshouse: 'guide' }, cb);
+    });
   }
-  launch(LG_HOME, params, cb);
+  if (guideWithoutHome()) {
+    return ensureGuideApp(function (ok) {
+      if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
+      launch(HOME_APP, params, cb);
+    });
+  }
+  return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
 }
 
 /*
@@ -3402,6 +3417,43 @@ function ensureGuideApp(cb) {
   ensureApp(cb);
 }
 
+// Whether the standalone Glasshouse IPTV app (com.tvweb.iptv) is installed.
+function iptvAppInstalled(cb) {
+  if (!lunaFn) return cb(null);
+  luna('com.webos.applicationManager/getAppInfo', { id: IPTV_APP }, function (r) {
+    if (!r) return cb(null);
+    cb(!!(r.returnValue && r.appInfo && r.appInfo.id === IPTV_APP));
+  });
+}
+
+// Install com.tvweb.iptv when missing, so IPTV can open without Glasshouse Home. cb(ok).
+function ensureIptvApp(cb) {
+  if (!iptvAppFn) return cb(false);
+  iptvAppInstalled(function (installed) {
+    if (installed === true) return cb(true);
+    iptvAppFn('install', function (r) {
+      if (!r || !r.ok) return cb(false);
+      iptvAppInstalled(function (now) { cb(now !== false); });
+    });
+  });
+}
+
+function iptvAppStatus(cb) {
+  if (!iptvAppFn) return cb({ ok: true, supported: false, installed: false });
+  iptvAppFn('status', function (r) {
+    cb(r && typeof r === 'object' ? r : { ok: true, supported: false, installed: false });
+  });
+}
+
+function iptvAppAction(action, cb) {
+  if (!iptvAppFn) return cb({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });
+  if (action !== 'install' && action !== 'remove') return cb({ ok: false, error: 'action must be install or remove' });
+  iptvAppFn(action, function (r) {
+    if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
+    iptvAppStatus(function (st) { cb({ ok: true, supported: !!st.supported, installed: !!st.installed }); });
+  });
+}
+
 function isHomeInPlace() {
   return isStandalone() ? readConfig().enabled : takeover.mounted();
 }
@@ -3773,7 +3825,13 @@ function startingNotice(on, cb) {
 function uninstall(cb) {
   disable(function (r) {
     if (!r.ok) return cb(r);
-    removeLegacyApp(function () { cb({ ok: true }); });
+    removeLegacyApp(function () {
+      if (!iptvAppFn) return cb({ ok: true });
+      iptvAppInstalled(function (have) {
+        if (have !== true) return cb({ ok: true });
+        iptvAppFn('remove', function () { cb({ ok: true }); });
+      });
+    });
   });
 }
 
@@ -4137,6 +4195,15 @@ function logLunaSinceBeat() {
 }
 
 function beat(body) {
+  if (body && body.iptvApp === true) {
+    var iptvSaver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
+    var iptvInFront = foreground === IPTV_APP;
+    if (iptvModule && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && iptvInFront);
+    return { ok: true, enabled: true, standalone: true,
+             covered: iptvSaver || (!!foreground && foreground !== IPTV_APP),
+             saver: iptvSaver, build: buildId, layoutVersion: layoutVersion(),
+             sleeps: sleeps, screenOff: !powerActive };
+  }
   lastBeatAt = nowMs();
   if (body && body.perf && typeof body.perf === 'object') {
     console.log('home: frames ' + JSON.stringify(body.perf));
@@ -4273,6 +4340,7 @@ function foregroundChanged(id) {
   if (legacyAppPending) tryRemoveLegacyApp();
   if (appRefreshPending && id !== HOME_APP) tryRefreshApp();
   if (id && !SKIP_CARD_APPS[id]) lastCard = id;
+  if (iptvModule && was === IPTV_APP && id !== IPTV_APP && !viewInFront()) iptvModule.front(false);
   if (id !== HOME_APP && id !== LG_HOME && id) lastSource = { appId: id, at: nowMs() };
   // Live TV left, even with Glasshouse Home off: its channel may have changed,
   // unless it was followed there. Opened again, it is followed afresh.
@@ -4913,6 +4981,7 @@ function init(opts) {
   Object.keys(revalidating).forEach(function (k) { clearTimeout(revalidating[k]); });
   revalidating = {};
   installFn = opts.installApp || null;
+  iptvAppFn = typeof opts.iptvApp === 'function' ? opts.iptvApp : null;
   if (opts.injectKey) injectKeyFn = opts.injectKey;
   hdmiInputsFn = opts.hdmiInputs || null;
   hdmiSignalFn = opts.hdmiSignal || null;
@@ -5349,7 +5418,11 @@ module.exports = {
   isStandalone: isStandalone,
   guideWithoutHome: guideWithoutHome,
   ensureGuideApp: ensureGuideApp,
+  ensureIptvApp: ensureIptvApp,
+  iptvAppStatus: iptvAppStatus,
+  iptvAppAction: iptvAppAction,
   HOME_APP: HOME_APP,
+  IPTV_APP: IPTV_APP,
   lastCardApp: function () { return lastCard; },
   haBarInHomeBar: haBarInHomeBar,
   portName: portName,

@@ -2148,38 +2148,60 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
   });
 });
 
-step('openInternetTv launches Glasshouse Home or webOS 4 standalone guide-only app', function (done) {
+step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home is off', function (done) {
   var launched = [];
   var installed = false;
   start(null, {
     webosVersion: '9.2.2',
     luna: function (uri, payload, cb) {
       if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+      if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.iptv' } } : { returnValue: false });
       cb({ returnValue: true });
+    },
+    iptvApp: function (action, cb) {
+      if (action === 'install') installed = true;
+      if (action === 'remove') installed = false;
+      cb({ ok: true, supported: true, installed: installed });
     }
   });
-  assert.strictEqual(home.canOpenInternetTv(), false, 'webOS 9 cannot open guide while Home is off');
+  assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 9 can open IPTV via com.tvweb.iptv with Home off');
   home.openInternetTv(function (r) {
-    assert.strictEqual(r.ok, false);
-    assert.strictEqual(launched.length, 0);
-    // On webOS 4, standalone app installs and launches in guide mode even with Home off.
-    start(null, {
-      webosVersion: '4.4.3',
-      luna: function (uri, payload, cb) {
-        if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
-        if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.home' } } : { returnValue: false });
-        cb({ returnValue: true });
-      },
-      installApp: function (action, cb) { if (action === 'install') installed = true; cb({ ok: true }); }
-    });
-    assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 4 can open guide with Home off');
-    home.openInternetTv(function (r4) {
-      assert.strictEqual(r4.ok, true);
-      assert.strictEqual(installed, true, 'installs standalone app when needed');
-      assert.strictEqual(launched.length, 1);
-      assert.strictEqual(launched[0].id, 'com.tvweb.home');
-      assert.strictEqual(launched[0].params.glasshouse, 'guide');
-      done();
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(installed, true, 'installs com.tvweb.iptv on demand');
+    assert.strictEqual(launched.length, 1);
+    assert.strictEqual(launched[0].id, 'com.tvweb.iptv');
+    assert.strictEqual(launched[0].params.glasshouse, 'guide');
+    home.playChannel('p1', 'c1', function (rp) {
+      assert.strictEqual(rp.ok, true);
+      assert.strictEqual(launched.length, 2);
+      assert.strictEqual(launched[1].id, 'com.tvweb.iptv');
+      assert.strictEqual(launched[1].params.glasshouse, 'play');
+      assert.strictEqual(launched[1].params.pl, 'p1');
+      assert.strictEqual(launched[1].params.key, 'c1');
+      foreground('com.tvweb.iptv');
+      var b1 = home.beat({ iptvApp: true, iptv: true });
+      assert.strictEqual(b1.covered, false, 'not covered while com.tvweb.iptv is in front');
+      foreground('com.webos.app.hdmi2');
+      var b2 = home.beat({ iptvApp: true, iptv: true });
+      assert.strictEqual(b2.covered, true, 'covered once another app takes the foreground');
+      // Without iptvApp wired, webOS 9 refuses while Home is off, while webOS 4 falls back to com.tvweb.home.
+      launched = [];
+      installed = false;
+      start(null, {
+        webosVersion: '4.4.3',
+        luna: function (uri, payload, cb) {
+          if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+          if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.home' } } : { returnValue: false });
+          cb({ returnValue: true });
+        },
+        installApp: function (action, cb) { if (action === 'install') installed = true; cb({ ok: true }); }
+      });
+      assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 4 falls back to standalone com.tvweb.home');
+      home.openInternetTv(function (r4) {
+        assert.strictEqual(r4.ok, true);
+        assert.strictEqual(launched[0].id, 'com.tvweb.home');
+        done();
+      });
     });
   });
 });

@@ -4431,5 +4431,11 @@
  "home.tv.secPlayback": {"text": "Műsorújság és lejátszás", "from": "Guide and playback"},
  "home.tv.secOnTv": {"text": "A TV-n", "from": "On the TV"},
  "home.tv.openNeedsHome": {"text": "A Glasshouse Home ki van kapcsolva ezen a TV-n. Kapcsolja be a Kezdőképernyő lapon, hogy innen vagy a Guide gombbal megnyithassa az IPTV-műsorújságot.", "from": "Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button."},
- "srv.iptv.noPlaylists": {"text": "nincs hozzáadott lejátszási lista", "from": "no playlists added"}
+ "srv.iptv.noPlaylists": {"text": "nincs hozzáadott lejátszási lista", "from": "no playlists added"},
+ "home.tv.appTitle": {"text": "Glasshouse IPTV alkalmazás", "from": "Glasshouse IPTV app"},
+ "home.tv.appDesc": {"text": "Önálló Glasshouse IPTV alkalmazást telepít a TV-re, így az IPTV megnyitható az LG kezdőképernyőjéről, a Glasshouse Bar-ból, a Gyorselérésből, a Guide gombbal vagy erről a vezérlőpultról akkor is, ha a Glasshouse Home ki van kapcsolva. Bezárva nem használ memóriát.", "from": "Installs a standalone Glasshouse IPTV app on the TV so you can open IPTV from LG’s Home, Glasshouse Bar, Quick Access, the Guide button, or this dashboard even with Glasshouse Home off. Uses no memory while closed."},
+ "home.tv.appInstalling": {"text": "Telepítés…", "from": "Installing…"},
+ "home.tv.appRemoving": {"text": "Eltávolítás…", "from": "Removing…"},
+ "srv.iptv.appInstallFailed": {"text": "A Glasshouse IPTV nem telepíthető a TV-re. Próbálja újra egy pillanat múlva.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
+ "srv.iptv.appUnsupported": {"text": "nem támogatott ezen a TV-n", "from": "not supported on this TV"}
 }
