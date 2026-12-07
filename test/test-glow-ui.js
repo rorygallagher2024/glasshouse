@@ -53,6 +53,41 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     return vm.runInContext('glowTick()', context);
   }).then(function () {
     assert.strictEqual(els['nav-pref-glow-note'].hidden, true, 'switched off: nothing to say');
+
+    // Verify 1x1 16-bit Rec.2020 PQ (cICP) HDR PNG generation for the power LED.
+    var zlib = require('zlib');
+    var onPng = Buffer.from(vm.runInContext('hdrLedPngBytes([48, 232, 102], 440)', context));
+
+    function parsePng(buf) {
+      assert.deepStrictEqual(Array.from(buf.slice(0, 8)), [137, 80, 78, 71, 13, 10, 26, 10], 'PNG signature');
+      var chunks = {};
+      var off = 8;
+      while (off < buf.length) {
+        var len = buf.readUInt32BE(off);
+        var type = buf.slice(off + 4, off + 8).toString('ascii');
+        var data = buf.slice(off + 8, off + 8 + len);
+        var crc = buf.readUInt32BE(off + 8 + len);
+        var expectedCrc = vm.runInContext('hdrCrc32(new Uint8Array(' + JSON.stringify(Array.from(buf.slice(off + 4, off + 8 + len))) + '), 0, ' + (4 + len) + ')', context);
+        assert.strictEqual(crc, expectedCrc, 'valid CRC32 for ' + type);
+        chunks[type] = data;
+        off += 12 + len;
+      }
+      return chunks;
+    }
+
+    var chunks = parsePng(onPng);
+    assert.strictEqual(chunks.IHDR.readUInt32BE(0), 1);
+    assert.strictEqual(chunks.IHDR.readUInt32BE(4), 1);
+    assert.strictEqual(chunks.IHDR[8], 16, '16-bit depth');
+    assert.strictEqual(chunks.IHDR[9], 2, 'RGB color type');
+    assert.deepStrictEqual(Array.from(chunks.cICP), [9, 16, 0, 1], 'BT.2020 PQ full-range cICP');
+
+    var raw = zlib.inflateSync(chunks.IDAT);
+    assert.strictEqual(raw.length, 7);
+    var greenPq = raw.readUInt16BE(3);
+    var sdrWhitePq = vm.runInContext('hdrNitsToPq16(203)', context);
+    assert.ok(greenPq > sdrWhitePq, 'HDR green LED exceeds SDR white (' + greenPq + ' > ' + sdrWhitePq + ')');
+
     console.log('test-glow-ui.js passed');
   }).catch(function (e) { console.error(e); process.exit(1); });
 }
