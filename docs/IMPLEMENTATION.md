@@ -1853,10 +1853,8 @@ background fixed to the window, so it runs across the sidebar's edge, and
 into the menu that slides in on a phone, without a seam.
 
 On wide-gamut displays (`color-gamut: p3`), the glow colours, dark-theme
-semantic accents and Picture tab slider tracks step up to Display-P3. On HDR
-displays (`dynamic-range: high`) in dark theme, `glow.js` also renders the
-header's power status dot as a tiny cached 1×1 16-bit Rec.2020 PQ (`cICP`) PNG
-so it uses display headroom above SDR white.
+semantic accents and Picture tab slider tracks step up to Display-P3, and
+`--glow-paint` mixes in `oklch`.
 
 ---
 
