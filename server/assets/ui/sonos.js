@@ -13,7 +13,7 @@ function sonosRender() {
   q('audio-sonos-readings').hidden = !device;
   if (!device) return;
   const format = device.source === 'tv' ? device.format : null;
-  q('audio-sonos-format').textContent = format || t('audio.noInput', 'No audio reported');
+  q('audio-sonos-format').textContent = format || t('audio.noInput', 'No audio');
   for (const mode of ['night', 'speech', 'loudness']) {
     const button = q('audio-sonos-' + mode);
     const value = device.modes[mode];
