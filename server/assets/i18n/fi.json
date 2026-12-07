@@ -4474,5 +4474,14 @@
  "home.tv.appInstalling": {"text": "Asennetaan…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Poistetaan…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Glasshouse IPTV -sovellusta ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "ei tuettu tässä TV:ssä", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "ei tuettu tässä TV:ssä", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Katso", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Asetukset", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Kaikki", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Ei vastaavia kanavia tai ohjelmia.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Toistetaan", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Seuraavaksi", "from": "Next"},
+ "home.tv.watchMore": {"text": "Näytä lisää ({n} jäljellä)", "from": "Show more ({n} remaining)"},
+ "home.tv.watchSearch": {"text": "Hae kanavia tai ohjelmia…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "kanava ei ole listassa", "from": "channel not in lineup"}
 }

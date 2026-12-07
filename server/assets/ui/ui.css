@@ -3133,6 +3133,73 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-stick.ok{color:var(--green)}
 .iptv-sec .pv-note{margin-top:12px}
 .iptv-sec .pv-note a{color:var(--w90)}
+.iptv-subnav{margin:20px 0 22px}
+#iptvpane[data-iptv-view="watch"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
+#iptvpane[data-iptv-view="settings"] [data-iptv-sub]:not([data-iptv-sub="settings"]){display:none !important}
+#iptvpane[data-iptv-view="settings"] .iptv-sec:first-child{margin-top:0}
+.iptv-watch-bar{display:flex;flex-direction:column;gap:14px;margin-bottom:18px}
+.iptv-search-wrap{position:relative;max-width:440px}
+.iptv-search-ico{position:absolute;left:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--w50);pointer-events:none}
+#iptv-watch-q{width:100%;box-sizing:border-box;font:400 14.5px 'Manrope',sans-serif;color:var(--w100);
+  background:rgba(var(--fg),.03);border:1px solid var(--edge);border-radius:var(--r-md);
+  padding:10px 36px 10px 38px;outline:0;transition:border-color .15s ease,background-color .15s ease}
+#iptv-watch-q:focus{border-color:var(--w90);background:rgba(var(--fg),.05)}
+#iptv-watch-q::placeholder{color:var(--w50)}
+[data-theme="light"] #iptv-watch-q{background:#fff}
+.iptv-search-clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;
+  border:0;background:transparent;color:var(--w60);font-size:18px;line-height:1;cursor:pointer;border-radius:var(--r-sm)}
+.iptv-search-clr:hover{color:var(--w100);background:var(--w10)}
+.iptv-search-clr[hidden]{display:none}
+.iptv-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button.iptv-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--w12);
+  border-radius:999px;background:transparent;color:var(--w70);font:500 13px 'Manrope',sans-serif;
+  text-transform:none;letter-spacing:0;cursor:pointer;transition:border-color .15s ease,background-color .15s ease,color .15s ease}
+button.iptv-chip:hover{border-color:var(--w35);color:var(--w100);background:var(--w06)}
+button.iptv-chip.on{background:var(--w100);color:var(--btn-on-fg);border-color:var(--w100);font-weight:600}
+.iptv-chip-n{font-size:11.5px;opacity:.68;font-variant-numeric:tabular-nums}
+.iptv-watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
+button.iptv-ch-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px;min-width:0;
+  border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02);
+  color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;
+  transition:border-color .15s ease,background-color .15s ease}
+button.iptv-ch-card:hover:not(:disabled){border-color:var(--w40);background:var(--w06)}
+button.iptv-ch-card:focus-visible{outline:2px solid var(--w90);outline-offset:3px}
+button.iptv-ch-card:disabled{opacity:.5;cursor:not-allowed}
+button.iptv-ch-card.playing{border-color:var(--green);background:rgba(48,222,97,.06)}
+button.iptv-ch-card.opening{border-color:var(--cand)}
+[data-theme="light"] button.iptv-ch-card{background:#fff;border-color:rgba(var(--fg),.11)}
+[data-theme="light"] button.iptv-ch-card:hover:not(:disabled){border-color:rgba(var(--fg),.32);background:rgba(var(--fg),.02)}
+[data-theme="light"] button.iptv-ch-card.playing{border-color:var(--green);background:rgba(21,127,55,.05)}
+.iptv-ch-head{display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+.iptv-ch-num{flex:none;min-width:26px;font-size:12.5px;font-weight:600;color:var(--w50);font-variant-numeric:tabular-nums}
+.iptv-ch-logo{flex:none;width:32px;height:22px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:3px;overflow:hidden;background:rgba(var(--fg),.05)}
+.iptv-ch-logo[hidden]{display:none}
+.iptv-ch-logo img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.iptv-ch-name{flex:1;min-width:0;font-size:14.5px;font-weight:600;color:var(--w100);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-name .tvm-nm{display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow:hidden}
+.iptv-ch-name .tvm-c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-play{flex:none;font-size:11px;color:var(--w40);transition:color .15s ease}
+button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
+.iptv-ch-st{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--w70)}
+.iptv-ch-st.on{color:var(--green)}
+.iptv-ch-st.busy{color:var(--cand)}
+.iptv-ch-st.lock{padding:1px 6px;border:1px solid var(--w25);border-radius:999px;font-size:10px;color:var(--w60)}
+.iptv-ch-body{display:flex;flex-direction:column;gap:5px;min-width:0;width:100%}
+.iptv-ch-now{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.iptv-ch-prog{flex:1;min-width:0;font-size:13.5px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-time{flex:none;font-size:12px;color:var(--w50);font-variant-numeric:tabular-nums}
+.iptv-ch-bar{height:2px;border-radius:1px;background:var(--w12);overflow:hidden}
+.iptv-ch-bar i{display:block;height:100%;background:var(--w70);border-radius:1px}
+button.iptv-ch-card.playing .iptv-ch-bar i{background:var(--green)}
+.iptv-ch-next{font-size:12.5px;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-next-lbl{text-transform:uppercase;letter-spacing:.05em;font-size:10.5px;color:var(--w40);margin-right:4px}
+.iptv-ch-sub{font-size:12.5px;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-watch-empty{padding:36px 20px;text-align:center;font-size:14.5px;color:var(--w60);
+  border:1px solid var(--w10);border-radius:var(--r-md)}
+.iptv-watch-more{margin-top:16px;text-align:center}
 .home-tv-form{margin-top:16px;padding:20px 22px;border:1px solid var(--w12);border-radius:var(--r-lg);
   background:linear-gradient(180deg,var(--w06),transparent 80%);max-width:580px}
 [data-theme="light"] .home-tv-form{background:#fff;border-color:rgba(var(--fg),.11)}

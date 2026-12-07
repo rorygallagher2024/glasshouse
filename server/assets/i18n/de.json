@@ -1254,5 +1254,14 @@
  "home.tv.appInstalling": {"text": "Wird installiert…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Wird entfernt…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Glasshouse IPTV konnte nicht auf dem TV installiert werden. Bitte gleich erneut versuchen.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "auf diesem TV nicht unterstützt", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "auf diesem TV nicht unterstützt", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Ansehen", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Einstellungen", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Alle", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Keine passenden Sender oder Sendungen.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Läuft", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Danach", "from": "Next"},
+ "home.tv.watchMore": {"text": "Mehr anzeigen ({n} weitere)", "from": "Show more ({n} remaining)"},
+ "home.tv.watchSearch": {"text": "Sender oder Sendungen suchen…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "Sender nicht in der Liste", "from": "channel not in lineup"}
 }

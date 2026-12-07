@@ -4565,5 +4565,14 @@
  "home.tv.appInstalling": {"text": "Installerar…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Tar bort…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Glasshouse IPTV kunde inte installeras på TV:n. Försök igen om en stund.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "stöds inte på denna TV", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "stöds inte på denna TV", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Titta", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Inställningar", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Alla", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Inga matchande kanaler eller program.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Spelas", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Nästa", "from": "Next"},
+ "home.tv.watchMore": {"text": "Visa fler ({n} kvar)", "from": "Show more ({n} remaining)"},
+ "home.tv.watchSearch": {"text": "Sök kanaler eller program…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "kanalen finns inte i kanallistan", "from": "channel not in lineup"}
 }

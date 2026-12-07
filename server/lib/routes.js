@@ -1791,6 +1791,7 @@ function handleIptvRoute(req, res, u, pathname) {
       // Whether this page may change anything: the POSTs below say the same.
       st.writable = !!(config.allowControl || fromTV(req));
       st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv());
+      st.nowPlaying = iptvModule.nowPlaying ? iptvModule.nowPlaying() : null;
       return reply(st);
     }
     if (pathname === '/api/iptv/app') {
@@ -1909,6 +1910,23 @@ function handleIptvRoute(req, res, u, pathname) {
           return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
         }
         return homeModule.openInternetTv(reply, { standalone: launcherOn });
+      }
+      if (pathname === '/api/iptv/play') {
+        var playPl = String((body && body.pl) || '');
+        var playKey = String((body && body.key) || '');
+        if ((!playPl || !playKey) && body && typeof body.id === 'string') {
+          var cut = body.id.indexOf(':');
+          if (cut > 0) { playPl = body.id.slice(0, cut); playKey = body.id.slice(cut + 1); }
+        }
+        var chId = playPl + ':' + playKey;
+        var luPlay = iptvModule.lineup();
+        var inLineup = (luPlay && luPlay.channels || []).some(function (c) { return c.id === chId; });
+        if (!inLineup) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
+        var launcherOnPlay = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+        if (!homeModule || !homeModule.playChannel) {
+          return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        }
+        return homeModule.playChannel(playPl, playKey, reply, { standalone: launcherOnPlay });
       }
       if (pathname === '/api/iptv/app') {
         if (!homeModule || !homeModule.iptvAppAction) return reply({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });

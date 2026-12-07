@@ -4439,5 +4439,14 @@
  "home.tv.appInstalling": {"text": "Đang cài đặt…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Đang gỡ bỏ…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Không thể cài đặt Glasshouse IPTV lên TV. Vui lòng thử lại sau giây lát.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "không được hỗ trợ trên TV này", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "không được hỗ trợ trên TV này", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Xem", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Cài đặt", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Tất cả", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Không tìm thấy kênh hoặc chương trình phù hợp.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Đang phát", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Tiếp theo", "from": "Next"},
+ "home.tv.watchMore": {"text": "Hiển thị thêm (còn {n})", "from": "Show more ({n} remaining)"},
+ "home.tv.watchSearch": {"text": "Tìm kênh hoặc chương trình…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "kênh không có trong danh sách", "from": "channel not in lineup"}
 }

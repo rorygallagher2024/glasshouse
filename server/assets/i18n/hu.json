@@ -4437,5 +4437,14 @@
  "home.tv.appInstalling": {"text": "Telepítés…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Eltávolítás…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "A Glasshouse IPTV nem telepíthető a TV-re. Próbálja újra egy pillanat múlva.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "nem támogatott ezen a TV-n", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "nem támogatott ezen a TV-n", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Nézd", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Beállítások", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Összes", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Nincs találat a csatornák vagy műsorok között.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Lejátszás", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Következő", "from": "Next"},
+ "home.tv.watchMore": {"text": "Továbbiak megjelenítése ({n} maradt)", "from": "Show more ({n} remaining)"},
+ "home.tv.watchSearch": {"text": "Csatornák vagy műsorok keresése…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "a csatorna nincs a listában", "from": "channel not in lineup"}
 }

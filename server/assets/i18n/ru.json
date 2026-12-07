@@ -4556,5 +4556,14 @@
  "home.tv.appInstalling": {"text": "Установка…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Удаление…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Не удалось установить Glasshouse IPTV на ТВ. Попробуйте ещё раз чуть позже.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "не поддерживается на этом ТВ", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "не поддерживается на этом ТВ", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Смотреть", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Настройки", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Все", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Подходящие каналы или передачи не найдены.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Идёт", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Далее", "from": "Next"},
+ "home.tv.watchMore": {"text": "Показать ещё (осталось {n})", "from": "Show more ({n} remaining)"},
+ "home.tv.watchSearch": {"text": "Поиск каналов или передач…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "канала нет в списке", "from": "channel not in lineup"}
 }
