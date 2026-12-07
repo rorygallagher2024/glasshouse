@@ -2920,6 +2920,8 @@
  "home.tv.waitMemory": {"text": "Szabad memóriára vár a TV-n.", "from": "Waiting for the TV to have memory to spare."},
  "home.tv.waitPlaying": {"text": "A frissítések várakoznak az IPTV lejátszása közben.", "from": "Refreshes wait while IPTV plays."},
  "home.tv.xtream": {"text": "Xtream-belépési adatok", "from": "Xtream login"},
+ "home.tvm.bandTv": {"text": "TV", "from": "TV"},
+ "home.tvm.bandRadio": {"text": "Rádió", "from": "Radio"},
  "home.tvm.addFound": {"text": "Mind a(z) {n} hozzáadása", "from": "Add all {n}"},
  "home.tvm.addGroup": {"text": "Teljes csoport hozzáadása", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "A szolgáltató által később hozzáadott csatornák is bekerülnek", "from": "Channels the provider adds to the group later join too"},

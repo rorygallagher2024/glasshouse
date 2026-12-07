@@ -966,6 +966,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       wallVideoYield: wallVideoYield,
       within: within,
       layout: function () { return layout; },
+      radioGlow: { start: radioGlowStart, stop: radioGlowStop },
       cataloguesSent: function () { return cataloguesSent; },
       data: function () { return data; }
     };
@@ -5682,22 +5683,67 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     draw: function (ctx, s, t) {
       var pal = animPalette();
       animBackdrop(ctx, pal.top, pal.bottom);
-      ctx.globalCompositeOperation = 'lighter';
-      for (var i = 0; i < s.blobs.length; i++) {
-        var b = s.blobs[i];
-        var x = (b.cx + Math.sin(t * b.fx + b.ph) * b.ax) * ANIM_W, y = (b.cy + Math.cos(t * b.fy + b.ph * 1.3) * b.ay) * ANIM_H;
-        var r = b.r * (0.9 + 0.1 * Math.sin(t * 0.2 + b.ph));
-        var g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, rgba(pal.hues[b.hue], 0.4));
-        g.addColorStop(1, rgba(pal.hues[b.hue], 0));
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalCompositeOperation = 'source-over';
+      glowBlobs(ctx, s, t, pal);
     }
   };
+  function glowBlobs(ctx, s, t, pal) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < s.blobs.length; i++) {
+      var b = s.blobs[i];
+      var x = (b.cx + Math.sin(t * b.fx + b.ph) * b.ax) * ANIM_W, y = (b.cy + Math.cos(t * b.fy + b.ph * 1.3) * b.ay) * ANIM_H;
+      var r = b.r * (0.9 + 0.1 * Math.sin(t * 0.2 + b.ph));
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgba(pal.hues[b.hue], 0.4));
+      g.addColorStop(1, rgba(pal.hues[b.hue], 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /*
+   * Glow on a canvas of the IPTV player's, in one colour's shades: behind a
+   * radio station, in its logo's colour (home-iptv-ui.js radioArt). Runs at
+   * the background's frame rate until stopped; with reduced motion asked
+   * for, one still frame.
+   */
+  var radioGlow = { raf: 0, canvas: null, ctx: null, scene: null, pal: null, t: 0, last: 0 };
+  function radioGlowStart(canvas, hex) {
+    radioGlowStop();
+    if (canvas.width !== ANIM_W) { canvas.width = ANIM_W; canvas.height = ANIM_H; }
+    var pal = { top: mixColour(hex, '#000000', 0.8), bottom: mixColour(hex, '#000000', 0.55),
+                hues: [hex, mixColour(hex, '#ffffff', 0.35), mixColour(hex, '#000000', 0.25)] };
+    radioGlow.canvas = canvas;
+    radioGlow.ctx = canvas.getContext('2d');
+    radioGlow.scene = GLOW.build();
+    radioGlow.pal = pal;
+    radioGlow.t = rnd(0, 60);
+    radioGlow.last = 0;
+    canvas.style.background = 'linear-gradient(' + pal.top + ',' + pal.bottom + ')';
+    var draw = function () {
+      radioGlow.ctx.clearRect(0, 0, ANIM_W, ANIM_H);
+      glowBlobs(radioGlow.ctx, radioGlow.scene, radioGlow.t, radioGlow.pal);
+    };
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return draw();
+    var frame = function (now) {
+      radioGlow.raf = window.requestAnimationFrame(frame);
+      var frameMs = animFrameMs();
+      if (radioGlow.last && now - radioGlow.last < frameMs - 4) return;
+      radioGlow.t += radioGlow.last ? Math.min(0.1, (now - radioGlow.last) / 1000) : frameMs / 1000;
+      radioGlow.last = now;
+      draw();
+    };
+    radioGlow.raf = window.requestAnimationFrame(frame);
+  }
+  function radioGlowStop() {
+    if (radioGlow.raf) window.cancelAnimationFrame(radioGlow.raf);
+    radioGlow.raf = 0;
+    // Its pixels given back, as the background's are.
+    if (radioGlow.canvas) radioGlow.canvas.width = radioGlow.canvas.height = 0;
+    radioGlow.canvas = radioGlow.ctx = radioGlow.scene = null;
+  }
 
   // Points of light drifting slowly, joined by fine lines while they are near
   // one another. The lines are drawn in a few batches by how near, rather

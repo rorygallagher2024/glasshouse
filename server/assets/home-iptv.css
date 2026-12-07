@@ -225,6 +225,15 @@
 .ad.more .nm{font-weight:400;color:#a39d93}
 .adtyping .ad{opacity:.45}
 /* A tuner channel's teletext subtitles over the picture, as a TV shows them. */
+/* Glow in a radio station's colour and its blurred logo over its black picture, hidden while the band or the list is open. */
+#radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}
+#radioArt.on{display:block}
+#player.band #radioArt.on,#player.list #radioArt.on{display:none}
+#radioArt .glow{position:absolute;left:0;top:0;width:100%;height:100%}
+#radioArt .soft{position:absolute;left:50%;top:50%;width:520px;height:312px;margin:-156px 0 0 -260px;background:center/contain no-repeat;opacity:.8;
+  -webkit-filter:blur(14px);filter:blur(14px);-webkit-animation:radioDrift 90s ease-in-out infinite alternate;animation:radioDrift 90s ease-in-out infinite alternate}
+@-webkit-keyframes radioDrift{0%{-webkit-transform:translate(-220px,-120px)}50%{-webkit-transform:translate(200px,90px)}100%{-webkit-transform:translate(-160px,130px)}}
+@keyframes radioDrift{0%{transform:translate(-220px,-120px)}50%{transform:translate(200px,90px)}100%{transform:translate(-160px,130px)}}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;

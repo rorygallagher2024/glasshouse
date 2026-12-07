@@ -2921,6 +2921,8 @@
  "home.tv.waitMemory": {"text": "بانتظار توفّر ذاكرة على التلفزيون.", "from": "Waiting for the TV to have memory to spare."},
  "home.tv.waitPlaying": {"text": "ينتظر التحديث أثناء تشغيل IPTV.", "from": "Refreshes wait while IPTV plays."},
  "home.tv.xtream": {"text": "بيانات دخول Xtream", "from": "Xtream login"},
+ "home.tvm.bandTv": {"text": "تلفزيون", "from": "TV"},
+ "home.tvm.bandRadio": {"text": "راديو", "from": "Radio"},
  "home.tvm.addFound": {"text": "إضافة الكل ({n})", "from": "Add all {n}"},
  "home.tvm.addGroup": {"text": "إضافة المجموعة كاملة", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "تُضاف أيضاً القنوات التي يضيفها مزوّد الخدمة إلى المجموعة لاحقاً", "from": "Channels the provider adds to the group later join too"},

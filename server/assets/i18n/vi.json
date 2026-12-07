@@ -1281,6 +1281,8 @@
  "home.tv.xtream": {"text": "Đăng nhập Xtream", "from": "Xtream login"},
  "home.tv.zapAsk": {"text": "Đổi kênh?", "from": "Change channel?"},
  "home.tv.zapAskDetail": {"text": "Bản ghi của kênh này sẽ bị mất. Nhấn OK để đổi kênh. Nhấn Back để ở lại.", "from": "The recording of this channel is lost. OK changes. Back stays here."},
+ "home.tvm.bandTv": {"text": "TV", "from": "TV"},
+ "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"text": "Thêm tất cả {n}", "from": "Add all {n}"},
  "home.tvm.addGroup": {"text": "Thêm cả nhóm", "from": "Add the whole group"},
  "home.tvm.addGroupTip": {"text": "Các kênh nhà cung cấp thêm vào nhóm sau này cũng sẽ tự động được thêm vào", "from": "Channels the provider adds to the group later join too"},

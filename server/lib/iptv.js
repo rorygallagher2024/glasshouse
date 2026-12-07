@@ -45,6 +45,15 @@ var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
+var RadioMux = require('./iptv-tsaudio').RadioMux;
+var TS_NULLS = require('./iptv-tsaudio').NULLS;
+/*
+ * A radio station's relay sends null packets whenever it has sent nothing for
+ * RADIO_IDLE_MS: the receiver sends a station in bursts of 64 KB some 3 s
+ * apart, the first after 3.5 s, and the TV's player hung up on a stream
+ * silent for 3 s and asked again, never getting a burst in time.
+ */
+var RADIO_IDLE_MS = 100;
 var Teletext = require('./iptv-teletext').Teletext;
 var iptvParse = require('./iptv-parse');
 var xtreamArchiveUrl = iptvParse.xtreamArchiveUrl;
@@ -1340,9 +1349,16 @@ function groups(id, cb) {
   (selection.hidden[id] || []).forEach(function (name) { hidden[name] = true; });
   selection.sections.forEach(function (s) { if (s.kind === 'group' && s.pl === id) sections[s.group] = s.id; });
   lineupOf(id).forEach(function (c) { carried[c.group] = (carried[c.group] || 0) + 1; });
+  // A tuner's bouquets are TV or radio (band), which the dashboard lists apart.
+  var radio = null;
+  if (p.kind === 'enigma2') {
+    radio = {};
+    (isArray(meta.radioGroups) ? meta.radioGroups : []).forEach(function (name) { radio[name] = true; });
+  }
   cb({ ok: true, total: meta.groupsTotal, channels: meta.channels, cut: g.cut,
     groups: g.list.map(function (x) {
       var out = { name: String(x[0]), count: x[1] };
+      if (radio) out.band = radio[out.name] ? 'radio' : 'tv';
       if (hidden[out.name]) out.hidden = true;
       if (sections[out.name]) out.section = sections[out.name];
       if (carried[out.name]) out.inLineup = carried[out.name];
@@ -1610,6 +1626,10 @@ function streamUrl(id, key, as) {
      * asks for another for this play only. tsUrl names the channel for a
      * takeover (enigma2Free) whichever is played.
      */
+    // A radio station: its sound as it comes, through the relay (relayStream), with nothing to transcode.
+    if (p.kind === 'enigma2' && enigma2Radio(url)) {
+      return { url: url, tsUrl: url, format: 'ts', output: 'ts', outputs: ['ts'], radio: true, account: false, maxConnections: null, switchable: false };
+    }
     if (p.kind === 'enigma2') {
       var outs = tunerOutputs(p), out = as && outs.indexOf(as) !== -1 ? as : tunerOutput(p, key, outs);
       var target = out === 'hls' ? enigma2HlsUrl(url, hlsOf(id)) : out === 'transcode' ? url.replace(/^(https?:\/\/[^\/:]+)(?::\d+)?/i, '$1:' + transcodePortOf(p)) : url;
@@ -2000,6 +2020,14 @@ function hlsOf(id) {
 }
 
 // An Enigma2 stream's program number: the service ID, the reference's fourth field (hex).
+// Whether an Enigma2 stream is a radio service: its reference's third field, the service type, 2 or 0xA (radio with AAC).
+function enigma2Radio(url) {
+  var path = '';
+  try { path = decodeURIComponent(urlLib.parse(url).pathname || ''); } catch (e) { return false; }
+  var type = parseInt(path.replace(/^\//, '').split(':')[2], 16);
+  return type === 2 || type === 10;
+}
+
 function enigma2Program(url) {
   var path = '';
   try { path = decodeURIComponent(urlLib.parse(url).pathname || ''); } catch (e) { return 0; }
@@ -2109,6 +2137,10 @@ function relayStream(id, key, req, res, as, pick) {
   // The encoder's stream has a program of its own (1), not the channel's.
   var sound = tuner ? new TsAudio(pick, s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
+  // A radio station goes out with a black picture, which the TV's player takes where it refuses one with no video.
+  var radio = tuner && s.radio ? new RadioMux(sound) : null;
+  var sentAt = 0, keepAlive = null;
+  function stopKeepAlive() { clearInterval(keepAlive); keepAlive = null; }
 
   // Before the stream has started, Home hears why; after, the stream is asked for again.
   function fail(code, why) {
@@ -2187,6 +2219,14 @@ function relayStream(id, key, req, res, as, pick) {
       }
       if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'video/MP2T', 'Cache-Control': 'no-store' });
       else if (rejoins++ < RELAY_REJOIN_LOGS) console.log('iptv: relay for ' + id + ' rejoined the stream after ' + (nowMs() - lostAt) + ' ms');
+      if (radio && !keepAlive) {
+        keepAlive = setInterval(function () {
+          if (closed) return stopKeepAlive();
+          if (nowMs() - sentAt < RADIO_IDLE_MS) return;
+          sentAt = nowMs();
+          res.write(TS_NULLS);
+        }, RADIO_IDLE_MS);
+      }
       lostAt = 0;
       flowingSince = nowMs();
       var quiet = function () {
@@ -2207,6 +2247,8 @@ function relayStream(id, key, req, res, as, pick) {
         clearTimeout(stallTimer);
         if (upstream !== mine || closed) return;
         var out = splice ? splice.feed(chunk) : sound ? sound.feed(chunk) : chunk;
+        if (radio) out = out && out.length ? radio.feed(out) : null;
+        if (out && out.length) sentAt = nowMs();
         /*
          * The channel started again from new timestamps (a provider seen doing so,
          * refusing and repeating meanwhile): ended here, Home opens it again at once
@@ -2245,6 +2287,7 @@ function relayStream(id, key, req, res, as, pick) {
   }
   // A channel change hangs up at once: an account may allow one connection.
   function hangUp() {
+    stopKeepAlive();
     if (reader) releaseTracks(id + ':' + key, reader);
     if (closed) return;
     closed = true;
@@ -2254,7 +2297,7 @@ function relayStream(id, key, req, res, as, pick) {
   req.on('close', hangUp);
   res.on('close', hangUp);
   // Ended from this side (the tuner's stream over): no 'close' follows on every node.
-  res.on('finish', function () { if (reader) releaseTracks(id + ':' + key, reader); });
+  res.on('finish', function () { stopKeepAlive(); if (reader) releaseTracks(id + ':' + key, reader); });
   ask(s.url, 0);
 }
 

@@ -672,22 +672,39 @@ function encodeUrlChars(u) {
 }
 
 /*
- * The receiver's TV bouquets, [{ref, name}]: services whose reference starts
- * 1:7:, the rest being channels. Also the check that the address and login
- * are right, which a 401 answers as a login refused.
+ * The receiver's bouquets, [{ref, name}]: its TV bouquets, then its radio
+ * ones ("<provider> - <anything>" named "<provider> Radio", whatever
+ * language the receiver gave), services whose reference starts 1:7:, the rest being channels. OpenWebif
+ * lists the TV ones with no reference asked, the radio ones under the radio
+ * root, and names a radio bouquet 1:7:1 like a TV one; its M3U still gives its
+ * radio services (1:0:2:), which stream from the same port. The TV list is
+ * also the check that the address and login are right, which a 401 answers
+ * as a login refused; radio bouquets that cannot be read are left out.
  */
+var ENIGMA2_RADIO_ROOT = '1:7:2:0:0:0:0:0:0:0:FROM BOUQUET "bouquets.radio" ORDER BY bouquet';
 function enigma2Bouquets(src, cb) {
   var list = [];
-  var reader = new parse.JsonArrayReader(function (s) {
-    if (!s || typeof s !== 'object') return;
-    var ref = String(s.servicereference || ''), name = String(s.servicename || '');
-    if (!/^1:7:/.test(ref) || !name || list.length >= ENIGMA2_BOUQUETS_MAX) return;
-    list.push({ ref: ref, name: name });
-  });
-  download(enigma2Url(src, '/api/getservices'), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, reader, function (err) {
+  function reader(radio) {
+    return new parse.JsonArrayReader(function (s) {
+      if (!s || typeof s !== 'object') return;
+      var ref = String(s.servicereference || ''), name = String(s.servicename || '');
+      if (!/^1:7:/.test(ref) || !name || list.length >= ENIGMA2_BOUQUETS_MAX) return;
+      // A radio bouquet is named for its provider and Radio: "CANAL+ - Kanały radiowe" is "CANAL+ Radio",
+      // with no dash, which the dashboard and Home would read as a prefix. One with no provider in its name
+      // ("Favourites (Radio)") keeps it.
+      if (radio && name.indexOf(' - ') > 0) name = name.slice(0, name.indexOf(' - ')) + ' Radio';
+      list.push(radio ? { ref: ref, name: name, radio: true } : { ref: ref, name: name });
+    });
+  }
+  var tv = reader(false);
+  download(enigma2Url(src, '/api/getservices'), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, tv, function (err) {
     if (err) return cb(err);
-    if (reader.notArray() !== null) return cb(fail('format', { detail: 'bouquets' }));
-    cb(null, list);
+    if (tv.notArray() !== null) return cb(fail('format', { detail: 'bouquets' }));
+    var count = list.length, radio = reader(true);
+    download(enigma2Url(src, '/api/getservices?sRef=' + encodeURIComponent(ENIGMA2_RADIO_ROOT)), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, radio, function (err2) {
+      if (err2 || radio.notArray() !== null) list.length = count;
+      cb(null, list);
+    });
   });
 }
 
@@ -763,7 +780,9 @@ function enigma2Playlist(src, cb) {
     say({ progress: { bouquets: bouquets.length } });
     enigma2Hls(src, function (hls) {
       enigma2Transcoding(src, function (transcoding) {
-        readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls, transcoding: transcoding });
+        // The radio bouquets' names, for the dashboard to list them apart from the TV ones.
+        var radio = bouquets.filter(function (b) { return b.radio; }).map(function (b) { return b.name; });
+        readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls, transcoding: transcoding, radioGroups: radio });
       });
     });
   });
