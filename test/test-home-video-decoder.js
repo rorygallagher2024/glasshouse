@@ -2,7 +2,7 @@
  * test/test-home-video-decoder.js - Glasshouse Home's video wallpaper lets the
  * preview's <video> have the TV's decoder
  *
- * Runs the handover from home.html: an Internet TV stream, channel or input
+ * Runs the handover from home.html: an IPTV stream, channel or input
  * taking the preview empties the wallpaper's <video>, and the wallpaper comes
  * back once the preview lets its stream go, but not while a channel change
  * hands the preview straight to the next.
@@ -50,13 +50,13 @@ var run = sandbox({
   wallChoice: 'video', wallVideoNeedsRestart: false, walls: 0,
   setTimeout: function (fn) { timers.push(fn); }
 },
-  'var wallVideoEl = wall, tilePreview = { gen: 0, opening: null }, tvStream = { gen: 0, claim: -1, item: null };' +
+  'var wallVideoEl = wall, tilePreview = { gen: 0, opening: null }, tvStream = { gen: 0, claim: -1, item: null }, iptv = { tvStream: tvStream };' +
   'function $(id) { return id === "pvVideo" ? preview : id === "wall-caption" ? caption : null; }' +
   'function updateWall() { walls++; }' +
   src.slice(start, end));
 function flush() { var due = timers; timers = []; due.forEach(function (fn) { fn(); }); }
 
-// Playing: the wallpaper has a stream; an Internet TV channel takes the preview.
+// Playing: the wallpaper has a stream; an IPTV channel takes the preview.
 wall.setAttribute('src', 'http://media.example/coast.mov');
 wall.oncanplay = function () {};
 run('wallVideoYield()');
@@ -116,7 +116,7 @@ assert.ok(noteStart !== -1, 'noteWallVideoOutput is in home.html');
 var outPreview = fakeVideo();
 var runOut = sandbox({ preview: outPreview, wallVideoPlaying: true, wallVideoOffScreen: 0, wallVideoNeedsRestart: false,
   document: { documentElement: { classList: { contains: function () { return false; } } } } },
-  'var tilePreview = { gen: 0, opening: null }, tvStream = { gen: 0, claim: -1, item: null };' +
+  'var tilePreview = { gen: 0, opening: null }, tvStream = { gen: 0, claim: -1, item: null }, iptv = { tvStream: tvStream };' +
   'function $() { return preview; }' + src.slice(start, src.indexOf('  function unloadWallVideo')) +
   src.slice(noteStart, noteEnd + '\n  }\n'.length));
 runOut('noteWallVideoOutput(false)');

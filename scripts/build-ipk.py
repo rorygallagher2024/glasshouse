@@ -11,7 +11,8 @@ webOS-Packager-Version). This script lays out the app directory and writes
 the manifest from what the packager produced.
 
 The server files are exactly deploy.sh's FILES, read from deploy.sh so there is
-one list. Nothing else from server/ goes in - in particular no config.json,
+one list, plus bin/homerelay, compiled here from native/homerelay (it needs
+`pip install ziglang==0.14.1`). Nothing else from server/ goes in - in particular no config.json,
 which can hold a broker password.
 
     scripts/build-ipk.py            -> dist/<id>_<version>_all.ipk
@@ -41,6 +42,7 @@ ICON_URI = ('https://raw.githubusercontent.com/rorygallagher2024/glasshouse/'
             'main/server/assets/dashboard-app/assets/icon130.png')
 
 EXECUTABLE = re.compile(r'(\.sh$|/tvwebctl$|^tvwebctl$)')
+NATIVE = os.path.join(ROOT, 'native')
 
 
 def version():
@@ -158,7 +160,11 @@ def stage(app, ver):
             data = compact_i18n(data)
         put(os.path.join(app, 'payload', 'server', rel), data,
             0o755 if EXECUTABLE.search(rel) else 0o644)
-    return len(payload)
+    # The Magic Remote's Home relay for webOS 2 and 3 (server/lib/homerelay.js).
+    sys.path.insert(0, os.path.join(NATIVE, 'homerelay'))
+    import build as homerelay
+    homerelay.build(os.path.join(app, 'payload', 'server', 'bin', 'homerelay'))
+    return len(payload) + 1
 
 
 def main():

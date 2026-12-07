@@ -1,0 +1,169 @@
+/**
+ * test/test-hacamera.js - A camera card sent to command/haCamera opens the
+ * camera app, installed the first time, and its button, Back, its time
+ * running out or a newer card each end it with one event; the camera is
+ * handed out only for the card's own token while it stands.
+ *
+ * Strict ES5: runs on node 0.12.
+ */
+var assert = require('assert');
+
+// Timers are kept rather than run, so the server's own timeout fires when
+// the test says.
+var timers = [];
+global.setTimeout = function (fn, ms) { var t = { fn: fn, ms: ms, unref: function () {} }; timers.push(t); return t; };
+global.clearTimeout = function (t) { var i = timers.indexOf(t); if (i !== -1) timers.splice(i, 1); };
+
+var haCamera = require('../server/lib/hacamera');
+
+console.log('Running test-hacamera.js ...');
+
+var launches = [], events = [], appActions = [], installedNow = false, refuseLaunch = false;
+function tok() { return launches[launches.length - 1].params.token; }
+haCamera.init({
+  luna: function (uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/launch') launches.push(params);
+    cb(refuseLaunch ? { returnValue: false, errorText: 'no' } : { returnValue: true });
+  },
+  tvApp: function (action, cb) {
+    appActions.push(action);
+    if (action === 'status') return cb({ ok: true, installed: installedNow });
+    if (action === 'install') { installedNow = true; return cb({ ok: true }); }
+  },
+  publish: function (ev) { events.push(ev); }
+});
+
+// Parsing: a camera is required; no default buttons; top-right by default.
+var p = haCamera.parse({ title: 'Door', camera: 'Camera.Front_Door' }).card;
+assert.strictEqual(p.camera, 'camera.front_door');
+assert.strictEqual(p.options.length, 0);
+assert.strictEqual(p.position, 'top-right');
+assert.strictEqual(p.timeout, 30);
+assert.strictEqual(p.id, 'camera');
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'bottom-left' }).card.position, 'bottom-left');
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'middle' }).card.position, 'top-right');
+// Large unless compact is asked for.
+assert.strictEqual(p.size, 'large');
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'Compact' }).card.size, 'compact');
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'tiny' }).card.size, 'large');
+// A missing or wrong camera leaves the card without a picture, not unsent.
+var typo = haCamera.parse({ title: 'Door', camera: 'Camera.Front Door' });
+assert.strictEqual(typo.card.camera, '');
+assert.ok(/not a camera entity/.test(typo.warning));
+assert.strictEqual(haCamera.parse({ title: 'Door' }).card.camera, '');
+assert.strictEqual(haCamera.parse({ title: 'Door' }).warning, 'no camera');
+assert.strictEqual(haCamera.parse({ title: 'Door', camera: 'light.porch' }).card.camera, '', 'only a camera entity');
+assert.strictEqual(haCamera.parse({ title: 'Door', camera: 'camera.x/../../api' }).card.camera, '');
+assert.strictEqual(haCamera.parse({ title: 'Door', camera: 'camera.x' }).warning, '');
+assert.ok(haCamera.parse({ camera: 'light.porch' }).error, 'nothing to show at all');
+assert.ok(haCamera.parse('{nope').error);
+var many = haCamera.parse({ camera: 'camera.x', options: ['a', 'b', 'c', 'd', 'e'], timeout: 9999, focus: 3 }).card;
+assert.strictEqual(many.options.length, 4);
+assert.strictEqual(many.timeout, 600);
+assert.strictEqual(many.focus, 3);
+console.log('  ✓ a wrong camera leaves the card without a picture; no default buttons; top-right unless told');
+
+// First card: installed, then launched; the camera is for its token only.
+var result = null;
+haCamera.show(JSON.stringify({ id: 'doorbell', title: 'Door', camera: 'camera.front',
+  options: [{ id: 'unlock', label: 'Unlock' }, { id: 'dismiss', label: 'Dismiss' }], focus: 1 }),
+  function (r) { result = r; });
+assert.deepEqual(result, { ok: true });
+assert.deepEqual(appActions, ['status', 'install']);
+assert.strictEqual(launches[0].id, haCamera.APP);
+var token = tok();
+assert.ok(/^[0-9a-f]{32}$/.test(token));
+assert.strictEqual(haCamera.current(), null, 'no token, no card');
+assert.strictEqual(haCamera.busy(), true, 'a card is up');
+assert.strictEqual(haCamera.current(token).focus, 1);
+assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not told the entity');
+assert.strictEqual(haCamera.current(token).size, 'large', 'the page is told the size');
+assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
+assert.strictEqual(haCamera.cameraFor('0000'), '');
+assert.strictEqual(haCamera.answer(token, 'nope'), false, 'an option the card does not have');
+assert.strictEqual(haCamera.answer(token, 'unlock'), true);
+assert.deepEqual(events, [{ event_type: 'answer', id: 'doorbell', choice: 'unlock', label: 'Unlock' }]);
+assert.strictEqual(haCamera.cameraFor(token), '', 'nothing once the card has ended');
+assert.strictEqual(haCamera.busy(), false, 'and no card is up');
+assert.strictEqual(haCamera.answer(token, 'unlock'), false, 'answered once');
+console.log('  ✓ a button press is published once, and the camera ends with the card');
+
+// A compact card reaches the page as compact.
+haCamera.show({ id: 'compact', camera: 'camera.front', size: 'compact' });
+assert.strictEqual(haCamera.current(tok()).size, 'compact');
+haCamera.answer(tok(), '', 'dismissed');
+events = [];
+console.log('  ✓ the page is told the card\'s size');
+
+// Installed already: launched at once. A newer card replaces it.
+events = [];
+appActions = [];
+haCamera.show({ id: 'one', camera: 'camera.a' });
+var first = tok();
+haCamera.show({ id: 'two', camera: 'camera.b' });
+assert.deepEqual(appActions, [], 'looked at once only');
+assert.deepEqual(events, [{ event_type: 'replaced', id: 'one' }]);
+assert.strictEqual(haCamera.cameraFor(first), '');
+assert.strictEqual(haCamera.answer(tok(), '', 'dismissed'), true);
+assert.deepEqual(events[1], { event_type: 'dismissed', id: 'two' });
+console.log('  ✓ a newer card replaces the one up, and Back dismisses');
+
+// Left alone, the server's own backstop ends it.
+events = [];
+timers = [];
+haCamera.show({ id: 'lost', camera: 'camera.a', timeout: 10 });
+assert.strictEqual(timers[0].ms, 15000);
+timers.shift().fn();
+assert.deepEqual(events, [{ event_type: 'timeout', id: 'lost' }]);
+console.log('  ✓ a card left alone times out');
+
+// Taken away from Home Assistant, and a launch the TV refuses.
+events = [];
+haCamera.show({ id: 'door', camera: 'camera.a' });
+assert.strictEqual(haCamera.close('other'), false);
+assert.strictEqual(haCamera.close('door'), true);
+refuseLaunch = true;
+haCamera.show({ id: 'nope', camera: 'camera.a' }, function (r) { result = r; });
+assert.strictEqual(result.ok, false);
+assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }, { event_type: 'failed', id: 'nope' }]);
+console.log('  ✓ haCameraClose takes the card away, and a refused launch is failed');
+
+// A question going up ends the card at once, as the TV closes its window.
+events = [];
+refuseLaunch = false;
+var shown = 0;
+haCamera.init({ onShow: function () { shown++; } });
+haCamera.show({ id: 'door', camera: 'camera.a' });
+assert.strictEqual(shown, 1, 'the question up is told to give way');
+assert.strictEqual(haCamera.replace(), true);
+assert.strictEqual(haCamera.replace(), false);
+assert.deepEqual(events, [{ event_type: 'replaced', id: 'door' }]);
+console.log('  ✓ a card gives way to a question with replaced');
+
+// Without Home Assistant's API there would be no picture: refused, and told.
+events = [];
+launches = [];
+refuseLaunch = false;
+haCamera.init({ haReady: function () { return false; } });
+haCamera.show({ id: 'noha', camera: 'camera.a' }, function (r) { result = r; });
+assert.strictEqual(result.ok, false);
+assert.strictEqual(launches.length, 0);
+assert.deepEqual(events, [{ event_type: 'failed', id: 'noha' }]);
+console.log('  ✓ a card is refused while Home Assistant\'s API is not set up');
+
+// A wrong camera name still shows the card, without a picture: Home
+// Assistant's API is not needed for it, and the stream has nothing to serve.
+events = [];
+launches = [];
+haCamera.show({ id: 'typo', title: 'Door', camera: 'camera.Front Door', options: ['Unlock'] }, function (r) { result = r; });
+assert.strictEqual(result.ok, true);
+assert.strictEqual(launches.length, 1);
+var typoToken = launches[0].params.token;
+assert.strictEqual(haCamera.current(typoToken).picture, false);
+assert.strictEqual(haCamera.current(typoToken).title, 'Door');
+assert.strictEqual(haCamera.cameraFor(typoToken), '');
+assert.strictEqual(haCamera.answer(typoToken, 'Unlock'), true);
+assert.deepEqual(events, [{ event_type: 'answer', id: 'typo', choice: 'Unlock', label: 'Unlock' }]);
+console.log('  ✓ a card with a wrong camera name is shown without a picture and answered as usual');
+
+console.log('\nALL test-hacamera.js assertions passed!\n');

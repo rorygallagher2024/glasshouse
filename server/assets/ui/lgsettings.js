@@ -91,11 +91,15 @@ document.addEventListener('change', e => {
   const sel = e.target.closest('select[data-lgs]');
   if (sel) setLgs(sel, sel.value);
   const range = e.target.closest('input[type=range][data-lgs]');
-  if (range) setLgs(range, Number(range.value));
+  // A point of multipoint white balance names its entry and colour.
+  if (range) {
+    const point = range.dataset.wbp && range.dataset.wbp.split(':');
+    setLgs(range, point ? { point: Number(point[0]), channel: point[1], value: Number(range.value) } : Number(range.value));
+  }
 });
 document.addEventListener('input', e => {
   const range = e.target.closest('input[type=range][data-lgs]');
-  if (range) range.nextElementSibling.textContent = lgsNumber(Number(range.min), Number(range.value), range.dataset.fmt);
+  if (range) range.closest('.lgs-range').querySelector('.num').textContent = lgsNumber(Number(range.min), Number(range.value), range.dataset.fmt);
 });
 
 /*
@@ -145,6 +149,15 @@ function lgsInactive(r) {
   return r.section === 'picture'
     ? t('lgs.pictureInactive', 'Not available in the current picture mode, or for what is on screen.')
     : t('lgs.inactive', 'Not available with the TV’s current input or sound output.');
+}
+
+// The Remote tab's Pointer rows, left hidden on a TV that reports none.
+async function loadRemotePointer() {
+  let d;
+  try { d = await (await fetch(api('/api/lgsettings?section=pointer'), { cache: 'no-store' })).json(); } catch (e) { return; }
+  const rows = (d.rows || []).filter(r => r.section === 'pointer');
+  q('disc-remote-pointer').hidden = !rows.length;
+  q('remote-lgs-pointer').innerHTML = rows.map(lgsRow).join('');
 }
 
 // The Advanced tab's HDMI inputs and the SIMPLINK rows in Devices. Sound, and

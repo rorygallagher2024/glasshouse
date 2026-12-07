@@ -33,6 +33,7 @@ var context = {
   },
   setTimeout: function (fn, delay) { timers.push({ fn: fn, delay: delay }); },
   document: {
+    addEventListener: function () {},
     body: { appendChild: function (a) { assert.strictEqual(a.href, 'blob:picture'); } },
     createElement: function (tag) {
       assert.strictEqual(tag, 'a');

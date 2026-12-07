@@ -84,3 +84,60 @@ window.fetch = (...a) => netFetch(...a).catch(e => {
   x.offline = true;
   throw x;
 });
+
+/*
+ * The gallery shared by the Screensaver tab and the Inputs tab's No Signal
+ * screens: a card with a picture of the screen, its name, what it does and a
+ * line or two under it, and a stage above showing the one in use.
+ */
+function galleryFallbackSvg() {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l2 2-2 2M13 13h3"/></svg>';
+}
+
+// o: { attr (the data- attribute naming it), id, on, disabled, preview, name, desc, meta (HTML) }
+function galleryCardHtml(o) {
+  const prev = o.preview || '';
+  return `
+    <button type="button" class="ss-card${o.on ? ' on' : ''}" data-${o.attr}="${esc(o.id)}"
+            ${o.disabled ? 'disabled' : ''}>
+      <div class="ss-thumb">
+        ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
+        <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${galleryFallbackSvg()}</div>
+        ${o.on ? `<span class="ss-card-badge"><span class="ss-live-dot" aria-hidden="true"></span>${esc(t('ss.inUse', 'In use'))}</span>` : ''}
+      </div>
+      <div class="ss-card-body">
+        <div class="ss-name">${esc(o.name)}</div>
+        <div class="ss-desc">${esc(o.desc || '')}</div>
+        ${o.meta || ''}
+      </div>
+    </button>`;
+}
+
+// The stage's picture, name, description and lines under it, by the ids
+// {pfx}-hero-title, -desc, -meta, -img and -empty. o: { title, desc, meta (HTML), preview }
+function fillGalleryHero(pfx, o) {
+  const title = q(pfx + '-hero-title');
+  const desc = q(pfx + '-hero-desc');
+  const meta = q(pfx + '-hero-meta');
+  const img = q(pfx + '-hero-img');
+  const empty = q(pfx + '-hero-empty');
+  if (!title) return;
+  if (title.textContent !== o.title) title.textContent = o.title;
+  if (desc && desc.textContent !== (o.desc || '')) desc.textContent = o.desc || '';
+  if (meta) {
+    const extra = o.meta || '';
+    if (meta.innerHTML !== extra) meta.innerHTML = extra;
+    meta.hidden = !extra;
+  }
+  if (!img || !empty) return;
+  if (o.preview) {
+    if (img.getAttribute('src') !== o.preview) img.setAttribute('src', o.preview);
+    img.hidden = false;
+    empty.hidden = true;
+  } else {
+    img.hidden = true;
+    if (img.hasAttribute('src')) img.removeAttribute('src');
+    empty.innerHTML = galleryFallbackSvg();
+    empty.hidden = false;
+  }
+}

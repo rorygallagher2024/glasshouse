@@ -658,6 +658,72 @@ test('closeRunningApp kills web apps, closes native apps, handles close all, and
   });
 });
 
+/*
+ * Saved web pages: bookmark tiles of LG's browser or of the Chromium port, as
+ * webOS 10.3 (a C5) lists them. sam's own tiles for both browsers are default
+ * launch points, and stay with their apps.
+ */
+function pageTv() {
+  var tv = { lps: [
+    { id: 'com.webos.app.browser', launchPointId: 'com.webos.app.browser_default', lptype: 'default', title: 'Web Browser' },
+    { id: 'io.github.sarahahzub.chromium', launchPointId: 'io.github.sarahahzub.chromium_default', lptype: 'default', title: 'Chromium Browser' },
+    { id: 'com.webos.app.browser', launchPointId: '501', lptype: 'bookmark', title: 'Live Sports', params: { target: 'https://example.com/sports' } },
+    { id: 'io.github.sarahahzub.chromium', launchPointId: '502', lptype: 'bookmark', title: 'Weather', params: { target: 'https://example.com/weather' } }
+  ] };
+  tv.luna = function (uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/listApps') {
+      return cb({ apps: [
+        { id: 'com.webos.app.browser', title: 'Web Browser', systemApp: true, folderPath: '/usr/palm/applications/com.webos.app.browser' },
+        { id: 'io.github.sarahahzub.chromium', title: 'Chromium Browser', removable: true,
+          folderPath: '/media/developer/apps/usr/palm/applications/io.github.sarahahzub.chromium' }
+      ] });
+    }
+    if (uri === 'com.webos.applicationManager/listLaunchPoints') return cb({ returnValue: true, launchPoints: tv.lps });
+    cb({ returnValue: true });
+  };
+  return tv;
+}
+
+test('getApps lists pages saved for either browser, the browsers installed and the one chosen', function (done) {
+  var tv = pageTv();
+  init({ luna: tv.luna, config: { allowControl: true, savedPages: { browser: 'io.github.sarahahzub.chromium' } } });
+  apps.getApps(function (r) {
+    assert.deepEqual(r.savedPages.map(function (p) { return [p.launchPointId, p.title, p.address]; }), [
+      ['501', 'Live Sports', 'https://example.com/sports'],
+      ['502', 'Weather', 'https://example.com/weather']
+    ]);
+    var chromium = r.installed.filter(function (a) { return a.id === 'io.github.sarahahzub.chromium'; })[0];
+    assert.strictEqual(chromium.title, 'Chromium Browser', 'not renamed after a page saved for it');
+    assert.deepEqual(r.pageBrowsers, [
+      { id: 'com.webos.app.browser', title: 'Web Browser' },
+      { id: 'io.github.sarahahzub.chromium', title: 'Chromium Browser' }
+    ]);
+    assert.strictEqual(r.pageBrowser, 'io.github.sarahahzub.chromium');
+    init({ luna: tv.luna, config: { allowControl: true, savedPages: { browser: 'com.netflix.ninja' } } });
+    apps.getApps(function (r2) {
+      assert.strictEqual(r2.pageBrowser, 'com.webos.app.browser', 'LG\'s, unless a browser that reads target is chosen');
+      done();
+    });
+  });
+});
+
+test('setPageBrowser saves a browser that opens saved pages, and nothing else', function (done) {
+  var controls = require('../server/lib/controls');
+  var config = { allowControl: true };
+  var written = [];
+  controls.init({ config: config, writeSettings: function (change, cb) { written.push(change); cb(null); } });
+  controls.doControl('setPageBrowser', 'io.github.sarahahzub.chromium', function (r) {
+    assert.ok(r.ok, JSON.stringify(r));
+    assert.deepEqual(written, [{ savedPages: { browser: 'io.github.sarahahzub.chromium' } }]);
+    assert.strictEqual(require('../server/lib/browsers').chosen(config), 'io.github.sarahahzub.chromium');
+    controls.doControl('setPageBrowser', 'com.netflix.ninja', function (r2) {
+      assert.strictEqual(r2.ok, false);
+      assert.strictEqual(written.length, 1);
+      done();
+    });
+  });
+});
+
 var failures = 0;
 
 /*

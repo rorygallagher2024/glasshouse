@@ -156,7 +156,7 @@ var HA_NAME = /^[a-z][a-z0-9_]{0,31}$/;
 var HA_ENTITY = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 var MAX_HA_ENTITIES = 24;
 var MAX_HA_LIST_ENTITIES = 100;
-var NEEDS_HA_ERROR = msg('srv.saver.needsHa', 'Configure the Home Assistant API on the HA and MQTT tab first.');
+var NEEDS_HA_ERROR = msg('srv.saver.needsHaConnect', 'Connect to Home Assistant on the Home Assistant tab first.');
 /*
  * Homebrew Channel apps that ship a screen saver as one QML file, which they
  * bind-mount over LG's qml/main.qml themselves: Custom Screensaver, the two
@@ -730,6 +730,56 @@ function validateFolder(dir, name) {
 // The screen savers, LG's first, each { id, label, description, builtin, ... }.
 // Reads the folders again, so one just added on the TV is there.
 function catalog() { return scanSavers().list; }
+
+var BUILTIN_PREVIEW_DIR = path.join(__dirname, '..', 'assets', 'screensaver-previews');
+var PREVIEW_EXTS = [
+  { name: 'preview.jpg', mime: 'image/jpeg' },
+  { name: 'preview.jpeg', mime: 'image/jpeg' },
+  { name: 'preview.png', mime: 'image/png' },
+  { name: 'preview.webp', mime: 'image/webp' }
+];
+
+function findLocalPreview(dir) {
+  if (!dir) return null;
+  for (var i = 0; i < PREVIEW_EXTS.length; i++) {
+    var candidate = path.join(dir, PREVIEW_EXTS[i].name);
+    try {
+      var st = fs.lstatSync(candidate);
+      if (!st.isSymbolicLink() && st.isFile()) {
+        return { file: candidate, mime: PREVIEW_EXTS[i].mime };
+      }
+    } catch (e) {}
+  }
+  return null;
+}
+
+function previewFile(id) {
+  if (typeof id !== 'string' || !id) return null;
+  if (id === 'random' || id === 'stock') {
+    var special = path.join(BUILTIN_PREVIEW_DIR, id + '.jpg');
+    return fs.existsSync(special) ? { file: special, mime: 'image/jpeg' } : null;
+  }
+  var e = saverById(id);
+  if (!e) return null;
+  if (e.builtin) {
+    var builtinPath = path.join(BUILTIN_PREVIEW_DIR, e.id + '.jpg');
+    return fs.existsSync(builtinPath) ? { file: builtinPath, mime: 'image/jpeg' } : null;
+  }
+  return findLocalPreview(e.dir);
+}
+
+function previewUrlForEntry(e) {
+  if (!e || !e.id) return undefined;
+  if (e.builtin || e.id === 'stock' || e.id === 'random') {
+    return fs.existsSync(path.join(BUILTIN_PREVIEW_DIR, e.id + '.jpg'))
+      ? '/assets/screensaver-previews/' + e.id + '.jpg'
+      : undefined;
+  }
+  if (findLocalPreview(e.dir)) {
+    return '/api/screensaver/preview?id=' + encodeURIComponent(e.id);
+  }
+  return undefined;
+}
 
 function saverById(id) {
   // The Video saver is available, or not, with Home's playlist.
@@ -1399,10 +1449,12 @@ function screensaverList() {
     var listItems = e.entityList ? effectiveSaverEntityList(e) : null;
     var needsHa = saverMissingHa(e);
     var hasColor = e.uses && e.uses.indexOf('color') !== -1;
+    var prev = previewUrlForEntry(e);
     out.push({
       id: e.id,
       label: e.label,
       description: e.description,
+      preview: prev,
       active: e.id === cur,
       available: e.id === 'stock' || (!heldBack() && !e.problem && !needsHa),
       needsHa: needsHa || undefined,
@@ -1456,6 +1508,7 @@ function screensaverList() {
         id: 'random',
         label: msg('srv.saver.random', 'Random'),
         description: msg('srv.saver.random.desc', 'Picks a different screen saver each time the screen saver appears.'),
+        preview: previewUrlForEntry(RANDOM),
         active: cur === 'random',
         available: !heldBack(),
         builtin: true
@@ -2416,6 +2469,7 @@ module.exports = {
   screensaverBrightness: screensaverBrightness,
   screensaverMode: screensaverMode,
   screensaverList: screensaverList,
+  previewFile: previewFile,
   switching: switching,
   detectExternal: detectExternal,
   heldBack: heldBack,

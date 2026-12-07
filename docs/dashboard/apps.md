@@ -1,20 +1,34 @@
 # Apps
 
-The **Apps** tab, `/?tab=apps`, has two groups: **Apps**, for installing and removing apps and the web pages saved to the Home screen; and **Background**, for the memory LG's background apps and services take up. What the remote's keys do is on the [Remote](remote.md) tab.
+The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Installed**, **Catalog**, **Background**, and **DNS app configuration** when the TV sandboxes apps) and a segmented bar underneath to switch between the **Installed**, **Catalog**, **Background**, and **Network** views. When catalog updates are available, the Catalog card and tab show how many. What the remote's keys do is on the [Remote](remote.md) tab.
 
-## Apps
+## Installed
 
 ### Manage applications
 
 ![Manage applications, listing each installed app with its size and Launch and Uninstall buttons](../screenshots/apps-manage.png)
 
-Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, and storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead.
+Lists the apps downloaded from the LG store or installed by hand in a card grid, with their version, vendor, a live filter field when several are installed, and a storage badge showing disk footprint. Launch opens the application on the TV, while Uninstall deletes an app completely and frees its storage. LG's built-in apps can't be removed this way; they can be [hidden](home.md#hide-home-screen-system-apps) instead.
+
+### Remove LG-pushed apps
+
+Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalInstallationOnly: true`, `removable: true`) that LG pushes into `/media/cryptofs/apps/usr/palm/applications` in the background, while keeping the LG Content Store working. Switching it on records any existing stub apps as a baseline so they are left alone; only newly pushed stubs, or baseline stubs uninstalled later and then re-pushed by LG, are removed. While the Privacy tab's **Everything** ad blocker is on, forced pushes are already blocked at the network level, and this toggle stays available if you later switch back to **Ads & telemetry**.
+
+### Saved web pages
+
+![Saved web pages, two pages with Edit and Remove buttons, and the fields for adding another](../screenshots/apps-saved-pages.png)
+
+Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
+
+With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser.
+
+## Catalog
 
 ### Install homebrew apps
 
 ![Install homebrew apps, with category filters, a search box and the Homebrew Channel catalog, each app with its size and an Install button](../screenshots/apps-install.png)
 
-Lists the Homebrew Channel catalog, with category filters (All, Media, Games, Utilities, Ambilight, Screensavers) and keyword search, and Install, Update or Uninstall for each app, with Launch beside an installed one. The catalog shows 12 apps at a time in a card grid, with **Show 12 more** beneath; a search or category looks through the whole catalog. Downloads are checked against the catalog before they are installed, and the dashboard asks first when something needs a decision, such as replacing a copy installed from the LG store.
+Lists the Homebrew Channel catalog with a unified toolbar holding category filters (All, **Updates** when updates exist, Media, Games, Utilities, Ambilight, Screensavers), keyword search, and a **Refresh** button, with Install, Update or Uninstall for each app and Launch beside an installed one. The catalog shows 12 apps at a time in a card grid, with **Show 12 more** beneath; a search or category looks through the whole catalog. Downloads are checked against the catalog before they are installed, and the dashboard opens a confirmation modal when something needs a decision, such as replacing a copy installed from the LG store.
 
 The outlined **View source** control beside Install, Update or Uninstall opens an app's declared source repository in a new browser tab when its catalog provides a valid absolute HTTPS address. It stays available while installation is disabled, in progress or complete. Apps without a valid source address have no source control.
 
@@ -26,6 +40,8 @@ After a [settings backup](server.md#glasshouse) is restored, the apps it listed 
 
 Catalogs other than the Homebrew Channel's, such as the one a developer keeps for a fork of an app. Pasting a catalog's address and choosing **Add catalog** lists its apps here, each with Install, Update or Uninstall (and Launch, once installed) and the catalog it is from, and they are checked for updates with the rest. A GitHub repository's page can be pasted in place of the address, and the dashboard reads the `repo.json` it keeps, as many such catalogs do. Each catalog shows how many apps it offers, or why it could not be read, and **Remove** takes it off the list; apps installed from it stay on the TV. Their apps show 12 at a time in a card grid, as the Homebrew Channel's do, with a search box once there are more than 12.
 
+A catalog can include an app's manifest directly or link to a separate HTTPS manifest. If an app's manifest cannot be read, that app is skipped and the rest of the catalog still loads.
+
 These apps are listed apart from the Homebrew Channel's, so an app both list, such as YouTube AdFree and a fork of it, shows in each, and Install or Update installs the one in that list. Where the TV has an LG store app under the same id, as YouTube is for YouTube AdFree and its forks, the catalog's app shows as not installed, and installing it asks before replacing the store's. An app from an added catalog is never given root without asking, as for an install from a URL.
 
 Apps here also show **View source** when their catalog declares a valid HTTPS source address, regardless of where the repository is hosted.
@@ -36,15 +52,9 @@ Adding or removing a catalog needs **Install app from a URL or file** turned on,
 
 ![Install app from a URL or file while it is off, with the button that turns it on](../screenshots/apps-sideload.png)
 
-Installs an `.ipk` package from outside the catalog. **From URL...** downloads one from an http or https address, with an optional sha256 to check it against, and **Upload .ipk** sends one from the browser. Both show the same preview as a catalog install.
+Installs an `.ipk` package from outside the catalog. Side-by-side **From URL...** and **Upload .ipk** panels download an `.ipk` from an http or https address (with an optional sha256 to check it against) or upload one from the browser. Both show the same preview modal as a catalog install.
 
 It is off until it is switched on in this section (after a warning) or a token is set, since a package from outside the catalog can run anything on the TV. A request from the TV itself is always allowed.
-
-### Saved web pages
-
-![Saved web pages, two pages with Edit and Remove buttons, and the fields for adding another](../screenshots/apps-saved-pages.png)
-
-Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
 
 ## Background
 
@@ -58,13 +68,13 @@ Lists user-facing apps currently open or loaded in memory on the TV, sorted with
 
 LG keeps some apps loaded so they open faster, including ones that are never used, and each takes up memory. Each app is a tile with roughly how much memory it takes once loaded, and whether it is loaded now; choosing one switches it off, or keeps it ready again. A switched-off app's tile is dimmed and marked in orange, the colour the Apps tab uses for a change from LG's own setting.
 
-Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
+Switching an app off frees its memory once the app is next closed or the TV restarts, and it then takes a few seconds longer to open. **Search**, LG's search and voice app, is listed too: LG loads it once at each start, and with it off Search opens about a second slower (on a C2, 1.35 s rather than 0.28 s), which matters little if the remote's microphone button is set to something else. Switching it back on returns it to LG's setting. Home, Live TV, the HDMI inputs and the other parts the TV relies on are not listed, and the section only appears on TVs that keep such a list. On webOS 11.2 the TV keeps none in its settings; the list comes from the preload manager itself, which is told about switched-off apps at each start and switch-on.
 
 ### Turn off background services
 
 ![Turn off background services, each with what it does, its memory or effect, and a Disabled button](../screenshots/apps-services.png)
 
-Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
+Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
 
 **LG Account** is LG's account client. Settings waits for it before it opens, which with LG's servers blocked took up to 30 seconds on a B4 (webOS 10.3.2); off, Settings opened in under 2 seconds rather than 8. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working. It is offered on webOS 10, where LG's own list of services not to start holds it down; webOS 9 has no such list, and held down any other way, Settings waited for it longer.
 

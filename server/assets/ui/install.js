@@ -140,6 +140,11 @@ function renderCatalog() {
   const apps = d.apps || [];
   const writable = !appsData || appsData.writable !== false;
   q('apps-catalog-summary').textContent = d.ok ? t('apps.count', '{n} apps', { n: apps.length }) : '';
+  const updBtn = q('catalog-cat-updates');
+  const hasUpd = apps.some(a => a.state === 'update');
+  if (updBtn) updBtn.hidden = !hasUpd;
+  if (catalogCategory === 'updates' && !hasUpd) setCatalogCategory('all');
+  if (typeof updateAppsOverview === 'function') updateAppsOverview();
   const msgEl = q('catalog-msg');
   msgEl.textContent = sentence(d.error);
   if (!d.ok) {
@@ -147,7 +152,7 @@ function renderCatalog() {
     return;
   }
   const term = q('catalog-search').value.trim().toLowerCase();
-  const shown = apps.filter(a => (catalogCategory === 'all' || appCategory(a) === catalogCategory) && matchesSearch(a, term));
+  const shown = apps.filter(a => (catalogCategory === 'all' || (catalogCategory === 'updates' ? a.state === 'update' : appCategory(a) === catalogCategory)) && matchesSearch(a, term));
   if (!shown.length) {
     list.innerHTML = `<div class="sub" style="padding:16px 0">${esc(t('apps.install.noMatch', 'No apps match.'))}</div>`;
     return;
@@ -440,11 +445,13 @@ function prepareInstallTarget(source, repo) {
   const targetAnchor = isSideload
     ? (installSideload ? q('sideload-box') : q('sideload-off'))
     : other ? q('apps-others-list') : q('apps-catalog-list');
-  // The preview goes with the status, so it is in the section that is open.
-  ['install-status', 'install-modal'].forEach(id => {
-    const el = q(id);
-    if (targetDisc && targetAnchor && el && el.parentElement !== targetDisc) targetDisc.insertBefore(el, targetAnchor);
-  });
+  const st = q('install-status');
+  // The status bar follows the section the install started from; #install-modal stays at #appspane root.
+  const foldBody = targetDisc && targetDisc.querySelector && targetDisc.querySelector('.apps-fold-body');
+  const host = foldBody || targetDisc;
+  if (host && targetAnchor && st && st.parentElement !== host && targetAnchor.parentElement === host) {
+    host.insertBefore(st, targetAnchor);
+  }
   return targetDisc;
 }
 
@@ -456,6 +463,7 @@ function renderInstall() {
   if (!s) return;
   const targetDisc = prepareInstallTarget(s.source, s.repo);
   if (s.state === 'awaiting-confirm' && s.preview) {
+    if (typeof setAppsSubView === 'function') setAppsSubView('catalog');
     if (targetDisc) targetDisc.open = true;
     if (panel.dataset.job !== s.jobId) {
       panel.dataset.job = s.jobId;
@@ -580,6 +588,11 @@ function renderOtherCatalogs() {
   q('catalog-add-form').hidden = !canChange;
   const labels = {};
   repos.forEach(r => { labels[r.url] = r.label; });
+  const otherDisc = q('disc-other-catalogs');
+  if (otherDisc && repos.length && !otherDisc._autoOpened) {
+    otherDisc._autoOpened = true;
+    otherDisc.open = true;
+  }
   q('apps-catalogs-repos').innerHTML = repos.map(r => `<div class="prot-row">
       <div class="prot-main">
         <div class="prot-title" translate="no">${esc(r.label)}</div>

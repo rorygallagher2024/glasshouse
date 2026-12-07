@@ -342,6 +342,61 @@ function failures() {
 
 // An added catalog may list an id the Homebrew Channel's does, as a fork of
 // YouTube AdFree does: each list keeps its own, and an install names which.
+function externalManifests() {
+  var catalog = 'https://catalog.example.net/branch/repo.json';
+  var nextPage = 'https://catalog.example.net/branch/repo/2.json';
+  var absolute = 'https://assets.example.net/manifests/absolute.json';
+  var relative = 'https://catalog.example.net/branch/manifests/relative.json';
+  var hash = new Array(65).join('a');
+  var manifest = { id: 'com.example.absolute', version: '1.2.3', ipkUrl: '../app.ipk',
+    rootRequired: true, ipkHash: { sha256: hash } };
+  setup({ apps: { repos: [catalog] } });
+  docs[catalog] = { paging: { maxPage: 2 }, packages: [
+    { id: 'com.example.inline', manifest: manifest, manifestUrl: 'manifests/inline.json' },
+    { manifestUrl: absolute, title: 'Catalog title' },
+    { manifestUrl: 'missing.json' },
+    { manifestUrl: 'malformed.json' },
+    { manifestUrl: 'short-hash.json' },
+    { manifestUrl: 'bad-ipk.json' },
+    { manifestUrl: 'http://example.net/manifest.json' },
+    { manifestUrl: 'https:///missing-host.json' },
+    { manifestUrl: 'https://user@example.net/manifest.json' },
+    { manifestUrl: 'bad\nname.json' },
+    { manifestUrl: 1 }
+  ] };
+  docs[nextPage] = { packages: [{ id: 'com.example.relative', manifestUrl: '../manifests/relative.json' }] };
+  docs[absolute] = docs[relative] = manifest;
+  docs['https://catalog.example.net/branch/malformed.json'] = [];
+  docs['https://catalog.example.net/branch/short-hash.json'] = {
+    id: 'com.example.bad', version: '1', ipkUrl: 'app.ipk', ipkHash: { sha256: 'bad' }
+  };
+  docs['https://catalog.example.net/branch/bad-ipk.json'] = {
+    id: 'com.example.bad', version: '1', ipkUrl: { url: 'app.ipk' }, ipkHash: { sha256: hash }
+  };
+  repo.getCatalog(false, function (r) {
+    assert.strictEqual(r.repos[0].error, undefined);
+    assert.deepEqual(r.others.map(function (p) { return p.id; }),
+      ['com.example.inline', 'com.example.absolute', 'com.example.relative']);
+    assert.deepEqual(fetched.slice(2), [catalog, absolute, 'https://catalog.example.net/branch/missing.json',
+      'https://catalog.example.net/branch/malformed.json', 'https://catalog.example.net/branch/short-hash.json',
+      'https://catalog.example.net/branch/bad-ipk.json', nextPage, relative]);
+    assert.strictEqual(r.others[0].ipkUrl, 'https://catalog.example.net/branch/app.ipk');
+    assert.strictEqual(r.others[2].ipkUrl, 'https://catalog.example.net/branch/app.ipk');
+    var n = fetched.length;
+    repo.findPackage('com.example.absolute', catalog, function (err, p) {
+      assert.ifError(err);
+      assert.strictEqual(fetched.length, n, 'lookup for preview uses the cached manifest');
+      assert.strictEqual(p.title, 'Catalog title');
+      assert.strictEqual(p.ipkUrl, 'https://assets.example.net/app.ipk');
+      assert.strictEqual(p.sha256, hash);
+      assert.strictEqual(p.rootRequired, true);
+      assert.strictEqual(p.vetted, false);
+      console.log('  ✓ mixed catalogs resolve external manifests and their downloads without fetching invalid URLs or losing valid entries');
+      console.log('ALL test-repo.js assertions passed!\n');
+    });
+  });
+}
+
 function added() {
   var FORK = 'https://raw.githubusercontent.com/someone/youtube-webos/HEAD/repo.json';
   var hash = new Array(65).join('f');
@@ -402,7 +457,7 @@ function added() {
           assert.strictEqual(repo._repoLabel('https://apps.example.net/apps.json'), 'apps.example.net');
           assert.strictEqual(repo._repoLabel('https://raw.githubusercontent.com/someone/someone.github.io/HEAD/repo.json'), 'someone.github.io');
           console.log('  ✓ an added catalog is read before it is kept, a GitHub page finds its repo.json, and each has a short name');
-          console.log('ALL test-repo.js assertions passed!\n');
+          externalManifests();
         });
       });
     });

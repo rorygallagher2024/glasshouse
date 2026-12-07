@@ -37,3 +37,9 @@
     <IR_KEY_AD>               =  837; // Qt::Key_webOS_AudioDescription=0x01200040
     <IR_KEY_TELETEXT>         =  787; // Qt::Key_webOS_Teletext=0x01200042
     <IR_KEY_TEXTOPTION>       =  788; // Qt::Key_webOS_TextOption=0x01200043
+# Read on an OLED48C3RLA (webOS 10.3.1, firmware 33.31.68) and an OLED42C24LA (webOS 9.2.2) on 7 December 2026 (#2003).
+    <IR_KEY_IVI>              = 1047; // Qt::Key_webOS_IVI=0x0120002a
+    <IR_KEY_OKKO>             = 1055; // Qt::Key_webOS_Okko=0x0120003d
+    <IR_KEY_KINOPOISK>        = 1096; // Qt::Key_webOS_Kinopoisk=0x0120003e
+    <IR_KEY_SHOP>             = 1120; // Qt::Key_webOS_Shop=0x0120004d
+    <IR_KEY_YANDEX>           = 1122; // Qt::Key_webOS_Yandex=0x0120005f

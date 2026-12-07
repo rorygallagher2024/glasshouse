@@ -1105,6 +1105,8 @@ function openRemote() {
   frame.title = t('header.remote', 'Remote');
   frame.addEventListener('load', () => {
     frame.classList.add('loaded');
+    // Not once closed: the focus has gone elsewhere, such as to the menu.
+    if (!document.documentElement.classList.contains('remote-open')) return;
     try { frame.contentWindow.focus(); } catch (e) {}
   }, { once: true });
   frame.src = location.pathname + '?view=remote&embed=1';
@@ -1117,18 +1119,21 @@ function openRemote() {
 }
 function hideRemote() {
   const m = remoteModal(), slot = q('remote-frame-slot');
-  if (!m || m.hidden) return;
+  if (!m || m.hidden || !document.documentElement.classList.contains('remote-open')) return;
   m.classList.remove('shown');
   document.documentElement.classList.remove('remote-open');
   tellAppRemote(false);
   clearTimeout(remoteHideTimer);
   remoteHideTimer = setTimeout(() => { m.hidden = true; if (slot) slot.textContent = ''; }, 220);
-  const btn = q('hdr-remote');
-  if (btn) btn.focus();
+  // Closed by opening the menu, the focus stays in the menu.
+  const btn = q('hdr-remote'), nav = q('sidenav');
+  if (btn && !(nav && nav.classList.contains('open'))) btn.focus();
 }
+// Hidden straight away, and its step in the history taken back after.
 function closeRemote() {
-  if (history.state && history.state.remote) history.back();
-  else hideRemote();
+  const back = history.state && history.state.remote;
+  hideRemote();
+  if (back) history.back();
 }
 window.addEventListener('popstate', () => { if (!(history.state && history.state.remote)) hideRemote(); });
 // Esc on the page closes it (in the frame Esc is the remote's Back), before the Control tab's keys see it.

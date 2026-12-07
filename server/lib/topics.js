@@ -14,7 +14,8 @@ function topics(pfx) {
     command: function (name) { return pfx + '/command/' + name; },
     state: function (path) { return pfx + '/state/' + path; },
     eventsButton: pfx + '/events/button',
-    eventsAsk: pfx + '/events/ask'
+    eventsAsk: pfx + '/events/ask',
+    eventsHaCamera: pfx + '/events/haCamera'
   };
 }
 

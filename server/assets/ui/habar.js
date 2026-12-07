@@ -1,10 +1,10 @@
-// Home Assistant control bar settings and TV launch on the HA & MQTT tab.
+// Home Assistant control bar settings and TV launch on the Home Assistant tab.
 
 const HA_BAR_MAX = 16;
 // What the bar can act on, as lib/habar.js formatTile has it: any other
 // entity is a reading on the TV already, so its Control button has nothing
 // to switch. test-habar.js checks the two agree.
-const HA_BAR_CONTROLLED = ['light', 'switch', 'input_boolean', 'fan', 'climate', 'cover', 'lock', 'scene', 'script', 'button', 'input_button'];
+const HA_BAR_CONTROLLED = ['light', 'switch', 'input_boolean', 'fan', 'climate', 'cover', 'lock', 'media_player', 'scene', 'script', 'button', 'input_button'];
 let haBarEntities = [];
 let haBarConfigured = false;
 let haBarShowHints = true;

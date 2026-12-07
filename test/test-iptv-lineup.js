@@ -1,5 +1,5 @@
 /*
- * The Internet TV lineup's rules (server/lib/iptv-lineup.js): sections,
+ * The IPTV lineup's rules (server/lib/iptv-lineup.js): sections,
  * numbering, favourites, renames and hidden groups, over published
  * documents made up here.
  */
@@ -292,6 +292,82 @@ test('a whole group keeps the order it is dragged to, with new channels after', 
   assert.deepEqual(keys(), ['a3', 'a1', 'a2', 'a4']);
   lineup.applyRematch(sel, pl, { a3: 'b3' });
   assert.deepEqual(sel.sections[0].order, ['b3', 'a1', 'a2']);
+});
+
+test('the owner\'s lists: a channel in several, only from the lineup, a list left empty going, and none of it moving a number', function () {
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2', 'x3'] });
+  var ctx = ctxFor(sel, docs);
+  var r = lineup.apply(sel, { action: 'list', list: 'new', name: '  Sport ', id: PL + ':x2' }, ctx);
+  assert.equal(r.ok, true);
+  assert.equal(r.composition, false, 'the select job has nothing to read');
+  var sport = r.list;
+  assert.ok(/^l[0-9a-f]{8}$/.test(sport));
+  lineup.apply(sel, { action: 'list', list: sport, id: PL + ':x1' }, ctx);
+  var kids = lineup.apply(sel, { action: 'list', list: 'new', name: 'Barn', id: PL + ':x1' }, ctx).list;
+  var lu = lineup.compute(sel, ctx);
+  assert.deepEqual(lu.lists.map(function (l) { return [l.name, l.ids]; }), [['Sport', [PL + ':x2', PL + ':x1']], ['Barn', [PL + ':x1']]],
+    'in the order they were put in, x1 in both');
+  assert.deepEqual(lu.channels.map(function (c) { return c.number; }), [1, 2, 3]);
+  assert.equal(lineup.apply(sel, { action: 'list', list: sport, id: OTHER + ':x9' }, ctx).error, 'channel', 'only a channel of the lineup');
+  assert.equal(lineup.apply(sel, { action: 'list', list: 'new', name: ' ', id: PL + ':x3' }, ctx).error, 'name');
+  assert.equal(lineup.apply(sel, { action: 'list-name', list: kids, name: 'Barnkanaler' }, ctx).ok, true);
+  // Moved: a list among the lists, and a channel within its list.
+  var names = function () { return lineup.compute(sel, ctx).lists.map(function (l) { return l.name; }); };
+  assert.equal(lineup.apply(sel, { action: 'list-move', list: kids, dir: -1 }, ctx).ok, true);
+  assert.deepEqual(names(), ['Barnkanaler', 'Sport']);
+  lineup.apply(sel, { action: 'list-move', list: kids, dir: -1 }, ctx);
+  assert.deepEqual(names(), ['Barnkanaler', 'Sport'], 'the first stays first');
+  lineup.apply(sel, { action: 'list-move', list: sport, dir: 'first' }, ctx);
+  assert.deepEqual(names(), ['Sport', 'Barnkanaler']);
+  lineup.apply(sel, { action: 'list', list: sport, id: PL + ':x3' }, ctx);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x3', dir: -1 }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x2', PL + ':x3', PL + ':x1']);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x1', dir: 'first' }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x1', PL + ':x2', PL + ':x3']);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x3', dir: 1 }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x1', PL + ':x2', PL + ':x3'], 'the last stays last');
+  assert.equal(lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x9', dir: 1 }, ctx).error, 'channel');
+  assert.equal(lineup.apply(sel, { action: 'list-move', list: sport, dir: 2 }, ctx).error, 'move');
+  // Back as the rest of the test expects them.
+  lineup.apply(sel, { action: 'list', list: sport, id: PL + ':x3', on: false }, ctx);
+  lineup.apply(sel, { action: 'list-move', list: sport, id: PL + ':x2', dir: 'first' }, ctx);
+  // Kept through a restart and a key that moves; a channel the lineup no longer carries is not shown.
+  sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
+  ctx = ctxFor(sel, docs);
+  lineup.applyRematch(sel, PL, { x2: 'y2' });
+  docs[PL] = added({ s00000001: ['x1', 'y2', 'x3'] });
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':y2', PL + ':x1']);
+  docs[PL] = added({ s00000001: ['x1', 'x3'] });
+  assert.deepEqual(lineup.compute(sel, ctx).lists[0].ids, [PL + ':x1']);
+  docs[PL] = added({ s00000001: ['x1', 'y2', 'x3'] });
+  lineup.apply(sel, { action: 'list', list: kids, id: PL + ':x1', on: false }, ctx);
+  assert.deepEqual(lineup.compute(sel, ctx).lists.map(function (l) { return l.name; }), ['Sport'], 'a list left empty goes');
+  assert.equal(lineup.apply(sel, { action: 'list-remove', list: sel.lists[0].id }, ctx).ok, true);
+  assert.deepEqual(sel.lists, []);
+  lineup.apply(sel, { action: 'list', list: 'new', name: 'Mine', id: PL + ':x1' }, ctx);
+  lineup.dropPlaylist(sel, PL);
+  assert.deepEqual(sel.lists, [], 'a removed playlist takes its channels out of the lists');
+});
+
+test('a lock follows its channel through a restart and a moved key, and goes with its playlist', function () {
+  var sel = lineup.normalise({ version: 2, sections: [{ id: 's00000001', kind: 'group', pl: PL, group: 'A', except: [] }] });
+  var docs = {};
+  docs[PL] = added({ s00000001: ['x1', 'x2'] });
+  var ctx = ctxFor(sel, docs);
+  assert.equal(lineup.apply(sel, { action: 'lock', id: PL + ':x2' }, ctx).composition, false);
+  assert.equal(lineup.apply(sel, { action: 'lock', id: OTHER + ':x2' }, ctx).error, 'channel');
+  sel = lineup.normalise(JSON.parse(JSON.stringify(sel)));
+  lineup.applyRematch(sel, PL, { x2: 'y2' });
+  docs[PL] = added({ s00000001: ['x1', 'y2'] });
+  var lu = lineup.compute(sel, ctxFor(sel, docs));
+  assert.deepEqual(lu.channels.map(function (c) { return !!c.locked; }), [false, true]);
+  lineup.apply(sel, { action: 'lock', id: PL + ':y2', on: false }, ctxFor(sel, docs));
+  assert.deepEqual(sel.locked, []);
+  lineup.apply(sel, { action: 'lock', id: PL + ':x1' }, ctxFor(sel, docs));
+  lineup.dropPlaylist(sel, PL);
+  assert.deepEqual(sel.locked, []);
 });
 
 console.log('ALL test-iptv-lineup.js assertions passed!\n');

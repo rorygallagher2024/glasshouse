@@ -48,11 +48,15 @@ var POLICY_URI = 'com.webos.service.preloadmanager/getPreloadPolicy';
 
 /*
  * Entries the TV relies on, never offered: Home, the inputs (HDMI, and USB-C
- * on a C5) and their guide, screen sharing, voice search and the web app
- * container. Each is under 100 MB, and switching one off risks a slow or
- * broken Home or input.
+ * on a C5) and their guide, screen sharing and the web app container. Each is
+ * under 100 MB, and switching one off risks a slow or broken Home or input.
+ *
+ * LG's Search and voice app (com.webos.app.voice, "Search") is offered: on an
+ * OLED42C24LA (webOS 9.2.2) LG loads it once at boot and it held 46 MB. With
+ * its preloading off and the app closed, Search still opened from Home, in
+ * 1.35 s rather than 0.28 s, and Home and an HDMI input opened as before.
  */
-var ESSENTIAL = /^(com\.webos\.app\.(home|livetv|livemenu|hdmi\d*|usbc\d*|miracast(-overlay)?|voice|container|inputcommon)|airplay)$/;
+var ESSENTIAL = /^(com\.webos\.app\.(home|livetv|livemenu|hdmi\d*|usbc\d*|miracast(-overlay)?|container|inputcommon)|airplay)$/;
 
 var lunaFn = null;
 var stateFile = null;

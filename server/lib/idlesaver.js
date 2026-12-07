@@ -27,7 +27,7 @@ var OWN_REQUEST_MS = 5000;
 var lunaFn = null;
 /** @type {function(function(?{state: string, fullScreen: boolean}): void, boolean=): void} */
 var mediaStateFn = function (cb) { cb(null); };
-// Glasshouse Home playing Internet TV full screen: its <video> is not in the
+// Glasshouse Home playing IPTV full screen: its <video> is not in the
 // TV's media state, which reads stopped while a stream plays there.
 /** @type {function(): boolean} */
 var watchingFn = function () { return false; };

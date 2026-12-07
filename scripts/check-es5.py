@@ -73,7 +73,7 @@ TV_CSS_RULES = [
 ]
 # Pages the TV's own browser runs, and the scripts they load.
 TV_PAGES = {'dashboard.html', 'setup.html', 'home.html', 'index.html', 'i18n.js', 'qr.js',
-            'home-iptv.js', 'home-kit.js', 'devicons.js', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
+            'home-iptv.js', 'home-iptv-ui.js', 'home-iptv.css', 'home-kit.js', 'devicons.js', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
 
 
 def blank(src):
@@ -206,6 +206,8 @@ def check(path):
         # page's line number; the markup around them becomes blank lines.
         src = re.sub(r'(?s)(^|</script>).*?(<script>|$)',
                      lambda m: '\n' * m.group(0).count('\n'), src)
+    elif path.suffix == '.css':
+        src = '\n' * src.count('\n')   # no script, only the style rules below
     code, templates = blank(src)
     hits = [(ln, 'template literal - use string concatenation') for ln in templates]
     rules = list(RULES)
@@ -215,8 +217,8 @@ def check(path):
     for pattern, why in rules:
         for m in re.finditer(pattern, code):
             hits.append((code[:m.start()].count('\n') + 1, why))
-    if path.name in TV_PAGES and path.suffix == '.html':
-        # Style blocks and attributes; scripts become blank lines.
+    if path.name in TV_PAGES and path.suffix in ('.html', '.css'):
+        # Style blocks and attributes, or a style sheet; scripts become blank lines.
         css = re.sub(r'(?s)<script.*?</script>', lambda m: '\n' * m.group(0).count('\n'), raw)
         for pattern, why in TV_CSS_RULES:
             for m in re.finditer(pattern, css):
@@ -242,10 +244,12 @@ else:
     # browser.
     assets = root / 'server' / 'assets'
     targets += [assets / 'i18n.js', assets / 'qr.js', assets / 'dashboard.html', assets / 'setup.html',
-                assets / 'setup-phone.html', assets / 'home.html', assets / 'home-iptv.js', assets / 'home-app' / 'index.html',
+                assets / 'setup-phone.html', assets / 'home.html', assets / 'home-iptv.js', assets / 'home-iptv-ui.js', assets / 'home-iptv.css', assets / 'home-app' / 'index.html',
                 assets / 'home-kit.js', assets / 'home-web.html', assets / 'home-minimal.html',
                 assets / 'devicons.js', assets / 'inputbar-app' / 'index.html', assets / 'homebar-app' / 'index.html', assets / 'ask-app' / 'index.html', assets / 'ask.html',
+                assets / 'hacamera-app' / 'index.html', assets / 'hacamera.html',
                 assets / 'habar-app' / 'index.html', assets / 'habar.html',
+                assets / 'wakefocus-app' / 'index.html',
                 root / 'docs' / 'development' / 'example-launcher.html']
 
 sys.exit(1 if sum(check(t) for t in targets) else 0)

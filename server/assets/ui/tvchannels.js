@@ -1,4 +1,4 @@
-// ---------------------------------------------------------------- Internet TV channels
+// ---------------------------------------------------------------- IPTV channels
 
 /*
  * The full-screen channel manager under the Home tab: a subscription's
@@ -626,16 +626,26 @@ function renderTvmGroups() {
   const filtered = tvm.filter.trim();
   const row = (gr, underPre) => {
     const st = tvmGroupState(gr);
+    // Under Radio, a tuner's radio bouquet by its provider alone: "CANAL+ Radio" is CANAL+.
+    const shown = gr.band === 'radio' && / Radio$/.test(gr.name) ? gr.name.slice(0, -6) : gr.name;
     return `<li class="tvm-g${gr.name === open ? ' on' : ''}${gr.hidden ? ' hid' : ''}" data-sel="${esc(gr.name)}">
       <input type="checkbox" class="tvm-cb" aria-label="${esc(t('home.tvm.selectGroup', 'Select {name}', { name: gr.name }))}">
-      <button type="button" class="tvm-g-open" onclick="tvmOpenGroup(${tvmArg(gr.name)})">${gr.name ? tvmNameHtml(gr.name, { noPre: underPre }) : `<span class="tvm-nm"><span class="tvm-c-name">${esc(t('home.tv.ungrouped', 'Channels'))}</span></span>`}
+      <button type="button" class="tvm-g-open" onclick="tvmOpenGroup(${tvmArg(gr.name)})">${gr.name ? tvmNameHtml(shown, { noPre: underPre }) : `<span class="tvm-nm"><span class="tvm-c-name">${esc(t('home.tv.ungrouped', 'Channels'))}</span></span>`}
         <span class="tvm-g-count num ${st.cls}">${esc(st.text)}</span></button></li>`;
   };
-  // Unfiltered, the groups fall under their country or tier ("UK", "US", "VIP") where the provider prefixes them.
+  // Unfiltered, the groups fall under their country or tier ("UK", "US", "VIP") where the provider prefixes them,
+  // and a tuner's bouquets under TV and Radio.
+  const bands = { tv: t('home.tvm.bandTv', 'TV'), radio: t('home.tvm.bandRadio', 'Radio') };
   const list = gs => {
     if (filtered) return gs.map(g => row(g, false)).join('');
     let last = null;
+    if (gs.some(g => g.band)) gs = gs.filter(g => g.band !== 'radio').concat(gs.filter(g => g.band === 'radio'));
     return gs.map(g => {
+      if (g.band) {
+        const head = g.band !== last ? `<li class="tvm-g-pre" aria-hidden="true">${esc(bands[g.band])}</li>` : '';
+        last = g.band;
+        return head + row(g, false);
+      }
       const pre = tvmTidy(g.name).pre;
       const head = pre !== last && pre ? `<li class="tvm-g-pre" aria-hidden="true">${esc(pre)}</li>` : '';
       last = pre;
@@ -898,7 +908,7 @@ function renderTvmLineup() {
     <div class="tvm-sec-head"><div class="tvm-spine"><span class="tvm-star-big" aria-hidden="true">${TVM_ICON.starOn}</span></div>
       <div class="tvm-sec-main"><h3 id="tvm-fav-h">${esc(t('home.tvm.rowTitle', 'Home’s row'))}</h3>
         <div class="tvm-sub">${esc(favs.length ? t('home.tvm.rowCount', '{n} of {max} starred, in this order', { n: favs.length, max: lu.maxFavourites })
-          : t('home.tvm.rowEmpty', 'Star channels in the lineup to put them on Glasshouse Home’s Internet TV row.'))}</div></div>
+          : t('home.tvm.rowEmpty', 'Star channels in the lineup to put them on Glasshouse Home’s IPTV row.'))}</div></div>
       ${favs.length ? `<div class="tvm-sec-acts">
         <button type="button" class="tvm-count num" aria-expanded="${favsOpen}" onclick="tvm.favsOpen = ${!favsOpen}; renderTvmLineup()">${esc(favsOpen ? t('home.tvm.rowHide', 'Hide the order') : t('home.tvm.rowShow', 'Arrange the order'))}
           <span aria-hidden="true">${favsOpen ? TVM_ICON.up : TVM_ICON.down}</span></button>

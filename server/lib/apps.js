@@ -23,13 +23,13 @@ var execFile = require('child_process').execFile;
 var execFn = execFile;
 var screensavers = require('./screensavers');
 var names = require('./names');
+var browsers = require('./browsers');
 
 var OVERRIDE_DIR = '/var/lib/tvweb/appinfo-overrides';
 var HIDDEN_APPS_FILE = '/var/lib/tvweb/hidden_apps';
 // A saved web page's title as the browser set it, kept on its first rename so
 // clearing the name can put it back.
 var PAGE_TITLES_FILE = '/var/lib/tvweb/saved_page_titles.json';
-var BROWSER_ID = 'com.webos.app.browser';
 var TILE_HIDING_FLAG_FILE = '/var/lib/tvweb/tile_hiding_enabled';
 var TILES_HELD_ERROR = msg('srv.apps.tilesHeld', 'Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.');
 var TILES_NOT_TAKEN_ERROR = msg('srv.apps.tilesNotTaken', 'The TV did not take the change to its apps, so it was undone.');
@@ -47,7 +47,9 @@ var PROTECTED_APP_IDS = {
   'com.tvweb.homebar': true,
   'com.tvweb.inputbar': true,
   'com.tvweb.ask': true,
+  'com.tvweb.hacamera': true,
   'com.tvweb.habar': true,
+  'com.tvweb.wakefocus': true,
   'org.webosbrew.hbchannel': true,
   'com.webos.app.livetv': true,
   'com.palm.app.settings': true,
@@ -818,13 +820,13 @@ function getApps(cb) {
       for (i = 0; i < rawLps.length; i++) {
         a = rawLps[i];
         /*
-         * A web page saved to the home screen is a bookmark tile of the
+         * A web page saved to the home screen is a bookmark tile of a
          * browser's. Merged by app id it would rename the browser after the
          * page and hide every page but one, so each is listed on its own.
          * Other apps have bookmark tiles too (AirPlay's only tile, an HDMI
          * input given a name) and stay with their app.
          */
-        if (a && a.id === BROWSER_ID && a.lptype === 'bookmark') {
+        if (browsers.isSavedPage(a)) {
           savedPages.push({
             launchPointId: a.launchPointId,
             title: a.title || '',
@@ -948,6 +950,10 @@ function getApps(cb) {
             systemTiles: systemTiles,
             running: running,
             savedPages: savedPages,
+            pageBrowsers: browsers.PAGE_BROWSERS.filter(function (b) { return appMap[b]; }).map(function (b) {
+              return { id: b, title: appMap[b].title };
+            }),
+            pageBrowser: browsers.chosen(configObj),
             hiddenCount: Object.keys(hiddenMap).length,
             tileHidingEnabled: isTileHidingEnabled(),
             tileHidingNudge: (nudge || samrescan.canRereadApp()) ? true : nudge,
@@ -1299,7 +1305,7 @@ function findSavedPage(lpId, cb) {
   lunaFn('com.webos.applicationManager/listLaunchPoints', {}, function (r) {
     var lps = (r && r.launchPoints) || [];
     for (var i = 0; i < lps.length; i++) {
-      if (lps[i].launchPointId === lpId && lps[i].lptype === 'bookmark' && lps[i].id === BROWSER_ID) return cb(lps[i]);
+      if (lps[i].launchPointId === lpId && browsers.isSavedPage(lps[i])) return cb(lps[i]);
     }
     cb(null);
   });
@@ -1360,7 +1366,7 @@ function addSavedPage(address, title, cb) {
   var name = String(title == null ? '' : title).replace(/\s+/g, ' ').trim() || target.host;
   if (name.length > 60) return cb({ ok: false, error: msg('srv.apps.nameTooLong', 'names are limited to 60 characters') });
   lunaFn('com.webos.applicationManager/addLaunchPoint',
-         { id: BROWSER_ID, title: name, params: { target: target.url } }, function (r) {
+         { id: browsers.LG_BROWSER, title: name, params: { target: target.url } }, function (r) {
     if (!r || r.returnValue !== true) return cb({ ok: false, error: msg('srv.apps.addRefused', 'the TV would not add it') });
     cb({ ok: true, launchPointId: r.launchPointId, title: name });
   });

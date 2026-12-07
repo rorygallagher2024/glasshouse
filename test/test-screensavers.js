@@ -410,7 +410,7 @@ console.log('Running test-screensavers.js ...');
 
       screensavers.setScreensaver('ha-display', 'dim', function (res) {
         assert.strictEqual(res.ok, false);
-        assert.ok(res.error.indexOf('Home Assistant API') !== -1);
+        assert.ok(res.error.indexOf('Connect to Home Assistant') !== -1);
 
         configured = true;
         var listOn = screensavers.screensaverList();
@@ -431,9 +431,69 @@ console.log('Running test-screensavers.js ...');
           assert.ok(trigErr.error.indexOf('2') !== -1);
           console.log('  ✓ HA screen savers gate availability on HA API and refuse <2 entities on start');
           gateEnv.restore();
-          console.log('ALL test-screensavers.js assertions passed!\n');
+
+          // Preview URLs and local user-saver preview resolution
+          testPreviews();
         });
       });
     }
   });
 })();
+
+function testPreviews() {
+  var os = require('os');
+  var fs = require('fs');
+  var previewDir = path.join(os.tmpdir(), 'tvweb-saver-previews-' + process.pid);
+  var userSaver = path.join(previewDir, 'my-custom');
+  function cleanup() {
+    try { fs.unlinkSync(path.join(userSaver, 'saver.json')); } catch (e) {}
+    try { fs.unlinkSync(path.join(userSaver, 'main.qml')); } catch (e) {}
+    try { fs.unlinkSync(path.join(userSaver, 'preview.png')); } catch (e) {}
+    try { fs.rmdirSync(userSaver); } catch (e) {}
+    try { fs.rmdirSync(previewDir); } catch (e) {}
+  }
+  cleanup();
+  fs.mkdirSync(previewDir);
+  fs.mkdirSync(userSaver);
+  fs.writeFileSync(path.join(userSaver, 'saver.json'), JSON.stringify({
+    manifest: 1, name: 'Custom', description: 'Preview test', version: '1.0.0'
+  }));
+  fs.writeFileSync(path.join(userSaver, 'main.qml'), 'import QtQuick 2.4\nRectangle { color: "black" }\n');
+  fs.writeFileSync(path.join(userSaver, 'preview.png'), 'png');
+
+  var pEnv = mockEnv.createMockEnv({
+    files: {
+      '/var/lib/tvweb/config.json': JSON.stringify({ allowControl: true }),
+      '/usr/palm/applications/com.webos.app.screensaver/appinfo.json': '{"id":"com.webos.app.screensaver","type":"qml"}',
+      '/usr/palm/applications/com.webos.app.screensaver/.tvweb-screensaver': 'clock'
+    }
+  });
+  pEnv.install();
+  screensavers.init({
+    luna: pEnv.mockLuna,
+    saverRoots: [
+      { dir: path.join(__dirname, '..', 'server', 'assets', 'screensavers'), builtin: true },
+      { dir: previewDir, builtin: false }
+    ],
+    config: { allowControl: true }
+  });
+  var list = screensavers.screensaverList();
+  var clock = list.modes.filter(function (m) { return m.id === 'clock'; })[0];
+  var stock = list.modes.filter(function (m) { return m.id === 'stock'; })[0];
+  var rnd = list.modes.filter(function (m) { return m.id === 'random'; })[0];
+  var custom = list.modes.filter(function (m) { return m.id === 'user-my-custom'; })[0];
+  assert.strictEqual(clock.preview, '/assets/screensaver-previews/clock.jpg');
+  assert.strictEqual(stock.preview, '/assets/screensaver-previews/stock.jpg');
+  assert.strictEqual(rnd.preview, '/assets/screensaver-previews/random.jpg');
+  assert.strictEqual(custom.preview, '/api/screensaver/preview?id=user-my-custom');
+  assert.ok(screensavers.previewFile('clock'));
+  assert.ok(screensavers.previewFile('random'));
+  assert.strictEqual(screensavers.previewFile('user-my-custom').mime, 'image/png');
+  assert.strictEqual(screensavers.previewFile('../etc/passwd'), null);
+  assert.strictEqual(screensavers.previewFile('nonexistent'), null);
+
+  console.log('  ✓ preview URLs and local user preview files resolve safely');
+  cleanup();
+  pEnv.restore();
+  console.log('ALL test-screensavers.js assertions passed!\n');
+}

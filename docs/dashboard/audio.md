@@ -10,11 +10,15 @@ same rows in the same order.
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)
 
 LG's own sound settings: sound output, sound mode, digital sound output,
-balance, automatic volume levelling, eARC and Bluetooth speaker mode, then each
-HDMI input's audio format. Sound mode and balance apply to the TV speakers
-only. Pass Through and Bitstream request encoded audio; PCM requests decoded
-audio. As in LG's menu, only the input on screen can have its audio format
-changed.
+Dolby Atmos, balance and automatic volume levelling, followed by **Tuning &
+volume** (Adaptive sound control, Acoustic tuning, TV installation type, Volume
+increase amount, DTV audio setting, TV Sound Mode Share, LG Sound Sync,
+Simultaneous Bluetooth devices, TV power sound and **Sound test**), **AV sync**
+(AV sync bypass, AV sync adjustment and per-output delay sliders) and each
+HDMI input's audio format, each shown only where the TV offers it. Sound mode
+and balance apply to the TV speakers only. Pass Through and Bitstream request
+encoded audio; PCM requests decoded audio. As in LG's menu, only the input on
+screen can have its audio format changed.
 
 ## Bluetooth audio
 
@@ -41,7 +45,7 @@ audio, or in the TV app.
 
 On the web dashboard, open **LG Wi-Fi soundbar**, enter the local IPv4 address of the soundbar and choose **Connect**. The bar can keep playing over HDMI eARC. **Playback** holds input, volume, mute and audio delay. **Sound processing** holds the listening mode, Night mode and volume processing. **Speaker levels** adjusts individual channels and **Tone controls** adjusts bass, midrange and treble. **Device settings** holds power, display and voice feedback. The slider and mute switch use the bar’s own readings. On HDMI ARC/eARC, **TV-reported volume** appears below the slider label when the TV reports a different numeric level. It updates with the regular Glasshouse remote every two seconds. A setting the bar does not confirm returns to its last reported value. **Remove** forgets the saved connection. Use ThinQ for AI Room Calibration.
 
-The DS90TR has been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
+The DS90TR, SK10Y and SN8Y have been tested. Other LG Wi-Fi soundbars that answer the same local protocol are untested.
 
 ![LG Wi-Fi soundbar settings on a DS90TR](../screenshots/audio-ds90tr.png)
 
@@ -63,13 +67,27 @@ one soundbar or receiver is connected over HDMI, the tab then shows **HDMI
 audio device detected**, with its name and HDMI port. That says it is plugged
 in, not that ARC or eARC is working or which formats it takes.
 
-**No audio reported** means nothing is playing that the TV can see. **Live
+**No audio** means nothing is playing that the TV can see. **Playing (format
+not reported)** means an audio pipeline is active but the TV did not report a
+codec name for it. **Live
 audio status unavailable** means the TV cannot report what audio comes in; it
-does not mean the sound has stopped.
+does not mean the sound has stopped. Where the TV reports how many channels
+come in, **Incoming audio** gives the number (and on webOS 9+ TVs with
+`/proc/aaudio`, an approximate compressed bitrate such as `~127 kbps`, measured
+on demand when the Audio tab opens). Where the HDMI source also says
+which speakers they are for, it draws them and names the layout, such as
+**5.1 Surround**.
 
-Below it, each format as the TV advertises it to the current HDMI source, and
+On the B8 (webOS 4.4), with the sound on the TV speakers or headphones,
+**Sound output** also shows **TV audio delay**: how long the TV holds back its
+own sound, AV sync included. It is not the whole delay: the picture's
+processing and a receiver's own delay are not part of it.
+
+Below it, each format as the TV advertises it to the current HDMI source (or, when no HDMI input is active, what all HDMI inputs agree on, keeping differing ports unknown), and
 as the ARC or eARC receiver advertises it. Unknown stays unknown when the TV
-does not report a value. A DTS-HD entry does not establish DTS:X. A listed
+does not report a value. DTS:X is shown when explicitly advertised by the
+receiver or when the HDMI declaration includes the DTS:X Profile 1 bit;
+a DTS-HD entry alone does not establish DTS:X. A listed
 format is not proof of working pass-through; the receiver's incoming-signal
 display confirms what arrives.
 

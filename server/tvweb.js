@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.163.1';
+var TVWEB_VERSION = '0.168.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -28,6 +28,7 @@ var readTrimmed = require('./lib/util').readTrimmed;
 var readJson = require('./lib/util').readJson;
 var writeJsonAtomic = require('./lib/util').writeJsonAtomic;
 var existsQuiet = require('./lib/util').existsQuiet;
+var browsers = require('./lib/browsers');
 var listenDualStack = require('./lib/util').listenDualStack;
 var hostPort = require('./lib/util').hostPort;
 var url = require('url');
@@ -56,6 +57,7 @@ var haEntity = require('./lib/haentity');
 var idlesaver = require('./lib/idlesaver');
 var nosignal = require('./lib/nosignal');
 var appsModule = require('./lib/apps');
+var pushedApps = require('./lib/pushedapps');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
@@ -65,8 +67,11 @@ var appHosts = require('./lib/apphosts');
 var doh = require('./lib/doh');
 var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
+var cecVolume = require('./lib/cecvolume');
+var speakerBar = require('./lib/speakerbar');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
+var haCamera = require('./lib/hacamera');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
 var compat = require('./lib/compat');
@@ -100,7 +105,7 @@ var glasshouseHome = null;
 var homePicture = null;
 /** @type {typeof import('./lib/home-launcher')} */
 var homeLauncher = null;
-// Internet TV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
+// IPTV on Glasshouse Home (lib/iptv): where Home runs, and nowhere else.
 /** @type {typeof import('./lib/iptv')} */
 var iptv = null;
 var iptvLineupChanged = function () {};   // set once MQTT is up
@@ -136,6 +141,7 @@ var audioCapabilities = require('./lib/audio');
 var btAudio = require('./lib/btaudio');
 var huesyncTransport = require('./lib/huesync');
 var remotebuttons = require('./lib/remotebuttons');
+var homerelay = require('./lib/homerelay');
 var remoteDetect = require('./lib/remotedetect');
 var logsModule = require('./lib/logs');
 var syslogForwarder = require('./lib/syslog');
@@ -559,7 +565,7 @@ function palmbusInfo() {
   var c = compat.info('palmbus', tv);
   st.standing = c.standing;
   st.webos = c.webos;
-  if (c.report) st.report = c.report;
+  if (st.available && c.report) st.report = c.report;
   return st;
 }
 
@@ -659,8 +665,8 @@ function clearLunaCache(match) { lunaCacheObj.forget(match); }
 var LIVE_STALE = {
   power: ['com.webos.service.tvpower/power/getPowerState'],
   audio: ['com.webos.audio/', 'com.webos.service.audio/', '"category":"sound"'],
-  application: ['getForegroundAppInfo', '"category":"picture"', 'getVRRInfo'],
-  picture: ['"category":"picture"']
+  application: ['getForegroundAppInfo', '"category":"picture"', '"category":"dimensionInfo"', 'getVRRInfo'],
+  picture: ['"category":"picture"', '"category":"dimensionInfo"']
 };
 
 lgSettings.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: clearLunaCache, stateDir: __dirname });
@@ -668,15 +674,15 @@ audioCapabilities.init({ luna: luna, lunaCached: lunaCached, clearLunaCache: cle
 btAudio.init({ luna: luna, clearLunaCache: clearLunaCache });
 game.init({ lunaCached: lunaCached, inputKey: telemetry.inputKey });
 appHosts.init({});
-privacy.init({ luna: luna, lunaCached: lunaCached, config: CONFIG, lgSettings: lgSettings, services: servicesModule, appHosts: CLI_MODE ? null : appHosts });
+privacy.init({ stateDir: __dirname, luna: luna, lunaCached: lunaCached, config: CONFIG, lgSettings: lgSettings, services: servicesModule, appHosts: CLI_MODE ? null : appHosts });
 oled.init({ luna: luna, lunaFirst: lunaTransport.callFirst, config: CONFIG });
 screenColour.init({ luna: luna });
 samrescan.init({ luna: luna });
 appsModule.init({ luna: luna, config: CONFIG });
 iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 
-// The Internet TV channel playing full screen, as the media player shows it.
-// The last channel played, kept while Internet TV stays in front after its stream stops.
+// The IPTV channel playing full screen, as the media player shows it.
+// The last channel played, kept while IPTV stays in front after its stream stops.
 var lastPlayedChannel = null;
 function playingChannel() {
   var c = iptv && iptv.nowPlaying();
@@ -689,7 +695,7 @@ function playingChannel() {
     return null;
   }
   /*
-   * Internet TV in front with no stream on, its guide open or a channel
+   * IPTV in front with no stream on, its guide open or a channel
    * stopped: still the source, with the channels to pick from. The last
    * channel stays as the title and picture, without the programme it had,
    * which has moved on.
@@ -718,13 +724,17 @@ function detectRemotes(cb) {
 }
 remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   port: CONFIG.port,
+  webosVersion: telemetry.detectWebosVersion(),
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
   channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
-  // The Guide key can open Glasshouse Home's Internet TV guide.
-  homeGuide: function () { return !!(glasshouseHome && iptv && glasshouseHome.enabled() && iptv.hasPlaylists()); },
+  // The Guide key can open Glasshouse Home's IPTV guide.
+  // On webOS 4 also with Home off: Home's app opens for the guide only.
+  homeGuide: function () { return !!(glasshouseHome && iptv && (glasshouseHome.enabled() || glasshouseHome.guideWithoutHome()) && iptv.hasPlaylists()); },
+  homeGuideApp: function () { return glasshouseHome && glasshouseHome.guideWithoutHome() ? glasshouseHome.HOME_APP : ''; },
+  prepareHomeGuide: function (cb) { if (glasshouseHome) glasshouseHome.ensureGuideApp(cb); else cb(false); },
   homeIsGlasshouse: function () { return !!(glasshouseHome && glasshouseHome.enabled() && !glasshouseHome.isStandalone()); },
   // PicCap capture on or off, offered where PicCap is installed on webOS 3+.
   piccap: function () { return !!(piccap && piccap.isInstalled()); },
@@ -750,21 +760,47 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   },
   onHaBarKey: function () { haBar.keySet(); },
+  // The receiver's volume bar switched on or off on the Remote tab.
+  speakerBarChanged: function () { speakerBar.refresh(); },
   // A channel key set to Brightness, on webOS 11, while Glasshouse Home has a Home Assistant tile that steps in focus.
   homeAdjustStep: function (id, dir, cb) {
     haBar.act(id, 'step', dir, function (r) { cb(r && r.ok ? r.tile : null); });
   } });
+// An ARC receiver's level, from LG's CEC log, drawn by the remote key filter's
+// bar in place of LG's, which over ARC shows only the first. Only while switched on.
+speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
+  setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
+  enabled: remoteKeys.speakerBarOn });
+speakerBar.refresh();
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
 var onAskAnswer = null;
 askQuestion.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'ask-app'); },
+  // A question opening closes the camera card's window: tell Home Assistant now.
+  onShow: function () { haCamera.replace(); },
   publish: function (ev) {
     console.log('ask: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
     // Glasshouse's own question about a release is not Home Assistant's.
     if (updateAsk.onAskEvent(ev)) return;
+    if (onReminderAnswer(ev)) return;
     if (onAskAnswer) onAskAnswer(ev);
+  }
+});
+
+// A Home Assistant camera on the screen, as for a doorbell; what became of
+// the card goes back to MQTT once the bridge is up (set in setupHomeAssistant).
+var onCameraEvent = null;
+haCamera.init({
+  luna: luna,
+  tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
+  haReady: function () { return haEntity.configured(); },
+  // A camera card opening closes the question's window: tell Home Assistant now.
+  onShow: function () { askQuestion.replace(); },
+  publish: function (ev) {
+    console.log('hacamera: ' + ev.id + ' ' + ev.event_type + (ev.choice ? ' ' + ev.choice : ''));
+    if (onCameraEvent) onCameraEvent(ev);
   }
 });
 
@@ -812,6 +848,7 @@ haBar.init({
   stateDir: __dirname,
   haEntity: haEntity,
   hour12: clockFormat.hour12,
+  showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
   byKey: function () {
@@ -860,6 +897,7 @@ telemetry.init({
   resettime: resettime,
   remoteBattery: remoteBattery,
   home: glasshouseHome,
+  onSiliconInfo: function () { republishDiscovery(); },
   tvwebVersion: TVWEB_DISPLAY_VERSION
 });
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
@@ -941,6 +979,13 @@ var republishDiscovery = function () {};
 var onRemoteButton = function (button, code) {
   console.log('remotebuttons: ' + button + ' button pressed (code ' + code + ')');
 };
+
+// The Magic Remote's Home on webOS 2 and 3, taken before LG's ribbon (#1522).
+homerelay.init({
+  onHome: function (down) {
+    if (glasshouseHome) glasshouseHome.homeKey(down, 'relay');
+  }
+});
 
 remotebuttons.init({
   onButton: function (button, code) {
@@ -1253,6 +1298,7 @@ updateAsk.init({
 });
 // LG's input banner closed for the remote to reach an HDMI device at once (Inputs tab).
 inputBanner.init({ config: CONFIG, luna: luna, writeSettings: routes.writeSettings });
+inputBanner.apply();
 
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
@@ -1282,6 +1328,15 @@ function appsChanged() {
   telemetry.refreshInstalledApps(function () { publishNow(); });
 }
 
+pushedApps.init({
+  luna: luna,
+  config: CONFIG,
+  stateDir: __dirname,
+  uninstall: appsModule.uninstallApp,
+  isProtected: appsModule.isProtected,
+  onRemoved: function () { appsChanged(); }
+});
+
 pointer.init({ luna: luna, hasService: lunaTransport.hasService, config: CONFIG,
   onActivity: function () { screensavers.pointerUsed(); },
   authed: function (req) { return routes.authed(url.parse(req.url || '/', true).query, req); } });
@@ -1300,6 +1355,7 @@ routes.init({
   inputBar: inputBar,
   inputBanner: inputBanner,
   ask: askQuestion,
+  haCamera: haCamera,
   audio: audioCapabilities,
   btAudio: btAudio,
   clock: clockFormat,
@@ -1334,6 +1390,7 @@ routes.init({
   lgSettings: lgSettings,
   game: game,
   apps: appsModule,
+  pushedApps: pushedApps,
   services: servicesModule,
   preload: preload,
   appDns: appDns,
@@ -1364,6 +1421,27 @@ routes.init({
       MQTT_STATUS.latencyMs = null;
     }
     return MQTT_STATUS;
+  },
+  // The Home Assistant tab's Try it: a notification or a question published to
+  // this TV's own command topic, so it comes back through the broker as one
+  // from Home Assistant would.
+  mqttTry: function (kind, cb) {
+    var c = activeMqttClient;
+    if (!c || !c.connected || !activeMqttTopics) {
+      return cb({ ok: false, error: msg('srv.mqtt.tryOffline', 'Not connected to the broker.') });
+    }
+    if (kind === 'ask') {
+      c.publish(activeMqttTopics.command('ask'), JSON.stringify({
+        id: 'glasshouse-test',
+        title: msg('srv.mqtt.tryAskTitle', 'Can you see this question?'),
+        message: msg('srv.mqtt.tryAskMessage', 'A test from Glasshouse, sent through your MQTT broker. Answer it with the remote.'),
+        timeout: 30
+      }), false);
+    } else {
+      c.publish(activeMqttTopics.command('notify'),
+        msg('srv.mqtt.tryNotify', 'This came through your MQTT broker, as one from Home Assistant would.'), false);
+    }
+    cb({ ok: true });
   },
   appsChanged: appsChanged,
   logs: logsModule,
@@ -1438,6 +1516,7 @@ if (!CLI_MODE) {
 if (!CLI_MODE) servicesModule.startEnforcing();
 if (!CLI_MODE) appDns.start();
 if (!CLI_MODE) appsModule.syncLauncherPort(CONFIG.port);
+if (!CLI_MODE) pushedApps.start();
 // Discovery carries the icons' address once the server is listening.
 if (!CLI_MODE) iconServer.start(function (err, started) { if (started) republishDiscovery(); });
 // Late, so configd is up after a boot.
@@ -1446,9 +1525,12 @@ if (!CLI_MODE) {
   if (preloadTimer.unref) preloadTimer.unref();
   var keysTimer = setTimeout(function () { remoteKeys.ensure(); }, 60000);
   if (keysTimer.unref) keysTimer.unref();
-  var heldTimer = setTimeout(function () { lgSettings.reapply(); }, 60000);
+  var heldTimer = setTimeout(function () { lgSettings.reapply(); privacy.reapplyHeld(); }, 60000);
   if (heldTimer.unref) heldTimer.unref();
-  var heldRecheck = setInterval(function () { lgSettings.reapply(); resettime.apply(); }, 60 * 60000);
+  // LG's switch for store apps updating by themselves, for the Advanced tab.
+  var appUpdateTimer = setTimeout(function () { controls.readAppUpdateMode(); }, 5000);
+  if (appUpdateTimer.unref) appUpdateTimer.unref();
+  var heldRecheck = setInterval(function () { lgSettings.reapply(); privacy.reapplyHeld(); resettime.apply(); }, 60 * 60000);
   if (heldRecheck.unref) heldRecheck.unref();
   var keysRecheck = setInterval(function () { remoteKeys.recheckNative(); }, remoteKeys.RECHECK_MS);
   if (keysRecheck.unref) keysRecheck.unref();
@@ -1505,6 +1587,14 @@ if (CLI_MODE) {
           tvApp('refresh', function (r4) {
             if (r4 && r4.refreshed && r4.ok) console.log('habar: app refreshed to current release');
             haBar.poke();
+            // The camera app, installed at the first camera card.
+            tvApp('refresh', function (r5) {
+              if (r5 && r5.refreshed && r5.ok) console.log('hacamera: app refreshed to current release');
+              if (r5 && r5.refreshed) haCamera.forgetInstalled();
+              tvApp('refresh', function (r6) {
+                if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
+              }, 'wakefocus-app');
+            }, 'hacamera-app');
           }, 'habar-app');
         }, 'ask-app');
       }, 'homebar-app');
@@ -1536,6 +1626,7 @@ var MQTT_STATUS = {
   lastPublish: 0
 };
 var activeMqttClient = null;
+var activeMqttTopics = null;
 
 function mqttStatus(state, detail) {
   if (MQTT_STATUS.state !== state) MQTT_STATUS.since = Date.now();
@@ -1591,6 +1682,7 @@ function setupHomeAssistant() {
     }
   });
   activeMqttClient = mqttClient;
+  activeMqttTopics = mqttTopics;
   piccap.attachMqtt({ client: mqttClient, prefix: pfx, allowControl: CONFIG.allowControl });
   huesync.attachMqtt({ client: mqttClient, prefix: pfx, allowControl: CONFIG.allowControl });
   piccapChanged = function () {
@@ -1614,6 +1706,10 @@ function setupHomeAssistant() {
   onAskAnswer = function (ev) {
     if (!mqttClient || !mqttClient.connected) return;
     mqttClient.publish(mqttTopics.eventsAsk, JSON.stringify(ev), false);
+  };
+  onCameraEvent = function (ev) {
+    if (!mqttClient || !mqttClient.connected) return;
+    mqttClient.publish(mqttTopics.eventsHaCamera, JSON.stringify(ev), false);
   };
   if (remotebuttons.isSupported()) {
     remotebuttons.want('mqtt', true);
@@ -1660,7 +1756,7 @@ function setupHomeAssistant() {
   }
 
   /*
-   * Internet TV's lineup for the media player's browser, with each channel's
+   * IPTV's lineup for the media player's browser, with each channel's
    * logo. The set last published is kept to tell a lineup that changed from
    * the guide moving on, which also reports a change.
    */
@@ -1676,7 +1772,7 @@ function setupHomeAssistant() {
     channelsSig = JSON.stringify(list);
     return list;
   }
-  // Internet TV coming to the front or leaving it changes the media player's source and its selector.
+  // IPTV coming to the front or leaving it changes the media player's source and its selector.
   iptvFrontChanged = function () {
     if (CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer) setTimeout(publishTelemetry, 300);
   };
@@ -1684,7 +1780,7 @@ function setupHomeAssistant() {
     if (!iptv || !(CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer)) return;
     var before = channelsSig;
     var now = JSON.stringify(iptv.haChannels().map(function (c) { return { id: c.id, name: c.name, image: iconServer.logoUrl(c.pl, c.logo) || undefined }; }));
-    if (before !== null && now !== before) requestDiscoveryRepublish('Internet TV channels');
+    if (before !== null && now !== before) requestDiscoveryRepublish('IPTV channels');
   };
 
   function publishDiscovery() {
@@ -2151,7 +2247,7 @@ function setupHomeAssistant() {
       else return console.error('mqtt: media player cannot play ' + String(pick.type));
     } else if (key === 'openInternetTv') {
       return glasshouseHome.openInternetTv(function (r) {
-        if (!r || r.ok === false) console.error('mqtt: could not open Internet TV: ' + ((r && r.error) || 'unknown error'));
+        if (!r || r.ok === false) console.error('mqtt: could not open IPTV: ' + ((r && r.error) || 'unknown error'));
         setTimeout(publishTelemetry, 1500);
       });
     } else if (key === 'power') { controlAction = value ? 'powerOn' : 'powerOff'; controlValue = null; }
@@ -2333,6 +2429,20 @@ function setupHomeAssistant() {
       return;
     }
 
+    // A Home Assistant camera on the screen (lib/hacamera.js), what became
+    // of it on events/haCamera. Refused with controls off, as ask is.
+    if (action === 'haCamera') {
+      if (!CONFIG.allowControl) return console.error('mqtt: haCamera failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      haCamera.show(val, function (r) {
+        if (!r || !r.ok) console.error('mqtt: haCamera failed: ' + ((r && r.error) || 'unknown error'));
+      });
+      return;
+    }
+    if (action === 'haCameraClose') {
+      haCamera.close(val);
+      return;
+    }
+
     // notify/<type>, the text optionally opening with ":icon:".
     if (action === 'notify' || action.indexOf('notify/') === 0) {
       doControl('toast', { type: action.substring(7) || 'standard', text: val }, function (r) {
@@ -2480,6 +2590,60 @@ function releaseUnloadedHome() {
   });
 }
 
+/*
+ * A programme the owner asked to be reminded of starts in a minute: asked on
+ * the TV, Watch playing its channel on Glasshouse Home. Not asked with the
+ * screen off; nor over another question, whose place it would take.
+ */
+var REMINDER_ASK = 'iptv-reminder';
+var reminderAsked = null;
+function askReminder(r) {
+  /*
+   * The TV on, as live state has it: pictureOn is known only from the first
+   * change of power state after the server starts, so a reminder after an
+   * update or a restart was taken for one with the screen off (a C6).
+   */
+  var tvOn = !liveState || (liveState.state.snapshot().power || {}).systemOn !== false;
+  // Nor over a camera card, such as a doorbell's, which the question would close.
+  var cardUp = askQuestion.busy() || haCamera.busy();
+  if (!tvOn || cardUp) {
+    console.log('iptv: reminder for ' + r.id + ' not asked: ' + (tvOn ? 'a question or camera card is up' : 'the TV is off'));
+    return;
+  }
+  reminderAsked = r;
+  var at = new Date(r.start), hours = at.getHours(), mins = (at.getMinutes() < 10 ? '0' : '') + at.getMinutes();
+  // In the TV's own 12 or 24 hour time, as every clock Glasshouse draws.
+  var time = clockFormat.hour12()
+    ? ((hours % 12) || 12) + ':' + mins + ' ' + (hours < 12 ? msg('common.am', 'AM') : msg('common.pm', 'PM'))
+    : (hours < 10 ? '0' : '') + hours + ':' + mins;
+  askQuestion.ask({
+    id: REMINDER_ASK,
+    title: r.title,
+    message: r.channel ? msg('srv.iptv.reminderOn', 'Starts at {time} on {channel}', { time: time, channel: r.channel })
+      : msg('srv.iptv.reminderAt', 'Starts at {time}', { time: time }),
+    options: [
+      { id: 'watch', label: msg('srv.iptv.reminderWatch', 'Watch') },
+      { id: 'later', label: msg('srv.iptv.reminderNo', 'Not now') }
+    ],
+    timeout: 120
+  }, function (res) {
+    if (!res || !res.ok) reminderAsked = null;
+  });
+}
+
+// The answer to a reminder, which goes no further (it is not Home Assistant's).
+function onReminderAnswer(ev) {
+  if (!ev || ev.id !== REMINDER_ASK) return false;
+  var r = reminderAsked;
+  reminderAsked = null;
+  if (r && ev.event_type === 'answer' && ev.choice === 'watch' && glasshouseHome) {
+    glasshouseHome.playChannel(r.pl, r.key, function (res) {
+      if (!res || !res.ok) console.error('iptv: reminder could not play ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+    });
+  }
+  return true;
+}
+
 // Glasshouse Home started, where its files loaded.
 function startGlasshouseHome() {
   homePicture.init({ telemetry: telemetry, oled: oled, luna: luna, Subscription: lunaTransport.Subscription });
@@ -2497,8 +2661,12 @@ function startGlasshouseHome() {
     version: TVWEB_VERSION,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
+    onReminder: askReminder,
     // File-only, for the emulator: how long after start overdue jobs wait.
-    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined
+    catchupMs: CONFIG.iptv && typeof CONFIG.iptv.catchupMs === 'number' ? CONFIG.iptv.catchupMs : undefined,
+    // File-only, for the emulator: where USB sticks are mounted, and the list of mounts.
+    usbRoot: CONFIG.iptv && typeof CONFIG.iptv.usbRoot === 'string' ? CONFIG.iptv.usbRoot : undefined,
+    mountsFile: CONFIG.iptv && typeof CONFIG.iptv.mountsFile === 'string' ? CONFIG.iptv.mountsFile : undefined
   });
   var weather = require('./lib/weather');
   weather.init({ getJson: fetchLib.getJson });
@@ -2506,6 +2674,7 @@ function startGlasshouseHome() {
   // A feed is stopped at its size limit as it downloads, not after (lib/fetch).
   news.init({ fetchFile: function (url, file, cb) { return fetchLib.fetchLimited(url, file, news.FEED_MAX_BYTES, cb); } });
   glasshouseHome.init({
+    pageBrowser: function () { return browsers.chosen(CONFIG); },
     // webOS 11 with the Home key changed: LG's Home stays drawn under Glasshouse Bar unless it is closed.
     lgHomeUnderBar: remoteKeys.nativeHomeBarOn,
     screensavers: screensavers,
@@ -2514,6 +2683,8 @@ function startGlasshouseHome() {
     haEntity: haEntity,
     haBar: haBar,
     ensureHaBarApp: function () { tvApp('install', function () {}, 'habar-app'); },
+    ensureWakeFocusApp: function () { tvApp('install', function () {}, 'wakefocus-app'); },
+    cardShowing: function () { return askQuestion.busy() || haCamera.busy(); },
     mqttOn: function () { return !!(CONFIG.mqtt && CONFIG.mqtt.enabled && CONFIG.mqtt.host); },
     // What the dashboard's Remote section shows: the level, the step it stands
     // in for, and whether it can be read at all. null with no remote paired.
@@ -2523,6 +2694,8 @@ function startGlasshouseHome() {
     },
     iptv: iptv,
     luna: luna,
+    // A launch sam holds while it asks about the app's update.
+    lunaHeld: lunaTransport.callHeld,
     lunaStats: lunaTransport.stats,
     Subscription: lunaTransport.Subscription,
     blockedBy: privacy.blockedBy,
@@ -2531,6 +2704,7 @@ function startGlasshouseHome() {
     history: history,
     stateDir: __dirname,
     webosVersion: telemetry.detectWebosVersion(),
+    webosLite: telemetry.isWebosLite(),
     port: CONFIG.port,
     samrescan: samrescan,
     injectKey: controls.injectKey,
@@ -2543,6 +2717,7 @@ function startGlasshouseHome() {
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
     readsHomeKey: function () { return remotebuttons.isSupported(); },
+    homeRelay: homerelay,
     build: TVWEB_DISPLAY_VERSION + '@' + Date.now(),
     homeKeys: function (on) {
       if (remotebuttons.isSupported()) remotebuttons.want('home', on);
@@ -2647,12 +2822,16 @@ if (!CLI_MODE) {
     history.flush();
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
+    pushedApps.stop();
+    speakerBar.shutdown();
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
   process.on('SIGINT', function () {
     history.flush();
     if (glasshouseHome) glasshouseHome.flush();
     if (iptv) iptv.stop();
+    pushedApps.stop();
+    speakerBar.shutdown();
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });
 
@@ -2684,6 +2863,7 @@ if (!CLI_MODE) {
     if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) {
       preload.resend();
       lgSettings.reapply();
+      privacy.reapplyHeld();
     }
   });
   // The input bar is preloaded while a remote key opens it and the TV is on.
