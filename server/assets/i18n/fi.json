@@ -4437,5 +4437,20 @@
  "pic.wbResetConfirm": {"text": "Palautetaanko tilan {mode} valkotasapaino LG:n oletuksiin?\n\nTilan {mode} menetelmä, vahvistus, siirtymä ja jokainen piste tulolle {input} palaavat sellaisiksi kuin LG ne asetti. Muut tulot ja kuvatilat pysyvät ennallaan. Tätä ei voi perua.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "Televisio ei palauttanut valkotasapainoa.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse Homen ohjelmaopasta ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "tämän television tulobanneria ei voida piilottaa turvallisesti tällä laiteohjelmistolla"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "tämän television tulobanneria ei voida piilottaa turvallisesti tällä laiteohjelmistolla"},
+ "habar.hint.run": {"from": "OK to run", "text": "OK suorittaa"},
+ "habar.hint.toggle": {"from": "OK to toggle", "text": "OK vaihtaa tilaa"},
+ "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Ylös/Alas lämpötilalle"},
+ "habar.hint.adjust": {"from": "Up/Down to adjust", "text": "Ylös/Alas säätää"},
+ "habar.hint.colour": {"from": "Hold OK for colour", "text": "Pidä OK pohjassa värille"},
+ "habar.hint.warmth": {"from": "Hold OK for warmth", "text": "Pidä OK pohjassa värilämmölle"},
+ "habar.hint.close": {"from": "Back to close", "text": "Takaisin sulkee"},
+ "habar.light.brightness": {"from": "Brightness", "text": "Kirkkaus"},
+ "habar.light.white": {"from": "White", "text": "Valkoinen"},
+ "habar.light.colour": {"from": "Colour", "text": "Väri"},
+ "habar.light.hint": {"from": "Arrows to choose  ·  OK to apply  ·  Back to close", "text": "Nuolet valitsevat  ·  OK ottaa käyttöön  ·  Takaisin sulkee"},
+ "habar.light.controls": {"from": "Light colour and warmth", "text": "Valon väri ja värilämpötila"},
+ "habar.light.off": {"from": "Off", "text": "Pois päältä"},
+ "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK vaihtaa tilaa, pidä OK pohjassa värille, Ch +/- säätää"},
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} ei tue valon säätimiä"}
 }

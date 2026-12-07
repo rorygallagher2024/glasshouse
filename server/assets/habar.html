@@ -7,7 +7,7 @@
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype');font-weight:400}
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600}
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default}
+html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:'Manrope',sans-serif;color:#fff;cursor:default;-webkit-user-select:none;user-select:none}
 #shade{position:absolute;left:0;right:0;bottom:0;height:460px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.82));
   background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.82));
@@ -48,7 +48,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tile.focus.active.dom-light .ico{background:#fff0c8;color:#9b6500 !important}
 .tile.focus.active.dom-climate .ico{background:#dceefa;color:#0e5f8f}
 .tile.focus.err .ico{background:#fde2e2;color:#a52828}
-.arrows{display:none;-webkit-align-items:center;align-items:center;gap:4px}
+.arrows{display:none;-webkit-align-items:center;align-items:center}
+.arrows>*+*{margin-left:4px}
 .tile.adj.focus .arrows,.tile.has-light.focus .arrows{display:-webkit-flex;display:flex}
 .step-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
 .step-btn:active{background:#d4d4d8}
@@ -76,13 +77,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .color-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .color-btn:active{background:#d4d4d8}
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-.light-open #shade{height:680px}
-#lightPop{position:absolute;bottom:364px;left:96px;width:680px;padding:22px 26px;border-radius:26px;
+#shade.light-open{height:680px}
+#lightPop{position:absolute;bottom:364px;left:96px;min-width:680px;max-width:1200px;padding:22px 26px;border-radius:26px;
   background:rgba(24,24,28,.96);border:2px solid rgba(255,255,255,.16);
   box-shadow:0 24px 60px rgba(0,0,0,.72);color:#fff;display:none;z-index:20}
 #lightPop.open{display:block}
 .lp-head{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:18px}
-.lp-name{font-size:24px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:440px}
+.lp-name{font-size:24px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:720px;margin-right:24px}
 .lp-state{font-size:19px;color:#b8b8c0;white-space:nowrap}
 .lp-sec{margin-bottom:16px}
 .lp-sec:last-of-type{margin-bottom:0}
@@ -90,16 +91,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .lp-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
 .lp-row>*+*{margin-left:12px}
 .lp-chip{border:2px solid rgba(255,255,255,.1);background:#2a2a30;color:#e6e6ec;border-radius:14px;padding:10px 18px;
-  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;
+  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .lp-chip.active{border-color:#ffca45;color:#fff}
 .lp-chip.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
 .lp-kelvin{border:2px solid rgba(0,0,0,.18);color:#1a1714;border-radius:14px;padding:10px 14px;
-  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;
+  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .lp-kelvin.active{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
 .lp-kelvin.focus{border-color:#fff;box-shadow:0 0 0 3px #fff;-webkit-transform:scale(1.1);transform:scale(1.1)}
-.lp-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;padding:0;
+.lp-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .lp-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .lp-swatch.focus{border-color:#fff;box-shadow:0 0 0 3px #fff;-webkit-transform:scale(1.14);transform:scale(1.14)}
@@ -153,6 +154,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var okLong = false;
   var okDeferredToggle = false;
   var okTimer = null;
+  var ptrTimer = null;
+  var ptrLong = false;
+  var ptrSuppressClick = false;
+  var ptrClearTimer = null;
+  var ptrX = 0;
+  var ptrY = 0;
+  var ptrIdx = -1;
+  var lastTileInner = [];
+  var lastPopHtml = '';
   var BRI_PRESETS = [10, 25, 50, 75, 100];
   var KELVIN_PRESETS = [2200, 2700, 3200, 4000, 5000, 6500];
   var COLOR_PRESETS = [
@@ -313,9 +323,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     return best;
   }
+  function findTileIndex(id) {
+    for (var i = 0; i < tiles.length; i++) if (tiles[i].id === id) return i;
+    return -1;
+  }
   function findTile(id) {
-    for (var i = 0; i < tiles.length; i++) if (tiles[i].id === id) return tiles[i];
-    return null;
+    var i = findTileIndex(id);
+    return i >= 0 ? tiles[i] : null;
   }
   function buildLightRows(tile) {
     var rows = [];
@@ -332,7 +346,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function positionLightPop() {
     var pop = $('lightPop');
-    var el = $('row').querySelector('[data-i="' + focus + '"]');
+    var idx = findTileIndex(lightPop.id);
+    if (idx < 0) idx = focus;
+    var el = $('row').querySelector('[data-i="' + idx + '"]');
+    pop.style.left = '96px';
     var w = pop.offsetWidth || 680;
     var left = 96;
     if (el) {
@@ -347,7 +364,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!lightPop.open) {
       pop.className = '';
       pop.innerHTML = '';
-      document.body.className = document.body.className.replace(/\blight-open\b/g, '').trim();
+      lastPopHtml = '';
+      $('shade').className = '';
       return;
     }
     var tile = findTile(lightPop.id);
@@ -387,10 +405,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       html += '</div></div>';
     }
-    if (showHints) html += '<div class="lp-hint">' + esc(t('habar.light.hint', 'Arrows choose  ·  OK apply  ·  Back close')) + '</div>';
-    pop.innerHTML = html;
+    if (showHints) html += '<div class="lp-hint">' + esc(t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')) + '</div>';
+    if (html !== lastPopHtml) {
+      pop.innerHTML = html;
+      lastPopHtml = html;
+    }
     pop.className = 'open';
-    if (!/\blight-open\b/.test(document.body.className)) document.body.className = (document.body.className + ' light-open').trim();
+    $('shade').className = 'light-open';
     positionLightPop();
   }
   function openLightPop(tile) {
@@ -415,7 +436,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!row) return;
     var val = row.items[lightPop.c];
     if (val === undefined) return;
-    sendAction(row.kind, val);
+    sendAction(row.kind, val, lightPop.id);
   }
   function lightPopKey(k) {
     if (k === KEY.back || k === KEY.backspace || k === KEY.esc) { closeLightPop(); return; }
@@ -455,15 +476,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return;
     }
     var cur = tiles[focus];
-    var parts = cur && cur.readOnly ? [] : [isOneShot(cur && cur.domain) ? t('habar.hint.run', 'OK run') : t('habar.hint.toggle', 'OK toggle')];
+    var parts = cur && cur.readOnly ? [] : [isOneShot(cur && cur.domain) ? t('habar.hint.run', 'OK to run') : t('habar.hint.toggle', 'OK to toggle')];
     if (cur && cur.adjustable) {
-      parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down temp') : t('habar.hint.adjust', 'Up/Down adjust'));
+      parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
     if (cur && !cur.readOnly && !cur.error && cur.domain === 'light') {
-      if (cur.hasColor) parts.push(t('habar.hint.colour', 'Hold OK colour'));
-      else if (cur.hasTemp) parts.push(t('habar.hint.warmth', 'Hold OK warmth'));
+      if (cur.hasColor) parts.push(t('habar.hint.colour', 'Hold OK for colour'));
+      else if (cur.hasTemp) parts.push(t('habar.hint.warmth', 'Hold OK for warmth'));
     }
-    parts.push(t('habar.hint.close', 'Back close'));
+    parts.push(t('habar.hint.close', 'Back to close'));
     $('hint').textContent = parts.join('  ·  ');
   }
   function isFlashed(tile) {
@@ -479,9 +500,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       (i === focus ? ' focus' : '') +
       (busyId === tile.id ? ' busy' : '');
   }
-  function tileHtml(tile, i) {
+  function tileInnerHtml(tile) {
     if (tile.empty) {
-      return '<div class="tile wide focus" data-i="0"><div class="nm">' + esc(tile.label) + '</div><div class="val">' + esc(tile.valueText) + '</div></div>';
+      return '<div class="nm">' + esc(tile.label) + '</div><div class="val">' + esc(tile.valueText) + '</div>';
     }
     var flashed = isFlashed(tile);
     var valText = flashed ? flashUntil[tile.id].text : tile.valueText;
@@ -499,14 +520,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       ? '<button type="button" class="step-btn" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">&#9650;</button>' +
         '<button type="button" class="step-btn" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&#9660;</button>'
       : '';
-    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' +
-      '<div class="top"><div class="ico"' + icoStyle + '>' + iconSvg(tile.domain, tile.deviceClass) + '</div>' +
+    return '<div class="top"><div class="ico"' + icoStyle + '>' + iconSvg(tile.domain, tile.deviceClass) + '</div>' +
       '<div class="arrows">' + colorBtn + stepBtns + '</div></div>' +
       '<div class="nm">' + esc(tile.label) + '</div>' +
       '<div class="val">' + esc(valText) + '</div>' +
       subHtml +
-      meter +
-      '</div>';
+      meter;
+  }
+  function tileHtml(tile, i) {
+    if (tile.empty) {
+      return '<div class="tile wide focus" data-i="0">' + tileInnerHtml(tile) + '</div>';
+    }
+    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + tileInnerHtml(tile) + '</div>';
   }
   function applyShift() {
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
@@ -531,9 +556,33 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return true;
   }
   function render(skipScroll) {
-    var html = '';
-    for (var i = 0; i < tiles.length; i++) html += tileHtml(tiles[i], i);
-    $('row').innerHTML = html;
+    var rowEl = $('row');
+    var nodes = rowEl.childNodes;
+    var same = nodes.length === tiles.length && (!tiles.length || !tiles[0].empty);
+    if (same) {
+      for (var j = 0; j < tiles.length; j++) {
+        if (!nodes[j] || nodes[j].nodeType !== 1 || nodes[j].getAttribute('data-i') !== String(j) || /\bwide\b/.test(nodes[j].className)) { same = false; break; }
+      }
+    }
+    if (same) {
+      for (var k = 0; k < tiles.length; k++) {
+        var cls = tileClass(tiles[k], k);
+        if (nodes[k].className !== cls) nodes[k].className = cls;
+        var inner = tileInnerHtml(tiles[k]);
+        if (lastTileInner[k] !== inner) {
+          nodes[k].innerHTML = inner;
+          lastTileInner[k] = inner;
+        }
+      }
+    } else {
+      var html = '';
+      lastTileInner = [];
+      for (var i = 0; i < tiles.length; i++) {
+        lastTileInner.push(tileInnerHtml(tiles[i]));
+        html += tileHtml(tiles[i], i);
+      }
+      rowEl.innerHTML = html;
+    }
     updateHint();
     if (!skipScroll) scrollToFocus();
     if (lightPop.open) renderLightPop();
@@ -559,10 +608,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     armRefresh();
     document.body.className = 'on';
   }
+  function cancelPtrHold() {
+    clearTimeout(ptrTimer);
+    ptrTimer = null;
+    ptrIdx = -1;
+  }
   function armRefresh() {
     clearInterval(refreshTimer);
     refreshTimer = setInterval(function () {
-      if (!busyId && !closing && document.body.className === 'on') loadState(true);
+      if (!busyId && !closing && !ptrTimer && !okTimer && document.body.className === 'on') loadState(true);
     }, refreshMs);
   }
   function close() {
@@ -573,6 +627,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     okDown = false;
     okLong = false;
     okDeferredToggle = false;
+    cancelPtrHold();
+    clearTimeout(ptrClearTimer);
+    ptrLong = false;
+    ptrSuppressClick = false;
     closeLightPop();
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
@@ -657,8 +715,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
     }, 1250);
   }
-  function sendAction(action, value) {
-    var cur = tiles[focus];
+  function sendAction(action, value, explicitId) {
+    var cur = explicitId ? findTile(explicitId) : tiles[focus];
     if (!cur || cur.empty) return close();
     if (action === 'step' && !cur.adjustable) return;
     // A reading: nothing to do.
@@ -822,7 +880,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     applyLightChoice();
   });
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (ev) {
-    if (document.body.className !== 'on') return;
+    if (document.body.className !== 'on' || lightPop.open) return;
     var d = ev.deltaY !== undefined ? ev.deltaY : -ev.wheelDelta;
     if (ev.deltaX && Math.abs(ev.deltaX) > Math.abs(d || 0)) d = ev.deltaX;
     if (!d) return;
@@ -832,6 +890,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var lastPtrX = -1;
   var lastPtrY = -1;
   $('row').addEventListener('mousemove', function (e) {
+    if (lightPop.open) return;
     if (e.clientX === lastPtrX && e.clientY === lastPtrY) return;
     lastPtrX = e.clientX;
     lastPtrY = e.clientY;
@@ -839,7 +898,58 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
     if (el && el !== this) setFocus(+el.getAttribute('data-i'), true);
   });
+  $('row').addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || lightPop.open) return;
+    cancelPtrHold();
+    var sub = e.target;
+    while (sub && sub !== this && !sub.getAttribute('data-light') && !sub.getAttribute('data-step')) sub = sub.parentNode;
+    if (sub && sub !== this) return;
+    var el = e.target;
+    while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
+    if (!el || el === this) return;
+    var idx = +el.getAttribute('data-i');
+    var tile = tiles[idx];
+    if (!canOpenLightMenu(tile)) return;
+    e.preventDefault();
+    setFocus(idx, true);
+    ptrIdx = idx;
+    ptrX = e.clientX;
+    ptrY = e.clientY;
+    ptrLong = false;
+    ptrTimer = setTimeout(function () {
+      var holdIdx = ptrIdx;
+      ptrTimer = null;
+      ptrLong = true;
+      ptrSuppressClick = true;
+      if (holdIdx >= 0 && tiles[holdIdx]) {
+        setFocus(holdIdx, true);
+        openLightPop(tiles[holdIdx]);
+      }
+    }, HOLD_OK_MS);
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (ptrTimer && (Math.abs(e.clientX - ptrX) > 48 || Math.abs(e.clientY - ptrY) > 48)) cancelPtrHold();
+  });
+  function endPtrHold() {
+    cancelPtrHold();
+    if (ptrLong || ptrSuppressClick) {
+      clearTimeout(ptrClearTimer);
+      ptrClearTimer = setTimeout(function () { ptrLong = false; ptrSuppressClick = false; }, 400);
+    }
+  }
+  document.addEventListener('mouseup', endPtrHold);
+  if (window.addEventListener) window.addEventListener('blur', endPtrHold);
+  document.addEventListener('click', function (e) {
+    if (ptrLong || ptrSuppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTimeout(ptrClearTimer);
+      ptrLong = false;
+      ptrSuppressClick = false;
+    }
+  }, true);
   $('row').addEventListener('click', function (e) {
+    if (lightPop.open) { closeLightPop(); e.stopPropagation(); return; }
     var lightEl = e.target;
     while (lightEl && lightEl !== this && !lightEl.getAttribute('data-light')) lightEl = lightEl.parentNode;
     if (lightEl && lightEl !== this) {
@@ -847,6 +957,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       while (ltEl && ltEl !== this && !ltEl.getAttribute('data-i')) ltEl = ltEl.parentNode;
       if (ltEl && ltEl !== this) setFocus(+ltEl.getAttribute('data-i'), true);
       openLightPop(tiles[focus]);
+      e.stopPropagation();
       return;
     }
     var stepEl = e.target;
@@ -866,9 +977,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   $('shade').addEventListener('click', function (e) {
     if (e.target === this) {
-      if (lightPop.open) closeLightPop();
+      if (lightPop.open) { closeLightPop(); e.stopPropagation(); }
       else close();
     }
+  });
+  document.addEventListener('click', function (e) {
+    if (!lightPop.open) return;
+    var el = e.target;
+    var pop = $('lightPop');
+    while (el && el !== document.body) {
+      if (el === pop) return;
+      el = el.parentNode;
+    }
+    closeLightPop();
   });
 
   if (idleUntilOpened) loadState(true);

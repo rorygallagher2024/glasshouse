@@ -4386,5 +4386,20 @@
  "pic.wbResetConfirm": {"text": "هل تريد إعادة ضبط توازن اللون الأبيض لـ {mode} إلى إعدادات LG الافتراضية؟\n\nتعود الطريقة والكسب والإزاحة وكل نقطة لـ {mode} على {input} كما ضبطتها LG. تبقى الإدخالات وأوضاع الصورة الأخرى كما هي. لا يمكن التراجع عن ذلك.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "لم يُعِد التلفاز ضبط توازن اللون الأبيض.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "تعذّر تثبيت دليل Glasshouse Home على التلفاز. حاول مرة أخرى بعد لحظات."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "لا يمكن إخفاء شريط الإدخال بأمان على هذا الإصدار من النظام"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "لا يمكن إخفاء شريط الإدخال بأمان على هذا الإصدار من النظام"},
+ "habar.hint.run": {"from": "OK to run", "text": "OK للتشغيل"},
+ "habar.hint.toggle": {"from": "OK to toggle", "text": "OK للتبديل"},
+ "habar.hint.temp": {"from": "Up/Down for temperature", "text": "أعلى/أسفل لدرجة الحرارة"},
+ "habar.hint.adjust": {"from": "Up/Down to adjust", "text": "أعلى/أسفل للضبط"},
+ "habar.hint.colour": {"from": "Hold OK for colour", "text": "اضغط مطولاً على OK للون"},
+ "habar.hint.warmth": {"from": "Hold OK for warmth", "text": "اضغط مطولاً على OK للدفء"},
+ "habar.hint.close": {"from": "Back to close", "text": "رجوع للإغلاق"},
+ "habar.light.brightness": {"from": "Brightness", "text": "السطوع"},
+ "habar.light.white": {"from": "White", "text": "الأبيض"},
+ "habar.light.colour": {"from": "Colour", "text": "اللون"},
+ "habar.light.hint": {"from": "Arrows to choose  ·  OK to apply  ·  Back to close", "text": "الأسهم للاختيار  ·  OK للتطبيق  ·  رجوع للإغلاق"},
+ "habar.light.controls": {"from": "Light colour and warmth", "text": "لون الإضاءة ودفئها"},
+ "habar.light.off": {"from": "Off", "text": "متوقف"},
+ "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK للتبديل، اضغط مطولاً على OK للون، Ch +/- للضبط"},
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} لا يدعم عناصر التحكم في الإضاءة"}
 }

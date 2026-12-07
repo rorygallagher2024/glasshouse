@@ -479,14 +479,14 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;cursor:pointer;padding:0;margin-right:6px}
 .ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
 .ha-col i{width:13px;height:13px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-#haLight{position:absolute;left:50%;top:50%;width:720px;margin-left:-360px;-webkit-transform:translateY(-50%);transform:translateY(-50%);
+#haLight{position:absolute;left:50%;top:50%;margin-right:-50%;min-width:720px;max-width:1200px;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
   padding:26px 30px;border-radius:20px;background:rgba(20,19,16,.97);border:2px solid rgba(236,231,223,.18);
   box-shadow:0 28px 72px rgba(0,0,0,.78);color:#ece7df;display:none;z-index:5}
 .halight #haLight{display:block}
 .halight #rows,.halight #now{opacity:.28}
 .halight #rows .tile.focus{outline-color:transparent;background:none}
 .hl-head{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:20px}
-.hl-name{font-family:'Outfit',sans-serif;font-size:30px;font-weight:400;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:470px}
+.hl-name{font-family:'Outfit',sans-serif;font-size:30px;font-weight:400;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:760px;margin-right:24px}
 .hl-state{font-size:20px;color:#a39d93;white-space:nowrap}
 .hl-sec{margin-bottom:18px}
 .hl-sec:last-of-type{margin-bottom:0}
@@ -494,16 +494,16 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .hl-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
 .hl-row>*+*{margin-left:12px}
 .hl-chip{border:2px solid rgba(236,231,223,.14);background:#25231f;color:#ece7df;border-radius:12px;padding:10px 18px;
-  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;
+  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .hl-chip.active{border-color:#e9ad55;color:#fff}
 .hl-chip.focus{background:#ece7df;color:#141310;border-color:#ece7df;-webkit-transform:scale(1.08);transform:scale(1.08)}
 .hl-kelvin{border:2px solid rgba(0,0,0,.18);color:#141310;border-radius:12px;padding:10px 14px;
-  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;
+  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .hl-kelvin.active{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
 .hl-kelvin.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.1);transform:scale(1.1)}
-.hl-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(236,231,223,.24);cursor:pointer;padding:0;
+.hl-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(236,231,223,.24);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .hl-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
 .hl-swatch.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.14);transform:scale(1.14)}
@@ -1651,7 +1651,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         '<div class="cat">' + esc(r.category || (app ? app.title : '')) + '</div></div>';
     },
     ha: function (h, i) {
-      return '<div class="' + haTileClass(h) + '" data-c="' + i + '" data-ha="' + esc(h.id) + '">' + haTileInner(h) + '</div>';
+      var inner = haTileInner(h);
+      haInnerCache[h.id] = inner;
+      return '<div class="' + haTileClass(h) + '" data-c="' + i + '" data-ha="' + esc(h.id) + '">' + inner + '</div>';
     }
   };
 
@@ -1732,6 +1734,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     [32, 201, 176], [50, 210, 255], [45, 125, 255], [160, 80, 255], [255, 64, 155]
   ];
   var haLight = { open: false, id: '', rows: [], r: 0, c: 0 };
+  var HA_HOLD_MS = 450;
+  var haLightLastHtml = '';
+  var haInnerCache = {};
+  var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
+  function cancelHaPtrHold() { clearTimeout(haPtrTimer); haPtrTimer = null; haPtrId = ''; }
   function haCanLightMenu(h) {
     return !!(h && !h.readOnly && !h.error && h.domain === 'light' && (h.adjustable || h.hasTemp || h.hasColor));
   }
@@ -1838,8 +1845,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       html += '</div></div>';
     }
-    html += '<div class="hl-hint">' + esc(t('habar.light.hint', 'Arrows choose  ·  OK apply  ·  Back close')) + '</div>';
-    el.innerHTML = html;
+    html += '<div class="hl-hint">' + esc(t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')) + '</div>';
+    if (html !== haLightLastHtml) {
+      el.innerHTML = html;
+      haLightLastHtml = html;
+    }
   }
   function openHaLight(h) {
     if (!haCanLightMenu(h)) return;
@@ -1856,6 +1866,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     haLight.open = false;
     haLight.id = '';
     haLight.rows = [];
+    haLightLastHtml = '';
     $('haLight').innerHTML = '';
     stageClass();
   }
@@ -1921,8 +1932,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     for (var j = 0; j < haTiles.length; j++) {
       var focused = /\bfocus\b/.test(els[j].className), held = /\bheld\b/.test(els[j].className);
-      els[j].className = haTileClass(haTiles[j], focused, held);
-      els[j].innerHTML = haTileInner(haTiles[j]);
+      var cls = haTileClass(haTiles[j], focused, held);
+      if (els[j].className !== cls) els[j].className = cls;
+      var nextInner = haTileInner(haTiles[j]);
+      if (haInnerCache[haTiles[j].id] !== nextInner) {
+        els[j].innerHTML = nextInner;
+        haInnerCache[haTiles[j].id] = nextInner;
+      }
     }
     return true;
   }
@@ -2437,7 +2453,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function onWheel(e) {
     e.preventDefault();
     soundFrom = 'pointer';
-    if (!data || !layout || layoutBusy || state.held || folder.open) return;
+    if (!data || !layout || layoutBusy || state.held || folder.open || haLight.open) return;
     var d = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
     if (e.deltaX && Math.abs(e.deltaX) > Math.abs(d || 0)) d = e.deltaX;
     if (!d) return;
@@ -6738,6 +6754,54 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     else applyPointer(true);
   });
   document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) stopPointing(); });
+  document.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || pointerOff() || !data || !layout || layoutBusy) return;
+    cancelHaPtrHold();
+    if (state.arranging || haLight.open || folder.open || recents.open || finder.open || iptv.player.open || iptv.guide.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
+    var sub = e.target;
+    while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
+    if (sub && sub !== document.body) return;
+    var tile = tileAt(e.target);
+    if (!tile || !/\bha\b/.test(tile.className)) return;
+    var id = tile.getAttribute('data-ha');
+    var h = findHaTile(id);
+    if (!haCanLightMenu(h)) return;
+    e.preventDefault();
+    hoverTile(tile);
+    haPtrId = id;
+    haPtrX = e.clientX;
+    haPtrY = e.clientY;
+    haPtrLong = false;
+    haPtrTimer = setTimeout(function () {
+      var holdId = haPtrId;
+      haPtrTimer = null;
+      haPtrLong = true;
+      haPtrSuppressClick = true;
+      var cur = findHaTile(holdId);
+      if (cur && haCanLightMenu(cur)) openHaLight(cur);
+    }, HA_HOLD_MS);
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (haPtrTimer && (Math.abs(e.clientX - haPtrX) > 48 || Math.abs(e.clientY - haPtrY) > 48)) cancelHaPtrHold();
+  });
+  function endHaPtrHold() {
+    cancelHaPtrHold();
+    if (haPtrLong || haPtrSuppressClick) {
+      clearTimeout(haPtrClearTimer);
+      haPtrClearTimer = setTimeout(function () { haPtrLong = false; haPtrSuppressClick = false; }, 400);
+    }
+  }
+  window.addEventListener('mouseup', endHaPtrHold);
+  window.addEventListener('blur', endHaPtrHold);
+  document.addEventListener('click', function (e) {
+    if (haPtrLong || haPtrSuppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTimeout(haPtrClearTimer);
+      haPtrLong = false;
+      haPtrSuppressClick = false;
+    }
+  }, true);
   document.addEventListener('click', onClick);
   // Home pressed with the view already open reaches it as a relaunch.
   document.addEventListener('webOSRelaunch', function () { guideLaunch(); relaunched(); });

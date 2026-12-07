@@ -4400,5 +4400,20 @@
  "pic.wbResetConfirm": {"text": "Ripristinare il bilanciamento del bianco di {mode} ai valori predefiniti di LG?\n\nMetodo, guadagno, offset e ogni punto di {mode} per {input} tornano come li ha impostati LG. Gli altri ingressi e modalità immagine restano invariati. L’operazione non può essere annullata.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "Il televisore non ha ripristinato il bilanciamento del bianco.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Non è stato possibile installare la guida di Glasshouse Home sul televisore. Riprova tra un momento."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "il banner d’ingresso di questo TV non può essere nascosto in sicurezza su questo firmware"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "il banner d’ingresso di questo TV non può essere nascosto in sicurezza su questo firmware"},
+ "habar.hint.run": {"from": "OK to run", "text": "OK per eseguire"},
+ "habar.hint.toggle": {"from": "OK to toggle", "text": "OK per attivare"},
+ "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Su/Giù per la temperatura"},
+ "habar.hint.adjust": {"from": "Up/Down to adjust", "text": "Su/Giù per regolare"},
+ "habar.hint.colour": {"from": "Hold OK for colour", "text": "Tieni premuto OK per il colore"},
+ "habar.hint.warmth": {"from": "Hold OK for warmth", "text": "Tieni premuto OK per la temperatura colore"},
+ "habar.hint.close": {"from": "Back to close", "text": "Indietro per chiudere"},
+ "habar.light.brightness": {"from": "Brightness", "text": "Luminosità"},
+ "habar.light.white": {"from": "White", "text": "Bianco"},
+ "habar.light.colour": {"from": "Colour", "text": "Colore"},
+ "habar.light.hint": {"from": "Arrows to choose  ·  OK to apply  ·  Back to close", "text": "Frecce per scegliere  ·  OK per applicare  ·  Indietro per chiudere"},
+ "habar.light.controls": {"from": "Light colour and warmth", "text": "Colore e calore della luce"},
+ "habar.light.off": {"from": "Off", "text": "Spenta"},
+ "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK per attivare, tieni premuto OK per il colore, Ch +/- per regolare"},
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} non supporta i controlli luce"}
 }

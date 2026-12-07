@@ -22,11 +22,11 @@ console.log('Running test-habar.js ...');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
   assert.strictEqual(Object.keys(en).length, 23);
-  assert.strictEqual(en['habar.hint.close'], 'Back close');
+  assert.strictEqual(en['habar.hint.close'], 'Back to close');
   assert.strictEqual(en['habar.light.colour'], 'Colour');
   assert.strictEqual(haBar.barText('en-GB')['habar.empty'], 'No entities on bar yet');
   var ru = haBar.barText('ru-RU');
-  assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back close', 'Russian: ' + ru['habar.hint.close']);
+  assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back to close', 'Russian: ' + ru['habar.hint.close']);
   console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
 })();
 

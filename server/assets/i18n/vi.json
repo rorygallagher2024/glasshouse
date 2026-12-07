@@ -4402,5 +4402,20 @@
  "pic.wbResetConfirm": {"text": "Đặt lại cân bằng trắng của {mode} về mặc định của LG?\n\nPhương pháp, độ khuếch đại, độ lệch và từng điểm của {mode} cho {input} trở về như LG đã đặt. Các đầu vào và chế độ hình ảnh khác giữ nguyên. Không thể hoàn tác.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "TV không đặt lại cân bằng trắng.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Không thể cài hướng dẫn chương trình của Glasshouse Home lên TV. Hãy thử lại sau giây lát."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "không thể ẩn biểu ngữ cổng vào một cách an toàn trên phiên bản phần mềm này"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "không thể ẩn biểu ngữ cổng vào một cách an toàn trên phiên bản phần mềm này"},
+ "habar.hint.run": {"from": "OK to run", "text": "OK để chạy"},
+ "habar.hint.toggle": {"from": "OK to toggle", "text": "OK để bật/tắt"},
+ "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Lên/Xuống để chỉnh nhiệt độ"},
+ "habar.hint.adjust": {"from": "Up/Down to adjust", "text": "Lên/Xuống để chỉnh"},
+ "habar.hint.colour": {"from": "Hold OK for colour", "text": "Giữ OK để chọn màu"},
+ "habar.hint.warmth": {"from": "Hold OK for warmth", "text": "Giữ OK để chọn độ ấm"},
+ "habar.hint.close": {"from": "Back to close", "text": "Quay lại để đóng"},
+ "habar.light.brightness": {"from": "Brightness", "text": "Độ sáng"},
+ "habar.light.white": {"from": "White", "text": "Trắng"},
+ "habar.light.colour": {"from": "Colour", "text": "Màu sắc"},
+ "habar.light.hint": {"from": "Arrows to choose  ·  OK to apply  ·  Back to close", "text": "Mũi tên để chọn  ·  OK để áp dụng  ·  Quay lại để đóng"},
+ "habar.light.controls": {"from": "Light colour and warmth", "text": "Màu và độ ấm ánh sáng"},
+ "habar.light.off": {"from": "Off", "text": "Tắt"},
+ "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK để bật/tắt, giữ OK để chọn màu, Ch +/- để chỉnh"},
+ "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} không hỗ trợ điều khiển đèn"}
 }
