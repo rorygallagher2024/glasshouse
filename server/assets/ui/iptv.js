@@ -25,7 +25,8 @@ let iptvOpenTimer = null;
 let iptvSubView = null;    // 'watch' | 'settings' (null = auto: watch when lineup has channels)
 let iptvWatchFilter = 'all'; // 'all' | 'fav' | 'list:<id>' | 'sec:<id>'
 let iptvWatchQuery = '';
-let iptvWatchLimit = 120;
+let iptvWatchPage = 0;
+const IPTV_WATCH_PAGE_SIZE = 24;
 let iptvPlayingId = null;  // channel id currently being launched
 let iptvTvOff = null;      // true while TV is in standby / off (from readouts.js)
 let iptvGuideTimer = null;
@@ -87,14 +88,14 @@ function iptvSectionLabel(s) {
 
 function iptvWatchSetFilter(f) {
   iptvWatchFilter = f || 'all';
-  iptvWatchLimit = 120;
+  iptvWatchPage = 0;
   renderIptvWatchChips();
   renderIptvWatchGrid();
 }
 
 function iptvWatchSearch(val) {
   iptvWatchQuery = String(val || '');
-  iptvWatchLimit = 120;
+  iptvWatchPage = 0;
   const clr = q('iptv-watch-clear');
   if (clr) clr.hidden = !iptvWatchQuery;
   renderIptvWatchGrid();
@@ -102,7 +103,7 @@ function iptvWatchSearch(val) {
 
 function iptvWatchClearSearch() {
   iptvWatchQuery = '';
-  iptvWatchLimit = 120;
+  iptvWatchPage = 0;
   const inp = q('iptv-watch-q');
   if (inp) { inp.value = ''; inp.focus(); }
   const clr = q('iptv-watch-clear');
@@ -110,9 +111,11 @@ function iptvWatchClearSearch() {
   renderIptvWatchGrid();
 }
 
-function iptvWatchMore() {
-  iptvWatchLimit += 120;
+function iptvWatchGoPage(next) {
+  iptvWatchPage = Math.max(0, next);
   renderIptvWatchGrid();
+  const bar = q('iptv-watch-chips');
+  if (bar && bar.scrollIntoView) bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 async function iptvPlayChannel(pl, key) {
@@ -195,7 +198,10 @@ function renderIptvWatchGrid() {
   const box = q('iptv-watch-results');
   if (!box || !homeTvLineup) return;
   const filtered = iptvFilteredChannels();
-  const shown = filtered.slice(0, iptvWatchLimit);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / IPTV_WATCH_PAGE_SIZE));
+  if (iptvWatchPage >= totalPages) iptvWatchPage = totalPages - 1;
+  const startIdx = iptvWatchPage * IPTV_WATCH_PAGE_SIZE;
+  const shown = filtered.slice(startIdx, startIdx + IPTV_WATCH_PAGE_SIZE);
   const showLogos = !homeLayout || homeLayout.showTvLogos !== false;
   const now = Date.now();
   const standby = iptvTvStandby();
@@ -244,11 +250,18 @@ function renderIptvWatchGrid() {
       <div class="iptv-ch-body">${progHtml}</div>
     </button>`;
   }).join('');
-  const rem = filtered.length - shown.length;
-  const moreHtml = rem > 0
-    ? `<div class="iptv-watch-more"><button type="button" class="pill idle" onclick="iptvWatchMore()">${esc(t('home.tv.watchMore', 'Show more ({n} remaining)', { n: rem.toLocaleString() }))}</button></div>`
+  const endIdx = startIdx + shown.length;
+  const pagerHtml = totalPages > 1
+    ? `<div class="iptv-pager">
+        <span class="iptv-pager-info num">${esc(t('home.tv.watchShowing', 'Showing {from}–{to} of {total}', { from: (startIdx + 1).toLocaleString(), to: endIdx.toLocaleString(), total: filtered.length.toLocaleString() }))}</span>
+        <div class="iptv-pager-btns">
+          <button type="button" class="pill idle" ${iptvWatchPage <= 0 ? 'disabled' : ''} onclick="iptvWatchGoPage(${iptvWatchPage - 1})">${esc(t('home.tv.watchPrev', 'Previous'))}</button>
+          <span class="iptv-pager-page num">${esc(t('home.tv.watchPage', 'Page {page} of {total}', { page: iptvWatchPage + 1, total: totalPages }))}</span>
+          <button type="button" class="pill idle" ${iptvWatchPage >= totalPages - 1 ? 'disabled' : ''} onclick="iptvWatchGoPage(${iptvWatchPage + 1})">${esc(t('home.tv.watchNextPage', 'Next'))}</button>
+        </div>
+      </div>`
     : '';
-  box.innerHTML = `<div class="iptv-watch-grid">${cards}</div>${moreHtml}`;
+  box.innerHTML = `<div class="iptv-watch-grid">${cards}</div>${pagerHtml}`;
 }
 
 function iptvWatchSectionHtml() {

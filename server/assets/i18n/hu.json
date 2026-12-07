@@ -4444,9 +4444,12 @@
  "home.tv.watchEmpty": {"text": "Nincs találat a csatornák vagy műsorok között.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "Lejátszás", "from": "Playing"},
  "home.tv.watchNext": {"text": "Következő", "from": "Next"},
- "home.tv.watchMore": {"text": "Továbbiak megjelenítése ({n} maradt)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Csatornák vagy műsorok keresése…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "a csatorna nincs a listában", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "A TV készenléti módban van. Kapcsolja be egy csatorna megtekintéséhez.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "A TV készenléti módban van", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "A TV készenléti módban van", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "{from}–{to} / {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Előző", "from": "Previous"},
+ "home.tv.watchPage": {"text": "{page} / {total}. oldal", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Következő", "from": "Next"}
 }

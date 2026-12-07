@@ -4430,9 +4430,12 @@
  "home.tv.watchEmpty": {"text": "Nenhum canal ou programa encontrado.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "Reproduzindo", "from": "Playing"},
  "home.tv.watchNext": {"text": "A seguir", "from": "Next"},
- "home.tv.watchMore": {"text": "Mostrar mais ({n} restantes)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Buscar canais ou programas…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "canal não está na lista", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "A TV está em modo de espera. Ligue-a para assistir a um canal.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "A TV está em modo de espera", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "A TV está em modo de espera", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Mostrando {from}–{to} de {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Anterior", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Página {page} de {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Próxima", "from": "Next"}
 }

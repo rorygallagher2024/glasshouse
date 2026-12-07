@@ -1261,9 +1261,12 @@
  "home.tv.watchEmpty": {"text": "Keine passenden Sender oder Sendungen.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "Läuft", "from": "Playing"},
  "home.tv.watchNext": {"text": "Danach", "from": "Next"},
- "home.tv.watchMore": {"text": "Mehr anzeigen ({n} weitere)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Sender oder Sendungen suchen…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "Sender nicht in der Liste", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "Der TV befindet sich im Standby. Schalten Sie ihn ein, um einen Sender anzusehen.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "Der TV befindet sich im Standby", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "Der TV befindet sich im Standby", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "{from}–{to} von {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Zurück", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Seite {page} von {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Weiter", "from": "Next"}
 }

@@ -4583,9 +4583,12 @@
  "home.tv.watchEmpty": {"text": "Brak pasujących kanałów lub programów.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "Odtwarzanie", "from": "Playing"},
  "home.tv.watchNext": {"text": "Następnie", "from": "Next"},
- "home.tv.watchMore": {"text": "Pokaż więcej (pozostało {n})", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Szukaj kanałów lub programów…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "kanał nie znajduje się na liście", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "Telewizor jest w trybie czuwania. Włącz go, aby obejrzeć kanał.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "Telewizor jest w trybie czuwania", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "Telewizor jest w trybie czuwania", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Wyświetlanie {from}–{to} z {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Poprzednia", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Strona {page} z {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Następna", "from": "Next"}
 }

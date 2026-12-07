@@ -4444,9 +4444,12 @@
  "home.tv.watchEmpty": {"text": "Nessun canale o programma corrispondente.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "In riproduzione", "from": "Playing"},
  "home.tv.watchNext": {"text": "Successivo", "from": "Next"},
- "home.tv.watchMore": {"text": "Mostra altri ({n} rimanenti)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Cerca canali o programmi…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "canale non presente in elenco", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "La TV è in standby. Accendila per guardare un canale.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "La TV è in standby", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "La TV è in standby", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Visualizzati {from}–{to} di {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Precedente", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Pagina {page} di {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Successiva", "from": "Next"}
 }

@@ -4430,9 +4430,12 @@
  "home.tv.watchEmpty": {"text": "لا توجد قنوات أو برامج مطابقة.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "قيد التشغيل", "from": "Playing"},
  "home.tv.watchNext": {"text": "التالي", "from": "Next"},
- "home.tv.watchMore": {"text": "عرض المزيد ({n} متبقي)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "ابحث في القنوات أو البرامج…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "القناة ليست في القائمة", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "التلفزيون في وضع الاستعداد. شغّله لمشاهدة قناة.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "التلفزيون في وضع الاستعداد", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "التلفزيون في وضع الاستعداد", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "عرض {from}–{to} من {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "السابق", "from": "Previous"},
+ "home.tv.watchPage": {"text": "صفحة {page} من {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "التالي", "from": "Next"}
 }

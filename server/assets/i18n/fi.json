@@ -4481,9 +4481,12 @@
  "home.tv.watchEmpty": {"text": "Ei vastaavia kanavia tai ohjelmia.", "from": "No matching channels or programmes."},
  "home.tv.watchPlaying": {"text": "Toistetaan", "from": "Playing"},
  "home.tv.watchNext": {"text": "Seuraavaksi", "from": "Next"},
- "home.tv.watchMore": {"text": "Näytä lisää ({n} jäljellä)", "from": "Show more ({n} remaining)"},
  "home.tv.watchSearch": {"text": "Hae kanavia tai ohjelmia…", "from": "Search channels or programmes…"},
  "srv.iptv.unknownChannel": {"text": "kanava ei ole listassa", "from": "channel not in lineup"},
  "home.tv.watchStandby": {"text": "TV on valmiustilassa. Kytke se päälle katsoaksesi kanavaa.", "from": "The TV is in standby. Switch it on to watch a channel."},
- "srv.iptv.tvStandby": {"text": "TV on valmiustilassa", "from": "The TV is in standby"}
+ "srv.iptv.tvStandby": {"text": "TV on valmiustilassa", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Näytetään {from}–{to} / {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Edellinen", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Sivu {page} / {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Seuraava", "from": "Next"}
 }
