@@ -815,6 +815,26 @@ add('back-to-back /proc/aaudio read keeps cached bitrate for the same decoder in
   assert.deepEqual(st.live.signal, { sampleRate: 48000, channels: 6, bitrateKbps: 768 });
 });
 
+add('a PCM decoder in /proc/aaudio gives no bitrate, as its ratio is only the DSP\'s own format', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true,
+    audioInputProperty: [{ codec: '(null)', pipelineId: '_pcm' }]
+  };
+  // As a C2 (webOS 9.2.2) showed it with a MacBook on HDMI sending silence.
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_pcm_0200f001_0x60872e80 {\n' +
+    '  label="dec_pcm:0200f001";\n' +
+    '  dec_pcm_0200f001_0x607d3bf8_in0 [label="in0\npassed:384000\n", fillcolor=lightgrey];\n' +
+    '  dec_pcm_0200f001_0x6081e460_out0 [label="out0\npassed:1536000\nchannels=(int)8,\\l bits-per-sample=(int)32,\\l rate=(int)48000,\\l", fillcolor=lightgrey];\n' +
+    '  dec_pcm_0200f001_0x60872458_out1 [label="out1\nchannels=(int)2,\\l rate=(int)48000,\\l codec=(str)pcm,\\l", fillcolor=lightgrey];\n' +
+    ' }\n';
+  assert.strictEqual(audio.aaudioDecoderInput(true).bitrateKbps, 0);
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.ok(!st.live.signal || st.live.signal.bitrateKbps === undefined, JSON.stringify(st.live.signal));
+});
+
 add('getAudioInputProperty exposes codec and immersive display strings when playing', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true,
