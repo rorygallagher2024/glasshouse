@@ -4402,5 +4402,7 @@
  "pic.wbResetConfirm": {"text": "Đặt lại cân bằng trắng của {mode} về mặc định của LG?\n\nPhương pháp, độ khuếch đại, độ lệch và từng điểm của {mode} cho {input} trở về như LG đã đặt. Các đầu vào và chế độ hình ảnh khác giữ nguyên. Không thể hoàn tác.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "TV không đặt lại cân bằng trắng.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Không thể cài hướng dẫn chương trình của Glasshouse Home lên TV. Hãy thử lại sau giây lát."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "không thể ẩn biểu ngữ cổng vào một cách an toàn trên phiên bản phần mềm này"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "không thể ẩn biểu ngữ cổng vào một cách an toàn trên phiên bản phần mềm này"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Điều khiển giọng nói và Micrô"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Các dịch vụ trợ lý giọng nói, nhập giọng nói và micrô của LG. Khi tắt, tìm kiếm bằng giọng nói, từ khóa đánh thức rảnh tay và nút micrô sẽ ngừng hoạt động."}
 }

@@ -4386,5 +4386,7 @@
  "pic.wbResetConfirm": {"text": "هل تريد إعادة ضبط توازن اللون الأبيض لـ {mode} إلى إعدادات LG الافتراضية؟\n\nتعود الطريقة والكسب والإزاحة وكل نقطة لـ {mode} على {input} كما ضبطتها LG. تبقى الإدخالات وأوضاع الصورة الأخرى كما هي. لا يمكن التراجع عن ذلك.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "لم يُعِد التلفاز ضبط توازن اللون الأبيض.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "تعذّر تثبيت دليل Glasshouse Home على التلفاز. حاول مرة أخرى بعد لحظات."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "لا يمكن إخفاء شريط الإدخال بأمان على هذا الإصدار من النظام"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "لا يمكن إخفاء شريط الإدخال بأمان على هذا الإصدار من النظام"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "التحكم الصوتي والميكروفون"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "خدمات المساعد الصوتي والإدخال الصوتي والميكروفون من LG. عند إيقافها، يتوقف البحث الصوتي وكلمات التنبيه الصوتية وزر الميكروفون عن العمل."}
 }

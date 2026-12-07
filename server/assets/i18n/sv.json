@@ -4533,5 +4533,7 @@
  "pic.wbResetConfirm": {"text": "Återställa vitbalansen för {mode} till LG:s standardvärden?\n\nMetod, förstärkning, offset och varje punkt för {mode} på {input} återgår till hur LG ställde in dem. Andra ingångar och bildlägen förblir som de är. Det går inte att ångra.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "TV:n återställde inte vitbalansen.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse Homes programguide kunde inte installeras på TV:n. Försök igen om en stund."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "den här TV:ns ingångsbanderoll kan inte döljas säkert på den här inbyggda programvaran"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "den här TV:ns ingångsbanderoll kan inte döljas säkert på den här inbyggda programvaran"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Röststyrning och mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LG:s röstassistent-, röstinmatnings- och mikrofontjänster. Avstängda slutar röstsökning, röstaktivering och mikrofonknappen att fungera."}
 }

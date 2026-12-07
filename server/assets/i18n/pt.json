@@ -4386,5 +4386,7 @@
  "pic.wbResetConfirm": {"text": "Repor o equilíbrio de brancos de {mode} nos valores predefinidos da LG?\n\nO método, o ganho, o desvio e cada ponto de {mode} para {input} voltam ao que a LG definiu. As outras entradas e modos de imagem ficam como estão. Não é possível anular.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "O televisor não repôs o equilíbrio de brancos.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Não foi possível instalar o guia do Glasshouse Home na TV. Tente novamente dentro de momentos."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "a faixa de entrada desta TV não pode ser ocultada com segurança neste firmware"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "a faixa de entrada desta TV não pode ser ocultada com segurança neste firmware"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Controlo por voz e microfone"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Serviços de assistente de voz, entrada de voz e microfone da LG. Desativados, a pesquisa por voz, as palavras de ativação mãos-livres e o botão do microfone deixam de funcionar."}
 }

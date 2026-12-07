@@ -4544,5 +4544,7 @@
  "srv.setup.noAddress": {"text": "ten telewizor nie ma adresu sieciowego", "from": "this TV has no network address"},
  "srv.timers.badDays": {"text": "dni muszą być listą od 0 (niedziela) do 6 (sobota)", "from": "days must be a list of 0 (Sunday) to 6 (Saturday)"},
  "srv.timers.badTime": {"text": "godzina musi mieć postać GG:MM, od 00:00 do 23:59", "from": "the time must be HH:MM, from 00:00 to 23:59"},
- "srv.update.noRelease": {"text": "GitHub nie zwrócił wydania", "from": "GitHub did not return a release"}
+ "srv.update.noRelease": {"text": "GitHub nie zwrócił wydania", "from": "GitHub did not return a release"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Sterowanie głosem i mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Usługi asystenta głosowego, rozpoznawania mowy i mikrofonu LG. Po wyłączeniu wyszukiwanie głosowe, wybudzanie głosem i przycisk mikrofonu przestają działać."}
 }

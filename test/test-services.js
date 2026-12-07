@@ -28,9 +28,9 @@ console.log('Running test-services.js ...');
     assert.strictEqual(!ids[item.id], true, 'item id must be unique: ' + item.id);
     ids[item.id] = true;
 
-    // A systemd unit, an upstart job, the program a stub is mounted over, or a name for LG's block list
-    var hasTarget = !!(item.unit || item.upstart || item.stub || item.blocked);
-    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, upstart, stub or blocked');
+    // A systemd unit (or list of units), an upstart job, the program a stub is mounted over, or a name for LG's block list
+    var hasTarget = !!(item.unit || (Array.isArray(item.units) && item.units.length) || item.upstart || item.stub || item.blocked);
+    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, units, upstart, stub or blocked');
   }
 
   assert.strictEqual('mycar' in ids, true);
@@ -245,6 +245,76 @@ function testStopIgnoresSigterm(dir, tDir, initDir) {
     assert.strictEqual(pids.length, 0);
     services.init({ systemctl: null, running: null, kill: null, stopWaitMs: 500 });
     console.log('  ✓ a service that ignores SIGTERM is killed, and the switch answers in seconds');
-    console.log('ALL test-services.js assertions passed!\n');
+    testMultiUnitVoiceAndSharedHold();
+  });
+}
+
+// Multi-unit Voice Control & Microphone masks only present units, deduplicates the boot hook,
+// and coordinates shared voiceconductor.service with Remote keys' hidden voiceconductor entry.
+function testMultiUnitVoiceAndSharedHold() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-voice-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
+  // Simulate webOS 5-8: voiceinput + voiceconductor exist, microphone unit does not.
+  fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
+  fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
+  var cmds = [], killed = [], procs = { voiceinput: [101], voiceconductor: [102] };
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return procs; },
+    kill: function (pid, sig) {
+      killed.push(pid + ':' + sig);
+      Object.keys(procs).forEach(function (k) { procs[k] = procs[k].filter(function (p) { return p !== pid; }); });
+    }
+  });
+  assert.strictEqual(services.available('voice'), true, 'voice is available when its units exist');
+  services.toggleService('voice', true, function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceinput.service')), true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'com.webos.service.microphone.service')), false, 'absent unit is not masked');
+    assert.ok(cmds.indexOf('/fake/systemctl stop --no-block voiceinput.service voiceconductor.service') !== -1, cmds.join('; '));
+    assert.strictEqual(killed.length, 2, 'stops both voice processes');
+
+    // Remote keys also disables hidden voiceconductor; boot hook must list voiceconductor.service only once.
+    services.switchHidden('voiceconductor', true, function (r2) {
+      assert.strictEqual(r2.ok, true);
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      assert.strictEqual(hook.split('ln -sf /dev/null "/run/systemd/transient/voiceconductor.service"').length - 1, 1, 'deduplicated in boot hook');
+
+      // Remote keys releases voiceconductor (AI key back to Default), while voice stays off: voiceconductor must stay masked.
+      cmds = [];
+      services.switchHidden('voiceconductor', false, function (r3) {
+        assert.strictEqual(r3.ok, true);
+        assert.strictEqual(r3.running, false);
+        assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), true, 'still masked while voice is off');
+        assert.strictEqual(cmds.length, 0, 'not restarted while voice holds it');
+
+        // Re-hold voiceconductor via Remote keys, then turn voice back on: voiceinput starts, voiceconductor stays masked.
+        services.switchHidden('voiceconductor', true, function () {
+          cmds = [];
+          services.toggleService('voice', false, function (r4) {
+            assert.strictEqual(r4.ok, true);
+            assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceinput.service')), false, 'voiceinput unmasked');
+            assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), true, 'voiceconductor still held by Remote keys');
+            assert.ok(cmds.indexOf('/fake/systemctl start voiceinput.service') !== -1, cmds.join('; '));
+            assert.strictEqual(cmds.join('; ').indexOf('start voiceconductor.service'), -1, 'voiceconductor not started');
+
+            // Finally release voiceconductor: now it unmasks and starts.
+            cmds = [];
+            services.switchHidden('voiceconductor', false, function (r5) {
+              assert.strictEqual(r5.ok, true);
+              assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), false, 'voiceconductor unmasked');
+              assert.ok(cmds.indexOf('/fake/systemctl start voiceconductor.service') !== -1, cmds.join('; '));
+              services.init({ stubRoot: '', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+              console.log('  ✓ multi-unit Voice Control masks present units and shares voiceconductor safely with Remote keys');
+              console.log('ALL test-services.js assertions passed!\n');
+            });
+          });
+        });
+      });
+    });
   });
 }

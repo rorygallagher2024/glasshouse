@@ -4400,5 +4400,7 @@
  "pic.wbResetConfirm": {"text": "Visszaállítja a(z) {mode} fehéregyensúlyát az LG alapértékeire?\n\nA(z) {mode} módszere, erősítése, eltolása és minden pontja a(z) {input} bemeneten visszaáll az LG beállítására. A többi bemenet és képmód nem változik. Ez nem vonható vissza.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "A tévé nem állította vissza a fehéregyensúlyt.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "A Glasshouse Home műsorújságját nem sikerült telepíteni a tévére. Próbálja újra egy pillanat múlva."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "ennek a tévének a bemeneti sávja nem rejthető el biztonságosan ezen a firmware-en"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "ennek a tévének a bemeneti sávja nem rejthető el biztonságosan ezen a firmware-en"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Hangvezérlés és mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Az LG hangasszisztens-, hangbeviteli és mikrofonszolgáltatásai. Kikapcsolva a hangalapú keresés, a kéz nélküli ébresztőszavak és a mikrofon gomb nem működik."}
 }

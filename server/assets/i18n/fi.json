@@ -4437,5 +4437,7 @@
  "pic.wbResetConfirm": {"text": "Palautetaanko tilan {mode} valkotasapaino LG:n oletuksiin?\n\nTilan {mode} menetelmä, vahvistus, siirtymä ja jokainen piste tulolle {input} palaavat sellaisiksi kuin LG ne asetti. Muut tulot ja kuvatilat pysyvät ennallaan. Tätä ei voi perua.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "Televisio ei palauttanut valkotasapainoa.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Glasshouse Homen ohjelmaopasta ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen."},
- "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "tämän television tulobanneria ei voida piilottaa turvallisesti tällä laiteohjelmistolla"}
+ "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "tämän television tulobanneria ei voida piilottaa turvallisesti tällä laiteohjelmistolla"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Ääniohjaus ja mikrofoni"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LG:n ääniavustaja-, äänisyöte- ja mikrofonipalvelut. Pois päältä äänihaku, handsfree-herätyssanat ja mikrofonipainike lakkaavat toimimasta."}
 }

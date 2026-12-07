@@ -97,6 +97,29 @@ var CATALOG = [
     desc: msg('srv.service.servicelogger.desc', 'Writes the apps you open, game consoles on HDMI and the TV\'s first-use details into its system log, which LG\'s uploaders can send on. Nothing else on the TV needs it.')
   },
   /*
+   * LG's voice input, assistant and microphone daemons. All three units are
+   * Type=static Luna services with no reverse dependencies beyond the boot
+   * targets (verified on a C2, webOS 9.2.2: 1.2 + 3.6 + 0.5 MB). Stopping them
+   * mid-session also stops the Type=dynamic voice helpers they spawn under
+   * ls-hubd (voiceinput_sound, voiceinput_preprocessor, voiceinput_hidraw,
+   * voiceinput_network, voiceclick — another ~24.5 MB RSS on C2, including the
+   * open /dev/hidraw0 handle). Masks and stops whichever of the three units
+   * exist on the TV; shares voiceconductor.service safely with Remote keys'
+   * hidden voiceconductor entry on webOS 11 (#1797).
+   */
+  {
+    id: 'voice',
+    bins: [
+      'voiceinput', 'voiceconductor', 'com.webos.service.microphone',
+      'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'voiceclick'
+    ],
+    title: msg('srv.service.voice', 'Voice Control & Microphone'),
+    units: ['voiceinput.service', 'voiceconductor.service', 'com.webos.service.microphone.service'],
+    upstart: null,
+    badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '5.3' }),
+    desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.')
+  },
+  /*
    * LG's account client. Settings waits for its getLoginUserData before it
    * shows, which took 6.8 to over 30 s with LG's servers blocked and an
    * account signed in (an OLED77B46LA, webOS 10.3.2): off, Settings showed
@@ -270,11 +293,53 @@ function sendSignal(pid, sig) {
   process.kill(pid, sig);
 }
 
+function unitList(item) {
+  if (!item) return [];
+  if (Array.isArray(item.units)) return item.units;
+  return item.unit ? [item.unit] : [];
+}
+
+function binList(item) {
+  if (!item) return [];
+  if (Array.isArray(item.bins)) return item.bins;
+  return item.bin ? [item.bin] : [];
+}
+
+function unitExists(unit) {
+  return fs.existsSync(stubRoot + '/etc/systemd/system/' + unit) ||
+    fs.existsSync(stubRoot + '/lib/systemd/system/' + unit) ||
+    fs.existsSync(stubRoot + '/usr/lib/systemd/system/' + unit);
+}
+
+// For a multi-unit entry, act only on the units present on this TV (falling
+// back to all declared units where none exist on disk, as in unit tests).
+function targetUnits(item) {
+  var all = unitList(item);
+  if (all.length <= 1) return all;
+  var found = all.filter(unitExists);
+  return found.length ? found : all.slice();
+}
+
+function unitHeldByOther(unit, excludeId, disabledList) {
+  for (var i = 0; i < CATALOG.length; i++) {
+    var other = CATALOG[i];
+    if (other.id === excludeId || disabledList.indexOf(other.id) === -1) continue;
+    if (unitList(other).indexOf(unit) !== -1) return true;
+  }
+  return false;
+}
+
 // Answers once they have gone, so the list read straight after the switch shows it stopped.
 function stopPrograms(item, cb) {
+  var bins = binList(item);
+  if (!bins.length) return cb();
   var tries = 0;
   (function signal() {
-    var pids = listRunning()[item.bin] || [];
+    var procs = listRunning(), pids = [];
+    for (var i = 0; i < bins.length; i++) {
+      var list = procs[bins[i]];
+      if (list && list.length) pids = pids.concat(list);
+    }
     if (!pids.length || tries > 6) return cb();
     pids.forEach(function (pid) {
       try { sendSignal(pid, tries === 6 ? 'SIGKILL' : 'SIGTERM'); } catch (e) {}
@@ -339,14 +404,20 @@ function enforce() {
       console.log('services: ' + item.id + ' was not held down while switched off, holding it');
       return stub(item, function () {});
     }
-    var pids = item.bin && procs[item.bin];
-    if (!pids || disabled.indexOf(item.id) === -1) return;
+    var bins = binList(item), pids = [];
+    for (var b = 0; b < bins.length; b++) {
+      if (procs[bins[b]] && procs[bins[b]].length) pids = pids.concat(procs[bins[b]]);
+    }
+    if (!pids.length || disabled.indexOf(item.id) === -1) return;
     console.log('services: ' + item.id + ' was running while switched off, stopping it');
-    if (systemctl && item.unit) execFile(systemctl, ['stop', '--no-block', item.unit], function () {});
+    var units = targetUnits(item);
+    if (systemctl && units.length) execFile(systemctl, ['stop', '--no-block'].concat(units), function () {});
     if (initctl && item.upstart) execFile(initctl, ['stop', item.upstart], function () {});
     setTimeout(function () {
-      var left = runningPrograms()[item.bin] || [];
-      left.forEach(function (pid) { try { process.kill(pid, 'SIGTERM'); } catch (e) {} });
+      var cur = runningPrograms();
+      bins.forEach(function (bin) {
+        (cur[bin] || []).forEach(function (pid) { try { process.kill(pid, 'SIGTERM'); } catch (e) {} });
+      });
     }, 3000);
   });
 }
@@ -422,13 +493,17 @@ function syncBootScript(disabledList) {
   lines.push('  mkdir -p /run/systemd/transient');
 
   var upstartJobs = [];
+  var seenUnits = {};
   for (var i = 0; i < CATALOG.length; i++) {
     var item = CATALOG[i];
     if (disabledList.indexOf(item.id) !== -1) {
-      if (item.unit) {
-        lines.push('  ln -sf /dev/null "/run/systemd/transient/' + item.unit + '"');
+      var units = targetUnits(item);
+      for (var u = 0; u < units.length; u++) {
+        if (seenUnits[units[u]]) continue;
+        seenUnits[units[u]] = true;
+        lines.push('  ln -sf /dev/null "/run/systemd/transient/' + units[u] + '"');
         // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
-        lines.push('  systemctl stop --no-block "' + item.unit + '" 2>/dev/null');
+        lines.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
       }
       if (item.upstart) {
         upstartJobs.push(item.upstart);
@@ -460,12 +535,8 @@ function serviceExists(item, systemctl, initctl) {
   if (item.blocked) {
     return fs.existsSync(stubRoot + RUN_SERVICE) && fs.existsSync(stubRoot + SERVICE_FILES + item.blocked + '.service');
   }
-  if (systemctl && item.unit) {
-    if (fs.existsSync('/etc/systemd/system/' + item.unit) ||
-        fs.existsSync('/lib/systemd/system/' + item.unit) ||
-        fs.existsSync('/usr/lib/systemd/system/' + item.unit)) {
-      return true;
-    }
+  if (systemctl && unitList(item).length) {
+    if (unitList(item).some(unitExists)) return true;
   }
   if (initctl && item.upstart) {
     if (fs.existsSync('/etc/init/' + item.upstart + '.conf')) {
@@ -543,13 +614,16 @@ function init(options) {
 
       for (var i = 0; i < CATALOG.length; i++) {
         var item = CATALOG[i];
-        if (item.unit && disabled.indexOf(item.id) !== -1) {
-          var maskFile = path.join(transientDir, item.unit);
-          if (!fs.existsSync(maskFile)) {
-            try {
-              fs.symlinkSync('/dev/null', maskFile);
-              reloaded = true;
-            } catch (e) {}
+        if (disabled.indexOf(item.id) !== -1) {
+          var units = targetUnits(item);
+          for (var u = 0; u < units.length; u++) {
+            var maskFile = path.join(transientDir, units[u]);
+            if (!fs.existsSync(maskFile)) {
+              try {
+                fs.symlinkSync('/dev/null', maskFile);
+                reloaded = true;
+              } catch (e) {}
+            }
           }
         }
       }
@@ -582,7 +656,7 @@ function getServices(cb) {
         title: item.title,
         badge: item.badge,
         desc: item.desc,
-        unit: item.unit || item.upstart || item.bin,
+        unit: targetUnits(item).join(', ') || item.upstart || binList(item)[0] || '',
         disabled: disabledList.indexOf(item.id) !== -1,
         running: false
       });
@@ -615,10 +689,12 @@ function getServices(cb) {
       // The program itself counts as well as the unit or job: on webOS 9 the
       // service hub launches some of these on demand, outside the unit that
       // systemd reports on (uploadd, observed 22s into a boot on a C2).
-      var seen = !!(catItem && catItem.bin && procs[catItem.bin]);
-      if (systemctl && catItem && catItem.unit) {
-        execFile(systemctl, ['is-active', catItem.unit], function (err, stdout) {
-          svc.running = seen || (!err && String(stdout).trim() === 'active');
+      var seen = binList(catItem).some(function (b) { return !!(procs[b] && procs[b].length); });
+      var units = targetUnits(catItem);
+      if (systemctl && units.length) {
+        execFile(systemctl, ['is-active'].concat(units), function (err, stdout) {
+          var active = String(stdout || '').split('\n').some(function (line) { return line.trim() === 'active'; });
+          svc.running = seen || active;
           doneOne();
         });
       } else if (initctl && catItem && catItem.upstart) {
@@ -681,12 +757,16 @@ function switchService(id, disabled, cb, hiddenToo) {
       if (!ok) return cb({ ok: false, error: msg('srv.service.stubFailed', 'The TV did not allow the change') });
       cb({ ok: true, id: id, disabled: !!disabled, running: false });
     });
-  } else if (systemctl && catItem.unit) {
-    var maskFile = path.join(transientDir, catItem.unit);
+  } else if (systemctl && unitList(catItem).length) {
+    var units = targetUnits(catItem);
+    var bins = binList(catItem);
     if (disabled) {
       try {
         if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
-        if (!fs.existsSync(maskFile)) fs.symlinkSync('/dev/null', maskFile);
+        for (var m = 0; m < units.length; m++) {
+          var maskFile = path.join(transientDir, units[m]);
+          if (!fs.existsSync(maskFile)) fs.symlinkSync('/dev/null', maskFile);
+        }
       } catch (e) {}
       /*
        * Not waited for where the program is known: service-logger ignores
@@ -695,19 +775,26 @@ function switchService(id, disabled, cb, hiddenToo) {
        * stopPrograms ends it with SIGKILL after a few seconds instead.
        */
       run(systemctl, ['daemon-reload'], function () {
-        run(systemctl, catItem.bin ? ['stop', '--no-block', catItem.unit] : ['stop', catItem.unit], function () {
-          if (catItem.bin) {
+        run(systemctl, (bins.length ? ['stop', '--no-block'] : ['stop']).concat(units), function () {
+          if (bins.length) {
             return stopPrograms(catItem, function () { cb({ ok: true, id: id, disabled: true, running: false }); });
           }
           cb({ ok: true, id: id, disabled: true, running: false });
         });
       });
     } else {
+      var toStart = units.filter(function (u) { return !unitHeldByOther(u, id, list); });
+      if (!toStart.length) {
+        return cb({ ok: true, id: id, disabled: false, running: false });
+      }
       try {
-        if (fs.existsSync(maskFile)) fs.unlinkSync(maskFile);
+        for (var s = 0; s < toStart.length; s++) {
+          var unmaskFile = path.join(transientDir, toStart[s]);
+          if (fs.existsSync(unmaskFile)) fs.unlinkSync(unmaskFile);
+        }
       } catch (e) {}
       run(systemctl, ['daemon-reload'], function () {
-        run(systemctl, ['start', catItem.unit], function () {
+        run(systemctl, ['start'].concat(toStart), function () {
           cb({ ok: true, id: id, disabled: false, running: true });
         });
       });
