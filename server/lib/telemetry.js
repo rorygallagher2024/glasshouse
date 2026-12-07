@@ -1783,6 +1783,16 @@ function detectWebosVersion(sdkVersion) {
   return null;
 }
 
+/*
+ * Whether this is a "webOS TV Lite" build, as nyx names it in os_info.json's
+ * webos_name (a 43UQ7500PSF on 7.6.0-1902). /etc/issue says webOS TV there too.
+ */
+function isWebosLite() {
+  var raw = readTrimmed('/var/run/nyx/os_info.json');
+  if (!raw) return false;
+  try { return /\blite\b/i.test(String(JSON.parse(raw).webos_name || '')); } catch (e) { return false; }
+}
+
 function isDummyCell(cell) {
   return !cell || !/[1-9a-zA-Z]/.test(cell);
 }
@@ -2763,6 +2773,7 @@ module.exports = {
   cpuProcessRows: cpuProcessRows,
   collectCpuProcesses: collectCpuProcesses,
   detectWebosVersion: detectWebosVersion,
+  isWebosLite: isWebosLite,
   detectHardwareInfo: detectHardwareInfo,
   detectDeviceInfo: detectDeviceInfo,
   detectFrontLights: detectFrontLights,

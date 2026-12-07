@@ -432,6 +432,8 @@ var iptvModule = null;
 var historyModule = null;
 var stateDir = '/var/lib/tvweb';
 var webosVersion = null;
+// A webOS TV Lite build (os_info.json's webos_name), where the takeover is refused.
+var webosLite = false;
 /*
  * LG's Flutter Home (webOS 11) kept from coming back while Glasshouse
  * Home has its place. On a G3 (webOS 11.2.0, #1042) the preload manager started
@@ -3301,8 +3303,17 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // webOS 2-6 run Glasshouse Home as a standalone app (com.tvweb.home) with the
 // Home key directed to it by the remote key filter, avoiding the sam restarts
 // of takeover that break Widevine DRM, ESN, and HDMI EDID audio on webOS 5 and 6.
+// So does webOS 7 where it is a "webOS TV Lite" build (a 43UQ7500PSF on
+// 7.6.0-1902): there the compositor closes com.webos.app.home as a relaunch
+// of its full-screen card the moment the web app under LG's id is launched
+// (StarfishViewStateController.qml, closeByAppId reason windowPolicy), before
+// the page loads, so the takeover never shows.
 function isStandalone() {
-  return /^[23456]\./.test(String(webosVersion || ''));
+  return /^[23456]\./.test(String(webosVersion || '')) || liteSeven();
+}
+
+function liteSeven() {
+  return webosLite && /^7\./.test(String(webosVersion || ''));
 }
 
 /*
@@ -3323,7 +3334,7 @@ function homeKeyRead() {
  * Home after every app (#1454).
  */
 function lgHomeOpensOnClose() {
-  return /^[56]\./.test(String(webosVersion || ''));
+  return /^[56]\./.test(String(webosVersion || '')) || liteSeven();
 }
 
 
@@ -4850,6 +4861,7 @@ function init(opts) {
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
   webosVersion = opts.webosVersion || null;
+  webosLite = opts.webosLite === true;
   lgHomeWatchMs = opts.lgHomeWatchMs || LG_HOME_WATCH_MS;
   wakeSettleMs = typeof opts.wakeSettleMs === 'number' ? opts.wakeSettleMs : WAKE_SETTLE_MS;
   lgHomeWakeMs = typeof opts.lgHomeWakeMs === 'number' ? opts.lgHomeWakeMs : LG_HOME_WAKE_MS;
