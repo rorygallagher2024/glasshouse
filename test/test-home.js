@@ -2914,6 +2914,33 @@ step('on webOS 10 the preload manager is told not to keep Home loaded, without s
   });
 });
 
+// #2018: the preload manager can leave each refresh request pending in standby.
+step('LG Home preload is not refreshed in standby and is reapplied on wake', function (done) {
+  start(null, { webosVersion: '10.3.1', lgHomeWatchMs: 10 });
+  tv.nudgeIgnored = true;
+  powerState('Active');
+  power(true);
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    var calls = tv.preload.length;
+    powerState('Active Standby');
+    power(false);
+    // Three policy intervals on the fixture's fake clock.
+    wait(180, function () {
+      assert.strictEqual(tv.preload.length, calls, 'no periodic policy calls while the screen is off');
+      powerState('Active');
+      power(true);
+      assert.strictEqual(tv.preload.length, calls + 1, 'reapplied once immediately on wake');
+      assert.strictEqual(tv.preload[calls], LG_HOME + ' false');
+      home.disable(function (d) {
+        assert.ok(d.ok, d.error);
+        assert.strictEqual(tv.preload[tv.preload.length - 1], LG_HOME + ' true');
+        done();
+      });
+    });
+  });
+});
+
 step('webOS 10 is offered without the setting, with LG\'s Flutter Home stopped and no start-up layout', function (done) {
   start(null, { webosVersion: '10.3.1' });
   home.status(function (st0) {

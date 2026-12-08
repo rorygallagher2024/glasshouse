@@ -3260,7 +3260,8 @@ function watchLgHome() {
   // Not while a switch runs: giving LG's Home its place back opens it.
   if (switchBusy || !switchWant || !takeover.mounted()) return;
   if (flutterHome() && takeover.stopLgHome()) console.log('home: LG\'s Home was started again behind Glasshouse Home; stopped it');
-  if (++lgHomeTicks % LG_PRELOAD_EVERY === 0) preloadLgHome(false);
+  // The preload manager can leave refresh requests pending in standby (#2018).
+  if (powerActive && ++lgHomeTicks % LG_PRELOAD_EVERY === 0) preloadLgHome(false);
 }
 
 // ---------------------------------------------------------------- settings
