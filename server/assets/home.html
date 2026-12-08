@@ -584,26 +584,29 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #fault h1{font-family:'Outfit',sans-serif;font-weight:300;font-size:56px;margin-bottom:18px}
 #fault p{font-size:26px;color:#a39d93}
 
-/* Search. A magnifier before the day under the clock, lit when Left from a
-   row's first tile reaches it.
-   OK slides out a panel over the left of Home, which dims behind as it does
+/* Search. A bar at the top of the screen, in the middle, apart from the
+   clock so it stays when the clock is hidden. Up from the top row or Left
+   from a row's first tile lights it. OK slides out a panel over the left of Home, which dims behind as it does
    for Recent apps: the question at headline size on a rule, the titles
    below. Each title lists the apps on this TV that have it, framed as tiles
    are when focused. While the TV's keyboard covers the lower screen the
    titles are single lines, so several stay in view above it. */
-#find{display:inline-block;vertical-align:middle;margin:-8px 8px -6px -6px;padding:6px;border-radius:50%;color:#6b665e;outline:2px solid transparent;
-  -webkit-transition:color .12s,background-color .12s,outline-color .12s;transition:color .12s,background-color .12s,outline-color .12s}
-#find svg{display:block;width:26px;height:26px}
+#find{position:absolute;z-index:1;top:24px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:8px 26px 8px 18px;border-radius:30px;
+  font-size:22px;font-weight:600;color:#8d877d;background:rgba(20,19,16,.28);outline:2px solid transparent;white-space:nowrap;
+  -webkit-transition:color .12s,background-color .12s,outline-color .12s,opacity .32s;transition:color .12s,background-color .12s,outline-color .12s,opacity .32s}
+#find svg{display:block;width:26px;height:26px;margin-right:12px}
 #find.focus{color:#ece7df;background:rgba(20,19,16,.86);outline-color:#ece7df}
 .no-search #find{display:none}
 .arranging #find{visibility:hidden}
+.recents #find,.folder #find{opacity:.25}
 
 #finder{position:absolute;left:0;top:0;bottom:0;width:1120px;padding:96px 72px 0 112px;
   background:linear-gradient(90deg,#000 0,#000 86%,rgba(0,0,0,0) 100%);
   -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
 .finding #finder{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-.finding #now,.finding #rows{opacity:.25}
+.finding #now,.finding #rows,.finding #find{opacity:.25}
 .finding #rows .tile.focus{outline-color:transparent;background:none}
 #ask{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;border-bottom:2px solid #2a2825;
   -webkit-transition:border-color .12s;transition:border-color .12s}
@@ -683,7 +686,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   <section id="now">
     <div id="when">
       <div id="clock"><span id="hm">&mdash;</span><span id="mer" hidden></span></div>
-      <div id="date"><span id="find" class="find" title="Search" data-t-title="home.search.rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span><span id="dateText">&mdash;</span><span id="rbat" class="none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="1.6"/><path d="M10 14h4M10 17.5h4"/></svg><span id="rbatPct"></span></span></div>
+      <div id="date"><span id="dateText">&mdash;</span><span id="rbat" class="none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="8" r="1.6"/><path d="M10 14h4M10 17.5h4"/></svg><span id="rbatPct"></span></span></div>
     </div>
     <div id="source" class="none">
       <div id="srcKind">&mdash;</div>
@@ -711,6 +714,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div id="board" class="none"><div id="boardTitle"></div><div id="boardLines"></div></div>
   </section>
 
+  <div id="find" class="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span data-t="home.search.rail">Search</span></div>
   <main id="rows"></main>
   <div id="wxCredit"></div>
   <div id="news" class="none"><div id="newsRun"></div></div>
@@ -3001,13 +3005,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function move(dr, dc) {
     var onSort = colOf(rowKey()) === -1;
     var fromKey = rowKey(), fromCol = colOf(fromKey), fromRow = state.row;
-    // Left of any row's first tile is the search rail, outside arranging;
-    // right goes back to the tile it came from.
+    // Search's bar at the top is above the top row and left of any row's
+    // first tile, outside arranging. Down or right goes back to the tile it
+    // came from.
     if (state.rail) {
-      if (dc > 0) { state.rail = false; applyFocus(); }
+      if (dr > 0 || dc > 0) { state.rail = false; applyFocus(); }
       return;
     }
-    if (dc < 0 && !state.arranging && searchOn() && colOf(rowKey()) === 0) {
+    if (!state.arranging && searchOn() &&
+        ((dc < 0 && colOf(rowKey()) === 0) || (dr < 0 && !shown(nextShown(state.row - 1, -1))))) {
       state.rail = true;
       return applyFocus();
     }
@@ -4196,7 +4202,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return null;
   }
 
-  // Whether the pointer is on Search's mark before the day.
+  // Whether the pointer is on Search's bar at the top.
   function onFindMark(target) {
     while (target && target !== document.body) {
       if (target.className && typeof target.className === 'string' && /\bfind\b/.test(target.className)) return true;
@@ -6080,7 +6086,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         layout.hintSeen = true;
       } else if (!layout.searchHintSeen && searchOn()) {
         // Once, for a TV that had Glasshouse Home before search came.
-        toast(t('home.search.hintTitle', 'Search is before the day under the clock'), t('home.search.hintDesc', 'Press left on a row\u2019s first tile to find a film or series and open it in an app on this TV'));
+        toast(t('home.search.hintTitle', 'Search is at the top of the screen'), t('home.search.hintDesc', 'Press up on the top row, or left on a row\u2019s first tile, to find a film or series and open it in an app on this TV'));
         postJson('/api/home/layout', { searchHintSeen: true });
         layout.searchHintSeen = true;
       }

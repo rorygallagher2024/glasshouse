@@ -33,7 +33,7 @@
    stream is not opened twice. The band and the channel list are drawn over
    it and go when not in use: nothing still stays on the panel. */
 .playing #now{z-index:4}
-.playing #rows,.playing #rail,.playing #wall,.playing #wall-caption,.playing #scrim,
+.playing #rows,.playing #find,.playing #wall,.playing #wall-caption,.playing #scrim,
 .playing #when,.playing #source,.playing #plate,.playing #weather,.playing #info,.playing #board,.playing #wxCredit{visibility:hidden}
 #preview.full{position:absolute;left:0;top:0;width:1920px;height:1080px;margin:0;box-shadow:none;
   -webkit-transform-origin:0 0;transform-origin:0 0}
@@ -114,7 +114,7 @@
    channel. The playlist's groups are its tabs; the amber line is now. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
 .guiding #guide{display:block}
-.guiding #rows,.guiding #rail{visibility:hidden}
+.guiding #rows,.guiding #find{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #2a2825;white-space:nowrap;overflow:hidden}
 #gTabs span{font-size:24px;color:#6b665e;margin-right:46px;padding:0 0 12px;border-bottom:2px solid transparent;position:relative;top:1px}
@@ -198,7 +198,7 @@
   -webkit-transform:translateX(-100%);transform:translateX(-100%);visibility:hidden;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s;transition:transform .32s cubic-bezier(.2,.7,.2,1),visibility 0s .32s}
 .adding #adder{-webkit-transform:none;transform:none;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-.adding #now,.adding #rows,.adding #rail{opacity:.25}
+.adding #now,.adding #rows,.adding #find{opacity:.25}
 .adding #banner{display:none}
 .adding #rows .tile.focus{outline-color:transparent;background:none}
 #adder h2{font-family:'Outfit',sans-serif;font-size:56px;font-weight:300;letter-spacing:-.6px}
