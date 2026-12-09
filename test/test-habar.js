@@ -201,6 +201,8 @@ var server = http.createServer(function (req, res) {
         }
       } else if (body.entity_id === 'climate.living') {
         if (parts[1] === 'set_hvac_mode') states['climate.living'].state = body.hvac_mode;
+        else if (parts[1] === 'turn_off') states['climate.living'].state = 'off';
+        else if (parts[1] === 'turn_on') states['climate.living'].state = 'cool';
         else if (parts[1] === 'set_temperature') states['climate.living'].attributes.temperature = body.temperature;
       } else if (body.entity_id === 'lock.front') {
         states['lock.front'].state = parts[1] === 'unlock' ? 'unlocked' : 'locked';
@@ -247,6 +249,52 @@ server.listen(0, '127.0.0.1', function () {
       setImmediate(function () { cb({ returnValue: true }); });
     }
   });
+
+
+  // Climate tiles name the mode in words, and switching one on again from the
+  // bar goes back to the mode the bar switched it off from.
+  function climateModeChecks(done) {
+    var living = states['climate.living'];
+    var item = { id: 'climate.living', label: '' };
+    var text = function (mode) { return haBar.formatTile(item, { state: mode, attributes: { temperature: 22 } }, '').valueText; };
+    assert.strictEqual(text('dry'), '22\u00b0 \u00b7 Dry');
+    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 Heat/Cool');
+    assert.strictEqual(text('fan_only'), '22\u00b0 \u00b7 Fan');
+    assert.strictEqual(text('off'), '22\u00b0 \u00b7 Off');
+    assert.strictEqual(text('eco'), '22\u00b0 \u00b7 eco', 'a mode Home Assistant does not name shows as given');
+    haBar.saveConfig([item]);
+    living.attributes.hvac_modes = ['off', 'cool', 'heat', 'dry'];
+    living.state = 'dry';
+    haBar.act('climate.living', 'toggle', null, function (rOff) {
+      assert.strictEqual(rOff.ok, true);
+      assert.strictEqual(serviceCalls[serviceCalls.length - 1].service, 'turn_off');
+      haBar.act('climate.living', 'toggle', null, function (rOn) {
+        assert.strictEqual(rOn.ok, true);
+        var on = serviceCalls[serviceCalls.length - 1];
+        assert.strictEqual(on.service, 'set_hvac_mode');
+        assert.strictEqual(on.data.hvac_mode, 'dry', 'back to the mode it was switched off from');
+        assert.strictEqual(rOn.tile.valueText.indexOf('Dry') !== -1, true);
+        // Switched off elsewhere: an entity that can be turned on is, so Home
+        // Assistant restores its own last mode.
+        haBar.saveConfig([]);
+        haBar.saveConfig([{ id: 'climate.other', label: '' }]);
+        states['climate.other'] = { state: 'off', attributes: { hvac_modes: ['off', 'cool', 'dry'], supported_features: 256 + 128 } };
+        haBar.act('climate.other', 'toggle', null, function (rTurnOn) {
+          assert.strictEqual(serviceCalls[serviceCalls.length - 1].service, 'turn_on');
+          assert.strictEqual(serviceCalls[serviceCalls.length - 1].data.entity_id, 'climate.other');
+          // One that cannot is set to the first mode it lists, as before.
+          states['climate.other'] = { state: 'off', attributes: { hvac_modes: ['off', 'cool', 'dry'], supported_features: 1 } };
+          haBar.act('climate.other', 'toggle', null, function () {
+            var call = serviceCalls[serviceCalls.length - 1];
+            assert.strictEqual(call.service, 'set_hvac_mode');
+            assert.strictEqual(call.data.hvac_mode, 'cool');
+            console.log('  \u2713 climate modes in words, and switching on resumes the mode switched off from');
+            done();
+          });
+        });
+      });
+    });
+  }
 
   // 1. Validation & config persistence
   assert.strictEqual(haBar.saveConfig([{ id: 'bad_id' }]).ok, false);
@@ -295,7 +343,7 @@ server.listen(0, '127.0.0.1', function () {
   assert.strictEqual(heldTile.readOnly, true, 'a withheld entity is a reading');
   assert.strictEqual(heldTile.adjustable, false, 'and has no steps');
   assert.strictEqual(heldTile.viewOnly, true);
-  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 heat', 'its state still shows');
+  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 Heat', 'its state still shows');
   assert.strictEqual(haBar.formatTile(haBar.listConfig().entities[1], { state: 'on', attributes: { brightness: 128 } }, '').readOnly, false);
   var callsBefore = serviceCalls.length, refused = null;
   ['toggle', 'step'].forEach(function (action) {
@@ -532,13 +580,15 @@ server.listen(0, '127.0.0.1', function () {
                                               assert.strictEqual(rBadRgb.ok, false);
                                               console.log('  \u2713 light brightness, colour temperature and RGB actions');
 
-                                              // Clearing entities removes habar.json
-                                              var cleared = haBar.saveConfig([]);
-                                              assert.strictEqual(cleared.ok, true);
-                                              assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
-                                              server.close(function () {
-                                                cleanup();
-                                                console.log('ALL test-habar.js assertions passed!');
+                                              climateModeChecks(function () {
+                                                // Clearing entities removes habar.json
+                                                var cleared = haBar.saveConfig([]);
+                                                assert.strictEqual(cleared.ok, true);
+                                                assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
+                                                server.close(function () {
+                                                  cleanup();
+                                                  console.log('ALL test-habar.js assertions passed!');
+                                                });
                                               });
                                             });
                                           });
