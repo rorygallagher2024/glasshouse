@@ -13,6 +13,7 @@ var http = require('http');
 var https = require('https');
 var url = require('url');
 var crypto = require('crypto');
+var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
 
 var TIMEOUT_MS = 5000;
@@ -81,6 +82,9 @@ var WS_PING_MS = 30000;
 var wsPingTimer = null;
 var wsPingSentAt = 0;
 var wsPingId = 0;
+// Commands sent over the socket that wait for their result (cameraHls), by id.
+var wsCalls = {};
+var WS_CALL_MS = 10000;
 
 function init(opts) {
   opts = opts || {};
@@ -321,6 +325,82 @@ function streamCamera(entityId, req, res, cb) {
   upstream.end();
 }
 
+/*
+ * Home Assistant's HLS stream of a camera, as its dashboard plays it: cb('',
+ * path), path the stream's folder ('/api/hls/<token>/'), or cb(why). Asked
+ * over the socket (camera/stream), which has no REST equivalent, so it needs
+ * updateMode "websocket" and the socket up. The stream's own token in the
+ * path is all its files need: Home Assistant serves them without the API
+ * token, and stops the stream once nothing has read it for a while.
+ */
+var HLS_FOLDER = /^\/api\/hls\/([a-f0-9]+)\/master_playlist\.m3u8$/;
+function cameraHls(entityId, cb) {
+  if (!ws || !wsAuthed) return cb('no websocket connection to Home Assistant');
+  var id = wsNextId++;
+  wsCalls[id] = {
+    cb: function (err, result) {
+      if (err) return cb(err);
+      var m = HLS_FOLDER.exec(String(result && result.url || ''));
+      cb(m ? '' : 'Home Assistant gave no HLS address', m ? '/api/hls/' + m[1] + '/' : undefined);
+    },
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      delete wsCalls[id];
+      cb('Home Assistant did not start the stream within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  wsSend(ws, { id: id, type: 'camera/stream', entity_id: entityId, format: 'hls' });
+}
+
+// The files of Home Assistant's HLS stream, as it names them in its playlists.
+var HLS_WAIT_MS = 30000;
+var HLS_FILE = /^(master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(\.\d+)?\.m4s)$/;
+
+/*
+ * Relays one file of a camera's HLS stream (folder from cameraHls) to res.
+ * query carries a low-latency playlist's _HLS_msn and _HLS_part, which Home
+ * Assistant holds the answer for until that part exists.
+ */
+function relayHls(folder, file, query, req, res) {
+  if (!configured() || !/^\/api\/hls\/[a-f0-9]+\/$/.test(folder) || !HLS_FILE.test(file)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('not found');
+  }
+  var q = [];
+  ['_HLS_msn', '_HLS_part'].forEach(function (k) {
+    if (query && /^\d{1,9}$/.test(String(query[k]))) q.push(k + '=' + query[k]);
+  });
+  var parsed = url.parse(cfg.url + folder + file + (q.length ? '?' + q.join('&') : ''));
+  var isHttps = parsed.protocol === 'https:';
+  /** @type {https.RequestOptions} */
+  var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
+  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
+    upstream.setTimeout(0);
+    var headers = { 'Cache-Control': 'no-store' };
+    if (up.headers['content-type']) headers['Content-Type'] = up.headers['content-type'];
+    // Home Assistant gzips its playlists whether or not that was asked for,
+    // and the TV's player reads them only plain.
+    var coding = String(up.headers['content-encoding'] || '').toLowerCase();
+    var body = coding === 'gzip' ? up.pipe(zlib.createGunzip()) : coding === 'deflate' ? up.pipe(zlib.createInflate()) : up;
+    if (body === up && up.headers['content-length']) headers['Content-Length'] = up.headers['content-length'];
+    body.on('error', function () { res.end(); });
+    res.writeHead(up.statusCode === 200 ? 200 : up.statusCode === 404 ? 404 : 502, headers);
+    body.pipe(res);
+  });
+  // Home Assistant holds the first playlist until the stream's first segment
+  // exists, which waits for the camera's next keyframe, and a low-latency
+  // playlist until its part does.
+  upstream.setTimeout(HLS_WAIT_MS, function () { upstream.abort(); });
+  upstream.on('error', function () {
+    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' });
+    res.end();
+  });
+  res.on('close', function () { upstream.abort(); });
+  upstream.end();
+}
+
 // A cache entry as read() hands it back, or null for one not yet seeded.
 function fromCache(entityId) {
   var hit = cache[entityId];
@@ -542,6 +622,12 @@ function wsStop() {
   wsResubAgain = false;
   wsRefused = false;
   wsEventsFallback = false;
+  var calls = wsCalls;
+  wsCalls = {};
+  Object.keys(calls).forEach(function (id) {
+    clearTimeout(calls[id].timer);
+    calls[id].cb('the connection to Home Assistant closed');
+  });
   // Changes made while the socket was down never arrive, so nothing cached
   // before it is trusted after it: reads go to REST until it is back.
   cache = {};
@@ -716,6 +802,12 @@ function wsConnect() {
         return false;
       } else if (message.type === 'result' && wsPending && message.id === wsPending.id) {
         wsSubscribeResult(message);
+      } else if (message.type === 'result' && wsCalls[message.id]) {
+        var call = wsCalls[message.id];
+        delete wsCalls[message.id];
+        clearTimeout(call.timer);
+        if (message.success) call.cb('', message.result);
+        else call.cb((message.error && message.error.message) || 'refused');
       } else if (message.type === 'event') {
         wsHandleEvent(message);
       }
@@ -912,6 +1004,8 @@ module.exports = {
   list: list,
   callService: callService,
   streamCamera: streamCamera,
+  cameraHls: cameraHls,
+  relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,

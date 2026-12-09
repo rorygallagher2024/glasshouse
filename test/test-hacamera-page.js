@@ -1,7 +1,8 @@
 /*
  * test/test-hacamera-page.js - the camera card's page shows a compact card as
  * a banner, and a picture that fails leaves its place to the text there,
- * where the large card keeps the picture's space.
+ * where the large card keeps the picture's space. A card with a picture and
+ * options has the restart button before them.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -94,6 +95,14 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
 
   var largeBare = page(card({ size: 'large', title: '', message: '', options: [] }));
   assert.strictEqual(largeBare.card.className, 'bottom-right bare');
+
+  // The restart button comes first on a card with a picture and options, and only there.
+  var withButtons = page(card({ options: [{ id: 'ok', label: 'OK' }] }));
+  assert.strictEqual(withButtons.buttons.innerHTML.indexOf('<div class="btn again" data-i="-1">'), 0);
+  var noPicture = page(card({ picture: false, options: [{ id: 'ok', label: 'OK' }] }));
+  assert.strictEqual(noPicture.buttons.innerHTML.indexOf('data-i="-1"'), -1, 'no restart without a picture');
+  assert.strictEqual(largeBare.buttons.innerHTML, '', 'no restart without options, where OK closes the card');
+  console.log('  \u2713 the restart button stands before the options on a card with a picture');
 
   assert.notStrictEqual(html.indexOf('#card.compact.bare{width:auto;'), -1, 'bare compact card shrinks to the picture');
   assert.notStrictEqual(html.indexOf('.bare #text{display:none}'), -1, 'bare card hides the empty text column');
