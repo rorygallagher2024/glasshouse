@@ -970,7 +970,7 @@
  "home.isOnPending": {"from": "Switched on, but LG’s Home is still in its place. Switching off and on again tries once more.", "text": "Kytketty päälle, mutta LG:n aloitusnäyttö on yhä paikallaan. Pois ja takaisin päälle kytkeminen yrittää uudelleen."},
  "home.later": {"from": "Later", "text": "Myöhemmin"},
  "home.launcher.address": {"from": "Or open a web page", "text": "Tai avaa verkkosivu"},
- "home.launcher.addressDesc": {"from": "A page such as a Home Assistant dashboard, shown full screen as the TV’s Home. Some sites do not allow this; Writing a launcher in the docs has the setting Home Assistant needs.", "text": "Sivu, kuten Home Assistant -kojelauta, näytetään koko ruudulla TV:n aloitusnäyttönä. Jotkin sivustot eivät salli tätä; dokumentaation Writing a launcher -sivulla on Home Assistantin vaatima asetus."},
+ "home.launcher.addressDesc": {"from": "A page such as a Home Assistant dashboard, shown full screen as the TV’s Home. Some sites do not allow this; Writing a launcher in the docs has the setting Home Assistant needs.", "text": "Sivu, kuten Home Assistant -hallintapaneeli, näytetään koko ruudulla TV:n aloitusnäyttönä. Jotkin sivustot eivät salli tätä; dokumentaation Writing a launcher -sivulla on Home Assistantin vaatima asetus."},
  "home.launcher.choose": {"from": "Choose a file", "text": "Valitse tiedosto"},
  "home.launcher.docs": {"from": "Writing a launcher", "text": "Käynnistimen tekeminen"},
  "home.launcher.doneOffCustom": {"from": "Done. Press Custom above to make it the TV’s Home.", "text": "Valmis. Paina yllä Mukautettu tehdäksesi siitä TV:n aloitusnäytön."},
