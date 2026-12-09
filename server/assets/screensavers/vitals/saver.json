@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Panel vitals",
+    "cs": "Stav panelu",
     "es": "Vitalidad del panel",
     "fi": "Paneelin tiedot",
     "hu": "Panelállapot",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "The TV's own readings - panel hours, pixel refresher countdown, temperature.",
+    "cs": "Vlastní údaje televizoru: provozní hodiny panelu, odpočet do obnovy pixelů, teplota.",
     "es": "Las lecturas de la TV: horas de panel, cuenta atrás del refrescado y temperatura.",
     "fi": "TV:n omat lukemat: paneelin käyttötunnit, aika kohinanpoistoon ja lämpötila.",
     "hu": "A TV saját mért adatai: a panel üzemórái, a következő pixelfrissítésig hátralévő idő és a hőmérséklet.",

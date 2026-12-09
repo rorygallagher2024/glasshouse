@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "News",
+    "cs": "Zprávy",
     "ar": "الأخبار",
     "es": "Noticias",
     "de": "Nachrichten",
@@ -19,6 +20,7 @@
   },
   "description": {
     "en": "The time and date, with the headlines of the news feeds you add running along the bottom.",
+    "cs": "Čas a datum; podél spodního okraje běží titulky ze zpravodajských kanálů, které přidáte.",
     "ar": "الوقت والتاريخ، مع عناوين خلاصات الأخبار التي تضيفها تمر في أسفل الشاشة.",
     "es": "La hora y la fecha, con los titulares de las fuentes de noticias que añadas pasando por abajo.",
     "de": "Uhrzeit und Datum, unten laufen die Schlagzeilen der hinzugefügten Nachrichten-Feeds durch.",
@@ -42,6 +44,7 @@
   "choices": {
     "label": {
       "en": "Headlines",
+      "cs": "Titulky",
       "ar": "العناوين",
       "es": "Titulares",
       "de": "Schlagzeilen",
@@ -62,6 +65,7 @@
         "id": "left",
         "name": {
           "en": "Bottom left",
+          "cs": "Vlevo dole",
           "ar": "أسفل اليسار",
           "es": "Abajo a la izquierda",
           "de": "Unten links",
@@ -82,6 +86,7 @@
         "id": "center",
         "name": {
           "en": "Bottom centre",
+          "cs": "Uprostřed dole",
           "ar": "أسفل الوسط",
           "es": "Abajo en el centro",
           "de": "Unten mittig",
@@ -102,6 +107,7 @@
         "id": "right",
         "name": {
           "en": "Bottom right",
+          "cs": "Vpravo dole",
           "ar": "أسفل اليمين",
           "es": "Abajo a la derecha",
           "de": "Unten rechts",
@@ -122,6 +128,7 @@
         "id": "clock",
         "name": {
           "en": "Under the clock, moving with it",
+          "cs": "Pod hodinami (posouvají se s nimi)",
           "ar": "تحت الساعة، تتحرك معها",
           "es": "Bajo el reloj, moviéndose con él",
           "de": "Unter der Uhr, mit ihr wandernd",

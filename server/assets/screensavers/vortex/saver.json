@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Vortex",
+    "cs": "Vír",
     "es": "Vórtice",
     "fi": "Pyörre",
     "hu": "Örvény",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "Whirlwinds of light spiraling up swaying funnels on black.",
+    "cs": "Vichry světla, které se na černém pozadí spirálovitě vinou vzhůru po houpajících se trychtýřích.",
     "es": "Torbellinos de luz que suben en espiral por embudos que se mecen sobre negro.",
     "fi": "Valopyörteitä, jotka kiertyvät ylös huojuvia suppiloita pitkin mustalla taustalla.",
     "hu": "Fényforgószelek kúsznak fel spirálban imbolygó tölcsérek mentén, fekete háttéren.",

@@ -3,6 +3,7 @@
   "version": "1.1.0",
   "name": {
     "en": "Home Assistant: Data Display",
+    "cs": "Home Assistant: Zobrazení dat",
     "ar": "Home Assistant: عرض البيانات",
     "es": "Home Assistant: Pantalla de datos",
     "de": "Home Assistant: Datenanzeige",
@@ -19,6 +20,7 @@
   },
   "description": {
     "en": "Cycles through 2 to 100 Home Assistant entities one at a time on black.",
+    "cs": "Postupně střídá 2 až 100 entit z Home Assistantu, vždy jednu na černém pozadí.",
     "ar": "يعرض من 2 إلى 100 كيان من Home Assistant بالتتابع واحداً تلو الآخر على خلفية سوداء.",
     "es": "Alterna entre 2 y 100 entidades de Home Assistant una por una sobre negro.",
     "de": "Wechselt nacheinander durch 2 bis 100 Home Assistant-Entitäten auf Schwarz.",
@@ -44,6 +46,7 @@
   "choices": {
     "label": {
       "en": "Cycle speed",
+      "cs": "Rychlost střídání",
       "ar": "سرعة التبديل",
       "es": "Velocidad del ciclo",
       "de": "Wechselintervall",
@@ -64,6 +67,7 @@
         "id": "5s",
         "name": {
           "en": "Every 5 seconds",
+          "cs": "Každých 5 sekund",
           "ar": "كل 5 ثوانٍ",
           "es": "Cada 5 segundos",
           "de": "Alle 5 Sekunden",
@@ -84,6 +88,7 @@
         "id": "10s",
         "name": {
           "en": "Every 10 seconds",
+          "cs": "Každých 10 sekund",
           "ar": "كل 10 ثوانٍ",
           "es": "Cada 10 segundos",
           "de": "Alle 10 Sekunden",
@@ -104,6 +109,7 @@
         "id": "15s",
         "name": {
           "en": "Every 15 seconds",
+          "cs": "Každých 15 sekund",
           "ar": "كل 15 ثانية",
           "es": "Cada 15 segundos",
           "de": "Alle 15 Sekunden",
@@ -124,6 +130,7 @@
         "id": "30s",
         "name": {
           "en": "Every 30 seconds",
+          "cs": "Každých 30 sekund",
           "ar": "كل 30 ثانية",
           "es": "Cada 30 segundos",
           "de": "Alle 30 Sekunden",
@@ -144,6 +151,7 @@
         "id": "60s",
         "name": {
           "en": "Every minute",
+          "cs": "Každou minutu",
           "ar": "كل دقيقة",
           "es": "Cada minuto",
           "de": "Jede Minute",

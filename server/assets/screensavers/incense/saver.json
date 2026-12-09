@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Incense",
+    "cs": "Kadidlo",
     "es": "Incienso",
     "fi": "Suitsuke",
     "hu": "Füstölő",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "Thin streams of colored smoke rising and curling on black.",
+    "cs": "Tenké proudy barevného kouře, které stoupají a vlní se na černém pozadí.",
     "es": "Finas columnas de humo de colores que suben y se enroscan sobre negro.",
     "fi": "Ohuita värillisiä savuvanoja, jotka nousevat ja kiemurtelevat mustalla taustalla.",
     "hu": "Vékony színes füstcsíkok szállnak fel és kunkorodnak fekete háttéren.",

@@ -35,13 +35,22 @@ function load(opts) {
     },
     XMLHttpRequest: function () {
       this.open = function () {};
-      this.send = function () { this.status = 200; this.responseText = '{}'; };
+      this.send = function () { this.status = opts.status || 200; this.responseText = opts.file || '{}'; };
     }
   };
   win.window = win;
   vm.runInNewContext(SRC, win);
   return win.I18N;
 }
+
+load.hash = function (english) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < english.length; i++) {
+    h ^= english.charCodeAt(i);
+    h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+  }
+  return h.toString(36);
+};
 
 var HOME = '/assets/home.html', TV = '/assets/dashboard.html', WEB = '/';
 
@@ -79,5 +88,52 @@ assert.strictEqual(web.names.de, 'Deutsch');
 assert.strictEqual(web.complete('vi'), true);
 assert.strictEqual(web.names.vi, 'Tiếng Việt');
 console.log('  ✓ the list knows which languages are partial');
+
+// Czech is complete: it follows the browser on every page, with or without a region.
+[HOME, TV, WEB].forEach(function (p) {
+  assert.strictEqual(load({ browser: 'cs-CZ', page: p }).lang(), 'cs', p);
+  assert.strictEqual(load({ browser: 'cs', page: p }).lang(), 'cs', p);
+});
+assert.strictEqual(load({ browser: 'en-US', page: WEB, search: '?lang=cs' }).lang(), 'cs', 'asked for in the address');
+assert.strictEqual(load({ browser: 'en-US', page: WEB, search: '?lang=cs_CZ' }).lang(), 'cs', 'a locale written with an underscore');
+assert.strictEqual(load({ browser: 'cs-CZ', page: WEB, search: '?lang=xx' }).lang(), 'en', 'a language without a file is English');
+assert.strictEqual(load({ browser: 'en-US', page: WEB, stored: 'cs' }).lang(), 'cs', 'chosen in the list');
+assert.strictEqual(load({ browser: 'cs-CZ', page: WEB, stored: 'en' }).lang(), 'en', 'English chosen over a Czech browser');
+assert.strictEqual(load({ browser: 'cs-CZ', page: WEB, stored: 'es' }).lang(), 'es', 'another language chosen over a Czech browser');
+assert.strictEqual(load({ browser: 'cs-CZ', page: WEB, stored: 'auto' }).lang(), 'cs', 'back to the language of the browser');
+assert.strictEqual(load({ browser: 'cs-CZ', page: WEB, stored: 'xx' }).lang(), 'cs', 'a stored code with no file is ignored');
+var czech = load({ browser: 'en-GB', page: WEB });
+assert.strictEqual(czech.complete('cs'), true);
+assert.strictEqual(czech.names.cs, 'Čeština');
+czech.choose('cs');
+assert.strictEqual(czech.stored(), 'cs', 'the choice is kept');
+czech.choose('auto');
+assert.strictEqual(czech.stored(), 'auto', 'and given up');
+console.log('  ✓ Czech is picked from the browser, the address or the list, and left again');
+
+// The catalogue as the page reads it: the real file, then one in the released
+// package's form, a missing key, changed English, a file that is not there or broken.
+var catalogue = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'i18n', 'cs.json'), 'utf8');
+var entries = JSON.parse(catalogue);
+var keys = Object.keys(entries);
+var key = keys.filter(function (k) { return entries[k].from.indexOf('{') < 0 && entries[k].from !== entries[k].text; })[0];
+var cs = load({ browser: 'cs-CZ', page: WEB, file: catalogue });
+assert.strictEqual(cs.t(key, entries[key].from), entries[key].text, 'translated');
+assert.strictEqual(cs.t('no.such.key', 'Some English'), 'Some English', 'a missing key stays English');
+assert.strictEqual(cs.t(key, entries[key].from + ' (new)'), entries[key].from + ' (new)', 'changed English stays English');
+assert.strictEqual(cs.t('x', '{n} items', { n: 3 }), '3 items');
+var fillKey = keys.filter(function (k) { return /\{n\}/.test(entries[k].from) && !/\{(?!n\})/.test(entries[k].from); })[0];
+assert.strictEqual(cs.t(fillKey, entries[fillKey].from, { n: 7 }), entries[fillKey].text.replace(/\{n\}/g, '7'), 'a placeholder is filled in Czech');
+var packed = {};
+keys.forEach(function (k) { packed[k] = { text: entries[k].text, h: load.hash(entries[k].from) }; });
+var small = load({ browser: 'cs-CZ', page: WEB, file: JSON.stringify(packed) });
+assert.strictEqual(small.t(key, entries[key].from), entries[key].text, 'the packaged form translates');
+assert.strictEqual(small.t(key, entries[key].from + ' (new)'), entries[key].from + ' (new)', 'and drops a translation of other English');
+var broken = load({ browser: 'cs-CZ', page: WEB, file: '{ broken' });
+assert.strictEqual(broken.lang(), 'en', 'a catalogue that does not parse leaves English');
+assert.strictEqual(broken.t(key, entries[key].from), entries[key].from);
+var gone = load({ browser: 'cs-CZ', page: WEB, status: 404, file: 'Not found' });
+assert.strictEqual(gone.t(key, entries[key].from), entries[key].from, 'a catalogue that is not there leaves English');
+console.log('  ✓ Czech text, and English where the catalogue lacks, outdates or fails');
 
 console.log('ALL test-i18n-pick.js assertions passed!');

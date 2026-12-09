@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Clock",
+    "cs": "Hodiny",
     "es": "Reloj",
     "fi": "Kello",
     "hu": "Óra",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "A digital clock on black, moving to a new position every minute, with the seconds, weekday and date if picked.",
+    "cs": "Digitální hodiny na černém pozadí, které se každou minutu přesunou na nové místo, na přání se sekundami, dnem v týdnu a datem.",
     "es": "Un reloj digital sobre negro, que cambia de posición cada minuto, con los segundos, el día de la semana y la fecha si se eligen.",
     "fi": "Digitaalinen kello mustalla taustalla. Se siirtyy uuteen kohtaan joka minuutti ja näyttää valittaessa myös sekunnit, viikonpäivän ja päivämäärän.",
     "hu": "Digitális óra fekete háttéren, amely percenként új helyre kerül, igény szerint másodpercekkel, a hét napjával és a dátummal.",
@@ -36,6 +38,7 @@
   "choices": {
     "label": {
       "en": "Show",
+      "cs": "Zobrazit",
       "es": "Mostrar",
       "fi": "Näytä",
       "hu": "Megjelenítés",
@@ -53,6 +56,7 @@
         "id": "time",
         "name": {
           "en": "Time",
+          "cs": "Čas",
           "es": "Hora",
           "fi": "Aika",
           "hu": "Idő",
@@ -70,6 +74,7 @@
         "id": "date",
         "name": {
           "en": "Time, seconds and date",
+          "cs": "Čas, sekundy a datum",
           "es": "Hora, segundos y fecha",
           "fi": "Aika, sekunnit ja päivämäärä",
           "hu": "Idő, másodpercek és dátum",

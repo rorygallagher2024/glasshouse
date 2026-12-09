@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Veils",
+    "cs": "Závoje",
     "es": "Velos",
     "fi": "Hunnut",
     "hu": "Fátylak",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "Translucent ribbons of light rippling slowly across black.",
+    "cs": "Průsvitné stuhy světla, které se pomalu vlní po černém pozadí.",
     "es": "Cintas de luz translúcidas que ondulan despacio sobre negro.",
     "fi": "Läpikuultavia valonauhoja, jotka aaltoilevat hitaasti mustan taustan halki.",
     "hu": "Áttetsző fényszalagok hullámzanak lassan a fekete háttéren.",

@@ -27,6 +27,10 @@ console.log('Running test-habar.js ...');
   assert.strictEqual(haBar.barText('en-GB')['habar.empty'], 'No entities on bar yet');
   var ru = haBar.barText('ru-RU');
   assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back to close', 'Russian: ' + ru['habar.hint.close']);
+  var cs = haBar.barText('cs-CZ');
+  assert.ok(cs['habar.hint.close'] && cs['habar.hint.close'] !== 'Back to close', 'Czech: ' + cs['habar.hint.close']);
+  assert.strictEqual(JSON.stringify(haBar.barText('cs_CZ')), JSON.stringify(cs), 'the TV may write the locale with an underscore');
+  Object.keys(en).forEach(function (key) { assert.ok(cs[key] && cs[key] !== en[key], 'Czech has ' + key); });
   console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
 })();
 

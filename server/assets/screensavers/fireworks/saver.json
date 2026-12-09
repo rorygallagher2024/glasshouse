@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Fireworks",
+    "cs": "Ohňostroj",
     "es": "Fuegos artificiales",
     "fi": "Ilotulitus",
     "hu": "Tűzijáték",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "Bursts of colour on black, a few seconds apart.",
+    "cs": "Barevné záblesky na černém pozadí v odstupu několika sekund.",
     "es": "Estallidos de color sobre negro, cada pocos segundos.",
     "fi": "Väriräjähdyksiä mustalla taustalla muutaman sekunnin välein.",
     "hu": "Színes robbanások fekete háttéren, néhány másodpercenként.",

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Filament",
+    "cs": "Vlákna",
     "es": "Filamento",
     "fi": "Filamentti",
     "hu": "Izzószál",
@@ -16,6 +17,7 @@
   },
   "description": {
     "en": "Swarms of light circling and trailing across black, slowly changing color.",
+    "cs": "Roje světla, které na černém pozadí kroužou, zanechávají stopy a pomalu mění barvu.",
     "es": "Enjambres de luz que giran y dejan estelas sobre negro, cambiando de color poco a poco.",
     "fi": "Valoparvia, jotka kiertävät ja jättävät vanan mustalle taustalle hitaasti väriä vaihtaen.",
     "hu": "Fényrajok köröznek és húznak csíkot a fekete háttéren, lassan változó színnel.",
