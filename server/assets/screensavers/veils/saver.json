@@ -12,6 +12,7 @@
     "pt-br": "Véus",
     "ru": "Вуали",
     "sv": "Slöjor",
+    "tr": "Tüller",
     "vi": "Dải lụa"
   },
   "description": {
@@ -25,6 +26,7 @@
     "pt-br": "Fitas translúcidas de luz que ondulam lentamente sobre o preto.",
     "ru": "Полупрозрачные ленты света медленно колышутся на чёрном фоне.",
     "sv": "Genomskinliga ljusband som böljar långsamt över svart.",
+    "tr": "Siyah üzerinde yavaşça dalgalanan yarı saydam ışık şeritleri.",
     "vi": "Những dải sáng trong mờ gợn sóng nhẹ nhàng trên nền đen."
   },
   "license": "MIT",
