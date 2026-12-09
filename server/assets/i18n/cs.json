@@ -760,7 +760,7 @@
  "ha.goal.mqtt.send": {"from": "Notifications, questions and a doorbell camera on the TV from automations", "text": "Oznámení, dotazy a kamera domovního zvonku v televizi z automatizací"},
  "ha.goal.notSet": {"from": "Not set up", "text": "Nenastaveno"},
  "ha.goal.off": {"from": "Turned off", "text": "Vypnuto"},
- "ha.goal.setUp": {"from": "Set up", "text": "Nastaveno"},
+ "ha.goal.setUp": {"from": "Set up", "text": "Nastavit"},
  "ha.goal.settings": {"from": "Settings", "text": "Nastavení"},
  "ha.goal.show": {"from": "Show Home Assistant on the TV", "text": "Zobrazit Home Assistant v televizi"},
  "ha.goal.show.bar": {"from": "A control bar for lights, heating and blinds over whatever is playing", "text": "Ovládací lišta pro světla, topení a žaluzie nad tím, co se právě přehrává"},
