@@ -4879,3 +4879,18 @@ press and the release without waiting for an answer
 (`/api/remotekeys/brightness/hold`), and the server writes each step, repeats
 it while the key is held and opens the level bar's app. On webOS 5 to 10 the
 filter keeps doing this itself.
+
+## LG's writable system-app folder (G4, webOS 11.2)
+
+- The app manager reads `/media/system/apps/usr/palm/applications` at start-up,
+  before it builds any tile, and an app folder there is used in place of the
+  built-in one with the same id. LG's store installs its updates of system
+  apps there.
+- A folder there holding only an `appinfo.json` (the app's own, with
+  `visible: false`, `type: web` and `main: index.html`) and an `index.html`
+  that calls `window.close()` left the app with no tile from the next restart;
+  launching it, from its remote button too, showed nothing. The app manager was
+  not restarted for it.
+- The folder tried was owned by root with the `jailer` group.
+- An app without a tile, covered with the same page by a read-only bind mount
+  over its folder and blocked with `blockSystemApp`, stopped opening at once.

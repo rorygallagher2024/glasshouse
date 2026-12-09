@@ -374,6 +374,7 @@ function renderAppsPanel() {
   renderRunningApps(d);
   renderPreload(d);
   renderBackgroundServices(d);
+  renderLgApps(d);
   renderAppDns(d);
   updateAppsOverview();
   renderQuickAccess(d);
@@ -1470,6 +1471,83 @@ function renderBackgroundServices(d) {
       </div>
     </div>`;
   }).join('');
+}
+
+const LG_APP_LABELS = {
+  on: () => t('apps.lgApp.on', 'On'),
+  off: () => t('apps.lgApp.off', 'Switched off'),
+  offAtRestart: () => t('apps.lgApp.offAtRestart', 'Off after a restart'),
+  onAtRestart: () => t('apps.lgApp.onAtRestart', 'On after a restart')
+};
+const LG_APP_CLASSES = { on: 'good', off: 'idle', offAtRestart: 'warn', onAtRestart: 'warn' };
+
+function renderLgApps(d) {
+  const disc = q('disc-lg-apps');
+  const list = q('apps-lg-apps-list');
+  const summary = q('apps-lg-apps-summary');
+  const restart = q('apps-lg-apps-restart');
+  const lg = d.lgApps;
+  if (!disc) return;
+  if (!lg || !lg.supported || !lg.groups.length) { disc.hidden = true; return; }
+  disc.hidden = false;
+  const apps = lg.groups.flatMap(g => g.apps);
+  const numOff = apps.filter(a => a.state === 'off' || a.state === 'offAtRestart').length;
+  if (summary) {
+    summary.textContent = numOff > 0
+      ? t('apps.lgApps.offOf', '{off} switched off of {n}', { off: numOff, n: apps.length })
+      : apps.length === 1 ? t('apps.count.one', '1 app') : t('apps.count', '{n} apps', { n: apps.length });
+  }
+  if (restart) {
+    const waiting = apps.some(a => a.state === 'offAtRestart' || a.state === 'onAtRestart');
+    restart.hidden = !waiting;
+    if (waiting) restart.textContent = t('apps.lgApps.restart', 'Restart the TV to finish: unplug it for a minute, or switch it off with Quick Start+ off.');
+  }
+  if (!list) return;
+  list.innerHTML = lg.groups.map(g => `<div class="pv-grp">
+      <div class="pv-g">${esc(g.title)}</div>
+      ${g.desc ? `<div class="pv-sub">${esc(g.desc)}</div>` : ''}
+      <div class="prot-table apps-surface">${g.apps.map(a => {
+        const off = a.state === 'off' || a.state === 'offAtRestart';
+        return `<div class="prot-row">
+          <div class="prot-main">
+            <div class="prot-title">${esc(a.title)} <span class="prot-sub">&middot; ${esc(a.id)}</span></div>
+          </div>
+          <div class="prot-status">
+            ${renderToggle({
+              id: 'btn-lgapp-' + a.id,
+              cls: LG_APP_CLASSES[a.state] || 'idle',
+              label: (LG_APP_LABELS[a.state] || LG_APP_LABELS.on)(),
+              on: !off,
+              disabled: !lg.writable,
+              onclick: "toggleLgApp('" + esc(a.id) + "', " + (!off) + ")"
+            })}
+          </div>
+        </div>`;
+      }).join('')}</div>
+    </div>`).join('');
+}
+
+async function toggleLgApp(appId, makeOff) {
+  const btn = q('btn-lgapp-' + appId);
+  if (btn) {
+    btn.disabled = true;
+    btn.classList.add('busy');
+    btn.textContent = t('apps.service.updating', 'Updating…');
+  }
+  let error = null;
+  try {
+    const res = await fetch(api('/api/apps/lg-app'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: appId, off: makeOff })
+    });
+    const d = await res.json();
+    if (!d || !d.ok) error = (d && d.error) || t('common.unknownError', 'unknown error');
+  } catch (e) {
+    error = e.message;
+  }
+  if (error) alert(t('apps.lgApp.failed', 'Could not switch the app: {error}', { error }));
+  loadApps();
 }
 
 function renderRunningApps(d) {

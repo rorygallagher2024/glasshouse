@@ -80,6 +80,14 @@ Stops background services that most TVs don't need, such as the connected-car li
 
 The TV looking up every address on the home network, which a network-wide ad blocker such as Pi-hole shows as hundreds of requests, is switched off in [Devices and connectivity](advanced.md#devices-and-connectivity), as **Network device scans**.
 
+### Switch off LG apps
+
+Switches off LG apps that most TVs don't need: Alexa and Home Hub, LG Channels and Sports, the apps LG uses to show ads, video ads and food delivery offers over live TV and HDMI, and others such as Camera, Multi View, LG Link, Gallery+ and Tips. Only the apps present on the TV are listed, under the names the TV gives them.
+
+An app switched off has no tile, never starts by itself, and its button on the remote opens nothing. Unlike a hidden tile, the app cannot run at all. An app with a tile, or one LG's store has updated, changes from the next time the TV is restarted, and its button says **Off after a restart** until then; others change at once. **On** puts the app back as it was, an update from LG's store included, also from the next restart for an app with a tile. An app switched off stays off when LG's store updates it.
+
+Tried on a G4 (webOS 11.2).
+
 ## Network
 
 ### DNS app configuration

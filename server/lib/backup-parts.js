@@ -22,6 +22,8 @@ var config = null;
 var privacy = null;
 /** @type {typeof import('./services')} */
 var services = null;
+/** @type {typeof import('./lgapps') | null} */
+var lgApps = null;
 /** @type {typeof import('./remotekeys')} */
 var remoteKeys = null;
 /** @type {typeof import('./quickaccess')} */
@@ -221,6 +223,41 @@ var PARTS = [
       (function next(i) {
         if (i >= ids.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });
         services.toggleService(ids[i], v[ids[i]], function (r) {
+          if (!r || !r.ok) failed.push(ids[i]);
+          next(i + 1);
+        });
+      })(0);
+    }
+  },
+  {
+    // { id: switched off } for the LG apps this TV has that can be switched off.
+    id: 'lgApps',
+    valid: function (v) {
+      return isObject(v) && Object.keys(v).every(function (k) { return isBool(v[k]); });
+    },
+    read: function (cb) {
+      if (!lgApps) return cb(undefined);
+      lgApps.status(function (r) {
+        if (!r || !r.supported) return cb(undefined);
+        var out = {};
+        r.groups.forEach(function (g) {
+          g.apps.forEach(function (a) { out[a.id] = a.state === 'off' || a.state === 'offAtRestart'; });
+        });
+        cb(out);
+      });
+    },
+    // Only those both TVs have, as for the services.
+    merge: function (v, current) {
+      var out = {};
+      Object.keys(current).forEach(function (k) { out[k] = v.hasOwnProperty(k) ? v[k] : current[k]; });
+      return out;
+    },
+    write: function (v, cb, current) {
+      var ids = Object.keys(v).filter(function (k) { return v[k] !== current[k]; });
+      var failed = [];
+      (function next(i) {
+        if (i >= ids.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });
+        lgApps.setOff(ids[i], v[ids[i]], function (r) {
           if (!r || !r.ok) failed.push(ids[i]);
           next(i + 1);
         });
@@ -480,6 +517,7 @@ function init(opts) {
   config = opts.config || null;
   privacy = opts.privacy;
   services = opts.services;
+  lgApps = opts.lgApps || null;
   remoteKeys = opts.remoteKeys;
   quickAccess = opts.quickAccess;
   screensavers = opts.screensavers;

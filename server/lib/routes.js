@@ -84,6 +84,8 @@ var appsModule = null;
 var pushedAppsModule = null;
 /** @type {typeof import('./services')} */
 var servicesModule = null;
+/** @type {typeof import('./lgapps') | null} */
+var lgAppsModule = null;
 /** @type {typeof import('./preload')} */
 var preloadModule = null;
 /** @type {typeof import('./appdns')} */
@@ -3057,6 +3059,10 @@ function handleRequest(req, res) {
       if (d.pushedApps && privacyModule) d.pushedApps.adblockFull = privacyModule.adBlockMode() === 'full';
       servicesModule.getServices(function (sRes) {
         if (sRes && sRes.services) d.services = sRes.services;
+        if (lgAppsModule) return lgAppsModule.status(function (lg) { d.lgApps = lg; sendAppsRest(); });
+        sendAppsRest();
+      });
+      function sendAppsRest() {
         if (!preloadModule) return send(res, 200, JSON.stringify(d));
         preloadWithIcons(function (pRes) {
           d.preload = (pRes && pRes.apps) || [];
@@ -3074,7 +3080,7 @@ function handleRequest(req, res) {
             });
           });
         });
-      });
+      }
     });
   }
 
@@ -3165,6 +3171,15 @@ function handleRequest(req, res) {
   if (pathname === '/api/apps/unhide-all' && req.method === 'POST') {
     return readJsonBody(req, res, function () {
       appsModule.unhideAllTiles(function (r) {
+        send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+      });
+    });
+  }
+
+  if (pathname === '/api/apps/lg-app' && req.method === 'POST') {
+    if (!lgAppsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'LG apps module unavailable' }));
+    return readJsonBody(req, res, function (body) {
+      lgAppsModule.setOff(body && body.id, !!(body && body.off), function (r) {
         send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
       });
     });
@@ -3607,6 +3622,7 @@ function init(opts) {
   if (opts.apps) appsModule = opts.apps;
   if (opts.pushedApps) pushedAppsModule = opts.pushedApps;
   if (opts.services) servicesModule = opts.services;
+  if (opts.lgApps) lgAppsModule = opts.lgApps;
   if (opts.preload) preloadModule = opts.preload;
   if (opts.appDns) appDnsModule = opts.appDns;
   if (opts.quickAccess) quickAccessModule = opts.quickAccess;

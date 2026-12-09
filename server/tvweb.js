@@ -61,6 +61,7 @@ var pushedApps = require('./lib/pushedapps');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
+var lgApps = require('./lib/lgapps');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
@@ -705,6 +706,7 @@ function playingChannel() {
            programme: null, at: Date.now(), pausable: false };
 }
 servicesModule.init({ stateDir: __dirname });
+lgApps.init({ stateDir: __dirname, luna: luna, apps: appsModule, config: CONFIG });
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
@@ -1179,8 +1181,10 @@ function checkHomebrewChannelApp() {
         forgetHomeAssistant(function () {
           // LG's block list outlives the server, so its entries come off it first.
           servicesModule.releaseBlocked();
+          // LG apps switched off get their own apps back; their copies are outside /var/lib/tvweb.
+          lgApps.restoreAll(function (lgCovers) {
           // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
-          var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
+          var unstub = servicesModule.stubTargets().concat(lgCovers).map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
           child_process.spawn('/bin/sh', ['-c',
             '/var/lib/tvweb/tvwebctl stop >/dev/null 2>&1; ' + unstub +
             'rm -rf /var/lib/tvweb /media/developer/temp/glasshouse-install; ' +
@@ -1188,6 +1192,7 @@ function checkHomebrewChannelApp() {
             'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
             'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
           ], { detached: true, stdio: 'ignore' }).unref();
+          });
         });
       });
       });
@@ -1392,6 +1397,7 @@ routes.init({
   apps: appsModule,
   pushedApps: pushedApps,
   services: servicesModule,
+  lgApps: lgApps,
   preload: preload,
   appDns: appDns,
   quickAccess: quickAccess,
@@ -1455,6 +1461,7 @@ backupParts.init({
   config: CONFIG,
   privacy: privacy,
   services: servicesModule,
+  lgApps: lgApps,
   remoteKeys: remoteKeys,
   quickAccess: quickAccess,
   screensavers: screensavers,
@@ -1514,6 +1521,7 @@ if (!CLI_MODE) {
 }
 
 if (!CLI_MODE) servicesModule.startEnforcing();
+if (!CLI_MODE) lgApps.enforce();
 if (!CLI_MODE) appDns.start();
 if (!CLI_MODE) appsModule.syncLauncherPort(CONFIG.port);
 if (!CLI_MODE) pushedApps.start();
