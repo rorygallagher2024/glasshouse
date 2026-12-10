@@ -802,7 +802,7 @@ function defaults() {
     tileHighlight: null,
     // null until chosen: the first start keeps an empty layout an earlier build left.
     hideLgHomeAtStart: null,
-    // LG's own Open Home at power-on left as the owner has it, with Quick Start+ off too (#895).
+    // Let LG's Home open at power-on: LG's own Open Home at power-on left as the owner has it, with Quick Start+ off too (#895).
     keepLgAutoLaunch: false,
     // LG's Home auto launch as it was before Glasshouse Home switched it off,
     // null while it has not, and LG's mark of whether the owner chose it.
@@ -3595,7 +3595,7 @@ function setKeepLgAutoLaunch(body, cb) {
   }
   syncLgAutoLaunch(function (ok) {
     if (!ok) return cb({ ok: false, error: msg('srv.home.autoLaunchFailed', 'the TV would not change Open Home at power-on') });
-    console.log('home: LG\'s Open Home at power-on ' + (body.keepLgAutoLaunch ? 'left as the owner has it' : 'held by Glasshouse while Quick Start+ is off'));
+    console.log('home: LG\'s Home ' + (body.keepLgAutoLaunch ? 'may open at power-on, as its setting says' : 'kept from opening at power-on while Quick Start+ is off'));
     syncWakeHome();
     cb({ ok: true });
   });
@@ -5012,7 +5012,9 @@ function status(cb) {
   var sup = supported();
   takeover.samType(function (type) {
     readSettings(['homeAutoLaunch'], function (s) {
+    luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (qs) {
       var hal = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
+      var quickStart = qs && qs.settings && typeof qs.settings.quickStartMode === 'string' ? qs.settings.quickStartMode : '';
       var c = readConfig();
       var out = {
         ok: true,
@@ -5032,6 +5034,8 @@ function status(cb) {
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: startLayoutAvailable(),
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
+        // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
+        keepLgAutoLaunchAvailable: quickStart === 'off',
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
         magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
@@ -5046,6 +5050,7 @@ function status(cb) {
         out.homeAutoLaunch = c.lgAutoLaunch === 'on' || hal === 'on';
       }
       cb(out);
+    });
     });
   });
 }

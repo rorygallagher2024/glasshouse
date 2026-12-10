@@ -744,6 +744,8 @@
  "home.group.shown": {"from": "Shown on Home", "text": "Visas på Home"},
  "home.group.start": {"from": "Starting up", "text": "Startar"},
  "home.hidden": {"from": "Hidden", "text": "Dold"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Låt LG:s Home öppnas vid start"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "När Quick Start+ är av hindrar Glasshouse LG:s Home från att öppnas när TV:n slås på, så att den inte syns före Glasshouse Home. TV:n startar då på sin senaste ingång, vilket kan slå på en ansluten enhet. När detta är på öppnas LG:s Home först, om Öppna hemskärmen vid start är på."},
  "home.hideLg": {"from": "Hide LG’s Home while the TV starts", "text": "Dölj LG:s Home medan TV:n startar"},
  "home.hideLgConfirm": {"from": "Press again to hide it", "text": "Tryck igen för att dölja den"},
  "home.hideLgDesc": {"from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own.", "text": "I ungefär 25 sekunder efter en kallstart, tills Glasshouse Home tar dess plats, öppnas LG:s Home som en svart skärm i stället för sin egen."},

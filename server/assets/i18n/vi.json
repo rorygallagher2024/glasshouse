@@ -744,6 +744,8 @@
  "home.group.shown": {"text": "Hiển thị trên Màn hình chính", "from": "Shown on Home"},
  "home.group.start": {"text": "Khởi động", "from": "Starting up"},
  "home.hidden": {"text": "Đã ẩn", "from": "Hidden"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Cho phép Màn hình chính của LG mở khi bật nguồn"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Khi Khởi động nhanh+ tắt, Glasshouse ngăn Màn hình chính của LG mở khi bật TV, để nó không hiện ra trước Glasshouse Home. Khi đó TV khởi động vào đầu vào cuối cùng, điều này có thể bật thiết bị đang kết nối. Khi bật tùy chọn này, Màn hình chính của LG sẽ mở trước, nếu Mở Màn hình chính khi bật nguồn đang bật."},
  "home.hideLg": {"text": "Ẩn Màn hình chính của LG khi TV khởi động", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Nhấn lại để ẩn", "from": "Press again to hide it"},
  "home.hideLgDesc": {"text": "Trong khoảng 25 giây sau khi khởi động hoàn toàn, trước khi Glasshouse Home thay thế, Màn hình chính của LG sẽ mở ra dưới dạng màn hình đen thay vì giao diện mặc định.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},

@@ -1492,7 +1492,7 @@ step('switching on reads the new files into sam before stopping LG\'s Home, and 
  * With LG's Home auto launch on, bootd opens LG's Home at power-on and it is in
  * front until the boot hook takes its place; the boot hook reads lgAutoLaunch.
  */
-step('Leave Open Home at power-on to LG puts LG\'s value back and keeps it, and off holds it again (#895)', function (done) {
+step('Let LG\'s Home open at power-on puts LG\'s value back and keeps it, and off holds it again (#895)', function (done) {
   start(null);
   tv.settings.homeAutoLaunch = 'on';
   tv.settings.checkHomeAutoLaunchValue = 'default';
@@ -1510,23 +1510,29 @@ step('Leave Open Home at power-on to LG puts LG\'s value back and keeps it, and 
         assert.strictEqual(saved.lgAutoLaunch, null, 'nothing held');
         home.status(function (st) {
           assert.strictEqual(st.keepLgAutoLaunch, true);
+          assert.strictEqual(st.keepLgAutoLaunchAvailable, true, 'offered with Quick Start+ off');
           assert.strictEqual(st.homeAutoLaunch, true);
-          // A wake or restart leaves it as it is, and so does a change made to it.
-          power(false); power(true);
-          wait(20, function () {
-            assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'not held at a wake');
-            home.setAutoLaunch(false, function (a) {
-              assert.ok(a.ok);
-              assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'written to LG\'s setting');
-              home.setAutoLaunch(true, function () {
-                assert.strictEqual(tv.settings.homeAutoLaunch, 'on');
-                home.setKeepLgAutoLaunch({ keepLgAutoLaunch: false }, function (k2) {
-                  assert.ok(k2.ok, k2.error);
-                  assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'held again');
-                  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, 'on');
-                  home.setKeepLgAutoLaunch({}, function (bad) {
-                    assert.strictEqual(bad.ok, false);
-                    done();
+          tv.settings.quickStartMode = 'on';
+          home.status(function (stOn) {
+            assert.strictEqual(stOn.keepLgAutoLaunchAvailable, false, 'not offered with Quick Start+ on, where it changes nothing');
+            tv.settings.quickStartMode = 'off';
+            // A wake or restart leaves it as it is, and so does a change made to it.
+            power(false); power(true);
+            wait(20, function () {
+              assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'not held at a wake');
+              home.setAutoLaunch(false, function (a) {
+                assert.ok(a.ok);
+                assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'written to LG\'s setting');
+                home.setAutoLaunch(true, function () {
+                  assert.strictEqual(tv.settings.homeAutoLaunch, 'on');
+                  home.setKeepLgAutoLaunch({ keepLgAutoLaunch: false }, function (k2) {
+                    assert.ok(k2.ok, k2.error);
+                    assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'held again');
+                    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, 'on');
+                    home.setKeepLgAutoLaunch({}, function (bad) {
+                      assert.strictEqual(bad.ok, false);
+                      done();
+                    });
                   });
                 });
               });

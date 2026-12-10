@@ -634,7 +634,7 @@ function renderHome() {
     barHaBtn.disabled = !homeWritable();
   }
   const keepRow = q('home-keep-lg-auto-row');
-  if (keepRow) keepRow.hidden = !st.supported.ok;
+  if (keepRow) keepRow.hidden = !st.supported.ok || st.keepLgAutoLaunchAvailable !== true;
   const keep = q('home-keep-lg-auto');
   if (keep) {
     const on = st.keepLgAutoLaunch === true;

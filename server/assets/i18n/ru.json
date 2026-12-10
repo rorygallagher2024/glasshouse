@@ -458,6 +458,8 @@
  "home.fault.desc": {"text": "Glasshouse Home вернется, как только ответит. Если он так и не ответит, через несколько минут вернется главный экран LG.", "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."},
  "home.fault.title": {"text": "Glasshouse не отвечает", "from": "Glasshouse is not answering"},
  "home.hidden": {"text": "Скрыто", "from": "Hidden"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Открывать главный экран LG при включении"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Когда «Быстрая Загрузка +» выключена, Glasshouse не даёт главному экрану LG открыться при включении телевизора, чтобы он не появлялся раньше Glasshouse Home. Тогда телевизор запускается на последнем входе, что может включить подключённое устройство. Если эта настройка включена, сначала открывается главный экран LG, когда включён «Главный экран при включении»."},
  "home.hideLg": {"text": "Скрывать главный экран LG при запуске телевизора", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Нажмите еще раз, чтобы скрыть", "from": "Press again to hide it"},
  "home.hideLgDesc": {"text": "Примерно 25 секунд после холодного запуска, пока Glasshouse Home не займет его место, главный экран LG открывается черным экраном вместо своего.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},

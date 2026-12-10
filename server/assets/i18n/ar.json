@@ -506,6 +506,8 @@
  "home.folder.label": {"text": "في «المزيد من التطبيقات»", "from": "In More apps"},
  "home.folder.title": {"text": "المزيد من التطبيقات", "from": "More apps"},
  "home.hidden": {"text": "مخفي", "from": "Hidden"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "السماح بفتح شاشة LG الرئيسية عند التشغيل"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "عند إيقاف Quick Start+، يمنع Glasshouse فتح شاشة LG الرئيسية عند تشغيل التلفاز، فلا تظهر قبل Glasshouse Home. عندها يبدأ التلفاز على آخر مدخل، ما قد يشغّل جهازاً متصلاً به. عند تفعيل هذا الخيار تُفتح شاشة LG الرئيسية أولاً، إذا كان «فتح الشاشة الرئيسية عند التشغيل» مفعّلاً."},
  "home.hideLg": {"text": "إخفاء شاشة LG الرئيسية أثناء بدء تشغيل التلفاز", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "اضغط مرة أخرى لإخفائها", "from": "Press again to hide it"},
  "home.hideLgDesc": {"text": "لمدة 25 ثانية تقريباً بعد التشغيل الكامل، وحتى تحل واجهة Glasshouse محلها، تفتح شاشة LG كشاشة سوداء بدلاً من واجهتها المعتادة.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},

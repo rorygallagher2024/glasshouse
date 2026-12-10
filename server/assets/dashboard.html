@@ -1316,12 +1316,12 @@ function glasshouseHomeRows(d) {
     });
   }
   r.push(head(t('home.customisation', 'Home customisation')));
-  if (d.supported.ok) {
-    r.push({ label: t('home.keepLgAuto', 'Leave Open Home at power-on to LG'),
+  if (d.supported.ok && d.keepLgAutoLaunchAvailable === true) {
+    r.push({ label: t('home.letLgHome', 'Let LG’s Home open at power-on'),
              value: d.keepLgAutoLaunch ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.keepLgAutoLaunch ? 'on' : 'off',
              act: can ? 'homeKeepLgAuto' : null, on: !!d.keepLgAutoLaunch,
              press: d.keepLgAutoLaunch ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
-             hint: t('home.keepLgAutoDesc', 'With Quick Start+ off, Glasshouse Home switches LG’s Open Home at power-on off and opens Home itself, so LG’s Home is not shown first. The TV then starts on its last input, which can switch on a device on that input over HDMI-CEC. On leaves LG’s setting as you have it.') });
+             hint: t('home.letLgHomeDesc', 'With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.') });
   }
   if (d.supported.ok && d.hideLgHomeAtStartAvailable !== false) {
     r.push({ label: t('home.hideLg', 'Hide LG’s Home while the TV starts'),

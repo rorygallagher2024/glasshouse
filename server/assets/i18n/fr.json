@@ -669,6 +669,8 @@
  "home.group.shown": {"from": "Shown on Home", "text": "Affiché sur l'Accueil"},
  "home.group.start": {"from": "Starting up", "text": "Démarrage"},
  "home.hidden": {"from": "Hidden", "text": "Masquée"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Laisser l'Accueil de LG s'ouvrir à l'allumage"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Quand Quick Start+ est désactivé, Glasshouse empêche l'Accueil de LG de s'ouvrir à l'allumage de la TV, pour qu'il n'apparaisse pas avant Glasshouse Home. La TV démarre alors sur sa dernière entrée, ce qui peut allumer un appareil branché. Activé, l'Accueil de LG s'ouvre d'abord, quand Ouvrir Accueil à l'allumage est activé."},
  "home.hideLg": {"from": "Hide LG’s Home while the TV starts", "text": "Masquer l'Accueil de LG pendant le démarrage de la TV"},
  "home.hideLgConfirm": {"from": "Press again to hide it", "text": "Appuyez à nouveau pour le masquer"},
  "home.hideLgDesc": {"from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own.", "text": "Pendant environ 25 secondes après un démarrage à froid, jusqu'à ce que Glasshouse Home prenne sa place, l'Accueil de LG s'ouvre en écran noir au lieu du sien."},
