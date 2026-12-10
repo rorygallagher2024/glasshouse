@@ -27,8 +27,11 @@ function read(p) { return fs.readFileSync(p, 'utf8'); }
  * A TV under a folder of its own: LG's apps on the read-only partition, its
  * writable system-app folder, and sam answering from tv.apps and tv.tiles.
  */
+var tvCount = 0;
 function fakeTv() {
-  var root = fs.mkdtempSync(path.join(os.tmpdir(), 'tvweb-lgapps-'));
+  // Not mkdtempSync: the unit tests run on node 0.10 and 0.12 too.
+  var root = path.join(os.tmpdir(), 'tvweb-lgapps-' + process.pid + '-' + (++tvCount));
+  mkdirs(root);
   var tv = { root: root, apps: {}, tiles: {}, calls: [], mounted: [] };
   mkdirs(root + SYSAPPS);
   write(root + '/proc/sys/kernel/random/boot_id', 'boot-1\n');
