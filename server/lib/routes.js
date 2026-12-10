@@ -2029,10 +2029,11 @@ function handleRequest(req, res) {
   /*
    * webOS 4's Home app is installed once and opens this page, as the copy in
    * LG's Home's place does, so a custom launcher in Glasshouse Home's place
-   * is chosen here.
+   * is chosen here. Not for the Glasshouse IPTV app (mode=iptv), which opens
+   * this page for IPTV alone, and is used just when a launcher is chosen.
    */
   if (pathname === '/assets/home.html' && homeLauncherModule && homeLauncherModule.chosen() &&
-      homeModule && homeModule.enabled()) {
+      homeModule && homeModule.enabled() && !(u.query && u.query.mode === 'iptv')) {
     res.writeHead(302, { 'Location': '/home/launcher/', 'Cache-Control': 'no-store' });
     return res.end();
   }
