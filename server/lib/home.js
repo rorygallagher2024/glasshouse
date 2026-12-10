@@ -569,6 +569,7 @@ var homeDownFromRelay = false;
 var homeRelayModule = { want: function () {}, running: function () { return false; }, available: function () { return false; }, status: function () { return { state: 'off' }; } };
 // After a short Home press, the check that the view came to the front.
 var openTimer = null;
+var openGen = 0;   // a newer watchOpen, or stopOpenWatch, ends an older one's window check
 // WebAppMgr being started again for a view that did not draw.
 var recovering = false;
 var powerActive = true;
@@ -4099,7 +4100,7 @@ function stopBeatWatch() {
   beatTimer = null;
 }
 
-function watchBeat(ms) {
+function watchBeat(ms, coveredBy) {
   stopBeatWatch();
   var setAt = nowMs();
   beatTimer = setTimeout(function () {
@@ -4126,15 +4127,20 @@ function watchBeat(ms) {
     var starting = launchedAt ? LAUNCH_GRACE_MS - (nowMs() - launchedAt) : 0;
     if (starting > 0) {
       console.log('home: the view is hidden for an app still starting; waiting for it');
-      return watchBeat(starting);
+      return watchBeat(starting, coveredBy);
     }
     var checkedAtBeat = beats;
     behindAnother(function (app) {
       if (!viewInFront() || !powerActive || beats !== checkedAtBeat) return;
+      if (!app && coveredBy) {
+        // Uncovered, the view is given a first beat's wait, as after the screen saver.
+        console.log('home: ' + coveredBy + ' closed; waiting for the view');
+        return watchBeat(firstBeatGraceMs);
+      }
       if (!app) return hung();
-      console.log('home: the view is behind ' + app + ', not hung');
+      if (app !== coveredBy) console.log('home: the view is behind ' + app + ', not hung');
       // An overlay can close without sam changing the foreground app.
-      watchBeat(beatGraceMs);
+      watchBeat(beatGraceMs, app);
     });
   }, ms);
 }
@@ -4143,28 +4149,52 @@ function watchBeat(ms) {
  * The app whose window is in front where the view's is not, or null. A C1
  * (webOS 6.4.0) brought an app back from Recent apps without sam naming it in
  * front. A C3's Guide focuses livemenu's overlay while sam and the card list
- * still name Home, so its overlay must also be checked for focus.
+ * still name Home, so its overlay must also be checked for focus. LG's own
+ * alerts and overlays count too (lgCover).
  */
 function behindAnother(cb) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
-  luna('com.webos.surfacemanager/getForegroundWindowInfo', {}, function (r) {
-    var windows = r && r.returnValue !== false && isArray(r.windows) ? r.windows : null;
+  foregroundWindows(function (windows) {
     if (!windows) return cb(null);
     if (!windows.some(function (w) { return w && w.appId === homeId; })) {
       var other = windows.filter(function (w) { return w && w.appId && w.windowType === '_WEBOS_WINDOW_TYPE_CARD'; })[0];
-      return cb(other ? other.appId : null);
+      if (other) return cb(other.appId);
     }
-    var overlays = windows.filter(function (w) {
-      return w && w.appId && w.appId !== homeId && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY';
-    });
-    if (!overlays.length) return cb(null);
-    luna('com.webos.surfacemanager/getFocusedWindowInfo', {}, function (focus) {
-      var focused = focus && focus.returnValue !== false && isArray(focus.focusedWindowInfo) ? focus.focusedWindowInfo : [];
-      var overlay = overlays.filter(function (w) {
-        return focused.some(function (f) { return f && f.appId === w.appId; });
-      })[0];
-      cb(overlay ? overlay.appId : null);
-    });
+    lgCover(windows, homeId, cb);
+  });
+}
+
+/*
+ * The app of an LG alert or focused overlay in front of the view, or null.
+ * On a C2 (webOS 9.2.2) the microphone button, with LG's voice terms not
+ * accepted, put up an alert (com.webos.app.alert) that ignored Back, and its
+ * button opened the terms in an overlay (com.webos.app.firstuse-overlay). The
+ * view under either sent no beat, and was not hung. An alert covers whether
+ * or not it has focus; an overlay only with focus, as the volume bar and
+ * other unfocused overlays leave the view drawn.
+ */
+function lgCover(windows, homeId, cb) {
+  var alert = windows.filter(function (w) {
+    return w && w.appId && w.appId !== homeId && w.windowType === '_WEBOS_WINDOW_TYPE_ALERT';
+  })[0];
+  if (alert) return cb(alert.appId);
+  var overlays = windows.filter(function (w) {
+    return w && w.appId && w.appId !== homeId && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY';
+  });
+  if (!overlays.length) return cb(null);
+  luna('com.webos.surfacemanager/getFocusedWindowInfo', {}, function (focus) {
+    var focused = focus && focus.returnValue !== false && isArray(focus.focusedWindowInfo) ? focus.focusedWindowInfo : [];
+    var overlay = overlays.filter(function (w) {
+      return focused.some(function (f) { return f && f.appId === w.appId; });
+    })[0];
+    cb(overlay ? overlay.appId : null);
+  });
+}
+
+// The windows surface-manager has in front, or null where they cannot be read.
+function foregroundWindows(cb) {
+  luna('com.webos.surfacemanager/getForegroundWindowInfo', {}, function (r) {
+    cb(r && r.returnValue !== false && isArray(r.windows) ? r.windows : null);
   });
 }
 
@@ -4548,19 +4578,48 @@ function reopenAfterWake(was, id) {
  */
 function watchOpen(retried, ms) {
   stopOpenWatch();
-  var beatsBefore = beats, since = nowMs();
+  var gen = openGen, beatsBefore = beats, since = nowMs(), coveredBy = null;
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  function stale() {
+    return gen !== openGen || beats > beatsBefore || escaped || !powerActive || !readConfig().enabled;
+  }
   function check(wait) {
     openTimer = setTimeout(function () {
       openTimer = null;
-      if (beats > beatsBefore || escaped || !powerActive || !readConfig().enabled) return;
+      if (stale()) return;
       if (otherOpenedAt > since && foreground !== homeId) return;
       var left = slowOpenMs - (nowMs() - since);
       if (!retried && left > 0 && webAppMgrRunning() !== false) return check(left);
-      recoverView('Glasshouse Home did not open', retried);
+      /*
+       * LG's alert or overlay over the view holds its beats, and it is not
+       * hung: the watch waits while one is up, and gives the view a first
+       * beat's wait once it goes.
+       */
+      lgCovering(function (app) {
+        if (stale()) return;
+        if (app) {
+          if (coveredBy !== app) console.log('home: Glasshouse Home is behind ' + app + '; waiting for it to close');
+          coveredBy = app;
+          return check(beatGraceMs);
+        }
+        if (coveredBy) {
+          console.log('home: ' + coveredBy + ' closed; waiting for Glasshouse Home');
+          return watchOpen(retried, firstBeatGraceMs);
+        }
+        recoverView('Glasshouse Home did not open', retried);
+      });
     }, wait);
   }
   check(ms);
+}
+
+// lgCover for the windows in front now.
+function lgCovering(cb) {
+  var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  foregroundWindows(function (windows) {
+    if (!windows) return cb(null);
+    lgCover(windows, homeId, cb);
+  });
 }
 
 /*
@@ -4613,6 +4672,7 @@ function recoverView(why, retried) {
 }
 
 function stopOpenWatch() {
+  openGen++;
   if (openTimer) clearTimeout(openTimer);
   openTimer = null;
 }

@@ -3561,7 +3561,7 @@ step('a view that stops beating behind another app\'s window is left alone; in f
 });
 
 step('LG Guide can focus its overlay over Home without a heartbeat, and recovery resumes when it closes', function (done) {
-  start({ enabled: true }, { webosVersion: '10.2.2' });
+  start({ enabled: true }, { webosVersion: '10.2.2', beatGraceMs: 1000, firstBeatGraceMs: 2000 });
   home.start(function () {
     foreground(LG_HOME);
     tv.windows = [
@@ -3572,14 +3572,17 @@ step('LG Guide can focus its overlay over Home without a heartbeat, and recovery
     tv.focusedWindows = [{ appId: 'com.webos.app.livemenu', type: 'overlaySurface' }];
     home.beat();
     tv.launched = [];
-    wait(25100, function () {
+    wait(3500, function () {
       assert.deepEqual(tv.launched, [], 'nothing opens over Guide after multiple grace periods');
       assert.ok(taken(), 'Home keeps its place while Guide has focus');
       tv.focusedWindows = [{ appId: LG_HOME, type: 'fullscreen' }];
       tv.windows = [{ appId: LG_HOME, windowType: '_WEBOS_WINDOW_TYPE_CARD' }];
-      wait(5100, function () {
-        assert.strictEqual(tv.samType, 'native', 'with Guide closed, a genuinely silent view is recovered without another heartbeat');
-        home.disable(function () { done(); });
+      wait(1800, function () {
+        assert.ok(taken(), 'with Guide closed, the view is given a first beat\'s wait');
+        wait(2000, function () {
+          assert.strictEqual(tv.samType, 'native', 'with Guide closed, a genuinely silent view is recovered without another heartbeat');
+          home.disable(function () { done(); });
+        });
       });
     });
   });
@@ -3724,6 +3727,98 @@ step('a short Home press, then something else opened with no view behind it, sti
       wait(7200, function () {
         assert.ok(taken(), 'the input chosen is left in front');
         home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
+// A C2 (webOS 9.2.2): the microphone button, with LG's voice terms not
+// accepted, put up an alert that ignored Back; a Home press opened the view
+// under it, and LG's Home took the place 20 s later.
+var VOICE_ALERT = { appId: 'com.webos.app.alert', windowType: '_WEBOS_WINDOW_TYPE_ALERT' };
+var TERMS_OVERLAY = { appId: 'com.webos.app.firstuse-overlay', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY' };
+var HOME_CARD = { appId: LG_HOME, windowType: '_WEBOS_WINDOW_TYPE_CARD' };
+
+step('a short Home press under LG\'s alert waits for it to close, and the view that then beats keeps its place', function (done) {
+  start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 2000, beatGraceMs: 500, firstBeatGraceMs: 3000 });
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    tv.windows = [HOME_CARD, VOICE_ALERT];
+    home.homeKey(true);
+    home.homeKey(false);
+    foreground(LG_HOME);
+    wait(9000, function () {
+      assert.ok(taken(), 'no fallback to LG\'s Home while the alert is up');
+      assert.ok(tv.events.indexOf('systemctl start webapp-mgr.service') === -1, 'WebAppMgr left alone');
+      tv.windows = [HOME_CARD];
+      // Uncovered, the view beats again, inside beatGraceMs, past every wait.
+      var left = 15;
+      (function beatOn() {
+        if (left--) { home.beat(); return wait(400, beatOn); }
+        assert.ok(taken(), 'the view answered once uncovered: Glasshouse Home keeps the place');
+        home.disable(function () { done(); });
+      })();
+    });
+  });
+});
+
+step('a short Home press under LG\'s focused terms overlay gives the view a fresh first beat\'s wait once it goes', function (done) {
+  start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 2000, beatGraceMs: 500, firstBeatGraceMs: 3000 });
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    tv.windows = [HOME_CARD, TERMS_OVERLAY];
+    tv.focusedWindows = [{ appId: TERMS_OVERLAY.appId, type: 'overlaySurface' }];
+    home.homeKey(true);
+    home.homeKey(false);
+    foreground(LG_HOME);
+    wait(9000, function () {
+      assert.ok(taken(), 'no fallback to LG\'s Home while the overlay has focus');
+      tv.windows = [HOME_CARD];
+      tv.focusedWindows = [{ appId: LG_HOME, type: 'fullscreen' }];
+      wait(1500, function () {
+        assert.ok(taken(), 'the view is given its first beat\'s wait');
+        wait(3000, function () {
+          assert.strictEqual(tv.samType, 'native', 'nothing covering it and no beat: LG\'s Home has its place');
+          home.disable(function () { done(); });
+        });
+      });
+    });
+  });
+});
+
+step('a short Home press with nothing covering the view and no beat still gives LG\'s Home its place', function (done) {
+  start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 2000, beatGraceMs: 500, firstBeatGraceMs: 3000 });
+  home.start(function () {
+    foreground('com.webos.app.hdmi1');
+    // An unfocused overlay (the volume bar's kind) leaves the view drawn.
+    tv.windows = [HOME_CARD, { appId: 'com.webos.app.settings', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY' }];
+    tv.focusedWindows = [{ appId: LG_HOME, type: 'fullscreen' }];
+    home.homeKey(true);
+    home.homeKey(false);
+    wait(5600, function () {
+      assert.strictEqual(tv.samType, 'native', 'LG\'s Home has its place');
+      home.disable(function () { done(); });
+    });
+  });
+});
+
+step('a view that stops beating under LG\'s alert is left alone, and recovered once it closes with no beat', function (done) {
+  start({ enabled: true }, { beatGraceMs: 500, firstBeatGraceMs: 2000 });
+  home.start(function () {
+    foreground(LG_HOME);
+    tv.windows = [HOME_CARD, VOICE_ALERT];
+    home.beat();
+    tv.launched = [];
+    wait(3000, function () {
+      assert.deepEqual(tv.launched, [], 'nothing opened over the alert');
+      assert.ok(taken(), 'Glasshouse Home keeps the place');
+      tv.windows = [HOME_CARD];
+      wait(1000, function () {
+        assert.ok(taken(), 'the view is given its first beat\'s wait');
+        wait(2000, function () {
+          assert.strictEqual(tv.samType, 'native', 'no beat once uncovered: LG\'s Home has its place');
+          home.disable(function () { done(); });
+        });
       });
     });
   });
