@@ -289,7 +289,12 @@
  "apps.remoteKeys.speakerSection": {"text": "Äänijärjestelmän äänenvoimakkuus", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "Näytä äänijärjestelmän äänenvoimakkuus", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "Kun vahvistin tai soundbar on liitetty HDMI ARC -liitäntään, sen äänenvoimakkuus näkyy television äänenvoimakkuuspalkissa muuttuessaan. Television oma palkki voi jäädä näyttämään vanhaa tasoa.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "Pyöreä mittari näkyy, kun äänenvoimakkuus on vahvistettu. Muuten televisio näyttää oman ilmaisimensa."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "Pyöreä mittari"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "Alkuperäinen"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "Äänenvoimakkuusnäytön tyyli"},
  "srv.remoteKeys.badSpeakerBar": {"text": "Odotettiin päälle tai pois", "from": "On or off expected"},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "Valitse Alkuperäinen tai Pyöreä mittari"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Tämä televisio ei voi näyttää sitä", "from": "This TV cannot show it"},
  "apps.remoteKeys.buttons": {"from": "Buttons", "text": "Painikkeet"},
  "apps.remoteKeys.channel": {"from": "Channel keys", "text": "Kanavanäppäimet"},
@@ -4556,5 +4561,7 @@
  "srv.setup.noAddress": {"from": "this TV has no network address", "text": "tällä TV:llä ei ole verkko-osoitetta"},
  "srv.timers.badDays": {"from": "days must be a list of 0 (Sunday) to 6 (Saturday)", "text": "päivien on oltava luettelo arvoista 0 (sunnuntai) – 6 (lauantai)"},
  "srv.timers.badTime": {"from": "the time must be HH:MM, from 00:00 to 23:59", "text": "ajan on oltava muodossa HH:MM, 00:00–23:59"},
- "srv.update.noRelease": {"from": "GitHub did not return a release", "text": "GitHub ei palauttanut julkaisua"}
+ "srv.update.noRelease": {"from": "GitHub did not return a release", "text": "GitHub ei palauttanut julkaisua"},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "Vaihda tyyliä painamalla OK"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "Ota käyttöön tai poista käytöstä painamalla OK"}
 }

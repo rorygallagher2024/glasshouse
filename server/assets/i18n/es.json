@@ -15,7 +15,12 @@
  "apps.remoteKeys.speakerSection": {"text": "Volumen del sistema de sonido", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "Mostrar el volumen del sistema de sonido", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "Con un receptor o una barra de sonido en HDMI ARC, muestra su volumen en la barra de volumen del televisor cuando cambia. La barra propia del televisor puede seguir mostrando un nivel antiguo.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "El dial aparece cuando se dispone de un nivel de volumen confirmado. De lo contrario, el televisor muestra su propio indicador."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "Dial"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "Original"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "Estilo del indicador de volumen"},
  "srv.remoteKeys.badSpeakerBar": {"text": "Se esperaba activado o desactivado", "from": "On or off expected"},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "Elige Original o Dial"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Este televisor no puede mostrarlo", "from": "This TV cannot show it"},
  "apps.remote.desc": {"from": "Folds buttons your remote does not have into Buttons on other remotes. Keys you have changed always stay visible.", "text": "Pliega los botones que tu mando no tiene en «Botones de otros mandos». Las teclas que hayas cambiado siguen siempre visibles."},
  "apps.remote.detected": {"from": "Detected: {name}", "text": "Detectado: {name}"},
@@ -4403,5 +4408,7 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK para alternar, mantener OK para color, Ch +/- para ajustar"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} no admite controles de luz"},
  "home.bar.clock": {"from": "Clock", "text": "Reloj"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Muestra la hora sobre el extremo derecho de Glasshouse Bar y de la barra de Home Assistant."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Muestra la hora sobre el extremo derecho de Glasshouse Bar y de la barra de Home Assistant."},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "Pulsa OK para cambiar de estilo"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "Pulsa OK para activar o desactivar"}
 }

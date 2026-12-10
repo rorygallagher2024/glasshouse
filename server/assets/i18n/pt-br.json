@@ -271,7 +271,12 @@
  "apps.remoteKeys.speakerSection": {"text": "Volume do sistema de som", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "Mostrar o volume do sistema de som", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "Com um receiver ou uma soundbar no HDMI ARC, mostra o volume dele na barra de volume da TV quando ele muda. A barra da própria TV pode continuar mostrando um nível antigo.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "O mostrador circular aparece quando há um nível de volume confirmado. Caso contrário, a TV exibe seu próprio indicador."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "Mostrador circular"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "Original"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "Estilo do indicador de volume"},
  "srv.remoteKeys.badSpeakerBar": {"text": "Esperado ligado ou desligado", "from": "On or off expected"},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "Escolha Original ou Mostrador circular"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Esta TV não consegue mostrar isso", "from": "This TV cannot show it"},
  "apps.remoteKeys.streaming": {"text": "Botões de streaming", "from": "Streaming buttons"},
  "apps.remoteKeys.toHomeAssistant": {"text": "Para o Home Assistant", "from": "To Home Assistant"},
@@ -4403,5 +4408,7 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK para alternar, segurar OK para cor, Ch +/- para ajustar"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} não oferece suporte a controles de luz"},
  "home.bar.clock": {"from": "Clock", "text": "Relógio"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Mostra a hora acima da extremidade direita da Glasshouse Bar e da barra do Home Assistant."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Mostra a hora acima da extremidade direita da Glasshouse Bar e da barra do Home Assistant."},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "Pressione OK para mudar o estilo"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "Pressione OK para ativar ou desativar"}
 }

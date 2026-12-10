@@ -2168,7 +2168,11 @@ function handleRequest(req, res) {
         lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
           r.lgSettings = ls.rows;
           r.inputs = telemetryModule.inputNameMap;
-          send(res, 200, JSON.stringify(r));
+          if (!remoteKeysModule || !remoteKeysModule.volumeOsdSettings) return send(res, 200, JSON.stringify(r));
+          remoteKeysModule.volumeOsdSettings(function (osd) {
+            r.volumeOsd = osd;
+            send(res, 200, JSON.stringify(r));
+          });
         });
       });
     }
@@ -3353,6 +3357,11 @@ function handleRequest(req, res) {
       }
       if (body && body.brightnessBarStyle !== undefined) {
         return remoteKeysModule.setBrightnessBarStyle(body.brightnessBarStyle, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
+      if (body && body.volumeOsdStyle !== undefined) {
+        return remoteKeysModule.setVolumeOsdStyle(body.volumeOsdStyle, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }

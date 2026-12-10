@@ -2483,6 +2483,20 @@ function audioRows(d) {
     value: t('audio.soundTestRun', 'Run on TV'), cls: 'act', act: d.writable !== false ? 'soundTest' : null,
     press: t('tv.audio.soundTestPress', 'Press OK to open LG’s speaker test'),
     hint: t('audio.soundTest.desc', 'Opens LG’s speaker test on the TV to play a test melody and confirm sound output.') });
+  if (d.volumeOsd && d.volumeOsd.offered) {
+    var osd = d.volumeOsd, writable = d.writable !== false;
+    r.push(head(t('apps.remoteKeys.speakerSection', 'Sound system volume')));
+    r.push({ label: t('apps.remoteKeys.speakerBar', "Show the sound system's volume"),
+      value: osd.speakerVolumeBar ? t('common.on', 'On') : t('common.off', 'Off'),
+      act: writable ? 'speakerVolumeBar' : null, cls: writable ? 'act' : '',
+      on: osd.speakerVolumeBar, press: t('tv.volumeOsd.toggle', 'Press OK to switch on or off'),
+      hint: t('apps.remoteKeys.speakerBarDesc', "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level.") });
+    r.push({ label: t('audio.volumeOsd.style', 'Volume OSD style'),
+      value: osd.style === 'dial' ? t('audio.volumeOsd.dial', 'Dial') : t('audio.volumeOsd.original', 'Original'),
+      act: writable ? 'volumeOsdStyle' : null, cls: writable ? 'act' : '',
+      next: osd.style === 'dial' ? 'original' : 'dial', press: t('tv.volumeOsd.style', 'Press OK to change style'),
+      hint: t('audio.volumeOsd.desc', 'Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.') });
+  }
   r.push(head(t('audio.pathTitle', 'Soundbar and receiver')));
   var unknown = t('audio.unknown', 'Unknown'), receiver = d.receiver, helper = d.override;
   var dts = null;
@@ -3560,6 +3574,10 @@ function activate() {
   switch (r.act) {
     case 'audioRefresh':
       return fetchTab(true);
+    case 'speakerVolumeBar':
+      return sendPost('/api/remotekeys', { speakerVolumeBar: !r.on });
+    case 'volumeOsdStyle':
+      return sendPost('/api/remotekeys', { volumeOsdStyle: r.next });
     case 'soundTest':
       return send({ action: 'soundTest' });
     case 'audioOverride':

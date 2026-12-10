@@ -710,7 +710,48 @@ function readStoredSpeakerBar() {
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
 function speakerBarOn() {
-  return readStoredSpeakerBar() && barAvailable();
+  return readStoredSpeakerBar() && barAvailable() && nativeFilters !== true;
+}
+
+// Upgrading from an ARC Dial installation keeps its look. Once either
+// setting is changed, store the effective style separately from the switch.
+function volumeOsdStyle() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    if (j && (j.volumeOsdStyle === 'dial' || j.volumeOsdStyle === 'original')) return j.volumeOsdStyle;
+  } catch (e) {}
+  return readStoredSpeakerBar() ? 'dial' : 'original';
+}
+
+function volumeDialOn() {
+  return barAvailable() && nativeFilters !== true && volumeOsdStyle() === 'dial';
+}
+
+function volumeOsdSettings(cb) {
+  var settings = { offered: false, speakerVolumeBar: readStoredSpeakerBar(), style: volumeOsdStyle() };
+  if (!barAvailable()) return cb(settings);
+  if (keysOnTv()) { settings.offered = true; return cb(settings); }
+  hasNativeFilters(function (native) {
+    settings.offered = !native;
+    cb(settings);
+  });
+}
+
+function setVolumeOsdStyle(style, cb) {
+  if (style !== 'original' && style !== 'dial') return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'Choose Original or Dial') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  volumeOsdSettings(function (settings) {
+    if (!settings.offered) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+    try {
+      writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined, style);
+    } catch (e) {
+      return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+    }
+    applyAny(function (ok) {
+      speakerBarChangedFn(speakerBarOn());
+      cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
+    });
+  });
 }
 
 function brightnessBarStyle() {
@@ -720,7 +761,7 @@ function brightnessBarStyle() {
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters).
 function setSpeakerVolume(level, cb) {
-  if (!speakerBarOn()) return (cb || function () {})({ ok: false });
+  if (!speakerBarOn() && !volumeDialOn() && !(level && level.level === -1)) return (cb || function () {})({ ok: false });
   levelBar.setSpeakerVolume(level, cb);
 }
 
@@ -772,13 +813,21 @@ function readRemoteSelection() {
 }
 
 // step, style, selection and speakerBar are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection, speakerBar) {
+function writeMap(map, home, starting, step, style, selection, speakerBar, volumeStyle) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
   if (selection === undefined) selection = readRemoteSelection();
+  // Preserve the migration default before storing a new value for the ARC switch.
+  if (volumeStyle === undefined) {
+    try {
+      var saved = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+      if (saved && (saved.volumeOsdStyle === 'dial' || saved.volumeOsdStyle === 'original')) volumeStyle = saved.volumeOsdStyle;
+    } catch (e) {}
+    if (volumeStyle === undefined && speakerBar !== undefined) volumeStyle = volumeOsdStyle();
+  }
   if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
-  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar) {
+  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar && !volumeStyle) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     return;
   }
@@ -789,6 +838,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar) {
   if (style) j.brightnessBarStyle = style;
   if (selection.mode !== 'auto') j.remotes = selection;
   if (speakerBar) j.speakerVolumeBar = true;
+  if (volumeStyle) j.volumeOsdStyle = volumeStyle;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
 }
 
@@ -1153,7 +1203,11 @@ function filterSource() {
     '            if (!autoRepeat) glasshouseHomePressed();',
     '            return KeyPolicy.Accepted;',
     '        }',
-    '        if (!glasshouseKeyIds.hasOwnProperty(key)) return KeyPolicy.NextPolicy;',
+    '        if (!glasshouseKeyIds.hasOwnProperty(key)) {',
+    '            if (pressed && (key === Qt.Key_VolumeUp || key === Qt.Key_VolumeDown)) glasshouseArmArcVolume();',
+    '            if (pressed && !autoRepeat && key === Qt.Key_VolumeMute) glasshouseArmArcMute();',
+    '            return KeyPolicy.NextPolicy;',
+    '        }',
     '        var id = glasshouseKeyIds[key];',
     '        if (id.indexOf(' + JSON.stringify(MEDIA_PREFIX) + ') === 0) {',
     '            var media = id.substring(' + MEDIA_PREFIX.length + ');',
@@ -1242,6 +1296,8 @@ function writeKeys(map, cb, home, starting) {
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
   if (speakerBarOn()) value.speakerBar = true;
+  if (volumeDialOn()) value.volumeOsdStyle = 'dial';
+  else if (speakerBarOn()) value.volumeOsdStyle = 'original';
   if (serverHolds()) value.serverHolds = true;
   configs[MAP_KEY] = value;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
@@ -1332,7 +1388,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn()) return applyFilterTable(function () { cb(true); });
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDialOn()) return applyFilterTable(function () { cb(true); });
     var src = filterSource();
     var current = null;
     try { current = fs.readFileSync(filterFile(), 'utf8'); } catch (e) {}
@@ -2753,6 +2809,7 @@ function describeKeys(keys, inChain, cb, native) {
           brightnessBar: !native && barAvailable(),
           // The receiver's volume as the volume bar: offered where the same bar can draw it.
           speakerVolumeBar: readStoredSpeakerBar(),
+          volumeOsdStyle: volumeOsdStyle(),
           speakerBarOffered: !native && barAvailable(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), appChoices(apps)),
           inChain: inChain,
@@ -3264,6 +3321,9 @@ module.exports = {
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
   speakerBarOn: speakerBarOn,
+  volumeDialOn: volumeDialOn,
+  volumeOsdSettings: volumeOsdSettings,
+  setVolumeOsdStyle: setVolumeOsdStyle,
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,

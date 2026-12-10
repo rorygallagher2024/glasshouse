@@ -850,7 +850,13 @@ function renderRemoteKeys(d) {
       <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume'))}</div>
         <div class="prot-desc">${esc(t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'))}</div></div>
       <div class="prot-status">${renderToggle({ cls: speakerOn ? 'good' : 'idle', label: speakerOn ? t('common.on', 'On') : t('common.off', 'Off'),
-        on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div></div>` : '';
+        on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div>
+      <div class="prot-row"><div class="prot-main"><div class="prot-title"><label for="apps-rk-volume-style" id="rk-volume-style-label">${esc(t('audio.volumeOsd.style', 'Volume OSD style'))}</label></div>
+        <div class="prot-desc">${esc(t('audio.volumeOsd.desc', 'Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.'))}</div></div>
+        <div class="prot-status"><select id="apps-rk-volume-style" class="pill-sel" ${rkWritable ? '' : 'disabled'} onchange="rkSetVolumeStyle(this)">
+          <option value="original"${rk.volumeOsdStyle === 'dial' ? '' : ' selected'}>${esc(t('audio.volumeOsd.original', 'Original'))}</option>
+          <option value="dial"${rk.volumeOsdStyle === 'dial' ? ' selected' : ''}>${esc(t('audio.volumeOsd.dial', 'Dial'))}</option>
+        </select></div></div></div>` : '';
   list.innerHTML = groups + more + other + keyboard + brightness + speaker;
   rkDirty = false;
   if (rkOpen) {
@@ -1063,16 +1069,23 @@ async function rkSetBrightnessBarStyle(value) {
   await refreshRemoteKeys();
 }
 
-async function rkSetSpeakerBar(btn) {
-  const on = !(btn.dataset.on === '1');
-  btn.disabled = true;
-  btn.classList.add('busy');
+function rkSetSpeakerBar(btn) {
+  return rkSetVolumeOsd(btn, { speakerVolumeBar: btn.dataset.on !== '1' });
+}
+
+function rkSetVolumeStyle(select) {
+  return rkSetVolumeOsd(select, { volumeOsdStyle: select.value });
+}
+
+async function rkSetVolumeOsd(input, body) {
+  input.disabled = true;
+  input.classList.add('busy');
   let error = null;
   try {
     const res = await fetch(api('/api/remotekeys'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ speakerVolumeBar: on })
+      body: JSON.stringify(body)
     });
     const r = await res.json();
     if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');

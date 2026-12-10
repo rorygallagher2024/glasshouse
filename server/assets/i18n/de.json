@@ -1,6 +1,10 @@
 {
  "apps.remoteKeys.observedColor": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann in der aktuellen App weiterhin ihre ursprüngliche Aktion ausführen.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},
  "apps.remoteKeys.observedChannel": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann weiterhin den Kanal wechseln.", "from": "Glasshouse must be running for this shortcut. The key may still change the channel."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "Die Rundanzeige erscheint, wenn ein bestätigter Lautstärkewert vorliegt. Andernfalls verwendet der Fernseher seine eigene Anzeige."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "Rundanzeige"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "Original"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "Stil der Lautstärkeanzeige"},
  "home.arrange.done": {"text": "Fertig", "from": "Done"},
  "home.arrange.emptyRow": {"text": "Diese Reihe ist leer", "from": "This row is empty"},
  "home.arrange.folder": {"text": "In „Weitere Apps“ oder heraus", "from": "Into or out of More apps"},
@@ -441,6 +445,7 @@
  "srv.home.launcher.storeFull": {"text": "Ein Launcher kann bis zu 256 KB speichern.", "from": "A launcher can keep up to 256 KB."},
  "srv.home.launcher.storeKey": {"text": "Gib einen Schlüssel mit 1 bis 200 Zeichen an.", "from": "Give a key of 1 to 200 characters."},
  "srv.lgs.pictureExportFailed": {"text": "Die aktuellen Bildeinstellungen konnten nicht exportiert werden.", "from": "The current picture settings could not be exported."},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "Wähle Original oder Rundanzeige"},
  "srv.saver.random": {"text": "Zufällig", "from": "Random"},
  "srv.saver.random.desc": {"text": "Wählt jedes Mal einen anderen Bildschirmschoner, wenn der Bildschirmschoner angezeigt wird.", "from": "Picks a different screen saver each time the screen saver appears."},
  "ss.poolCount": {"text": "{n} von {total} ausgewählt", "from": "{n} of {total} selected"},
@@ -1225,5 +1230,7 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK zum Umschalten, OK halten für Farbe, Ch +/- zum Anpassen"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} unterstützt keine Lichtsteuerung"},
  "home.bar.clock": {"from": "Clock", "text": "Uhr"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Zeigt die Uhrzeit über dem rechten Ende von Glasshouse Bar und der Home-Assistant-Leiste an."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Zeigt die Uhrzeit über dem rechten Ende von Glasshouse Bar und der Home-Assistant-Leiste an."},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "Drücke OK, um den Stil zu ändern"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "Drücke OK zum Ein- oder Ausschalten"}
 }

@@ -258,7 +258,12 @@
  "apps.remoteKeys.speakerSection": {"text": "مستوى صوت نظام الصوت", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "إظهار مستوى صوت نظام الصوت", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "مع جهاز استقبال أو مكبر صوت شريطي متصل عبر HDMI ARC، يظهر مستوى صوته في شريط مستوى الصوت في التلفزيون عند تغيّره. قد يستمر شريط التلفزيون نفسه في إظهار مستوى قديم.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "يظهر المؤشر الدائري عند توفّر مستوى صوت مؤكّد. وإلا فسيعرض التلفاز مؤشره الخاص."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "مؤشر دائري"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "الأصلي"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "نمط مؤشر مستوى الصوت"},
  "srv.remoteKeys.badSpeakerBar": {"text": "المتوقع تشغيل أو إيقاف", "from": "On or off expected"},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "اختر النمط الأصلي أو المؤشر الدائري"},
  "srv.remoteKeys.noSpeakerBar": {"text": "لا يمكن لهذا التلفزيون إظهاره", "from": "This TV cannot show it"},
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "أزرار في ريموتات أخرى ({n})"},
  "apps.remoteKeys.streaming": {"text": "أزرار خدمات البث", "from": "Streaming buttons"},
@@ -4403,5 +4408,7 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK للتبديل، اضغط مطولاً على OK للون، Ch +/- للضبط"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} لا يدعم عناصر التحكم في الإضاءة"},
  "home.bar.clock": {"from": "Clock", "text": "الساعة"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "يعرض الوقت فوق الطرف الأيمن من Glasshouse Bar وشريط Home Assistant."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "يعرض الوقت فوق الطرف الأيمن من Glasshouse Bar وشريط Home Assistant."},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "اضغط على OK لتغيير النمط"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "اضغط على OK للتشغيل أو الإيقاف"}
 }

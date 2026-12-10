@@ -200,6 +200,13 @@ step(function (next) {
     assert.strictEqual(f.handle(1001, true, true), 'accepted');
     assert.deepEqual(f.launched, [{ id: 'youtube.leanback.v4', params: '{}' }]);
     assert.strictEqual(f.handle(1002, true, false), 'next');
+    // Stock volume keys still pass to LG unchanged, including release.
+    var stock = loadFilter(null, {Qt: {Key_Super_L: 2001, Key_Video: 2002, Key_VolumeUp: 2101, Key_VolumeDown: 2102, Key_VolumeMute: 2103}});
+    assert.strictEqual(stock.handle(2101, true, false), 'next');
+    assert.strictEqual(stock.handle(2102, false, false), 'next');
+    assert.strictEqual(stock.handle(2103, true, false), 'next', 'Mute is still forwarded to LG');
+    assert.deepEqual(stock.sent, []);
+
     assert.strictEqual(f.handle(2001, true, false), 'next');
     console.log('  ✓ the first key set puts the filter first in the chain, once; it opens the app once per press and consumes the release, and passes every other key on');
     next();
@@ -1545,6 +1552,47 @@ step(function (next) {
                 assert.strictEqual(tv.keys.speakerBar, undefined, 'off, the filter is told');
                 assert.strictEqual(rk.speakerBarOn(), false);
                 console.log('  ✓ the receiver\'s volume bar is switched on and off, puts the filter in with no key set, and writes levels only where the filter\'s bar can draw them');
+                next();
+              }));
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// The TV and web share both knobs. A legacy enabled ARC configuration keeps
+// Dial; an explicit choice survives toggling ARC and still reaches the filter.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  fs.writeFileSync(MAP, JSON.stringify({ keys: {}, speakerVolumeBar: true }), 'utf8');
+  rk.volumeOsdSettings(guard(function (legacy) {
+    assert.deepEqual(legacy, { offered: true, speakerVolumeBar: true, style: 'dial' });
+    rk.setVolumeOsdStyle('unexpected', guard(function (bad) {
+      assert.strictEqual(bad.ok, false);
+      rk.setVolumeOsdStyle('original', guard(function (original) {
+        assert.ok(original.ok, original.error);
+        assert.strictEqual(tv.keys.speakerBar, true);
+        assert.strictEqual(tv.keys.volumeOsdStyle, 'original');
+        rk.setSpeakerVolumeBar(false, guard(function (off) {
+          assert.ok(off.ok, off.error);
+          assert.strictEqual(rk.volumeDialOn(), false);
+          rk.setVolumeOsdStyle('dial', guard(function (dial) {
+            assert.ok(dial.ok, dial.error);
+            assert.strictEqual(tv.keys.speakerBar, undefined);
+            assert.strictEqual(tv.keys.volumeOsdStyle, 'dial');
+            assert.strictEqual(rk.volumeDialOn(), true);
+            rk.getRemoteKeys(guard(function (remote) {
+              assert.strictEqual(remote.volumeOsdStyle, 'dial');
+              assert.strictEqual(remote.speakerVolumeBar, false);
+              bar.allowed = false;
+              rk.volumeOsdSettings(guard(function (unsupported) {
+                assert.strictEqual(unsupported.offered, false);
+                assert.strictEqual(rk.volumeDialOn(), false);
+                fs.unlinkSync(MAP);
+                bar.allowed = true;
                 next();
               }));
             }));

@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.168.0';
+var TVWEB_VERSION = '0.168.10';
 
 var http = require('http');
 var fs = require('fs');
@@ -769,8 +769,11 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
 // An ARC receiver's level, from LG's CEC log, drawn by the remote key filter's
 // bar in place of LG's, which over ARC shows only the first. Only while switched on.
 speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
-  setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
-  enabled: remoteKeys.speakerBarOn });
+  requestArcStatus: function (cb) { luna('com.webos.service.eim/cec/sendRequestAudioStatus', {}, cb); },
+  setLevel: function (level, muted, tv, waitArc) {
+    remoteKeys.setSpeakerVolume({ level: level, muted: muted, tv: tv, waitArc: waitArc });
+  },
+  enabled: remoteKeys.speakerBarOn, dial: remoteKeys.volumeDialOn });
 speakerBar.refresh();
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).

@@ -21,6 +21,7 @@ var execFile = require('child_process').execFile;
 var names = require('./names');
 var hdmiLink = require('./hdmilink');
 var audio = require('./audio');
+var speakerBar = require('./speakerbar');
 var power = require('./power');
 var timers = require('./timers');
 
@@ -2392,6 +2393,18 @@ function readSoundAndMediaStats(out, done) {
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
           var rawSnd = (snd && snd.settings && snd.settings.soundOutput) ? snd.settings.soundOutput : (sound && sound.scenario ? sound.scenario : 'tv_speaker');
+          if (speakerBar.isArc(rawSnd)) {
+            out.arc_receiver = speakerBar.arcStatus(rawSnd);
+            // adjustVolume alone can refer to the TV, not to the receiver.
+            out.arc_volume_syncable = !!(vs && vs.volumeSyncable === true && speakerBar.isArc(vs.soundOutput));
+            // With an unsynchronized receiver the TV may still return its
+            // own old number and claim adjustVolume. Do not expose that as
+            // either an ARC level or a working absolute-volume control.
+            if (!out.arc_volume_syncable && vs && speakerBar.isArc(vs.soundOutput) && vs.volumeSyncable === false) {
+              out.volume = null;
+              out.volume_control = vs.externalDeviceControl || out.arc_receiver ? 'steps' : 'none';
+            }
+          }
           out.sound = {
             output: formatSoundOutput(rawSnd),
             output_raw: rawSnd,

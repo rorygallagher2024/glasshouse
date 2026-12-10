@@ -42,13 +42,13 @@ step('a received <Report Audio Status> to the TV gives the level and mute; anyth
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX057A1B'), null, 'a report the TV sends');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX5B7A1B'), null, 'a report to another device');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507D01'), null, 'another opcode');
-  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A7F'), null, '0x7F is an unknown level, sent by some receivers while starting');
-  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507AFF'), null, 'muted and unknown');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A7F'), { level: null, muted: false }, '0x7F is an unknown level, not zero');
+  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507AFF'), { level: null, muted: true }, 'a mute bit does not require a known level');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A65'), null, '101 to 126 are reserved');
   assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 RX507A00'), { level: 0, muted: false });
-  assert.deepEqual(cecVolume.parseLine('2026-12-05T20:30:40.133280Z [CECMSG] TM178906 TX054441'), { step: 1 }, 'the TV sends Volume Up');
-  assert.deepEqual(cecVolume.parseLine('[CECMSG] TM1 TX054442'), { step: -1 }, 'and Volume Down');
-  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX054443'), null, 'Mute is not a step');
+  assert.strictEqual(cecVolume.parseLine('2026-12-05T20:30:40.133280Z [CECMSG] TM178906 TX054441'), null, 'Volume Up does not reveal the resulting level');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX054442'), null, 'nor Volume Down');
+  assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX054443'), null, 'nor an outgoing mute command');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX0545'), null, 'nor the release');
   assert.strictEqual(cecVolume.parseLine('[CECMSG] TM1 TX0B4441'), null, 'nor a key sent to another device');
   assert.strictEqual(cecVolume.parseLine('[INFO] [DisplayAudio:852] Flag(0x1 / F:0x2F)'), null);
@@ -69,14 +69,28 @@ step('only what is written after the start is read, a line at a time, even split
   });
 });
 
-step('a held key\'s steps move the level between reports, only from a reported one, and a report corrects it', function (done) {
+step('fresh System Audio Mode On from the AVR is distinct from a volume report', function (done) {
+  fs.writeFileSync(log, '[CECMSG] TM1 RX5F7201\n');
+  var got = [], ready = 0;
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function(r) { got.push(r.level); }, onSystemAudioReady: function() { ready++; } });
+  fs.appendFileSync(log, '[CECMSG] TM2 TX5F7201\n[CECMSG] TM3 RX5F7200\n[CECMSG] TM4 RX4F7201\n' +
+    '[CECMSG] TM5 RX5F7201\n[CECMSG] TM6 RX507A12\n');
+  until(got, 1, function () {
+    assert.strictEqual(ready, 1, 'one received readiness signal, not old or outgoing packets');
+    assert.deepEqual(got, [18]);
+    done();
+  });
+});
+
+step('fast presses on a receiver with 2-unit steps emit only its confirmed levels and mute status', function (done) {
   fs.writeFileSync(log, '');
   var got = [];
-  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } });
-  fs.appendFileSync(log, '[CECMSG] TM1 TX054441\n[CECMSG] TM2 RX507A15\n[CECMSG] TM3 TX054441\n[CECMSG] TM4 TX0545\n' +
-    '[CECMSG] TM5 TX054441\n[CECMSG] TM6 TX054441\n[CECMSG] TM7 RX507A17\n[CECMSG] TM8 TX054442\n');
+  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push([r.level, r.muted]); } });
+  fs.appendFileSync(log, '[CECMSG] TM1 RX507A14\n[CECMSG] TM2 TX054441\n[CECMSG] TM3 RX507A16\n' +
+    '[CECMSG] TM4 TX054441\n[CECMSG] TM5 TX054441\n[CECMSG] TM6 RX507A1A\n[CECMSG] TM7 TX054443\n' +
+    '[CECMSG] TM8 RX507AFF\n[CECMSG] TM9 TX054443\n[CECMSG] TM10 RX507A1A\n[CECMSG] TM11 TX054442\n[CECMSG] TM12 RX507A18\n');
   until(got, 6, function () {
-    assert.deepEqual(got, [21, 22, 23, 24, 23, 22], 'no step before a level is known; 24 is put back to 23 by the report, then stepped down');
+    assert.deepEqual(got, [[20, false], [22, false], [26, false], [null, true], [26, false], [24, false]]);
     done();
   });
 });

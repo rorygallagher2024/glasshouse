@@ -991,18 +991,27 @@ function audioOutputs() {
       volumeStatus({ soundOutput: 'tv_speaker_bt_surround', externalDeviceControl: true }), 'TV Speaker + Bluetooth'],
     ['neither service naming an output', NO_SCENARIO,
       { returnValue: false, errorText: 'not answering' }, 'Internal'],
+    ['ARC can step but reports a stale TV-side number', NO_SCENARIO,
+      volumeStatus({ soundOutput: 'external_arc', volume: 10, volumeSyncable: false, externalDeviceControl: true }),
+      'HDMI ARC', [null, 'steps', false, null]],
+    ['ARC actually synchronizes and can set a level', NO_SCENARIO,
+      volumeStatus({ soundOutput: 'external_arc', volume: 12, volumeSyncable: true, externalDeviceControl: true }),
+      'HDMI ARC', [12, 'level', true, null]],
     // The newer service refused for good: from here on, an older TV.
     ['a TV without the volume service', { returnValue: true, muted: false, volume: -1, scenario: 'mastervolume_ext_speaker_optical' },
       { returnValue: false, errorCode: -1, errorText: 'Unknown method "getVolume" for category "/master"' }, 'Optical'],
     ['a TV without the volume service, no scenario', NO_SCENARIO, null, 'Internal']
   ];
-  var seen = [];
+  var seen = [], seenArc = [];
+  var getSystemSettings = 'com.webos.service.settings/getSystemSettings';
+  var wasSettings = mockEnv.luna[getSystemSettings];
   (function next(i) {
     if (i === cases.length) {
       // Asserted outside: collectStats swallows what its callbacks throw.
       return setImmediate(function () {
         for (var j = 0; j < cases.length; j++) {
           assert.strictEqual(seen[j], cases[j][3], cases[j][0]);
+          if (cases[j][4]) assert.deepEqual(seenArc[j], cases[j][4], cases[j][0]);
         }
         console.log('  ✓ the audio output is named from the volume service, and from the scenario without it');
         testHdmiDeviceSeen(function () {
@@ -1013,9 +1022,11 @@ function audioOutputs() {
     }
     mockEnv.luna['com.webos.audio/getSoundOut'] = cases[i][1];
     mockEnv.luna['com.webos.service.audio/master/getVolume'] = cases[i][2];
+    mockEnv.luna[getSystemSettings] = cases[i][4] ? { returnValue: true, settings: { soundOutput: 'external_arc' } } : wasSettings;
     telemetry.clearCache();
     telemetry.collectStats(function (stats) {
       seen.push(stats.audio_output);
+      seenArc.push([stats.volume, stats.volume_control, stats.arc_volume_syncable, stats.arc_receiver]);
       next(i + 1);
     });
   })(0);

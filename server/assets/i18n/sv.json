@@ -6,6 +6,10 @@
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Knappar på andra fjärrkontroller ({n})"},
  "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Tangentbordets tangenter (F1 till F12)"},
  "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "För ett USB-tangentbord anslutet till TV:n: F1 till F12, eller Fn med F1 till F12 på ett tangentbord vars översta rad är mediatangenter. En tangent som ställs in här fångas upp innan TV:n ser den."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "Den runda mätaren visas när volymnivån har bekräftats. Annars visar tv:n sin egen volymindikator."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "Rund mätare"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "Original"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "Stil för volymindikatorn"},
  "srv.remoteKeys.badRemotes": {"from": "Choose whether to show every button", "text": "Välj om alla knappar ska visas"},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Stängs TV:n av med fjärrkontrollen visar den LG:s Always Ready-skärm, till exempel en klocka eller ett konstverk, i stället för att bli svart, från nästa gång den stängs av. Drar ungefär 30 W på en LG C2, nästan lika mycket som när den är på. Första gången ber TV:n om OK på fjärrkontrollen. Hem startar TV:n igen från klockan; strömknappen stänger av den helt."},
@@ -2990,6 +2994,7 @@
  "srv.quickAccess.unsupported": {"from": "This TV's Quick Access cannot be changed from here", "text": "Den här TV:ns snabbåtkomst kan inte ändras härifrån"},
  "srv.remoteKeys.badKey": {"from": "This TV does not have that key", "text": "Den här TV:n har inte den knappen"},
  "srv.remoteKeys.badStep": {"from": "The step must be a whole number from 1 to {max}", "text": "Steget måste vara ett heltal från 1 till {max}"},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "Välj Original eller Rund mätare"},
  "srv.remoteKeys.brightnessDown": {"from": "Brightness down", "text": "Ljusstyrka ner"},
  "srv.remoteKeys.brightnessUp": {"from": "Brightness up", "text": "Ljusstyrka upp"},
  "srv.remoteKeys.chainFailed": {"from": "The TV did not take the change", "text": "TV:n tog inte emot ändringen"},
@@ -4545,5 +4550,7 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK för att växla, håll in OK för färg, Ch +/- för att justera"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} stöder inte ljuskontroller"},
  "home.bar.clock": {"from": "Clock", "text": "Klocka"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Visar tiden ovanför högra änden av Glasshouse Bar och Home Assistant-raden."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Visar tiden ovanför högra änden av Glasshouse Bar och Home Assistant-raden."},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "Tryck på OK för att byta stil"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "Tryck på OK för att slå på eller av"}
 }

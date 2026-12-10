@@ -583,20 +583,26 @@ async function tick() {
     }
     pruneEmptySections();
 
-    const mLeased = getLease('mute', d.muted);
-    muted = mLeased !== undefined ? mLeased : !!d.muted;
+    const arc = /^(external_arc|external_arc_sound_mode_sync)$/.test((d.sound && d.sound.output_raw) || '');
+    const receiver = arc && d.arc_receiver;
+    const reportedMute = receiver && typeof receiver.muted === 'boolean' ? receiver.muted : d.muted;
+    const mLeased = getLease('mute', reportedMute);
+    muted = mLeased !== undefined ? mLeased : !!reportedMute;
     if (!volDragging) {
+      const readVolume = receiver && Number.isInteger(receiver.level) ? receiver.level : null;
       const vLeased = getLease('volume', d.volume);
       const v = vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = d.volume_control || (d.volume === null ? 'none' : 'level');
+      const control = d.volume_control || (d.volume === null ? 'none' : 'level');
+      // A confirmed receiver level is a readout, not evidence that the
+      // receiver accepts arbitrary levels. Its remote +/− are independent.
+      const ctl = arc && (control !== 'level' || d.arc_volume_syncable !== true) ? 'steps' : control;
       const level = ctl === 'level';
+      // Never let a TV-side level or an old slider lease fill in an unknown
+      // receiver level when ARC accepts only remote key steps.
+      const shownVolume = level && vLeased !== undefined ? vLeased : (readVolume !== null ? readVolume : (level ? v : null));
       const settling = Date.now() < volSettleUntil;
-      /* On HDMI ARC the slider sets the TV's own level, which a receiver that
-         keeps its own may ignore while still following the remote's keys
-         (a C1 with an AV receiver on eARC, #437), so - and + show beside it. */
-      const arc = /arc/.test((d.sound && d.sound.output_raw) || '');
       const steps = ctl === 'steps' || (level && arc);
       if (q('vol-row')) q('vol-row').classList.toggle('both', level && steps);
       if (q('vol-steps')) {
@@ -609,24 +615,24 @@ async function tick() {
         q('vol-wrap').title = ctl === 'none' ? t('ctl.volumeExternal', 'The volume is set on the sound device') : '';
       }
       if (q('vol-slider')) {
-        q('vol-slider').value = v;
+        q('vol-slider').value = level ? v : 0;
         q('vol-slider').disabled = !level || settling;
       }
       // Mute is refused wherever the volume is ("Current Scenario doesn't
       // support mute"), and passed on where up and down are.
       if (q('mute')) q('mute').disabled = ctl === 'none' || settling;
       if (q('vol-fill')) q('vol-fill').style.width = (level ? v : 0) + '%';
-      q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : level ? v : '—';
+      q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : shownVolume === null ? '—' : String(shownVolume);
       if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', muted);
       const hdrVol = q('hdr-vol'), hdrVolVal = q('hdr-vol-val'), hdrVolFill = q('hdr-vol-fill');
       if (hdrVol && hdrVolVal) {
-        const showHdrVol = !asleep && ctl !== 'none' && (level || muted);
+        const showHdrVol = !asleep && ctl !== 'none' && (shownVolume !== null || muted);
         hdrVol.hidden = !showHdrVol;
         hdrVol.classList.toggle('muted', muted);
         hdrVol.classList.toggle('can-slide', level && !settling);
         hdrVol.disabled = settling;
         hdrVol.setAttribute('aria-pressed', String(muted));
-        hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : String(v);
+        hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : shownVolume === null ? '—' : String(shownVolume);
         if (hdrVolFill) hdrVolFill.style.width = (level ? v : 0) + '%';
       }
     }

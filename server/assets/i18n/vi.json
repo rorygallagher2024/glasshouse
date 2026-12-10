@@ -6,6 +6,10 @@
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Nút trên các điều khiển khác ({n})"},
  "apps.remoteKeys.fkeys": {"from": "Keyboard keys (F1 to F12)", "text": "Phím bàn phím (F1 đến F12)"},
  "apps.remoteKeys.fkeysDesc": {"from": "For a USB keyboard plugged into the TV: F1 to F12, or Fn with F1 to F12 on a keyboard whose top row is media keys. A key set here is taken before the TV sees it.", "text": "Dành cho bàn phím USB cắm vào TV: F1 đến F12, hoặc Fn cùng F1 đến F12 trên bàn phím có hàng trên cùng là phím đa phương tiện. Phím được đặt ở đây sẽ được nhận trước khi TV thấy nó."},
+ "audio.volumeOsd.desc": {"from": "Dial is shown when a confirmed volume is available. Otherwise the TV shows its own OSD.", "text": "Dial chỉ hiện khi có mức âm lượng đã xác nhận. Nếu không, TV dùng OSD mặc định."},
+ "audio.volumeOsd.dial": {"from": "Dial", "text": "Dial"},
+ "audio.volumeOsd.original": {"from": "Original", "text": "OSD gốc"},
+ "audio.volumeOsd.style": {"from": "Volume OSD style", "text": "Kiểu OSD âm lượng"},
  "srv.remoteKeys.badRemotes": {"from": "Choose whether to show every button", "text": "Chọn xem có hiển thị mọi nút hay không"},
  "adv.alwaysReady": {"text": "Luôn sẵn sàng (Always Ready)", "from": "Always Ready"},
  "adv.alwaysReady.desc": {"text": "Khi tắt bằng điều khiển từ xa, kể từ lần tắt kế tiếp, TV sẽ hiển thị màn hình Luôn sẵn sàng (Always Ready) của LG, như đồng hồ hoặc tác phẩm nghệ thuật, thay vì tắt tối màn hình. Tiêu thụ khoảng 30 W trên LG C2, gần bằng mức khi TV đang bật. Lần đầu sử dụng, TV sẽ yêu cầu nhấn OK trên điều khiển từ xa. Nhấn Home để bật lại TV từ màn hình đồng hồ; nút nguồn sẽ tắt hẳn TV.", "from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off."},
@@ -2943,6 +2947,7 @@
  "srv.quickAccess.unsupported": {"text": "Không thể thay đổi Truy cập nhanh của TV này từ đây", "from": "This TV's Quick Access cannot be changed from here"},
  "srv.remoteKeys.badKey": {"text": "TV này không có phím đó", "from": "This TV does not have that key"},
  "srv.remoteKeys.badStep": {"text": "Bước điều chỉnh phải là số nguyên từ 1 đến {max}", "from": "The step must be a whole number from 1 to {max}"},
+ "srv.remoteKeys.badVolumeStyle": {"from": "Choose Original or Dial", "text": "Chọn OSD gốc hoặc Dial"},
  "srv.remoteKeys.brightnessDown": {"text": "Giảm độ sáng", "from": "Brightness down"},
  "srv.remoteKeys.brightnessUp": {"text": "Tăng độ sáng", "from": "Brightness up"},
  "srv.remoteKeys.chainFailed": {"text": "TV không áp dụng thay đổi", "from": "The TV did not take the change"},
@@ -4419,5 +4424,7 @@
  "home.row.haHintColour": {"from": "OK to toggle, hold OK for colour, Ch +/- to adjust", "text": "OK để bật/tắt, giữ OK để chọn màu, Ch +/- để chỉnh"},
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} không hỗ trợ điều khiển đèn"},
  "home.bar.clock": {"from": "Clock", "text": "Đồng hồ"},
- "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Hiển thị giờ phía trên đầu bên phải của Glasshouse Bar và thanh Home Assistant."}
+ "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Hiển thị giờ phía trên đầu bên phải của Glasshouse Bar và thanh Home Assistant."},
+ "tv.volumeOsd.style": {"from": "Press OK to change style", "text": "Nhấn OK để đổi kiểu"},
+ "tv.volumeOsd.toggle": {"from": "Press OK to switch on or off", "text": "Nhấn OK để bật hoặc tắt"}
 }
