@@ -594,6 +594,12 @@ console.log('Running test-ha.js ...');
   assert.ok(!sources([]).some(function (s) { return s.name === 'IPTV'; }), 'no IPTV source without a lineup');
   var iptv = sources([{ id: 'p1:ab', name: 'TVP 1' }]).filter(function (s) { return s.name === 'IPTV'; });
   assert.deepEqual(iptv, [{ id: 'iptv', name: 'IPTV', key: 'openInternetTv' }]);
+  var withApp = ha.buildEntities({ pfx: 'test/tv', universalMediaPlayer: true, channels: [{ id: 'p1:ab', name: 'TVP 1' }],
+    installedApps: [{ id: 'netflix', title: 'Netflix' }, { id: 'com.tvweb.iptv', title: 'Glasshouse IPTV' }] })
+    .filter(function (e) { return e.type === 'media_player'; })[0].payload.sources;
+  assert.ok(withApp.some(function (s) { return s.name === 'Netflix'; }));
+  assert.ok(!withApp.some(function (s) { return s.id === 'com.tvweb.iptv' || s.name === 'Glasshouse IPTV'; }),
+    'Glasshouse IPTV is the IPTV source, not a second one');
   console.log('  ✓ IPTV is a source of the media player where there is an IPTV lineup');
 })();
 
