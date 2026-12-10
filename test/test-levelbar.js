@@ -849,6 +849,46 @@ step('a fresh receiver status after selecting ARC displays in either theme witho
   done();
 });
 
+step('the visible round Dial caps fit inside the volume angle and 100 closes the ring', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var start = qml.indexOf('onPaint: {', qml.indexOf('objectName: "glasshouseDialArc"'));
+  assert.ok(start >= 0);
+  var paint = qml.slice(start + 'onPaint: {'.length, qml.indexOf('\n            }', start));
+  var origin = Math.PI / 2, turn = Math.PI * 2;
+  function near(a, b) { assert.ok(Math.abs(a - b) < 1e-8, a + ' != ' + b); }
+  function at(level) {
+    var calls = [];
+    var ctx = {};
+    ['clearRect', 'beginPath', 'arc', 'closePath', 'stroke', 'fill'].forEach(function (method) {
+      ctx[method] = function () { calls.push([method].concat(Array.prototype.slice.call(arguments))); };
+    });
+    vm.runInNewContext('(function(){' + paint + '})()', {
+      bar: {s: 1}, width: 150, height: 150, arcLevel: level, arcColor: 'white',
+      getContext: function () { return ctx; }
+    });
+    return { calls: calls, ctx: ctx };
+  }
+  assert.deepEqual(at(0).calls, [['clearRect', 0, 0, 150, 150]]);
+  var low = at(1).calls;
+  assert.strictEqual(low[3][0], 'fill');
+  near(low[2][3], 65 * Math.sin(turn * 0.01 / 2));
+  near(Math.atan2(low[2][2] - 75, low[2][1] - 75), origin + turn * 0.01 / 2);
+  [2, 40, 98, 99, 99.5].forEach(function (level) {
+    var painted = at(level), calls = painted.calls, arc = calls[2];
+    var cap = Math.asin(painted.ctx.lineWidth / (2 * arc[3]));
+    assert.strictEqual(painted.ctx.lineCap, 'round');
+    assert.strictEqual(calls[3][0], 'stroke');
+    near(arc[4] - cap, origin);
+    near(arc[5] + cap, origin + turn * level / 100);
+    assert.ok(arc[5] + cap < origin + turn, 'the ends cannot touch before full volume');
+  });
+  var full = at(100).calls;
+  near(full[2][4], origin);
+  near(full[2][5], origin + turn);
+  assert.deepEqual(full.slice(3), [['closePath'], ['stroke']]);
+  done();
+});
+
 step('a route Dial waits for LG and paints the confirmed arc without a zero animation', function (done) {
   var qml = levelBar.COMPOSITOR_BAR_QML;
   var methods = qml.slice(qml.indexOf('    function dialOutputName('), qml.indexOf('    function dialVolumeIntent('));
