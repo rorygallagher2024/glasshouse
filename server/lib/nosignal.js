@@ -40,6 +40,17 @@
  * has the new screen is not touched. Where any of that is not known, the
  * input app is restarted whole, as before.
  *
+ * On a C2 (webOS 9.2.2) the inputs are not started but restored, each in its
+ * own process, from a CRIU checkpoint of the input app made about 5 s into a
+ * boot (or kept in flash from an earlier one), before the server mounts
+ * anything, so with LG's screen loaded; a killed one is restored from it
+ * again. A process started after the change can so still have the old screen.
+ * Each time the file changes, the input app's checkpoints are deleted, as for
+ * LG's Home (lib/homescreen-webos9), so the next input opened starts fresh and
+ * loads it (the TV makes a new checkpoint from that start), and a process
+ * restored from one (its command line carries "snapshot":true, from the
+ * launch that made it) counts as started before the change.
+ *
  * Art mode draws the picture frame's pictures (lib/art) full screen under
  * LG's drifting box, which fades once the first picture is in, so until then,
  * or with nothing to show, LG's "No Signal" stays. It asks Art's address only
@@ -360,6 +371,12 @@ var procDir = '/proc';
 // and the whole input app is restarted as before.
 var CLOCK_TICKS = 100;
 var killFn = function (pid) { process.kill(pid); };
+// Where sam keeps the input app's CRIU checkpoint, and the copy in flash it is
+// restored from when the first is gone.
+var CHECKPOINT_DIRS = ['/tmp/checkpoint', '/mnt/lg/cmn_data/checkpoint'];
+var checkpointDirs = CHECKPOINT_DIRS;
+// The launch the boot's checkpoint was made from, in a restored process's command line.
+var RESTORED = /"snapshot"\s*:\s*true/;
 // Seconds after boot the file the input app loads last changed, or null when
 // not known (a restart taken up from an earlier server without it).
 var changedAt = null;
@@ -370,6 +387,8 @@ var restartPending = false;
 var liveSeq = 0;
 // The input open behind an app that holds the restart back, or ''.
 var heldBy = '';
+// Why the restart last waited, logged once each time it changes, or ''.
+var waitingFor = '';
 var inputNames = {};   // short id (hdmi2) to the input's name, as the Inputs tab shows it
 
 // The input holding the restart back, by its name.
@@ -712,6 +731,7 @@ function init(opts) {
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
   procDir = opts.procDir || '/proc';
   killFn = opts.kill || function (pid) { process.kill(pid); };
+  checkpointDirs = opts.checkpointDirs || CHECKPOINT_DIRS;
   changedAt = null;
   pendingFile = opts.pendingFile || '/var/run/tvweb-nosignal-restart';
   webosMajor = opts.webos ? parseInt(String(opts.webos), 10) : 0;
@@ -719,6 +739,7 @@ function init(opts) {
   restartPending = false;
   liveSeq = 0;
   heldBy = '';
+  waitingFor = '';
   inputNames = opts.inputNames || {};
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
@@ -858,13 +879,17 @@ function problem(text) {
 /*
  * Whether the input an app shows has nothing coming in: the input manager's
  * `activate` for it is false (an empty HDMI port on a B8 and a C2, and a C2's
- * port with a device connected but sending nothing). Anything else, a failed
- * call included, counts as a picture.
+ * port with a device connected but sending nothing), or, where it says,
+ * `hdmiSignalExist` is false. A MacBook asleep on a C2's HDMI 2 keeps the
+ * link up, so `activate` stays true while the TV draws No Signal; only
+ * `hdmiSignalExist` is false then, and it is true while a picture comes in.
+ * Anything else, a failed call included, counts as a picture.
  */
 function nothingComingIn(reply, appId) {
   var devices = reply && Array.isArray(reply.devices) ? reply.devices : [];
   for (var i = 0; i < devices.length; i++) {
-    if (devices[i] && devices[i].appId === appId) return devices[i].activate === false;
+    var d = devices[i];
+    if (d && d.appId === appId) return d.activate === false || d.hdmiSignalExist === false;
   }
   return false;
 }
@@ -890,11 +915,46 @@ function uptimeNow() {
   } catch (e) { return null; }
 }
 
+// A file, link or folder and all in it, gone; false where something stayed.
+function removeAll(p) {
+  var st;
+  try { st = fs.lstatSync(p); } catch (e) { return true; }
+  try {
+    if (st.isDirectory()) {
+      var ok = fs.readdirSync(p).map(function (n) { return removeAll(path.join(p, n)); }).every(Boolean);
+      fs.rmdirSync(p);
+      return ok;
+    }
+    fs.unlinkSync(p);
+    return true;
+  } catch (e) { return false; }
+}
+
+// The input app's CRIU checkpoints deleted, so the next input opened starts
+// fresh and loads the file as it is now, rather than being restored with the
+// one it had when the checkpoint was made.
+function dropCheckpoints() {
+  var dropped = [];
+  checkpointDirs.forEach(function (d) {
+    [INPUT_APP, 'hash_check_' + INPUT_APP].forEach(function (n) {
+      var p = path.join(d, n);
+      if (!fs.existsSync(p)) return;
+      if (removeAll(p)) dropped.push(p);
+      else problem('could not delete the input app\'s checkpoint ' + p);
+    });
+  });
+  if (dropped.length) console.log('nosignal: deleted the input app\'s checkpoints (' + dropped.join(', ') + '), so the next input opened loads the new No Signal screen');
+}
+
 // The file the input app loads has just changed.
-function changedNow() { changedAt = uptimeNow(); }
+function changedNow() {
+  changedAt = uptimeNow();
+  dropCheckpoints();
+}
 
 // The input app's processes, pid to seconds after boot it started, or null
-// where /proc cannot be read.
+// where /proc cannot be read. A process restored from a checkpoint has the
+// file the checkpoint was made with, so it counts as started at boot (0).
 function inputProcesses() {
   var names, out = {};
   try { names = fs.readdirSync(procDir); } catch (e) { return null; }
@@ -910,7 +970,7 @@ function inputProcesses() {
     var fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
     var start = parseInt(fields[19], 10);
     if (!(start >= 0)) return null;
-    out[names[i]] = start / CLOCK_TICKS;
+    out[names[i]] = RESTORED.test(cmd) ? 0 : start / CLOCK_TICKS;
   }
   return out;
 }
@@ -987,9 +1047,16 @@ function restartWhenFree() {
     };
     look();
   };
+  // later(), with the reason logged when it is a new one.
+  var wait = function (why) {
+    if (why !== waitingFor) console.log('nosignal: the input app restart waits: ' + why);
+    waitingFor = why;
+    later();
+  };
   var done = function () {
     restartPending = false;
     heldBy = '';
+    waitingFor = '';
     try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
   };
   // old: from oldInputs; then only its processes are stopped, else all of them.
@@ -1014,7 +1081,7 @@ function restartWhenFree() {
       ask('com.webos.applicationManager/running', {}, function (rr) {
         if (!restartPending) return;
         // Not known which apps run: asked again later, as one may be an input.
-        if (!rr || !Array.isArray(rr.running)) return later();
+        if (!rr || !Array.isArray(rr.running)) return wait('sam has not said which apps run');
         var old = oldInputs(rr.running);
         if (old && !old.count) {
           done();
@@ -1033,7 +1100,8 @@ function restartWhenFree() {
         if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
         ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
           if (!restartPending) return;
-          if (!nothingComingIn(inputs, appId)) return later();
+          if (!inputs || !Array.isArray(inputs.devices)) return wait('the input manager has not said which inputs have a picture');
+          if (!nothingComingIn(inputs, appId)) return wait(appId + ', in front, has a picture');
           // Asked again just before: on a wake, Glasshouse Home opens over the
           // input a few seconds in, and reopening the input then puts it back
           // over Home, which a webOS 11.2 C3 left unable to open until the
@@ -1042,7 +1110,7 @@ function restartWhenFree() {
             if (!restartPending) return;
             var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
             if (stillFront === appId) restart(appId, old);
-            else later();
+            else wait(appId + ' is no longer in front');
           });
         });
       });
