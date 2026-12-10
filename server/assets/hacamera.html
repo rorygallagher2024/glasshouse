@@ -19,6 +19,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .on #card{opacity:1;-webkit-transform:none;transform:none}
 #cam,#live{display:block;width:680px;height:510px;border-radius:16px;background:#000;object-fit:cover;margin-bottom:22px}
 #live{display:none}
+#wait{position:absolute;display:none;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;pointer-events:none}
+#wait.on{display:-webkit-flex;display:flex}
+#wait i{display:block;width:56px;height:56px;border-radius:50%;border:5px solid rgba(255,255,255,.22);border-top-color:#fff;
+  -webkit-animation:spin .9s linear infinite;animation:spin .9s linear infinite}
+.compact #wait i{width:30px;height:30px;border-width:4px}
+@-webkit-keyframes spin{to{-webkit-transform:rotate(360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 #title{font-size:36px;font-weight:600;line-height:1.2;padding:0 8px}
 #title:empty{display:none}
 #message{font-size:26px;color:#c8c8c8;margin-top:8px;line-height:1.3;padding:0 8px}
@@ -60,6 +67,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="card" class="top-right">
   <img id="cam" alt="">
   <canvas id="live"></canvas>
+  <div id="wait"><i></i></div>
   <div id="text">
     <div id="title"></div>
     <div id="message"></div>
@@ -96,6 +104,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // has not played by then leaves the stills up.
   var LIVE_WAIT_MS = 30000;
   var liveWait = null, live = null;
+  // Video is being tried for the card: the spinner stays until its first
+  // frame, as a still can be black (a Ring live view's) or stale.
+  var liveTrying = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
@@ -133,7 +144,29 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     live = null;
     $('live').style.display = 'none';
   }
+  /*
+   * A spinner over the picture's box while it has nothing in it: before the
+   * first still, or the first frame of video where the stills have none.
+   */
+  function showWait() {
+    var img = $('cam'), w = $('wait');
+    if (img.style.display === 'none') return;
+    w.style.left = img.offsetLeft + 'px';
+    w.style.top = img.offsetTop + 'px';
+    w.style.width = img.offsetWidth + 'px';
+    w.style.height = img.offsetHeight + 'px';
+    w.className = 'on';
+  }
+  function hideWait() { $('wait').className = ''; }
+  // No video is coming: the spinner goes if a still is up, or failed.
+  function liveOver() {
+    liveTrying = false;
+    var img = $('cam');
+    if (img.naturalWidth > 0 || img.style.visibility === 'hidden' || img.style.display === 'none') hideWait();
+  }
   function stopCamera() {
+    liveTrying = false;
+    hideWait();
     stopLive();
     stopStills();
   }
@@ -145,6 +178,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function startLive(seq) {
     var CameraLive = window.CameraLive;
     if (!CameraLive || !CameraLive.available()) return startWebRtc(seq);
+    liveTrying = true;
     request('GET', '/api/hacamera/hls-start?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
       if (closing || !c || c.seq !== seq) return;
       // No HLS stream (a Ring live view, say): WebRTC where the TV has it.
@@ -155,7 +189,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Home Assistant's WebRTC session, on a TV with WebRTC and frame access.
   function startWebRtc(seq) {
     var CameraWebRtc = window.CameraWebRtc;
-    if (!CameraWebRtc || !CameraWebRtc.available()) return;
+    if (!CameraWebRtc || !CameraWebRtc.available()) return liveOver();
+    liveTrying = true;
     holdStill();
     playLive(seq, CameraWebRtc.Player, { token: token });
   }
@@ -188,6 +223,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     opts.onFirstFrame = function () {
       if (closing || !c || c.seq !== seq) return;
       clearTimeout(liveWait);
+      liveTrying = false;
+      hideWait();
       fitPicture(canvas.width, canvas.height);
       canvas.style.display = 'block';
       $('cam').style.display = 'none';
@@ -196,7 +233,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // The stills back after the video failed, or where holdStill froze them.
     function backToStills(shown) {
       var held = /^data:/.test($('cam').getAttribute('src') || '');
-      if ((shown || held) && !closing && c && c.seq === seq) startCamera(true);
+      liveTrying = false;
+      if ((shown || held) && !closing && c && c.seq === seq) return startCamera(true);
+      liveOver();
     }
     opts.onFail = function () {
       var shown = canvas.style.display === 'block';
@@ -218,6 +257,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var height = Math.round(width * h / w) + 'px';
     $('cam').style.height = height;
     $('live').style.height = height;
+    if ($('wait').className) showWait();
   }
   // stillsOnly: the video failed once already for this card.
   function startCamera(stillsOnly) {
@@ -228,11 +268,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // A compact card with text is a banner: a picture that fails gives its
     // place to the text rather than leave a hole in it.
     img.onerror = function () {
+      // Still waiting on the video: the spinner stays.
+      if (!liveTrying) hideWait();
       if (c && c.size === 'compact' && hasText(c)) img.style.display = 'none';
       else img.style.visibility = 'hidden';
     };
-    img.onload = function () { fitPicture(img.naturalWidth, img.naturalHeight); };
+    img.onload = function () { if (!liveTrying) hideWait(); fitPicture(img.naturalWidth, img.naturalHeight); };
     img.src = '/api/hacamera/stream?token=' + encodeURIComponent(token) + '&s=' + c.seq;
+    showWait();
     if (!stillsOnly) startLive(c.seq);
   }
 
