@@ -183,11 +183,12 @@ var POWER_OFF = 'action:powerOff';
  */
 var HOME_ASSISTANT = 'action:homeAssistant';
 /*
- * Glasshouse Home's IPTV guide: the key opens Home as the Home key
- * does, with { glasshouse: 'guide' }, and the view opens its guide. LG's
- * filters otherwise take the Guide key for LG's own broadcast guide, and the
- * page never sees it (G3, webOS 9.2.2). Offered while Glasshouse Home is on
- * with an IPTV playlist (lib/iptv), where the JavaScript filter runs.
+ * The Glasshouse IPTV guide: while Glasshouse Home's own view is in Home's
+ * place, the key opens Home as the Home key does, with { glasshouse: 'guide' },
+ * and the view opens its guide; otherwise it opens the Glasshouse IPTV app
+ * (com.tvweb.iptv, homeGuideAppFn). LG's filters otherwise take the Guide key
+ * for LG's own broadcast guide, and the page never sees it (G3, webOS 9.2.2).
+ * Offered where there is an IPTV playlist (lib/iptv) and the guide can open.
  */
 var HOME_GUIDE = 'action:homeGuide';
 var reportedButtons = require('./remotebuttons').buttonNames;
@@ -447,11 +448,11 @@ var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 var servicesModule = null;  // to switch LG's voice assistant off and on
 // Whether MQTT is on, for the Home Assistant choice.
 var homeAssistantOn = function () { return false; };
-// Glasshouse Home on, with an IPTV playlist: its guide is a key's choice.
+// An IPTV playlist, and a way to open its guide: the guide is a key's choice.
 /** @type {function(): boolean} */
 var homeGuideOn = function () { return false; };
-// The app the filter opens for Home's guide where it is not the Home key's
-// (webOS 4, Glasshouse Home's own app, opened with Home off), and how it is put on the TV.
+// The app the filter opens for the guide where Glasshouse Home's view is not in
+// Home's place (the Glasshouse IPTV app), and how it is put on the TV.
 var homeGuideAppFn = function () { return ''; };
 var homeGuidePrepareFn = function (cb) { cb(true); };
 // Whether LG's Home's id opens Glasshouse Home, as on webOS 7 and later while it is on.
@@ -2875,7 +2876,7 @@ function setOfferedKey(def, action, id, kind, cb) {
           store();
         });
       }
-      // Home's guide opens Home's own app, put on the TV first where Home is off and it never was.
+      // The guide's own app is put on the TV first where it never was.
       if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
         return homeGuidePrepareFn(function (ok) {
           if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });

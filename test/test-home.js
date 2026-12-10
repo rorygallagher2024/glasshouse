@@ -2214,6 +2214,37 @@ step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home 
   });
 });
 
+step('with Minimal or a custom launcher chosen in Home\'s place, IPTV opens in com.tvweb.iptv, not Home\'s app', function (done) {
+  var launched = [];
+  var chosen = true;
+  start({ enabled: true }, {
+    webosVersion: '9.2.2',
+    luna: function (uri, payload, cb) {
+      if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+      if (uri === 'com.webos.applicationManager/getAppInfo') return cb({ returnValue: true, appInfo: { id: 'com.tvweb.iptv' } });
+      cb({ returnValue: true });
+    },
+    iptvApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); },
+    launcherChosen: function () { return chosen; }
+  });
+  assert.strictEqual(home.homeViewInUse(), false, 'a chosen launcher holds Home\'s place');
+  home.openInternetTv(function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(launched[0].id, 'com.tvweb.iptv', 'the guide opens in the IPTV app');
+    home.playChannel('p1', 'c1', function (rp) {
+      assert.strictEqual(rp.ok, true);
+      assert.strictEqual(launched[1].id, 'com.tvweb.iptv', 'a channel plays in the IPTV app');
+      chosen = false;
+      assert.strictEqual(home.homeViewInUse(), true, 'Glasshouse Home\'s own view is back in its place');
+      home.openInternetTv(function (r2) {
+        assert.strictEqual(r2.ok, true);
+        assert.strictEqual(launched[2].id, 'com.webos.app.home', 'the guide opens on Glasshouse Home');
+        done();
+      });
+    });
+  });
+});
+
 step('on webOS 4, enabling installs the standalone app and sets the Home key filter, without mounting', function (done) {
   var installed = false;
   var homeKey = '';

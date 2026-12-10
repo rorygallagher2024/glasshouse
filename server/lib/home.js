@@ -455,6 +455,8 @@ var lgHomeTicks = 0;
 var lgHomeHeld = false;
 var installFn = null;
 var iptvAppFn = null;
+// Whether a launcher (Minimal or the owner's own) is chosen in Glasshouse Home's place (lib/home-launcher).
+var launcherChosenFn = function () { return false; };
 var injectKeyFn = null;
 var hdmiInputsFn = null;
 /** @type {null | function(function(Object<string, {powered: boolean, locked: boolean}>): void): void} */
@@ -2964,8 +2966,7 @@ function openAirPlay(cb) {
 }
 
 /*
- * Plays an IPTV channel full screen on Home: the view is launched with
- * the channel in its parameters and opens its player on it.
+ * Whether the TV is switched on: IPTV is not opened on a TV in standby.
  */
 function tvAwake() {
   if (!powerActive) return false;
@@ -2974,16 +2975,17 @@ function tvAwake() {
 }
 
 /*
- * Plays an IPTV channel full screen: on Glasshouse Home while it is in use, or
- * in the standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or
- * another launcher is active.
+ * Plays an IPTV channel full screen: on Glasshouse Home while its view is in
+ * Home's place, or in the standalone Glasshouse IPTV app (com.tvweb.iptv) when
+ * Home is off or a launcher (Minimal or the owner's own) is chosen, whose page
+ * has no player and would replace Home's view at its first heartbeat.
  */
 function playChannel(pl, key, cb, opts) {
   if (!/^[0-9A-Za-z_-]{1,40}$/.test(String(pl)) || !/^[a-z][0-9a-z]{1,24}$/.test(String(key))) {
     return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
   }
   if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
-  var on = readConfig().enabled && !(opts && opts.standalone);
+  var on = homeViewInUse() && !(opts && opts.standalone);
   if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, { glasshouse: 'play', pl: pl, key: key }, cb);
   if (iptvAppFn) {
     return ensureIptvApp(function (ok) {
@@ -2992,6 +2994,11 @@ function playChannel(pl, key, cb, opts) {
     });
   }
   return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+}
+
+// Whether Glasshouse Home's own view is what opens in Home's place.
+function homeViewInUse() {
+  return !!readConfig().enabled && !launcherChosenFn();
 }
 
 /*
@@ -3004,28 +3011,28 @@ function canOpenInternetTv() {
 }
 
 /*
- * Opens IPTV's guide: on Glasshouse Home while it is in use, or in the
- * standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or another
- * launcher is active.
+ * Opens IPTV's guide: on Glasshouse Home while its view is in Home's place, or
+ * in the standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or a
+ * launcher is chosen. Where that app cannot be put on the TV, webOS 4 opens
+ * the guide in Home's own app instead, which closes once the guide is left.
  */
 function openInternetTv(cb, opts) {
   if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
-  var on = readConfig().enabled && !(opts && opts.standalone);
+  var on = homeViewInUse() && !(opts && opts.standalone);
   var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
   if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, params, cb);
-  if (iptvAppFn) {
-    return ensureIptvApp(function (ok) {
-      if (!ok) return cb({ ok: false, error: msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
-      launch(IPTV_APP, { glasshouse: 'guide' }, cb);
-    });
-  }
-  if (guideWithoutHome()) {
-    return ensureGuideApp(function (ok) {
+  function inHomeApp(failed) {
+    if (!guideWithoutHome()) return cb({ ok: false, error: failed || msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+    ensureGuideApp(function (ok) {
       if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
       launch(HOME_APP, params, cb);
     });
   }
-  return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+  if (!iptvAppFn) return inHomeApp();
+  ensureIptvApp(function (ok) {
+    if (ok) return launch(IPTV_APP, { glasshouse: 'guide' }, cb);
+    inHomeApp(msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.'));
+  });
 }
 
 /*
@@ -3409,17 +3416,18 @@ function setHomeKey(id, cb) {
 }
 
 /*
- * Whether the Guide key can open Glasshouse Home's guide while Home is
- * switched off: where Home is an app of its own whose closing goes back to
- * the app before it (webOS 4), not on webOS 5 and 6, which open LG's Home
- * then. The view opens for the guide only and closes once it is left.
+ * Whether Home's own app can show the IPTV guide while Home is switched off,
+ * the fallback where the Glasshouse IPTV app cannot be put on the TV: where
+ * Home is an app of its own whose closing goes back to the app before it
+ * (webOS 4), not on webOS 5 and 6, which open LG's Home then. The view opens
+ * for the guide only and closes once it is left.
  */
 function guideWithoutHome() {
   return isStandalone() && !lgHomeOpensOnClose();
 }
 
-// The app the Guide key opens for Home's guide, installing it first where
-// Home is off and it was never put on the TV. cb(ok).
+// Home's own app for that fallback, installing it first where Home is off
+// and it was never put on the TV. cb(ok).
 function ensureGuideApp(cb) {
   if (!isStandalone()) return cb(true);
   ensureApp(cb);
@@ -4990,6 +4998,7 @@ function init(opts) {
   revalidating = {};
   installFn = opts.installApp || null;
   iptvAppFn = typeof opts.iptvApp === 'function' ? opts.iptvApp : null;
+  launcherChosenFn = typeof opts.launcherChosen === 'function' ? opts.launcherChosen : function () { return false; };
   if (opts.injectKey) injectKeyFn = opts.injectKey;
   hdmiInputsFn = opts.hdmiInputs || null;
   hdmiSignalFn = opts.hdmiSignal || null;
@@ -5426,6 +5435,7 @@ module.exports = {
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,
   guideWithoutHome: guideWithoutHome,
+  homeViewInUse: homeViewInUse,
   ensureGuideApp: ensureGuideApp,
   ensureIptvApp: ensureIptvApp,
   iptvAppStatus: iptvAppStatus,

@@ -736,14 +736,11 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   homeGuide: function () { return !!(glasshouseHome && iptv && iptv.hasPlaylists() && glasshouseHome.canOpenInternetTv()); },
   homeGuideApp: function () {
     if (!glasshouseHome) return '';
-    var launcherOn = !!(homeLauncher && homeLauncher.status().chosen);
-    if (glasshouseHome.enabled() && !launcherOn) return '';
-    return glasshouseHome.IPTV_APP;
+    return glasshouseHome.homeViewInUse() ? '' : glasshouseHome.IPTV_APP;
   },
   prepareHomeGuide: function (cb) {
     if (!glasshouseHome) return cb(false);
-    var launcherOn = !!(homeLauncher && homeLauncher.status().chosen);
-    if (glasshouseHome.enabled() && !launcherOn) return cb(true);
+    if (glasshouseHome.homeViewInUse()) return cb(true);
     glasshouseHome.ensureIptvApp(cb);
   },
   homeIsGlasshouse: function () { return !!(glasshouseHome && glasshouseHome.enabled() && !glasshouseHome.isStandalone()); },
@@ -2728,6 +2725,7 @@ function startGlasshouseHome() {
     // The standalone app on webOS 4, and removing the one earlier builds installed elsewhere.
     installApp: function (action, cb) { tvApp(action, cb, 'home-app'); },
     iptvApp: function (action, cb) { tvApp(action, cb, 'iptv-app'); },
+    launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2750,7 +2748,7 @@ function startGlasshouseHome() {
   // brought up to this release, once it is not in front.
   glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
   iptv.start();
-  // The Guide key set to Home's guide acts only while Home is on with a playlist.
+  // The Guide key set to the IPTV guide acts only while there is a playlist.
   remoteKeys.availabilityChanged();
   setInterval(remoteKeys.availabilityChanged, 30000);
   liveState.state.onChange(function (ev) {
