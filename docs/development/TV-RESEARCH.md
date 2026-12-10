@@ -812,6 +812,16 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
+## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
+
+Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.
+
+- **`<video>` in an overlay covers the screen.** HLS (fMP4, H.265 or H.264) played smoothly in the card, but once it ran everything under the overlay window turned black: Glasshouse Home, and Glasshouse IPTV playing in Home, whose sound went on. All came back when the card closed. The picture is put on the video plane at the element's box, unclipped: `object-fit: cover` and `border-radius` do not reach it, and a 16:9 stream in a 4:3 box spilled out to the sides.
+- **WebCodecs decodes H.264, not H.265.** `VideoDecoder.isConfigSupported` answered true for `avc1.4d401f`, `avc1.640028` and `avc1.4d002a`, false for `hvc1`/`hev1` at levels 120 and 150. Software H.264 (`hardwareAcceleration: 'prefer-software'`) is there too.
+- **Hardware-decoded frames cannot be read.** With the default or `prefer-hardware`, frames come out as `NV12`, 1920x1080, `colorSpace` matrix `null`, with `copyTo` reporting planes at offset 0 and 2,073,600, stride 1920. A raw `copyTo` of one shows the decoded picture at other places in the buffer: the top of the picture at the end of the luma plane, its bottom at the start, bands of another row width between. `drawImage` and a `copyTo` into WebGL textures both show green and magenta streaks. Annex B samples with no `description`, in place of avcC, make no difference.
+- **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
+- **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing

@@ -285,6 +285,116 @@ function testWebSocket(done) {
   });
 }
 
+// 18. A camera's HLS stream: asked for over the socket (camera/stream), its
+// files relayed with the playlists' gzip undone, only the files Home
+// Assistant names, and a refusal or no socket reported.
+function testCameraHls(done) {
+  var zlib = require('zlib');
+  var refuse = false, seenQuery = '', clientSocket = null, gzipped = null;
+  var PLAYLIST = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.64001f"\nplaylist.m3u8\n';
+  var srv = http.createServer(function (req, res) {
+    if (req.url === '/api/hls/abc123/master_playlist.m3u8') {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Content-Encoding': 'gzip' });
+      return res.end(gzipped);
+    }
+    if (/^\/api\/hls\/abc123\/playlist\.m3u8/.test(req.url)) {
+      seenQuery = req.url.split('?')[1] || '';
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' });
+      return res.end('#EXTM3U\n');
+    }
+    if (req.url === '/api/hls/abc123/segment/4.1.m4s') {
+      res.writeHead(200, { 'Content-Type': 'video/iso.segment' });
+      return res.end(new Buffer([1, 2, 3, 4]));
+    }
+    res.writeHead(404);
+    res.end('');
+  });
+  srv.on('upgrade', function (req, socket) {
+    var key = req.headers['sec-websocket-key'];
+    var accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    clientSocket = socket;
+    var buffer = new Buffer(0);
+    socket.write(wsServerFrame({ type: 'auth_required' }));
+    socket.on('data', function (chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      for (;;) {
+        var decoded = wsServerDecodeNext(buffer);
+        if (!decoded) break;
+        buffer = decoded.rest;
+        var message = decoded.message;
+        if (!message) continue;
+        if (message.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (message.type === 'camera/stream') {
+          assert.strictEqual(message.entity_id, 'camera.front');
+          assert.strictEqual(message.format, 'hls');
+          socket.write(wsServerFrame(refuse
+            ? { id: message.id, type: 'result', success: false, error: { code: 'home_assistant_error', message: 'camera.front does not support play stream service' } }
+            : { id: message.id, type: 'result', success: true, result: { url: '/api/hls/abc123/master_playlist.m3u8' } }));
+        }
+      }
+    });
+    socket.on('error', function () {});
+  });
+  // The relay as the server's route uses it.
+  var relay = http.createServer(function (req, res) {
+    var parts = require('url').parse(req.url, true);
+    haEntity.relayHls('/api/hls/abc123/', parts.pathname.slice(1), parts.query, req, res);
+  });
+  function fetch(path, cb) {
+    http.get({ host: '127.0.0.1', port: relay.address().port, path: path }, function (res) {
+      var chunks = [];
+      res.on('data', function (c) { chunks.push(c); });
+      res.on('end', function () { cb(res, Buffer.concat(chunks)); });
+    });
+  }
+  // zlib.gzipSync is not in node 0.10.
+  zlib.gzip(PLAYLIST, function (zerr, zipped) {
+  gzipped = zipped;
+  srv.listen(0, '127.0.0.1', function () {
+    relay.listen(0, '127.0.0.1', function () {
+      haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok', updateMode: 'polling' } } });
+      haEntity.cameraHls('camera.front', function (noSocket) {
+        assert.ok(/no websocket/.test(noSocket), 'polling mode has no socket to ask on');
+        haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20 });
+        waitFor(function () { return haEntity.status().wsConnected === true; }, function () {
+          haEntity.cameraHls('camera.front', function (err, folder) {
+            assert.strictEqual(err, '');
+            assert.strictEqual(folder, '/api/hls/abc123/');
+            console.log('  ✓ a camera\'s HLS stream is asked for over the socket, its folder handed back');
+            refuse = true;
+            haEntity.cameraHls('camera.front', function (refused) {
+              assert.ok(/does not support play stream/.test(refused));
+              fetch('/master_playlist.m3u8', function (res1, body1) {
+                assert.strictEqual(res1.statusCode, 200);
+                assert.strictEqual(res1.headers['content-encoding'], undefined);
+                assert.strictEqual(body1.toString(), PLAYLIST, 'the playlist arrives plain');
+                fetch('/playlist.m3u8?_HLS_msn=4&_HLS_part=1&other=x', function (res2) {
+                  assert.strictEqual(res2.statusCode, 200);
+                  assert.strictEqual(seenQuery, '_HLS_msn=4&_HLS_part=1', 'only the low-latency directives go on');
+                  fetch('/segment/4.1.m4s', function (res3, body3) {
+                    assert.deepEqual(Array.prototype.slice.call(body3), [1, 2, 3, 4]);
+                    fetch('/../states/sensor.x', function (res4) {
+                      assert.strictEqual(res4.statusCode, 404, 'a file Home Assistant does not name is not asked for');
+                      console.log('  ✓ the stream\'s files are relayed, the playlists unzipped, nothing else asked for');
+                      haEntity.init({ config: {} });
+                      if (clientSocket) clientSocket.destroy();
+                      relay.close();
+                      srv.close();
+                      done();
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+  });
+}
+
 // 16. A subscription Home Assistant refuses leaves reads with REST, and is
 // not asked for again on every read.
 function testRefusedSubscription(done) {
@@ -702,7 +812,9 @@ server.listen(0, '127.0.0.1', function () {
                                                             testWebSocket(function () {
                                                             testRefusedSubscription(function () {
                                                               testNonAdminFallback(function () {
-                                                                console.log('ALL test-haentity.js assertions passed!');
+                                                                testCameraHls(function () {
+                                                                  console.log('ALL test-haentity.js assertions passed!');
+                                                                });
                                                               });
                                                             });
                                                           });

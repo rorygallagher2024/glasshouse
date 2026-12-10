@@ -3295,6 +3295,18 @@ function handleRequest(req, res) {
   // in config.json, which the page never sees.
   if (pathname.indexOf('/api/hacamera/') === 0 && haCameraModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    // A file of the HLS stream, asked for by the TV's player with the card's
+    // token in the path, as the playlists name their files relative to it.
+    var hlsPath = /^\/api\/hacamera\/hls\/([0-9a-f]+)\/(.+)$/.exec(pathname);
+    if (hlsPath) {
+      var hlsFolder = haCameraModule.hlsFor(hlsPath[1]);
+      if (!hlsFolder || !haEntityModule) return send(res, 404, JSON.stringify({ ok: false, error: 'no stream for this card' }));
+      // Once a card, the first segment the player takes: the video runs.
+      if (/^segment\//.test(hlsPath[2]) && haCameraModule.firstSegment(hlsPath[1])) {
+        console.log('hacamera: ' + haCameraModule.cameraFor(hlsPath[1]) + ': playing Home Assistant\'s HLS video');
+      }
+      return haEntityModule.relayHls(hlsFolder, hlsPath[2], u.query || {}, req, res);
+    }
     var camToken = String((u.query || {}).token || '');
     if (pathname === '/api/hacamera/current') {
       return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken) }));
@@ -3311,6 +3323,27 @@ function handleRequest(req, res) {
       res.on('finish', function () { clearInterval(camWatch); });
       return haEntityModule.streamCamera(camEntity, req, res, function (err) {
         if (err) { clearInterval(camWatch); console.log('hacamera: ' + camEntity + ': ' + err); }
+      });
+    }
+    // Home Assistant's HLS stream of the card's camera, the page's video once
+    // it runs. The address handed back is this server's, under the card's token.
+    if (pathname === '/api/hacamera/hls-start') {
+      var hlsEntity = haCameraModule.cameraFor(camToken);
+      if (!hlsEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraHls(hlsEntity, function (err, folder) {
+        if (err || haCameraModule.cameraFor(camToken) !== hlsEntity) {
+          if (err) console.log('hacamera: ' + hlsEntity + ': no HLS stream: ' + err);
+          return send(res, 200, JSON.stringify({ ok: false }));
+        }
+        haCameraModule.setHls(camToken, folder);
+        console.log('hacamera: ' + hlsEntity + ': Home Assistant started its HLS stream');
+        send(res, 200, JSON.stringify({ ok: true, url: '/api/hacamera/hls/' + camToken + '/master_playlist.m3u8' }));
+      });
+    }
+    if (pathname === '/api/hacamera/restart') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
     }
     if (pathname === '/api/hacamera/answer') {

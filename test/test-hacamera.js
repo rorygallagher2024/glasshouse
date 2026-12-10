@@ -80,6 +80,21 @@ assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not t
 assert.strictEqual(haCamera.current(token).size, 'large', 'the page is told the size');
 assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
 assert.strictEqual(haCamera.cameraFor('0000'), '');
+// The HLS stream's folder goes with the card, for its token only.
+haCamera.setHls('0000', '/api/hls/bad/');
+assert.strictEqual(haCamera.hlsFor(token), '');
+haCamera.setHls(token, '/api/hls/abc/');
+assert.strictEqual(haCamera.hlsFor(token), '/api/hls/abc/');
+assert.strictEqual(haCamera.hlsFor('0000'), '');
+assert.strictEqual(haCamera.firstSegment(token), true, 'the first segment is logged');
+assert.strictEqual(haCamera.firstSegment(token), false, 'once');
+// The restart button: the server's own end moves with it.
+var backstopBefore = timers[timers.length - 1];
+assert.strictEqual(haCamera.restart('0000'), false, 'not for another token');
+assert.strictEqual(haCamera.restart(token), true);
+assert.strictEqual(timers.indexOf(backstopBefore), -1, 'the old end is dropped');
+assert.strictEqual(timers[timers.length - 1].ms, 30 * 1000 + 5000, 'a whole timeout again');
+console.log('  \u2713 the HLS stream and the restart button are the card\'s own, for its token only');
 assert.strictEqual(haCamera.answer(token, 'nope'), false, 'an option the card does not have');
 assert.strictEqual(haCamera.answer(token, 'unlock'), true);
 assert.deepEqual(events, [{ event_type: 'answer', id: 'doorbell', choice: 'unlock', label: 'Unlock' }]);

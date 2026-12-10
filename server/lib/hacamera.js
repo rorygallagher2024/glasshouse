@@ -26,7 +26,12 @@
  * The page reads the picture from /api/hacamera/stream with the card's
  * random token, handed to the app in its launch parameters: the server asks
  * Home Assistant for the camera's MJPEG stream with its own token, which
- * never reaches the page, and only while the card stands.
+ * never reaches the page, and only while the card stands. That shows at
+ * once, but Home Assistant makes it from stills for a camera with no MJPEG
+ * of its own, at most 2 a second. The page then asks for the camera's HLS
+ * stream (/api/hacamera/hls-start), Home Assistant's full-rate video, and
+ * plays it in place of the stills once it runs. Its files are relayed under
+ * /api/hacamera/hls/<card token>/, so the stream's own address stays here.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -135,6 +140,15 @@ function launch(c, cb) {
   });
 }
 
+// The server's own end of the card, its timeout after it went up or was last restarted.
+function armBackstop(c) {
+  clearTimeout(backstop);
+  backstop = setTimeout(function () {
+    if (pending === c) finish('timeout');
+  }, c.timeout * 1000 + GRACE_MS);
+  if (backstop.unref) backstop.unref();
+}
+
 // Shows a card; cb({ ok, error }).
 function show(raw, cb) {
   cb = cb || function () {};
@@ -154,10 +168,7 @@ function show(raw, cb) {
   c.seq = ++seq;
   c.token = crypto.randomBytes(16).toString('hex');
   pending = c;
-  backstop = setTimeout(function () {
-    if (pending === c) finish('timeout');
-  }, c.timeout * 1000 + GRACE_MS);
-  if (backstop.unref) backstop.unref();
+  armBackstop(c);
 
   function go() {
     launch(c, function (ok, r) {
@@ -210,6 +221,31 @@ function cameraFor(token) {
   return tokenMatches(token) ? pending.camera : '';
 }
 
+// The folder of Home Assistant's HLS stream for the card waiting (haentity's
+// cameraHls), kept with the card so it goes with it.
+function setHls(token, folder) {
+  if (tokenMatches(token)) pending.hls = folder;
+}
+function hlsFor(token) {
+  return tokenMatches(token) && pending.hls || '';
+}
+// True the first time the card's video takes a segment, for the log.
+function firstSegment(token) {
+  if (!tokenMatches(token) || pending.hlsPlaying) return false;
+  pending.hlsPlaying = true;
+  return true;
+}
+
+/*
+ * From the page: the card's restart button, pressed to keep watching. Its
+ * whole timeout starts again; Home Assistant hears nothing until it ends.
+ */
+function restart(token) {
+  if (!tokenMatches(token)) return false;
+  armBackstop(pending);
+  return true;
+}
+
 /*
  * From the page: choice is an option's id, or empty with how it ended
  * ('dismissed' or 'timeout'). A token that is not the card waiting's is an
@@ -254,7 +290,11 @@ module.exports = {
   // Whether a card is up.
   busy: function () { return !!pending; },
   cameraFor: cameraFor,
+  setHls: setHls,
+  hlsFor: hlsFor,
+  firstSegment: firstSegment,
   answer: answer,
+  restart: restart,
   close: close,
   // The card up gives way to another overlay: 'replaced'.
   replace: function () { return finish('replaced'); },

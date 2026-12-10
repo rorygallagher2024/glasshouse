@@ -482,7 +482,7 @@ action:
 ```
 
 ### 10. A doorbell camera on the TV
-To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it (beside it in a compact card), and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
+To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it (beside it in a compact card), and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. A card with a picture and buttons also has a round arrow button before them, which starts its `timeout` again to keep watching, without an answer to Home Assistant. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
 
 ```yaml
 alias: "Doorbell on the TV"
@@ -529,7 +529,13 @@ actions:
 
 `event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
 
-The picture is Home Assistant's MJPEG stream for the camera, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro. The server fetches it with the [Home Assistant API](#reading-home-assistant-entities) settings on the **Home Assistant** tab, so those must be set up: without them a card with a camera is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
+The picture is Home Assistant's MJPEG stream for the camera at first, at the frame rate it gives: about two frames a second for a UniFi G4 Doorbell Pro, and at most two for a camera Home Assistant makes the stream from stills for. The card then asks Home Assistant for the camera's HLS stream, its full-rate video, and shows that in its place once it plays, a few seconds later (eight on a camera with a keyframe every two seconds). That needs:
+
+- a camera Home Assistant can stream (one that plays as video in its own dashboard), in H.264. A camera in H.265 keeps the stills: point the card at an H.264 stream of it, such as a camera's substream added as its own camera entity.
+- a TV whose browser has WebCodecs with an H.264 decoder: a C3 on webOS 11.2 has it. The video is decoded in software, which took about 1.2 of the C3's cores for 1080p while the card was up. A TV that cannot keep up, or has no WebCodecs, keeps the stills, as does a card whose HLS stream does not start.
+- Home Assistant's websocket connection (`updateMode` left at `websocket`), which is how a stream is asked for.
+
+The server fetches both with the [Home Assistant API](#reading-home-assistant-entities) settings on the **Home Assistant** tab, so those must be set up: without them a card with a camera is not shown and `failed` fires. Like the other commands, the card is refused when control is switched off in `config.json`.
 
 ![A camera card in the top right corner over the TV's picture, with the doorbell camera's live picture (blurred here), the title Someone is at the door, the message Front door, and Unlock and Dismiss buttons with Dismiss focused](screenshots/ha-camera-card.jpg)
 
