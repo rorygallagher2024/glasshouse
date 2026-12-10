@@ -505,6 +505,8 @@
  "home.folder.label": {"text": "Em Mais aplicações", "from": "In More apps"},
  "home.folder.title": {"text": "Mais aplicações", "from": "More apps"},
  "home.hidden": {"text": "Oculto", "from": "Hidden"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Deixar o ecrã inicial da LG abrir ao ligar"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Com o Quick Start+ desligado, o Glasshouse impede que o ecrã inicial da LG abra quando a TV é ligada, para que não apareça antes do Glasshouse Home. A TV arranca então na última entrada, o que pode ligar um aparelho que lhe esteja conectado. Ativado, o ecrã inicial da LG abre primeiro, quando Abrir o ecrã inicial ao ligar está ativado."},
  "home.hideLg": {"text": "Ocultar o ecrã inicial da LG enquanto a TV arranca", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Prima novamente para o ocultar", "from": "Press again to hide it"},
  "home.hideLgDesc": {"text": "Durante cerca de 25 segundos após um arranque a frio, até o Glasshouse Home ocupar o seu lugar, o ecrã inicial da LG abre como um ecrã preto em vez do seu próprio ecrã.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},

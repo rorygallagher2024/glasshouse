@@ -633,6 +633,14 @@ function renderHome() {
     updateToggle(barHaBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barHaBtn.disabled = !homeWritable();
   }
+  const keepRow = q('home-keep-lg-auto-row');
+  if (keepRow) keepRow.hidden = !st.supported.ok || st.keepLgAutoLaunchAvailable !== true;
+  const keep = q('home-keep-lg-auto');
+  if (keep) {
+    const on = st.keepLgAutoLaunch === true;
+    updateToggle(keep, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    keep.disabled = !homeWritable();
+  }
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
@@ -1477,6 +1485,18 @@ async function homeLauncherRemove(id) {
   } catch (e) { q('home-launcher-note').textContent = e.message; }
   homeLauncherBusy = false;
   await loadHome();
+}
+
+async function homeKeepLgAuto() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/keep-lg-auto-launch', { keepLgAutoLaunch: homeStatus.keepLgAutoLaunch !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
 }
 
 // Hiding LG's Home is what can leave a TV without one, so switching it on takes a second press.

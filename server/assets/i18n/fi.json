@@ -922,6 +922,8 @@
  "home.ha.ran": {"from": "Ran", "text": "Suoritettu"},
  "home.haRowDesc": {"from": "Controls {n} entities from the Home Assistant bar.", "text": "Ohjaa Home Assistant -palkin {n} entiteettiä."},
  "home.hidden": {"from": "Hidden", "text": "Piilotettu"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Anna LG:n aloitusnäytön avautua käynnistettäessä"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Kun Pika-aloitus+ on pois päältä, Glasshouse estää LG:n aloitusnäyttöä avautumasta TV:n käynnistyessä, jotta se ei näy ennen Glasshouse Homea. TV käynnistyy silloin viimeisimpään tuloon, mikä voi käynnistää siihen liitetyn laitteen. Päällä LG:n aloitusnäyttö avautuu ensin, kun Avaa aloitusnäyttö käynnistettäessä on päällä."},
  "home.hideLg": {"from": "Hide LG’s Home while the TV starts", "text": "Piilota LG:n aloitusnäyttö TV:n käynnistyessä"},
  "home.hideLgConfirm": {"from": "Press again to hide it", "text": "Paina uudelleen piilottaaksesi sen"},
  "home.hideLgDesc": {"from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own.", "text": "Noin 25 sekunnin ajan kylmäkäynnistyksen jälkeen, kunnes Glasshouse Home ottaa sen paikan, LG:n aloitusnäyttö avautuu mustana ruutuna oman näkymänsä sijaan."},

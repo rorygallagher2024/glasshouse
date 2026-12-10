@@ -802,6 +802,8 @@ function defaults() {
     tileHighlight: null,
     // null until chosen: the first start keeps an empty layout an earlier build left.
     hideLgHomeAtStart: null,
+    // Let LG's Home open at power-on: LG's own Open Home at power-on left as the owner has it, with Quick Start+ off too (#895).
+    keepLgAutoLaunch: false,
     // LG's Home auto launch as it was before Glasshouse Home switched it off,
     // null while it has not, and LG's mark of whether the owner chose it.
     lgAutoLaunch: null,
@@ -940,6 +942,7 @@ function normalise(raw) {
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
   d.tileHighlight = validHexColour(raw.tileHighlight);
   if (typeof raw.hideLgHomeAtStart === 'boolean') d.hideLgHomeAtStart = raw.hideLgHomeAtStart;
+  if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
   if (typeof raw.lgAutoLaunch === 'string' && raw.lgAutoLaunch) d.lgAutoLaunch = raw.lgAutoLaunch;
   if (typeof raw.lgAutoLaunchCheck === 'string' && raw.lgAutoLaunchCheck) d.lgAutoLaunchCheck = raw.lgAutoLaunchCheck;
   if (typeof raw.lgDefaultHome === 'string' && raw.lgDefaultHome) d.lgDefaultHome = raw.lgDefaultHome;
@@ -1117,6 +1120,7 @@ function setLayout(body, cb) {
     restorePending: c.restorePending,
     snapshot: c.snapshot,
     hideLgHomeAtStart: c.hideLgHomeAtStart,
+    keepLgAutoLaunch: c.keepLgAutoLaunch,
     lgAutoLaunch: c.lgAutoLaunch,
     lgAutoLaunchCheck: c.lgAutoLaunchCheck,
     rows: body.rows !== undefined ? body.rows : c.rows,
@@ -3580,6 +3584,23 @@ function disable(cb) {
  * place about 25 s into a cold start. Applied at once where Glasshouse Home
  * has the place, and otherwise the next time it takes it.
  */
+function setKeepLgAutoLaunch(body, cb) {
+  if (!body || typeof body.keepLgAutoLaunch !== 'boolean') return cb({ ok: false, error: 'keepLgAutoLaunch expected' });
+  var c = readConfig();
+  var before = c.keepLgAutoLaunch;
+  c.keepLgAutoLaunch = body.keepLgAutoLaunch;
+  if (!saveConfig()) {
+    c.keepLgAutoLaunch = before;
+    return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  syncLgAutoLaunch(function (ok) {
+    if (!ok) return cb({ ok: false, error: msg('srv.home.autoLaunchFailed', 'the TV would not change Open Home at power-on') });
+    console.log('home: LG\'s Home ' + (body.keepLgAutoLaunch ? 'may open at power-on, as its setting says' : 'kept from opening at power-on while Quick Start+ is off'));
+    syncWakeHome();
+    cb({ ok: true });
+  });
+}
+
 function setHideLgHomeAtStart(body, cb) {
   if (!body || typeof body.hideLgHomeAtStart !== 'boolean') return cb({ ok: false, error: 'hideLgHomeAtStart expected' });
   if (!startLayoutAvailable()) return cb({ ok: false, error: msg('srv.home.startLayoutWebos9', 'LG\'s Home can be hidden at start on webOS 9 only.') });
@@ -3622,6 +3643,12 @@ function setHideLgHomeAtStart(body, cb) {
  * full power-off it makes 4 h after its last boot, so the boot hook and
  * powerStateChanged read LG's value too. Quick Start+ is read at each server
  * start and each switch on or off, so a change to it is followed.
+ *
+ * keepLgAutoLaunch leaves LG's value alone with Quick Start+ off too, for an
+ * owner who would rather see LG's Home for those seconds than have the TV
+ * start on its last input: an HDMI input chosen at power-on can wake the
+ * device on it over HDMI-CEC (#895). The boot hook and the wake then read
+ * LG's own value, as with Quick Start+ on.
  */
 function syncLgAutoLaunch(cb) {
   if (cb) autoLaunchWaiting.push(cb);
@@ -3644,7 +3671,7 @@ function syncLgAutoLaunch(cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     if (!readConfig().enabled || (!escaped && !isHomeInPlace())) return restoreLgAutoLaunch(done);
-    if (quickStart === 'on') return restoreLgAutoLaunch(done);
+    if (quickStart === 'on' || (quickStart === 'off' && readConfig().keepLgAutoLaunch)) return restoreLgAutoLaunch(done);
     if (quickStart === 'off') return holdLgAutoLaunch(done);
     // Unread, as just after a wake from Quick Start+ (a G3, webOS 9.2.2):
     // changing nothing keeps a Quick Start+ TV waking on Home.
@@ -3800,12 +3827,12 @@ function setAutoLaunch(on, cb) {
   function finish(ok) {
     autoLaunchBusy = false;
     syncWakeHome();
+    // Taken before cb, so a sync cb starts is not answered with this change's result.
+    var again = autoLaunchAgain;
+    autoLaunchAgain = false;
+    var waiting = again ? [] : autoLaunchWaiting.splice(0, autoLaunchWaiting.length);
     cb({ ok: !!ok });
-    if (autoLaunchAgain) {
-      autoLaunchAgain = false;
-      return syncLgAutoLaunch();
-    }
-    var waiting = autoLaunchWaiting.splice(0, autoLaunchWaiting.length);
+    if (again) return syncLgAutoLaunch();
     waiting.forEach(function (fn) { fn(ok); });
   }
   var c = readConfig();
@@ -3820,7 +3847,7 @@ function setAutoLaunch(on, cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     var cur = readConfig();
-    if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off') {
+    if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off' && !cur.keepLgAutoLaunch) {
       cur.lgAutoLaunch = want ? 'on' : null;
       cur.lgAutoLaunchCheck = null;
       if (!saveConfig()) return finish(false);
@@ -4985,7 +5012,9 @@ function status(cb) {
   var sup = supported();
   takeover.samType(function (type) {
     readSettings(['homeAutoLaunch'], function (s) {
+    luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (qs) {
       var hal = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
+      var quickStart = qs && qs.settings && typeof qs.settings.quickStartMode === 'string' ? qs.settings.quickStartMode : '';
       var c = readConfig();
       var out = {
         ok: true,
@@ -5004,6 +5033,9 @@ function status(cb) {
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: startLayoutAvailable(),
+        keepLgAutoLaunch: c.keepLgAutoLaunch === true,
+        // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
+        keepLgAutoLaunchAvailable: quickStart === 'off',
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
         magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
@@ -5018,6 +5050,7 @@ function status(cb) {
         out.homeAutoLaunch = c.lgAutoLaunch === 'on' || hal === 'on';
       }
       cb(out);
+    });
     });
   });
 }
@@ -5464,6 +5497,7 @@ module.exports = {
   open: open,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
   setHideLgHomeAtStart: function (body, cb) { change(function (done) { setHideLgHomeAtStart(body, done); }, cb); },
+  setKeepLgAutoLaunch: function (body, cb) { change(function (done) { setKeepLgAutoLaunch(body, done); }, cb); },
   enable: function (cb) {
     change(function (done) {
       enable(function (r) {

@@ -1878,6 +1878,8 @@
  "home.fault.desc": {"text": "Glasshouse Home vuelve cuando responde. Si sigue sin responder, el Inicio de LG vuelve en unos minutos.", "from": "Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes."},
  "home.fault.title": {"text": "Glasshouse no responde", "from": "Glasshouse is not answering"},
  "home.hidden": {"text": "Oculta", "from": "Hidden"},
+ "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Dejar que el Inicio de LG se abra al encender"},
+ "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Con Quick Start+ desactivado, Glasshouse impide que el Inicio de LG se abra al encender la TV, para que no aparezca antes que Glasshouse Home. La TV arranca entonces en su última entrada, lo que puede encender un dispositivo conectado. Activado, el Inicio de LG se abre primero, cuando Abrir Inicio al encender está activado."},
  "home.hideLg": {"text": "Ocultar el Inicio de LG mientras arranca la TV", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Pulsa otra vez para ocultarlo", "from": "Press again to hide it"},
  "home.hideLgDesc": {"text": "Durante unos 25 segundos tras un arranque en frío, hasta que Glasshouse Home ocupa su lugar, el Inicio de LG se abre como pantalla negra en vez de mostrar el suyo.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
