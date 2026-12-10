@@ -4,6 +4,7 @@ window.GLASSHOUSE_SEARCH_ALIASES = {
   metrics: ['telemetry', 'stats', 'statistics', 'status', 'monitoring', 'monitor', 'cpu', 'processor', 'memory', 'ram', 'temperature', 'temp', 'heat', 'storage', 'disk', 'drive', 'flash', 'health', 'wear', 'uptime', 'watch time', 'battery', 'signal', 'hardware', 'system info', 'firmware'],
   apps: ['application', 'applications', 'installed apps', 'programs', 'software', 'launch', 'launcher', 'store', 'catalog', 'homebrew apps', 'sideload', 'ipk', 'uninstall'],
   home: ['homebrew', 'homebrew channel', 'home screen', 'home dashboard', 'launcher', 'takeover', 'wallpaper', 'wallpapers', 'background', 'recent', 'favourites', 'favorites', 'home auto launch'],
+  iptv: ['iptv', 'internet tv', 'm3u', 'xtream', 'epg', 'guide', 'tv guide', 'channels', 'lineup', 'playlist', 'enigma2', 'satellite', 'tuner', 'timeshift', 'pause live', 'recordings', 'reminders', 'pin lock'],
   inputs: ['input', 'hdmi', 'hdmi inputs', 'sources', 'source', 'input bar', 'input switcher', 'no signal', 'no signal screen', 'hide inputs'],
   remote: ['remote control', 'remote keys', 'buttons', 'key mapping', 'remap', 'quick access', 'number keys', 'shortcuts', 'streaming buttons', 'magic remote', 'pointer', 'cursor', 'pointer speed', 'pointer size'],
   ambient: ['ambient light', 'ambient lighting', 'ambilight', 'backlighting', 'piccap', 'hyperion', 'hyperhdr', 'hue', 'hue sync'],

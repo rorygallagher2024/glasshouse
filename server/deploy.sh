@@ -81,6 +81,8 @@ assets/wakefocus-app/appinfo.json assets/wakefocus-app/index.html assets/wakefoc
 assets/habar-app/assets/icon80.png assets/habar-app/assets/icon130.png \
 assets/home-app/appinfo.json assets/home-app/index.html assets/home-app/packageinfo.json \
 assets/home-app/assets/icon80.png assets/home-app/assets/icon130.png \
+assets/iptv-app/appinfo.json assets/iptv-app/index.html assets/iptv-app/packageinfo.json \
+assets/iptv-app/assets/icon80.png assets/iptv-app/assets/icon130.png \
 assets/fonts/Outfit.ttf assets/fonts/Onest.ttf assets/fonts/Manrope.ttf \
 assets/fonts/Outfit-Light.ttf assets/fonts/Outfit-Regular.ttf \
 assets/fonts/Manrope-Regular.ttf assets/fonts/Manrope-SemiBold.ttf \

@@ -21,12 +21,72 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 15);
-  assert.strictEqual(en['habar.hint.close'], 'Back close');
+  assert.strictEqual(Object.keys(en).length, 23);
+  assert.strictEqual(en['habar.hint.close'], 'Back to close');
+  assert.strictEqual(en['habar.light.colour'], 'Colour');
   assert.strictEqual(haBar.barText('en-GB')['habar.empty'], 'No entities on bar yet');
   var ru = haBar.barText('ru-RU');
-  assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back close', 'Russian: ' + ru['habar.hint.close']);
+  assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back to close', 'Russian: ' + ru['habar.hint.close']);
   console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
+})();
+
+// Light capability formatting: brightness, colour temp (Kelvin + mireds), RGB, and view-only.
+(function () {
+  var full = haBar.formatTile({ id: 'light.sofa' }, {
+    state: 'on',
+    attributes: {
+      friendly_name: 'Sofa',
+      brightness: 191,
+      supported_color_modes: ['color_temp', 'rgb'],
+      color_mode: 'color_temp',
+      color_temp_kelvin: 2700,
+      min_color_temp_kelvin: 2200,
+      max_color_temp_kelvin: 6500,
+      rgb_color: [255, 190, 115]
+    }
+  }, '');
+  assert.strictEqual(full.adjustable, true);
+  assert.strictEqual(full.hasTemp, true);
+  assert.strictEqual(full.hasColor, true);
+  assert.strictEqual(full.minKelvin, 2200);
+  assert.strictEqual(full.maxKelvin, 6500);
+  assert.strictEqual(full.kelvin, 2700);
+  assert.strictEqual(full.colorMode, 'color_temp');
+  assert.deepEqual(full.rgb, [255, 190, 115]);
+
+  var mired = haBar.formatTile({ id: 'light.hall' }, {
+    state: 'on',
+    attributes: {
+      supported_color_modes: ['color_temp'],
+      color_mode: 'color_temp',
+      color_temp: 250,
+      min_mireds: 153,
+      max_mireds: 500
+    }
+  }, '');
+  assert.strictEqual(mired.hasTemp, true);
+  assert.strictEqual(mired.hasColor, false);
+  assert.strictEqual(mired.kelvin, 4000);
+  assert.strictEqual(mired.minKelvin, 2000);
+  assert.strictEqual(mired.maxKelvin, 6536);
+
+  var onOff = haBar.formatTile({ id: 'light.porch' }, {
+    state: 'on',
+    attributes: { supported_color_modes: ['onoff'] }
+  }, '');
+  assert.strictEqual(onOff.adjustable, false);
+  assert.strictEqual(onOff.hasTemp, false);
+  assert.strictEqual(onOff.hasColor, false);
+
+  var viewOnly = haBar.formatTile({ id: 'light.sofa', control: false }, {
+    state: 'on',
+    attributes: { supported_color_modes: ['color_temp', 'rgb'], brightness: 200 }
+  }, '');
+  assert.strictEqual(viewOnly.readOnly, true);
+  assert.strictEqual(viewOnly.adjustable, false);
+  assert.strictEqual(viewOnly.hasTemp, false);
+  assert.strictEqual(viewOnly.hasColor, false);
+  console.log('  \u2713 light tile capabilities (brightness, colour temp, RGB, view-only)');
 })();
 
 var dir = path.join(os.tmpdir(), 'habar-' + process.pid);
@@ -125,9 +185,19 @@ var server = http.createServer(function (req, res) {
       if (body.entity_id === 'light.desk') {
         if (parts[1] === 'toggle') states['light.desk'].state = states['light.desk'].state === 'on' ? 'off' : 'on';
         else if (parts[1] === 'turn_off') { states['light.desk'].state = 'off'; states['light.desk'].attributes.brightness = 0; }
-        else if (parts[1] === 'turn_on' && typeof body.brightness_pct === 'number') {
+        else if (parts[1] === 'turn_on') {
           states['light.desk'].state = 'on';
-          states['light.desk'].attributes.brightness = Math.round(body.brightness_pct * 255 / 100);
+          if (typeof body.brightness_pct === 'number') {
+            states['light.desk'].attributes.brightness = Math.round(body.brightness_pct * 255 / 100);
+          }
+          if (typeof body.color_temp_kelvin === 'number') {
+            states['light.desk'].attributes.color_mode = 'color_temp';
+            states['light.desk'].attributes.color_temp_kelvin = body.color_temp_kelvin;
+          }
+          if (Array.isArray(body.rgb_color)) {
+            states['light.desk'].attributes.color_mode = 'rgb';
+            states['light.desk'].attributes.rgb_color = body.rgb_color;
+          }
         }
       } else if (body.entity_id === 'climate.living') {
         if (parts[1] === 'set_hvac_mode') states['climate.living'].state = body.hvac_mode;
@@ -167,6 +237,7 @@ server.listen(0, '127.0.0.1', function () {
     stateDir: dir,
     haEntity: haEntity,
     hour12: function () { return true; },
+    showClock: function () { return false; },
     Subscription: FakeSub,
     delaysMs: 10,
     byKey: function () { return true; },
@@ -261,6 +332,7 @@ server.listen(0, '127.0.0.1', function () {
         assert.strictEqual(st.ok, true);
         assert.strictEqual(st.configured, true);
         assert.strictEqual(st.hour12, true);
+        assert.strictEqual(st.showClock, false);
         assert.strictEqual(st.showHints, true);
         assert.strictEqual(st.refreshMs, 5000, 'every ask reaches Home Assistant without a cache, so the bar keeps to 5 s');
         assert.strictEqual(st.cached, false, 'Glasshouse Home\'s row keeps its own pace without a cache');
@@ -436,13 +508,43 @@ server.listen(0, '127.0.0.1', function () {
                                   assert.strictEqual(quickAccess.opensHaBar(), false, 'clearing the key clears opensHaBar()');
                                   console.log('  \u2713 Quick Access offers and installs Home Assistant bar');
 
-                                  // Clearing entities removes habar.json
-                                  var cleared = haBar.saveConfig([]);
-                                  assert.strictEqual(cleared.ok, true);
-                                  assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
-                                  server.close(function () {
-                                    cleanup();
-                                    console.log('ALL test-habar.js assertions passed!');
+                                  // Direct light brightness, colour temperature and RGB actions
+                                  haBar.saveConfig(['light.desk', 'switch.kettle']);
+                                  states['light.desk'].attributes.supported_color_modes = ['color_temp', 'rgb'];
+                                  haBar.act('light.desk', 'brightness', 75, function (rBri) {
+                                    assert.strictEqual(rBri.ok, true);
+                                    assert.strictEqual(serviceCalls[serviceCalls.length - 1].data.brightness_pct, 75);
+                                    assert.strictEqual(rBri.tile.pct, 75);
+                                    haBar.act('light.desk', 'color_temp', 2700, function (rCt) {
+                                      assert.strictEqual(rCt.ok, true);
+                                      assert.strictEqual(serviceCalls[serviceCalls.length - 1].data.color_temp_kelvin, 2700);
+                                      assert.strictEqual(rCt.tile.kelvin, 2700);
+                                      haBar.act('light.desk', 'color', [45, 125, 255], function (rCol) {
+                                        assert.strictEqual(rCol.ok, true);
+                                        assert.deepEqual(serviceCalls[serviceCalls.length - 1].data.rgb_color, [45, 125, 255]);
+                                        assert.deepEqual(rCol.tile.rgb, [45, 125, 255]);
+                                        haBar.act('light.desk', 'brightness', 0, function (rOff) {
+                                          assert.strictEqual(rOff.ok, true);
+                                          assert.strictEqual(serviceCalls[serviceCalls.length - 1].service, 'turn_off');
+                                          haBar.act('switch.kettle', 'color', [255, 0, 0], function (rBadDom) {
+                                            assert.strictEqual(rBadDom.ok, false);
+                                            haBar.act('light.desk', 'color', [1, 2], function (rBadRgb) {
+                                              assert.strictEqual(rBadRgb.ok, false);
+                                              console.log('  \u2713 light brightness, colour temperature and RGB actions');
+
+                                              // Clearing entities removes habar.json
+                                              var cleared = haBar.saveConfig([]);
+                                              assert.strictEqual(cleared.ok, true);
+                                              assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
+                                              server.close(function () {
+                                                cleanup();
+                                                console.log('ALL test-habar.js assertions passed!');
+                                              });
+                                            });
+                                          });
+                                        });
+                                      });
+                                    });
                                   });
                                 });
                               });

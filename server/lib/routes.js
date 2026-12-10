@@ -1555,7 +1555,7 @@ function handleHomeRoute(req, res, u, pathname) {
       });
     }
     // Glasshouse Bar's page, as it opens: whether LG's Home is drawn under it, to be covered.
-    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12() });
+    if (pathname === '/api/home/bar-open') return reply({ ok: true, lgHomeUnder: homeModule.barOpened(), clockHour12: clockHour12(), showClock: typeof homeModule.layout === 'function' ? homeModule.layout().homeBarClock !== false : true });
     if (pathname === '/api/home/wake-focus') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (homeModule && homeModule.wakeFocusReported) homeModule.wakeFocusReported();
@@ -1675,6 +1675,7 @@ function handleHomeRoute(req, res, u, pathname) {
     return readJsonBody(req, res, function (body) {
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.
@@ -1790,7 +1791,14 @@ function handleIptvRoute(req, res, u, pathname) {
       var st = iptvModule.status();
       // Whether this page may change anything: the POSTs below say the same.
       st.writable = !!(config.allowControl || fromTV(req));
+      st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv());
+      st.tvOn = !homeModule || !homeModule.tvAwake || homeModule.tvAwake();
+      st.nowPlaying = iptvModule.nowPlaying ? iptvModule.nowPlaying() : null;
       return reply(st);
+    }
+    if (pathname === '/api/iptv/app') {
+      if (!homeModule || !homeModule.iptvAppStatus) return reply({ ok: true, supported: false, installed: false });
+      return homeModule.iptvAppStatus(reply);
     }
     if (pathname === '/api/iptv/groups') return iptvModule.groups(String(qs.pl || ''), reply);
     if (pathname === '/api/iptv/browse') {
@@ -1897,6 +1905,35 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
+      if (pathname === '/api/iptv/open') {
+        if (!iptvModule.hasPlaylists()) return reply({ ok: false, error: msg('srv.iptv.noPlaylists', 'no playlists added') });
+        var launcherOn = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+        if (!homeModule || !homeModule.openInternetTv) {
+          return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        }
+        return homeModule.openInternetTv(reply, { standalone: launcherOn });
+      }
+      if (pathname === '/api/iptv/play') {
+        var playPl = String((body && body.pl) || '');
+        var playKey = String((body && body.key) || '');
+        if ((!playPl || !playKey) && body && typeof body.id === 'string') {
+          var cut = body.id.indexOf(':');
+          if (cut > 0) { playPl = body.id.slice(0, cut); playKey = body.id.slice(cut + 1); }
+        }
+        var chId = playPl + ':' + playKey;
+        var luPlay = iptvModule.lineup();
+        var inLineup = (luPlay && luPlay.channels || []).some(function (c) { return c.id === chId; });
+        if (!inLineup) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
+        var launcherOnPlay = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+        if (!homeModule || !homeModule.playChannel) {
+          return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        }
+        return homeModule.playChannel(playPl, playKey, reply, { standalone: launcherOnPlay });
+      }
+      if (pathname === '/api/iptv/app') {
+        if (!homeModule || !homeModule.iptvAppAction) return reply({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });
+        return homeModule.iptvAppAction(String(body && body.action || ''), reply);
+      }
       send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     }, pathname === '/api/iptv/lineup' ? 524288 : 8192);
   }
@@ -1993,10 +2030,11 @@ function handleRequest(req, res) {
   /*
    * webOS 4's Home app is installed once and opens this page, as the copy in
    * LG's Home's place does, so a custom launcher in Glasshouse Home's place
-   * is chosen here.
+   * is chosen here. Not for the Glasshouse IPTV app (mode=iptv), which opens
+   * this page for IPTV alone, and is used just when a launcher is chosen.
    */
   if (pathname === '/assets/home.html' && homeLauncherModule && homeLauncherModule.chosen() &&
-      homeModule && homeModule.enabled()) {
+      homeModule && homeModule.enabled() && !(u.query && u.query.mode === 'iptv')) {
     res.writeHead(302, { 'Location': '/home/launcher/', 'Cache-Control': 'no-store' });
     return res.end();
   }

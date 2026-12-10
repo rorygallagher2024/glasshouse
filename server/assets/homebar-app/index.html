@@ -20,6 +20,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
 #clock{position:absolute;right:96px;bottom:312px;font-family:'Manrope',sans-serif;font-size:40px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+#clock.off{display:none}
 .on #clock{opacity:1}
 /*
  * Moving is drawn by the compositor alone: the row slides, on a layer of its
@@ -40,6 +41,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tile{display:inline-block;vertical-align:top;position:relative;width:180px;height:200px;margin-right:24px;padding-top:22px;border-radius:24px;
   text-align:center;background:#1e1e1e;color:#c8c8c8;border:2px solid #2e2e2e;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.tile:last-child{margin-right:0}
 .tile.input{width:300px;padding:0 22px;text-align:left}
 .tile.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.07);transform:scale(1.07)}
 /*
@@ -105,7 +107,7 @@ img.ico{background:none;object-fit:contain}
   var KEY = { left: 37, right: 39, ok: 13, back: 461, backspace: 8 };
   var LG_HOME = 'com.webos.app.home';
   var LG_HOME_TILE = 'lg-home';
-  var list = [], focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false;
+  var list = [], focus = 0, onPort = null, closing = false, clockTimer = null, closeTimer = null, useHour12 = false, showClock = true;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -178,7 +180,18 @@ img.ico{background:none;object-fit:contain}
   function applyHour12(val) {
     if (typeof val !== 'boolean' || val === useHour12) return;
     useHour12 = val;
-    if (document.body.className === 'on') tick();
+    if (showClock && document.body.className === 'on') tick();
+  }
+  function applyShowClock(val) {
+    if (typeof val !== 'boolean') return;
+    showClock = val;
+    $('clock').className = showClock ? '' : 'off';
+    clearInterval(clockTimer);
+    clockTimer = null;
+    if (showClock && document.body.className === 'on') {
+      tick();
+      clockTimer = setInterval(tick, 10000);
+    }
   }
 
   var HA_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
@@ -298,11 +311,21 @@ img.ico{background:none;object-fit:contain}
   function applyShift() {
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
+  function alignRow() {
+    var row = $('row');
+    var tiles = row.querySelectorAll('.tile');
+    if (!tiles.length) { row.style.left = '96px'; return 0; }
+    var last = tiles[tiles.length - 1];
+    var total = last.offsetLeft + last.offsetWidth;
+    row.style.left = (total <= ROOM ? Math.round((1920 - total) / 2) : 96) + 'px';
+    return total;
+  }
   function scrollTo() {
+    alignRow();
     var el = $('row').querySelector('[data-i="' + focus + '"]');
     if (!el) return;
     var right = el.offsetLeft + el.offsetWidth;
-    shift = right > ROOM ? right - ROOM + 24 : 0;
+    shift = right > ROOM ? right - ROOM : 0;
     applyShift();
   }
 
@@ -319,7 +342,7 @@ img.ico{background:none;object-fit:contain}
     if (!tiles.length) return false;
     var step = tiles[1] ? tiles[1].offsetLeft - tiles[0].offsetLeft : tiles[0].offsetWidth;
     var last = tiles[tiles.length - 1];
-    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM + 24);
+    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
     var next = Math.max(0, Math.min(most, shift + dir * step));
     if (next === shift) return false;
     shift = next;
@@ -368,6 +391,13 @@ img.ico{background:none;object-fit:contain}
   function choose() {
     var e = list[focus];
     if (!e) return close();
+    /*
+     * Said before the app opens, not after: on a B8 (webOS 4.4.3) the TV
+     * closed the Bar first, and a Glasshouse app takes longer than the
+     * server's grace to come in front, so the server took the close for one
+     * of the TV's and opened the Bar again over the app (lib/barpress.js).
+     */
+    tellClosed();
     open(e, close);
     // The app opens on the TV whether or not the answer gets back here.
     setTimeout(close, 1200);
@@ -567,11 +597,16 @@ img.ico{background:none;object-fit:contain}
         if (!j) return;
         if (j.lgHomeUnder === true) $('backdrop').className = 'on';
         applyHour12(j.clockHour12);
+        applyShowClock(j.showClock);
       });
     }
-    tick();
+    $('clock').className = showClock ? '' : 'off';
     clearInterval(clockTimer);
-    clockTimer = setInterval(tick, 10000);
+    clockTimer = null;
+    if (showClock) {
+      tick();
+      clockTimer = setInterval(tick, 10000);
+    }
     document.body.className = 'on';
   }
   function hydrateFromCache() {
@@ -579,6 +614,7 @@ img.ico{background:none;object-fit:contain}
       var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
       if (kept && kept.list && kept.list.length) {
         applyHour12(kept.hour12);
+        applyShowClock(kept.showClock !== false);
         applyRow(kept.list, kept.onPort, !!kept.labelsOff);
         return true;
       }
@@ -588,8 +624,8 @@ img.ico{background:none;object-fit:contain}
   function portFrom(j) {
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
-  function saveCache(fresh, port, nextLabelsOff, nextHour12) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12 })); } catch (e) {}
+  function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*
@@ -643,9 +679,11 @@ img.ico{background:none;object-fit:contain}
       if (!fresh.length) return;
       applySmooth(preCat.layout);
       var nextLabelsOff = !!(preCat.layout && preCat.layout.showAppLabels === false);
+      var nextShowClock = !(preCat.layout && preCat.layout.homeBarClock === false);
       var nextHour12 = typeof preCat.clockHour12 === 'boolean' ? preCat.clockHour12 : useHour12;
       applyHour12(nextHour12);
-      saveCache(fresh, onPort, nextLabelsOff, nextHour12);
+      applyShowClock(nextShowClock);
+      saveCache(fresh, onPort, nextLabelsOff, nextHour12, nextShowClock);
       applyRow(fresh, onPort, nextLabelsOff);
     }
     ensureDevIcons(donePrewarm);
@@ -678,10 +716,12 @@ img.ico{background:none;object-fit:contain}
       if (!fresh.length) return close();
       applySmooth(cat.layout);
       var nextLabelsOff = !!(cat.layout && cat.layout.showAppLabels === false);
+      var nextShowClock = !(cat.layout && cat.layout.homeBarClock === false);
       var nextHour12 = typeof cat.clockHour12 === 'boolean' ? cat.clockHour12 : useHour12;
       var port = portFrom(now);
       applyHour12(nextHour12);
-      saveCache(fresh, port, nextLabelsOff, nextHour12);
+      applyShowClock(nextShowClock);
+      saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock);
       applyRow(fresh, port, nextLabelsOff);
       if (document.body.className !== 'on') openWindow();
     }

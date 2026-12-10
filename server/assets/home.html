@@ -475,15 +475,54 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
   font-family:inherit;font-size:19px;line-height:24px;text-align:center;cursor:pointer;padding:0}
 .ha-step+.ha-step{margin-left:6px}
 .ha-step:hover,.ha-step:active{background:rgba(255,255,255,.24)}
-.ha-nm{font-size:22px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha-bot{min-width:0}
-.ha-val{font-size:20px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-col{width:28px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.1);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;cursor:pointer;padding:0;margin-right:6px}
+.ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
+.ha-col i{width:13px;height:13px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
+#haLight{position:absolute;left:50%;top:50%;margin-right:-50%;min-width:720px;max-width:1200px;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
+  padding:26px 30px;border-radius:20px;background:rgba(20,19,16,.97);border:2px solid rgba(236,231,223,.18);
+  box-shadow:0 28px 72px rgba(0,0,0,.78);color:#ece7df;display:none;z-index:5}
+.halight #haLight{display:block}
+.halight #rows,.halight #now{opacity:.28}
+.halight #rows .tile.focus{outline-color:transparent;background:none}
+.hl-head{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:20px}
+.hl-name{font-family:'Outfit',sans-serif;font-size:30px;font-weight:400;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:760px;margin-right:24px}
+.hl-state{font-size:20px;color:#a39d93;white-space:nowrap}
+.hl-sec{margin-bottom:18px}
+.hl-sec:last-of-type{margin-bottom:0}
+.hl-lbl{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8a857c;margin-bottom:10px}
+.hl-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.hl-row>*+*{margin-left:12px}
+.hl-chip{border:2px solid rgba(236,231,223,.14);background:#25231f;color:#ece7df;border-radius:12px;padding:10px 18px;
+  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hl-chip.active{border-color:#e9ad55;color:#fff}
+.hl-chip.focus{background:#ece7df;color:#141310;border-color:#ece7df;-webkit-transform:scale(1.08);transform:scale(1.08)}
+.hl-kelvin{border:2px solid rgba(0,0,0,.18);color:#141310;border-radius:12px;padding:10px 14px;
+  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hl-kelvin.active{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
+.hl-kelvin.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.1);transform:scale(1.1)}
+.hl-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(236,231,223,.24);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hl-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.hl-swatch.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.14);transform:scale(1.14)}
+.hl-hint{margin-top:18px;font-size:18px;color:#8a857c}
+/*
+ * Line heights set, not left to the font: with a value, a second line and a
+ * meter, the TV's own line heights made the tile's content taller than the
+ * tile, and the name, which may shrink, was cut at the bottom ("Radiator",
+ * "Temperature"). Set, they fit in the 164px tile with room for the "p".
+ */
+.ha-nm{font-size:22px;line-height:26px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-flex-shrink:0;flex-shrink:0}
+.ha-bot{min-width:0;-webkit-flex-shrink:0;flex-shrink:0}
+.ha-val{font-size:20px;line-height:24px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ha.is-on .ha-val,.ha.flash .ha-val{color:#98ebb2}
 .ha.dom-light.is-on .ha-val{color:#ffd87c}
 .ha.dom-climate.is-on .ha-val{color:#8ad8ff}
 .ha.err .ha-val{color:#ff9b9b}
-.ha-sub{font-size:16px;color:#6b665e;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha-meter{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:8px;overflow:hidden}
+.ha-sub{font-size:16px;line-height:20px;color:#6b665e;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-meter{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}
 .ha-meter i{display:block;height:100%;background:#5ed684}
 .ha.dom-light .ha-meter i{background:#f5b82e}
 .ha.dom-climate .ha-meter i{background:#47b6f5}
@@ -666,6 +705,13 @@ html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity 
 html.faded #stage{opacity:0}
 /* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
 html.guidewait #stage>*:not(#guide){visibility:hidden}
+/* The Glasshouse IPTV app: the guide's header (the clock, the programme in focus and its preview) without Home's weather, notes and board. */
+html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#now){visibility:hidden}
+html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate{visibility:hidden}
+#iptvEmpty{position:absolute;top:0;left:0;right:0;bottom:0;display:none;background:#000;z-index:40;text-align:center;padding:38vh 10vw 0}
+#iptvEmpty.show{display:block}
+#iptvEmpty h1{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:44px;color:#ece7df;margin-bottom:16px}
+#iptvEmpty p{font-size:24px;color:rgba(236,231,223,.65);max-width:720px;margin:0 auto;line-height:1.5}
 
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
@@ -749,6 +795,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div class="gwrap"><div id="folderGrid"></div></div>
   </section>
 
+  <section id="haLight" role="dialog" aria-modal="true"></section>
+
+  <div id="iptvEmpty">
+    <h1 data-t="tab.iptv">IPTV</h1>
+    <p id="iptvEmptyMsg"></p>
+  </div>
+
   <div id="fault">
     <h1 data-t="home.fault.title">Glasshouse is not answering</h1>
     <p data-t="home.fault.desc">Glasshouse Home comes back when it answers. Should it stay silent, LG's Home comes back in a few minutes.</p>
@@ -824,6 +877,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     inArchive: function () { return false; },
     judgeLogo: noop,
     lineupItems: function () { return []; },
+    lineupReady: function () { return false; },
     listMenuClick: noop,
     listMenuKey: function () { return false; },
     lmenu: { open: false, okDown: false, typing: false, row: 0 },
@@ -944,6 +998,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       load: function () { return load.apply(null, arguments); },
       navTick: navTick,
       openAskedGuide: openAskedGuide,
+      openAskedPlay: openAskedPlay,
       openSearch: openSearch,
       pad: pad,
       parkPreview: parkPreview,
@@ -1017,7 +1072,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var state = { row: 0, col: {}, arranging: false, held: false, bar: -1, barFrom: '', last: null, rail: false };
   var BAR = ['btnHide', 'btnFolder', 'btnReset', 'btnDone'];
   var build = null;
-  var okDownAt = 0, okTimer = null, okLong = false, okInRecents = false, okInFolder = false, backDown = false;
+  var okDownAt = 0, okTimer = null, okLong = false, okInRecents = false, okInFolder = false, okInHaLight = false, backDown = false;
   var beatFails = 0;
   // The TV's own 12 or 24 hour setting, which the server repeats with each heartbeat.
   var hour12 = false;
@@ -1297,9 +1352,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (kind === 'ha') {
       if (state.arranging) return t('home.row.haArrange', 'Entities from the Home Assistant bar');
       if (!haShowHints) return '';
+      var hasAdj = false, hasLightCol = false;
       for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].adjustable) return t('home.row.haHint', 'OK to toggle, Ch +/- to adjust');
+        if (list[i] && list[i].adjustable) hasAdj = true;
+        if (list[i] && !list[i].readOnly && list[i].domain === 'light' && (list[i].hasColor || list[i].hasTemp)) hasLightCol = true;
       }
+      if (hasLightCol) return t('home.row.haHintColour', 'OK to toggle, hold OK for colour, Ch +/- to adjust');
+      if (hasAdj) return t('home.row.haHint', 'OK to toggle, Ch +/- to adjust');
       return '';
     }
     if (kind === 'app') {
@@ -1337,7 +1396,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // The row's heading: how many, from where, or why the list is old.
   function tvNote(list) {
     var st = data.iptvStatus || {}, n = list.filter(function (it) { return !it.add && !it.guide; }).length;
-    if (!data.sources.iptv) return t('home.tv.rowNone', 'Add your IPTV playlist on the dashboard’s Home tab');
+    if (!data.sources.iptv) return t('home.tv.rowNone', 'Add your IPTV playlist on the dashboard’s IPTV tab');
     if (st.state === 'login') return t('home.tv.rowLogin', '{name} refused the login: check it on the dashboard', { name: st.label || '' });
     if (st.state === 'failed') {
       return st.since ? t('home.tv.rowFailedSince', 'Couldn’t reach {name}, showing the list from {date}', { name: st.label || '', date: shortDate(st.since) })
@@ -1355,6 +1414,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function render() {
     rowsToSettle = false;
     stageClass();
+    // The Glasshouse IPTV app shows the guide and the player alone: Home's
+    // rows, their icons and pictures, are never built there, which keeps the
+    // app light on a slow TV.
+    if (iptvAppMode) return;
     var html = '', sections = [];
     barWidths = [];
     if (!shown(state.row)) state.row = nextShown(0, 1);
@@ -1612,7 +1675,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         '<div class="cat">' + esc(r.category || (app ? app.title : '')) + '</div></div>';
     },
     ha: function (h, i) {
-      return '<div class="' + haTileClass(h) + '" data-c="' + i + '" data-ha="' + esc(h.id) + '">' + haTileInner(h) + '</div>';
+      var inner = haTileInner(h);
+      haInnerCache[h.id] = inner;
+      return '<div class="' + haTileClass(h) + '" data-c="' + i + '" data-ha="' + esc(h.id) + '">' + inner + '</div>';
     }
   };
 
@@ -1686,23 +1751,202 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (held ? ' held' : '');
     return cls;
   }
+  var HA_BRI_PRESETS = [10, 25, 50, 75, 100];
+  var HA_KELVIN_PRESETS = [2200, 2700, 3200, 4000, 5000, 6500];
+  var HA_COLOR_PRESETS = [
+    [255, 59, 48], [255, 138, 0], [255, 200, 36], [255, 240, 80], [48, 209, 88],
+    [32, 201, 176], [50, 210, 255], [45, 125, 255], [160, 80, 255], [255, 64, 155]
+  ];
+  var haLight = { open: false, id: '', rows: [], r: 0, c: 0 };
+  var HA_HOLD_MS = 450;
+  var haLightLastHtml = '';
+  var haInnerCache = {};
+  var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
+  function cancelHaPtrHold() { clearTimeout(haPtrTimer); haPtrTimer = null; haPtrId = ''; }
+  function haCanLightMenu(h) {
+    return !!(h && !h.readOnly && !h.error && h.domain === 'light' && (h.adjustable || h.hasTemp || h.hasColor));
+  }
+  function haKelvinColor(k) {
+    if (k <= 2300) return '#ff9e44';
+    if (k <= 2850) return '#ffbe73';
+    if (k <= 3500) return '#ffd8aa';
+    if (k <= 4500) return '#fff1dc';
+    if (k <= 5500) return '#edf5ff';
+    return '#d4e8ff';
+  }
+  function haTileTint(h) {
+    if (!h || !h.active || h.error || h.domain !== 'light') return '';
+    if (h.rgb && h.rgb.length === 3 && h.colorMode !== 'color_temp') {
+      return 'rgb(' + h.rgb[0] + ',' + h.rgb[1] + ',' + h.rgb[2] + ')';
+    }
+    if (typeof h.kelvin === 'number' && h.kelvin > 0) return haKelvinColor(h.kelvin);
+    return '';
+  }
+  function haKelvinChoices(h) {
+    var minK = typeof h.minKelvin === 'number' && h.minKelvin > 0 ? h.minKelvin : 2000;
+    var maxK = typeof h.maxKelvin === 'number' && h.maxKelvin > 0 ? h.maxKelvin : 6500;
+    var out = [];
+    for (var i = 0; i < HA_KELVIN_PRESETS.length; i++) {
+      var k = HA_KELVIN_PRESETS[i];
+      if (k >= minK && k <= maxK) out.push(k);
+    }
+    if (!out.length) {
+      out.push(minK);
+      if (maxK > minK) out.push(maxK);
+    } else {
+      if (out[0] - minK >= 300) out.unshift(minK);
+      if (maxK - out[out.length - 1] >= 300) out.push(maxK);
+    }
+    return out;
+  }
+  function haClosestIdx(list, val) {
+    var best = -1, bestD = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var d = Math.abs(list[i] - val);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function haClosestRgbIdx(rgb) {
+    if (!rgb || rgb.length !== 3) return -1;
+    var best = -1, bestD = Infinity;
+    for (var i = 0; i < HA_COLOR_PRESETS.length; i++) {
+      var c = HA_COLOR_PRESETS[i];
+      var dr = c[0] - rgb[0], dg = c[1] - rgb[1], db = c[2] - rgb[2];
+      var d = dr * dr + dg * dg + db * db;
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  function findHaTile(id) {
+    for (var i = 0; i < haTiles.length; i++) if (haTiles[i].id === id) return haTiles[i];
+    return null;
+  }
+  function buildHaLightRows(h) {
+    var rows = [];
+    if (h.adjustable) rows.push({ kind: 'brightness', label: t('habar.light.brightness', 'Brightness'), items: HA_BRI_PRESETS });
+    if (h.hasTemp) rows.push({ kind: 'color_temp', label: t('habar.light.white', 'White'), items: haKelvinChoices(h) });
+    if (h.hasColor) rows.push({ kind: 'color', label: t('habar.light.colour', 'Colour'), items: HA_COLOR_PRESETS });
+    return rows;
+  }
+  function renderHaLight() {
+    var el = $('haLight');
+    if (!haLight.open) { el.innerHTML = ''; return; }
+    var h = findHaTile(haLight.id);
+    if (!h || !haCanLightMenu(h)) return closeHaLight();
+    haLight.rows = buildHaLightRows(h);
+    if (!haLight.rows.length) return closeHaLight();
+    if (haLight.r >= haLight.rows.length) haLight.r = haLight.rows.length - 1;
+    if (haLight.c >= haLight.rows[haLight.r].items.length) haLight.c = haLight.rows[haLight.r].items.length - 1;
+    var stateParts = [];
+    if (h.active) {
+      if (h.adjustable && typeof h.pct === 'number') stateParts.push(h.pct + '%');
+      if (h.hasTemp && h.colorMode === 'color_temp' && h.kelvin) stateParts.push(h.kelvin + 'K');
+    } else {
+      stateParts.push(t('habar.light.off', 'Off'));
+    }
+    var html = '<div class="hl-head"><div class="hl-name">' + esc(h.label || h.id) + '</div><div class="hl-state">' + esc(stateParts.join('  ·  ')) + '</div></div>';
+    for (var r = 0; r < haLight.rows.length; r++) {
+      var row = haLight.rows[r];
+      var activeIdx = -1;
+      if (h.active) {
+        if (row.kind === 'brightness' && typeof h.pct === 'number') activeIdx = haClosestIdx(row.items, h.pct);
+        else if (row.kind === 'color_temp' && h.colorMode === 'color_temp' && h.kelvin) activeIdx = haClosestIdx(row.items, h.kelvin);
+        else if (row.kind === 'color' && h.colorMode !== 'color_temp' && h.rgb) activeIdx = haClosestRgbIdx(h.rgb);
+      }
+      html += '<div class="hl-sec"><div class="hl-lbl">' + esc(row.label) + '</div><div class="hl-row">';
+      for (var c = 0; c < row.items.length; c++) {
+        var foc = r === haLight.r && c === haLight.c;
+        var act = c === activeIdx;
+        if (row.kind === 'brightness') {
+          html += '<button type="button" class="hl-chip' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="' + c + '">' + row.items[c] + '%</button>';
+        } else if (row.kind === 'color_temp') {
+          html += '<button type="button" class="hl-kelvin' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:' + haKelvinColor(row.items[c]) + '" data-hlr="' + r + '" data-hlc="' + c + '">' + row.items[c] + 'K</button>';
+        } else {
+          var rgb = row.items[c];
+          html += '<button type="button" class="hl-swatch' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')" data-hlr="' + r + '" data-hlc="' + c + '"></button>';
+        }
+      }
+      html += '</div></div>';
+    }
+    html += '<div class="hl-hint">' + esc(t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')) + '</div>';
+    if (html !== haLightLastHtml) {
+      el.innerHTML = html;
+      haLightLastHtml = html;
+    }
+  }
+  function openHaLight(h) {
+    if (!haCanLightMenu(h)) return;
+    haLight.open = true;
+    haLight.id = h.id;
+    haLight.rows = buildHaLightRows(h);
+    haLight.r = haLight.rows.length > 1 && haLight.rows[0].kind === 'brightness' ? 1 : 0;
+    haLight.c = 0;
+    renderHaLight();
+    stageClass();
+  }
+  function closeHaLight() {
+    if (!haLight.open) return;
+    haLight.open = false;
+    haLight.id = '';
+    haLight.rows = [];
+    haLightLastHtml = '';
+    $('haLight').innerHTML = '';
+    stageClass();
+  }
+  function haLightKey(k) {
+    if (k === KEY.back) return closeHaLight();
+    var row = haLight.rows[haLight.r];
+    if (!row) return closeHaLight();
+    if (k === KEY.left && haLight.c > 0) { haLight.c--; navTick(); renderHaLight(); }
+    else if (k === KEY.right && haLight.c < row.items.length - 1) { haLight.c++; navTick(); renderHaLight(); }
+    else if (k === KEY.up && haLight.r > 0) {
+      var fracU = row.items.length > 1 ? haLight.c / (row.items.length - 1) : 0;
+      haLight.r--;
+      haLight.c = Math.round(fracU * (haLight.rows[haLight.r].items.length - 1));
+      navTick();
+      renderHaLight();
+    } else if (k === KEY.down && haLight.r < haLight.rows.length - 1) {
+      var fracD = row.items.length > 1 ? haLight.c / (row.items.length - 1) : 0;
+      haLight.r++;
+      haLight.c = Math.round(fracD * (haLight.rows[haLight.r].items.length - 1));
+      navTick();
+      renderHaLight();
+    } else if (k === KEY.ok) {
+      var tile = findHaTile(haLight.id);
+      if (tile) actHa(tile, row.kind, row.items[haLight.c]);
+    }
+  }
+  function haLightAt(target) {
+    while (target && target !== document.body) {
+      if (target.hasAttribute && target.hasAttribute('data-hlr')) return target;
+      target = target.parentNode;
+    }
+    return null;
+  }
   function haTileInner(h) {
     var valText = haFlashed(h) ? haFlash[h.id].text : (h.valueText || '');
-    var steps = h.adjustable
-      ? '<div class="ha-steps">' +
-        '<button type="button" class="ha-step" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&minus;</button>' +
-        '<button type="button" class="ha-step" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">+</button>' +
-        '</div>'
+    var tint = haTileTint(h);
+    var colBtn = !h.readOnly && !h.error && h.domain === 'light' && (h.hasColor || h.hasTemp)
+      ? '<button type="button" class="ha-col" data-halight="1" aria-label="' + esc(t('habar.light.controls', 'Light colour and warmth')) + '"><i' + (tint ? ' style="background:' + tint + '"' : '') + '></i></button>'
       : '';
+    var stepBtns = h.adjustable
+      ? '<button type="button" class="ha-step" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&minus;</button>' +
+        '<button type="button" class="ha-step" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">+</button>'
+      : '';
+    var steps = (colBtn || stepBtns) ? '<div class="ha-steps">' + colBtn + stepBtns + '</div>' : '';
+    var icoStyle = tint ? ' style="color:' + tint + '"' : '';
+    var fillStyle = 'width:' + Math.max(0, Math.min(100, h.pct)) + '%' + (tint ? ';background:' + tint : '');
     var meter = typeof h.pct === 'number' && h.active && !h.error
-      ? '<div class="ha-meter"><i style="width:' + Math.max(0, Math.min(100, h.pct)) + '%"></i></div>'
+      ? '<div class="ha-meter"><i style="' + fillStyle + '"></i></div>'
       : '';
     var subHtml = h.subText ? '<div class="ha-sub">' + esc(h.subText) + '</div>' : '';
-    return '<div class="ha-top"><div class="ha-ico">' + haIconSvg(h.domain, h.deviceClass) + '</div>' + steps + '</div>' +
+    return '<div class="ha-top"><div class="ha-ico"' + icoStyle + '>' + haIconSvg(h.domain, h.deviceClass) + '</div>' + steps + '</div>' +
       '<div class="ha-nm">' + esc(h.label || h.id) + '</div>' +
       '<div class="ha-bot"><div class="ha-val">' + esc(valText) + '</div>' + subHtml + meter + '</div>';
   }
   function updateHaTilesInPlace() {
+    if (haLight.open) renderHaLight();
     var rowEl = document.querySelector('.row[data-key="ha"]');
     if (!rowEl) return false;
     var els = rowEl.querySelectorAll('.tile.ha');
@@ -1712,8 +1956,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     for (var j = 0; j < haTiles.length; j++) {
       var focused = /\bfocus\b/.test(els[j].className), held = /\bheld\b/.test(els[j].className);
-      els[j].className = haTileClass(haTiles[j], focused, held);
-      els[j].innerHTML = haTileInner(haTiles[j]);
+      var cls = haTileClass(haTiles[j], focused, held);
+      if (els[j].className !== cls) els[j].className = cls;
+      var nextInner = haTileInner(haTiles[j]);
+      if (haInnerCache[haTiles[j].id] !== nextInner) {
+        els[j].innerHTML = nextInner;
+        haInnerCache[haTiles[j].id] = nextInner;
+      }
     }
     return true;
   }
@@ -1739,7 +1988,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Covered, hidden or shown again: the channel keys follow.
     syncHaKeys();
     if (haTimer) { clearInterval(haTimer); haTimer = null; }
-    if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) {
+    if (iptvAppMode || !haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) {
       if (!haRowActive() && haTiles.length) {
         haTiles = [];
         if (!state.arranging && data) renderWhenStill();
@@ -2228,7 +2477,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function onWheel(e) {
     e.preventDefault();
     soundFrom = 'pointer';
-    if (!data || !layout || layoutBusy || state.held || folder.open) return;
+    if (!data || !layout || layoutBusy || state.held || folder.open || haLight.open) return;
     var d = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
     if (e.deltaX && Math.abs(e.deltaX) > Math.abs(d || 0)) d = e.deltaX;
     if (!d) return;
@@ -2317,6 +2566,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var HDR_NAMES = { hdr10: 'HDR10', hlg: 'HLG', dolby_vision: t('home.plate.dolby', 'Dolby Vision'), technicolor: t('home.plate.technicolor', 'Technicolor HDR') };
 
   function refreshPicture() {
+    // Not shown in the Glasshouse IPTV app.
+    if (iptvAppMode) return;
     var revision = ++pictureRevision;
     var kind = lastOn.kind;
     if (!layout || layout.picture !== true) kind = null;
@@ -3146,6 +3397,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     applyTopOrder();
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
+      (haLight.open ? ' halight' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
       (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
@@ -4559,10 +4811,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       okLong = false;
       okInRecents = recents.open;
       okInFolder = folder.open;
-      if (okInRecents || okInFolder) return;
+      okInHaLight = haLight.open;
+      if (okInRecents || okInFolder || okInHaLight) return;
       okTimer = setTimeout(function () {
         okLong = true;
         if (state.held) return;
+        if (!state.arranging && state.bar < 0 && !state.rail && rowKey() === 'ha') {
+          var curHa = items('ha')[colOf('ha')];
+          if (haCanLightMenu(curHa)) return openHaLight(curHa);
+        }
         setArranging(!state.arranging);
       }, LONG_PRESS_MS);
       return;
@@ -4571,15 +4828,18 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       e.preventDefault();
       if (backDown) return;
       backDown = true;
+      if (haLight.open) return closeHaLight();
       if (folder.open) return closeFolder();
       if (recents.open || recents.loading) return closeRecents();
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
       if (state.arranging) return setArranging(false);
+      if (iptvAppMode) return window.close();
       if (data && data.supported && data.supported.standalone && !data.supported.lgHomeOnClose) {
         return window.close();
       }
       return openRecents();
     }
+    if (haLight.open) { e.preventDefault(); return haLightKey(k); }
     if (folder.open) { e.preventDefault(); return folderKey(k); }
     if (recents.open) { e.preventDefault(); return recentsKey(k); }
     if (state.arranging) { arrangeKey(k); e.preventDefault(); return; }
@@ -4611,7 +4871,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (okLong || layoutBusy) return;
     if (okInRecents) { if (recents.open) recentsKey(KEY.ok); return; }
     if (okInFolder) { if (folder.open) folderKey(KEY.ok); return; }
-    if (recents.open || recents.loading || folder.open) return;
+    if (okInHaLight) { if (haLight.open) haLightKey(KEY.ok); return; }
+    if (recents.open || recents.loading || folder.open || haLight.open) return;
     if (state.arranging) arrangeKey(KEY.ok);
     else activate();
   }
@@ -4638,6 +4899,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (layoutBusy || !data || !layout) return;
     if (iptv.player.open) return iptv.playerPointer(target);
     if (iptv.guide.open) return iptv.guidePointer(target);
+    if (haLight.open) {
+      var hlBtn = haLightAt(target);
+      if (!hlBtn) return;
+      var hr = +hlBtn.getAttribute('data-hlr'), hc = +hlBtn.getAttribute('data-hlc');
+      if (hr !== haLight.r || hc !== haLight.c) { haLight.r = hr; haLight.c = hc; navTick(); renderHaLight(); }
+      return;
+    }
     if (iptv.adder.open) {
       var adRow = target;
       while (adRow && adRow !== document.body && !(adRow.className && /\bad\b/.test(adRow.className))) adRow = adRow.parentNode;
@@ -4689,6 +4957,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
     if (iptv.guide.open) return iptv.guideClick(e.target);
     if (iptv.adder.open) return iptv.adderClick(e.target);
+    if (haLight.open) {
+      var hlPick = haLightAt(e.target);
+      if (!hlPick) { if (!within(e.target, 'haLight')) closeHaLight(); return; }
+      haLight.r = +hlPick.getAttribute('data-hlr');
+      haLight.c = +hlPick.getAttribute('data-hlc');
+      renderHaLight();
+      return haLightKey(KEY.ok);
+    }
     if (folder.open) {
       var picked = tileAt(e.target);
       if (!picked || !picked.hasAttribute('data-f')) return closeFolder();
@@ -4705,6 +4981,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       state.row = +sortRow.getAttribute('data-row');
       state.col[rowKey()] = -1;
       return toggleSort(rowKey());
+    }
+    var colBtn = e.target;
+    while (colBtn && colBtn !== document.body && !(colBtn.className && /\bha-col\b/.test(colBtn.className))) colBtn = colBtn.parentNode;
+    if (colBtn && colBtn !== document.body && !state.arranging) {
+      var colTile = tileAt(colBtn);
+      if (colTile) {
+        hoverTile(colTile);
+        var colItem = items('ha')[colOf('ha')];
+        if (haCanLightMenu(colItem)) openHaLight(colItem);
+        return;
+      }
     }
     var stepBtn = e.target;
     while (stepBtn && stepBtn !== document.body && !(stepBtn.className && /\bha-step\b/.test(stepBtn.className))) stepBtn = stepBtn.parentNode;
@@ -4750,19 +5037,39 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var guideAsked = false;
   /*
    * Opened by the Guide key while Glasshouse Home is switched off (webOS 4,
-   * lib/remotekeys): the view is there for the guide only, so it closes once
-   * the guide, and any channel opened from it, is left, or another app comes
-   * in front, giving its memory back. Known at the first heartbeat.
+   * lib/remotekeys) or by the standalone Glasshouse IPTV app (?mode=iptv): the
+   * view is there for IPTV only, so it closes once the guide or player is left,
+   * or another app comes in front, giving its memory back.
    */
-  var guideOnly = false;
+  var iptvAppMode = /(?:^|[?&])mode=iptv(?:&|$)/.test(location.search);
+  /*
+   * A beat can come before the TV names the app in front: its first, half a
+   * second after a cold start, found LG's Home still in front and closed the
+   * app as it opened (an OLED42C24LA, webOS 9.2.2). So "covered" closes it
+   * once it has been in front, or once it has had the time to come there.
+   */
+  var iptvAppSeenFront = false, iptvAppStarted = Date.now(), IPTV_APP_FRONT_WAIT_MS = 10000;
+  var iptvEmptyOpen = false;
+  var guideOnly = iptvAppMode;
   var GUIDE_WAIT_MS = 5000;
   function guideShown() {
     document.documentElement.classList.remove('guidewait');
   }
-  function guideOnlyLeft() {
-    return guideOnly && !guideAsked && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
+  function showIptvEmpty(msg) {
+    iptvEmptyOpen = true;
+    $('iptvEmptyMsg').textContent = msg;
+    $('iptvEmpty').className = 'show';
+    guideShown();
   }
-  // A channel Home Assistant asked to play: { pl, key, at }, opened once the lineup has it.
+  function hideIptvEmpty() {
+    if (!iptvEmptyOpen) return;
+    iptvEmptyOpen = false;
+    $('iptvEmpty').className = '';
+  }
+  function guideOnlyLeft() {
+    return guideOnly && !guideAsked && !playAsked && !iptvEmptyOpen && !iptv.guide.open && !iptv.player.open && !iptv.adder.open;
+  }
+  // A channel Home Assistant or the IPTV tab asked to play: { pl, key, at }, opened once the lineup has it.
   var playAsked = null;
   var LOADED_KEY = 'glasshouse.home.loaded';
   /*
@@ -4771,42 +5078,67 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * load: a reload (a new build) finds the old launch's parameters still
    * there, and the session's mark says it has been loaded before.
    */
+  function queryParam(name) {
+    var m = new RegExp('(?:^|[?&])' + name + '=([^&]+)').exec(location.search);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
   function guideLaunch(atLoad) {
     var p = {};
     try { p = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
-    if (atLoad) {
+    if (atLoad && !iptvAppMode) {
       var seen = false;
       try { seen = window.sessionStorage.getItem(LOADED_KEY) === '1'; window.sessionStorage.setItem(LOADED_KEY, '1'); } catch (e) {}
       if (seen) return;
     }
-    guideAsked = p.glasshouse === 'guide';
+    var pl = p.glasshouse === 'play' ? String(p.pl || '') : (atLoad && iptvAppMode ? queryParam('pl') : '');
+    var key = p.glasshouse === 'play' ? String(p.key || '') : (atLoad && iptvAppMode ? queryParam('key') : '');
+    playAsked = /^[0-9A-Za-z_-]{1,40}$/.test(pl) && /^[a-z][0-9a-z]{1,24}$/.test(key)
+      ? { pl: pl, key: key, at: Date.now() } : null;
+    guideAsked = p.glasshouse === 'guide' || (iptvAppMode && !playAsked);
     // Opened for the guide: black until it is drawn, rather than the rows a
     // moment before it, and the rows after all should it not come.
-    if (atLoad && guideAsked) {
+    if (atLoad && (guideAsked || playAsked)) {
       document.documentElement.classList.add('guidewait');
       setTimeout(guideShown, GUIDE_WAIT_MS);
     }
-    playAsked = p.glasshouse === 'play' && /^[0-9A-Za-z_-]{1,40}$/.test(String(p.pl || '')) && /^[a-z][0-9a-z]{1,24}$/.test(String(p.key || ''))
-      ? { pl: String(p.pl), key: String(p.key), at: Date.now() } : null;
   }
   function openAskedPlay() {
     var want = playAsked;
     if (!want || !data || !layout) return;
-    if (Date.now() - want.at > 20000) { playAsked = null; return; }
+    if (Date.now() - want.at > 20000) { playAsked = null; guideShown(); return; }
     var found = null, items = iptv.lineupItems();
     for (var i = 0; i < items.length; i++) if (items[i].pl === want.pl && items[i].key === want.key) { found = items[i]; break; }
     // The lineup may still be on its way.
-    if (!found) return setTimeout(openAskedPlay, 700);
+    if (!found) {
+      if (iptvAppMode && iptv.lineupReady()) { playAsked = null; guideAsked = true; return openAskedGuide(); }
+      return setTimeout(openAskedPlay, 700);
+    }
     playAsked = null;
+    hideIptvEmpty();
     if (iptv.adder.open) iptv.closeAdder();
     if (iptv.guide.open) iptv.closeGuide();
     if (finder.open) { closeSearch(); state.rail = false; }
     iptv.openPlayer(found);
+    guideShown();
   }
   function openAskedGuide() {
     // The guide is the whole lineup, as from its tile: with nothing starred the row is empty, and the lineup may still be on its way (loadLineup asks again).
-    if (!guideAsked || !data || !layout || !iptv.lineupItems().length) return;
+    if (!guideAsked || !data || !layout) return;
+    if (!iptv.lineupItems().length) {
+      if (!iptvAppMode) return;
+      if (!(data.sources && data.sources.iptv)) {
+        guideAsked = false;
+        return showIptvEmpty(t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s IPTV tab first.'));
+      }
+      if (!iptv.lineupReady()) return;
+      guideAsked = false;
+      hideIptvEmpty();
+      iptv.openAdder();
+      guideShown();
+      return;
+    }
     guideAsked = false;
+    hideIptvEmpty();
     if (iptv.player.open) iptv.closePlayer();
     if (iptv.adder.open) iptv.closeAdder();
     // Asked for the guide: a search panel kept for a return from its app goes.
@@ -4831,6 +5163,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return slot;
   }
   function readWallpapers(w) {
+    if (iptvAppMode) return;
     wallAvailable = !!(w && w.available);
     wallSlots = w && w.slots;
     wallRevision = w && w.revision || '';
@@ -4938,6 +5271,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function updateWall() {
+    if (iptvAppMode) return;
     syncAnim();
     var slot = wallSlot(), shuffled = wallChoice === 'shuffle';
     if ($('wallShade')) $('wallShade').style.display = wallChoice === 'video' && anim.style === 'off' ? 'block' : 'none';
@@ -6322,9 +6656,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!bootSent && bootMarks.firstFrame) { boot = bootMarks; bootSent = true; }
     // A catalogue asked for after this beat went out carries what it reports.
     var sentBefore = cataloguesSent;
-    postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '', iptv: !!(iptv.player.open || iptv.guide.open), perf: takeTrace(), boot: boot }, function (r) {
+    postJson('/api/home/beat', { focused: document.hasFocus(), visible: document.visibilityState || '', iptv: !!(iptv.player.open || iptv.guide.open), iptvApp: iptvAppMode || undefined, perf: takeTrace(), boot: boot }, function (r) {
       if (r && r.ok) {
         beatFails = 0;
+        if (iptvAppMode) {
+          if (r.reload) return location.reload();
+          if (r.front) iptvAppSeenFront = true;
+          var behind = r.covered && !r.saver && (iptvAppSeenFront || Date.now() - iptvAppStarted > IPTV_APP_FRONT_WAIT_MS);
+          if (guideOnlyLeft() || behind) return window.close();
+          if (r.saver) scheduleBeat(SAVER_BEAT_MS);
+          $('fault').className = '';
+          if (build && r.build && r.build !== build) return location.reload();
+          build = r.build || build;
+          if (r.layoutVersion && layoutVersion && r.layoutVersion !== layoutVersion) load(null, false, null, sentBefore);
+          return;
+        }
         // A custom launcher chosen in Glasshouse Home's place (lib/home-launcher).
         if (r.launcher) return location.replace('/home/launcher/');
         if (r.reload) return location.reload();
@@ -6406,6 +6752,18 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function returned(by) {
+    if (iptvAppMode) {
+      returnedGen = hiddenGen;
+      returnedBy = by || '';
+      returnedAt = Date.now();
+      backDown = false;
+      beat();
+      if (data) {
+        if (playAsked) openAskedPlay();
+        else if (guideAsked) openAskedGuide();
+      }
+      return;
+    }
     cancelDarken();
     var sentBefore = cataloguesSent;
     returnedGen = hiddenGen;
@@ -6421,6 +6779,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     saverUp = false;
     closeRecents();
     closeFolder();
+    closeHaLight();
     if (iptv.adder.open) iptv.closeAdder();
     if (iptv.player.open) iptv.closePlayer();
     if (iptv.guide.open && !guideAsked) iptv.closeGuide();
@@ -6493,9 +6852,67 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     else applyPointer(true);
   });
   document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) stopPointing(); });
+  document.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || pointerOff() || !data || !layout || layoutBusy) return;
+    cancelHaPtrHold();
+    if (state.arranging || haLight.open || folder.open || recents.open || finder.open || iptv.player.open || iptv.guide.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
+    var sub = e.target;
+    while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
+    if (sub && sub !== document.body) return;
+    var tile = tileAt(e.target);
+    if (!tile || !/\bha\b/.test(tile.className)) return;
+    var id = tile.getAttribute('data-ha');
+    var h = findHaTile(id);
+    if (!haCanLightMenu(h)) return;
+    e.preventDefault();
+    hoverTile(tile);
+    haPtrId = id;
+    haPtrX = e.clientX;
+    haPtrY = e.clientY;
+    haPtrLong = false;
+    haPtrTimer = setTimeout(function () {
+      var holdId = haPtrId;
+      haPtrTimer = null;
+      haPtrLong = true;
+      haPtrSuppressClick = true;
+      var cur = findHaTile(holdId);
+      if (cur && haCanLightMenu(cur)) openHaLight(cur);
+    }, HA_HOLD_MS);
+  });
+  document.addEventListener('mousemove', function (e) {
+    if (haPtrTimer && (Math.abs(e.clientX - haPtrX) > 48 || Math.abs(e.clientY - haPtrY) > 48)) cancelHaPtrHold();
+  });
+  function endHaPtrHold() {
+    cancelHaPtrHold();
+    if (haPtrLong || haPtrSuppressClick) {
+      clearTimeout(haPtrClearTimer);
+      haPtrClearTimer = setTimeout(function () { haPtrLong = false; haPtrSuppressClick = false; }, 400);
+    }
+  }
+  window.addEventListener('mouseup', endHaPtrHold);
+  window.addEventListener('blur', endHaPtrHold);
+  document.addEventListener('click', function (e) {
+    if (haPtrLong || haPtrSuppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTimeout(haPtrClearTimer);
+      haPtrLong = false;
+      haPtrSuppressClick = false;
+    }
+  }, true);
   document.addEventListener('click', onClick);
   // Home pressed with the view already open reaches it as a relaunch.
-  document.addEventListener('webOSRelaunch', function () { guideLaunch(); relaunched(); });
+  document.addEventListener('webOSRelaunch', function () {
+    // The Glasshouse IPTV app handles its relaunch (appinfo.json), so it
+    // comes forward only when it asks: opened again in the moment before it
+    // closes itself behind another app, it would otherwise stay hidden.
+    if (iptvAppMode) {
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
+    }
+    guideLaunch();
+    relaunched();
+  });
   document.addEventListener('visibilitychange', function () {
     // Hidden behind an app, which may need the decoder the wallpaper holds.
     // A frame gap across the time hidden is not a stall.
@@ -6519,17 +6936,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // Started dark where fading is chosen; in at the first catalogue, or before
   // long without one.
-  if (fadeOn) { faded = true; paintFade(false); setTimeout(fadeIn, 1500); }
+  if (iptvAppMode) document.documentElement.classList.add('iptvapp');
+  else if (fadeOn) { faded = true; paintFade(false); setTimeout(fadeIn, 1500); }
   fit();
-  renderNow();
-  updateWall();
+  if (!iptvAppMode) {
+    renderNow();
+    updateWall();
+  }
   beat();
-  // A cold start by the Guide key, too.
+  // A cold start by the Guide key, or by the standalone IPTV app.
   guideLaunch(true);
-  try { if (window.localStorage.getItem(IPTV_ON_KEY) === '1') loadIptv(); } catch (e) {}
+  if (iptvAppMode) loadIptv();
+  else { try { if (window.localStorage.getItem(IPTV_ON_KEY) === '1') loadIptv(); } catch (e) {} }
   load();
-  refreshWeather();
-  refreshInfo();
+  if (!iptvAppMode) {
+    refreshWeather();
+    refreshInfo();
+  }
   bootMark('scriptEnd');
   $('newsRun').addEventListener('webkitAnimationIteration', newsRunEnded);
   $('newsRun').addEventListener('animationiteration', newsRunEnded);

@@ -50,6 +50,7 @@ var appFn = function (action, cb) { cb({ ok: false }); };
 var onFn = function () { return true; };
 var byKeyFn = function () { return false; };
 var hour12Fn = function () { return false; };
+var showClockFn = function () { return true; };
 var Subscription = luna.Subscription;
 var sub = null, running = null, timer = null, failures = 0;
 
@@ -201,6 +202,7 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
   if (typeof opts.hour12 === 'function') hour12Fn = opts.hour12;
+  if (typeof opts.showClock === 'function') showClockFn = opts.showClock;
   if (opts.Subscription) Subscription = opts.Subscription;
   if (opts.delaysMs) afterCloseMs = afterStartMs = afterSwitchOnMs = confirmRetryMs = opts.delaysMs;
   if (opts.pageFile) { pageFile = opts.pageFile; pageHash = null; }
@@ -214,6 +216,42 @@ function lightSupportsBrightness(attrs) {
     if (mode !== 'onoff' && mode !== 'unknown') return true;
   }
   return false;
+}
+
+var COLOR_MODES = { rgb: true, rgbw: true, rgbww: true, hs: true, xy: true };
+
+function lightSupportsColorTemp(attrs) {
+  if (Array.isArray(attrs.supported_color_modes) && attrs.supported_color_modes.length) {
+    return attrs.supported_color_modes.indexOf('color_temp') !== -1;
+  }
+  return typeof attrs.color_temp_kelvin === 'number' || typeof attrs.color_temp === 'number';
+}
+
+function lightSupportsColor(attrs) {
+  if (Array.isArray(attrs.supported_color_modes) && attrs.supported_color_modes.length) {
+    for (var i = 0; i < attrs.supported_color_modes.length; i++) {
+      if (COLOR_MODES[attrs.supported_color_modes[i]]) return true;
+    }
+    return false;
+  }
+  return Array.isArray(attrs.rgb_color) && attrs.rgb_color.length === 3;
+}
+
+function clampByte(n) {
+  var v = Math.round(Number(n));
+  if (!isFinite(v)) return 0;
+  return Math.max(0, Math.min(255, v));
+}
+
+function kelvinBounds(attrs) {
+  var minK = typeof attrs.min_color_temp_kelvin === 'number' && attrs.min_color_temp_kelvin > 0
+    ? Math.round(attrs.min_color_temp_kelvin)
+    : (typeof attrs.max_mireds === 'number' && attrs.max_mireds > 0 ? Math.round(1000000 / attrs.max_mireds) : 2000);
+  var maxK = typeof attrs.max_color_temp_kelvin === 'number' && attrs.max_color_temp_kelvin > 0
+    ? Math.round(attrs.max_color_temp_kelvin)
+    : (typeof attrs.min_mireds === 'number' && attrs.min_mireds > 0 ? Math.round(1000000 / attrs.min_mireds) : 6500);
+  if (minK > maxK) { var tmp = minK; minK = maxK; maxK = tmp; }
+  return { min: minK, max: maxK };
 }
 
 function domainOf(id) {
@@ -237,6 +275,8 @@ function formatTile(item, ent, err) {
   if (item && item.control === false) {
     tile.readOnly = true;
     tile.adjustable = false;
+    tile.hasTemp = false;
+    tile.hasColor = false;
     tile.viewOnly = true;
   }
   return tile;
@@ -278,10 +318,26 @@ function tileFor(item, ent, err) {
   if (domain === 'light') {
     tile.active = rawState === 'on';
     var hasBri = lightSupportsBrightness(attrs);
+    var hasTemp = lightSupportsColorTemp(attrs);
+    var hasColor = lightSupportsColor(attrs);
     tile.adjustable = hasBri;
+    tile.hasTemp = hasTemp;
+    tile.hasColor = hasColor;
     tile.pct = typeof attrs.brightness === 'number'
       ? Math.max(0, Math.min(100, Math.round(attrs.brightness * 100 / 255)))
       : (tile.active ? 100 : 0);
+    tile.colorMode = typeof attrs.color_mode === 'string' ? attrs.color_mode : '';
+    if (hasTemp) {
+      var kb = kelvinBounds(attrs);
+      tile.minKelvin = kb.min;
+      tile.maxKelvin = kb.max;
+      tile.kelvin = typeof attrs.color_temp_kelvin === 'number' && attrs.color_temp_kelvin > 0
+        ? Math.round(attrs.color_temp_kelvin)
+        : (typeof attrs.color_temp === 'number' && attrs.color_temp > 0 ? Math.round(1000000 / attrs.color_temp) : null);
+    }
+    if (Array.isArray(attrs.rgb_color) && attrs.rgb_color.length === 3) {
+      tile.rgb = [clampByte(attrs.rgb_color[0]), clampByte(attrs.rgb_color[1]), clampByte(attrs.rgb_color[2])];
+    }
     tile.valueText = tile.active ? (hasBri ? tile.pct + '%' : msg('srv.habar.on', 'On')) : msg('srv.habar.off', 'Off');
     return tile;
   }
@@ -385,11 +441,19 @@ function refreshMs() {
  */
 function barText(locale) {
   return {
-    'habar.hint.run': say.textForLocale('habar.hint.run', 'OK run', locale),
-    'habar.hint.toggle': say.textForLocale('habar.hint.toggle', 'OK toggle', locale),
-    'habar.hint.temp': say.textForLocale('habar.hint.temp', 'Up/Down temp', locale),
-    'habar.hint.adjust': say.textForLocale('habar.hint.adjust', 'Up/Down adjust', locale),
-    'habar.hint.close': say.textForLocale('habar.hint.close', 'Back close', locale),
+    'habar.hint.run': say.textForLocale('habar.hint.run', 'OK to run', locale),
+    'habar.hint.toggle': say.textForLocale('habar.hint.toggle', 'OK to toggle', locale),
+    'habar.hint.temp': say.textForLocale('habar.hint.temp', 'Up/Down for temperature', locale),
+    'habar.hint.adjust': say.textForLocale('habar.hint.adjust', 'Up/Down to adjust', locale),
+    'habar.hint.colour': say.textForLocale('habar.hint.colour', 'Hold OK for colour', locale),
+    'habar.hint.warmth': say.textForLocale('habar.hint.warmth', 'Hold OK for warmth', locale),
+    'habar.hint.close': say.textForLocale('habar.hint.close', 'Back to close', locale),
+    'habar.light.brightness': say.textForLocale('habar.light.brightness', 'Brightness', locale),
+    'habar.light.white': say.textForLocale('habar.light.white', 'White', locale),
+    'habar.light.colour': say.textForLocale('habar.light.colour', 'Colour', locale),
+    'habar.light.hint': say.textForLocale('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close', locale),
+    'habar.light.controls': say.textForLocale('habar.light.controls', 'Light colour and warmth', locale),
+    'habar.light.off': say.textForLocale('habar.light.off', 'Off', locale),
     'home.ha.increase': say.textForLocale('home.ha.increase', 'Increase', locale),
     'home.ha.decrease': say.textForLocale('home.ha.decrease', 'Decrease', locale),
     'habar.unavailable': say.textForLocale('habar.unavailable', 'Home Assistant unavailable', locale),
@@ -409,7 +473,7 @@ function state(cb) {
   var list = cfg.entities;
   var configured = !!(haEntityFn && haEntityFn.configured());
   if (!configured || !list.length) {
-    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
+    return cb({ ok: true, configured: configured, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, refreshMs: REFRESH_MS, page: pageVersion(), tiles: [] });
   }
   var ids = list.map(function (it) { return it.id; });
   haEntityFn.readMany(ids, function (r) {
@@ -418,7 +482,7 @@ function state(cb) {
     var tiles = list.map(function (it) {
       return formatTile(it, ents[it.id] || null, errs[it.id] || '');
     });
-    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
+    cb({ ok: true, configured: true, hour12: !!hour12Fn(), showClock: showClockFn() !== false, showHints: cfg.showHints, cached: cached(), refreshMs: refreshMs(), page: pageVersion(), tiles: tiles });
   });
 }
 
@@ -553,7 +617,41 @@ function act(entityId, action, value, prevState, cb) {
     return cb({ ok: false, error: msg('srv.habar.noStep', '{domain} does not support stepping', { domain: domain }) });
   }
 
-  cb({ ok: false, error: 'toggle or step expected' });
+  if (mode === 'brightness') {
+    if (domain !== 'light') {
+      return cb({ ok: false, error: msg('srv.habar.notLight', '{domain} does not support light controls', { domain: domain }) });
+    }
+    var pct = Math.round(Number(value));
+    if (!isFinite(pct)) return cb({ ok: false, error: 'brightness percentage expected' });
+    pct = Math.max(0, Math.min(100, pct));
+    if (pct <= 0) {
+      return haEntityFn.callService('light', 'turn_off', { entity_id: item.id }, function (r) { finishAction(item, r, prevState, cb); });
+    }
+    return haEntityFn.callService('light', 'turn_on', { entity_id: item.id, brightness_pct: pct }, function (r) { finishAction(item, r, '', cb); });
+  }
+
+  if (mode === 'color_temp') {
+    if (domain !== 'light') {
+      return cb({ ok: false, error: msg('srv.habar.notLight', '{domain} does not support light controls', { domain: domain }) });
+    }
+    var kelvin = Math.round(Number(value));
+    if (!isFinite(kelvin) || kelvin <= 0) return cb({ ok: false, error: 'kelvin value expected' });
+    kelvin = Math.max(1000, Math.min(12000, kelvin));
+    return haEntityFn.callService('light', 'turn_on', { entity_id: item.id, color_temp_kelvin: kelvin }, function (r) { finishAction(item, r, '', cb); });
+  }
+
+  if (mode === 'color') {
+    if (domain !== 'light') {
+      return cb({ ok: false, error: msg('srv.habar.notLight', '{domain} does not support light controls', { domain: domain }) });
+    }
+    if (!Array.isArray(value) || value.length !== 3 || !isFinite(Number(value[0])) || !isFinite(Number(value[1])) || !isFinite(Number(value[2]))) {
+      return cb({ ok: false, error: 'rgb array expected' });
+    }
+    var rgb = [clampByte(value[0]), clampByte(value[1]), clampByte(value[2])];
+    return haEntityFn.callService('light', 'turn_on', { entity_id: item.id, rgb_color: rgb }, function (r) { finishAction(item, r, '', cb); });
+  }
+
+  cb({ ok: false, error: 'toggle, step, brightness, color_temp or color expected' });
 }
 
 function open(cb) {
