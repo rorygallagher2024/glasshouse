@@ -588,8 +588,8 @@ function homeTvRemoveFromRow(id) {
 
 /*
  * What the remote's Guide button opens. webOS gives it to LG's own guide of
- * the aerial and satellite channels before any page sees it, so Glasshouse
- * Home's guide is a choice made in the remote's key filter (lib/remotekeys),
+ * the aerial and satellite channels before any page sees it, so the
+ * Glasshouse IPTV guide is a choice made in the remote's key filter (lib/remotekeys),
  * the same one the Remote tab sets for every key.
  */
 function homeGuideKeyHtml() {

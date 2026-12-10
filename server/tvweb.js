@@ -2748,7 +2748,7 @@ function startGlasshouseHome() {
   // brought up to this release, once it is not in front.
   glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
   iptv.start();
-  // The Guide key set to Home's guide acts only while Home is on with a playlist.
+  // The Guide key set to the IPTV guide acts only while there is a playlist.
   remoteKeys.availabilityChanged();
   setInterval(remoteKeys.availabilityChanged, 30000);
   liveState.state.onChange(function (ev) {
