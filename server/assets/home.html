@@ -5035,6 +5035,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * or another app comes in front, giving its memory back.
    */
   var iptvAppMode = /(?:^|[?&])mode=iptv(?:&|$)/.test(location.search);
+  /*
+   * A beat can come before the TV names the app in front: its first, half a
+   * second after a cold start, found LG's Home still in front and closed the
+   * app as it opened (an OLED42C24LA, webOS 9.2.2). So "covered" closes it
+   * once it has been in front, or once it has had the time to come there.
+   */
+  var iptvAppSeenFront = false, iptvAppStarted = Date.now(), IPTV_APP_FRONT_WAIT_MS = 10000;
   var iptvEmptyOpen = false;
   var guideOnly = iptvAppMode;
   var GUIDE_WAIT_MS = 5000;
@@ -6647,7 +6654,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         beatFails = 0;
         if (iptvAppMode) {
           if (r.reload) return location.reload();
-          if (guideOnlyLeft() || (r.covered && !r.saver)) return window.close();
+          if (r.front) iptvAppSeenFront = true;
+          var behind = r.covered && !r.saver && (iptvAppSeenFront || Date.now() - iptvAppStarted > IPTV_APP_FRONT_WAIT_MS);
+          if (guideOnlyLeft() || behind) return window.close();
           if (r.saver) scheduleBeat(SAVER_BEAT_MS);
           $('fault').className = '';
           if (build && r.build && r.build !== build) return location.reload();
