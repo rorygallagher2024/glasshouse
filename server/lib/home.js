@@ -4215,7 +4215,7 @@ function beat(body) {
     var iptvSaver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
     var iptvInFront = foreground === IPTV_APP;
     if (iptvModule && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && iptvInFront);
-    return { ok: true, enabled: true, standalone: true,
+    return { ok: true, enabled: true, standalone: true, front: iptvInFront,
              covered: iptvSaver || (!!foreground && foreground !== IPTV_APP),
              saver: iptvSaver, build: buildId, layoutVersion: layoutVersion(),
              sleeps: sleeps, screenOff: !powerActive };

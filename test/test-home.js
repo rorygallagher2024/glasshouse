@@ -2181,9 +2181,11 @@ step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home 
       foreground('com.tvweb.iptv');
       var b1 = home.beat({ iptvApp: true, iptv: true });
       assert.strictEqual(b1.covered, false, 'not covered while com.tvweb.iptv is in front');
+      assert.strictEqual(b1.front, true, 'the page hears it has been in front, so covered may close it later');
       foreground('com.webos.app.hdmi2');
       var b2 = home.beat({ iptvApp: true, iptv: true });
       assert.strictEqual(b2.covered, true, 'covered once another app takes the foreground');
+      assert.strictEqual(b2.front, false);
       powerState('Active Standby');
       assert.strictEqual(home.tvAwake(), false, 'standby blocks IPTV launch');
       home.playChannel('p1', 'c1', function (rs) {
