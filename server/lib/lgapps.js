@@ -155,9 +155,17 @@ function removeTree(p) {
 }
 
 // The copy kept in stateDir, made from the app's appinfo.json as webOS reads it now.
+/*
+ * folder is the one sam names. sam keeps naming a copy in SYSAPPS until it
+ * next starts, even after the copy is gone (another tool switching the app
+ * back on, on a G4 on webOS 11.2), so the built-in app is read then.
+ */
 function makeMaster(id, folder) {
-  var info;
-  try { info = JSON.parse(fs.readFileSync(path.join(folder, 'appinfo.json'), 'utf8')); } catch (e) { return false; }
+  var info, tried = [folder].concat(READ_ONLY_BASES.map(function (b) { return root + b + '/' + id; }));
+  for (var i = 0; i < tried.length && !info; i++) {
+    try { info = JSON.parse(fs.readFileSync(path.join(tried[i], 'appinfo.json'), 'utf8')); } catch (e) { /* the next */ }
+  }
+  if (!info) return false;
   info.visible = false;
   info.type = 'web';
   info.main = 'index.html';

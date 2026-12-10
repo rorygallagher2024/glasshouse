@@ -77,6 +77,20 @@ function next() {
   s.fn(function () { console.log('  ✓ ' + s.name); next(); });
 }
 
+step('an app sam still places in SYSAPPS, whose copy is gone, is read from the built-in one', function (done) {
+  var tv = fakeTv();
+  tv.addApp('amazon.alexa.view', { title: 'Amazon Alexa', tile: true });
+  // Another tool's copy was there, and sam has not looked again since it went.
+  tv.apps['amazon.alexa.view'].folderPath = SYSAPPS + '/amazon.alexa.view';
+  lgApps.setOff('amazon.alexa.view', true, function (r) {
+    assert.ok(r.ok, JSON.stringify(r));
+    var copy = JSON.parse(read(tv.root + SYSAPPS + '/amazon.alexa.view/appinfo.json'));
+    assert.strictEqual(copy.title, 'Amazon Alexa');
+    assert.strictEqual(copy.visible, false);
+    done();
+  });
+});
+
 step('every catalog entry is in a group, once', function (done) {
   var groups = lgApps.GROUPS.map(function (g) { return g.key; });
   var seen = {};
