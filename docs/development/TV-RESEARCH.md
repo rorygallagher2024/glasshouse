@@ -4755,6 +4755,35 @@ Not yet confirmed on a TV: that a stored upload changes the file each time.
 The prefix is the mode name for SDR (`filmMaker`) and snake case for HDR
 (`hdr_cinema`, while the app sends `hdrCinema`).
 
+### Calibration storage on the C9 (webOS 4.10.2, firmware 05.50.00)
+
+On OLED65C9PUA, the picture settings service reads the selected picture mode
+using `input` and `dynamicRange`. Read its adjustment values with `input`,
+`pictureMode` and `_3dStatus` (`2d` in the tested modes). The settings service
+uses names such as `hdrCinema` and `dolbyHdrCinema`, while stored calibration
+files use underscore names such as `hdr_cinema`. A request that named an
+unavailable key failed as a whole. Reading the picture category and checking
+the dimensions echoed in the reply returned 30 contexts across the default
+input and HDMI 1–4, covering two modes each for SDR, HDR10 and Dolby Vision.
+
+The capture found LUTs, matrices and flags in
+`/mnt/lg/cmn_data/external_pqldb` and a Dolby Vision user display configuration
+in `/mnt/lg/cmn_data/dolby`. These files are separate from the picture settings
+returned by the settings service and the factory white balance returned by the
+system property service.
+
+Two reads of the software-declared 32 KiB physical EEPROM extent matched byte
+for byte, and all 18 factory white-balance values agreed with that image. Two
+reads of the 8 MiB eMMC NVM partition also matched each other. A read-only
+comparison before and after capture found the stored calibration files, factory
+white balance and OLED protection settings unchanged.
+
+Recovery after a factory reset remains untested. A restore would need to
+identify the TV and panel, determine which records survive a reset, and verify
+the order in which values and calibration files are reapplied and reloaded.
+Repeated reads establish that those bytes were captured consistently. A
+restore still needs measurement on a separate C9 with its own calibration.
+
 ## HDMI audio capability reporting on the C4 (webOS 10.3.1)
 
 On OLED77C47LA.DVSQLJP firmware 33.31.68 with an SN8Y over HDMI 2 eARC,
