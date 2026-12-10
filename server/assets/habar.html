@@ -773,7 +773,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     tell(press);
   }
   if (seenPress) took(seenPress);
-  var idleUntilOpened = !!(initial.preload || /[?&]preload=1/.test(location.search) || (!seenPress && hidden()));
+  // Opened (by a key's press, or by the server's open, which names the bar)
+  // or preloaded out of sight. A page started by an open can still be hidden
+  // as it loads, on webOS 4 where nothing keeps the bar preloaded, and must
+  // not wait for another.
+  var idleUntilOpened = !!(initial.preload || /[?&]preload=1/.test(location.search) ||
+    (!seenPress && initial.glasshouse !== 'habar' && hidden()));
   var SECOND_PRESS_MS = 250;
   var visibleSince = hidden() ? 0 : Date.now();
   function visibilityChanged() {
