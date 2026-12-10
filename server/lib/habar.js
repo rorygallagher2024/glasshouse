@@ -41,6 +41,11 @@ var CONFIRM_RETRY_MS = 400;
 var CONFIRM_RETRIES = 5;
 var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnMs = AFTER_SWITCH_ON_MS;
 var confirmRetryMs = CONFIRM_RETRY_MS;
+// ClimateEntityFeature.TURN_ON: the entity can be switched on into the mode it had.
+var CLIMATE_TURN_ON = 256;
+// The mode each climate entity was in when the bar switched it off, so switching
+// it on again goes back to it (Dry, say) rather than to the first mode it lists.
+var lastHvacModes = {};
 
 var lunaFn = null;
 var stateDir = '/var/lib/tvweb';
@@ -376,8 +381,9 @@ function tileFor(item, ent, err) {
     var tempText = tile.targetTemp !== null
       ? formatTemp(tile.targetTemp, tile.tempUnit)
       : (tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '');
-    if (tempText && rawState) tile.valueText = tempText + ' · ' + rawState;
-    else tile.valueText = tempText || rawState;
+    var modeText = hvacModeText(rawState);
+    if (tempText && modeText) tile.valueText = tempText + ' · ' + modeText;
+    else tile.valueText = tempText || modeText;
     if (tile.targetTemp !== null && tile.currentTemp !== null) {
       tile.subText = msg('srv.habar.now', 'Now {temp}', { temp: formatTemp(tile.currentTemp, tile.tempUnit) });
     }
@@ -512,6 +518,51 @@ function finishAction(item, r, prevState, cb) {
   })();
 }
 
+/*
+ * Home Assistant's names for the HVAC modes, as the tile shows them; a mode
+ * it does not name shows as Home Assistant gives it.
+ */
+function hvacModeText(mode) {
+  switch (mode) {
+    case 'off': return msg('srv.habar.off', 'Off');
+    case 'heat_cool': return msg('srv.habar.hvacHeatCool', 'Heat/Cool');
+    case 'auto': return msg('srv.habar.hvacAuto', 'Auto');
+    case 'heat': return msg('srv.habar.hvacHeat', 'Heat');
+    case 'cool': return msg('srv.habar.hvacCool', 'Cool');
+    case 'dry': return msg('srv.habar.hvacDry', 'Dry');
+    case 'fan_only': return msg('srv.habar.hvacFan', 'Fan');
+    default: return mode;
+  }
+}
+
+/*
+ * Switched on from the bar, a climate entity goes back to the mode the bar
+ * switched it off from; where the bar has none, an entity that can be turned
+ * on is (Home Assistant restores its last mode), and any other is set to the
+ * first mode it lists, as before.
+ */
+function climateOn(item, attrs, prevState, cb) {
+  var modes = Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [];
+  var last = lastHvacModes[item.id];
+  var done = function (r) { finishAction(item, r, prevState, cb); };
+  if (last && modes.indexOf(last) !== -1) {
+    return haEntityFn.callService('climate', 'set_hvac_mode', { entity_id: item.id, hvac_mode: last }, done);
+  }
+  if ((attrs.supported_features || 0) & CLIMATE_TURN_ON) {
+    return haEntityFn.callService('climate', 'turn_on', { entity_id: item.id }, done);
+  }
+  var pick = 'auto';
+  for (var i = 0; i < modes.length; i++) {
+    if (modes[i] && modes[i] !== 'off') { pick = modes[i]; break; }
+  }
+  return haEntityFn.callService('climate', 'set_hvac_mode', { entity_id: item.id, hvac_mode: pick }, done);
+}
+
+function climateOff(item, prevState, cb) {
+  if (prevState && prevState !== 'unavailable' && prevState !== 'unknown') lastHvacModes[item.id] = prevState;
+  return haEntityFn.callService('climate', 'turn_off', { entity_id: item.id }, function (r) { finishAction(item, r, prevState, cb); });
+}
+
 function act(entityId, action, value, prevState, cb) {
   if (typeof prevState === 'function') { cb = prevState; prevState = ''; }
   cb = cb || function () {};
@@ -555,15 +606,8 @@ function act(entityId, action, value, prevState, cb) {
           var cSvc = (cur.state === 'open' || cur.state === 'opening') ? 'close_cover' : 'open_cover';
           return haEntityFn.callService('cover', cSvc, { entity_id: item.id }, function (r) { finishAction(item, r, cur.state, cb); });
         }
-        if (cur.state === 'off') {
-          var modes = Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [];
-          var pick = 'auto';
-          for (var i = 0; i < modes.length; i++) {
-            if (modes[i] && modes[i] !== 'off') { pick = modes[i]; break; }
-          }
-          return haEntityFn.callService('climate', 'set_hvac_mode', { entity_id: item.id, hvac_mode: pick }, function (r) { finishAction(item, r, cur.state, cb); });
-        }
-        return haEntityFn.callService('climate', 'turn_off', { entity_id: item.id }, function (r) { finishAction(item, r, cur.state, cb); });
+        if (cur.state === 'off') return climateOn(item, attrs, cur.state, cb);
+        return climateOff(item, cur.state, cb);
       });
     }
     return cb({ ok: false, error: msg('srv.habar.readOnly', '{domain} is read-only', { domain: domain }) });
