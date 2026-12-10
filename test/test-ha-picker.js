@@ -29,7 +29,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
 
   function run(state) {
     context.next = state;
-    vm.runInContext("haPickerState = Object.assign(haPickerState, { query: '', domain: 'all', withUnit: false, allTypes: false, area: 'all' }, next); haComputeMatches();", context);
+    vm.runInContext("haPickerState = Object.assign(haPickerState, { query: '', domain: 'all', withUnit: false, videoOnly: false, allTypes: false, area: 'all' }, next); haComputeMatches();", context);
     return vm.runInContext('haPickerState', context);
   }
   function ids(st) { return st.matches.map(function (m) { return m.id; }); }
@@ -66,6 +66,21 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.deepEqual(ids(st), ['sensor.office_temp', 'light.desk']);
   assert.strictEqual(st.grouped, false);
   console.log('  ✓ a search matches area names and ranks the closest match first');
+
+  // Video cameras: those with a stream, on a TV that plays camera video.
+  context.cams = [
+    { id: 'camera.door', name: 'Door', unit: '', video: true },
+    { id: 'camera.snapshot', name: 'Snapshot', unit: '' },
+    { id: 'light.hall', name: 'Hall', unit: '' }
+  ];
+  vm.runInContext('haPickerEntities = cams.map(enrichHaEntity); haPickerTvVideo = true;', context);
+  st = run({ key: 'any', videoOnly: true });
+  assert.deepEqual(ids(st), ['camera.door']);
+  assert.strictEqual(run({ key: 'any' }).anyVideo, true);
+  vm.runInContext('haPickerTvVideo = false;', context);
+  assert.deepEqual(ids(run({ key: 'any', videoOnly: true })), [], 'no camera plays video on a TV without it');
+  assert.strictEqual(run({ key: 'any' }).anyVideo, false, 'and the chip is not offered');
+  console.log('  \u2713 Video cameras keeps the cameras with a stream, on a TV that plays them');
 
   console.log('ALL test-ha-picker.js assertions passed!');
 }
