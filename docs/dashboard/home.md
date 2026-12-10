@@ -333,7 +333,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 ![Home customisation on a C2, grouped under Starting up, Layout, Shown on Home, Live preview, Search and Animations](../screenshots/home-customisation.png)
 
 * While Glasshouse Home is on:
-    * **Starting up:** Open Home at power-on, Unresponsive remote control after a wake, Hide LG's Home while the TV starts.
+    * **Starting up:** Open Home at power-on, Leave Open Home at power-on to LG, Unresponsive remote control after a wake, Hide LG's Home while the TV starts.
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Sound when moving with the buttons, Sound when moving with the pointer, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
@@ -410,6 +410,10 @@ With Quick Start+ off, every power-on is a full start, and LG's Home would come 
 For Glasshouse Home as soon as the TV is switched on, turn on Quick Start+ in LG's settings. Most power-ons are then a wake from standby, with Glasshouse Home already loaded, and it opens straight away. Some TVs still make a full start now and then, such as a C4, which powers off fully 4 hours after its last start.
 
 On webOS 5 and 6, Glasshouse Home runs beside LG's Home, and after some wakes from Quick Start+ the TV puts LG's Home in front by itself rather than its last input. Glasshouse Home is then opened over it, with LG's Home showing for about two seconds.
+
+#### Leave Open Home at power-on to LG
+
+Off by default. On, Glasshouse leaves LG's Open Home at power-on as you have it with Quick Start+ off too, as it does with Quick Start+ on. The TV then starts on LG's Home, as LG would, and Glasshouse Home takes its place once it is ready, about 25 seconds after power-on. Choose this if starting on the last input does not suit you: with an HDMI input as the last input, the TV can switch on the device on it over HDMI-CEC at every power-on. Changes made in LG's own settings are kept while this is on.
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
 
