@@ -21,7 +21,8 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 23);
+  assert.strictEqual(Object.keys(en).length, 24);
+  assert.strictEqual(en['habar.hint.watch'], 'OK to watch');
   assert.strictEqual(en['habar.hint.close'], 'Back to close');
   assert.strictEqual(en['habar.light.colour'], 'Colour');
   assert.strictEqual(haBar.barText('en-GB')['habar.empty'], 'No entities on bar yet');
@@ -129,6 +130,11 @@ var states = {
     state: 'open',
     attributes: { friendly_name: 'Blinds', current_position: 100 }
   },
+  'camera.door': {
+    entity_id: 'camera.door',
+    state: 'idle',
+    attributes: { friendly_name: 'Door camera', supported_features: 2 }
+  },
   'lock.front': {
     state: 'locked',
     attributes: { friendly_name: 'Front Door' }
@@ -222,6 +228,44 @@ var server = http.createServer(function (req, res) {
     res.end('{}');
   });
 });
+
+function testCamera(done) {
+  // A camera opens the camera card to watch, in a window or full screen, and
+  // whether or not control is withheld, as watching changes nothing.
+  var watched = [];
+  var videoOn = true;
+  haBar.init({ camera: {
+    videoOnTv: function () { return videoOn; },
+    watch: function (camera, title, full, cb) { watched.push([camera, title, full]); cb({ ok: true }); }
+  } });
+  var camSaved = haBar.saveConfig([{ id: 'camera.door', label: '', control: false, open: 'full' }, { id: 'light.desk', label: 'Desk', open: 'full' }]);
+  assert.strictEqual(camSaved.ok, true);
+  assert.deepEqual(haBar.listConfig().entities, [{ id: 'camera.door', label: '', control: false, open: 'full' }, { id: 'light.desk', label: 'Desk' }],
+    'open is kept for a camera only');
+  var camTile = haBar.formatTile(haBar.listConfig().entities[0], states['camera.door'], '');
+  assert.strictEqual(camTile.camera, true);
+  assert.strictEqual(camTile.readOnly, false, 'a camera opens with control withheld');
+  assert.strictEqual(camTile.video, true);
+  assert.strictEqual(camTile.full, true);
+  assert.strictEqual(camTile.valueText, 'Watch live');
+  videoOn = false;
+  assert.strictEqual(haBar.formatTile({ id: 'camera.door', label: '' }, states['camera.door'], '').video, false, 'no video on a TV without it');
+  assert.strictEqual(haBar.formatTile({ id: 'camera.door', label: '' }, { state: 'idle', attributes: { supported_features: 0 } }, '').video, false,
+    'no video from a camera without a stream');
+  videoOn = true;
+  var servicesBefore = serviceCalls.length;
+  haBar.act('camera.door', 'toggle', null, '', function (r) {
+    assert.strictEqual(r.ok, true, r.error);
+    assert.strictEqual(r.camera, true);
+    assert.deepEqual(watched, [['camera.door', 'Door camera', true]]);
+    assert.strictEqual(serviceCalls.length, servicesBefore, 'Home Assistant is not asked to change anything');
+    haBar.act('camera.door', 'step', 1, '', function (r2) {
+      assert.strictEqual(r2.ok, false, 'a camera does not step');
+      console.log('  \u2713 a camera opens its card to watch, full screen where set, with control withheld or not');
+      done();
+    });
+  });
+}
 
 var preloads = 0;
 var sub = null;
@@ -360,11 +404,12 @@ server.listen(0, '127.0.0.1', function () {
   var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'habar.js'), 'utf8');
   var controlled = JSON.parse(/HA_BAR_CONTROLLED = (\[[^\]]*\])/.exec(uiSrc)[1].replace(/'/g, '"'));
   ['light', 'switch', 'input_boolean', 'fan', 'climate', 'cover', 'lock', 'scene', 'script', 'button', 'input_button',
-    'sensor', 'binary_sensor', 'weather', 'person', 'number', 'select', 'media_player', 'camera'].forEach(function (domain) {
+    'sensor', 'binary_sensor', 'weather', 'person', 'number', 'select', 'media_player'].forEach(function (domain) {
     var readOnly = haBar.formatTile({ id: domain + '.x', label: '' }, { state: 'on', attributes: {} }, '').readOnly;
     assert.strictEqual(readOnly, controlled.indexOf(domain) === -1, domain + ': the dashboard and formatTile agree on control');
   });
   console.log('  \u2713 the dashboard offers Control only for the domains the bar acts on');
+
 
   // 2. Preload lifecycle
   haBar.start();
@@ -582,12 +627,14 @@ server.listen(0, '127.0.0.1', function () {
 
                                               climateModeChecks(function () {
                                                 // Clearing entities removes habar.json
+                                                testCamera(function () {
                                                 var cleared = haBar.saveConfig([]);
                                                 assert.strictEqual(cleared.ok, true);
                                                 assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
                                                 server.close(function () {
                                                   cleanup();
                                                   console.log('ALL test-habar.js assertions passed!');
+                                                });
                                                 });
                                               });
                                             });

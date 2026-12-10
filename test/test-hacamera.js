@@ -200,4 +200,39 @@ assert.strictEqual(haCamera.answer(typoToken, 'Unlock'), true);
 assert.deepEqual(events, [{ event_type: 'answer', id: 'typo', choice: 'Unlock', label: 'Unlock' }]);
 console.log('  ✓ a card with a wrong camera name is shown without a picture and answered as usual');
 
+// A camera watched from the Home Assistant bar: the camera alone, titled,
+// large or full screen, for ten minutes, and nothing told to Home Assistant
+// whatever becomes of it, as Home Assistant asked for no card.
+haCamera.init({ haReady: function () { return true; } });
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'full' }).card.size, 'full');
+events = [];
+launches = [];
+haCamera.watch('camera.street', 'Street', true, function (r) { result = r; });
+assert.strictEqual(result.ok, true);
+var watchToken = launches[0].params.token;
+var watching = haCamera.current(watchToken);
+assert.strictEqual(watching.size, 'full');
+assert.strictEqual(watching.title, 'Street');
+assert.strictEqual(watching.picture, true);
+assert.strictEqual(watching.options.length, 0);
+assert.strictEqual(watching.timeout, 600);
+assert.strictEqual(watching.watch, true, 'the page shows no countdown');
+assert.strictEqual(haCamera.answer(watchToken, '', 'dismissed'), true);
+haCamera.watch('camera.street', 'Street', false, function () {});
+assert.strictEqual(haCamera.current(launches[1].params.token).size, 'large');
+// A doorbell's card in its place is Home Assistant's, and told as usual.
+haCamera.show({ id: 'door', camera: 'camera.a' });
+assert.strictEqual(haCamera.close('door'), true);
+assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }], 'the watched cards were not published');
+console.log('  \u2713 a camera watched from the bar opens large or full screen, and Home Assistant hears nothing of it');
+
+// Video in the card from webOS 23 (8.x), where the browser is Chromium 94.
+haCamera.init({ webos: '4.4.3' });
+assert.strictEqual(haCamera.videoOnTv(), false);
+haCamera.init({ webos: '8.0.0' });
+assert.strictEqual(haCamera.videoOnTv(), true);
+haCamera.init({ webos: '9.2.2' });
+assert.strictEqual(haCamera.videoOnTv(), true);
+console.log('  \u2713 a TV plays camera video from webOS 8');
+
 console.log('\nALL test-hacamera.js assertions passed!\n');

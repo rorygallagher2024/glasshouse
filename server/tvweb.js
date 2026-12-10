@@ -804,6 +804,7 @@ haCamera.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
+  webos: telemetry.detectWebosVersion(),
   // A camera card opening closes the question's window: tell Home Assistant now.
   onShow: function () { askQuestion.replace(); },
   publish: function (ev) {
@@ -858,6 +859,7 @@ haBar.init({
   hour12: clockFormat.hour12,
   showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
+  camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||

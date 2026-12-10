@@ -251,6 +251,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (domain === 'lock') {
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     }
+    if (domain === 'camera') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>';
+    }
     if (domain === 'scene' || domain === 'script' || domain === 'button' || domain === 'input_button') {
       return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
     }
@@ -481,7 +484,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return;
     }
     var cur = tiles[focus];
-    var parts = cur && cur.readOnly ? [] : [isOneShot(cur && cur.domain) ? t('habar.hint.run', 'OK to run') : t('habar.hint.toggle', 'OK to toggle')];
+    var parts = cur && cur.readOnly ? [] : [cur && cur.camera ? t('habar.hint.watch', 'OK to watch') :
+      isOneShot(cur && cur.domain) ? t('habar.hint.run', 'OK to run') : t('habar.hint.toggle', 'OK to toggle')];
     if (cur && cur.adjustable) {
       parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
@@ -735,6 +739,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     render(true);
     request('POST', '/api/ha/bar/act', { id: targetId, action: action, value: value, prevState: targetState }, function (r) {
       if (busyId === targetId) busyId = '';
+      // A camera's card is going up: the bar makes way for it.
+      if (r && r.ok && r.camera) {
+        busyId = '';
+        return close();
+      }
       if (r && r.ok && r.tile) {
         for (var i = 0; i < tiles.length; i++) {
           if (tiles[i].id === r.tile.id) { tiles[i] = r.tile; break; }

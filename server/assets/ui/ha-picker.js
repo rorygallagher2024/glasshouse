@@ -5,6 +5,8 @@ let haPickerById = new Map();
 let haPickerConfigured = false;
 let haPickerError = '';
 let haPickerLoading = false;
+// Whether this TV plays a camera's video (the server's word), for the camera tags.
+let haPickerTvVideo = false;
 let haPickerWaiters = [];
 const haPickerResetListeners = [];
 const haPickerConfigs = Object.create(null);
@@ -22,6 +24,8 @@ let haPickerState = {
   query: '',
   domain: 'all',
   withUnit: false,
+  // Only cameras with video on this TV.
+  videoOnly: false,
   // The types the place it is used for takes (its config's domains), or all.
   allTypes: false,
   // An area's name, '' for entities with none, or 'all'.
@@ -32,6 +36,7 @@ let haPickerState = {
   domainCounts: Object.create(null),
   areaCounts: Object.create(null),
   otherTypes: 0,
+  anyVideo: false,
   anyUnit: false
 };
 
@@ -75,6 +80,7 @@ function enrichHaEntity(raw) {
     unit,
     area,
     unavailable: raw.unavailable === true,
+    video: raw.video === true,
     domain,
     objectId,
     nameLower: name.toLowerCase(),
@@ -96,6 +102,7 @@ async function ensureHaEntities(onLoaded) {
     const r = await fetch(api('/api/ha/entities'));
     const d = await r.json();
     haPickerConfigured = !!(d && d.configured);
+    haPickerTvVideo = !!(d && d.tvVideo);
     if (d && d.ok && d.configured && Array.isArray(d.entities)) {
       haPickerEntities = d.entities.map(enrichHaEntity);
       haPickerById = new Map(haPickerEntities.map(ent => [ent.id, ent]));
@@ -230,11 +237,13 @@ function haComputeMatches() {
   const counts = Object.create(null);
   const areaCounts = Object.create(null);
   const filtered = [];
-  let anyUnit = false, otherTypes = 0;
+  let anyUnit = false, otherTypes = 0, anyVideo = false;
+  const videoOnly = haPickerState.videoOnly;
 
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
     if (needUnit && !item.unit) continue;
+    if (videoOnly && !(item.video && haPickerTvVideo)) continue;
     if (tokens.length) {
       let ok = true;
       for (let j = 0; j < tokens.length; j++) {
@@ -249,6 +258,7 @@ function haComputeMatches() {
     areaCounts[item.area] = (areaCounts[item.area] || 0) + 1;
     if (haPickerState.area !== 'all' && item.area !== haPickerState.area) continue;
     if (item.unit) anyUnit = true;
+    if (item.video && haPickerTvVideo) anyVideo = true;
     counts[item.domain] = (counts[item.domain] || 0) + 1;
     if (haPickerState.domain !== 'all' && item.domain !== haPickerState.domain) continue;
     filtered.push({
@@ -281,6 +291,7 @@ function haComputeMatches() {
   haPickerState.areaCounts = areaCounts;
   haPickerState.otherTypes = fits ? otherTypes : 0;
   haPickerState.anyUnit = anyUnit;
+  haPickerState.anyVideo = anyVideo;
   return tokens;
 }
 
@@ -367,6 +378,7 @@ function haPickerResetFilters(key) {
   haPickerState.query = '';
   haPickerState.domain = 'all';
   haPickerState.withUnit = false;
+  haPickerState.videoOnly = false;
   haPickerState.allTypes = false;
   haPickerState.area = 'all';
   haPickerState.limit = HA_PICKER_PAGE;
@@ -389,6 +401,14 @@ function haPickerSetDomain(key, domain) {
 function haPickerToggleUnit(key) {
   if (haPickerState.key !== key) return;
   haPickerState.withUnit = !haPickerState.withUnit;
+  haPickerState.limit = HA_PICKER_PAGE;
+  haPickerState.kbIndex = -1;
+  haRenderPickerContents(key);
+}
+
+function haPickerToggleVideo(key) {
+  if (haPickerState.key !== key) return;
+  haPickerState.videoOnly = !haPickerState.videoOnly;
   haPickerState.limit = HA_PICKER_PAGE;
   haPickerState.kbIndex = -1;
   haRenderPickerContents(key);
@@ -439,6 +459,12 @@ function haRenderPickerBody(key, tokens) {
   const selLabel = t('ha.picker.selected', 'Selected');
   const addedLabel = t('ha.picker.added', 'Added');
   const unavailLabel = t('ha.picker.unavailable', 'Unavailable');
+  const videoLabel = t('ha.picker.video', 'Video');
+  const stillsLabel = t('ha.picker.stills', 'Stills only');
+  const videoTitle = t('ha.picker.videoTitle', 'Plays as video on this TV');
+  const stillsTitle = haPickerTvVideo
+    ? t('ha.picker.stillsTitle', 'Home Assistant has no video stream for this camera, so the TV shows its pictures')
+    : t('ha.picker.stillsTvTitle', 'This TV cannot play camera video, so it shows the camera\'s pictures');
   const noAreaLabel = t('ha.picker.noArea', 'No area');
   const kj = jsq(key);
   let lastGroup = null;
@@ -465,6 +491,9 @@ function haRenderPickerBody(key, tokens) {
         <span class="ha-pk-badges">
           ${item.unit ? `<span class="ha-pk-unit" translate="no">${esc(item.unit)}</span>` : ''}
           ${item.unavailable ? `<span class="ha-pk-tag off">${esc(unavailLabel)}</span>` : ''}
+          ${item.domain === 'camera' && !item.unavailable ? (item.video && haPickerTvVideo
+            ? `<span class="ha-pk-tag video" title="${esc(videoTitle)}">${esc(videoLabel)}</span>`
+            : `<span class="ha-pk-tag off" title="${esc(stillsTitle)}">${esc(stillsLabel)}</span>`) : ''}
           ${isCur ? `<span class="ha-pk-tag cur">${esc(selLabel)}</span>` : isUsed ? `<span class="ha-pk-tag used">${esc(addedLabel)}</span>` : ''}
         </span>
       </div>
@@ -518,7 +547,7 @@ function haRenderPickerContents(key) {
 
   const resetBtn = listEl.querySelector('.ha-pk-reset');
   if (resetBtn) {
-    resetBtn.hidden = !(haPickerState.query || haPickerState.domain !== 'all' || haPickerState.withUnit ||
+    resetBtn.hidden = !(haPickerState.query || haPickerState.domain !== 'all' || haPickerState.withUnit || haPickerState.videoOnly ||
       haPickerState.allTypes || haPickerState.area !== 'all');
   }
 
@@ -548,6 +577,14 @@ function haRenderPickerContents(key) {
           aria-pressed="${haPickerState.withUnit}"
           onmousedown="event.preventDefault(); haPickerToggleUnit('${kj}')">
         <span>${esc(t('ha.picker.withUnit', 'With unit'))}</span>
+      </button>`;
+    }
+    // Cameras this TV plays as video.
+    if (haPickerState.anyVideo || haPickerState.videoOnly) {
+      chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.videoOnly ? ' on' : ''}"
+          aria-pressed="${haPickerState.videoOnly}"
+          onmousedown="event.preventDefault(); haPickerToggleVideo('${kj}')">
+        <span>${esc(t('ha.picker.videoChip', 'Video cameras'))}</span>
       </button>`;
     }
     domains.forEach(dom => {
@@ -600,6 +637,7 @@ function haPickerOpen(key, query, focusSearch) {
   if (switching) {
     haPickerState.domain = 'all';
     haPickerState.withUnit = false;
+    haPickerState.videoOnly = false;
     haPickerState.allTypes = false;
     haPickerState.area = 'all';
   }

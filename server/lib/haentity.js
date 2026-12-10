@@ -1037,6 +1037,9 @@ function finishList(r, areas, cb) {
     // state, which this list does not give out (anyone who can reach the
     // dashboard could read every lock and presence through it).
     if (item.state === 'unavailable') entry.unavailable = true;
+    // A camera with a stream (CameraEntityFeature.STREAM), which the camera
+    // card can play as video on a TV that can.
+    if (/^camera\./.test(item.entity_id) && (Number(attrs.supported_features) & 2)) entry.video = true;
     if (areas[item.entity_id]) entry.area = areas[item.entity_id];
     out.push(entry);
   }

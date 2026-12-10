@@ -1009,6 +1009,7 @@ button.ha-pk-reset:hover{color:var(--w100);border-color:var(--w40)}
 }
 .ha-pk-opt.is-unavail .ha-pk-name,.ha-pk-opt.is-unavail .ha-pk-id{opacity:.55}
 .ha-pk-tag.off{color:var(--w60);background:var(--w06)}
+.ha-pk-tag.video{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .ha-pk-where{flex:none;margin-left:auto;font-size:12px;color:var(--w60);white-space:nowrap}
 button.ha-pk-chip{
   flex:none;display:inline-flex;align-items:center;gap:5px;min-height:0;height:27px;padding:0 10px;
@@ -1606,6 +1607,8 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-label{width:100%;min-width:0;box-sizing:border-box;height:34px;font-family:'Manrope';font-size:13px;color:var(--w100);background:transparent;border:1px solid var(--edge);padding:0 10px;border-radius:var(--r-sm);outline:none}
 .ha-bar-label:focus{border-color:var(--w100)}
 .ha-bar-ctl[aria-pressed="false"]{color:transparent}
+.ha-bar-ctl.ha-bar-full svg{display:block;margin:auto}
+.ha-bar-ctl.ha-bar-full[aria-pressed="false"]{color:var(--w40)}
 .ha-bar-legend{margin-top:10px;max-width:none;display:flex;align-items:center;gap:8px}
 /* The Control button as the rows draw it, smaller, so the note points at it. */
 .ha-bar-legend-box{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--edge);border-radius:var(--r-sm);color:var(--w80);font-size:13px;line-height:1}
