@@ -400,7 +400,7 @@ const RK_PICK_SVGS = {
   'media:volumeUp': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>',
   'media:volumeDown': '<polygon points="4,9 8,9 13,5 13,19 8,15 4,15"/><path d="M17 9.5a4 4 0 0 1 0 5"/>',
   'media:mute': '<polygon points="3,9 7,9 12,5 12,19 7,15 3,15"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
-  // webOS 11: Glasshouse Home's guide on the Guide key, and the input bar on the Input key.
+  // webOS 11: the Glasshouse IPTV guide on the Guide key, and the input bar on the Input key.
   guide: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9"/>',
   // LG's Home: a plain house, where Home Assistant's has a dot inside.
   lgHome: '<path d="M4 11l8-7 8 7"/><path d="M6 10v9h4v-5h4v5h4v-9"/>',
@@ -435,7 +435,7 @@ function qaDevSvg(dev) {
   return '<i class="dico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14v3l-2 3H7l-2-3z"/><path d="M8 15v3h8v-3"/></svg></i>';
 }
 
-// Choices that are Glasshouse's own show its icon: its Home, Home's guide.
+// Choices that are Glasshouse's own show its icon: its Home, the IPTV guide.
 const RK_GLASSHOUSE_IDS = { 'action:homeGuide': true, 'com.tvweb.home': true, 'com.tvweb.dashboard': true, 'com.tvweb.homebar': true };
 function rkChoiceIconHint(id) {
   const lists = [typeof rkData !== 'undefined' && rkData && rkData.choices, typeof qaData !== 'undefined' && qaData && qaData.choices];

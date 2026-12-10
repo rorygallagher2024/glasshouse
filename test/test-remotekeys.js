@@ -752,7 +752,7 @@ step(function (next) {
         assert.equal(JSON.parse(f.launched[1].params).glasshouse, 'guide');
         rk.getRemoteKeys(guard(function (after) {
           var guide = after.keys.filter(function (k) { return k.key === 'guide'; })[0];
-          assert.strictEqual(guide.opens, 'Glasshouse Home\'s guide');
+          assert.strictEqual(guide.opens, 'Glasshouse IPTV guide');
           // Glasshouse Home switched off: Guide is LG's again, the choice kept for its return.
           on = false;
           rk.availabilityChanged();
@@ -762,7 +762,7 @@ step(function (next) {
             assert.strictEqual(loadFilter().handle(1003, true, false), 'next');
             rk.getRemoteKeys(guard(function (whileOff) {
               var g = whileOff.keys.filter(function (k) { return k.key === 'guide'; })[0];
-              assert.strictEqual(g.opens, 'Glasshouse Home\'s guide', 'saved guide keeps its label while unavailable');
+              assert.strictEqual(g.opens, 'Glasshouse IPTV guide', 'saved guide keeps its label while unavailable');
               on = true;
               rk.availabilityChanged();
               setTimeout(function () {

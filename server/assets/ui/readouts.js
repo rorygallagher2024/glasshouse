@@ -720,6 +720,7 @@ async function tick() {
     // In standby, with the screen off or during pixel compensation the TV
     // refuses ("Invalid State change Request"), so the buttons say why first.
     const ssTvOff = isStandby || isScreenOff || isComp;
+    if (typeof iptvPowerChanged === 'function') iptvPowerChanged(isStandby || isComp);
     refuseScreensaver(q('btn_ss'), ssTvOff && !d.screenSaver ? SS_TV_OFF : ssOnInput ? SS_ONLY_IN_APPS : '');
     /* Same control on the Screensaver tab, where it says which way it will go:
        there is one command and the TV decides, so the label follows the TV. */

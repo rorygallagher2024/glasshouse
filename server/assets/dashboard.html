@@ -1299,7 +1299,13 @@ function glasshouseHomeRows(d) {
         'homeBarHaTile', d.layout.haBarInHomeBar === true));
     }
   }
-  if (!d.enabled || launcherOn) return r;
+  if (!d.enabled || launcherOn) {
+    if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
+      r.push(head(t('tab.iptv', 'IPTV')));
+      r.push(homeRowEntry('iptv', d));
+    }
+    return r;
+  }
   var c = d.catalogue, lay = d.layout;
   // The rows first, as the screen shows them; each opens a list of its own.
   if (c && lay) {
@@ -1310,6 +1316,13 @@ function glasshouseHomeRows(d) {
     });
   }
   r.push(head(t('home.customisation', 'Home customisation')));
+  if (d.supported.ok && d.keepLgAutoLaunchAvailable === true) {
+    r.push({ label: t('home.letLgHome', 'Let LG’s Home open at power-on'),
+             value: d.keepLgAutoLaunch ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.keepLgAutoLaunch ? 'on' : 'off',
+             act: can ? 'homeKeepLgAuto' : null, on: !!d.keepLgAutoLaunch,
+             press: d.keepLgAutoLaunch ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on'),
+             hint: t('home.letLgHomeDesc', 'With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.') });
+  }
   if (d.supported.ok && d.hideLgHomeAtStartAvailable !== false) {
     r.push({ label: t('home.hideLg', 'Hide LG’s Home while the TV starts'),
              value: d.hideLgHomeAtStart ? t('common.on', 'On') : t('common.off', 'Off'), cls: d.hideLgHomeAtStart ? 'on' : 'off',
@@ -1591,8 +1604,8 @@ function homeRowEntry(kind, d) {
   }
   // A playlist needs typing, so it is added in a browser.
   if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
-    return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=home',
-             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s Home tab, where its link or login can be typed.'),
+    return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
+             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
   }
   var shown = homeRowShown(kind, d), total = homeRowTotal(kind, d);
@@ -3703,6 +3716,11 @@ function activate() {
       r.value = t('apps.service.updating', 'Updating\u2026');
       render();
       return sendPost('/api/home/bar', { on: !r.on }, r.on ? t('tv.home.off', 'LG\u2019s Home is the TV\u2019s Home again') : t('home.bar.isOn', 'Glasshouse Bar opens on Home'));
+    case 'homeKeepLgAuto':
+      r.value = t('apps.service.updating', 'Updating\u2026');
+      render();
+      return sendPost('/api/home/keep-lg-auto-launch', { keepLgAutoLaunch: !r.on },
+                      r.on ? t('tv.flash.switchedOff', 'Switched off') : t('tv.flash.switchedOn', 'Switched on'));
     case 'homeHideLg':
       if (!r.on && confirmFirst(r, t('home.hideLgConfirm', 'Press again to hide it'))) return;
       r.value = t('apps.service.updating', 'Updating\u2026');
