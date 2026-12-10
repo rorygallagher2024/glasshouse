@@ -493,12 +493,12 @@ function syncBootScript(disabledList) {
   lines.push('  mkdir -p /run/systemd/transient');
 
   /*
-   * Masked, then reloaded, then stopped: stopped before the reload, a unit
-   * the boot had already started could start again unmasked. On a C2
-   * (webOS 9.2.2) LG's usage logger, up 16 s into a boot and stopped by
-   * the hook at 28 s, was running again until the check 30 s after the
-   * server started stopped it. The helpers the hub starts for a service
-   * are no units, and are ended by name.
+   * Masked, then reloaded, then stopped, so a unit the boot starts after the
+   * stop finds its mask in force. One that ignores SIGTERM is killed 3 s
+   * later: on a C2 (webOS 9.2.2) LG's usage logger, up 16 s into a boot and
+   * stopped by the hook at 28 s, sat in deactivating until systemd's 90 s
+   * stop timeout. The helpers the hub starts for a service are no units,
+   * and are ended by name.
    */
   var upstartJobs = [];
   var seenUnits = {};
@@ -525,8 +525,13 @@ function syncBootScript(disabledList) {
   }
   lines.push('  systemctl daemon-reload 2>/dev/null');
   lines = lines.concat(stops);
-  if (helpers.length) {
+  if (stops.length) {
     lines.push('  sleep 3');
+    Object.keys(seenUnits).forEach(function (unit) {
+      lines.push('  systemctl kill -s KILL "' + unit + '" 2>/dev/null');
+    });
+  }
+  if (helpers.length) {
     lines.push('  killall -q ' + helpers.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
   }
 

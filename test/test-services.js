@@ -289,6 +289,9 @@ function testMultiUnitVoiceAndSharedHold() {
       // The hub's voice helpers are no units: ended by name after the stops.
       assert.ok(/killall -q [^\n]*"voiceinput_sound"/.test(hook), hook);
       assert.ok(hook.lastIndexOf('systemctl stop --no-block') < hook.indexOf('killall -q'), 'helpers ended after the stops');
+      // One that ignores SIGTERM is killed, rather than left to systemd's 90 s stop timeout.
+      assert.ok(hook.indexOf('systemctl kill -s KILL "voiceinput.service"') > hook.lastIndexOf('systemctl stop --no-block'), hook);
+      assert.ok(hook.indexOf('sleep 3') < hook.indexOf('systemctl kill -s KILL'), 'a moment to stop first');
 
       // Remote keys releases voiceconductor (AI key back to Default), while voice stays off: voiceconductor must stay masked.
       cmds = [];
