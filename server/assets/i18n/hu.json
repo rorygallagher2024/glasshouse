@@ -4400,6 +4400,8 @@
  "srv.lgs.wbResetFailed": {"text": "A tévé nem állította vissza a fehéregyensúlyt.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"text": "A Glasshouse IPTV műsorújságját nem sikerült telepíteni a tévére. Próbálja újra egy pillanat múlva.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "ennek a tévének a bemeneti sávja nem rejthető el biztonságosan ezen a firmware-en"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Hangvezérlés és mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Az LG hangasszisztens-, hangbeviteli és mikrofonszolgáltatásai. Kikapcsolva a hangalapú keresés, a kéz nélküli ébresztőszavak és a mikrofon gomb nem működik."},
  "habar.hint.run": {"from": "OK to run", "text": "OK a futtatáshoz"},
  "habar.hint.toggle": {"from": "OK to toggle", "text": "OK a váltáshoz"},
  "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Fel/Le a hőmérséklethez"},

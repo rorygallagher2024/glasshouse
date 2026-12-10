@@ -4533,6 +4533,8 @@
  "srv.lgs.wbResetFailed": {"text": "TV:n återställde inte vitbalansen.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"text": "Glasshouse IPTV-guide kunde inte läggas på TV:n. Försök igen om en stund.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "den här TV:ns ingångsbanderoll kan inte döljas säkert på den här inbyggda programvaran"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Röststyrning och mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LG:s röstassistent-, röstinmatnings- och mikrofontjänster. Avstängda slutar röstsökning, röstaktivering och mikrofonknappen att fungera."},
  "habar.hint.colour": {"from": "Hold OK for colour", "text": "Håll in OK för färg"},
  "habar.hint.warmth": {"from": "Hold OK for warmth", "text": "Håll in OK för färgtemperatur"},
  "habar.light.brightness": {"from": "Brightness", "text": "Ljusstyrka"},

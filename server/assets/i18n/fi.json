@@ -4437,6 +4437,8 @@
  "srv.lgs.wbResetFailed": {"text": "Televisio ei palauttanut valkotasapainoa.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"text": "Glasshouse IPTV -opasta ei voitu asentaa TV:hen. Yritä hetken kuluttua uudelleen.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "tämän television tulobanneria ei voida piilottaa turvallisesti tällä laiteohjelmistolla"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Ääniohjaus ja mikrofoni"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LG:n ääniavustaja-, äänisyöte- ja mikrofonipalvelut. Pois päältä äänihaku, handsfree-herätyssanat ja mikrofonipainike lakkaavat toimimasta."},
  "habar.hint.run": {"from": "OK to run", "text": "OK suorittaa"},
  "habar.hint.toggle": {"from": "OK to toggle", "text": "OK vaihtaa tilaa"},
  "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Ylös/Alas: lämpötila"},

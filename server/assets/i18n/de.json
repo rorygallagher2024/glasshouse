@@ -1211,6 +1211,8 @@
  "srv.lgs.wbResetFailed": {"text": "Der Fernseher hat den Weißabgleich nicht zurückgesetzt.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"text": "Der Glasshouse-IPTV-Guide konnte nicht auf dem Fernseher installiert werden. Versuchen Sie es gleich noch einmal.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "das Eingangsbanner dieses Fernsehers lässt sich auf dieser Firmware nicht sicher ausblenden"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Sprachsteuerung und Mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LGs Sprachassistent-, Spracheingabe- und Mikrofon-Dienste. Ausgeschaltet funktionieren Sprachsuche, Sprachaktivierung und die Mikrofontaste nicht mehr."},
  "habar.hint.run": {"from": "OK to run", "text": "OK zum Ausführen"},
  "habar.hint.toggle": {"from": "OK to toggle", "text": "OK zum Umschalten"},
  "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Hoch/Runter für Temperatur"},

@@ -4879,3 +4879,22 @@ press and the release without waiting for an answer
 (`/api/remotekeys/brightness/hold`), and the server writes each step, repeats
 it while the key is held and opens the level bar's app. On webOS 5 to 10 the
 filter keeps doing this itself.
+
+## Voice control services and dynamic helpers (C2, webOS 9.2.2)
+
+Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone
+switch (#1797):
+
+- Three `Type=static` Luna services run as standalone systemd units with no reverse
+  dependencies beyond `webos-cbd.target` and `webos-mbd.target`:
+  `voiceinput.service` (1.2 MB), `voiceconductor.service` (3.6 MB) and
+  `com.webos.service.microphone.service` (0.5 MB; 2024 LG header, absent on older
+  webOS versions). None of these units exist on a B8 (webOS 4.4.3).
+- While running, the voice stack also launches `Type=dynamic` helper daemons under
+  `ls-hubd`: `voiceinput_sound` (5.5 MB RSS), `voiceinput_preprocessor` (6.0 MB),
+  `voiceinput_hidraw` (4.6 MB, holding `/dev/hidraw0` open) and `voiceclick`
+  (8.4 MB), plus `voiceinput_network` when used.
+- Masking and stopping only the three systemd units mid-session leaves those dynamic
+  helpers running until reboot. Sending `SIGTERM` to them after masking the three
+  units stops them cleanly and nothing else on the TV respawns them; unmasking and
+  starting the three units restores them cleanly.

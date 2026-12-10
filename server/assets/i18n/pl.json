@@ -4460,6 +4460,8 @@
  "srv.lgs.wbResetFailed": {"text": "Telewizor nie zresetował balansu bieli.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"text": "Nie udało się umieścić przewodnika Glasshouse IPTV na telewizorze. Spróbuj ponownie za chwilę.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "banera wejścia tego telewizora nie można bezpiecznie ukryć na tym oprogramowaniu"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Sterowanie głosem i mikrofon"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Usługi asystenta głosowego, rozpoznawania mowy i mikrofonu LG. Po wyłączeniu wyszukiwanie głosowe, wybudzanie głosem i przycisk mikrofonu przestają działać."},
  "apps.pushed.adblockFull": {"text": "Już zablokowane na poziomie sieci, gdy blokada reklam Wszystko jest włączona.", "from": "Already blocked at the network level while Everything ad blocking is on."},
  "apps.pushed.desc": {"text": "Automatycznie odinstalowuje nowe aplikacje promocyjne, które LG po cichu wgrywa na telewizor, a sklep LG Content Store dalej działa. Istniejące aplikacje zostają nietknięte.", "from": "Automatically uninstalls new promotional stub apps LG pushes to the TV in the background, while keeping the LG Content Store working. Existing apps are left alone."},
  "apps.pushed.removed": {"text": "Usunięto: {names}", "from": "Removed: {names}"},

@@ -4402,6 +4402,8 @@
  "srv.lgs.wbResetFailed": {"text": "TV không đặt lại cân bằng trắng.", "from": "The TV did not reset the white balance."},
  "srv.remoteKeys.homeGuideInstall": {"text": "Không thể cài đặt lịch phát sóng Glasshouse IPTV lên TV. Vui lòng thử lại sau giây lát.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "không thể ẩn biểu ngữ cổng vào một cách an toàn trên phiên bản phần mềm này"},
+ "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Điều khiển giọng nói và Micrô"},
+ "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Các dịch vụ trợ lý giọng nói, nhập giọng nói và micrô của LG. Khi tắt, tìm kiếm bằng giọng nói, từ khóa đánh thức rảnh tay và nút micrô sẽ ngừng hoạt động."},
  "habar.hint.run": {"from": "OK to run", "text": "OK để chạy"},
  "habar.hint.toggle": {"from": "OK to toggle", "text": "OK để bật/tắt"},
  "habar.hint.temp": {"from": "Up/Down for temperature", "text": "Lên/Xuống để chỉnh nhiệt độ"},
