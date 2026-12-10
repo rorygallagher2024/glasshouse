@@ -41,26 +41,39 @@
 #preview.full #pvNote{line-height:1080px;font-size:34px;background:#000}
 #player{position:absolute;left:0;top:0;width:1920px;height:1080px;z-index:5;display:none}
 .playing #player{display:block}
-#band{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:110px 112px 64px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;
+#band{position:absolute;left:0;right:0;bottom:0;z-index:1;padding:110px 112px 64px 24px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;
   background:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,.92) 80px,#000 110px);opacity:0;visibility:hidden;
   -webkit-transition:opacity .2s,visibility 0s .2s;transition:opacity .2s,visibility 0s .2s}
 #player.band #band{opacity:1;visibility:visible;-webkit-transition-delay:0s;transition-delay:0s}
-/* The band's logo: larger than a tile's, level with the name and the line below it. */
-#band .glyph{display:-webkit-flex;display:flex;-webkit-flex:0 0 auto;flex:0 0 auto;width:220px;height:96px;margin-bottom:30px;-webkit-align-items:flex-end;align-items:flex-end}
-#band .glyph img{max-width:184px;max-height:96px}
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-#bdName{font-family:'Outfit',sans-serif;font-size:52px;line-height:1.1;font-weight:300;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bdLine{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-top:14px;font-size:25px;white-space:nowrap}
-#bdLine b,#bdNext b{font-weight:400;color:#6b665e;margin-right:12px}
+/* Laid out as the dashboard's IPTV Watch card, at twice its size: number and name on one line,
+   the title with its times at the right above the bar, and Next under it. */
+#bdHead{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-bottom:10px;white-space:nowrap}
+#bdNum{-webkit-flex:0 0 auto;flex:0 0 auto;margin-right:18px;font-size:46px;line-height:1.2;font-weight:600;color:#a39d93}
+#bdNum:empty{display:none}
+/* The logo at the band's left, in a box of a tuner picon's shape (220x132) whatever its own, so the text
+   starts at the same place on every channel, as far from the box as the box is from the screen's edge.
+   fitBandLogo places the logo in it. 22px, not 24: the letters and the bar's round end start 1-2px into the text. */
+#band .glyph{position:relative;-webkit-flex:0 0 auto;flex:0 0 auto;width:250px;height:150px;margin-right:22px}
+#band .glyph img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+#bdName{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;font-size:46px;line-height:1.2;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bdLine{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;font-size:30px;white-space:nowrap}
 #bdLine .t,#bdNext .t{color:#a39d93;margin-right:22px}
-#bdNow{-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-/* Next, or an archive's place in it, under the progress bar, so Now has the line to itself. */
-#bdNext{margin-top:14px;font-size:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a39d93}
+#bdNow{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#d8d3cb}
+#bdTime{-webkit-flex:0 0 auto;flex:0 0 auto;padding-left:40px;font-size:26px;color:#a39d93}
+#bdTime:empty{display:none}
+#band .bar{height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.1);margin:8px 0 6px}
+#band .bar i{display:block;height:100%;border-radius:3px;background:rgba(255,255,255,.7)}
+#bdNext{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;font-size:27px;white-space:nowrap;color:#a39d93}
+#bdNext .nx{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* Next's start, under the end of the bar, as the times above it. */
+#bdNext .at{-webkit-flex:0 0 auto;flex:0 0 auto;padding-left:40px;font-size:26px}
 #bdNext:empty{display:none}
-#band .bar{height:2px;background:#2a2825;margin-top:18px}
-#band .bar i{display:block;height:100%;background:#ece7df}
-#bdFmt{-webkit-flex:0 0 auto;flex:0 0 auto;margin:0 0 4px 56px;font-size:21px;color:#6b665e;white-space:nowrap;text-align:right;line-height:1.5}
-#bdFmt span{display:block}
+#bdNext b{font-size:22px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#6b665e;margin-right:12px}
+/* The stream's details and the keys' hints, which come and go: one line along the screen's bottom, ending
+   under the bar's end, out of the row so the bar keeps its length whatever they say. */
+#bdFmt{position:absolute;left:24px;right:112px;bottom:18px;font-size:21px;line-height:1.5;color:#6b665e;white-space:nowrap;overflow:hidden;text-align:right}
+#bdFmt span{margin-left:36px}
 /* A dark band behind it: the picture under it can be light. */
 #pmsg{position:absolute;left:0;right:0;top:430px;padding:44px 0;text-align:center;display:none;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.8) 28%,rgba(0,0,0,.8) 72%,rgba(0,0,0,0));
