@@ -30,8 +30,15 @@ var server = http.createServer(function (req, res) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify([
       { entity_id: 'sensor.watts', state: '420', attributes: { friendly_name: 'House Power', unit_of_measurement: 'W' } },
-      { entity_id: 'lock.front_door', state: 'locked', attributes: { friendly_name: 'Front Door' } }
+      { entity_id: 'lock.front_door', state: 'locked', attributes: { friendly_name: 'Front Door' } },
+      { entity_id: 'light.porch', state: 'unavailable', attributes: { friendly_name: 'Porch' } }
     ]));
+  }
+  // The areas, as the entity list's template renders them.
+  if (req.url === '/api/template' && req.method === 'POST') {
+    if (auth !== 'Bearer tok') { res.writeHead(401); return res.end(''); }
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    return res.end('[["lock.front_door", "Hall"],["light.porch", "Garden"],null]');
   }
   if (req.url === ENTITY) {
     if (auth !== 'Bearer tok') { res.writeHead(401); return res.end('{}'); }
@@ -732,11 +739,13 @@ server.listen(0, '127.0.0.1', function () {
                       haEntity.list(function (r11) {
                         assert.strictEqual(r11.ok, true, r11.error);
                         assert.deepEqual(r11.entities, [
-                          { id: 'lock.front_door', name: 'Front Door', unit: '' },
+                          { id: 'light.porch', name: 'Porch', unit: '', unavailable: true, area: 'Garden' },
+                          { id: 'lock.front_door', name: 'Front Door', unit: '', area: 'Hall' },
                           { id: 'sensor.watts', name: 'House Power', unit: 'W' }
                         ]);
                         assert.strictEqual(haEntity.status().state, 'connected');
                         console.log('  \u2713 list() returns sorted entity metadata without exposing state values');
+                        console.log('  \u2713 list() gives each entity\'s area, and marks the unavailable ones');
 
                         // 9. enabled toggle disables HA API without dropping saved url/token
                         haEntity.update({ enabled: false });

@@ -22,10 +22,16 @@ let haPickerState = {
   query: '',
   domain: 'all',
   withUnit: false,
+  // The types the place it is used for takes (its config's domains), or all.
+  allTypes: false,
+  // An area's name, '' for entities with none, or 'all'.
+  area: 'all',
   limit: HA_PICKER_PAGE,
   kbIndex: -1,
   matches: [],
   domainCounts: Object.create(null),
+  areaCounts: Object.create(null),
+  otherTypes: 0,
   anyUnit: false
 };
 
@@ -62,15 +68,19 @@ function enrichHaEntity(raw) {
   const objectId = dot > 0 ? id.slice(dot + 1) : id;
   const name = typeof raw.name === 'string' ? raw.name : '';
   const unit = typeof raw.unit === 'string' ? raw.unit : '';
+  const area = typeof raw.area === 'string' ? raw.area : '';
   return {
     id,
     name,
     unit,
+    area,
+    unavailable: raw.unavailable === true,
     domain,
     objectId,
     nameLower: name.toLowerCase(),
     objLower: objectId.toLowerCase(),
-    hay: (id + ' ' + name + ' ' + unit).toLowerCase()
+    areaLower: area.toLowerCase(),
+    hay: (id + ' ' + name + ' ' + unit + ' ' + area).toLowerCase()
   };
 }
 
@@ -210,13 +220,17 @@ function haHighlightText(text, tokens) {
 
 function haComputeMatches() {
   const list = haPickerEntities || [];
+  const cfg = haPickerConfigs[haPickerState.key] || {};
   const raw = String(haPickerState.query || '').trim().toLowerCase();
   const tokens = raw ? raw.split(/\s+/).filter(Boolean) : [];
   const firstTok = tokens[0] || '';
   const needUnit = haPickerState.withUnit;
+  // The types this place takes, unless the user asked to see the others.
+  const fits = Array.isArray(cfg.domains) && cfg.domains.length ? new Set(cfg.domains) : null;
   const counts = Object.create(null);
+  const areaCounts = Object.create(null);
   const filtered = [];
-  let anyUnit = false;
+  let anyUnit = false, otherTypes = 0;
 
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
@@ -228,6 +242,12 @@ function haComputeMatches() {
       }
       if (!ok) continue;
     }
+    if (fits && !fits.has(item.domain)) {
+      otherTypes++;
+      if (!haPickerState.allTypes) continue;
+    }
+    areaCounts[item.area] = (areaCounts[item.area] || 0) + 1;
+    if (haPickerState.area !== 'all' && item.area !== haPickerState.area) continue;
     if (item.unit) anyUnit = true;
     counts[item.domain] = (counts[item.domain] || 0) + 1;
     if (haPickerState.domain !== 'all' && item.domain !== haPickerState.domain) continue;
@@ -237,7 +257,16 @@ function haComputeMatches() {
     });
   }
 
+  // Without a search, by area (as Home Assistant groups them), those with
+  // none last; a search keeps its best matches first. Unavailable ones last.
+  const byArea = !raw && haPickerState.area === 'all';
   filtered.sort((a, b) => {
+    if (a.item.unavailable !== b.item.unavailable) return a.item.unavailable ? 1 : -1;
+    if (byArea && a.item.areaLower !== b.item.areaLower) {
+      if (!a.item.areaLower) return 1;
+      if (!b.item.areaLower) return -1;
+      return a.item.areaLower < b.item.areaLower ? -1 : 1;
+    }
     if (a.score !== b.score) return a.score - b.score;
     const na = a.item.nameLower || a.item.objLower;
     const nb = b.item.nameLower || b.item.objLower;
@@ -247,7 +276,10 @@ function haComputeMatches() {
   });
 
   haPickerState.matches = filtered.map(x => x.item);
+  haPickerState.grouped = byArea && Object.keys(areaCounts).some(k => k);
   haPickerState.domainCounts = counts;
+  haPickerState.areaCounts = areaCounts;
+  haPickerState.otherTypes = fits ? otherTypes : 0;
   haPickerState.anyUnit = anyUnit;
   return tokens;
 }
@@ -274,6 +306,7 @@ function haEnsurePickerShell(listEl, key) {
         <input type="search" class="ha-pk-search" autocomplete="off" spellcheck="false"
           placeholder="${esc(t('ha.picker.searchPlaceholder', 'Search by name, entity ID, or unit\u2026'))}"
           aria-label="${esc(t('ha.picker.searchLabel', 'Filter entities'))}">
+        <select class="ha-pk-area" hidden aria-label="${esc(t('ha.picker.areaLabel', 'Filter by area'))}"></select>
         <button type="button" class="ha-pk-reset" hidden>${esc(t('ha.picker.reset', 'Reset'))}</button>
       </div>
       <div class="ha-pk-chips" role="tablist" aria-label="${esc(t('ha.picker.filterType', 'Filter by type'))}"></div>
@@ -291,6 +324,16 @@ function haEnsurePickerShell(listEl, key) {
   });
   searchInp.addEventListener('keydown', ev => {
     haPickerKeydown(ev, key);
+  });
+
+  const areaSel = listEl.querySelector('.ha-pk-area');
+  areaSel.addEventListener('change', () => {
+    if (haPickerState.key !== key) return;
+    const v = areaSel.value;
+    haPickerState.area = v === 'all' ? 'all' : v === 'none' ? '' : v.slice(2);
+    haPickerState.limit = HA_PICKER_PAGE;
+    haPickerState.kbIndex = -1;
+    haRenderPickerContents(key);
   });
 
   const resetBtn = listEl.querySelector('.ha-pk-reset');
@@ -324,6 +367,8 @@ function haPickerResetFilters(key) {
   haPickerState.query = '';
   haPickerState.domain = 'all';
   haPickerState.withUnit = false;
+  haPickerState.allTypes = false;
+  haPickerState.area = 'all';
   haPickerState.limit = HA_PICKER_PAGE;
   haPickerState.kbIndex = -1;
   const cfg = haPickerConfigs[key];
@@ -344,6 +389,15 @@ function haPickerSetDomain(key, domain) {
 function haPickerToggleUnit(key) {
   if (haPickerState.key !== key) return;
   haPickerState.withUnit = !haPickerState.withUnit;
+  haPickerState.limit = HA_PICKER_PAGE;
+  haPickerState.kbIndex = -1;
+  haRenderPickerContents(key);
+}
+
+function haPickerToggleAllTypes(key) {
+  if (haPickerState.key !== key) return;
+  haPickerState.allTypes = !haPickerState.allTypes;
+  haPickerState.domain = 'all';
   haPickerState.limit = HA_PICKER_PAGE;
   haPickerState.kbIndex = -1;
   haRenderPickerContents(key);
@@ -384,27 +438,40 @@ function haRenderPickerBody(key, tokens) {
   const usedSet = usedRaw instanceof Set ? usedRaw : Array.isArray(usedRaw) ? new Set(usedRaw) : null;
   const selLabel = t('ha.picker.selected', 'Selected');
   const addedLabel = t('ha.picker.added', 'Added');
+  const unavailLabel = t('ha.picker.unavailable', 'Unavailable');
+  const noAreaLabel = t('ha.picker.noArea', 'No area');
   const kj = jsq(key);
+  let lastGroup = null;
 
   let html = shown.map((item, idx) => {
+    // A heading for each area while the list is grouped by area.
+    let head = '';
+    const group = item.unavailable ? '\u0000unavailable' : item.area;
+    if (haPickerState.grouped && group !== lastGroup) {
+      lastGroup = group;
+      const label = item.unavailable ? unavailLabel : (item.area || noAreaLabel);
+      head = `<div class="ha-pk-group" role="presentation">${esc(label)}</div>`;
+    }
     const isCur = !!(curId && curId === item.id);
     const isUsed = !isCur && !!(usedSet && usedSet.has(item.id));
     const isAct = idx === haPickerState.kbIndex;
     const titleHtml = haHighlightText(item.name || item.objectId, tokens);
     const idHtml = haHighlightText(item.id, tokens);
-    return `<div class="ha-pk-opt${isCur ? ' is-current' : ''}${isUsed ? ' is-used' : ''}${isAct ? ' act' : ''}"
+    return head + `<div class="ha-pk-opt${isCur ? ' is-current' : ''}${isUsed ? ' is-used' : ''}${item.unavailable ? ' is-unavail' : ''}${isAct ? ' act' : ''}"
         role="option" aria-selected="${isCur || isAct ? 'true' : 'false'}" data-idx="${idx}" data-entity="${esc(item.id)}"
         onmousedown="event.preventDefault(); haPickerSelect('${kj}', '${jsq(item.id)}')">
       <div class="ha-pk-row1">
         <span class="ha-pk-name" translate="no">${titleHtml}</span>
         <span class="ha-pk-badges">
           ${item.unit ? `<span class="ha-pk-unit" translate="no">${esc(item.unit)}</span>` : ''}
+          ${item.unavailable ? `<span class="ha-pk-tag off">${esc(unavailLabel)}</span>` : ''}
           ${isCur ? `<span class="ha-pk-tag cur">${esc(selLabel)}</span>` : isUsed ? `<span class="ha-pk-tag used">${esc(addedLabel)}</span>` : ''}
         </span>
       </div>
       <div class="ha-pk-row2">
         <span class="ha-pk-dom" data-tone="${esc(haDomainTone(item.domain))}" translate="no">${esc(item.domain)}</span>
         <span class="ha-pk-id" translate="no">${idHtml}</span>
+        ${item.area && !haPickerState.grouped && haPickerState.area === 'all' ? `<span class="ha-pk-where" translate="no">${haHighlightText(item.area, tokens)}</span>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -451,7 +518,22 @@ function haRenderPickerContents(key) {
 
   const resetBtn = listEl.querySelector('.ha-pk-reset');
   if (resetBtn) {
-    resetBtn.hidden = !(haPickerState.query || haPickerState.domain !== 'all' || haPickerState.withUnit);
+    resetBtn.hidden = !(haPickerState.query || haPickerState.domain !== 'all' || haPickerState.withUnit ||
+      haPickerState.allTypes || haPickerState.area !== 'all');
+  }
+
+  const areaSel = listEl.querySelector('.ha-pk-area');
+  if (areaSel) {
+    const areaCounts = haPickerState.areaCounts;
+    const names = Object.keys(areaCounts).filter(a => a).sort((a, b) => a.localeCompare(b));
+    if (haPickerState.area !== 'all' && haPickerState.area && names.indexOf(haPickerState.area) === -1) names.push(haPickerState.area);
+    areaSel.hidden = !names.length;
+    // Values: 'all', 'none' (no area), or 'a:' and the area's name.
+    let opts = `<option value="all">${esc(t('ha.picker.allAreas', 'All areas'))}</option>`;
+    names.forEach(a => { opts += `<option value="${esc('a:' + a)}">${esc(a)} (${areaCounts[a] || 0})</option>`; });
+    if (areaCounts[''] || haPickerState.area === '') opts += `<option value="none">${esc(t('ha.picker.noArea', 'No area'))} (${areaCounts[''] || 0})</option>`;
+    areaSel.innerHTML = opts;
+    areaSel.value = haPickerState.area === 'all' ? 'all' : haPickerState.area === '' ? 'none' : 'a:' + haPickerState.area;
   }
 
   const chipsEl = listEl.querySelector('.ha-pk-chips');
@@ -477,6 +559,14 @@ function haRenderPickerContents(key) {
         <span>${esc(haDomainLabel(dom))}</span><span class="ha-pk-chip-n">${cnt}</span>
       </button>`;
     });
+    // The types this place does not take, behind a chip of their own.
+    if (haPickerState.otherTypes || haPickerState.allTypes) {
+      chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.allTypes ? ' on' : ''}"
+          aria-pressed="${haPickerState.allTypes}"
+          onmousedown="event.preventDefault(); haPickerToggleAllTypes('${kj}')">
+        <span>${esc(t('ha.picker.otherTypes', 'Other types'))}</span><span class="ha-pk-chip-n">${haPickerState.otherTypes}</span>
+      </button>`;
+    }
     chipsEl.innerHTML = chipsHtml;
   }
 
@@ -510,6 +600,8 @@ function haPickerOpen(key, query, focusSearch) {
   if (switching) {
     haPickerState.domain = 'all';
     haPickerState.withUnit = false;
+    haPickerState.allTypes = false;
+    haPickerState.area = 'all';
   }
   haPickerState.limit = HA_PICKER_PAGE;
   haPickerState.kbIndex = -1;

@@ -14,6 +14,9 @@ if (typeof haPickerRegister === 'function') {
   haPickerRegister('ha:bar', {
     listId: 'ha-bar-picker',
     inputId: 'ha-bar-add',
+    // What the bar shows: controls, and sensors as readings.
+    domains: ['light', 'switch', 'input_boolean', 'climate', 'fan', 'cover', 'lock', 'scene', 'script',
+      'button', 'input_button', 'media_player', 'sensor', 'binary_sensor'],
     getUsedIds: () => haBarEntities.map(item => item.id),
     onPick: id => {
       const inp = q('ha-bar-add');

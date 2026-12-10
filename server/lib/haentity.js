@@ -87,6 +87,7 @@ var wsCalls = {};
 var WS_CALL_MS = 10000;
 
 function init(opts) {
+  areaCache = null;
   opts = opts || {};
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
@@ -966,42 +967,81 @@ function status() {
 /**
  * Fetches available entities (id, friendly name, unit) from Home Assistant without states.
  */
+/*
+ * Each entity's area, as Home Assistant's own pickers group them: an
+ * entity's area, or its device's. One template request (Home Assistant's
+ * REST API has no area list), kept for AREA_CACHE_MS. cb(areas) with
+ * { entity_id: area name }, empty if Home Assistant would not render it.
+ */
+var AREA_CACHE_MS = 10 * 60 * 1000;
+var AREA_TEMPLATE = '[{% for s in states %}{% set a = area_name(s.entity_id) %}' +
+  '{% if a %}{{ [s.entity_id, a] | to_json }},{% endif %}{% endfor %}null]';
+var areaCache = null;
+function areasFor(cb) {
+  if (areaCache && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  requestHaJson(cfg.url + '/api/template', cfg.token, { method: 'POST', body: { template: AREA_TEMPLATE },
+    maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
+    var areas = {};
+    if (r.ok && Array.isArray(r.body)) {
+      for (var i = 0; i < r.body.length; i++) {
+        var pair = r.body[i];
+        if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') areas[pair[0]] = pair[1];
+      }
+      areaCache = { at: Date.now(), areas: areas };
+    }
+    cb(areas);
+  });
+}
+
 function list(cb) {
   cb = cb || function () {};
   if (!configured()) {
     return cb({ ok: false, error: msg('srv.ha.notConfigured', 'Home Assistant is not configured') });
   }
+  var areas = null, states = null;
+  areasFor(function (a) { areas = a; if (states) finishList(states, areas, cb); });
   requestHaJson(cfg.url + '/api/states', cfg.token, { maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
-    if (r.tooLarge) {
-      // Home Assistant answered, so the connection is fine: only the picker is lost.
-      return cb({ ok: false, error: msg('srv.ha.tooManyEntities',
-        'Home Assistant has more entities than the TV can list (over {mb} MB): type entity IDs instead, such as sensor.outdoor_temperature',
-        { mb: MAX_LIST_BYTES / 1024 / 1024 }) });
-    }
-    if (!r.ok) {
-      lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
-      return cb(r);
-    }
-    if (!Array.isArray(r.body)) {
-      lastStatus = { ok: false, message: '', error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list'), checkedAt: Date.now() };
-      return cb({ ok: false, error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list') });
-    }
-    lastStatus = { ok: true, message: lastStatus.message || 'API running.', error: '', checkedAt: Date.now() };
-    lastLatencyMs = r.ms;
-    var out = [];
-    for (var i = 0; i < r.body.length; i++) {
-      var item = r.body[i];
-      if (!item || typeof item.entity_id !== 'string') continue;
-      var attrs = item.attributes && typeof item.attributes === 'object' ? item.attributes : {};
-      out.push({
-        id: item.entity_id,
-        name: typeof attrs.friendly_name === 'string' ? attrs.friendly_name : '',
-        unit: typeof attrs.unit_of_measurement === 'string' ? attrs.unit_of_measurement : ''
-      });
-    }
-    out.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
-    cb({ ok: true, entities: out });
+    states = r;
+    if (areas) finishList(states, areas, cb);
   });
+}
+
+function finishList(r, areas, cb) {
+  if (r.tooLarge) {
+    // Home Assistant answered, so the connection is fine: only the picker is lost.
+    return cb({ ok: false, error: msg('srv.ha.tooManyEntities',
+      'Home Assistant has more entities than the TV can list (over {mb} MB): type entity IDs instead, such as sensor.outdoor_temperature',
+      { mb: MAX_LIST_BYTES / 1024 / 1024 }) });
+  }
+  if (!r.ok) {
+    lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
+    return cb(r);
+  }
+  if (!Array.isArray(r.body)) {
+    lastStatus = { ok: false, message: '', error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list'), checkedAt: Date.now() };
+    return cb({ ok: false, error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list') });
+  }
+  lastStatus = { ok: true, message: lastStatus.message || 'API running.', error: '', checkedAt: Date.now() };
+  lastLatencyMs = r.ms;
+  var out = [];
+  for (var i = 0; i < r.body.length; i++) {
+    var item = r.body[i];
+    if (!item || typeof item.entity_id !== 'string') continue;
+    var attrs = item.attributes && typeof item.attributes === 'object' ? item.attributes : {};
+    var entry = {
+      id: item.entity_id,
+      name: typeof attrs.friendly_name === 'string' ? attrs.friendly_name : '',
+      unit: typeof attrs.unit_of_measurement === 'string' ? attrs.unit_of_measurement : ''
+    };
+    // Whether it is there at all, so the picker can sort it last; never its
+    // state, which this list does not give out (anyone who can reach the
+    // dashboard could read every lock and presence through it).
+    if (item.state === 'unavailable') entry.unavailable = true;
+    if (areas[item.entity_id]) entry.area = areas[item.entity_id];
+    out.push(entry);
+  }
+  out.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+  cb({ ok: true, entities: out });
 }
 
 /*
