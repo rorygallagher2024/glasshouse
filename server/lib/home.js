@@ -512,6 +512,7 @@ var foreground = '';
 var otherOpenedAt = 0;
 // When the view last opened a tile: the owner's own choice, which a wake's own opening of Home must not undo.
 var viewOpenedAt = 0;
+var viewOpenedSinceStandby = false;
 /*
  * An app opened from the view, and when. Hidden for it, the view stops beating
  * while the app has no window in front yet: Nuvio on a 55NANO756PR (webOS
@@ -3055,6 +3056,7 @@ function open(body, cb) {
    */
   if (!(body && body.recovery)) {
     viewOpenedAt = nowMs();
+    viewOpenedSinceStandby = true;
     cancelWake();
   }
   if (kind === 'lg' || (kind === 'app' && id === LG_HOME_TILE)) {
@@ -4352,7 +4354,13 @@ function foregroundChanged(id) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   if (wakeReopen) reopenAfterWake(was, id);
   if (id && id !== homeId && id !== was) otherOpenedAt = nowMs();
-  if (id !== was) wakeSeen(id);
+  // Leaving Glasshouse Home for an input is the owner's move, not a boot input
+  // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
+  // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
+  if (id !== was) {
+    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake();
+    else wakeSeen(id);
+  }
   if (legacyAppPending) tryRemoveLegacyApp();
   if (appRefreshPending && id !== HOME_APP) tryRefreshApp();
   if (id && !SKIP_CARD_APPS[id]) lastCard = id;
@@ -4657,9 +4665,17 @@ function powerStateChanged(raw) {
     if (viewInFront() && powerActive && beatTimer) watchBeat(firstBeatGraceMs);
   }
   cancelWake();
+  if (!names.powerState(powerState).systemOn) viewOpenedSinceStandby = false;
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
-  var request = { input: wakeFront() };
+  // Home already in front (with no LG Home to cover on webOS 5/6), or a tile
+  // already opened from it while waking (#2004): do not arm a wake open, or
+  // leaving Home for Live TV / HDMI within WAKE_SETTLE_MS would be mistaken
+  // for a boot input and reopen Home over it.
+  var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  var over = wakeFront();
+  if ((!over && foreground === homeId) || viewOpenedSinceStandby) return;
+  var request = { input: over };
   wakeRequest = request;
   function canOpen() {
     return wakeRequest === request && readConfig().enabled &&
@@ -5057,6 +5073,8 @@ function init(opts) {
   lastCard = '';
   powerActive = true;
   powerState = null;
+  viewOpenedAt = 0;
+  viewOpenedSinceStandby = false;
   launchedAt = 0;
   saverEndedAt = 0;
   homeDownInSaver = false;
