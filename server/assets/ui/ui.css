@@ -3179,7 +3179,7 @@ button.iptv-ch-card:disabled{opacity:.5;cursor:not-allowed}
 button.iptv-ch-card.standby:disabled{opacity:1;cursor:default}
 button.iptv-ch-card.standby .iptv-ch-play{display:none}
 button.iptv-ch-card.playing{border-color:var(--green);background:rgba(48,222,97,.06)}
-button.iptv-ch-card.opening{border-color:var(--cand)}
+button.iptv-ch-card.opening{border-color:var(--w40)}
 [data-theme="light"] button.iptv-ch-card{background:#fff;border-color:rgba(var(--fg),.11)}
 [data-theme="light"] button.iptv-ch-card:hover:not(:disabled){border-color:rgba(var(--fg),.32);background:rgba(var(--fg),.02)}
 [data-theme="light"] button.iptv-ch-card.playing{border-color:var(--green);background:rgba(21,127,55,.05)}
@@ -3198,7 +3198,7 @@ button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
 .iptv-ch-st{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
   letter-spacing:.06em;text-transform:uppercase;color:var(--w70)}
 .iptv-ch-st.on{color:var(--green)}
-.iptv-ch-st.busy{color:var(--cand)}
+.iptv-ch-st.busy{color:var(--w70)}
 .iptv-ch-st.lock{padding:1px 6px;border:1px solid var(--w25);border-radius:999px;font-size:10px;color:var(--w60)}
 .iptv-ch-body{display:flex;flex-direction:column;min-width:0;width:100%;flex:1}
 .iptv-ch-now{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;line-height:1.35}
