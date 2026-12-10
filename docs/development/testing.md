@@ -256,6 +256,8 @@ before its first read.
 
 `test-audio-detection-ui.js` verifies the Audio tab's live signal path, including `Live audio status unavailable` vs `No audio`, CEC detection vs `ARC`/`eARC`, a channel count given as a number, speakers drawn and named only from the ones the source lists (left, centre and right is 3.0, not 2.1), and the TV audio delay.
 
+`test-home.js` checks that Glasshouse Home pauses periodic LG Home preload requests in standby and reapplies the policy on wake.
+
 `test-home.js` also checks that restarting the compositor opens Home again only when Home or no app is in front, leaving an HDMI input or running app alone, and cancels any pending reopen if the TV enters standby.
 
 `test-bootwake.js` checks that LG's bootd config is copied with the Wake-on-LAN reasons opening Home, written again when LG's changes, left alone where it already maps them or someone else's file is in place, and removed again only when written here.
