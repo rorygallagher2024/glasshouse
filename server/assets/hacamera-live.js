@@ -576,6 +576,8 @@
   var api = {
     available: function () { return typeof root.VideoDecoder === 'function' && typeof root.EncodedVideoChunk === 'function'; },
     Player: Player,
+    // Draws a VideoFrame on canvas: draw(frame, cb(ok)), closing the frame.
+    renderer: function (canvas) { return glRenderer(canvas) || canvasRenderer(canvas); },
     readInit: readInit,
     readFragment: readFragment,
     readMaster: readMaster,

@@ -353,6 +353,70 @@ function cameraHls(entityId, cb) {
   wsSend(ws, { id: id, type: 'camera/stream', entity_id: entityId, format: 'hls' });
 }
 
+/*
+ * A command over the socket that answers once: cb('', result) or cb(why).
+ */
+function wsCommand(message, cb) {
+  if (!ws || !wsAuthed) return cb('no websocket connection to Home Assistant');
+  var id = wsNextId++;
+  wsCalls[id] = {
+    cb: cb,
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      delete wsCalls[id];
+      cb('Home Assistant did not answer ' + message.type + ' within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  message.id = id;
+  wsSend(ws, message);
+}
+
+// Subscriptions that send events after their result (camera/webrtc/offer), by id.
+var wsSubs = {};
+
+/*
+ * A camera's WebRTC session through Home Assistant (camera/webrtc/offer), as
+ * its dashboard plays a camera with no HLS stream, such as a Ring live view.
+ * onEvent(ev) gets each event: { type: 'session', session_id }, { type:
+ * 'answer', answer }, { type: 'candidate', candidate }, { type: 'error',
+ * code, message }, or { type: 'closed', message } when the socket goes.
+ * Returns stop(), which ends the subscription.
+ */
+function cameraWebRtc(entityId, offer, onEvent) {
+  if (!ws || !wsAuthed) { onEvent({ type: 'error', message: 'no websocket connection to Home Assistant' }); return function () {}; }
+  var id = wsNextId++;
+  var live = true;
+  wsSubs[id] = onEvent;
+  wsCalls[id] = {
+    cb: function (err) { if (err && live) { live = false; delete wsSubs[id]; onEvent({ type: 'error', message: err }); } },
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      var call = wsCalls[id];
+      delete wsCalls[id];
+      call.cb('Home Assistant did not take the WebRTC offer within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  wsSend(ws, { id: id, type: 'camera/webrtc/offer', entity_id: entityId, offer: offer });
+  return function stop() {
+    if (!live) return;
+    live = false;
+    delete wsSubs[id];
+    if (ws && wsAuthed) wsSend(ws, { id: wsNextId++, type: 'unsubscribe_events', subscription: id });
+  };
+}
+
+// The TV's own ICE candidate for a session cameraWebRtc started.
+function cameraWebRtcCandidate(entityId, sessionId, candidate, cb) {
+  wsCommand({ type: 'camera/webrtc/candidate', entity_id: entityId, session_id: sessionId, candidate: candidate }, cb || function () {});
+}
+
+// The ICE servers and options Home Assistant gives a camera's WebRTC client.
+function cameraWebRtcConfig(entityId, cb) {
+  wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: entityId }, cb);
+}
+
 // The files of Home Assistant's HLS stream, as it names them in its playlists.
 var HLS_WAIT_MS = 30000;
 var HLS_FILE = /^(master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(\.\d+)?\.m4s)$/;
@@ -622,6 +686,9 @@ function wsStop() {
   wsResubAgain = false;
   wsRefused = false;
   wsEventsFallback = false;
+  var subs = wsSubs;
+  wsSubs = {};
+  Object.keys(subs).forEach(function (id) { subs[id]({ type: 'closed', message: 'the connection to Home Assistant closed' }); });
   var calls = wsCalls;
   wsCalls = {};
   Object.keys(calls).forEach(function (id) {
@@ -808,6 +875,8 @@ function wsConnect() {
         clearTimeout(call.timer);
         if (message.success) call.cb('', message.result);
         else call.cb((message.error && message.error.message) || 'refused');
+      } else if (message.type === 'event' && wsSubs[message.id]) {
+        wsSubs[message.id](message.event || {});
       } else if (message.type === 'event') {
         wsHandleEvent(message);
       }
@@ -1005,6 +1074,9 @@ module.exports = {
   callService: callService,
   streamCamera: streamCamera,
   cameraHls: cameraHls,
+  cameraWebRtc: cameraWebRtc,
+  cameraWebRtcCandidate: cameraWebRtcCandidate,
+  cameraWebRtcConfig: cameraWebRtcConfig,
   relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,

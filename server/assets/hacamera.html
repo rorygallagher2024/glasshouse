@@ -68,6 +68,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   <div id="bar"><div id="left"></div></div>
 </div>
 <script src="/assets/hacamera-live.js"></script>
+<script src="/assets/hacamera-webrtc.js"></script>
 <script>
 /*
  * A Home Assistant camera (lib/hacamera.js) in a corner over the picture,
@@ -143,35 +144,72 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    */
   function startLive(seq) {
     var CameraLive = window.CameraLive;
-    if (!CameraLive || !CameraLive.available()) return;
+    if (!CameraLive || !CameraLive.available()) return startWebRtc(seq);
     request('GET', '/api/hacamera/hls-start?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
-      if (!j || !j.ok || closing || !c || c.seq !== seq) return;
-      var canvas = $('live');
-      live = new CameraLive.Player({
-        canvas: canvas,
-        base: j.url.replace(/[^\/]*$/, ''),
-        onSize: function (w, h) {
-          var width = c && c.size === 'compact' ? 240 : 680;
-          canvas.width = width;
-          canvas.height = Math.round(width * h / w);
-        },
-        onFirstFrame: function () {
-          if (closing || !c || c.seq !== seq) return;
-          clearTimeout(liveWait);
-          fitPicture(canvas.width, canvas.height);
-          canvas.style.display = 'block';
-          $('cam').style.display = 'none';
-          stopStills();
-        },
-        onFail: function () {
-          var shown = canvas.style.display === 'block';
-          live = null;
-          stopLive();
-          if (shown && !closing && c && c.seq === seq) startCamera(true);
-        }
-      });
-      liveWait = setTimeout(function () { if (canvas.style.display !== 'block') stopLive(); }, LIVE_WAIT_MS);
+      if (closing || !c || c.seq !== seq) return;
+      // No HLS stream (a Ring live view, say): WebRTC where the TV has it.
+      if (!j || !j.ok) return startWebRtc(seq);
+      playLive(seq, CameraLive.Player, { base: j.url.replace(/[^\/]*$/, '') });
     }, 15000);
+  }
+  // Home Assistant's WebRTC session, on a TV with WebRTC and frame access.
+  function startWebRtc(seq) {
+    var CameraWebRtc = window.CameraWebRtc;
+    if (!CameraWebRtc || !CameraWebRtc.available()) return;
+    holdStill();
+    playLive(seq, CameraWebRtc.Player, { token: token });
+  }
+  /*
+   * The stills' last picture kept, and their stream ended, while a WebRTC
+   * session starts: a Ring camera's stills stop once its live view begins,
+   * which left the picture black until the first frame of video.
+   */
+  function holdStill() {
+    var img = $('cam');
+    if (!img.getAttribute('src') || !(img.naturalWidth > 0)) return;
+    try {
+      var copy = document.createElement('canvas');
+      copy.width = img.naturalWidth;
+      copy.height = img.naturalHeight;
+      copy.getContext('2d').drawImage(img, 0, 0);
+      img.onerror = null;
+      img.src = copy.toDataURL('image/jpeg', 0.9);
+    } catch (e) {}
+  }
+  // A video player (HLS or WebRTC) in the stills' place once it draws a frame.
+  function playLive(seq, Player, opts) {
+    var canvas = $('live');
+    opts.canvas = canvas;
+    opts.onSize = function (w, h) {
+      var width = c && c.size === 'compact' ? 240 : 680;
+      canvas.width = width;
+      canvas.height = Math.round(width * h / w);
+    };
+    opts.onFirstFrame = function () {
+      if (closing || !c || c.seq !== seq) return;
+      clearTimeout(liveWait);
+      fitPicture(canvas.width, canvas.height);
+      canvas.style.display = 'block';
+      $('cam').style.display = 'none';
+      stopStills();
+    };
+    // The stills back after the video failed, or where holdStill froze them.
+    function backToStills(shown) {
+      var held = /^data:/.test($('cam').getAttribute('src') || '');
+      if ((shown || held) && !closing && c && c.seq === seq) startCamera(true);
+    }
+    opts.onFail = function () {
+      var shown = canvas.style.display === 'block';
+      live = null;
+      stopLive();
+      backToStills(shown);
+    };
+    live = new Player(opts);
+    liveWait = setTimeout(function () {
+      if (canvas.style.display === 'block') return;
+      stopLive();
+      backToStills(false);
+    }, LIVE_WAIT_MS);
   }
   // The picture's box to the camera's own shape, at the card's width.
   function fitPicture(w, h) {

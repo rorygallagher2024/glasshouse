@@ -123,6 +123,7 @@ function finish(eventType, choice) {
   if (!pending) return false;
   var c = pending;
   pending = null;
+  stopWebRtc(c);
   clearTimeout(backstop);
   backstop = null;
   var out = { event_type: eventType, id: c.id };
@@ -237,6 +238,45 @@ function firstSegment(token) {
 }
 
 /*
+ * The card's WebRTC session (haentity's cameraWebRtc), for a camera Home
+ * Assistant plays only that way: the page sends its offer and candidates
+ * here, and polls for Home Assistant's answer and candidates. Ends with the
+ * card.
+ */
+function startWebRtc(token, start) {
+  if (!tokenMatches(token)) return null;
+  var c = pending;
+  stopWebRtc(c);
+  var rtc = { sessionId: '', events: [], waiting: [], stop: null, early: [] };
+  c.webrtc = rtc;
+  rtc.stop = start(function (ev) {
+    if (c.webrtc !== rtc) return;
+    if (ev.type === 'session') {
+      rtc.sessionId = ev.session_id || '';
+      var early = rtc.early;
+      rtc.early = [];
+      early.forEach(function (f) { f(); });
+    }
+    rtc.events.push(ev);
+    var w = rtc.waiting;
+    rtc.waiting = [];
+    w.forEach(function (f) { f(); });
+  });
+  return rtc;
+}
+function webRtcFor(token) {
+  return tokenMatches(token) && pending.webrtc || null;
+}
+function stopWebRtc(c) {
+  if (!c || !c.webrtc) return;
+  var rtc = c.webrtc;
+  c.webrtc = null;
+  if (rtc.stop) rtc.stop();
+  rtc.waiting.forEach(function (f) { f(); });
+  rtc.waiting = [];
+}
+
+/*
  * From the page: the card's restart button, pressed to keep watching. Its
  * whole timeout starts again; Home Assistant hears nothing until it ends.
  */
@@ -291,6 +331,8 @@ module.exports = {
   busy: function () { return !!pending; },
   cameraFor: cameraFor,
   setHls: setHls,
+  startWebRtc: startWebRtc,
+  webRtcFor: webRtcFor,
   hlsFor: hlsFor,
   firstSegment: firstSegment,
   answer: answer,
