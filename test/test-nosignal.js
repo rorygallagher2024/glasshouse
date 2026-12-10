@@ -67,6 +67,8 @@ var LG_PHOTO = [
 fs.writeFileSync(file, LG);
 fs.writeFileSync(mountinfo, '');
 
+// signal: HDMI 1's hdmiSignalExist, as a C2 reports it; left out while undefined, as on a B8.
+var signal;
 var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null, onKillall = null, pidOf = {}, kills = [];
 function exec(cmd, args, opts, cb) {
   execs.push([cmd].concat(args).join(' '));
@@ -79,7 +81,7 @@ function luna(uri, params, cb) {
   if (uri === 'com.webos.applicationManager/launch') launched.push(params.id + (foreground === 'com.webos.app.home' ? ' over Home' : ''));
   if (uri === 'com.webos.service.eim/getAllInputStatus' && onInputsAsked) onInputsAsked();
   var reply = uri === 'com.webos.service.eim/getAllInputStatus'
-    ? { returnValue: true, devices: [{ appId: 'com.webos.app.hdmi1', activate: sending }, { appId: 'com.webos.app.hdmi2', activate: true }] }
+    ? { returnValue: true, devices: [signal === undefined ? { appId: 'com.webos.app.hdmi1', activate: sending } : { appId: 'com.webos.app.hdmi1', activate: sending, hdmiSignalExist: signal }, { appId: 'com.webos.app.hdmi2', activate: true }] }
     : uri === 'com.webos.applicationManager/running'
       // SAM's list: the app in front, the input app, and any left open behind it.
       // processid only where a test gives one (pidOf), as SAM lists it on a C3.
@@ -435,15 +437,19 @@ var steps = [
         // HDMI 1 with a picture first: waited for, and why logged once.
         var logged = [], log = console.log;
         console.log = function (line) { logged.push(String(line)); log.apply(console, arguments); };
-        foreground = 'com.webos.app.hdmi1'; pidOf = { 'com.webos.app.hdmi1': 2439 }; behind = []; sending = true;
+        // A picture as a C2 reports one: activate and hdmiSignalExist both true.
+        foreground = 'com.webos.app.hdmi1'; pidOf = { 'com.webos.app.hdmi1': 2439 }; behind = []; sending = true; signal = true;
         setTimeout(function () {
           console.log = log;
           assert.deepEqual(kills, [], 'not while the input in front has a picture');
           assert.deepEqual(logged.filter(function (l) { return /restart waits/.test(l); }),
             ['nosignal: the input app restart waits: com.webos.app.hdmi1, in front, has a picture'], 'why it waits, logged once');
-          sending = false;
+          // The source goes to sleep: the link stays up (activate) but no signal
+          // comes in, as a MacBook asleep on a C2's HDMI 2.
+          signal = false;
         waitFor(function () { return launched.length === 1; }, function () {
-          assert.deepEqual(kills, [2439], 'the restored process is stopped, though it started after the change');
+          assert.deepEqual(kills, [2439], 'the restored process is stopped, though it started after the change, and with the link up but no signal');
+          signal = undefined; sending = false;
           assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'and the input in front opened again');
           assert.strictEqual(nosignal.status().restartPending, false);
           behind = []; pidOf = {}; nosignal.init(opts());

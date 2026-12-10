@@ -879,13 +879,17 @@ function problem(text) {
 /*
  * Whether the input an app shows has nothing coming in: the input manager's
  * `activate` for it is false (an empty HDMI port on a B8 and a C2, and a C2's
- * port with a device connected but sending nothing). Anything else, a failed
- * call included, counts as a picture.
+ * port with a device connected but sending nothing), or, where it says,
+ * `hdmiSignalExist` is false. A MacBook asleep on a C2's HDMI 2 keeps the
+ * link up, so `activate` stays true while the TV draws No Signal; only
+ * `hdmiSignalExist` is false then, and it is true while a picture comes in.
+ * Anything else, a failed call included, counts as a picture.
  */
 function nothingComingIn(reply, appId) {
   var devices = reply && Array.isArray(reply.devices) ? reply.devices : [];
   for (var i = 0; i < devices.length; i++) {
-    if (devices[i] && devices[i].appId === appId) return devices[i].activate === false;
+    var d = devices[i];
+    if (d && d.appId === appId) return d.activate === false || d.hdmiSignalExist === false;
   }
   return false;
 }
