@@ -6886,7 +6886,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }, true);
   document.addEventListener('click', onClick);
   // Home pressed with the view already open reaches it as a relaunch.
-  document.addEventListener('webOSRelaunch', function () { guideLaunch(); relaunched(); });
+  document.addEventListener('webOSRelaunch', function () {
+    // The Glasshouse IPTV app handles its relaunch (appinfo.json), so it
+    // comes forward only when it asks: opened again in the moment before it
+    // closes itself behind another app, it would otherwise stay hidden.
+    if (iptvAppMode) {
+      var sys = window.webOSSystem || window.PalmSystem;
+      try { if (sys && sys.activate) sys.activate(); } catch (e) {}
+    }
+    guideLaunch();
+    relaunched();
+  });
   document.addEventListener('visibilitychange', function () {
     // Hidden behind an app, which may need the decoder the wallpaper holds.
     // A frame gap across the time hidden is not a stall.
