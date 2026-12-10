@@ -395,6 +395,81 @@ function testCameraHls(done) {
   });
 }
 
+// A camera's WebRTC session over the socket: the offer's subscription hands
+// on Home Assistant's session, answer and candidates; the TV's candidates and
+// the client config go as commands; a closed socket ends the session.
+function testCameraWebRtc(done) {
+  var clientSocket = null, seen = [];
+  var srv = http.createServer(function (req, res) { res.writeHead(404); res.end(''); });
+  srv.on('upgrade', function (req, socket) {
+    var key = req.headers['sec-websocket-key'];
+    var accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    clientSocket = socket;
+    var buffer = new Buffer(0);
+    socket.write(wsServerFrame({ type: 'auth_required' }));
+    socket.on('data', function (chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      for (;;) {
+        var decoded = wsServerDecodeNext(buffer);
+        if (!decoded) break;
+        buffer = decoded.rest;
+        var m = decoded.message;
+        if (!m) continue;
+        seen.push(m.type);
+        if (m.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (m.type === 'camera/webrtc/get_client_config') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: { configuration: { iceServers: [{ urls: 'stun:stun.example:3478' }] } } }));
+        } else if (m.type === 'camera/webrtc/offer') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          assert.strictEqual(m.offer, 'v=0 offer');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'session', session_id: 'S1' } }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'answer', answer: 'v=0 answer' } }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'candidate', candidate: { candidate: 'candidate:1 1 udp 1 10.0.0.1 5000 typ host', sdpMLineIndex: 0 } } }));
+        } else if (m.type === 'camera/webrtc/candidate') {
+          assert.strictEqual(m.session_id, 'S1');
+          assert.strictEqual(m.candidate.candidate, 'candidate:2');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
+        }
+      }
+    });
+    socket.on('error', function () {});
+  });
+  srv.listen(0, '127.0.0.1', function () {
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok', updateMode: 'polling' } } });
+    var noSocket = [];
+    haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { noSocket.push(ev); });
+    assert.strictEqual(noSocket[0].type, 'error', 'no socket: an error at once');
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20 });
+    waitFor(function () { return haEntity.status().wsConnected === true; }, function () {
+      haEntity.cameraWebRtcConfig('camera.ring', function (err, config) {
+        assert.strictEqual(err, '');
+        assert.strictEqual(config.configuration.iceServers[0].urls, 'stun:stun.example:3478');
+        var events = [];
+        haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { events.push(ev); });
+        waitFor(function () { return events.length === 3; }, function () {
+          assert.deepEqual(events.map(function (e) { return e.type; }), ['session', 'answer', 'candidate']);
+          assert.strictEqual(events[1].answer, 'v=0 answer');
+          haEntity.cameraWebRtcCandidate('camera.ring', 'S1', { candidate: 'candidate:2', sdpMLineIndex: 0 }, function (cerr) {
+            assert.strictEqual(cerr, '');
+            console.log('  ✓ a camera\'s WebRTC session: config, offer, Home Assistant\'s answer and candidates, the TV\'s candidates');
+            haEntity.init({ config: {} });
+            waitFor(function () { return events.length === 4; }, function () {
+              assert.strictEqual(events[3].type, 'closed', 'the socket closing ends the session');
+              console.log('  ✓ the socket closing ends a WebRTC session');
+              if (clientSocket) clientSocket.destroy();
+              srv.close();
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
 // 16. A subscription Home Assistant refuses leaves reads with REST, and is
 // not asked for again on every read.
 function testRefusedSubscription(done) {
@@ -813,7 +888,9 @@ server.listen(0, '127.0.0.1', function () {
                                                             testRefusedSubscription(function () {
                                                               testNonAdminFallback(function () {
                                                                 testCameraHls(function () {
-                                                                  console.log('ALL test-haentity.js assertions passed!');
+                                                                  testCameraWebRtc(function () {
+                                                                    console.log('ALL test-haentity.js assertions passed!');
+                                                                  });
                                                                 });
                                                               });
                                                             });

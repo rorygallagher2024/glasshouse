@@ -2,7 +2,8 @@
  * test/test-hacamera-page.js - the camera card's page shows a compact card as
  * a banner, and a picture that fails leaves its place to the text there,
  * where the large card keeps the picture's space. A card with a picture and
- * options has the restart button before them.
+ * options has the restart button before them, and a spinner covers the
+ * picture until there is something in it.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -31,7 +32,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     });
   }
 
-  function page(card) {
+  function page(card, win) {
     var xhrs = [], els = {};
     var document = {
       body: element(),
@@ -45,7 +46,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var context = {
       document: document,
       location: { search: '?token=abc' },
-      window: { close: function () {}, PalmSystem: null },
+      window: win || { close: function () {}, PalmSystem: null },
       XMLHttpRequest: XMLHttpRequest,
       Date: Date,
       setTimeout: function () { return 1; },
@@ -73,6 +74,23 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   compact.cam.onerror();
   assert.strictEqual(compact.cam.style.display, 'none', 'a failed picture leaves its place to the text');
   console.log('  ✓ a compact card is a banner, and a failed picture gives way to the text');
+
+  // The spinner covers the picture's box until there is something in it.
+  var waiting = page(card({ size: 'large' }));
+  assert.strictEqual(waiting.wait.className, 'on', 'a spinner while the picture loads');
+  waiting.cam.onload();
+  assert.strictEqual(waiting.wait.className, '', 'gone with the first still');
+  var failing = page(card({ size: 'large' }));
+  failing.cam.onerror();
+  assert.strictEqual(failing.wait.className, '', 'gone when the picture fails and no video is coming');
+  // Where the TV can play video, the spinner waits for it: a still can be
+  // black (a Ring live view's) while the video starts.
+  var trying = page(card({ size: 'large' }), { close: function () {}, PalmSystem: null,
+    CameraLive: { available: function () { return true; } } });
+  trying.cam.onload();
+  assert.strictEqual(trying.wait.className, 'on', 'still spinning while the video is tried');
+  console.log('  \u2713 a spinner covers the picture until the first still, and not over a failed one');
+  console.log('  \u2713 where video is being tried, the spinner stays until its first frame');
 
   var large = page(card({ size: 'large' }));
   assert.strictEqual(large.card.className, 'bottom-right');
