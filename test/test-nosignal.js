@@ -432,7 +432,16 @@ var steps = [
       setTimeout(function () {
         assert.deepEqual(kills, [], 'held meanwhile');
         inputProcess(2439, 80, true); uptime(94);
-        foreground = 'com.webos.app.hdmi1'; pidOf = { 'com.webos.app.hdmi1': 2439 }; behind = [];
+        // HDMI 1 with a picture first: waited for, and why logged once.
+        var logged = [], log = console.log;
+        console.log = function (line) { logged.push(String(line)); log.apply(console, arguments); };
+        foreground = 'com.webos.app.hdmi1'; pidOf = { 'com.webos.app.hdmi1': 2439 }; behind = []; sending = true;
+        setTimeout(function () {
+          console.log = log;
+          assert.deepEqual(kills, [], 'not while the input in front has a picture');
+          assert.deepEqual(logged.filter(function (l) { return /restart waits/.test(l); }),
+            ['nosignal: the input app restart waits: com.webos.app.hdmi1, in front, has a picture'], 'why it waits, logged once');
+          sending = false;
         waitFor(function () { return launched.length === 1; }, function () {
           assert.deepEqual(kills, [2439], 'the restored process is stopped, though it started after the change');
           assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'and the input in front opened again');
@@ -443,6 +452,7 @@ var steps = [
             next();
           });
         }, 'the restart of the restored process', 2000);
+        }, 100);
       }, 100);
     });
   },

@@ -387,6 +387,8 @@ var restartPending = false;
 var liveSeq = 0;
 // The input open behind an app that holds the restart back, or ''.
 var heldBy = '';
+// Why the restart last waited, logged once each time it changes, or ''.
+var waitingFor = '';
 var inputNames = {};   // short id (hdmi2) to the input's name, as the Inputs tab shows it
 
 // The input holding the restart back, by its name.
@@ -737,6 +739,7 @@ function init(opts) {
   restartPending = false;
   liveSeq = 0;
   heldBy = '';
+  waitingFor = '';
   inputNames = opts.inputNames || {};
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
@@ -1040,9 +1043,16 @@ function restartWhenFree() {
     };
     look();
   };
+  // later(), with the reason logged when it is a new one.
+  var wait = function (why) {
+    if (why !== waitingFor) console.log('nosignal: the input app restart waits: ' + why);
+    waitingFor = why;
+    later();
+  };
   var done = function () {
     restartPending = false;
     heldBy = '';
+    waitingFor = '';
     try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
   };
   // old: from oldInputs; then only its processes are stopped, else all of them.
@@ -1067,7 +1077,7 @@ function restartWhenFree() {
       ask('com.webos.applicationManager/running', {}, function (rr) {
         if (!restartPending) return;
         // Not known which apps run: asked again later, as one may be an input.
-        if (!rr || !Array.isArray(rr.running)) return later();
+        if (!rr || !Array.isArray(rr.running)) return wait('sam has not said which apps run');
         var old = oldInputs(rr.running);
         if (old && !old.count) {
           done();
@@ -1086,7 +1096,8 @@ function restartWhenFree() {
         if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
         ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
           if (!restartPending) return;
-          if (!nothingComingIn(inputs, appId)) return later();
+          if (!inputs || !Array.isArray(inputs.devices)) return wait('the input manager has not said which inputs have a picture');
+          if (!nothingComingIn(inputs, appId)) return wait(appId + ', in front, has a picture');
           // Asked again just before: on a wake, Glasshouse Home opens over the
           // input a few seconds in, and reopening the input then puts it back
           // over Home, which a webOS 11.2 C3 left unable to open until the
@@ -1095,7 +1106,7 @@ function restartWhenFree() {
             if (!restartPending) return;
             var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
             if (stillFront === appId) restart(appId, old);
-            else later();
+            else wait(appId + ' is no longer in front');
           });
         });
       });
