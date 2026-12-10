@@ -699,8 +699,9 @@ html.fades.in #stage{-webkit-transition:opacity .3s ease-out;transition:opacity 
 html.faded #stage{opacity:0}
 /* Opened for the guide: the rows are not drawn before it, only black (guideLaunch). */
 html.guidewait #stage>*:not(#guide){visibility:hidden}
-/* Standalone Glasshouse IPTV app (?mode=iptv): only IPTV's own overlays ever show. */
-html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#preview){visibility:hidden}
+/* The Glasshouse IPTV app: the guide's header (the clock, the programme in focus and its preview) without Home's weather, notes and board. */
+html.iptvapp #stage>*:not(#guide):not(#player):not(#adder):not(#pinpad):not(#lmenu):not(#iptvEmpty):not(#toast):not(#fault):not(#now){visibility:hidden}
+html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate{visibility:hidden}
 #iptvEmpty{position:absolute;top:0;left:0;right:0;bottom:0;display:none;background:#000;z-index:40;text-align:center;padding:38vh 10vw 0}
 #iptvEmpty.show{display:block}
 #iptvEmpty h1{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:44px;color:#ece7df;margin-bottom:16px}
