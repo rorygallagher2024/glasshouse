@@ -889,10 +889,10 @@ function homeGuideKeyHtml() {
     <div class="prot-main"><div class="prot-title"><label for="home-guide-key">${esc(t('home.tv.guideKey', 'The remote’s Guide button'))}</label></div>
       <div class="prot-desc">${esc(now === 'other'
         ? t('home.tv.guideKeyOther', 'Set on the Remote tab to open {name}.', { name: g.key.opens || t('apps.remoteKeys.doesNothing', 'Does nothing') })
-        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse Home’s lists the IPTV channels added here. Info on the IPTV row opens Glasshouse Home’s guide either way.'))}</div>
+        : t('home.tv.guideKeyDesc', 'LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way.'))}</div>
       ${g.patch ? `<div class="prot-desc">${esc(t('apps.remoteKeys.guideNative', 'On this TV the Guide key needs a change to LG’s key handler. Setting it restarts the TV’s screen once, and again each time the TV starts.'))}</div>` : ''}</div>
     <div class="prot-status"><select id="home-guide-key" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetGuideKey(this.value)">
-      ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse Home’s guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}
+      ${opt('lg', t('home.tv.guideKeyLg', 'LG’s TV guide'))}${opt('home', t('home.tv.guideKeyHome', 'Glasshouse IPTV guide'))}${now === 'other' ? opt('other', g.key.opens || t('home.tv.guideKeyOtherShort', 'Something else')) : ''}
     </select></div></div>`;
 }
 

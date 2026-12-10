@@ -1207,7 +1207,7 @@
  "pic.wbResetDesc": {"text": "Setzt den Weißabgleich dieses Bildmodus für diesen Eingang auf LGs Standardwerte zurück, wie es „Zurücksetzen“ in LGs eigenem Weißabgleich-Menü tut.", "from": "Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does."},
  "pic.wbResetConfirm": {"text": "Weißabgleich von {mode} auf LGs Standardwerte zurücksetzen?\n\nMethode, Verstärkung, Offset und jeder Punkt von {mode} für {input} werden wieder so, wie LG sie festgelegt hat. Andere Eingänge und Bildmodi bleiben, wie sie sind. Das kann nicht rückgängig gemacht werden.", "from": "Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone."},
  "srv.lgs.wbResetFailed": {"text": "Der Fernseher hat den Weißabgleich nicht zurückgesetzt.", "from": "The TV did not reset the white balance."},
- "srv.remoteKeys.homeGuideInstall": {"from": "Glasshouse Home's guide could not be put on the TV. Try again in a moment.", "text": "Der Programmführer von Glasshouse Home konnte nicht auf dem Fernseher installiert werden. Versuchen Sie es gleich noch einmal."},
+ "srv.remoteKeys.homeGuideInstall": {"text": "Der Glasshouse-IPTV-Guide konnte nicht auf dem Fernseher installiert werden. Versuchen Sie es gleich noch einmal.", "from": "Glasshouse IPTV guide could not be put on the TV. Try again in a moment."},
  "srv.inputs.bannerCannotHide": {"from": "this TV's input banner cannot be hidden safely on this firmware", "text": "das Eingangsbanner dieses Fernsehers lässt sich auf dieser Firmware nicht sicher ausblenden"},
  "habar.hint.run": {"from": "OK to run", "text": "OK zum Ausführen"},
  "habar.hint.toggle": {"from": "OK to toggle", "text": "OK zum Umschalten"},
@@ -1268,5 +1268,8 @@
  "home.tv.watchShowing": {"text": "{from}–{to} von {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Zurück", "from": "Previous"},
  "home.tv.watchPage": {"text": "Seite {page} von {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Weiter", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Weiter", "from": "Next"},
+ "srv.remoteKeys.homeGuide": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
+ "home.tv.guideKeyHome": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
+ "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."}
 }

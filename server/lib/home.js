@@ -3021,7 +3021,7 @@ function openInternetTv(cb, opts) {
   }
   if (guideWithoutHome()) {
     return ensureGuideApp(function (ok) {
-      if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
+      if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
       launch(HOME_APP, params, cb);
     });
   }
