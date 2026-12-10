@@ -5598,4 +5598,63 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
   });
 });
 
+step('with nothing on screen and the TV on, Glasshouse Home is opened again, only where no window is up (#2029)', function (done) {
+  var o = webos11();
+  o.nothingFrontMs = 300;
+  start(null, o);
+  home.enable(function () {
+    var HOME_WIN = { appId: LG_HOME, windowType: '_WEBOS_WINDOW_TYPE_HOME', displayId: 0 };
+    // 1. The web app manager restarted: sam names nothing, no window is up. Home is closed, then opened.
+    foreground(LG_HOME);
+    tv.windows = [{ appId: 'com.tvweb.inputbar', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', displayId: 0 }];
+    tv.launched = [];
+    tv.events = [];
+    foreground('');
+    wait(2800, function () {
+      assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes what sam may still count as running');
+      assert.deepEqual(tv.launched, [LG_HOME], 'opens Glasshouse Home over a black screen');
+
+      // 2. Home's own window is up while sam names nothing: left alone.
+      foreground(LG_HOME);
+      tv.windows = [HOME_WIN];
+      tv.launched = [];
+      tv.events = [];
+      foreground('');
+      wait(2800, function () {
+        assert.deepEqual(tv.launched, [], 'Home on screen is not opened again');
+        assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1);
+
+        // 3. The windows cannot be read: nothing is done.
+        foreground(LG_HOME);
+        delete tv.windows;
+        foreground('');
+        wait(800, function () {
+          assert.deepEqual(tv.launched, [], 'no window list, no reopen');
+
+          // 4. Nothing for a moment between apps: an input comes in front first.
+          tv.windows = [];
+          foreground(LG_HOME);
+          foreground('');
+          wait(100, function () {
+            foreground('com.webos.app.hdmi1');
+            wait(800, function () {
+              assert.deepEqual(tv.launched, [], 'an app in front within the wait is left in front');
+
+              // 5. Switched off: nothing on screen is expected.
+              foreground('');
+              power(false);
+              wait(800, function () {
+                assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'not with the screen off');
+                power(true);
+                foreground(LG_HOME);
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 next();

@@ -200,6 +200,14 @@ var COMPOSITOR_UP_MS = 8000;
 var compositorTimer = null;
 var compositorReopenTimer = null;
 /*
+ * How long sam may name nothing in front, with the TV on, before the windows
+ * on screen are read (#2029).
+ */
+var NOTHING_FRONT_MS = 10000;
+var nothingFrontMs = NOTHING_FRONT_MS;
+var nothingTimer = null;
+var nothingReopenTimer = null;
+/*
  * Where giving LG's Home its place back restarts sam (webOS 5 and 6), the TV's
  * last-input handler puts the input or app back over LG's Home about 3 s later
  * (a C1, webOS 6.4.0): that once is part of the restart, not a choice.
@@ -3545,6 +3553,7 @@ function disable(cb) {
   escaped = false;
   cancelWake();
   cancelCompositorReopen();
+  stopNothingWatch();
   stopBeatWatch();
   syncWakeHome();
   switchTo(false, function (r) {
@@ -4350,6 +4359,7 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id !== was) watchNothingInFront();
   if (id === BAR_APP) barFromLgHome = was === LG_HOME || (was === BAR_APP && barFromLgHome);
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   if (wakeReopen) reopenAfterWake(was, id);
@@ -4838,8 +4848,70 @@ function cancelCompositorReopen() {
   compositorReopenTimer = null;
 }
 
+/*
+ * Nothing on screen with the TV on. On a G4 (webOS 11.2) the web app manager
+ * restarted about 50 s into a cold start, closing every web app, Home
+ * included, and the TV stayed black until Home was pressed (#2029). The view
+ * watch did not see it: sam named nothing in front, not Home. A C2 (webOS
+ * 9.2.2) opened Home again by itself after the same restart.
+ *
+ * sam naming nothing is not enough: it can name nothing with Home on screen,
+ * and for a moment between apps. So after NOTHING_FRONT_MS the compositor's
+ * windows are read, and Home is opened only where none of them is an app or
+ * Home (a card or Home window on the TV's panel). Where they cannot be read,
+ * nothing is done. Only with Glasshouse Home in LG's Home's place, which is
+ * what the Home key would open.
+ */
+function stopNothingWatch() {
+  if (nothingTimer) clearTimeout(nothingTimer);
+  nothingTimer = null;
+  if (nothingReopenTimer) clearTimeout(nothingReopenTimer);
+  nothingReopenTimer = null;
+}
+
+function nothingWatchWanted() {
+  return !foreground && powerActive && !escaped && !recovering && !isStandalone() &&
+    readConfig().enabled && takeover.mounted();
+}
+
+function watchNothingInFront() {
+  if (nothingReopenTimer) return;
+  if (nothingTimer) clearTimeout(nothingTimer);
+  nothingTimer = null;
+  if (!nothingWatchWanted()) return;
+  nothingTimer = setTimeout(function () {
+    nothingTimer = null;
+    if (!nothingWatchWanted()) return;
+    // Under the screen saver nothing else is meant to be in front.
+    if (viewCovered()) return watchNothingInFront();
+    luna('com.webos.surfacemanager/getForegroundWindowInfo', {}, function (r) {
+      var windows = r && r.returnValue !== false && isArray(r.windows) ? r.windows : null;
+      if (!windows || !nothingWatchWanted()) return;
+      var shown = windows.some(function (w) {
+        return w && w.appId && (w.displayId === undefined || w.displayId === 0) &&
+          (w.windowType === '_WEBOS_WINDOW_TYPE_CARD' || w.windowType === '_WEBOS_WINDOW_TYPE_HOME');
+      });
+      if (shown) return;
+      console.log('home: nothing on screen for ' + Math.round(nothingFrontMs / 1000) + ' s with the TV on; opening Glasshouse Home');
+      // sam may still count Home as running, when a launch would only bring a window that is gone to the front.
+      luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
+        nothingReopenTimer = setTimeout(function () {
+          nothingReopenTimer = null;
+          if (!nothingWatchWanted()) return;
+          launch(LG_HOME, null, function (res) {
+            if (!res.ok) return console.error('home: could not open Glasshouse Home with nothing on screen');
+            stopBeatWatch();
+            watchOpen(true, FIRST_BEAT_GRACE_MS);
+          });
+        }, WAKE11_CLOSED_MS);
+      });
+    });
+  }, nothingFrontMs);
+}
+
 function reopenAfterCompositor() {
   cancelCompositorReopen();
+  stopNothingWatch();
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   var wasFront = foreground;
   var hadView = viewInFront();
@@ -4898,6 +4970,8 @@ function powerChanged(active) {
   if (!was && active && flutterHome() && readConfig().enabled) scheduleRemoteWakeFix();
   if (!active) cancelWake();
   if (!active) cancelCompositorReopen();
+  if (!active) stopNothingWatch();
+  else watchNothingInFront();
   // Off, the view need not beat. A check its beats set in Active Standby is
   // caught as late when a suspend holds it up (watchBeat).
   if (was && !active) stopBeatWatch();
@@ -5042,6 +5116,7 @@ function init(opts) {
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;
   holdMs = opts.holdMs || HOLD_MS;
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
+  nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
   buildId = opts.build || '';
@@ -5081,6 +5156,7 @@ function init(opts) {
   lastBeatAt = 0;
   wakeReopen = null;
   cancelCompositorReopen();
+  stopNothingWatch();
   beats = 0;
   recovering = false;
   guideCache = { at: 0, data: {}, key: '' };
@@ -5322,6 +5398,7 @@ function stop() {
   lgHomeHeld = false;
   cancelWake();
   cancelCompositorReopen();
+  stopNothingWatch();
   stopBeatWatch();
   stopOpenWatch();
   if (holdTimer) clearTimeout(holdTimer);
