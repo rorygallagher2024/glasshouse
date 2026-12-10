@@ -85,8 +85,9 @@
       '    <div class="glyph" id="bdGlyph"></div>' +
       '    <div class="txt">' +
       '      <div id="bdName">&mdash;</div>' +
-      '      <div id="bdLine"><span id="bdNow"></span><span id="bdNext"></span></div>' +
+      '      <div id="bdLine"><span id="bdNow"></span></div>' +
       '      <div class="bar"><i id="bdBar"></i></div>' +
+      '      <div id="bdNext"></div>' +
       '    </div>' +
       '    <div id="bdFmt"></div>' +
       '  </div>' +

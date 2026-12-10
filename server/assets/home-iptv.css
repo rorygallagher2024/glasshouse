@@ -51,10 +51,12 @@
 #band .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
 #bdName{font-family:'Outfit',sans-serif;font-size:52px;line-height:1.1;font-weight:300;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bdLine{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;margin-top:14px;font-size:25px;white-space:nowrap}
-#bdLine b{font-weight:400;color:#6b665e;margin-right:12px}
-#bdLine .t{color:#a39d93;margin-right:22px}
+#bdLine b,#bdNext b{font-weight:400;color:#6b665e;margin-right:12px}
+#bdLine .t,#bdNext .t{color:#a39d93;margin-right:22px}
 #bdNow{-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#bdNext{-webkit-flex:0 1 auto;flex:0 1 auto;min-width:0;margin-left:auto;padding-left:48px;overflow:hidden;text-overflow:ellipsis;color:#a39d93}
+/* Next, or an archive's place in it, under the progress bar, so Now has the line to itself. */
+#bdNext{margin-top:14px;font-size:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a39d93}
+#bdNext:empty{display:none}
 #band .bar{height:2px;background:#2a2825;margin-top:18px}
 #band .bar i{display:block;height:100%;background:#ece7df}
 #bdFmt{-webkit-flex:0 0 auto;flex:0 0 auto;margin:0 0 4px 56px;font-size:21px;color:#6b665e;white-space:nowrap;text-align:right;line-height:1.5}
