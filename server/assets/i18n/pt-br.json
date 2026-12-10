@@ -1576,7 +1576,6 @@
  "srv.home.sideIcons": {"text": "Botões laterais", "from": "Side buttons"},
  "srv.home.sideIcons.desc": {"text": "Os botões de perfil, notificações, configurações e busca ao lado do banner. Configurações e busca continuam nos botões do próprio controle remoto.", "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."},
  "srv.home.startLayoutFailed": {"text": "a TV não quis alterar o layout da tela inicial da LG", "from": "the TV would not change LG's Home's layout"},
- "srv.home.startLayoutWebos9": {"text": "A tela inicial da LG só pode ser ocultada na inicialização no webOS 9.", "from": "LG's Home can be hidden at start on webOS 9 only."},
  "srv.home.startingToast": {"text": "O Glasshouse Home está iniciando. Ele abre em alguns segundos.", "from": "Glasshouse Home is starting. It opens in a few seconds."},
  "srv.home.unknownBanner": {"text": "Essa imagem de banner não existe", "from": "There is no such banner picture"},
  "srv.home.unknownInput": {"text": "Essa entrada não existe", "from": "There is no such input"},
@@ -4446,5 +4445,6 @@
  "home.tv.watchShowing": {"text": "Mostrando {from}–{to} de {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Anterior", "from": "Previous"},
  "home.tv.watchPage": {"text": "Página {page} de {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Próxima", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Próxima", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"text": "A tela inicial da LG só pode ser ocultada na inicialização no webOS 9 e 11.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."}
 }

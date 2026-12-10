@@ -3605,13 +3605,29 @@ function setKeepLgAutoLaunch(body, cb) {
 
 function setHideLgHomeAtStart(body, cb) {
   if (!body || typeof body.hideLgHomeAtStart !== 'boolean') return cb({ ok: false, error: 'hideLgHomeAtStart expected' });
-  if (!startLayoutAvailable()) return cb({ ok: false, error: msg('srv.home.startLayoutWebos9', 'LG\'s Home can be hidden at start on webOS 9 only.') });
+  if (!hideAtStartAvailable()) return cb({ ok: false, error: msg('srv.home.hideAtStartVersions', 'LG\'s Home can be hidden at start on webOS 9 and 11 only.') });
   var c = readConfig();
   var before = c.hideLgHomeAtStart;
   c.hideLgHomeAtStart = body.hideLgHomeAtStart;
   if (!saveConfig()) {
     c.hideLgHomeAtStart = before;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  if (!startLayoutAvailable()) {
+    // webOS 11: the app sam starts with put in place, or taken out, for the next start.
+    if (!c.hideLgHomeAtStart) {
+      takeover.retireStartCopy();
+      return cb({ ok: true });
+    }
+    // Glasshouse Home holds the place, mounted or started by sam from the copy.
+    if (!c.enabled) return cb({ ok: true });
+    var placed = takeover.placeStartCopy();
+    if (placed.ok) return cb({ ok: true });
+    console.error('home: ' + placed.error);
+    c = readConfig();
+    c.hideLgHomeAtStart = before;
+    saveConfig();
+    return cb({ ok: false, error: msg('srv.home.startLayoutFailed', 'the TV would not change LG\'s Home\'s layout') + ' (' + placed.error + ')' });
   }
   if (!takeover.mounted()) return cb({ ok: true });
   var r = takeover.startLayout();
@@ -5093,7 +5109,7 @@ function status(cb) {
         active: isHomeInPlace() && (isStandalone() ? true : type === 'web'),
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
-        hideLgHomeAtStartAvailable: startLayoutAvailable(),
+        hideLgHomeAtStartAvailable: hideAtStartAvailable(),
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
         keepLgAutoLaunchAvailable: quickStart === 'off',
@@ -5129,6 +5145,13 @@ function viewStatus() {
 // LG's Home reads its layout from /mnt/lg/cmn_data/manifest on webOS 9 only;
 // webOS 10 and 11 have no writable layout path (TV-RESEARCH).
 function startLayoutAvailable() { return /^9\./.test(String(webosVersion || '')); }
+
+/*
+ * Where LG's Home can be kept off the screen while the TV starts: an empty
+ * layout on webOS 9, and on webOS 11 Glasshouse Home's app in LG's
+ * system-app folder, which sam starts in its place (lib/home-takeover.js).
+ */
+function hideAtStartAvailable() { return startLayoutAvailable() || flutterHome(); }
 
 function init(opts) {
   opts = opts || {};
@@ -5169,6 +5192,9 @@ function init(opts) {
     exec: opts.exec,
     kill: opts.kill,
     blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
+    startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
+    sysAppDir: opts.lgSysAppDir,
+    groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
@@ -5427,7 +5453,11 @@ function start(done) {
       }
       startingNotice(c.enabled);
       // Off, but the Home key's target was never put back: a switch-off cut short.
-      if (!c.enabled) return syncDefaultHome(function () { syncWakeHome(); done(); });
+      if (!c.enabled) {
+        return takeover.dropStartCopy(function () {
+          syncDefaultHome(function () { syncWakeHome(); done(); });
+        });
+      }
       wasEnabled = true;
       switchTo(true, function (r) {
         if (!r.ok) console.error('home: could not ' + (isStandalone() ? 'enable Glasshouse Home' : 'take LG\'s Home\'s place') + ': ' + r.error);

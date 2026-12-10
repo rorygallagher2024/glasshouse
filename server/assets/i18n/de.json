@@ -1280,5 +1280,6 @@
  "home.tv.watchNextPage": {"text": "Weiter", "from": "Next"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyHome": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
- "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."}
+ "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."},
+ "srv.home.hideAtStartVersions": {"text": "LGs Startseite lässt sich beim Start nur unter webOS 9 und 11 ausblenden.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."}
 }

@@ -1344,7 +1344,6 @@
  "srv.home.sideIcons": {"text": "Przyciski boczne", "from": "Side buttons"},
  "srv.home.sideIcons.desc": {"text": "Przyciski profilu, powiadomień, ustawień i wyszukiwania obok banera. Ustawienia i wyszukiwanie pozostają dostępne pod przyciskami pilota.", "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."},
  "srv.home.startLayoutFailed": {"text": "telewizor nie chciał zmienić układu Home od LG", "from": "the TV would not change LG's Home's layout"},
- "srv.home.startLayoutWebos9": {"text": "Home od LG można ukryć przy uruchamianiu tylko na webOS 9.", "from": "LG's Home can be hidden at start on webOS 9 only."},
  "srv.home.startingToast": {"text": "Glasshouse Home się uruchamia. Otworzy się za kilka sekund.", "from": "Glasshouse Home is starting. It opens in a few seconds."},
  "srv.home.unknownInput": {"text": "Nie ma takiego wejścia", "from": "There is no such input"},
  "srv.home.unknownPart": {"text": "Nie ma takiej części ekranu głównego", "from": "There is no such part of the Home screen"},
@@ -4605,5 +4604,6 @@
  "home.tv.watchShowing": {"text": "Wyświetlanie {from}–{to} z {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Poprzednia", "from": "Previous"},
  "home.tv.watchPage": {"text": "Strona {page} z {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Następna", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Następna", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"text": "Ekran główny LG można ukryć podczas uruchamiania tylko w webOS 9 i 11.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."}
 }

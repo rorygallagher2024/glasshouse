@@ -2586,7 +2586,6 @@
  "srv.home.sideIcons": {"from": "Side buttons", "text": "Sidoknappar"},
  "srv.home.sideIcons.desc": {"from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons.", "text": "Knapparna för profil, aviseringar, inställningar och sök bredvid bannern. Inställningar och sök finns kvar på fjärrkontrollens egna knappar."},
  "srv.home.startLayoutFailed": {"from": "the TV would not change LG's Home's layout", "text": "TV:n ville inte ändra layouten för LG:s Home"},
- "srv.home.startLayoutWebos9": {"from": "LG's Home can be hidden at start on webOS 9 only.", "text": "LG:s Home kan bara döljas vid start på webOS 9."},
  "srv.home.startingToast": {"from": "Glasshouse Home is starting. It opens in a few seconds.", "text": "Glasshouse Home startar. Den öppnas om några sekunder."},
  "srv.home.unknownBanner": {"from": "There is no such banner picture", "text": "Det finns ingen sådan bannerbild"},
  "srv.home.unknownInput": {"from": "There is no such input", "text": "Det finns ingen sådan ingång"},
@@ -4594,5 +4593,6 @@
  "home.tv.watchShowing": {"text": "Visar {from}–{to} av {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Föregående", "from": "Previous"},
  "home.tv.watchPage": {"text": "Sida {page} av {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Nästa", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Nästa", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "LG:s startsida kan bara döljas vid start på webOS 9 och 11."}
 }

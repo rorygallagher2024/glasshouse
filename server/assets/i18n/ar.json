@@ -1316,7 +1316,6 @@
  "srv.home.sideIcons": {"text": "الأزرار الجانبية", "from": "Side buttons"},
  "srv.home.sideIcons.desc": {"text": "أزرار الملف الشخصي والإشعارات والإعدادات والبحث بجانب اللافتة العلوية. تظل الإعدادات والبحث متاحة عبر أزرار الريموت.", "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."},
  "srv.home.startLayoutFailed": {"text": "رفض التلفاز تغيير تخطيط شاشة LG الرئيسية", "from": "the TV would not change LG's Home's layout"},
- "srv.home.startLayoutWebos9": {"text": "إخفاء شاشة LG الرئيسية عند البدء متاح على نظام webOS 9 فقط.", "from": "LG's Home can be hidden at start on webOS 9 only."},
  "srv.home.startingToast": {"text": "واجهة Glasshouse الرئيسية قيد التشغيل. ستفتح خلال ثوانٍ.", "from": "Glasshouse Home is starting. It opens in a few seconds."},
  "srv.home.unknownInput": {"text": "لا يوجد مدخل بهذا الاسم", "from": "There is no such input"},
  "srv.home.unknownPart": {"text": "لا يوجد قسم بهذا الاسم في الشاشة الرئيسية", "from": "There is no such part of the Home screen"},
@@ -4446,5 +4445,6 @@
  "home.tv.watchShowing": {"text": "عرض {from}–{to} من {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "السابق", "from": "Previous"},
  "home.tv.watchPage": {"text": "صفحة {page} من {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "التالي", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "التالي", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"text": "لا يمكن إخفاء واجهة LG الرئيسية عند بدء التشغيل إلا على webOS 9 و11.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."}
 }

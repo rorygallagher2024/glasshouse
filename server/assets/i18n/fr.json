@@ -2111,7 +2111,6 @@
  "srv.home.sideIcons": {"from": "Side buttons", "text": "Boutons latéraux"},
  "srv.home.sideIcons.desc": {"from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons.", "text": "Les boutons de profil, notifications, réglages et recherche à côté de la bannière. Réglages et recherche restent sur les boutons propres de la télécommande."},
  "srv.home.startLayoutFailed": {"from": "the TV would not change LG's Home's layout", "text": "la TV a refusé de changer la disposition de l'Accueil de LG"},
- "srv.home.startLayoutWebos9": {"from": "LG's Home can be hidden at start on webOS 9 only.", "text": "L'Accueil de LG ne peut être masqué au démarrage que sur webOS 9."},
  "srv.home.startingToast": {"from": "Glasshouse Home is starting. It opens in a few seconds.", "text": "Glasshouse Home démarre. Il s'ouvre dans quelques secondes."},
  "srv.home.unknownBanner": {"from": "There is no such banner picture", "text": "Cette image de bannière n'existe pas"},
  "srv.home.unknownInput": {"from": "There is no such input", "text": "Cette entrée n'existe pas"},
@@ -4446,5 +4445,6 @@
  "home.tv.watchShowing": {"text": "Affichage de {from}–{to} sur {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Précédent", "from": "Previous"},
  "home.tv.watchPage": {"text": "Page {page} sur {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Suivant", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Suivant", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "L'accueil de LG ne peut être masqué au démarrage que sous webOS 9 et 11."}
 }

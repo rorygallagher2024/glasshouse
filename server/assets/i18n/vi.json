@@ -2539,7 +2539,6 @@
  "srv.home.sideIcons": {"text": "Nút bên cạnh", "from": "Side buttons"},
  "srv.home.sideIcons.desc": {"text": "Các nút hồ sơ, thông báo, cài đặt và tìm kiếm bên cạnh biểu ngữ. Cài đặt và tìm kiếm vẫn hoạt động trên các nút riêng của điều khiển từ xa.", "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."},
  "srv.home.startLayoutFailed": {"text": "TV không thay đổi được bố cục Màn hình chính của LG", "from": "the TV would not change LG's Home's layout"},
- "srv.home.startLayoutWebos9": {"text": "Chỉ có thể ẩn Màn hình chính của LG khi khởi động trên webOS 9.", "from": "LG's Home can be hidden at start on webOS 9 only."},
  "srv.home.startingToast": {"text": "Glasshouse Home đang khởi động và sẽ mở sau vài giây.", "from": "Glasshouse Home is starting. It opens in a few seconds."},
  "srv.home.unknownBanner": {"text": "Không có ảnh biểu ngữ này", "from": "There is no such banner picture"},
  "srv.home.unknownInput": {"text": "Không có đầu vào này", "from": "There is no such input"},
@@ -4462,5 +4461,6 @@
  "home.tv.watchShowing": {"text": "Hiển thị {from}–{to} trong {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Trước", "from": "Previous"},
  "home.tv.watchPage": {"text": "Trang {page} / {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Tiếp", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Tiếp", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "Chỉ có thể ẩn màn hình chính của LG khi khởi động trên webOS 9 và 11."}
 }

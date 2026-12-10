@@ -2874,7 +2874,6 @@
  "srv.home.sideIcons": {"from": "Side buttons", "text": "Sivupainikkeet"},
  "srv.home.sideIcons.desc": {"from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons.", "text": "Profiili-, ilmoitus-, asetus- ja hakupainikkeet bannerin vieressä. Asetukset ja haku säilyvät kaukosäätimen omissa painikkeissa."},
  "srv.home.startLayoutFailed": {"from": "the TV would not change LG's Home's layout", "text": "TV ei suostunut muuttamaan LG:n aloitusnäytön asettelua"},
- "srv.home.startLayoutWebos9": {"from": "LG's Home can be hidden at start on webOS 9 only.", "text": "LG:n aloitusnäytön voi piilottaa käynnistyksessä vain webOS 9:ssä."},
  "srv.home.startingToast": {"from": "Glasshouse Home is starting. It opens in a few seconds.", "text": "Glasshouse Home käynnistyy. Se avautuu muutaman sekunnin kuluttua."},
  "srv.home.unknownBanner": {"from": "There is no such banner picture", "text": "Tällaista bannerikuvaa ei ole"},
  "srv.home.unknownInput": {"from": "There is no such input", "text": "Tällaista tuloa ei ole"},
@@ -4599,5 +4598,6 @@
  "srv.setup.noAddress": {"from": "this TV has no network address", "text": "tällä TV:llä ei ole verkko-osoitetta"},
  "srv.timers.badDays": {"from": "days must be a list of 0 (Sunday) to 6 (Saturday)", "text": "päivien on oltava luettelo arvoista 0 (sunnuntai) – 6 (lauantai)"},
  "srv.timers.badTime": {"from": "the time must be HH:MM, from 00:00 to 23:59", "text": "ajan on oltava muodossa HH:MM, 00:00–23:59"},
- "srv.update.noRelease": {"from": "GitHub did not return a release", "text": "GitHub ei palauttanut julkaisua"}
+ "srv.update.noRelease": {"from": "GitHub did not return a release", "text": "GitHub ei palauttanut julkaisua"},
+ "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "LG:n kotinäkymän voi piilottaa käynnistyksen ajaksi vain webOS 9:ssä ja 11:ssä."}
 }
