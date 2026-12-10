@@ -727,6 +727,10 @@ function volumeDialOn() {
   return barAvailable() && nativeFilters !== true && volumeOsdStyle() === 'dial';
 }
 
+function watchVolumeHdr(readPicture) {
+  levelBar.watchVolumeHdr(speakerBarOn() || volumeDialOn() ? readPicture : null);
+}
+
 function volumeOsdSettings(cb) {
   var settings = { offered: false, speakerVolumeBar: readStoredSpeakerBar(), style: volumeOsdStyle() };
   if (!barAvailable()) return cb(settings);
@@ -3322,6 +3326,7 @@ module.exports = {
   setSpeakerVolumeBar: setSpeakerVolumeBar,
   speakerBarOn: speakerBarOn,
   volumeDialOn: volumeDialOn,
+  watchVolumeHdr: watchVolumeHdr,
   volumeOsdSettings: volumeOsdSettings,
   setVolumeOsdStyle: setVolumeOsdStyle,
   getBrightness: levelBar.getBrightness,

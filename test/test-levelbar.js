@@ -387,6 +387,55 @@ step('a speaker level is written to configd one at a time, only the latest waiti
   levelBar.setSpeakerVolume(10, function (r) { assert.strictEqual(r.ok, false, 'no luna, no write'); done(); });
 });
 
+step('HDR gain only uses the active picture engine range', function (done) {
+  ['hdr', 'HDR10', 'HDR10+', 'HDR Vivid', 'HLG', 'PQ', 'dolby', 'dolbyHdr', 'Dolby Vision',
+    'Dolby Vision Low Latency', 'Dolby Vision IQ', 'dolby_ll', 'DV', 'technicolorHdr', 'advanced hdr'].forEach(function (mode) {
+    assert.strictEqual(levelBar.isVolumeHdr({ hdr_mode: mode }), true, mode);
+  });
+  ['sdr', 'none', 'unknown', 'HDR Effect', 'BT.2020', null].forEach(function (mode) {
+    assert.strictEqual(levelBar.isVolumeHdr({ hdr_mode: mode, colorimetry: 'BT.2020' }), false, String(mode));
+  });
+  assert.strictEqual(levelBar.isVolumeHdr(null), false);
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  assert.ok(/property real volumeRgbGain: kind === "volume" && volumeHdr \? 0.6 : 1/.test(qml));
+  assert.ok(/vec4\(p.rgb \* rgbGain, p.a\)/.test(qml), 'scale RGB, never change alpha');
+  assert.strictEqual(qml.match(/layer\.effect: volumeGainEffect/g).length, 3, 'the effect is only on Glasshouse artwork, not LG items or the root');
+  done();
+});
+
+step('HDR watcher publishes only range changes, queues the latest and clears on disable', function (done) {
+  var writes = [], answers = [], mode = 'sdr';
+  levelBar.init({ luna: function (uri, payload, cb) {
+    assert.strictEqual(uri, 'com.webos.service.config/setConfigs');
+    writes.push(payload.configs[levelBar.VOLUME_HDR_KEY]);
+    answers.push(cb);
+  } });
+  function picture() { return { hdr_mode: mode }; }
+  levelBar.watchVolumeHdr(picture);
+  assert.deepEqual(writes, [false]);
+  mode = 'HLG';
+  levelBar.watchVolumeHdr(picture);
+  assert.deepEqual(writes, [false], 'wait for any previous write');
+  answers[0]({ returnValue: true });
+  assert.deepEqual(writes, [false, true]);
+  answers[1]({ returnValue: true });
+  mode = 'Dolby Vision';
+  levelBar.watchVolumeHdr(picture);
+  assert.deepEqual(writes, [false, true], 'the gain is the same for different HDR types');
+  mode = 'sdr';
+  setTimeout(function () {
+    assert.deepEqual(writes, [false, true, false], 'the watch catches a change without a volume event');
+    answers[2]({ returnValue: true });
+    mode = 'hdr10';
+    levelBar.watchVolumeHdr(picture);
+    answers[3]({ returnValue: true });
+    levelBar.watchVolumeHdr(null);
+    assert.deepEqual(writes, [false, true, false, true, false], 'stopping the watch restores the neutral range');
+    answers[4]({ returnValue: true });
+    done();
+  }, 520);
+});
+
 step('switched on, the filter draws a speaker level written just now, keeps an old one without drawing it, and makes the bar with no Brightness key set', function (done) {
   var shown = [], made = 0, subscribed = [];
   var volumeBar = { restartClosingTimer: function () {}, closeView: function () {} };
@@ -404,7 +453,15 @@ step('switched on, the filter draws a speaker level written just now, keeps an o
   var key = levelBar.SPEAKER_KEY;
   var payload = function (level, at, muted) { var c = {}; c[key] = { level: level, at: at, muted: muted }; return JSON.stringify({ configs: c }); };
   vm.runInContext(levelBar.filterShow('com.example.bar') + '\nvar value = { speakerBar: true };\n' + levelBar.filterConfig() + '\nfunction init() {\n' + levelBar.filterInit() + '\n}\ninit();', sandbox);
-  assert.deepEqual(subscribed, [[key], ['soundOutput']], 'init follows levels and selected output');
+  assert.deepEqual(subscribed, [[key], [levelBar.VOLUME_HDR_KEY], ['soundOutput']], 'init follows volume, HDR and selected output independently');
+  var hdr = {};
+  hdr[levelBar.VOLUME_HDR_KEY] = true;
+  sandbox.hdr = { configs: hdr };
+  vm.runInContext('glasshouseVolumeHdrChanged(hdr);', sandbox);
+  assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeHdr', sandbox), true);
+  hdr[levelBar.VOLUME_HDR_KEY] = false;
+  vm.runInContext('glasshouseVolumeHdrChanged(hdr);', sandbox);
+  assert.strictEqual(vm.runInContext('glasshouseOsdBar.volumeHdr', sandbox), false);
   assert.strictEqual(made, 1, 'observes routing before the first receiver level');
   sandbox.p = payload(30, Date.now() - levelBar.SPEAKER_FRESH_MS - 1000);
   vm.runInContext('glasshouseSpeakerChanged(p);', sandbox);

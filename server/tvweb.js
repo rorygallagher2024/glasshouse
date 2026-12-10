@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.168.10';
+var TVWEB_VERSION = '0.168.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -722,6 +722,10 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
+function refreshVolumeOsd() {
+  speakerBar.refresh();
+  remoteKeys.watchVolumeHdr(telemetry.getPictureEngineInfo);
+}
 remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   port: CONFIG.port,
   webosVersion: telemetry.detectWebosVersion(),
@@ -761,7 +765,7 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   },
   onHaBarKey: function () { haBar.keySet(); },
   // The receiver's volume bar switched on or off on the Remote tab.
-  speakerBarChanged: function () { speakerBar.refresh(); },
+  speakerBarChanged: refreshVolumeOsd,
   // A channel key set to Brightness, on webOS 11, while Glasshouse Home has a Home Assistant tile that steps in focus.
   homeAdjustStep: function (id, dir, cb) {
     haBar.act(id, 'step', dir, function (r) { cb(r && r.ok ? r.tile : null); });
@@ -774,7 +778,7 @@ speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription
     remoteKeys.setSpeakerVolume({ level: level, muted: muted, tv: tv, waitArc: waitArc });
   },
   enabled: remoteKeys.speakerBarOn, dial: remoteKeys.volumeDialOn });
-speakerBar.refresh();
+refreshVolumeOsd();
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
 var onAskAnswer = null;
@@ -2827,6 +2831,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     speakerBar.shutdown();
+    remoteKeys.watchVolumeHdr(null);
     if (process.listeners('SIGTERM').length === 1) process.exit(0);
   });
   process.on('SIGINT', function () {
@@ -2835,6 +2840,7 @@ if (!CLI_MODE) {
     if (iptv) iptv.stop();
     pushedApps.stop();
     speakerBar.shutdown();
+    remoteKeys.watchVolumeHdr(null);
     if (process.listeners('SIGINT').length === 1) process.exit(0);
   });
 

@@ -38,6 +38,9 @@ DIAL_ROUTE_NAMES.internal_speaker = 'TV SPEAKER';
 var SPEAKER_KEY = 'glasshouse.speakerVolume';
 // configd keeps the value across restarts: one written longer ago than this is kept as the speaker's level, not drawn.
 var SPEAKER_FRESH_MS = 4000;
+var VOLUME_HDR_KEY = 'glasshouse.volumeHdr';
+var VOLUME_HDR_POLL_MS = 500;
+var VOLUME_HDR_GAIN = 0.6;
 var BACKLIGHT_IDLE_MS = 30000;
 var STYLE_CACHE_MS = 2000;
 
@@ -50,9 +53,14 @@ var sub = null;
 var level = -1;              // -1: not known
 var idleTimer = null;
 var styleCache = { value: 'lg', at: 0 };
-/** @type {{level: (number|null), muted: boolean, waitArc?: boolean, tv?: {label: string, draw: boolean, max?: number}}|null} */
+/** @type {{level: (number|null), muted: boolean, waitArc?: boolean, tv?: {label: string, draw: boolean, max?: number, output?: string}}|null} */
 var speakerNext = null;      // the level waiting to be written, null: none
 var speakerWriting = false;
+var volumeHdrTimer = null;
+var readVolumeHdr = null;
+var volumeHdrWanted = null;
+var volumeHdrSent = null;
+var volumeHdrWriting = false;
 
 /*
  * opts.luna: the function that calls a luna service, opts.subscription:
@@ -62,6 +70,11 @@ var speakerWriting = false;
 function init(opts) {
   opts = opts || {};
   stop();
+  if (volumeHdrTimer !== null) clearInterval(volumeHdrTimer);
+  volumeHdrTimer = null;
+  readVolumeHdr = null;
+  volumeHdrWanted = volumeHdrSent = null;
+  volumeHdrWriting = false;
   lunaFn = opts.luna || null;
   SubscriptionCtor = opts.subscription || null;
   readStyleFn = typeof opts.readStyle === 'function' ? opts.readStyle : function () { return 'lg'; };
@@ -146,6 +159,51 @@ function writeSpeaker() {
   });
 }
 
+// The picture engine's active range (not the selected preset or BT.2020).
+function isVolumeHdr(picture) {
+  var mode = String(picture && picture.hdr_mode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return /^(?:hdr(?:10[0-9a-z]*|vivid|pq|dynamic|advanced|technicolor|allm)?|hlg(?:hdr|allm)?|pq(?:hdr)?|dolby(?:hdr|vision(?:lowlatency|ll|iq|gaming)?|ll)?(?:allm)?|dv(?:hdr|ll)?|technicolor(?:hdr)?(?:allm)?|advancedhdr)$/.test(mode);
+}
+
+function writeVolumeHdr() {
+  if (!lunaFn || volumeHdrWriting || volumeHdrWanted === null || volumeHdrWanted === volumeHdrSent) return;
+  var next = volumeHdrWanted;
+  var configs = {};
+  configs[VOLUME_HDR_KEY] = next;
+  volumeHdrWriting = true;
+  lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
+    volumeHdrWriting = false;
+    if (r && r.returnValue === true) {
+      volumeHdrSent = next;
+      writeVolumeHdr();
+    }
+  });
+}
+
+function sampleVolumeHdr() {
+  try { volumeHdrWanted = !!readVolumeHdr && isVolumeHdr(readVolumeHdr()); }
+  catch (e) { volumeHdrWanted = false; }
+  writeVolumeHdr();
+}
+
+// The kernel read is cheap; write to configd only on a range transition. No
+// browser or dashboard needs to be open. A missing active range stays SDR.
+function watchVolumeHdr(readPicture) {
+  readVolumeHdr = typeof readPicture === 'function' ? readPicture : null;
+  if (!readVolumeHdr || !lunaFn) {
+    if (volumeHdrTimer !== null) {
+      clearInterval(volumeHdrTimer);
+      volumeHdrTimer = null;
+      sampleVolumeHdr();
+    }
+    return;
+  }
+  sampleVolumeHdr();
+  if (volumeHdrTimer !== null) return;
+  volumeHdrTimer = setInterval(sampleVolumeHdr, VOLUME_HDR_POLL_MS);
+  if (volumeHdrTimer.unref) volumeHdrTimer.unref();
+}
+
 // The current picture mode's brightness and the bar's style, for the bar's page to follow while a key is held. cb({ ok, level, style }).
 function getBrightness(cb) {
   if (!lunaFn) return cb({ ok: false });
@@ -227,6 +285,18 @@ var COMPOSITOR_BAR_QML = [
   '    visible: opacity > 0',
   '    // The screen in units of 1920 x 1080, as LG scales its own views.',
   '    property real s: width > 0 ? width / 1920 : 1',
+  '    property bool volumeHdr: false',
+  '    property real volumeRgbGain: kind === "volume" && volumeHdr ? ' + VOLUME_HDR_GAIN + ' : 1',
+  // Apply gain to the premultiplied RGB, not to the overlay alpha. Only
+  // Glasshouse's compact volume items use this layer, not the screen or LG.
+  '    Component {',
+  '        id: volumeGainEffect',
+  '        ShaderEffect {',
+  '            property variant source',
+  '            property real rgbGain: bar.volumeRgbGain',
+  '            fragmentShader: "varying highp vec2 qt_TexCoord0; uniform sampler2D source; uniform lowp float rgbGain; uniform lowp float qt_Opacity; void main() { lowp vec4 p = texture2D(source, qt_TexCoord0); gl_FragColor = vec4(p.rgb * rgbGain, p.a) * qt_Opacity; }"',
+  '        }',
+  '    }',
   '    // LG\'s imagePath: its 4k and qhd pictures at exactly 2 and 4/3, the 1080p ones otherwise.',
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
   '    property int level: 0',
@@ -773,8 +843,14 @@ var COMPOSITOR_BAR_QML = [
   '    // LG\'s layout: the track at the right edge with + above and - below, the sun and the number to its left.',
   '    Item {',
   '        id: indicator',
-  '        anchors.fill: parent',
+  '        objectName: "glasshouseOriginalVolume"',
+  '        anchors.right: parent.right',
+  '        anchors.verticalCenter: parent.verticalCenter',
+  '        width: 400 * bar.s',
+  '        height: 700 * bar.s',
   '        visible: bar.mode === "lg" || bar.mode === "lgdrawn"',
+  '        layer.enabled: visible && bar.visible && bar.volumeRgbGain < 1',
+  '        layer.effect: volumeGainEffect',
   '        // The box of LG\'s track picture: 36 x 570, the tube 18 x 552 in the middle of it.',
   '        Item {',
   '            id: track',
@@ -914,6 +990,8 @@ var COMPOSITOR_BAR_QML = [
   '    Item {',
   '        id: pill',
   '        visible: bar.mode === "h" || bar.mode === "v"',
+  '        layer.enabled: visible && bar.visible && bar.volumeRgbGain < 1',
+  '        layer.effect: volumeGainEffect',
   '        property bool horizontal: bar.mode === "h"',
   '        property real pad: 32 * bar.s',
   '        property real ico: 38 * bar.s',
@@ -983,6 +1061,8 @@ var COMPOSITOR_BAR_QML = [
   '        id: dial',
   '        objectName: "glasshouseSpeakerDial"',
   '        visible: bar.mode === "dial"',
+  '        layer.enabled: visible && bar.visible && bar.volumeRgbGain < 1',
+  '        layer.effect: volumeGainEffect',
   // Median offset of the whole LG Smart UI numeral ink, measured against
   // the TV label at 1920px. Keep it fixed while the units digit changes.
   '        property real decadeInkOffset: [-0.5, -2, -1.25, -1.5, -1.25, -0.5, -0.25, -2.25, 0, -0.75, -2.25][Math.max(0, Math.min(10, Math.floor(bar.level / 10)))] * bar.s',
@@ -1111,6 +1191,10 @@ function filterInit() {
     '        console.warn("glasshouse keyfilter: " + e + "; no speaker level");',
     '    }',
     '    try {',
+    '        lunaCall.subscribe("com.webos.service.config", "/getConfigs",',
+    '            JSON.stringify({configNames: [' + JSON.stringify(VOLUME_HDR_KEY) + '], subscribe: true}), glasshouseVolumeHdrChanged, true);',
+    '    } catch (e) {}',
+    '    try {',
     '        lunaCall.subscribe("com.webos.service.settings", "/getSystemSettings",',
     '            JSON.stringify({category: "sound", keys: ["soundOutput"], subscribe: true}), glasshouseSelectedOutputChanged, true);',
     '    } catch (e) {}'
@@ -1129,6 +1213,16 @@ function filterShow(inputBarId) {
     'var glasshouseSpeakerMuted = false;',
     'var glasshouseSpeaker = false;',
     'var glasshouseVolumeStyle = "original";',
+    'var glasshouseVolumeHdr = false;',
+    'function glasshouseVolumeHdrChanged(payload) {',
+    '    try {',
+    '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
+    '        var config = r && r.configs;',
+    '        if (!config || !Object.prototype.hasOwnProperty.call(config, ' + JSON.stringify(VOLUME_HDR_KEY) + ')) return;',
+    '        glasshouseVolumeHdr = config[' + JSON.stringify(VOLUME_HDR_KEY) + '] === true;',
+    '        if (glasshouseOsdBar) glasshouseOsdBar.volumeHdr = glasshouseVolumeHdr;',
+    '    } catch (e) {}',
+    '}',
     'var glasshouseSelectedOutput = "";',
     // The value last read, kept for the switch, whose answer may come after it.
     'var glasshouseSpeakerLast = null;',
@@ -1169,6 +1263,7 @@ function filterShow(inputBarId) {
     '            glasshouseOsdBar.speakerMuted = glasshouseSpeakerMuted;',
     '            glasshouseOsdBar.volumeStyle = glasshouseVolumeStyle;',
     '            glasshouseOsdBar.arcEnabled = glasshouseSpeaker;',
+    '            glasshouseOsdBar.volumeHdr = glasshouseVolumeHdr;',
     '        }',
     '    } catch (e) {',
     '        glasshouseOsdBar = false;',
@@ -1345,6 +1440,9 @@ module.exports = {
   stop: stop,
   getBrightness: getBrightness,
   setSpeakerVolume: setSpeakerVolume,
+  watchVolumeHdr: watchVolumeHdr,
+  isVolumeHdr: isVolumeHdr,
+  VOLUME_HDR_KEY: VOLUME_HDR_KEY,
   filterInit: filterInit,
   SPEAKER_KEY: SPEAKER_KEY,
   SPEAKER_FRESH_MS: SPEAKER_FRESH_MS,
