@@ -201,7 +201,7 @@ dashboard), not from the TV itself. It is a lock on Home, not on the play
 links: someone who can reach the server from the TV can still play a locked
 channel.
 
-Removing a playlist on the Home tab deletes its folder at once.
+Removing a playlist on the IPTV tab deletes its folder at once.
 
 ## Narrowing access
 

@@ -24,6 +24,7 @@
       case 'metrics': return t('tab.metrics', 'Metrics');
       case 'apps': return t('tab.apps', 'Apps');
       case 'home': return t('tab.home', 'Home');
+      case 'iptv': return t('tab.iptv', 'IPTV');
       case 'inputs': return t('tab.inputs', 'Inputs');
       case 'remote': return t('tab.remote', 'Remote');
       case 'ambient': return t('adv.ambient', 'Ambient Light');
@@ -130,7 +131,7 @@
     if (!panel) return null;
     const tabMap = {
       'tab-control': 'control', 'tab-metrics': 'metrics', 'appspane': 'apps',
-      'homepane': 'home', 'inputspane': 'inputs', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
+      'homepane': 'home', 'iptvpane': 'iptv', 'inputspane': 'inputs', 'remotepane': 'remote', 'ambientpane': 'ambient', 'oledpane': 'oledcare', 'gamepane': 'game', 'audiopane': 'audio', 'picpane': 'picture',
       'sspane': 'screensaver', 'privpane': 'privacy',
       'advpane': 'advanced', 'mqttpane': 'mqtt', 'serverpane': 'server', 'toolspane': 'tools'
     };
@@ -532,6 +533,8 @@
     if (item.target && item.target.closest && item.target.closest('.sidenav') && typeof openNav === 'function') openNav();
     const homeSub = item.target && item.target.closest ? item.target.closest('[data-home-sub]') : null;
     if (homeSub && typeof setHomeSubView === 'function') setHomeSubView(homeSub.getAttribute('data-home-sub'));
+    const iptvSub = item.target && item.target.closest ? item.target.closest('[data-iptv-sub]') : null;
+    if (iptvSub && typeof setIptvSubView === 'function') setIptvSubView(iptvSub.getAttribute('data-iptv-sub'));
     const appsSub = item.target && item.target.closest ? item.target.closest('[data-apps-sub]') : null;
     if (appsSub && typeof setAppsSubView === 'function') setAppsSubView(appsSub.getAttribute('data-apps-sub'));
     const metricsSub = item.target && item.target.closest ? item.target.closest('[data-metrics-sub]') : null;

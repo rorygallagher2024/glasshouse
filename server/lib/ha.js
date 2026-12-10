@@ -313,6 +313,9 @@ var DEFAULT_APPS = {
   'com.apple.appletv': 'Apple TV'
 };
 
+// Glasshouse's standalone IPTV app (lib/home.js), offered as the IPTV source.
+var IPTV_APP_ID = 'com.tvweb.iptv';
+
 function appNames(installed) {
   var byId = {}, taken = {};
   var add = function (id, title) {
@@ -325,7 +328,11 @@ function appNames(installed) {
   if (!installed || !installed.length) {
     for (var d in DEFAULT_APPS) add(d, DEFAULT_APPS[d]);
   } else {
-    for (var i = 0; i < installed.length; i++) add(installed[i].id, installed[i].title);
+    for (var i = 0; i < installed.length; i++) {
+      // Glasshouse IPTV is the IPTV source, which opens it with the guide.
+      if (installed[i].id === IPTV_APP_ID) continue;
+      add(installed[i].id, installed[i].title);
+    }
   }
   // LG's Settings is a system app the installed list leaves out, but it
   // launches like any other: offered so a non-admin client can open it.

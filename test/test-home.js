@@ -1492,6 +1492,58 @@ step('switching on reads the new files into sam before stopping LG\'s Home, and 
  * With LG's Home auto launch on, bootd opens LG's Home at power-on and it is in
  * front until the boot hook takes its place; the boot hook reads lgAutoLaunch.
  */
+step('Let LG\'s Home open at power-on puts LG\'s value back and keeps it, and off holds it again (#895)', function (done) {
+  start(null);
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.checkHomeAutoLaunchValue = 'default';
+  tv.settings.quickStartMode = 'off';
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    wait(20, function () {
+      assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'held by default');
+      home.setKeepLgAutoLaunch({ keepLgAutoLaunch: true }, function (k) {
+        assert.ok(k.ok, k.error);
+        assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'the owner\'s value is back in LG\'s menu');
+        assert.strictEqual(tv.settings.checkHomeAutoLaunchValue, 'default');
+        var saved = JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8'));
+        assert.strictEqual(saved.keepLgAutoLaunch, true);
+        assert.strictEqual(saved.lgAutoLaunch, null, 'nothing held');
+        home.status(function (st) {
+          assert.strictEqual(st.keepLgAutoLaunch, true);
+          assert.strictEqual(st.keepLgAutoLaunchAvailable, true, 'offered with Quick Start+ off');
+          assert.strictEqual(st.homeAutoLaunch, true);
+          tv.settings.quickStartMode = 'on';
+          home.status(function (stOn) {
+            assert.strictEqual(stOn.keepLgAutoLaunchAvailable, false, 'not offered with Quick Start+ on, where it changes nothing');
+            tv.settings.quickStartMode = 'off';
+            // A wake or restart leaves it as it is, and so does a change made to it.
+            power(false); power(true);
+            wait(20, function () {
+              assert.strictEqual(tv.settings.homeAutoLaunch, 'on', 'not held at a wake');
+              home.setAutoLaunch(false, function (a) {
+                assert.ok(a.ok);
+                assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'written to LG\'s setting');
+                home.setAutoLaunch(true, function () {
+                  assert.strictEqual(tv.settings.homeAutoLaunch, 'on');
+                  home.setKeepLgAutoLaunch({ keepLgAutoLaunch: false }, function (k2) {
+                    assert.ok(k2.ok, k2.error);
+                    assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'held again');
+                    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, 'on');
+                    home.setKeepLgAutoLaunch({}, function (bad) {
+                      assert.strictEqual(bad.ok, false);
+                      done();
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('switching on turns LG\'s Home auto launch off, and switching off puts it back as it was', function (done) {
   start(null);
   tv.settings.homeAutoLaunch = 'on';
@@ -1841,6 +1893,46 @@ step('woken with Quick Start+ on and the TV still on its input, Glasshouse Home 
   });
 });
 
+step('leaving Home for Live TV right after a wake does not reopen Home over it (#2004)', function (done) {
+  start(null, { webosVersion: '10.3.1', wakeSettleMs: 40 });
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.quickStartMode = 'on';
+  tv.channels = ['c1'];
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    // Case 1: Home is already in front when Active arrives; owner switches to Live TV via remote.
+    foreground(LG_HOME);
+    powerState('Active');
+    powerState('Active Standby');
+    tv.launched = [];
+    powerState('Active');
+    foreground('com.webos.app.livetv');
+    wait(80, function () {
+      assert.deepEqual(tv.launched, [], 'Home already in front must not reopen over Live TV');
+      // Case 2: owner picks Live TV from Home during wake before Active arrives.
+      foreground(LG_HOME);
+      powerState('Active Standby');
+      tv.launched = [];
+      home.open({ kind: 'dev', id: 'tv' }, function (openRes) {
+        assert.ok(openRes.ok, openRes.error);
+        foreground('com.webos.app.livetv');
+        powerState('Active');
+        wait(80, function () {
+          assert.deepEqual(tv.launched, ['com.webos.app.livetv'], 'a tile picked while waking must not be covered');
+          // Case 3: next standby clears the guard; a normal wake on Live TV still opens Home.
+          powerState('Active Standby');
+          tv.launched = [];
+          powerState('Active');
+          wait(80, function () {
+            assert.deepEqual(tv.launched, [LG_HOME], 'normal wake on Live TV still opens Home');
+            home.disable(function () { done(); });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('a layout saved from a dashboard keeps LG\'s Home auto launch as it was', function (done) {
   start({ enabled: true, lgAutoLaunch: 'on', lgAutoLaunchCheck: 'default' });
   home.setLayout({ reset: true, colours: null }, function (r) {
@@ -2148,6 +2240,105 @@ step('webOS 5 and 6 are offered, experimental, standalone, without restarting sa
   });
 });
 
+step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home is off', function (done) {
+  var launched = [];
+  var installed = false;
+  start(null, {
+    webosVersion: '9.2.2',
+    luna: function (uri, payload, cb) {
+      if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+      if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.iptv' } } : { returnValue: false });
+      cb({ returnValue: true });
+    },
+    iptvApp: function (action, cb) {
+      if (action === 'install') installed = true;
+      if (action === 'remove') installed = false;
+      cb({ ok: true, supported: true, installed: installed });
+    }
+  });
+  assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 9 can open IPTV via com.tvweb.iptv with Home off');
+  home.openInternetTv(function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(installed, true, 'installs com.tvweb.iptv on demand');
+    assert.strictEqual(launched.length, 1);
+    assert.strictEqual(launched[0].id, 'com.tvweb.iptv');
+    assert.strictEqual(launched[0].params.glasshouse, 'guide');
+    home.playChannel('p1', 'c1', function (rp) {
+      assert.strictEqual(rp.ok, true);
+      assert.strictEqual(launched.length, 2);
+      assert.strictEqual(launched[1].id, 'com.tvweb.iptv');
+      assert.strictEqual(launched[1].params.glasshouse, 'play');
+      assert.strictEqual(launched[1].params.pl, 'p1');
+      assert.strictEqual(launched[1].params.key, 'c1');
+      foreground('com.tvweb.iptv');
+      var b1 = home.beat({ iptvApp: true, iptv: true });
+      assert.strictEqual(b1.covered, false, 'not covered while com.tvweb.iptv is in front');
+      assert.strictEqual(b1.front, true, 'the page hears it has been in front, so covered may close it later');
+      foreground('com.webos.app.hdmi2');
+      var b2 = home.beat({ iptvApp: true, iptv: true });
+      assert.strictEqual(b2.covered, true, 'covered once another app takes the foreground');
+      assert.strictEqual(b2.front, false);
+      powerState('Active Standby');
+      assert.strictEqual(home.tvAwake(), false, 'standby blocks IPTV launch');
+      home.playChannel('p1', 'c1', function (rs) {
+        assert.strictEqual(rs.ok, false, 'playChannel refuses in standby');
+        home.openInternetTv(function (ro) {
+          assert.strictEqual(ro.ok, false, 'openInternetTv refuses in standby');
+          // Without iptvApp wired, webOS 9 refuses while Home is off, while webOS 4 falls back to com.tvweb.home.
+          launched = [];
+          installed = false;
+          start(null, {
+            webosVersion: '4.4.3',
+            luna: function (uri, payload, cb) {
+              if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+              if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.home' } } : { returnValue: false });
+              cb({ returnValue: true });
+            },
+            installApp: function (action, cb) { if (action === 'install') installed = true; cb({ ok: true }); }
+          });
+          assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 4 falls back to standalone com.tvweb.home');
+          home.openInternetTv(function (r4) {
+            assert.strictEqual(r4.ok, true);
+            assert.strictEqual(launched[0].id, 'com.tvweb.home');
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
+step('with Minimal or a custom launcher chosen in Home\'s place, IPTV opens in com.tvweb.iptv, not Home\'s app', function (done) {
+  var launched = [];
+  var chosen = true;
+  start({ enabled: true }, {
+    webosVersion: '9.2.2',
+    luna: function (uri, payload, cb) {
+      if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+      if (uri === 'com.webos.applicationManager/getAppInfo') return cb({ returnValue: true, appInfo: { id: 'com.tvweb.iptv' } });
+      cb({ returnValue: true });
+    },
+    iptvApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); },
+    launcherChosen: function () { return chosen; }
+  });
+  assert.strictEqual(home.homeViewInUse(), false, 'a chosen launcher holds Home\'s place');
+  home.openInternetTv(function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(launched[0].id, 'com.tvweb.iptv', 'the guide opens in the IPTV app');
+    home.playChannel('p1', 'c1', function (rp) {
+      assert.strictEqual(rp.ok, true);
+      assert.strictEqual(launched[1].id, 'com.tvweb.iptv', 'a channel plays in the IPTV app');
+      chosen = false;
+      assert.strictEqual(home.homeViewInUse(), true, 'Glasshouse Home\'s own view is back in its place');
+      home.openInternetTv(function (r2) {
+        assert.strictEqual(r2.ok, true);
+        assert.strictEqual(launched[2].id, 'com.webos.app.home', 'the guide opens on Glasshouse Home');
+        done();
+      });
+    });
+  });
+});
+
 step('on webOS 4, enabling installs the standalone app and sets the Home key filter, without mounting', function (done) {
   var installed = false;
   var homeKey = '';
@@ -2356,7 +2547,18 @@ step('on webOS 5 and 6, LG\'s Home that bootd opens at a wake is covered by Glas
         wait(1500, function () {
           assert.deepEqual(tv.launched, [OLD_APP], 'opened once the wait for an input is over');
           homeOpened();
-          // bootd or eim putting an input in front after LG's Home: Home is
+          // Switched off while on Glasshouse Home (stale foreground stays OLD_APP):
+          // LG's Home at wake is still covered (#1858, #2004).
+          power(false);
+          powerState('Suspend');
+          tv.launched = [];
+          life(LG_HOME, '_WEBOS_WINDOW_TYPE_HOME');
+          powerState('Active');
+          wait(10, function () { power(true); });
+          wait(200, function () {
+            assert.deepEqual(tv.launched, [OLD_APP], 'covered even when foreground stayed OLD_APP');
+            homeOpened();
+            // bootd or eim putting an input in front after LG's Home: Home is
           // opened over the input, after the full wait.
           wake(10);
           life('com.webos.app.hdmi3');
@@ -2406,6 +2608,7 @@ step('on webOS 5 and 6, LG\'s Home that bootd opens at a wake is covered by Glas
           });
         });
       });
+    });
     });
   });
 });
@@ -5438,6 +5641,65 @@ step('compositor restart reopens Home only when Home or nothing is in front, lea
                   assert.deepEqual(tv.launched, [LG_HOME], 'opens LG Home when restart left no app');
                   done();
                 });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('with nothing on screen and the TV on, Glasshouse Home is opened again, only where no window is up (#2029)', function (done) {
+  var o = webos11();
+  o.nothingFrontMs = 300;
+  start(null, o);
+  home.enable(function () {
+    var HOME_WIN = { appId: LG_HOME, windowType: '_WEBOS_WINDOW_TYPE_HOME', displayId: 0 };
+    // 1. The web app manager restarted: sam names nothing, no window is up. Home is closed, then opened.
+    foreground(LG_HOME);
+    tv.windows = [{ appId: 'com.tvweb.inputbar', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', displayId: 0 }];
+    tv.launched = [];
+    tv.events = [];
+    foreground('');
+    wait(2800, function () {
+      assert.notStrictEqual(tv.events.indexOf('close ' + LG_HOME), -1, 'closes what sam may still count as running');
+      assert.deepEqual(tv.launched, [LG_HOME], 'opens Glasshouse Home over a black screen');
+
+      // 2. Home's own window is up while sam names nothing: left alone.
+      foreground(LG_HOME);
+      tv.windows = [HOME_WIN];
+      tv.launched = [];
+      tv.events = [];
+      foreground('');
+      wait(2800, function () {
+        assert.deepEqual(tv.launched, [], 'Home on screen is not opened again');
+        assert.strictEqual(tv.events.indexOf('close ' + LG_HOME), -1);
+
+        // 3. The windows cannot be read: nothing is done.
+        foreground(LG_HOME);
+        delete tv.windows;
+        foreground('');
+        wait(800, function () {
+          assert.deepEqual(tv.launched, [], 'no window list, no reopen');
+
+          // 4. Nothing for a moment between apps: an input comes in front first.
+          tv.windows = [];
+          foreground(LG_HOME);
+          foreground('');
+          wait(100, function () {
+            foreground('com.webos.app.hdmi1');
+            wait(800, function () {
+              assert.deepEqual(tv.launched, [], 'an app in front within the wait is left in front');
+
+              // 5. Switched off: nothing on screen is expected.
+              foreground('');
+              power(false);
+              wait(800, function () {
+                assert.strictEqual(tv.launched.indexOf(LG_HOME), -1, 'not with the screen off');
+                power(true);
+                foreground(LG_HOME);
+                done();
               });
             });
           });

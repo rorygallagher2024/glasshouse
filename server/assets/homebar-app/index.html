@@ -391,6 +391,13 @@ img.ico{background:none;object-fit:contain}
   function choose() {
     var e = list[focus];
     if (!e) return close();
+    /*
+     * Said before the app opens, not after: on a B8 (webOS 4.4.3) the TV
+     * closed the Bar first, and a Glasshouse app takes longer than the
+     * server's grace to come in front, so the server took the close for one
+     * of the TV's and opened the Bar again over the app (lib/barpress.js).
+     */
+    tellClosed();
     open(e, close);
     // The app opens on the TV whether or not the answer gets back here.
     setTimeout(close, 1200);
