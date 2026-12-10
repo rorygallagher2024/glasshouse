@@ -1407,6 +1407,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function render() {
     rowsToSettle = false;
     stageClass();
+    // The Glasshouse IPTV app shows the guide and the player alone: Home's
+    // rows, their icons and pictures, are never built there, which keeps the
+    // app light on a slow TV.
+    if (iptvAppMode) return;
     var html = '', sections = [];
     barWidths = [];
     if (!shown(state.row)) state.row = nextShown(0, 1);
@@ -1977,7 +1981,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Covered, hidden or shown again: the channel keys follow.
     syncHaKeys();
     if (haTimer) { clearInterval(haTimer); haTimer = null; }
-    if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) {
+    if (iptvAppMode || !haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) {
       if (!haRowActive() && haTiles.length) {
         haTiles = [];
         if (!state.arranging && data) renderWhenStill();
@@ -2555,6 +2559,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var HDR_NAMES = { hdr10: 'HDR10', hlg: 'HLG', dolby_vision: t('home.plate.dolby', 'Dolby Vision'), technicolor: t('home.plate.technicolor', 'Technicolor HDR') };
 
   function refreshPicture() {
+    // Not shown in the Glasshouse IPTV app.
+    if (iptvAppMode) return;
     var revision = ++pictureRevision;
     var kind = lastOn.kind;
     if (!layout || layout.picture !== true) kind = null;
