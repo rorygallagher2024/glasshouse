@@ -93,6 +93,20 @@
       selector: '[data-oled="logoDimming"]',
       fallbackId: 'oled-rows'
     },
+    // Its rows are drawn only once the Apps tab has loaded, so the section is
+    // found from anywhere by what it holds. Its heading's own entry shares the key.
+    {
+      key: 'sec:apps-services-title',
+      title: () => t('apps.services', 'Turn off background services'),
+      tab: 'apps',
+      kind: 'section',
+      aliases: ['background services', 'services', 'daemons', 'voice', 'voice control', 'microphone', 'mic', 'voice assistant', 'telemetry', 'diagnostics', 'acr', 'content recognition', 'promotions', 'tips', 'usage logger', 'camera'],
+      searchText: 'Turn off background services voice control microphone telemetry diagnostics ACR promotions memory boot',
+      selector: '#apps-services-title',
+      fallbackId: 'disc-system-services',
+      // Not where the TV turned out to have none.
+      when: () => !(typeof appsData === 'object' && appsData && !(appsData.services || []).length)
+    },
     {
       key: 'svc:inStart',
       title: () => 'In Start',
@@ -249,7 +263,7 @@
   // 2. Index curated entries (OLED protections) for immediate discovery.
   function indexCurated(seen) {
     CURATED_ITEMS.forEach(c => {
-      if (!tabAvailable(c.tab)) return;
+      if (!tabAvailable(c.tab) || (c.when && !c.when())) return;
       const liveTarget = c.selector ? document.querySelector(c.selector) : null;
       const fallbackTarget = c.fallbackId ? q(c.fallbackId) : null;
       const target = liveTarget || fallbackTarget || document.querySelector(`#tabs [data-tab="${c.tab}"]`);
@@ -355,7 +369,11 @@
         const titleEl = row.querySelector('.prot-title, .lbl, .n, label');
         if (titleEl) {
           const trans = titleEl.querySelector('[data-t]');
-          title = (trans || titleEl).textContent.replace(/\s+/g, ' ').trim();
+          // Without the grey detail beside it, such as a service's units, which
+          // can run past the length a title may have.
+          const named = (trans || titleEl).cloneNode(true);
+          named.querySelectorAll('.prot-sub').forEach(sub => sub.remove());
+          title = named.textContent.replace(/\s+/g, ' ').replace(/[\s\u00b7]+$/, '').trim();
         }
       }
 
@@ -543,7 +561,10 @@
       if (!item.target.hasAttribute('tabindex') && !/^(BUTTON|INPUT|SELECT|SUMMARY|A)$/.test(item.target.tagName)) {
         item.target.setAttribute('tabindex', '-1');
       }
-      setTimeout(() => {
+      // A section a tab draws once its data has loaded is waited for, up to 6 s.
+      const shownBy = Date.now() + 6000;
+      setTimeout(function reveal() {
+        if (item.target.closest('[hidden]') && Date.now() < shownBy) return setTimeout(reveal, 150);
         item.target.scrollIntoView({ block: 'center', behavior: 'smooth' });
         if (typeof item.target.focus === 'function') item.target.focus();
         item.target.classList.remove('search-highlight');
