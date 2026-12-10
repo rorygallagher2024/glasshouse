@@ -3112,6 +3112,14 @@ app. eplmanager has no getter for the app info it holds. The C2 on the same
 webOS starts its screen saver; whether it reports no OSD capture support was
 not checked.
 
+A B4 (webOS 10.3.2) refused the same way, 3 minutes after an app was opened
+from a custom launcher on Home and Home came back. Home handed over at a
+1-minute delay, `turnOnScreenSaver` still left it Active 1.5 s later. With Home
+in front and no app change logged, no screen saver came for the next 72
+minutes; after a later app change, the idle request 3 minutes on (tvpower's
+`[TIMER]ScreenSaver:180` expiring) went through. Why the lifted request and
+the idle requests in between were refused was not found.
+
 ## Home's snapshot (webOS 5.6.2, CX)
 
 The webOS 9 entries above describe the home app's CRIU checkpoint. On a CX:
