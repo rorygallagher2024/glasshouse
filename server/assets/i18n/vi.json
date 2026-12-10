@@ -4439,5 +4439,19 @@
  "home.tv.appInstalling": {"text": "Đang cài đặt…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Đang gỡ bỏ…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Không thể cài đặt Glasshouse IPTV lên TV. Vui lòng thử lại sau giây lát.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "không được hỗ trợ trên TV này", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "không được hỗ trợ trên TV này", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Xem", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Cài đặt", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Tất cả", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Không tìm thấy kênh hoặc chương trình phù hợp.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Đang phát", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Tiếp theo", "from": "Next"},
+ "home.tv.watchSearch": {"text": "Tìm kênh hoặc chương trình…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "kênh không có trong danh sách", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "TV đang ở chế độ chờ. Hãy bật TV để xem kênh.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "TV đang ở chế độ chờ", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Hiển thị {from}–{to} trong {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Trước", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Trang {page} / {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Tiếp", "from": "Next"}
 }

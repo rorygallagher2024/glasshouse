@@ -4556,5 +4556,19 @@
  "home.tv.appInstalling": {"text": "Установка…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Удаление…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Не удалось установить Glasshouse IPTV на ТВ. Попробуйте ещё раз чуть позже.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "не поддерживается на этом ТВ", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "не поддерживается на этом ТВ", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Смотреть", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Настройки", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Все", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Подходящие каналы или передачи не найдены.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Идёт", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Далее", "from": "Next"},
+ "home.tv.watchSearch": {"text": "Поиск каналов или передач…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "канала нет в списке", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "ТВ находится в режиме ожидания. Включите его, чтобы смотреть канал.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "ТВ находится в режиме ожидания", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Показано {from}–{to} из {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Назад", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Страница {page} из {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Далее", "from": "Next"}
 }

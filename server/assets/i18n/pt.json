@@ -4423,5 +4423,19 @@
  "home.tv.appInstalling": {"text": "A instalar…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "A remover…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Não foi possível instalar o Glasshouse IPTV na TV. Tente novamente dentro de momentos.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "não suportado nesta TV", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "não suportado nesta TV", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Ver", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Definições", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Todos", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Nenhum canal ou programa correspondente.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "A reproduzir", "from": "Playing"},
+ "home.tv.watchNext": {"text": "A seguir", "from": "Next"},
+ "home.tv.watchSearch": {"text": "Procurar canais ou programas…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "o canal não está na lista", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "A TV está em modo de espera. Ligue-a para ver um canal.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "A TV está em modo de espera", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "A mostrar {from}–{to} de {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Anterior", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Página {page} de {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Seguinte", "from": "Next"}
 }

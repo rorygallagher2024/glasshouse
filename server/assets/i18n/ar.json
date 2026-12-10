@@ -4423,5 +4423,19 @@
  "home.tv.appInstalling": {"text": "جارٍ التثبيت…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "جارٍ الإزالة…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "تعذّر تثبيت Glasshouse IPTV على التلفزيون. حاول مرة أخرى بعد لحظة.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "غير مدعوم على هذا التلفزيون", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "غير مدعوم على هذا التلفزيون", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "مشاهدة", "from": "Watch"},
+ "home.tv.subSettings": {"text": "الإعدادات", "from": "Settings"},
+ "home.tv.watchAll": {"text": "الكل", "from": "All"},
+ "home.tv.watchEmpty": {"text": "لا توجد قنوات أو برامج مطابقة.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "قيد التشغيل", "from": "Playing"},
+ "home.tv.watchNext": {"text": "التالي", "from": "Next"},
+ "home.tv.watchSearch": {"text": "ابحث في القنوات أو البرامج…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "القناة ليست في القائمة", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "التلفزيون في وضع الاستعداد. شغّله لمشاهدة قناة.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "التلفزيون في وضع الاستعداد", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "عرض {from}–{to} من {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "السابق", "from": "Previous"},
+ "home.tv.watchPage": {"text": "صفحة {page} من {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "التالي", "from": "Next"}
 }

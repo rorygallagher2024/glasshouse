@@ -2186,23 +2186,31 @@ step('openInternetTv and playChannel launch com.tvweb.iptv when Glasshouse Home 
       var b2 = home.beat({ iptvApp: true, iptv: true });
       assert.strictEqual(b2.covered, true, 'covered once another app takes the foreground');
       assert.strictEqual(b2.front, false);
-      // Without iptvApp wired, webOS 9 refuses while Home is off, while webOS 4 falls back to com.tvweb.home.
-      launched = [];
-      installed = false;
-      start(null, {
-        webosVersion: '4.4.3',
-        luna: function (uri, payload, cb) {
-          if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
-          if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.home' } } : { returnValue: false });
-          cb({ returnValue: true });
-        },
-        installApp: function (action, cb) { if (action === 'install') installed = true; cb({ ok: true }); }
-      });
-      assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 4 falls back to standalone com.tvweb.home');
-      home.openInternetTv(function (r4) {
-        assert.strictEqual(r4.ok, true);
-        assert.strictEqual(launched[0].id, 'com.tvweb.home');
-        done();
+      powerState('Active Standby');
+      assert.strictEqual(home.tvAwake(), false, 'standby blocks IPTV launch');
+      home.playChannel('p1', 'c1', function (rs) {
+        assert.strictEqual(rs.ok, false, 'playChannel refuses in standby');
+        home.openInternetTv(function (ro) {
+          assert.strictEqual(ro.ok, false, 'openInternetTv refuses in standby');
+          // Without iptvApp wired, webOS 9 refuses while Home is off, while webOS 4 falls back to com.tvweb.home.
+          launched = [];
+          installed = false;
+          start(null, {
+            webosVersion: '4.4.3',
+            luna: function (uri, payload, cb) {
+              if (uri === 'com.webos.applicationManager/launch') { launched.push(payload); return cb({ returnValue: true }); }
+              if (uri === 'com.webos.applicationManager/getAppInfo') return cb(installed ? { returnValue: true, appInfo: { id: 'com.tvweb.home' } } : { returnValue: false });
+              cb({ returnValue: true });
+            },
+            installApp: function (action, cb) { if (action === 'install') installed = true; cb({ ok: true }); }
+          });
+          assert.strictEqual(home.canOpenInternetTv(), true, 'webOS 4 falls back to standalone com.tvweb.home');
+          home.openInternetTv(function (r4) {
+            assert.strictEqual(r4.ok, true);
+            assert.strictEqual(launched[0].id, 'com.tvweb.home');
+            done();
+          });
+        });
       });
     });
   });

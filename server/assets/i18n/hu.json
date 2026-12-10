@@ -4437,5 +4437,19 @@
  "home.tv.appInstalling": {"text": "Telepítés…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Eltávolítás…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "A Glasshouse IPTV nem telepíthető a TV-re. Próbálja újra egy pillanat múlva.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "nem támogatott ezen a TV-n", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "nem támogatott ezen a TV-n", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Nézd", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Beállítások", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Összes", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Nincs találat a csatornák vagy műsorok között.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Lejátszás", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Következő", "from": "Next"},
+ "home.tv.watchSearch": {"text": "Csatornák vagy műsorok keresése…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "a csatorna nincs a listában", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "A TV készenléti módban van. Kapcsolja be egy csatorna megtekintéséhez.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "A TV készenléti módban van", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "{from}–{to} / {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Előző", "from": "Previous"},
+ "home.tv.watchPage": {"text": "{page} / {total}. oldal", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Következő", "from": "Next"}
 }

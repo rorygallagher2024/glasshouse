@@ -4565,5 +4565,19 @@
  "home.tv.appInstalling": {"text": "Installerar…", "from": "Installing…"},
  "home.tv.appRemoving": {"text": "Tar bort…", "from": "Removing…"},
  "srv.iptv.appInstallFailed": {"text": "Glasshouse IPTV kunde inte installeras på TV:n. Försök igen om en stund.", "from": "Glasshouse IPTV could not be put on the TV. Try again in a moment."},
- "srv.iptv.appUnsupported": {"text": "stöds inte på denna TV", "from": "not supported on this TV"}
+ "srv.iptv.appUnsupported": {"text": "stöds inte på denna TV", "from": "not supported on this TV"},
+ "home.tv.subWatch": {"text": "Titta", "from": "Watch"},
+ "home.tv.subSettings": {"text": "Inställningar", "from": "Settings"},
+ "home.tv.watchAll": {"text": "Alla", "from": "All"},
+ "home.tv.watchEmpty": {"text": "Inga matchande kanaler eller program.", "from": "No matching channels or programmes."},
+ "home.tv.watchPlaying": {"text": "Spelas", "from": "Playing"},
+ "home.tv.watchNext": {"text": "Nästa", "from": "Next"},
+ "home.tv.watchSearch": {"text": "Sök kanaler eller program…", "from": "Search channels or programmes…"},
+ "srv.iptv.unknownChannel": {"text": "kanalen finns inte i kanallistan", "from": "channel not in lineup"},
+ "home.tv.watchStandby": {"text": "TV:n är i vänteläge. Slå på den för att titta på en kanal.", "from": "The TV is in standby. Switch it on to watch a channel."},
+ "srv.iptv.tvStandby": {"text": "TV:n är i vänteläge", "from": "The TV is in standby"},
+ "home.tv.watchShowing": {"text": "Visar {from}–{to} av {total}", "from": "Showing {from}–{to} of {total}"},
+ "home.tv.watchPrev": {"text": "Föregående", "from": "Previous"},
+ "home.tv.watchPage": {"text": "Sida {page} av {total}", "from": "Page {page} of {total}"},
+ "home.tv.watchNextPage": {"text": "Nästa", "from": "Next"}
 }
