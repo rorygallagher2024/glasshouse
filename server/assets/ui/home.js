@@ -13,6 +13,7 @@ let homeWallTimer = null;
 let homeWallUploading = false;
 // null until the server says; false on a TV Glasshouse Home is not offered on.
 let homeAvailable = null;
+let iptvAvailable = null;
 // The Custom launcher section, shown while one is kept or once its button is pressed.
 let homeLauncherOpen = false;
 let homeLauncherBusy = false;
@@ -47,8 +48,10 @@ async function homePost(path, body) {
 // The tab, as Game's, only where the server offers Glasshouse Home.
 function setHomeAvailable(st) {
   homeAvailable = st.available !== false;
+  iptvAvailable = st.available !== false && (!st.supported || !!st.supported.ok || !!st.enabled);
   homeLauncherActive = !!(st.enabled || (st.bar && st.bar.enabled));
   if (q('tab-btn-home')) q('tab-btn-home').hidden = !homeAvailable;
+  if (q('tab-btn-iptv')) q('tab-btn-iptv').hidden = !iptvAvailable;
   if (typeof renderInputs === 'function') renderInputs();
 }
 
@@ -66,9 +69,9 @@ async function loadHome(afterSave) {
     homeCat = cat;
     homeLayout = st.layout;
   } catch (e) { showErr(e.message); return; }
-  await homeTvLoad();
   setHomeAvailable(homeStatus);
   if (!homeAvailable && activeTab === 'home') return showTab('control');
+  if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
   renderHome();
   if (typeof renderInputs === 'function') renderInputs();
 }
@@ -243,7 +246,7 @@ async function homeUndoPreset() {
 }
 
 function setHomeSubView(view) {
-  homeSubView = view || 'rows';
+  homeSubView = view && view !== 'iptv' ? view : 'rows';
   syncHomeSubView();
 }
 
@@ -692,7 +695,6 @@ function renderHome() {
   const hist = q('home-history-note');
   if (hist) hist.hidden = st.history;
   renderHomeRows();
-  renderHomeTv();
   renderHomeRecents();
   renderHomeChannels();
   renderHomeWalls();
@@ -918,7 +920,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them in IPTV below, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -1512,7 +1514,7 @@ function homePreviewOption(field) {
 }
 
 // The details Glasshouse Home shows unless switched off, and their toggles.
-const HOME_SHOW = [['showClock', 'home-show-clock'], ['showLastOn', 'home-show-last'], ['showAppCount', 'home-show-count'], ['showAppLabels', 'home-show-app-labels'], ['showCec', 'home-show-cec'], ['showTvLogos', 'home-show-tv-logos'], ['showPointer', 'home-show-pointer']];
+const HOME_SHOW = [['showClock', 'home-show-clock'], ['showLastOn', 'home-show-last'], ['showAppCount', 'home-show-count'], ['showAppLabels', 'home-show-app-labels'], ['showCec', 'home-show-cec'], ['showPointer', 'home-show-pointer']];
 
 /*
  * The weather: off, from Home Assistant, or from Open-Meteo for a place found

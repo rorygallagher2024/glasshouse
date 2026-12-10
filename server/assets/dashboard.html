@@ -1299,7 +1299,13 @@ function glasshouseHomeRows(d) {
         'homeBarHaTile', d.layout.haBarInHomeBar === true));
     }
   }
-  if (!d.enabled || launcherOn) return r;
+  if (!d.enabled || launcherOn) {
+    if (d.catalogue && d.layout && d.catalogue.sources && d.catalogue.sources.iptv) {
+      r.push(head(t('tab.iptv', 'IPTV')));
+      r.push(homeRowEntry('iptv', d));
+    }
+    return r;
+  }
   var c = d.catalogue, lay = d.layout;
   // The rows first, as the screen shows them; each opens a list of its own.
   if (c && lay) {
@@ -1591,8 +1597,8 @@ function homeRowEntry(kind, d) {
   }
   // A playlist needs typing, so it is added in a browser.
   if (kind === 'iptv' && !(c.sources && c.sources.iptv)) {
-    return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=home',
-             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s Home tab, where its link or login can be typed.'),
+    return { label: name, value: t('tv.home.tv.noPlaylist', 'No playlist'), cls: 'off', plain: true, web: '/?tab=iptv',
+             hint: t('tv.home.tv.addOnWeb', 'A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed.'),
              scan: t('tv.settings.address.scan', 'Scan to open it on your phone.') };
   }
   var shown = homeRowShown(kind, d), total = homeRowTotal(kind, d);

@@ -2974,13 +2974,35 @@ function playChannel(pl, key, cb) {
 }
 
 /*
- * Opens IPTV's guide on Home, for a source picked in Home Assistant's
- * media player: the view is launched asking for its guide, as the remote's
- * Guide key does (lib/remotekeys).
+ * Whether IPTV's guide can be opened on the TV right now: whenever Glasshouse
+ * Home is on, or on webOS 4 where Home's standalone app opens for the guide
+ * alone and closes back to the previous app.
+ */
+function canOpenInternetTv() {
+  return !!(readConfig().enabled || guideWithoutHome());
+}
+
+/*
+ * Opens IPTV's guide on Home, for the IPTV tab or a source picked in Home
+ * Assistant's media player: the view is launched asking for its guide, as the
+ * remote's Guide key does (lib/remotekeys).
  */
 function openInternetTv(cb) {
-  if (!readConfig().enabled) return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
-  launch(LG_HOME, { glasshouse: 'guide' }, cb);
+  var on = readConfig().enabled;
+  if (!on && !guideWithoutHome()) {
+    return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+  }
+  var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
+  if (isStandalone()) {
+    if (!on) {
+      return ensureGuideApp(function (ok) {
+        if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
+        launch(HOME_APP, params, cb);
+      });
+    }
+    return launch(HOME_APP, params, cb);
+  }
+  launch(LG_HOME, params, cb);
 }
 
 /*
@@ -5234,6 +5256,7 @@ module.exports = {
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
+  canOpenInternetTv: canOpenInternetTv,
   openInternetTv: openInternetTv,
   init: init,
   start: start,

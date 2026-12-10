@@ -10,6 +10,7 @@ const TABS = {
   metrics:     'tab-metrics',
   apps:        'appspane',
   home:        'homepane',
+  iptv:        'iptvpane',
   inputs:      'inputspane',
   remote:      'remotepane',
   ambient:     'ambientpane',
@@ -28,7 +29,7 @@ const TABS = {
 const DOCS = 'https://rorygallagher2024.github.io/glasshouse/';
 const TAB_DOCS = {
   control: 'dashboard/control/', metrics: 'dashboard/metrics/', apps: 'dashboard/apps/', home: 'dashboard/home/',
-  inputs: 'dashboard/inputs/', remote: 'dashboard/remote/',
+  iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', remote: 'dashboard/remote/',
   ambient: 'dashboard/ambient-light/',
   oledcare: 'dashboard/oled-care/', game: 'dashboard/game/', picture: 'dashboard/picture/', audio: 'dashboard/audio/',
   screensaver: 'dashboard/screen-savers/', privacy: 'dashboard/privacy/', advanced: 'dashboard/advanced/',
@@ -81,6 +82,7 @@ function showTab(name) {
    */
   if (name === 'oledcare' && isOledSet === false) name = 'control';
   if (name === 'home' && homeAvailable === false) name = 'control';
+  if (name === 'iptv' && iptvAvailable === false) name = 'control';
   if (name === 'ambient' && ambientAvailable === false) name = 'control';
   activeTab = name;
   for (const [key, id] of Object.entries(TABS)) {
@@ -117,6 +119,7 @@ function showTab(name) {
   if (name === 'server') loadSsh();
   if (name === 'oledcare') loadOledCare();
   if (name === 'home') loadHome();
+  if (name === 'iptv') loadIptvTab();
   if (name === 'control') loadControlBluetooth();
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');

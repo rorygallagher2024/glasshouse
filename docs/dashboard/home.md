@@ -560,5 +560,5 @@ On webOS 10 the section has a switch at the top, with its warning, and nothing i
 
 ### IPTV
 
-The IPTV sub-tab chooses the playlists and channels: see [IPTV](iptv.md).
+Playlists, channels, guide and settings are on the [IPTV tab](iptv.md).
 

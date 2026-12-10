@@ -1790,6 +1790,8 @@ function handleIptvRoute(req, res, u, pathname) {
       var st = iptvModule.status();
       // Whether this page may change anything: the POSTs below say the same.
       st.writable = !!(config.allowControl || fromTV(req));
+      var hasLauncher = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+      st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv() && !hasLauncher);
       return reply(st);
     }
     if (pathname === '/api/iptv/groups') return iptvModule.groups(String(qs.pl || ''), reply);
@@ -1897,6 +1899,14 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
+      if (pathname === '/api/iptv/open') {
+        if (!iptvModule.hasPlaylists()) return reply({ ok: false, error: msg('srv.iptv.noPlaylists', 'no playlists added') });
+        var launcherOn = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+        if (!homeModule || !homeModule.openInternetTv || launcherOn) {
+          return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        }
+        return homeModule.openInternetTv(reply);
+      }
       send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     }, pathname === '/api/iptv/lineup' ? 524288 : 8192);
   }
