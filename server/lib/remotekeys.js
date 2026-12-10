@@ -104,6 +104,7 @@ var HOME_APP = 'com.webos.app.home';
 var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
+var IPTV_APP = 'com.tvweb.iptv';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
@@ -182,11 +183,12 @@ var POWER_OFF = 'action:powerOff';
  */
 var HOME_ASSISTANT = 'action:homeAssistant';
 /*
- * Glasshouse Home's IPTV guide: the key opens Home as the Home key
- * does, with { glasshouse: 'guide' }, and the view opens its guide. LG's
- * filters otherwise take the Guide key for LG's own broadcast guide, and the
- * page never sees it (G3, webOS 9.2.2). Offered while Glasshouse Home is on
- * with an IPTV playlist (lib/iptv), where the JavaScript filter runs.
+ * The Glasshouse IPTV guide: while Glasshouse Home's own view is in Home's
+ * place, the key opens Home as the Home key does, with { glasshouse: 'guide' },
+ * and the view opens its guide; otherwise it opens the Glasshouse IPTV app
+ * (com.tvweb.iptv, homeGuideAppFn). LG's filters otherwise take the Guide key
+ * for LG's own broadcast guide, and the page never sees it (G3, webOS 9.2.2).
+ * Offered where there is an IPTV playlist (lib/iptv) and the guide can open.
  */
 var HOME_GUIDE = 'action:homeGuide';
 var reportedButtons = require('./remotebuttons').buttonNames;
@@ -446,11 +448,11 @@ var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 var servicesModule = null;  // to switch LG's voice assistant off and on
 // Whether MQTT is on, for the Home Assistant choice.
 var homeAssistantOn = function () { return false; };
-// Glasshouse Home on, with an IPTV playlist: its guide is a key's choice.
+// An IPTV playlist, and a way to open its guide: the guide is a key's choice.
 /** @type {function(): boolean} */
 var homeGuideOn = function () { return false; };
-// The app the filter opens for Home's guide where it is not the Home key's
-// (webOS 4, Glasshouse Home's own app, opened with Home off), and how it is put on the TV.
+// The app the filter opens for the guide where Glasshouse Home's view is not in
+// Home's place (the Glasshouse IPTV app), and how it is put on the TV.
 var homeGuideAppFn = function () { return ''; };
 var homeGuidePrepareFn = function (cb) { cb(true); };
 // Whether LG's Home's id opens Glasshouse Home, as on webOS 7 and later while it is on.
@@ -1237,7 +1239,8 @@ function writeKeys(map, cb, home, starting) {
   if (step) value.brightnessStep = step;
   if (homeAdjust) value.homeAdjust = true;
   var guideApp = homeGuideAppFn();
-  if (guideApp && value.keys.guide === HOME_GUIDE) value.guideApp = guideApp;
+  var hasGuideKey = Object.keys(value.keys).some(function (k) { return value.keys[k] === HOME_GUIDE; });
+  if (guideApp && hasGuideKey) value.guideApp = guideApp;
   if (levelBarShown() && barAvailable() && Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) value.osd = true;
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
@@ -1274,13 +1277,15 @@ function inEffect(map) {
 
 // Glasshouse Home, its playlists, or PicCap came or went: keys set to them follow.
 var lastHomeGuide = null;
+var lastHomeGuideApp = null;
 var lastPiccap = null;
 function availabilityChanged() {
-  var on = homeGuideOn(), pOn = piccapOn();
-  if (on === lastHomeGuide && pOn === lastPiccap) return;
+  var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
+  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap) return;
   var firstGuide = lastHomeGuide === null && on !== lastHomeGuide;
-  var guideChanged = on !== lastHomeGuide;
+  var guideChanged = on !== lastHomeGuide || app !== lastHomeGuideApp;
   lastHomeGuide = on;
+  lastHomeGuideApp = app;
   lastPiccap = pOn;
   var map = readMap(), setGuide = false, setPiccap = false;
   for (var k in map) {
@@ -2485,7 +2490,7 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
-  if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'action' });
+  if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   return out;
 }
 
@@ -2560,7 +2565,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     seen[a.id] = true;
     return true;
   }).map(function (a) {
@@ -2660,7 +2665,7 @@ function handleChannelButton(key, code) {
 function nativeChoices(def, native) {
   if (!native || !guidePatch.status().supported) return [];
   if (def.key === 'guide' && homeGuideOn()) {
-    return [{ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'guide' }];
+    return [{ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'guide' }];
   }
   if (def.key === 'input') return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
   return [];
@@ -2694,7 +2699,7 @@ function describeKeys(keys, inChain, cb, native) {
       var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
-      titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide');
+      titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
       switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
@@ -2871,10 +2876,10 @@ function setOfferedKey(def, action, id, kind, cb) {
           store();
         });
       }
-      // Home's guide opens Home's own app, put on the TV first where Home is off and it never was.
+      // The guide's own app is put on the TV first where it never was.
       if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
         return homeGuidePrepareFn(function (ok) {
-          if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
+          if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
           store();
         });
       }

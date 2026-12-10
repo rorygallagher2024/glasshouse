@@ -67,6 +67,8 @@ var LG_PHOTO = [
 fs.writeFileSync(file, LG);
 fs.writeFileSync(mountinfo, '');
 
+// signal: HDMI 1's hdmiSignalExist, as a C2 reports it; left out while undefined, as on a B8.
+var signal;
 var execs = [], launched = [], foreground = 'com.webos.app.hdmi1', sending = true, behind = [], onInputsAsked = null, onKillall = null, pidOf = {}, kills = [];
 function exec(cmd, args, opts, cb) {
   execs.push([cmd].concat(args).join(' '));
@@ -79,7 +81,7 @@ function luna(uri, params, cb) {
   if (uri === 'com.webos.applicationManager/launch') launched.push(params.id + (foreground === 'com.webos.app.home' ? ' over Home' : ''));
   if (uri === 'com.webos.service.eim/getAllInputStatus' && onInputsAsked) onInputsAsked();
   var reply = uri === 'com.webos.service.eim/getAllInputStatus'
-    ? { returnValue: true, devices: [{ appId: 'com.webos.app.hdmi1', activate: sending }, { appId: 'com.webos.app.hdmi2', activate: true }] }
+    ? { returnValue: true, devices: [signal === undefined ? { appId: 'com.webos.app.hdmi1', activate: sending } : { appId: 'com.webos.app.hdmi1', activate: sending, hdmiSignalExist: signal }, { appId: 'com.webos.app.hdmi2', activate: true }] }
     : uri === 'com.webos.applicationManager/running'
       // SAM's list: the app in front, the input app, and any left open behind it.
       // processid only where a test gives one (pidOf), as SAM lists it on a C3.
@@ -92,9 +94,12 @@ function luna(uri, params, cb) {
 }
 // A /proc of our own: none at first, so the input app is restarted whole.
 var proc = path.join(root, 'proc');
+// sam's CRIU checkpoints, as on a C2: none until a test makes them.
+var ckptTmp = path.join(root, 'checkpoint'), ckptFlash = path.join(root, 'cmn_data', 'checkpoint');
 function opts(procDir) {
   return { luna: luna, exec: exec, stateDir: state, appQml: qml, mountinfo: mountinfo, pendingFile: path.join(root, 'pending'), retryMs: 20, reopenPollMs: 5, reopenWaitMs: 60,
     config: { port: 8080, token: 'a b' }, inputNames: { hdmi2: 'Apple TV' }, procDir: procDir || path.join(root, 'noproc'),
+    checkpointDirs: [ckptTmp, ckptFlash],
     kill: function (pid) { kills.push(pid); noProcess(pid); } };
 }
 function uptime(s) { mkdirs(proc); fs.writeFileSync(path.join(proc, 'uptime'), s + '.00 10.00\n'); }
@@ -104,10 +109,14 @@ function noProcess(pid) {
   ['cmdline', 'stat'].forEach(function (f) { try { fs.unlinkSync(path.join(d, f)); } catch (e) { /* not there */ } });
   try { fs.rmdirSync(d); } catch (e) { /* not there */ }
 }
-// An input app process started s seconds after boot, as on a C3.
-function inputProcess(pid, s) {
+// An input app process started s seconds after boot, as on a C3; restored:
+// from the boot's checkpoint, with the command line of the launch that made it,
+// as on a C2.
+function inputProcess(pid, s, restored) {
   var d = path.join(proc, String(pid)); mkdirs(d);
-  fs.writeFileSync(path.join(d, 'cmdline'), '/usr/bin/com.webos.app.inputcommon\u0000{"reason":"preload"}\u0000');
+  fs.writeFileSync(path.join(d, 'cmdline'), '/usr/bin/com.webos.app.inputcommon\u0000' + (restored
+    ? '{"event":"launch","reason":"undefined","appId":"com.webos.app.inputcommon","parameters":{"snapshot":true}}'
+    : '{"reason":"preload"}') + '\u0000');
   var fields = ['S']; for (var i = 0; i < 18; i++) fields.push('0');
   fs.writeFileSync(path.join(d, 'stat'), pid + ' (com.webos.app.i) ' + fields.concat([String(s * 100), '0', '0']).join(' ') + '\n');
 }
@@ -396,6 +405,61 @@ var steps = [
           }, 'the owed restart of the older process', 2000);
         });
       }, 'the owed restart taken up', 2000);
+    });
+  },
+  function (next) {
+    // A C2 (webOS 9.2.2) after a reboot onto an input with nothing coming in.
+    // sam restores the inputs from the input app's CRIU checkpoint, made about
+    // 5 s into the boot with LG's screen loaded: the server mounts at 33 s,
+    // HDMI 1 is restored at 80 s, so its process looks newer than the change
+    // but still draws LG's No Signal screen. The checkpoints go with the
+    // change, so the next start is fresh, and the restored process is stopped
+    // and HDMI 1 opened again (it was left as it was before).
+    mkdirs(path.join(ckptTmp, 'com.webos.app.inputcommon')); mkdirs(path.join(ckptFlash, 'com.webos.app.inputcommon'));
+    mkdirs(path.join(ckptTmp, 'com.webos.app.home'));
+    fs.writeFileSync(path.join(ckptFlash, 'com.webos.app.inputcommon', 'pages-1.img.ori'), 'x');
+    fs.writeFileSync(path.join(ckptTmp, 'com.webos.app.inputcommon', 'core-2439.img'), 'x');
+    fs.symlinkSync(path.join(ckptFlash, 'com.webos.app.inputcommon', 'pages-1.img.ori'), path.join(ckptTmp, 'com.webos.app.inputcommon', 'pages-1.img'));
+    fs.writeFileSync(path.join(ckptTmp, 'hash_check_com.webos.app.inputcommon'), '');
+    uptime(33);
+    nosignal.init(opts(proc));
+    execs = []; launched = []; kills = []; foreground = 'com.webos.app.home'; sending = false;
+    // Held at first by an input sam lists whose process is not known yet.
+    behind = ['com.webos.app.hdmi3']; pidOf = { 'com.webos.app.hdmi3': 9998 };
+    nosignal.set('plain', function () {
+      assert.ok(!fs.existsSync(path.join(ckptTmp, 'com.webos.app.inputcommon')), 'the checkpoint in /tmp is gone');
+      assert.ok(!fs.existsSync(path.join(ckptTmp, 'hash_check_com.webos.app.inputcommon')), 'and its hash check');
+      assert.ok(!fs.existsSync(path.join(ckptFlash, 'com.webos.app.inputcommon')), 'and its copy in flash');
+      assert.ok(fs.existsSync(path.join(ckptTmp, 'com.webos.app.home')), 'other apps\' checkpoints are kept');
+      setTimeout(function () {
+        assert.deepEqual(kills, [], 'held meanwhile');
+        inputProcess(2439, 80, true); uptime(94);
+        // HDMI 1 with a picture first: waited for, and why logged once.
+        var logged = [], log = console.log;
+        console.log = function (line) { logged.push(String(line)); log.apply(console, arguments); };
+        // A picture as a C2 reports one: activate and hdmiSignalExist both true.
+        foreground = 'com.webos.app.hdmi1'; pidOf = { 'com.webos.app.hdmi1': 2439 }; behind = []; sending = true; signal = true;
+        setTimeout(function () {
+          console.log = log;
+          assert.deepEqual(kills, [], 'not while the input in front has a picture');
+          assert.deepEqual(logged.filter(function (l) { return /restart waits/.test(l); }),
+            ['nosignal: the input app restart waits: com.webos.app.hdmi1, in front, has a picture'], 'why it waits, logged once');
+          // The source goes to sleep: the link stays up (activate) but no signal
+          // comes in, as a MacBook asleep on a C2's HDMI 2.
+          signal = false;
+        waitFor(function () { return launched.length === 1; }, function () {
+          assert.deepEqual(kills, [2439], 'the restored process is stopped, though it started after the change, and with the link up but no signal');
+          signal = undefined; sending = false;
+          assert.deepEqual(launched, ['com.webos.app.hdmi1'], 'and the input in front opened again');
+          assert.strictEqual(nosignal.status().restartPending, false);
+          behind = []; pidOf = {}; nosignal.init(opts());
+          nosignal.set(false, function () {
+            console.log('  ✓ a C2 boot: the checkpoints go, and an input restored from one after the change is restarted');
+            next();
+          });
+        }, 'the restart of the restored process', 2000);
+        }, 100);
+      }, 100);
     });
   },
   function (next) {

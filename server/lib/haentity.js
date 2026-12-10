@@ -13,6 +13,7 @@ var http = require('http');
 var https = require('https');
 var url = require('url');
 var crypto = require('crypto');
+var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
 
 var TIMEOUT_MS = 5000;
@@ -81,8 +82,12 @@ var WS_PING_MS = 30000;
 var wsPingTimer = null;
 var wsPingSentAt = 0;
 var wsPingId = 0;
+// Commands sent over the socket that wait for their result (cameraHls), by id.
+var wsCalls = {};
+var WS_CALL_MS = 10000;
 
 function init(opts) {
+  areaCache = null;
   opts = opts || {};
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
@@ -321,6 +326,146 @@ function streamCamera(entityId, req, res, cb) {
   upstream.end();
 }
 
+/*
+ * Home Assistant's HLS stream of a camera, as its dashboard plays it: cb('',
+ * path), path the stream's folder ('/api/hls/<token>/'), or cb(why). Asked
+ * over the socket (camera/stream), which has no REST equivalent, so it needs
+ * updateMode "websocket" and the socket up. The stream's own token in the
+ * path is all its files need: Home Assistant serves them without the API
+ * token, and stops the stream once nothing has read it for a while.
+ */
+var HLS_FOLDER = /^\/api\/hls\/([a-f0-9]+)\/master_playlist\.m3u8$/;
+function cameraHls(entityId, cb) {
+  if (!ws || !wsAuthed) return cb('no websocket connection to Home Assistant');
+  var id = wsNextId++;
+  wsCalls[id] = {
+    cb: function (err, result) {
+      if (err) return cb(err);
+      var m = HLS_FOLDER.exec(String(result && result.url || ''));
+      cb(m ? '' : 'Home Assistant gave no HLS address', m ? '/api/hls/' + m[1] + '/' : undefined);
+    },
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      delete wsCalls[id];
+      cb('Home Assistant did not start the stream within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  wsSend(ws, { id: id, type: 'camera/stream', entity_id: entityId, format: 'hls' });
+}
+
+/*
+ * A command over the socket that answers once: cb('', result) or cb(why).
+ */
+function wsCommand(message, cb) {
+  if (!ws || !wsAuthed) return cb('no websocket connection to Home Assistant');
+  var id = wsNextId++;
+  wsCalls[id] = {
+    cb: cb,
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      delete wsCalls[id];
+      cb('Home Assistant did not answer ' + message.type + ' within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  message.id = id;
+  wsSend(ws, message);
+}
+
+// Subscriptions that send events after their result (camera/webrtc/offer), by id.
+var wsSubs = {};
+
+/*
+ * A camera's WebRTC session through Home Assistant (camera/webrtc/offer), as
+ * its dashboard plays a camera with no HLS stream, such as a Ring live view.
+ * onEvent(ev) gets each event: { type: 'session', session_id }, { type:
+ * 'answer', answer }, { type: 'candidate', candidate }, { type: 'error',
+ * code, message }, or { type: 'closed', message } when the socket goes.
+ * Returns stop(), which ends the subscription.
+ */
+function cameraWebRtc(entityId, offer, onEvent) {
+  if (!ws || !wsAuthed) { onEvent({ type: 'error', message: 'no websocket connection to Home Assistant' }); return function () {}; }
+  var id = wsNextId++;
+  var live = true;
+  wsSubs[id] = onEvent;
+  wsCalls[id] = {
+    cb: function (err) { if (err && live) { live = false; delete wsSubs[id]; onEvent({ type: 'error', message: err }); } },
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      var call = wsCalls[id];
+      delete wsCalls[id];
+      call.cb('Home Assistant did not take the WebRTC offer within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  wsSend(ws, { id: id, type: 'camera/webrtc/offer', entity_id: entityId, offer: offer });
+  return function stop() {
+    if (!live) return;
+    live = false;
+    delete wsSubs[id];
+    if (ws && wsAuthed) wsSend(ws, { id: wsNextId++, type: 'unsubscribe_events', subscription: id });
+  };
+}
+
+// The TV's own ICE candidate for a session cameraWebRtc started.
+function cameraWebRtcCandidate(entityId, sessionId, candidate, cb) {
+  wsCommand({ type: 'camera/webrtc/candidate', entity_id: entityId, session_id: sessionId, candidate: candidate }, cb || function () {});
+}
+
+// The ICE servers and options Home Assistant gives a camera's WebRTC client.
+function cameraWebRtcConfig(entityId, cb) {
+  wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: entityId }, cb);
+}
+
+// The files of Home Assistant's HLS stream, as it names them in its playlists.
+var HLS_WAIT_MS = 30000;
+var HLS_FILE = /^(master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(\.\d+)?\.m4s)$/;
+
+/*
+ * Relays one file of a camera's HLS stream (folder from cameraHls) to res.
+ * query carries a low-latency playlist's _HLS_msn and _HLS_part, which Home
+ * Assistant holds the answer for until that part exists.
+ */
+function relayHls(folder, file, query, req, res) {
+  if (!configured() || !/^\/api\/hls\/[a-f0-9]+\/$/.test(folder) || !HLS_FILE.test(file)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    return res.end('not found');
+  }
+  var q = [];
+  ['_HLS_msn', '_HLS_part'].forEach(function (k) {
+    if (query && /^\d{1,9}$/.test(String(query[k]))) q.push(k + '=' + query[k]);
+  });
+  var parsed = url.parse(cfg.url + folder + file + (q.length ? '?' + q.join('&') : ''));
+  var isHttps = parsed.protocol === 'https:';
+  /** @type {https.RequestOptions} */
+  var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
+  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
+    upstream.setTimeout(0);
+    var headers = { 'Cache-Control': 'no-store' };
+    if (up.headers['content-type']) headers['Content-Type'] = up.headers['content-type'];
+    // Home Assistant gzips its playlists whether or not that was asked for,
+    // and the TV's player reads them only plain.
+    var coding = String(up.headers['content-encoding'] || '').toLowerCase();
+    var body = coding === 'gzip' ? up.pipe(zlib.createGunzip()) : coding === 'deflate' ? up.pipe(zlib.createInflate()) : up;
+    if (body === up && up.headers['content-length']) headers['Content-Length'] = up.headers['content-length'];
+    body.on('error', function () { res.end(); });
+    res.writeHead(up.statusCode === 200 ? 200 : up.statusCode === 404 ? 404 : 502, headers);
+    body.pipe(res);
+  });
+  // Home Assistant holds the first playlist until the stream's first segment
+  // exists, which waits for the camera's next keyframe, and a low-latency
+  // playlist until its part does.
+  upstream.setTimeout(HLS_WAIT_MS, function () { upstream.abort(); });
+  upstream.on('error', function () {
+    if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'text/plain' });
+    res.end();
+  });
+  res.on('close', function () { upstream.abort(); });
+  upstream.end();
+}
+
 // A cache entry as read() hands it back, or null for one not yet seeded.
 function fromCache(entityId) {
   var hit = cache[entityId];
@@ -542,6 +687,15 @@ function wsStop() {
   wsResubAgain = false;
   wsRefused = false;
   wsEventsFallback = false;
+  var subs = wsSubs;
+  wsSubs = {};
+  Object.keys(subs).forEach(function (id) { subs[id]({ type: 'closed', message: 'the connection to Home Assistant closed' }); });
+  var calls = wsCalls;
+  wsCalls = {};
+  Object.keys(calls).forEach(function (id) {
+    clearTimeout(calls[id].timer);
+    calls[id].cb('the connection to Home Assistant closed');
+  });
   // Changes made while the socket was down never arrive, so nothing cached
   // before it is trusted after it: reads go to REST until it is back.
   cache = {};
@@ -716,6 +870,14 @@ function wsConnect() {
         return false;
       } else if (message.type === 'result' && wsPending && message.id === wsPending.id) {
         wsSubscribeResult(message);
+      } else if (message.type === 'result' && wsCalls[message.id]) {
+        var call = wsCalls[message.id];
+        delete wsCalls[message.id];
+        clearTimeout(call.timer);
+        if (message.success) call.cb('', message.result);
+        else call.cb((message.error && message.error.message) || 'refused');
+      } else if (message.type === 'event' && wsSubs[message.id]) {
+        wsSubs[message.id](message.event || {});
       } else if (message.type === 'event') {
         wsHandleEvent(message);
       }
@@ -805,42 +967,84 @@ function status() {
 /**
  * Fetches available entities (id, friendly name, unit) from Home Assistant without states.
  */
+/*
+ * Each entity's area, as Home Assistant's own pickers group them: an
+ * entity's area, or its device's. One template request (Home Assistant's
+ * REST API has no area list), kept for AREA_CACHE_MS. cb(areas) with
+ * { entity_id: area name }, empty if Home Assistant would not render it.
+ */
+var AREA_CACHE_MS = 10 * 60 * 1000;
+var AREA_TEMPLATE = '[{% for s in states %}{% set a = area_name(s.entity_id) %}' +
+  '{% if a %}{{ [s.entity_id, a] | to_json }},{% endif %}{% endfor %}null]';
+var areaCache = null;
+function areasFor(cb) {
+  if (areaCache && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  requestHaJson(cfg.url + '/api/template', cfg.token, { method: 'POST', body: { template: AREA_TEMPLATE },
+    maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
+    var areas = {};
+    if (r.ok && Array.isArray(r.body)) {
+      for (var i = 0; i < r.body.length; i++) {
+        var pair = r.body[i];
+        if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') areas[pair[0]] = pair[1];
+      }
+      areaCache = { at: Date.now(), areas: areas };
+    }
+    cb(areas);
+  });
+}
+
 function list(cb) {
   cb = cb || function () {};
   if (!configured()) {
     return cb({ ok: false, error: msg('srv.ha.notConfigured', 'Home Assistant is not configured') });
   }
+  var areas = null, states = null;
+  areasFor(function (a) { areas = a; if (states) finishList(states, areas, cb); });
   requestHaJson(cfg.url + '/api/states', cfg.token, { maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
-    if (r.tooLarge) {
-      // Home Assistant answered, so the connection is fine: only the picker is lost.
-      return cb({ ok: false, error: msg('srv.ha.tooManyEntities',
-        'Home Assistant has more entities than the TV can list (over {mb} MB): type entity IDs instead, such as sensor.outdoor_temperature',
-        { mb: MAX_LIST_BYTES / 1024 / 1024 }) });
-    }
-    if (!r.ok) {
-      lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
-      return cb(r);
-    }
-    if (!Array.isArray(r.body)) {
-      lastStatus = { ok: false, message: '', error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list'), checkedAt: Date.now() };
-      return cb({ ok: false, error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list') });
-    }
-    lastStatus = { ok: true, message: lastStatus.message || 'API running.', error: '', checkedAt: Date.now() };
-    lastLatencyMs = r.ms;
-    var out = [];
-    for (var i = 0; i < r.body.length; i++) {
-      var item = r.body[i];
-      if (!item || typeof item.entity_id !== 'string') continue;
-      var attrs = item.attributes && typeof item.attributes === 'object' ? item.attributes : {};
-      out.push({
-        id: item.entity_id,
-        name: typeof attrs.friendly_name === 'string' ? attrs.friendly_name : '',
-        unit: typeof attrs.unit_of_measurement === 'string' ? attrs.unit_of_measurement : ''
-      });
-    }
-    out.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
-    cb({ ok: true, entities: out });
+    states = r;
+    if (areas) finishList(states, areas, cb);
   });
+}
+
+function finishList(r, areas, cb) {
+  if (r.tooLarge) {
+    // Home Assistant answered, so the connection is fine: only the picker is lost.
+    return cb({ ok: false, error: msg('srv.ha.tooManyEntities',
+      'Home Assistant has more entities than the TV can list (over {mb} MB): type entity IDs instead, such as sensor.outdoor_temperature',
+      { mb: MAX_LIST_BYTES / 1024 / 1024 }) });
+  }
+  if (!r.ok) {
+    lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
+    return cb(r);
+  }
+  if (!Array.isArray(r.body)) {
+    lastStatus = { ok: false, message: '', error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list'), checkedAt: Date.now() };
+    return cb({ ok: false, error: msg('srv.ha.noEntityList', 'Home Assistant did not return an entity list') });
+  }
+  lastStatus = { ok: true, message: lastStatus.message || 'API running.', error: '', checkedAt: Date.now() };
+  lastLatencyMs = r.ms;
+  var out = [];
+  for (var i = 0; i < r.body.length; i++) {
+    var item = r.body[i];
+    if (!item || typeof item.entity_id !== 'string') continue;
+    var attrs = item.attributes && typeof item.attributes === 'object' ? item.attributes : {};
+    var entry = {
+      id: item.entity_id,
+      name: typeof attrs.friendly_name === 'string' ? attrs.friendly_name : '',
+      unit: typeof attrs.unit_of_measurement === 'string' ? attrs.unit_of_measurement : ''
+    };
+    // Whether it is there at all, so the picker can sort it last; never its
+    // state, which this list does not give out (anyone who can reach the
+    // dashboard could read every lock and presence through it).
+    if (item.state === 'unavailable') entry.unavailable = true;
+    // A camera with a stream (CameraEntityFeature.STREAM), which the camera
+    // card can play as video on a TV that can.
+    if (/^camera\./.test(item.entity_id) && (Number(attrs.supported_features) & 2)) entry.video = true;
+    if (areas[item.entity_id]) entry.area = areas[item.entity_id];
+    out.push(entry);
+  }
+  out.sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+  cb({ ok: true, entities: out });
 }
 
 /*
@@ -912,6 +1116,11 @@ module.exports = {
   list: list,
   callService: callService,
   streamCamera: streamCamera,
+  cameraHls: cameraHls,
+  cameraWebRtc: cameraWebRtc,
+  cameraWebRtcCandidate: cameraWebRtcCandidate,
+  cameraWebRtcConfig: cameraWebRtcConfig,
+  relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,
   update: update,

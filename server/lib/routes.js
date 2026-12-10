@@ -1677,6 +1677,7 @@ function handleHomeRoute(req, res, u, pathname) {
     return readJsonBody(req, res, function (body) {
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
+      if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.
@@ -1792,7 +1793,14 @@ function handleIptvRoute(req, res, u, pathname) {
       var st = iptvModule.status();
       // Whether this page may change anything: the POSTs below say the same.
       st.writable = !!(config.allowControl || fromTV(req));
+      st.canOpen = !!(homeModule && homeModule.canOpenInternetTv && homeModule.canOpenInternetTv());
+      st.tvOn = !homeModule || !homeModule.tvAwake || homeModule.tvAwake();
+      st.nowPlaying = iptvModule.nowPlaying ? iptvModule.nowPlaying() : null;
       return reply(st);
+    }
+    if (pathname === '/api/iptv/app') {
+      if (!homeModule || !homeModule.iptvAppStatus) return reply({ ok: true, supported: false, installed: false });
+      return homeModule.iptvAppStatus(reply);
     }
     if (pathname === '/api/iptv/groups') return iptvModule.groups(String(qs.pl || ''), reply);
     if (pathname === '/api/iptv/browse') {
@@ -1899,6 +1907,35 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
+      if (pathname === '/api/iptv/open') {
+        if (!iptvModule.hasPlaylists()) return reply({ ok: false, error: msg('srv.iptv.noPlaylists', 'no playlists added') });
+        var launcherOn = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+        if (!homeModule || !homeModule.openInternetTv) {
+          return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        }
+        return homeModule.openInternetTv(reply, { standalone: launcherOn });
+      }
+      if (pathname === '/api/iptv/play') {
+        var playPl = String((body && body.pl) || '');
+        var playKey = String((body && body.key) || '');
+        if ((!playPl || !playKey) && body && typeof body.id === 'string') {
+          var cut = body.id.indexOf(':');
+          if (cut > 0) { playPl = body.id.slice(0, cut); playKey = body.id.slice(cut + 1); }
+        }
+        var chId = playPl + ':' + playKey;
+        var luPlay = iptvModule.lineup();
+        var inLineup = (luPlay && luPlay.channels || []).some(function (c) { return c.id === chId; });
+        if (!inLineup) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
+        var launcherOnPlay = !!(homeLauncherModule && homeLauncherModule.status().chosen);
+        if (!homeModule || !homeModule.playChannel) {
+          return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+        }
+        return homeModule.playChannel(playPl, playKey, reply, { standalone: launcherOnPlay });
+      }
+      if (pathname === '/api/iptv/app') {
+        if (!homeModule || !homeModule.iptvAppAction) return reply({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });
+        return homeModule.iptvAppAction(String(body && body.action || ''), reply);
+      }
       send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     }, pathname === '/api/iptv/lineup' ? 524288 : 8192);
   }
@@ -1995,10 +2032,11 @@ function handleRequest(req, res) {
   /*
    * webOS 4's Home app is installed once and opens this page, as the copy in
    * LG's Home's place does, so a custom launcher in Glasshouse Home's place
-   * is chosen here.
+   * is chosen here. Not for the Glasshouse IPTV app (mode=iptv), which opens
+   * this page for IPTV alone, and is used just when a launcher is chosen.
    */
   if (pathname === '/assets/home.html' && homeLauncherModule && homeLauncherModule.chosen() &&
-      homeModule && homeModule.enabled()) {
+      homeModule && homeModule.enabled() && !(u.query && u.query.mode === 'iptv')) {
     res.writeHead(302, { 'Location': '/home/launcher/', 'Cache-Control': 'no-store' });
     return res.end();
   }
@@ -2536,6 +2574,8 @@ function handleRequest(req, res) {
         ok: !!r.ok,
         configured: true,
         entities: r.entities || [],
+        // Whether this TV plays a camera's video, for the picker's labels.
+        tvVideo: !!(haCameraModule && haCameraModule.videoOnTv && haCameraModule.videoOnTv()),
         error: r.error
       }));
     });
@@ -3272,6 +3312,18 @@ function handleRequest(req, res) {
   // in config.json, which the page never sees.
   if (pathname.indexOf('/api/hacamera/') === 0 && haCameraModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    // A file of the HLS stream, asked for by the TV's player with the card's
+    // token in the path, as the playlists name their files relative to it.
+    var hlsPath = /^\/api\/hacamera\/hls\/([0-9a-f]+)\/(.+)$/.exec(pathname);
+    if (hlsPath) {
+      var hlsFolder = haCameraModule.hlsFor(hlsPath[1]);
+      if (!hlsFolder || !haEntityModule) return send(res, 404, JSON.stringify({ ok: false, error: 'no stream for this card' }));
+      // Once a card, the first segment the player takes: the video runs.
+      if (/^segment\//.test(hlsPath[2]) && haCameraModule.firstSegment(hlsPath[1])) {
+        console.log('hacamera: ' + haCameraModule.cameraFor(hlsPath[1]) + ': playing Home Assistant\'s HLS video');
+      }
+      return haEntityModule.relayHls(hlsFolder, hlsPath[2], u.query || {}, req, res);
+    }
     var camToken = String((u.query || {}).token || '');
     if (pathname === '/api/hacamera/current') {
       return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken) }));
@@ -3288,6 +3340,79 @@ function handleRequest(req, res) {
       res.on('finish', function () { clearInterval(camWatch); });
       return haEntityModule.streamCamera(camEntity, req, res, function (err) {
         if (err) { clearInterval(camWatch); console.log('hacamera: ' + camEntity + ': ' + err); }
+      });
+    }
+    // Home Assistant's HLS stream of the card's camera, the page's video once
+    // it runs. The address handed back is this server's, under the card's token.
+    if (pathname === '/api/hacamera/hls-start') {
+      var hlsEntity = haCameraModule.cameraFor(camToken);
+      if (!hlsEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraHls(hlsEntity, function (err, folder) {
+        if (err || haCameraModule.cameraFor(camToken) !== hlsEntity) {
+          if (err) console.log('hacamera: ' + hlsEntity + ': no HLS stream: ' + err);
+          return send(res, 200, JSON.stringify({ ok: false }));
+        }
+        haCameraModule.setHls(camToken, folder);
+        console.log('hacamera: ' + hlsEntity + ': Home Assistant started its HLS stream');
+        send(res, 200, JSON.stringify({ ok: true, url: '/api/hacamera/hls/' + camToken + '/master_playlist.m3u8' }));
+      });
+    }
+    // WebRTC, for a camera Home Assistant has no HLS stream for (a Ring live
+    // view): the ICE servers, the page's offer, its candidates, and a poll
+    // for Home Assistant's answer and candidates.
+    if (pathname === '/api/hacamera/webrtc-config') {
+      var cfgEntity = haCameraModule.cameraFor(camToken);
+      if (!cfgEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraWebRtcConfig(cfgEntity, function (err, result) {
+        if (err) console.log('hacamera: ' + cfgEntity + ': no WebRTC client config: ' + err);
+        send(res, 200, JSON.stringify(err ? { ok: false, error: err } : { ok: true, config: result || {} }));
+      });
+    }
+    if (pathname === '/api/hacamera/webrtc-offer') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var offerToken = String(body.token || '');
+        var offerEntity = haCameraModule.cameraFor(offerToken);
+        if (!offerEntity || !haEntityModule || typeof body.offer !== 'string') return send(res, 200, JSON.stringify({ ok: false }));
+        var rtc = haCameraModule.startWebRtc(offerToken, function (onEvent) {
+          return haEntityModule.cameraWebRtc(offerEntity, body.offer, onEvent);
+        });
+        console.log('hacamera: ' + offerEntity + ': WebRTC offer sent to Home Assistant');
+        send(res, 200, JSON.stringify({ ok: !!rtc }));
+      });
+    }
+    if (pathname === '/api/hacamera/webrtc-candidate') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var candToken = String(body.token || '');
+        var candRtc = haCameraModule.webRtcFor(candToken);
+        var candEntity = haCameraModule.cameraFor(candToken);
+        if (!candRtc || !body.candidate || typeof body.candidate !== 'object') return send(res, 200, JSON.stringify({ ok: false }));
+        var sendIt = function () { haEntityModule.cameraWebRtcCandidate(candEntity, candRtc.sessionId, body.candidate); };
+        if (candRtc.sessionId) sendIt(); else candRtc.early.push(sendIt);
+        send(res, 200, JSON.stringify({ ok: true }));
+      });
+    }
+    // Long poll: the events from 'from' on, or waits up to 10 s for one.
+    if (pathname === '/api/hacamera/webrtc-events') {
+      var evRtc = haCameraModule.webRtcFor(camToken);
+      if (!evRtc) return send(res, 200, JSON.stringify({ ok: false, ended: true }));
+      var from = Math.max(0, parseInt((u.query || {}).from, 10) || 0);
+      var answered = false;
+      var answerEvents = function () {
+        if (answered) return;
+        answered = true;
+        send(res, 200, JSON.stringify({ ok: true, events: evRtc.events.slice(from), next: evRtc.events.length,
+          ended: haCameraModule.webRtcFor(camToken) !== evRtc }));
+      };
+      if (evRtc.events.length > from) return answerEvents();
+      var evTimer = setTimeout(answerEvents, 10000);
+      return evRtc.waiting.push(function () { clearTimeout(evTimer); answerEvents(); });
+    }
+    if (pathname === '/api/hacamera/restart') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
     }
     if (pathname === '/api/hacamera/answer') {
