@@ -283,6 +283,12 @@ function testMultiUnitVoiceAndSharedHold() {
       assert.strictEqual(r2.ok, true);
       var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
       assert.strictEqual(hook.split('ln -sf /dev/null "/run/systemd/transient/voiceconductor.service"').length - 1, 1, 'deduplicated in boot hook');
+      // Masked, reloaded, then stopped, so a unit the boot started cannot start again unmasked.
+      assert.ok(hook.lastIndexOf('ln -sf /dev/null') < hook.indexOf('systemctl daemon-reload'), 'every mask before the reload');
+      assert.ok(hook.indexOf('systemctl daemon-reload') < hook.indexOf('systemctl stop --no-block'), 'the reload before any stop');
+      // The hub's voice helpers are no units: ended by name after the stops.
+      assert.ok(/killall -q [^\n]*"voiceinput_sound"/.test(hook), hook);
+      assert.ok(hook.lastIndexOf('systemctl stop --no-block') < hook.indexOf('killall -q'), 'helpers ended after the stops');
 
       // Remote keys releases voiceconductor (AI key back to Default), while voice stays off: voiceconductor must stay masked.
       cmds = [];

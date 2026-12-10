@@ -492,8 +492,18 @@ function syncBootScript(disabledList) {
   lines.push('if which systemctl >/dev/null 2>&1; then');
   lines.push('  mkdir -p /run/systemd/transient');
 
+  /*
+   * Masked, then reloaded, then stopped: stopped before the reload, a unit
+   * the boot had already started could start again unmasked. On a C2
+   * (webOS 9.2.2) LG's usage logger, up 16 s into a boot and stopped by
+   * the hook at 28 s, was running again until the check 30 s after the
+   * server started stopped it. The helpers the hub starts for a service
+   * are no units, and are ended by name.
+   */
   var upstartJobs = [];
   var seenUnits = {};
+  var stops = [];
+  var helpers = [];
   for (var i = 0; i < CATALOG.length; i++) {
     var item = CATALOG[i];
     if (disabledList.indexOf(item.id) !== -1) {
@@ -503,7 +513,10 @@ function syncBootScript(disabledList) {
         seenUnits[units[u]] = true;
         lines.push('  ln -sf /dev/null "/run/systemd/transient/' + units[u] + '"');
         // Not waited for: one that ignores SIGTERM held the rest back for systemd's 90 s.
-        lines.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
+        stops.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
+      }
+      if (Array.isArray(item.bins)) {
+        item.bins.forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
       }
       if (item.upstart) {
         upstartJobs.push(item.upstart);
@@ -511,6 +524,11 @@ function syncBootScript(disabledList) {
     }
   }
   lines.push('  systemctl daemon-reload 2>/dev/null');
+  lines = lines.concat(stops);
+  if (helpers.length) {
+    lines.push('  sleep 3');
+    lines.push('  killall -q ' + helpers.map(function (b) { return '"' + b + '"'; }).join(' ') + ' 2>/dev/null');
+  }
 
   if (upstartJobs.length) {
     lines.push('elif which initctl >/dev/null 2>&1; then');
