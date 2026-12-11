@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Murmuration",
+    "cs": "Hejno",
     "es": "Bandada",
     "fi": "Parvi",
     "hu": "Seregélyraj",
@@ -17,6 +18,7 @@
   },
   "description": {
     "en": "Flocks of light swooping after their leaders across black.",
+    "cs": "Hejna světla, která se na černém pozadí řítí za svými vůdci.",
     "es": "Bandadas de luz que siguen a sus líderes en picado sobre negro.",
     "fi": "Valoparvia, jotka syöksyvät johtajiensa perässä mustan taustan halki.",
     "hu": "Fényrajok csapnak le vezetőik után a fekete háttéren.",

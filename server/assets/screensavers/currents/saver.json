@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Currents",
+    "cs": "Proudy",
     "es": "Corrientes",
     "fi": "Virtaukset",
     "hu": "Áramlatok",
@@ -17,6 +18,7 @@
   },
   "description": {
     "en": "Streams of light flowing along a slowly changing wind on black.",
+    "cs": "Proudy světla, které na černém pozadí unáší pomalu se měnící vítr.",
     "es": "Corrientes de luz que fluyen con un viento que cambia despacio, sobre negro.",
     "fi": "Valovirtoja, jotka kulkevat hitaasti muuttuvan tuulen mukana mustalla taustalla.",
     "hu": "Fénypatakok áramlanak egy lassan változó szél mentén fekete háttéren.",

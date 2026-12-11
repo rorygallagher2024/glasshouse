@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Starfield",
+    "cs": "Hvězdné pole",
     "es": "Campo estelar",
     "fi": "Tähtikenttä",
     "hu": "Csillagmező",
@@ -17,6 +18,7 @@
   },
   "description": {
     "en": "A drifting cosmic starscape with occasional shooting stars.",
+    "cs": "Pomalu plynoucí kosmická hvězdná krajina s občasnými padajícími hvězdami.",
     "es": "Un paisaje cósmico a la deriva con ocasionales estrellas fugaces.",
     "fi": "Ajelehtiva tähtimaisema, jossa välähtää silloin tällöin tähdenlento.",
     "hu": "Lassan mozgó csillagmező, időnként hullócsillagokkal.",

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Harmonograph",
+    "cs": "Harmonograf",
     "es": "Harmonógrafo",
     "fi": "Harmonografi",
     "hu": "Harmonográf",
@@ -17,6 +18,7 @@
   },
   "description": {
     "en": "Pendulum ribbons of light weaving and fading on black.",
+    "cs": "Kyvadlové stuhy světla, které se na černém pozadí proplétají a pomalu mizí.",
     "es": "Cintas de luz pendulares que se entrelazan y desvanecen sobre negro.",
     "fi": "Heilurin piirtämiä valonauhoja, jotka punoutuvat ja haalistuvat mustalla taustalla.",
     "hu": "Inga rajzolta fényszalagok fonódnak és halványulnak el fekete háttéren.",

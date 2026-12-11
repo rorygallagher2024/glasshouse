@@ -3,6 +3,7 @@
   "version": "1.2.0",
   "name": {
     "en": "Home Assistant: Ambient",
+    "cs": "Home Assistant: Ambient",
     "ar": "Home Assistant: محيطي",
     "es": "Home Assistant: Ambiente",
     "de": "Home Assistant: Ambiente",
@@ -20,6 +21,7 @@
   },
   "description": {
     "en": "Time, date and up to three live Home Assistant readings on black.",
+    "cs": "Čas, datum a až tři aktuální hodnoty z Home Assistantu na černém pozadí.",
     "ar": "الوقت والتاريخ وحتى ثلاث قراءات مباشرة من Home Assistant على خلفية سوداء.",
     "es": "Hora, fecha y hasta tres lecturas de Home Assistant en vivo sobre negro.",
     "de": "Uhrzeit, Datum und bis zu drei Live-Werte aus Home Assistant auf Schwarz.",
@@ -46,6 +48,7 @@
   "choices": {
     "label": {
       "en": "Readings",
+      "cs": "Hodnoty",
       "ar": "القراءات",
       "es": "Lecturas",
       "de": "Messwerte",
@@ -67,6 +70,7 @@
         "id": "labels",
         "name": {
           "en": "Names and values",
+          "cs": "Názvy a hodnoty",
           "ar": "الأسماء والقيم",
           "es": "Nombres y valores",
           "de": "Namen und Werte",
@@ -88,6 +92,7 @@
         "id": "values",
         "name": {
           "en": "Values only",
+          "cs": "Jen hodnoty",
           "ar": "القيم فقط",
           "es": "Solo valores",
           "de": "Nur Werte",
