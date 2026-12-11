@@ -119,8 +119,10 @@
      * the list and the band, which name it beside, have nothing.
      */
     function nameHtml(it) { return '<span class="gname">' + esc(it.name) + '</span>'; }
+    // Whether channels' logos are shown at all (Show channel logos on the dashboard).
+    function logosShown() { return !(h.layout() && h.layout().showTvLogos === false); }
     function hasLogo(it) {
-      if (!it.logo || (h.layout() && h.layout().showTvLogos === false)) return false;
+      if (!it.logo || !logosShown()) return false;
       var look = null;
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
       return look !== 'none';
@@ -771,6 +773,7 @@
       $('bdGlyph').innerHTML = glyphHtml(it);
       wireGlyphs($('bdGlyph'));
       fitBandLogo();
+      $('band').className = logosShown() ? '' : 'nologo';
       $('bdName').textContent = it.name;
       $('bdNum').textContent = it.number || String(indexIn(player.items, it.id) + 1);
       var now = tvNow(it.id), next = tvNext(it.id);
@@ -1504,6 +1507,7 @@
       $('bdGlyph').innerHTML = glyphHtml(it);
       wireGlyphs($('bdGlyph'));
       fitBandLogo();
+      $('band').className = logosShown() ? '' : 'nologo';
       $('bdName').textContent = it.name;
       $('bdNum').textContent = it.number || String(indexIn(player.items, it.id) + 1);
       $('bdNow').textContent = p.title;
