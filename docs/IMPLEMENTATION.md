@@ -2098,6 +2098,13 @@ While a job is in a running state, `restartSelf` in `tvweb.js` refuses, which co
 
 ## Home Screen Tile Hiding & Cold Boot Sequence
 
+**webOS 2** has neither `blockSystemApp` nor a sam that follows a bind-mounted
+`appinfo.json`. There `removeLaunchPoint` on `<id>_default` makes sam delete a
+removable preinstalled app's tile itself and add it to
+`deletedSystemAppList.json`, which holds across reboots, so nothing below is
+mounted. Showing it takes it out of that list and restarts sam. Told apart by
+sam's schemas (`lib/apps.js`, `launchPointHiding`).
+
 Home screen bloatware tile hiding allows built-in or preloaded system apps (which lack uninstallation mechanisms on the Luna bus) to be removed from the launcher view without modifying the read-only rootfs (`/`).
 
 ### Non-Destructive Manifest Bind-Mounts
