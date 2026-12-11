@@ -215,7 +215,12 @@ and search launches before asking LG. It reads the host of LG's search from
 ad blocker's table blocks that host the view hides search and both routes
 refuse without asking LG. Pending title lookups recheck before each further
 detail read and before launching, so switching Search off or blocking its host
-stops them too. Results and launch targets stay in memory.
+stops them too. Results and launch targets stay in memory. Jellyfin
+servers saved under **Search** on the web dashboard, up to five, are kept with
+their addresses and API keys in `/var/lib/tvweb/home-jellyfin.json` (readable
+by root only), the keys never sent back to the dashboards, and each query also
+goes to every saved server's `/Items`; a title found there opens Litefin
+(`org.litefin.app`) with the item's Jellyfin id as its launch parameter.
 
 Aborted package uploads close their staging file even when the abort arrives
 before the file opens on Node 0.12, then remove the file.
