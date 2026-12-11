@@ -68,6 +68,9 @@ var msg = say.msg;
 
 var USER_NOSIGNALS_DIR = '/var/lib/tvweb/nosignals';
 var USER_PREFIX = 'user-';
+// One of Glasshouse's own screen savers as the No Signal screen: 'saver-<id>'.
+var SAVER_PREFIX = 'saver-';
+var BUILTIN_SAVERS_DIR = path.join(__dirname, '..', 'assets', 'screensavers');
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var NS_MANIFEST = 'nosignal.json';
 var NS_MANIFEST_FORMAT = 1;
@@ -399,6 +402,9 @@ function heldByName() {
   return inputNames[short] || (m ? 'HDMI ' + m[1] : short);
 }
 var lastProblem = '';
+var builtinSaversDir = BUILTIN_SAVERS_DIR;
+var saverLevelFn = function () { return 0; };
+var skipSavers = [];
 var config = {};
 var webosMajor = 0;
 var customCache = null;
@@ -645,6 +651,61 @@ function customCatalog() {
   return customCache || scanCustom();
 }
 
+/*
+ * Glasshouse's own screen savers that can be the No Signal screen: those that
+ * take nothing from Glasshouse but their level, so not the clock, the news,
+ * Home Assistant, the picture frame (which has its own card) or video. A
+ * saver is a window of its own; loaded into the input app's screen it is an
+ * Item instead, so its file is changed as it is sent (saverQml), and one
+ * whose header is not as these are is left out rather than sent half changed.
+ */
+var saverCache = null;
+var SAVER_WINDOW = /^WebOSWindow \{$/m;
+var SAVER_EOS = /^import Eos\.Window 0\.1\n/m;
+var SAVER_WINDOW_PROPS = /^    (windowType|appId|title|visible|color):.*\n/mg;
+
+function saverQml(text, level) {
+  var t = String(text || '');
+  var win = t.match(/^WebOSWindow \{$/mg), eos = t.match(/^import Eos\.Window 0\.1\n/mg), props = t.match(SAVER_WINDOW_PROPS);
+  if (!win || win.length !== 1 || !eos || eos.length !== 1 || !props || props.length !== 5) return null;
+  t = t.replace(SAVER_EOS, '').replace(SAVER_WINDOW_PROPS, '');
+  // Black behind it, and LG's own "No Signal" left drifting over it, as the picture frame's label carries it.
+  return t.replace(SAVER_WINDOW, 'Item {\n    property bool hidesLg: false\n    Rectangle { anchors.fill: parent; color: "black"; z: -1 }')
+    .replace(/__TVWEB_LEVEL__/g, String(level ? 1 : 0));
+}
+
+function scanSavers() {
+  var list = [], byId = {};
+  var names = [];
+  try { names = fs.readdirSync(builtinSaversDir).sort(); } catch (e) { names = []; }
+  for (var i = 0; i < names.length; i++) {
+    var dir = path.join(builtinSaversDir, names[i]);
+    var m = null;
+    try { m = JSON.parse(fs.readFileSync(path.join(dir, 'saver.json'), 'utf8')); } catch (e) { m = null; }
+    if (!m || !ID_RE.test(names[i]) || skipSavers.indexOf(names[i]) !== -1) continue;
+    var uses = Array.isArray(m.uses) ? m.uses : [];
+    if (uses.some(function (u) { return u !== 'level'; })) continue;
+    var main = typeof m.main === 'string' && m.main ? m.main : 'main.qml';
+    var text = null;
+    try { text = fs.readFileSync(path.join(dir, main), 'utf8'); } catch (e) { text = null; }
+    if (!saverQml(text, 0)) continue;
+    var name_ = manifestText(m.name);
+    var e = { id: SAVER_PREFIX + names[i], saver: names[i], dir: dir, main: main,
+      label: name_ ? say.define('saver.' + names[i] + '.name', name_.en, name_) : names[i] };
+    list.push(e); byId[e.id] = e;
+  }
+  saverCache = { list: list, byId: byId };
+  return saverCache;
+}
+
+function saverCatalog() { return saverCache || scanSavers(); }
+
+function savers() {
+  return saverCatalog().list.map(function (e) {
+    return { id: e.id, saver: e.saver, label: e.label, preview: '/assets/screensaver-previews/' + e.saver + '.jpg' };
+  });
+}
+
 function invalidateCatalog() {
   customCache = null;
   liveSeq += 1;
@@ -694,14 +755,17 @@ function previewFile(localId) {
   return null;
 }
 
+/** @returns {{ file: string, text?: string } | null} */
 function resolve(id, relPath) {
   if (!ID_RE.test(String(id || '')) || typeof relPath !== 'string' || !relPath) return null;
+  var saverEntry = String(id).indexOf(SAVER_PREFIX) === 0 ? saverCatalog().byId[id] : null;
+  if (String(id).indexOf(SAVER_PREFIX) === 0 && !saverEntry) return null;
   if (relPath.indexOf('\\') !== -1 || relPath.charAt(0) === '/') return null;
   var parts = relPath.split('/');
   for (var i = 0; i < parts.length; i++) {
     if (!parts[i] || parts[i] === '.' || parts[i] === '..' || parts[i].charAt(0) === '.') return null;
   }
-  var base = path.resolve(path.join(userNoSignalsDir, id));
+  var base = path.resolve(saverEntry ? saverEntry.dir : path.join(userNoSignalsDir, id));
   var cur = base;
   try {
     var baseSt = fs.lstatSync(base);
@@ -714,6 +778,13 @@ function resolve(id, relPath) {
     }
   } catch (e) { return null; }
   if (path.resolve(cur).indexOf(base + path.sep) !== 0) return null;
+  // A saver's own file, changed into a No Signal screen at the level its screen saver is drawn at.
+  if (saverEntry && relPath === saverEntry.main) {
+    var text = null;
+    try { text = fs.readFileSync(cur, 'utf8'); } catch (e) { return null; }
+    var qml = saverQml(text, saverLevelFn());
+    return qml ? { file: cur, text: qml } : null;
+  }
   return { file: cur };
 }
 
@@ -725,6 +796,10 @@ function init(opts) {
   stateDir = opts.stateDir || '/var/lib/tvweb';
   userNoSignalsDir = opts.userNoSignalsDir || (opts.stateDir && opts.stateDir !== '/var/lib/tvweb' ? path.join(stateDir, 'nosignals') : USER_NOSIGNALS_DIR);
   appQml = opts.appQml || APP_QML;
+  builtinSaversDir = opts.builtinSaversDir || BUILTIN_SAVERS_DIR;
+  saverLevelFn = typeof opts.saverLevel === 'function' ? opts.saverLevel : function () { return 0; };
+  skipSavers = Array.isArray(opts.skipSavers) ? opts.skipSavers : [];
+  saverCache = null;
   retryMs = opts.retryMs || RETRY_MS;
   reopenPollMs = opts.reopenPollMs || REOPEN_POLL_MS;
   reopenWaitMs = opts.reopenWaitMs || REOPEN_WAIT_MS;
@@ -754,11 +829,13 @@ function normalizeMode(val) {
   if (val === 'icon') return 'icon';
   if (val === 'art') return 'art';
   if (typeof val === 'string' && val.indexOf(USER_PREFIX) === 0 && ID_RE.test(val.slice(USER_PREFIX.length))) return val;
+  if (typeof val === 'string' && val.indexOf(SAVER_PREFIX) === 0 && ID_RE.test(val.slice(SAVER_PREFIX.length))) return val;
   if (val === 'plain' || val === true || val === 'on' || val === 'true') return 'plain';
   return 'lg';
 }
 
 function validCustomEntry(mode) {
+  if (typeof mode === 'string' && mode.indexOf(SAVER_PREFIX) === 0) return saverCatalog().byId[mode] || null;
   if (typeof mode !== 'string' || mode.indexOf(USER_PREFIX) !== 0) return null;
   var e = customCatalog().byId[mode];
   return e && !e.problem ? e : null;
@@ -769,7 +846,7 @@ function wanted() {
   try {
     var saved = fs.readFileSync(flagFile(), 'utf8').trim();
     if (saved === 'icon' || saved === 'art') return saved;
-    if (saved.indexOf(USER_PREFIX) === 0 && ID_RE.test(saved.slice(USER_PREFIX.length))) {
+    if ((saved.indexOf(USER_PREFIX) === 0 || saved.indexOf(SAVER_PREFIX) === 0) && ID_RE.test(saved.slice(saved.indexOf('-') + 1))) {
       return validCustomEntry(saved) ? saved : 'lg';
     }
     return 'plain';
@@ -783,7 +860,7 @@ function modeLabel(mode) {
   if (mode === 'art') return 'picture frame';
   if (mode === 'plain') return 'plain';
   var custom = validCustomEntry(mode);
-  if (custom) return custom.label || custom.id;
+  if (custom) return custom.saver ? 'screen saver ' + custom.saver : custom.label || custom.id;
   return 'LG\'s';
 }
 
@@ -821,7 +898,7 @@ function replaceIfUnique(text, find, replacement) {
 function patch(text, mode, artApi) {
   var out = String(text || '');
   var custom = validCustomEntry(mode);
-  if (typeof mode === 'string' && mode.indexOf(USER_PREFIX) === 0 && !custom) return null;
+  if (typeof mode === 'string' && (mode.indexOf(USER_PREFIX) === 0 || mode.indexOf(SAVER_PREFIX) === 0) && !custom) return null;
   var heads = out.match(HEADER_START);
   var headIds = out.match(HEADER_ID);
   var movers = out.match(MOVER_START);
@@ -1171,7 +1248,7 @@ function apply(cb) {
   if (mode === 'lg' && fs.existsSync(flagFile())) {
     try {
       var saved = fs.readFileSync(flagFile(), 'utf8').trim();
-      if (saved.indexOf(USER_PREFIX) === 0 && !validCustomEntry(saved)) fs.unlinkSync(flagFile());
+      if ((saved.indexOf(USER_PREFIX) === 0 || saved.indexOf(SAVER_PREFIX) === 0) && !validCustomEntry(saved)) fs.unlinkSync(flagFile());
     } catch (e) {}
   }
   var on = mode !== 'lg', isMounted = mounted(file);
@@ -1267,6 +1344,9 @@ function set(val, cb) {
     if (!entry) return cb({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
     if (entry.problem) return cb({ ok: false, error: entry.problem });
   }
+  if (mode.indexOf(SAVER_PREFIX) === 0 && !saverCatalog().byId[mode]) {
+    return cb({ ok: false, error: msg('srv.nosignal.noSaver', 'That screen saver cannot be the No Signal screen.') });
+  }
   try {
     if (mode === 'lg') {
       if (fs.existsSync(flagFile())) fs.unlinkSync(flagFile());
@@ -1288,9 +1368,9 @@ function status() {
     try { lgText = fs.readFileSync(isMounted ? origFile() : file, 'utf8'); } catch (e) { lgText = null; }
     available = isMounted || (lgText !== null && !!patch(lgText, 'icon'));
     art = lgText !== null && !!patch(lgText, 'art');
-    return { ok: true, available: available, art: art, custom: art, customScreens: customScreens, on: mode !== 'lg', mode: mode, applied: isMounted, restartPending: restartPending, heldBy: restartPending ? heldByName() : '' };
+    return { ok: true, available: available, art: art, custom: art, customScreens: customScreens, savers: art ? savers() : [], on: mode !== 'lg', mode: mode, applied: isMounted, restartPending: restartPending, heldBy: restartPending ? heldByName() : '' };
   }
-  return { ok: true, available: false, art: false, custom: false, customScreens: customScreens, on: mode !== 'lg', mode: mode, applied: false, restartPending: false, heldBy: '' };
+  return { ok: true, available: false, art: false, custom: false, customScreens: customScreens, savers: [], on: mode !== 'lg', mode: mode, applied: false, restartPending: false, heldBy: '' };
 }
 
 module.exports = {
@@ -1302,6 +1382,8 @@ module.exports = {
   patch: patch,
   validateFolder: validateFolder,
   listCustom: listCustom,
+  savers: savers,
+  saverQml: saverQml,
   previewFile: previewFile,
   invalidateCatalog: invalidateCatalog,
   resolve: resolve,

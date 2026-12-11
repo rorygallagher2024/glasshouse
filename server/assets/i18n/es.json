@@ -4475,5 +4475,10 @@
  "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Leyendo la lista. Sus canales se pueden elegir cuando termine, lo que tarda hasta un minuto en una lista larga."},
  "home.tv.heroPick": {"from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.", "text": "Ahora elige tus canales: hay {n} en tu lista. Añade grupos enteros o canales sueltos a la lista de canales y marca con una estrella los de la fila de Glasshouse Home."},
  "home.tv.pickChannels": {"from": "Pick channels", "text": "Elegir canales"},
- "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Opcional: el nombre del servidor si se deja vacío"}
+ "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Opcional: el nombre del servidor si se deja vacío"},
+ "inputs.noSignal.saver": {"from": "A screen saver", "text": "Un salvapantallas"},
+ "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Uno de los salvapantallas de Glasshouse, con «Sin señal» flotando encima."},
+ "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Salvapantallas que se muestra"},
+ "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Salvapantallas: {name}"},
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Ese salvapantallas no puede ser la pantalla «Sin señal»."}
 }

@@ -2080,6 +2080,12 @@ function handleRequest(req, res) {
     if (!nsHit) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
     var nsExt = path.extname(nsHit.file).toLowerCase();
     var nsHeaders = { 'Content-Type': MIME[nsExt] || 'application/octet-stream', 'Cache-Control': 'no-store' };
+    // One of Glasshouse's screen savers, changed as it is sent (lib/nosignal saverQml).
+    if (typeof nsHit.text === 'string') {
+      nsHeaders['Content-Length'] = Buffer.byteLength(nsHit.text, 'utf8');
+      res.writeHead(200, nsHeaders);
+      return req.method === 'HEAD' ? res.end() : res.end(nsHit.text, 'utf8');
+    }
     return fs.stat(nsHit.file, function (nsErr, nsSt) {
       if (nsErr) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
       nsHeaders['Content-Length'] = nsSt.size;

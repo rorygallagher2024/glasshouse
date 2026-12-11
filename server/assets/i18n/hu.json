@@ -4635,5 +4635,10 @@
  "home.tv.heroReading": {"text": "A lejátszási lista olvasása. A csatornái az olvasás után választhatók ki, ami egy hosszú listánál legfeljebb egy perc.", "from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one."},
  "home.tv.heroPick": {"text": "Most válaszd ki a csatornáidat: {n} van a listádban. Adj teljes csoportokat vagy egyes csatornákat a csatornalistához, majd csillagozd meg a Glasshouse Home sorába valókat.", "from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row."},
  "home.tv.pickChannels": {"text": "Csatornák kiválasztása", "from": "Pick channels"},
- "home.tv.labelPhAuto": {"text": "Nem kötelező: üresen a szerver neve", "from": "Optional: the server’s name if left blank"}
+ "home.tv.labelPhAuto": {"text": "Nem kötelező: üresen a szerver neve", "from": "Optional: the server’s name if left blank"},
+ "inputs.noSignal.saver": {"text": "Egy képernyővédő", "from": "A screen saver"},
+ "inputs.noSignal.saverDesc": {"text": "A Glasshouse egyik képernyővédője, rajta lebegő „Nincs jel” felirattal.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
+ "inputs.noSignal.saverPick": {"text": "Megjelenített képernyővédő", "from": "Screen saver to show"},
+ "inputs.noSignal.saverTv": {"text": "Képernyővédő: {name}", "from": "Screen saver: {name}"},
+ "srv.nosignal.noSaver": {"text": "Ez a képernyővédő nem lehet a „Nincs jel” képernyő.", "from": "That screen saver cannot be the No Signal screen."}
 }

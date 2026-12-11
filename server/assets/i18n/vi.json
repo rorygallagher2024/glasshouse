@@ -4491,5 +4491,10 @@
  "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Đang đọc danh sách phát. Có thể chọn kênh khi đọc xong, với danh sách dài mất tới một phút."},
  "home.tv.heroPick": {"from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.", "text": "Giờ hãy chọn kênh: danh sách phát có {n} kênh. Thêm cả nhóm hoặc từng kênh vào danh sách kênh, rồi gắn sao cho các kênh trên hàng của Glasshouse Home."},
  "home.tv.pickChannels": {"from": "Pick channels", "text": "Chọn kênh"},
- "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Không bắt buộc: để trống sẽ dùng tên máy chủ"}
+ "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Không bắt buộc: để trống sẽ dùng tên máy chủ"},
+ "inputs.noSignal.saver": {"from": "A screen saver", "text": "Một trình bảo vệ màn hình"},
+ "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Một trình bảo vệ màn hình của Glasshouse, với chữ “Không có tín hiệu” trôi phía trên."},
+ "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Trình bảo vệ màn hình hiển thị"},
+ "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Bảo vệ màn hình: {name}"},
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Trình bảo vệ màn hình đó không thể làm Màn hình Không có tín hiệu."}
 }

@@ -4635,5 +4635,10 @@
  "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Načítání playlistu. Jeho kanály půjde vybrat po načtení, což u dlouhého trvá až minutu."},
  "home.tv.heroPick": {"from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.", "text": "Teď vyberte kanály: v playlistu jich je {n}. Přidejte do seznamu celé skupiny nebo jednotlivé kanály a hvězdičkou označte ty pro řadu na Glasshouse Home."},
  "home.tv.pickChannels": {"from": "Pick channels", "text": "Vybrat kanály"},
- "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Volitelné: název serveru, pokud zůstane prázdné"}
+ "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Volitelné: název serveru, pokud zůstane prázdné"},
+ "inputs.noSignal.saver": {"from": "A screen saver", "text": "Spořič obrazovky"},
+ "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Jeden ze spořičů Glasshouse, nad kterým plyne nápis „Žádný signál“."},
+ "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Zobrazený spořič"},
+ "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Spořič: {name}"},
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Tento spořič nemůže být obrazovkou bez signálu."}
 }

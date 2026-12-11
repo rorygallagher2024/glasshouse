@@ -4634,5 +4634,10 @@
  "home.tv.heroReading": {"text": "Odczytywanie playlisty. Jej kanały można wybrać po odczytaniu, co przy długiej trwa do minuty.", "from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one."},
  "home.tv.heroPick": {"text": "Teraz wybierz kanały: w playliście jest ich {n}. Dodaj całe grupy lub pojedyncze kanały do listy, a potem oznacz gwiazdką te do rzędu Glasshouse Home.", "from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row."},
  "home.tv.pickChannels": {"text": "Wybierz kanały", "from": "Pick channels"},
- "home.tv.labelPhAuto": {"text": "Opcjonalnie: nazwa serwera, jeśli puste", "from": "Optional: the server’s name if left blank"}
+ "home.tv.labelPhAuto": {"text": "Opcjonalnie: nazwa serwera, jeśli puste", "from": "Optional: the server’s name if left blank"},
+ "inputs.noSignal.saver": {"text": "Wygaszacz ekranu", "from": "A screen saver"},
+ "inputs.noSignal.saverDesc": {"text": "Jeden z wygaszaczy Glasshouse, z dryfującym nad nim napisem „Brak sygnału”.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
+ "inputs.noSignal.saverPick": {"text": "Wyświetlany wygaszacz", "from": "Screen saver to show"},
+ "inputs.noSignal.saverTv": {"text": "Wygaszacz: {name}", "from": "Screen saver: {name}"},
+ "srv.nosignal.noSaver": {"text": "Ten wygaszacz nie może być ekranem „Brak sygnału”.", "from": "That screen saver cannot be the No Signal screen."}
 }

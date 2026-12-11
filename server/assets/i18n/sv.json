@@ -4623,5 +4623,10 @@
  "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Läser spellistan. Dess kanaler kan väljas när den är läst, vilket tar upp till en minut för en lång."},
  "home.tv.heroPick": {"from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.", "text": "Välj nu dina kanaler: {n} finns i din spellista. Lägg till hela grupper eller enskilda kanaler i kanallistan och stjärnmärk dem för Glasshouse Homes rad."},
  "home.tv.pickChannels": {"from": "Pick channels", "text": "Välj kanaler"},
- "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Valfritt: serverns namn om tomt"}
+ "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Valfritt: serverns namn om tomt"},
+ "inputs.noSignal.saver": {"from": "A screen saver", "text": "En skärmsläckare"},
+ "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "En av Glasshouses skärmsläckare, med ”Ingen signal” som svävar över den."},
+ "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Skärmsläckare som visas"},
+ "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Skärmsläckare: {name}"},
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Den skärmsläckaren kan inte vara skärmen för Ingen signal."}
 }

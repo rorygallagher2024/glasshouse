@@ -159,8 +159,35 @@ assert.ok(staticIcon && staticIcon.indexOf('id: glasshouseNoSignal\n') === -1, '
 });
 var patchedOpened = nosignal.patch(LG_PHOTO.replace('!noSignalPhotoModel.opend', '!noSignalPhotoModel.opened'), 'plain');
 assert.ok(patchedOpened.indexOf('(currentKey === "noSignal" && glasshouseNoSignal.mode !== "lg") || (noSignalPhotoModel && !noSignalPhotoModel.enabled && !noSignalPhotoModel.opened)') !== -1, 'also matches opened spelling');
-assert.deepEqual(nosignal.status(), { ok: true, available: true, art: true, custom: true, customScreens: [], on: false, mode: 'lg', applied: false, restartPending: false, heldBy: '' });
+var st0 = nosignal.status();
+var saverIds = st0.savers.map(function (sv) { return sv.saver; });
+delete st0.savers;
+assert.deepEqual(st0, { ok: true, available: true, art: true, custom: true, customScreens: [], on: false, mode: 'lg', applied: false, restartPending: false, heldBy: '' });
 console.log('  ✓ LG\'s file is patched only where the expected lines are there once');
+
+// Glasshouse's own screen savers as the No Signal screen: those that take only their level.
+assert.deepEqual(saverIds, ['bokeh', 'currents', 'filament', 'fireworks', 'harmonograph', 'incense', 'murmuration', 'neo', 'starfield', 'tesseract', 'veils', 'vortex'],
+  'the savers that need nothing but their level, not the clock, news, Home Assistant, the picture frame or video');
+var veils = nosignal.resolve('saver-veils', 'main.qml');
+assert.ok(veils && typeof veils.text === 'string', 'the saver\'s file is sent changed');
+assert.ok(/^Item \{\n    property bool hidesLg: false\n    Rectangle \{ anchors\.fill: parent; color: "black"; z: -1 \}$/m.test(veils.text), 'an Item over black, leaving LG\'s "No Signal" over it');
+['WebOSWindow', 'Eos.Window', 'windowType', 'appId:', '__TVWEB_'].forEach(function (gone) {
+  assert.strictEqual(veils.text.indexOf(gone), -1, gone + ' is taken out');
+});
+assert.ok(veils.text.indexOf('property int level: 0') !== -1, 'drawn at the level the screen saver is, dim by default');
+var oBright = opts(); oBright.saverLevel = function () { return 1; }; nosignal.init(oBright);
+assert.ok(nosignal.resolve('saver-veils', 'main.qml').text.indexOf('property int level: 1') !== -1, 'and bright where the screen saver is');
+assert.ok(nosignal.resolve('saver-starfield', 'star.png') && !nosignal.resolve('saver-starfield', 'star.png').text, 'its pictures sent as they are');
+assert.strictEqual(nosignal.resolve('saver-clock', 'main.qml'), null, 'a saver that needs more is not sent');
+assert.strictEqual(nosignal.resolve('saver-veils', '../clock/main.qml'), null, 'nor anything outside its folder');
+var oSkip = opts(); oSkip.skipSavers = ['veils']; nosignal.init(oSkip);
+assert.strictEqual(nosignal.resolve('saver-veils', 'main.qml'), null, 'a folder left under an old name is not offered');
+nosignal.init(opts());
+assert.strictEqual(nosignal.saverQml('import QtQuick 2.4\nItem {\n}\n', 0), null, 'a file not shaped as a saver is left alone');
+assert.ok(nosignal.patch(LG, 'saver-veils').indexOf('property string customUrl: "http://127.0.0.1:8080/nosignal/saver-veils/main.qml"') !== -1, 'loaded as a community screen is');
+assert.strictEqual(nosignal.patch(LG, 'saver-clock'), null, 'not one that cannot be');
+nosignal.init(opts());
+console.log('  ✓ Glasshouse\'s own screen savers can be the No Signal screen, changed from windows as they are sent');
 
 var steps = [
   function (next) {
@@ -624,6 +651,20 @@ var steps = [
           });
         });
       }, 'initial mount restart on webOS 9', 2000);
+    });
+  },
+  function (next) {
+    // A screen saver picked: saved, and loaded live like a community screen.
+    nosignal.set('saver-clock', function (bad) {
+      assert.strictEqual(bad.ok, false, 'a saver that cannot be one is refused');
+      nosignal.set('saver-veils', function (r) {
+        assert.strictEqual(r.mode, 'saver-veils');
+        assert.strictEqual(nosignal.live().url, 'http://127.0.0.1:8080/nosignal/saver-veils/main.qml');
+        nosignal.set(false, function () {
+          console.log('  ✓ a screen saver picked for No Signal is saved and loaded live');
+          next();
+        });
+      });
     });
   },
   function (next) {
