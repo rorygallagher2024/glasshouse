@@ -263,6 +263,10 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   and the TV in any language the receiver uses. Their names go into `meta.json` as `radioGroups`, and `groups` gives a
   tuner's groups a `band` of `tv` or `radio` for the dashboard to list them
   apart. A radio list that cannot be read leaves the TV bouquets as they are.
+  M3U and Xtream sources mark radio per channel (`radio="true"` or
+  `tvg-type="radio"`, and Xtream's `radio_streams`), kept as the `r` flag in
+  `index.tsv` and `radio` in `added.json` and the lineup; a group whose
+  channels are all radio goes into `radioGroups` the same way.
   Each bouquet's `/web/services.m3u` is read as an M3U feed, so a
   channel's key is the SHA-1 carry of its stream URL and its `tvg-id` is the
   service reference the guide is matched on. Markers (`1:64:`) are dropped.

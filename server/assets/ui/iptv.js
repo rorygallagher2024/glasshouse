@@ -23,7 +23,7 @@ let iptvOpening = false;
 let iptvOpened = false;
 let iptvOpenTimer = null;
 let iptvSubView = null;    // 'watch' | 'settings' (null = auto: watch when lineup has channels)
-let iptvWatchFilter = 'all'; // 'all' | 'fav' | 'list:<id>' | 'sec:<id>'
+let iptvWatchFilter = 'all'; // 'all' | 'fav' | 'radio' | 'list:<id>' | 'sec:<id>'
 let iptvWatchQuery = '';
 // How many cards are drawn: the whole lineup in steps, so a long one is not drawn at once.
 const IPTV_WATCH_STEP = 120;
@@ -156,6 +156,8 @@ function iptvFilteredChannels() {
     const byId = new Map(list.map(c => [c.id, c]));
     list = favs.map(id => byId.get(id)).filter(Boolean);
     if (!list.length) list = lu.channels.filter(c => c.fav);
+  } else if (iptvWatchFilter === 'radio') {
+    list = list.filter(c => c.radio);
   } else if (iptvWatchFilter.indexOf('list:') === 0) {
     const lid = iptvWatchFilter.slice(5);
     const l = (lu.lists || []).find(x => x.id === lid);
@@ -186,6 +188,9 @@ function renderIptvWatchChips() {
   const favCount = (lu.favourites || []).length || lu.channels.filter(c => c.fav).length;
   const chips = [{ id: 'all', label: t('home.tv.watchAll', 'All'), count: lu.channels.length }];
   if (favCount) chips.push({ id: 'fav', label: t('home.tv.statStarred', 'Starred'), count: favCount });
+  // Radio stations apart, where the lineup has some among its TV channels.
+  const radioCount = lu.channels.filter(c => c.radio).length;
+  if (radioCount && radioCount < lu.channels.length) chips.push({ id: 'radio', label: t('home.tvm.bandRadio', 'Radio'), count: radioCount });
   lists.forEach(l => chips.push({ id: 'list:' + l.id, label: l.name, count: l.ids.length, raw: true }));
   if (secs.length > 1) secs.forEach(s => chips.push({ id: 'sec:' + s.id, label: iptvSectionLabel(s), count: s.count, raw: s.kind === 'group' }));
   if (!chips.some(c => c.id === iptvWatchFilter)) iptvWatchFilter = 'all';
