@@ -5124,11 +5124,16 @@ function powerChanged(active) {
 /*
  * lgHomeAfterRestart: Glasshouse Home switched off while sam runs it from the
  * copy (webOS 11), so LG's Home is back only once the TV restarts.
+ * active: also while switched on and sam runs the copy, where nothing is
+ * mounted, as sam started Glasshouse Home in LG's Home's place itself.
  */
 function status(cb) {
   takeover.runsStartCopy(function (runsCopy) {
     statusNow(function (out) {
-      if (out && out.ok) out.lgHomeAfterRestart = !!runsCopy && !out.enabled;
+      if (out && out.ok) {
+        out.lgHomeAfterRestart = !!runsCopy && !out.enabled;
+        if (runsCopy && out.enabled) out.active = true;
+      }
       cb(out);
     });
   });
