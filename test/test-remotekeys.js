@@ -342,19 +342,23 @@ step(function (next) {
     assert.strictEqual(s.ok, true);
     f = loadFilter();
     assert.strictEqual(f.watchingMedia(), true, 'the subscription opens once a Play / Pause key is set');
-    // Off a player: play, which does nothing where nothing plays.
+    // Off a player: OK, as there is nothing to toggle (28 = KEY_ENTER).
     f.handle(1004, true, false);
-    assert.deepEqual(keyCodes(f), [207]);
+    assert.deepEqual(keyCodes(f), [28]);
     // Playing: pause. Paused: play. Held keys do not toggle again.
     f.playState('playing');
     f.handle(1004, true, false);
     f.handle(1004, true, true);
-    assert.deepEqual(keyCodes(f), [207, 119]);
+    assert.deepEqual(keyCodes(f), [28, 119]);
     f.playState('paused');
     f.handle(1004, true, false);
-    assert.deepEqual(keyCodes(f), [207, 119, 207]);
+    assert.deepEqual(keyCodes(f), [28, 119, 207]);
+    // Back off a player: OK again.
+    f.playState(false);
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [28, 119, 207, 28]);
     rk.setRemoteKey('red', 'lg', '', guard(function () {
-      console.log('  ✓ a Play / Pause key sends the opposite of the foreground player\'s state, watching com.webos.media only once one is set');
+      console.log('  ✓ a Play / Pause key sends the opposite of the foreground player\'s state, and OK off a player, watching com.webos.media only once one is set');
       next();
     }));
   }));

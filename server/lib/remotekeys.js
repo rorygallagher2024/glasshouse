@@ -128,9 +128,10 @@ var APP_PREFIX = 'com.webos.app.';
  * on a C2 (webOS 9.2.2): for a remote whose OK is the scroll wheel's press
  * (#1513). Play / Pause sends the opposite of what com.webos.media reports the
  * foreground player doing (its playState), followed through a subscription the
- * filter opens only while a key is set to it; an earlier attempt asked the acb
- * service, absent on a C3, and did nothing. webOS 11's native filters launch
- * apps only, so they are not offered there.
+ * filter opens only while a key is set to it, and acts as OK off a player, where
+ * there is nothing to toggle; an earlier attempt asked the acb service, absent
+ * on a C3, and did nothing. webOS 11's native filters launch apps only, so they
+ * are not offered there.
  */
 var MEDIA_PREFIX = 'media:';
 var MEDIA_CODES = {
@@ -1217,10 +1218,11 @@ function filterSource() {
     '}',
     '',
     '// Sends the media key a key is set to, by its name after ' + JSON.stringify(MEDIA_PREFIX) + '.',
-    '// Play / Pause is the opposite of what the foreground player is doing; off a',
-    '// player (state empty) it sends play, which does nothing where nothing plays.',
+    '// Play / Pause is the opposite of what the foreground player is doing: pause',
+    '// while it plays, play while it is paused. Off a player (state empty) there is',
+    '// nothing to toggle, so it acts as OK, to select in menus.',
     'function glasshouseMedia(name) {',
-    '    if (name === "playpause") name = glasshousePlayState === "playing" ? "pause" : "play";',
+    '    if (name === "playpause") name = glasshousePlayState === "playing" ? "pause" : (glasshousePlayState ? "play" : "ok");',
     '    if (glasshouseMediaCodes.hasOwnProperty(name)) glasshouseSendKey(glasshouseMediaCodes[name]);',
     '}',
     '',
