@@ -1488,10 +1488,10 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
    rule still crosses the page. Two columns start at 680px plus the gap. */
 #audiopane .prot-table{container-type:inline-size}
 @container (min-width:732px){#audiopane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
-#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row{align-items:flex-start;padding:16px 0}
+#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 #advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc,#iptvpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
-#advpane .prot-status,#serverpane .prot-status,#inputspane .prot-status,#remotepane .prot-status,.home-custom-table .prot-status{padding-top:2px}
+#advpane .prot-status,#serverpane .prot-status,#inputspane .prot-status,#remotepane .prot-status,.home-custom-table .prot-status,#iptvpane .prot-status{padding-top:2px}
 #pv-adv{margin-top:clamp(36px,5vw,56px)}
 #pv-adv>summary{border-top:0;min-height:0;align-items:center}
 #pv-adv[open]>summary{margin-bottom:22px}
@@ -3178,6 +3178,12 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-source-note{margin-top:6px;font-size:13px;color:var(--w60);line-height:1.45}
 .iptv-source-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .iptv-stick.ok{color:var(--green)}
+.iptv-stick.warn{color:var(--cand)}
+/* The figures are for setting up: Watch keeps the header to its title and buttons. */
+#iptvpane[data-iptv-view="watch"] .iptv-stats{display:none}
+.iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
+.iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
+.iptv-pin-note{margin-top:12px}
 .iptv-sec .pv-note{margin-top:12px}
 .iptv-sec .pv-note a{color:var(--w90)}
 .iptv-subnav{margin:20px 0 22px}
@@ -3212,7 +3218,9 @@ button.iptv-ftab.on .iptv-ftab-n{color:var(--w60)}
 #iptv-standby-note{margin-bottom:14px}
 #iptv-standby-note[hidden]{display:none}
 @media(max-width:700px){
-  .iptv-watch-bar{flex-direction:column;align-items:stretch;gap:10px}
+  /* In a column, a wrapping bar sizes itself to the tabs' full width, and the tabs' 300px basis becomes their height. */
+  .iptv-watch-bar{flex-direction:column;align-items:stretch;gap:10px;flex-wrap:nowrap}
+  .iptv-ftabs{flex:0 0 auto}
   .iptv-search-wrap{flex:1 1 auto;min-width:0;order:-1;margin-bottom:0}
 }
 .iptv-watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
@@ -3225,6 +3233,10 @@ button.iptv-ch-card:focus-visible{outline:2px solid var(--w90);outline-offset:3p
 button.iptv-ch-card:disabled{opacity:.5;cursor:not-allowed}
 button.iptv-ch-card.standby:disabled{opacity:1;cursor:default}
 button.iptv-ch-card.standby .iptv-ch-play{display:none}
+/* Nothing under the name (no guide, group already chosen): the card is the name alone. */
+button.iptv-ch-card.bare{min-height:0;gap:0}
+button.iptv-ch-card.slim{min-height:0;gap:6px}
+button.iptv-ch-card.bare .iptv-ch-body{display:none}
 button.iptv-ch-card.playing{border-color:var(--green);background:rgba(48,222,97,.06)}
 button.iptv-ch-card.opening{border-color:var(--w40)}
 [data-theme="light"] button.iptv-ch-card{background:#fff;border-color:rgba(var(--fg),.11)}
@@ -3259,11 +3271,7 @@ button.iptv-ch-card.playing .iptv-ch-bar i{background:var(--green)}
 .iptv-ch-sub{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iptv-watch-empty{padding:36px 20px;text-align:center;font-size:14.5px;color:var(--w60);
   border:1px solid var(--w10);border-radius:var(--r-md)}
-.iptv-pager{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
   margin-top:20px;padding-top:16px;border-top:1px solid var(--w10)}
-.iptv-pager-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
-.iptv-pager-btns{display:flex;align-items:center;gap:10px}
-.iptv-pager-page{font-size:13px;color:var(--w70);font-variant-numeric:tabular-nums;padding:0 4px}
 .home-tv-form{margin-top:16px;padding:20px 22px;border:1px solid var(--w12);border-radius:var(--r-lg);
   background:linear-gradient(180deg,var(--w06),transparent 80%);max-width:580px}
 [data-theme="light"] .home-tv-form{background:#fff;border-color:rgba(var(--fg),.11)}
@@ -3360,6 +3368,7 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-nm .tvm-c-name{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvm-pre{flex:none;font-size:.78em;letter-spacing:.04em;color:var(--w50)}
 .tvm-tags{flex:none;display:inline-flex;gap:4px;align-self:center}
+.tvm-tags i.tvm-flag{text-transform:none;letter-spacing:0;color:var(--w50);border-style:dashed;cursor:help}
 .tvm-tags i{font:500 10px/1 'Manrope';font-style:normal;letter-spacing:.04em;color:var(--w60);border:1px solid var(--w25);border-radius:var(--r-sm);padding:2px 4px 2px}
 h3 .tvm-nm .tvm-c-name{white-space:normal}
 h3 .tvm-tags i{font-size:11px}

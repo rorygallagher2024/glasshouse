@@ -225,8 +225,8 @@
         if (plain && KEEP_TAGS.test(plain) && tags.indexOf(plain.toUpperCase()) === -1) tags.push(plain.toUpperCase());
         return ' ';
       });
-      // Decoration some providers add: "◉", "▶", "★".
-      name = name.replace(/[\u2190-\u21ff\u25a0-\u25ff\u2600-\u27bf\u2b00-\u2bff]+/g, ' ');
+      // Decoration some providers add: "◉", "▶", "★", and iptv-org's Ⓖ and Ⓢ marks.
+      name = name.replace(/[\u2190-\u21ff\u24b6-\u24e9\u25a0-\u25ff\u2600-\u27bf\u2b00-\u2bff]+/g, ' ');
       // A tier or country tag before the name: "VIP: ", "UK| ", "[UK] ".
       // A clock an event channel starts with ("18:00 Nashville - Ottawa") is no tag.
       name = name.replace(/^\s*(?!\d{1,2}:\d{2}\b)(\[[^\]]{1,8}\]|[A-Z0-9+]{2,6}\s*[:|\u2022-])\s*/, '');
