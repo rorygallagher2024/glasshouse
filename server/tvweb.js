@@ -730,11 +730,19 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
   channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
-  // The Guide key can open Glasshouse Home's IPTV guide.
-  // On webOS 4 also with Home off: Home's app opens for the guide only.
-  homeGuide: function () { return !!(glasshouseHome && iptv && (glasshouseHome.enabled() || glasshouseHome.guideWithoutHome()) && iptv.hasPlaylists()); },
-  homeGuideApp: function () { return glasshouseHome && glasshouseHome.guideWithoutHome() ? glasshouseHome.HOME_APP : ''; },
-  prepareHomeGuide: function (cb) { if (glasshouseHome) glasshouseHome.ensureGuideApp(cb); else cb(false); },
+  // The Guide key can open Glasshouse's IPTV guide: on Glasshouse Home when it
+  // is active, or in the standalone Glasshouse IPTV app (com.tvweb.iptv) when
+  // Glasshouse Bar, Minimal, a custom launcher or LG's Home is active.
+  homeGuide: function () { return !!(glasshouseHome && iptv && iptv.hasPlaylists() && glasshouseHome.canOpenInternetTv()); },
+  homeGuideApp: function () {
+    if (!glasshouseHome) return '';
+    return glasshouseHome.homeViewInUse() ? '' : glasshouseHome.IPTV_APP;
+  },
+  prepareHomeGuide: function (cb) {
+    if (!glasshouseHome) return cb(false);
+    if (glasshouseHome.homeViewInUse()) return cb(true);
+    glasshouseHome.ensureIptvApp(cb);
+  },
   homeIsGlasshouse: function () { return !!(glasshouseHome && glasshouseHome.enabled() && !glasshouseHome.isStandalone()); },
   // PicCap capture on or off, offered where PicCap is installed on webOS 3+.
   piccap: function () { return !!(piccap && piccap.isInstalled()); },
@@ -796,6 +804,7 @@ haCamera.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
+  webos: telemetry.detectWebosVersion(),
   // A camera card opening closes the question's window: tell Home Assistant now.
   onShow: function () { askQuestion.replace(); },
   publish: function (ev) {
@@ -850,6 +859,7 @@ haBar.init({
   hour12: clockFormat.hour12,
   showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
+  camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
@@ -1593,6 +1603,9 @@ if (CLI_MODE) {
               if (r5 && r5.refreshed) haCamera.forgetInstalled();
               tvApp('refresh', function (r6) {
                 if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
+                tvApp('refresh', function (r7) {
+                  if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+                }, 'iptv-app');
               }, 'wakefocus-app');
             }, 'hacamera-app');
           }, 'habar-app');
@@ -2713,6 +2726,8 @@ function startGlasshouseHome() {
     hdmiSignal: telemetry.hdmiSignalByInput,
     // The standalone app on webOS 4, and removing the one earlier builds installed elsewhere.
     installApp: function (action, cb) { tvApp(action, cb, 'home-app'); },
+    iptvApp: function (action, cb) { tvApp(action, cb, 'iptv-app'); },
+    launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2735,7 +2750,7 @@ function startGlasshouseHome() {
   // brought up to this release, once it is not in front.
   glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
   iptv.start();
-  // The Guide key set to Home's guide acts only while Home is on with a playlist.
+  // The Guide key set to the IPTV guide acts only while there is a playlist.
   remoteKeys.availabilityChanged();
   setInterval(remoteKeys.availabilityChanged, 30000);
   liveState.state.onChange(function (ev) {

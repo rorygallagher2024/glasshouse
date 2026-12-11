@@ -41,8 +41,12 @@ var liftedApp = '';
 // An app that still refused the screen saver without panel care's hold is
 // blocking it itself (RetroArch, played with a gamepad, on a C1). Asking
 // again every idle period flipped its policy twice each time, and each flip
-// stuttered the picture.
+// stuttered the picture. Asked again after panel care's own 30-minute hold:
+// Home with a custom launcher stayed in front for over an hour on a B4
+// (webOS 10.3.2) after one such refusal, with no screen saver.
+var REFUSING_RETRY_MS = 30 * 60000;
 var refusingApp = '';
+var refusingSince = 0;
 var lifting = false;
 var restoring = false;
 var restoreWanted = false;
@@ -122,7 +126,10 @@ function checkRequest(generation, idle) {
   lunaFn(POWER + 'getPowerState', {}, function (pw) {
     if (!liftedApp || generation !== policyGeneration) return;
     if (pw && pw.returnValue !== false && pw.state === 'Screen Saver') return;
-    if (idle && pw && pw.returnValue !== false && pw.state === 'Active') refusingApp = liftedApp;
+    if (idle && pw && pw.returnValue !== false && pw.state === 'Active') {
+      refusingApp = liftedApp;
+      refusingSince = Date.now();
+    }
     restore();
   });
 }
@@ -200,6 +207,7 @@ function idleRequestRefused() {
 }
 
 function liftIdle(generation) {
+  if (refusingApp && Date.now() - refusingSince >= REFUSING_RETRY_MS) refusingApp = '';
   if (refusingApp) return foregroundApp(function (appId) {
     if (!appId || appId === refusingApp || generation !== powerGeneration) return;
     refusingApp = '';
