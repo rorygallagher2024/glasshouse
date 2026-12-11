@@ -4509,6 +4509,8 @@
  "habar.unavailableHint": {"from": "Check the Glasshouse dashboard", "text": "Tarkista Glasshousen hallintapaneeli"},
  "home.centerRows": {"from": "Centre the rows", "text": "Keskitä rivit"},
  "home.centerRowsDesc": {"from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left.", "text": "Ruudulle mahtuvan rivin sovellukset ja tulot keskitetään ruudulle vasemman reunan sijaan. Pidempi rivi alkaa yhä vasemmalta."},
+ "home.clockGap": {"from": "Space under the clock", "text": "Tilaa kellon alla"},
+ "home.clockGapDesc": {"from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.", "text": "Kun rivejä on enemmän kuin näytölle mahtuu, ensimmäinen rivi alkaa hieman kellon alapuolelta eikä heti sen alta, ja viimeiset rivit odottavat näytön alapuolella. Ei vaikutusta, kun Rivit alareunassa on käytössä."},
  "home.clockPosition": {"from": "Clock position", "text": "Kellon sijainti"},
  "home.clockPosition.auto": {"from": "Default", "text": "Oletus"},
  "home.clockPosition.center": {"from": "Centre", "text": "Keskellä"},

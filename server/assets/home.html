@@ -252,6 +252,10 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
    row scrolls the rows up by one (keepRowInView). */
 .rows-bottom #rows:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
 .rows-bottom #rows:after{-webkit-flex:0 0 0;flex:0 0 0}
+/* Space under the clock (clockGap): rows too tall for the area would start
+   right under the top strip, so the spacer above them keeps this much and the
+   last rows wait below the screen instead. */
+.clock-gap:not(.rows-bottom) #rows:before{min-height:64px}
 
 /* Alternative View (#999): a smaller clock on the right, Last watched to its
    left, and the rows as rounded, translucent tiles, titled only while arranging. */
@@ -2159,6 +2163,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     } else {
       if (bottom > y + view) y = bottom - view;
       if (top < y) y = top;
+      // Back at the first row, the space above it (clockGap) comes back too.
+      if (y <= firstRowTop(box)) y = 0;
     }
     y = Math.max(0, Math.min(y, box.scrollHeight - view));
     // A scroll already headed there is left to finish.
@@ -3402,7 +3408,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (haLight.open ? ' halight' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
-      (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
+      (layout && layout.centerRows === true ? ' center-rows' : '') + (layout && layout.clockGap === true ? ' clock-gap' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +

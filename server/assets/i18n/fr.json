@@ -813,6 +813,8 @@
  "home.rowsBottomDesc": {"from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle.", "text": "Les rangées d'apps et d'entrées se placent en bas de l'écran, comme sur l'Accueil de LG, plutôt qu'au milieu."},
  "home.centerRows": {"text": "Centrer les rangées", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Les applications et entrées d’une rangée qui tient à l’écran sont au centre, au lieu de partir de la gauche. Une rangée plus longue part toujours de la gauche.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
+ "home.clockGap": {"text": "Espace sous l’horloge", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Avec plus de rangées que l’écran n’en contient, la première commence un peu sous l’horloge plutôt que juste en dessous, et les dernières attendent sous l’écran. Sans effet avec Rangées en bas.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
  "home.clockPosition": {"text": "Position de l’horloge", "from": "Clock position"},
  "home.clockPosition.auto": {"text": "Par défaut", "from": "Default"},
  "home.clockPosition.left": {"text": "Gauche", "from": "Left"},

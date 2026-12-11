@@ -928,6 +928,8 @@
   "home.cardIconUploading": {"from": "Uploading…", "text": "Yükleniyor…"},
   "home.centerRows": {"from": "Centre the rows", "text": "Satırları ortala"},
   "home.centerRowsDesc": {"from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left.", "text": "Ekrana sığan bir satırın uygulamaları ve girişleri soldan başlamak yerine ortada durur. Daha uzun satırlar yine soldan başlar."},
+  "home.clockGap": {"from": "Space under the clock", "text": "Saatin altında boşluk"},
+  "home.clockGapDesc": {"from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.", "text": "Ekrana sığandan fazla satır olduğunda ilk satır saatin hemen altında değil biraz aşağısında başlar, son satırlar ekranın altında bekler. Satırlar altta açıkken etkisi yoktur."},
   "home.ch.add": {"from": "Add", "text": "Ekle"},
   "home.ch.addDesc": {"from": "From those the TV has tuned.", "text": "TV'nin aradığı kanallardan."},
   "home.ch.addTitle": {"from": "Add channels", "text": "Kanal ekle"},

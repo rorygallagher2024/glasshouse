@@ -2263,6 +2263,8 @@
  "home.rowsBottomDesc": {"text": "Le file di app e ingressi stanno in fondo allo schermo, come nella Home di LG, invece che al centro.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
  "home.centerRows": {"text": "Centra le file", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Le app e gli ingressi di una fila che entra nello schermo stanno al centro, invece di partire da sinistra. Una fila più lunga parte sempre da sinistra.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
+ "home.clockGap": {"text": "Spazio sotto l’orologio", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Con più file di quante ne entrino nello schermo, la prima inizia un po’ sotto l’orologio invece che subito sotto, e le ultime attendono sotto lo schermo. Nessun effetto con File in basso.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
  "home.clockPosition": {"text": "Posizione dell’orologio", "from": "Clock position"},
  "home.clockPosition.auto": {"text": "Predefinita", "from": "Default"},
  "home.clockPosition.left": {"text": "Sinistra", "from": "Left"},

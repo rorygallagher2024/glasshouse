@@ -910,6 +910,8 @@
  "home.rowsBottomDesc": {"from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle.", "text": "Raderna med appar och ingångar ligger längst ner på skärmen, som på LG:s Home, i stället för i mitten."},
  "home.centerRows": {"text": "Centrera raderna", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Appar och ingångar i en rad som får plats på skärmen hamnar i mitten i stället för från vänster. En längre rad börjar fortfarande till vänster.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
+ "home.clockGap": {"text": "Luft under klockan", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Med fler rader än som får plats på skärmen börjar den första raden en bit under klockan i stället för direkt under den, och de sista raderna väntar nedanför skärmen. Ingen effekt med Rader längst ner.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
  "home.clockPosition": {"text": "Klockans placering", "from": "Clock position"},
  "home.clockPosition.auto": {"text": "Standard", "from": "Default"},
  "home.clockPosition.left": {"text": "Vänster", "from": "Left"},

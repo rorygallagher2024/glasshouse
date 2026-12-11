@@ -2083,6 +2083,8 @@
  "home.rowsBottomDesc": {"text": "Ряды приложений и входов располагаются внизу экрана, как на главном экране LG, а не посередине.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
  "home.centerRows": {"text": "Ряды по центру", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Приложения и входы ряда, который помещается на экране, стоят по центру, а не начинаются слева. Более длинный ряд по-прежнему начинается слева.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
+ "home.clockGap": {"text": "Отступ под часами", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Если рядов больше, чем помещается на экране, первый ряд начинается чуть ниже часов, а не сразу под ними, а последние ждут ниже экрана. Не действует с рядами вдоль нижнего края.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
  "home.clockPosition": {"text": "Положение часов", "from": "Clock position"},
  "home.clockPosition.auto": {"text": "По умолчанию", "from": "Default"},
  "home.clockPosition.left": {"text": "Слева", "from": "Left"},

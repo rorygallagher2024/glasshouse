@@ -910,6 +910,8 @@
  "home.rowsBottomDesc": {"text": "Các hàng ứng dụng và đầu vào nằm dọc cạnh dưới màn hình giống Màn hình chính của LG, thay vì ở giữa.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
  "home.centerRows": {"text": "Căn giữa các hàng", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Ứng dụng và đầu vào của một hàng vừa với màn hình nằm ở giữa thay vì bắt đầu từ bên trái. Hàng dài hơn vẫn bắt đầu từ bên trái.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
+ "home.clockGap": {"text": "Khoảng trống dưới đồng hồ", "from": "Space under the clock"},
+ "home.clockGapDesc": {"text": "Khi có nhiều hàng hơn mức màn hình chứa được, hàng đầu tiên bắt đầu thấp hơn đồng hồ một chút thay vì ngay bên dưới, và các hàng cuối chờ bên dưới màn hình. Không có tác dụng với Hàng dọc theo cạnh dưới.", "from": "With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."},
  "home.clockPosition": {"text": "Vị trí đồng hồ", "from": "Clock position"},
  "home.clockPosition.auto": {"text": "Mặc định", "from": "Default"},
  "home.clockPosition.left": {"text": "Trái", "from": "Left"},
