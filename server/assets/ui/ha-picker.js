@@ -704,7 +704,12 @@ function haPickerOpen(key, query) {
   if (switching && haPickerState.key) haPickerCloseAll();
 
   const inp = cfg.inputId ? document.getElementById(cfg.inputId) : null;
-  if (inp) inp.setAttribute('aria-expanded', 'true');
+  if (inp) {
+    inp.setAttribute('aria-expanded', 'true');
+    // What was typed carries on in the dialog's search. The field goes back
+    // to what it held, so leaving it saves nothing (a slot saves on change).
+    if (inp.value !== inp.defaultValue) inp.value = inp.defaultValue;
+  }
 
   haPickerState.key = key;
   haPickerState.query = query !== undefined ? String(query) : '';
