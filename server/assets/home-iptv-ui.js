@@ -1808,7 +1808,7 @@
       for (var i = 0; i < all.length; i++) if (all[i].id === r.id) it = all[i];
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'));
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
-      guide.open = false;
+      guide.open = false; stopLongTitles();
       stageClass();
       openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
         url: '/api/iptv/recording?rid=' + encodeURIComponent(r.rid) + '&part=1' });
@@ -1877,7 +1877,7 @@
     function closeGuide() {
       if (!guide.open) return;
       var it = guide.list[guide.row];
-      guide.open = false;
+      guide.open = false; stopLongTitles();
       stopPreview();
       var ri = h.layout().rows.indexOf('iptv');
       if (ri !== -1 && it) {
@@ -2003,6 +2003,50 @@
       $('gNow').style.left = Math.round(112 + 300 + nowX) + 'px';
       renderNow();
       followPreview();
+      armLongTitles();
+    }
+
+    // A title cut short runs along once its programme has stood in focus a
+    // moment, in its cell and in the top strip: a quarter-hour programme's
+    // cell has room for a few letters. It runs to its end, waits, and back.
+    var TITLE_RUN_AFTER_MS = 1200, TITLE_RUN_PAUSE_MS = 1500, TITLE_RUN_PX_PER_S = 70;
+    var titleRun = { timers: [], strip: '' };
+    function stopLongTitles() {
+      titleRun.timers.forEach(clearTimeout);
+      titleRun.timers = [];
+      var strip = $('srcTitle');
+      if (/(^| )running( |$)/.test(strip.className)) {
+        strip.className = strip.className.replace(/(^| )running( |$)/, ' ').replace(/^ +| +$/g, '');
+        // The strip may have been given its next title already: only a title still running is put back.
+        if (strip.firstChild && strip.firstChild.className === 'run') strip.textContent = titleRun.strip;
+      }
+    }
+    function armLongTitles() {
+      stopLongTitles();
+      titleRun.timers.push(setTimeout(function () {
+        if (!guide.open || guide.tabs) return;
+        runLongTitle($('srcTitle'), true);
+        var cell = $('gBody').querySelector('.gc.focus b');
+        if (cell) runLongTitle(cell, false);
+      }, TITLE_RUN_AFTER_MS));
+    }
+    function runLongTitle(el, strip) {
+      var over = el.scrollWidth - el.clientWidth;
+      if (over < 4) return;
+      var text = el.textContent;
+      if (strip) titleRun.strip = text;
+      el.innerHTML = '<span class="run">' + esc(text) + '</span>';
+      el.className = (el.className ? el.className + ' ' : '') + 'running';
+      var span = el.firstChild, secs = Math.max(1.5, over / TITLE_RUN_PX_PER_S), out = false;
+      span.style.webkitTransition = '-webkit-transform ' + secs + 's linear';
+      span.style.transition = 'transform ' + secs + 's linear';
+      (function step() {
+        out = !out;
+        var to = out ? 'translate3d(' + -(over + 8) + 'px,0,0)' : 'translate3d(0,0,0)';
+        span.style.webkitTransform = to;
+        span.style.transform = to;
+        titleRun.timers.push(setTimeout(step, secs * 1000 + TITLE_RUN_PAUSE_MS));
+      })();
     }
 
     // The top strip names the programme in focus, its time and what it is about.
@@ -2142,7 +2186,7 @@
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'));
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
-      guide.open = false;
+      guide.open = false; stopLongTitles();
       stageClass();
       openPlayer(it, archived ? p : null, guide.group > 0 ? guide.groups[guide.group] : null);
       player.fromGuide = back;
@@ -2618,7 +2662,7 @@
             var to = indexIn(player.items, ev.item.id);
             if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
           } else {
-            guide.open = false;
+            guide.open = false; stopLongTitles();
             stageClass();
             openPlayer(ev.item);
           }

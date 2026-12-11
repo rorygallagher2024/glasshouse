@@ -171,6 +171,9 @@
 .gc b{display:block;font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gc i{display:block;font-style:normal;font-size:17px;color:#6b665e;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
 .gc.none b{font-weight:400;color:#6b665e}
+/* A title running along (runLongTitle): no ellipsis at the edge it runs under. */
+.gc b.running,#srcTitle.running{text-overflow:clip}
+.running .run{display:inline-block;will-change:transform}
 /* The PIN, over everything: four digits from the number keys, or Up and Down. */
 #pinpad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:10;background:rgba(0,0,0,.88);display:none;text-align:center;padding-top:300px}
 #pinpad.on{display:block}
