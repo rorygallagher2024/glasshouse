@@ -1292,5 +1292,11 @@
  "home.tv.watchNextPage": {"text": "Weiter", "from": "Next"},
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyHome": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
- "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."}
+ "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."},
+ "ha.picker.titleAdd": {"text": "Entitäten hinzufügen", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "Entität wählen", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "Fertig", "from": "Done"},
+ "ha.picker.types": {"text": "Typen", "from": "Types"},
+ "ha.picker.areas": {"text": "Bereiche", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "{n} von {max} hinzugefügt", "from": "{n} of {max} added"}
 }

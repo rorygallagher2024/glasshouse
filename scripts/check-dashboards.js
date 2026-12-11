@@ -5208,15 +5208,26 @@ async function visitSaverEntitySlots(browser, base, problems) {
     await label.press('Tab');
     await page.keyboard.type('xyz');
     await page.waitForTimeout(900);
-    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
-    if (!focused || !focused.startsWith('ss-')) fail('focus left the fields after a save: ' + focused);
-    const typed = await page.evaluate(id => document.getElementById(id) && document.getElementById(id).value, focused);
+    // Typing in an entity field opens the picker with what was typed, in its search.
+    const focused = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a ? { id: a.id, picker: a.classList.contains('ha-pk-search'), value: a.value } : {};
+    });
+    if (!focused.picker && !(focused.id || '').startsWith('ss-')) fail('focus left the fields after a save: ' + focused.id);
     if (slots.sensor_1.label !== 'Lounge') fail('the label was not saved');
-    if (focused && focused.indexOf('ss-ent-') === 0 && !/xyz$/.test(typed || '')) fail('what was typed in the next field was lost: ' + typed);
+    if ((focused.picker || (focused.id || '').indexOf('ss-ent-') === 0) && !/xyz$/.test(focused.value || '')) {
+      fail('what was typed in the next field was lost: ' + focused.value);
+    }
+    if (focused.picker) {
+      await page.waitForTimeout(400);
+      if (slots.sensor_2.entity !== 'sensor.office') fail('opening the picker saved what was typed as the entity: ' + slots.sensor_2.entity);
+      await page.keyboard.press('Escape');
+      await page.locator('.ha-pk-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    }
 
     // Open the reusable entity picker, filter by type, and ensure Escape closes only the picker.
     await page.locator('button[onclick*="ssHaToggle"][onclick*="sensor_1"]').click();
-    const list1 = page.locator('#ss-ha-list-sensor_1:not([hidden])');
+    const list1 = page.locator('.ha-pk-modal:not([hidden])');
     await list1.waitFor({ timeout: 3000 });
     await list1.locator('.ha-pk-chip', { hasText: 'Weather' }).click();
     const weatherOpt = list1.locator('.ha-pk-opt[data-entity="weather.home"]');
@@ -5225,7 +5236,7 @@ async function visitSaverEntitySlots(browser, base, problems) {
       fail('domain filter chip did not filter out sensor entities');
     }
     await list1.locator('.ha-pk-search').press('Escape');
-    if (!(await page.locator('#ss-ha-list-sensor_1').isHidden())) fail('Escape did not close the open entity picker');
+    if (!(await page.locator('.ha-pk-modal').isHidden())) fail('Escape did not close the open entity picker');
     if (await page.locator('#ha-modal').isHidden()) fail('Escape closed the parent modal instead of only the entity picker');
   } catch (e) {
     fail(e.message);

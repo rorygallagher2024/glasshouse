@@ -4618,5 +4618,11 @@
   "srv.iptv.unknownChannel": {"from": "channel not in lineup", "text": "kanal listede değil"},
   "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Sesli Kontrol ve Mikrofon"},
   "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LG'nin sesli asistan, ses girişi ve mikrofon hizmetleri. Kapalıyken sesli arama, eller serbest uyandırma sözcükleri ve mikrofon düğmesi çalışmaz."},
-  "tab.iptv": {"from": "IPTV", "text": "IPTV"}
+  "tab.iptv": {"from": "IPTV", "text": "IPTV"},
+  "ha.picker.titleAdd": {"from": "Add entities", "text": "Varlık ekle"},
+  "ha.picker.titleOne": {"from": "Choose an entity", "text": "Bir varlık seçin"},
+  "ha.picker.done": {"from": "Done", "text": "Bitti"},
+  "ha.picker.types": {"from": "Types", "text": "Türler"},
+  "ha.picker.areas": {"from": "Areas", "text": "Alanlar"},
+  "ha.picker.addedOf": {"from": "{n} of {max} added", "text": "{n} / {max} eklendi"}
 }

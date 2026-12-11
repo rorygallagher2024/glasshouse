@@ -4606,5 +4606,11 @@
  "home.tv.watchShowing": {"text": "Visar {from}–{to} av {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Föregående", "from": "Previous"},
  "home.tv.watchPage": {"text": "Sida {page} av {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Nästa", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Nästa", "from": "Next"},
+ "ha.picker.titleAdd": {"from": "Add entities", "text": "Lägg till entiteter"},
+ "ha.picker.titleOne": {"from": "Choose an entity", "text": "Välj en entitet"},
+ "ha.picker.done": {"from": "Done", "text": "Klar"},
+ "ha.picker.types": {"from": "Types", "text": "Typer"},
+ "ha.picker.areas": {"from": "Areas", "text": "Områden"},
+ "ha.picker.addedOf": {"from": "{n} of {max} added", "text": "{n} av {max} tillagda"}
 }

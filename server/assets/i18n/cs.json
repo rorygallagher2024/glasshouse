@@ -4618,5 +4618,11 @@
  "srv.iptv.unknownChannel": {"from": "channel not in lineup", "text": "kanál není v seznamu"},
  "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Hlasové ovládání a mikrofon"},
  "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Hlasový asistent LG, hlasový vstup a služby mikrofonu. Při vypnutí přestane fungovat hlasové vyhledávání, probouzecí slova bez použití rukou a tlačítko mikrofonu."},
- "tab.iptv": {"from": "IPTV", "text": "IPTV"}
+ "tab.iptv": {"from": "IPTV", "text": "IPTV"},
+ "ha.picker.titleAdd": {"from": "Add entities", "text": "Přidat entity"},
+ "ha.picker.titleOne": {"from": "Choose an entity", "text": "Vybrat entitu"},
+ "ha.picker.done": {"from": "Done", "text": "Hotovo"},
+ "ha.picker.types": {"from": "Types", "text": "Typy"},
+ "ha.picker.areas": {"from": "Areas", "text": "Oblasti"},
+ "ha.picker.addedOf": {"from": "{n} of {max} added", "text": "Přidáno {n} z {max}"}
 }

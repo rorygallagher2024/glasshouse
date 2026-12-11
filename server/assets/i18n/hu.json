@@ -4618,5 +4618,11 @@
  "srv.habar.hvacFan": {"text": "Ventilátor", "from": "Fan"},
  "srv.habar.hvacHeat": {"text": "Fűtés", "from": "Heat"},
  "srv.habar.hvacHeatCool": {"text": "Fűtés/hűtés", "from": "Heat/Cool"},
- "srv.home.autoLaunchFailed": {"text": "a TV nem módosította, hogy bekapcsoláskor megnyíljon-e a Kezdőképernyő", "from": "the TV would not change Open Home at power-on"}
+ "srv.home.autoLaunchFailed": {"text": "a TV nem módosította, hogy bekapcsoláskor megnyíljon-e a Kezdőképernyő", "from": "the TV would not change Open Home at power-on"},
+ "ha.picker.titleAdd": {"text": "Entitások hozzáadása", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "Entitás kiválasztása", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "Kész", "from": "Done"},
+ "ha.picker.types": {"text": "Típusok", "from": "Types"},
+ "ha.picker.areas": {"text": "Területek", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "{n} / {max} hozzáadva", "from": "{n} of {max} added"}
 }

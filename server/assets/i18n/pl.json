@@ -4617,5 +4617,11 @@
  "home.tv.watchShowing": {"text": "Wyświetlanie {from}–{to} z {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Poprzednia", "from": "Previous"},
  "home.tv.watchPage": {"text": "Strona {page} z {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Następna", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Następna", "from": "Next"},
+ "ha.picker.titleAdd": {"text": "Dodaj encje", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "Wybierz encję", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "Gotowe", "from": "Done"},
+ "ha.picker.types": {"text": "Typy", "from": "Types"},
+ "ha.picker.areas": {"text": "Obszary", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "Dodano {n} z {max}", "from": "{n} of {max} added"}
 }

@@ -4611,5 +4611,11 @@
  "srv.setup.noAddress": {"from": "this TV has no network address", "text": "tällä TV:llä ei ole verkko-osoitetta"},
  "srv.timers.badDays": {"from": "days must be a list of 0 (Sunday) to 6 (Saturday)", "text": "päivien on oltava luettelo arvoista 0 (sunnuntai) – 6 (lauantai)"},
  "srv.timers.badTime": {"from": "the time must be HH:MM, from 00:00 to 23:59", "text": "ajan on oltava muodossa HH:MM, 00:00–23:59"},
- "srv.update.noRelease": {"from": "GitHub did not return a release", "text": "GitHub ei palauttanut julkaisua"}
+ "srv.update.noRelease": {"from": "GitHub did not return a release", "text": "GitHub ei palauttanut julkaisua"},
+ "ha.picker.titleAdd": {"from": "Add entities", "text": "Lisää kohteita"},
+ "ha.picker.titleOne": {"from": "Choose an entity", "text": "Valitse kohde"},
+ "ha.picker.done": {"from": "Done", "text": "Valmis"},
+ "ha.picker.types": {"from": "Types", "text": "Tyypit"},
+ "ha.picker.areas": {"from": "Areas", "text": "Alueet"},
+ "ha.picker.addedOf": {"from": "{n} of {max} added", "text": "{n}/{max} lisätty"}
 }
