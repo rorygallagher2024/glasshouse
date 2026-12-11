@@ -833,6 +833,15 @@ Found while playing a Ring doorbell's live view in the camera card, on 10 Decemb
 - **A Ring camera's stills stop once its live view starts**: the card's picture went black for about two seconds between the two, until the card held the last still instead.
 - **A Generic camera with only a stream URL** (an RTSP feed of the same Ring cameras) gives a still from `camera_proxy` in about 3.7 s, but `camera_proxy_stream` (MJPEG) ends at once with no frames, so its card shows no picture on a TV without video.
 
+## WebRTC frames on webOS 11 (G5, webOS 11.2.0)
+
+Found on 11 December 2026 on an OLED G5 (webOS 11.2.0, Chrome 132), playing a Frigate camera (Home Assistant 2026.12.2, its built-in go2rtc) and a Ring doorbell's live view in the camera card over WebRTC.
+
+- **A WebRTC track's frames read as black.** The connection came up and frames arrived through `MediaStreamTrackProcessor` at the camera's rate, reporting `I420` at the picture's size (720x720), but every byte `copyTo` gave was zero, and the card drew black. The track is decoded in hardware, whose frames cannot be read here, as with WebCodecs' hardware decoding on the C3 (above).
+- **Encoded insertable streams work.** With `encodedInsertableStreams: true` in the `RTCPeerConnection` config, `receiver.createEncodedStreams()` hands over the encoded H.264 frames (`type` `key` or `delta`, the RTP timestamp, the payload type in `getMetadata()`), Annex B with no `description` needed. Fed to WebCodecs' `VideoDecoder` with `prefer-software`, they decode to frames that draw with the right colours. Frames not written back to the stream's `writable` never reach the browser's own decoder.
+- **Times.** The answer came about 0.3 s after the offer, and go2rtc's first frame is a key frame: the Frigate camera's first frame was drawn about 0.7 s after the card. Ring's live view (`avc1.4d001f`) gave its first frame in about 3.7 s.
+- **`camera/capabilities`** gives a camera's `frontend_stream_types`, which are what Home Assistant's dashboard plays: `["hls", "web_rtc"]` for a Frigate camera with go2rtc, `["web_rtc"]` for Ring's live view.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing

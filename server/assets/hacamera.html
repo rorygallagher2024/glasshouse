@@ -119,6 +119,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Home Assistant starts a camera's HLS stream in a few seconds; one that
   // has not played by then leaves the stills up.
   var LIVE_WAIT_MS = 30000;
+  // WebRTC tried first, for a camera with an HLS stream too: no frame by
+  // then, and the card plays HLS instead.
+  var WEBRTC_FIRST_MS = 8000;
   var liveWait = null, live = null;
   // Video is being tried for the card: the spinner stays until its first
   // frame, as a still can be black (a Ring live view's) or stale.
@@ -190,8 +193,27 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * The video in the stills' place once its first frame is drawn. Where it
    * cannot be had or fails, before or after, the stills come back: a stream
    * Home Assistant cannot start, a codec the TV's WebCodecs will not decode.
+   *
+   * As Home Assistant's dashboard does, a camera it offers WebRTC for plays
+   * over WebRTC, with HLS behind it: WebRTC comes within a second of live,
+   * where Home Assistant's HLS stream starts seconds behind and can fall
+   * further behind as it runs. The stream types are asked for first; without
+   * an answer the card goes on to HLS, as before.
    */
   function startLive(seq) {
+    var CameraWebRtc = window.CameraWebRtc;
+    if (!CameraWebRtc || !CameraWebRtc.available()) return startHls(seq);
+    liveTrying = true;
+    request('GET', '/api/hacamera/stream-types?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+      if (closing || !c || c.seq !== seq) return;
+      var types = j && j.ok && j.types || [];
+      if (types.indexOf('web_rtc') >= 0 && types.indexOf('hls') >= 0) {
+        return startWebRtc(seq, function () { startHls(seq); });
+      }
+      startHls(seq);
+    }, 5000);
+  }
+  function startHls(seq) {
     var CameraLive = window.CameraLive;
     if (!CameraLive || !CameraLive.available()) return startWebRtc(seq);
     liveTrying = true;
@@ -202,13 +224,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       playLive(seq, CameraLive.Player, { base: j.url.replace(/[^\/]*$/, '') });
     }, 15000);
   }
-  // Home Assistant's WebRTC session, on a TV with WebRTC and frame access.
-  function startWebRtc(seq) {
+  /*
+   * Home Assistant's WebRTC session, on a TV with WebRTC and a way to draw
+   * its frames. orElse: how else the camera plays, should no frame come
+   * soon; where there is none, the stills are held (a Ring camera's stop as
+   * its live view starts).
+   */
+  function startWebRtc(seq, orElse) {
     var CameraWebRtc = window.CameraWebRtc;
-    if (!CameraWebRtc || !CameraWebRtc.available()) return liveOver();
+    if (!CameraWebRtc || !CameraWebRtc.available()) return orElse ? orElse() : liveOver();
     liveTrying = true;
-    holdStill();
-    playLive(seq, CameraWebRtc.Player, { token: token });
+    if (!orElse) holdStill();
+    playLive(seq, CameraWebRtc.Player, orElse ? { token: token, firstFrameMs: WEBRTC_FIRST_MS } : { token: token }, orElse);
   }
   /*
    * The stills' last picture kept, and their stream ended, while a WebRTC
@@ -227,8 +254,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       img.src = copy.toDataURL('image/jpeg', 0.9);
     } catch (e) {}
   }
-  // A video player (HLS or WebRTC) in the stills' place once it draws a frame.
-  function playLive(seq, Player, opts) {
+  /*
+   * A video player (HLS or WebRTC) in the stills' place once it draws a
+   * frame. orElse: tried instead of going back to the stills, should this
+   * player fail before its first frame.
+   */
+  function playLive(seq, Player, opts, orElse) {
     var canvas = $('live');
     opts.canvas = canvas;
     opts.onSize = function (w, h) {
@@ -264,12 +295,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       var shown = canvas.style.display === 'block';
       live = null;
       stopLive();
+      if (!shown && orElse && !closing && c && c.seq === seq) return orElse();
       backToStills(shown);
     };
     live = new Player(opts);
     liveWait = setTimeout(function () {
       if (canvas.style.display === 'block') return;
       stopLive();
+      if (orElse && !closing && c && c.seq === seq) return orElse();
       backToStills(false);
     }, LIVE_WAIT_MS);
   }

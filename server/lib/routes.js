@@ -3348,9 +3348,19 @@ function handleRequest(req, res) {
         send(res, 200, JSON.stringify({ ok: true, url: '/api/hacamera/hls/' + camToken + '/master_playlist.m3u8' }));
       });
     }
+    // How Home Assistant can play the card's camera: a camera it offers
+    // WebRTC for plays that way first, as on its dashboard.
+    if (pathname === '/api/hacamera/stream-types') {
+      var typesEntity = haCameraModule.cameraFor(camToken);
+      if (!typesEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraStreamTypes(typesEntity, function (err, types) {
+        if (err) console.log('hacamera: ' + typesEntity + ': no stream types: ' + err);
+        send(res, 200, JSON.stringify(err ? { ok: false } : { ok: true, types: types }));
+      });
+    }
     // WebRTC, for a camera Home Assistant has no HLS stream for (a Ring live
-    // view): the ICE servers, the page's offer, its candidates, and a poll
-    // for Home Assistant's answer and candidates.
+    // view) or offers WebRTC for: the ICE servers, the page's offer, its
+    // candidates, and a poll for Home Assistant's answer and candidates.
     if (pathname === '/api/hacamera/webrtc-config') {
       var cfgEntity = haCameraModule.cameraFor(camToken);
       if (!cfgEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));

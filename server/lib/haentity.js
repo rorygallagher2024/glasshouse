@@ -418,6 +418,18 @@ function cameraWebRtcConfig(entityId, cb) {
   wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: entityId }, cb);
 }
 
+/*
+ * How Home Assistant's dashboard can play a camera (camera/capabilities):
+ * cb('', types), types such as ['hls', 'web_rtc'], or cb(why).
+ */
+function cameraStreamTypes(entityId, cb) {
+  wsCommand({ type: 'camera/capabilities', entity_id: entityId }, function (err, result) {
+    if (err) return cb(err);
+    var types = result && result.frontend_stream_types;
+    cb('', Array.isArray(types) ? types.filter(function (t) { return typeof t === 'string'; }) : []);
+  });
+}
+
 // The files of Home Assistant's HLS stream, as it names them in its playlists.
 var HLS_WAIT_MS = 30000;
 var HLS_FILE = /^(master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(\.\d+)?\.m4s)$/;
@@ -1120,6 +1132,7 @@ module.exports = {
   cameraWebRtc: cameraWebRtc,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
+  cameraStreamTypes: cameraStreamTypes,
   relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,

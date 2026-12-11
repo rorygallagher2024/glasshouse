@@ -3,7 +3,8 @@
  * a banner, and a picture that fails leaves its place to the text there,
  * where the large card keeps the picture's space. A card with a picture and
  * options has the restart button before them, and a spinner covers the
- * picture until there is something in it.
+ * picture until there is something in it. A camera Home Assistant offers
+ * WebRTC for plays over WebRTC first, with HLS behind it.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -59,6 +60,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var request = xhrs.filter(function (x) { return x.url.indexOf('/api/hacamera/current') === 0; })[0];
     request.responseText = JSON.stringify({ ok: true, card: card });
     request.onload();
+    els._xhrs = xhrs;
     return els;
   }
 
@@ -91,6 +93,44 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(trying.wait.className, 'on', 'still spinning while the video is tried');
   console.log('  \u2713 a spinner covers the picture until the first still, and not over a failed one');
   console.log('  \u2713 where video is being tried, the spinner stays until its first frame');
+
+  // A camera Home Assistant offers WebRTC for plays over WebRTC first, with
+  // HLS behind it; one with HLS alone plays HLS.
+  function videoTv(players) {
+    function Player(opts) { this.opts = opts; players.push(this); }
+    Player.prototype.stop = function () { this.stopped = true; };
+    return { close: function () {}, PalmSystem: null,
+      CameraLive: { available: function () { return true; }, Player: function () {} },
+      CameraWebRtc: { available: function () { return true; }, Player: Player } };
+  }
+  function answer(els, prefix, body) {
+    var x = els._xhrs.filter(function (r) { return r.url.indexOf(prefix) === 0; })[0];
+    assert.ok(x, 'asked ' + prefix);
+    x.responseText = JSON.stringify(body);
+    x.onload();
+  }
+  function asked(els, prefix) {
+    return els._xhrs.filter(function (r) { return r.url.indexOf(prefix) === 0; }).length;
+  }
+  var players = [];
+  var both = page(card({ size: 'large' }), videoTv(players));
+  assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 0, 'the stream types come first');
+  answer(both, '/api/hacamera/stream-types', { ok: true, types: ['hls', 'web_rtc'] });
+  assert.strictEqual(players.length, 1, 'WebRTC where Home Assistant offers it');
+  assert.strictEqual(players[0].opts.firstFrameMs, 8000, 'given a few seconds before HLS');
+  assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 0);
+  players[0].opts.onFail();
+  assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 1, 'no frame over WebRTC: HLS');
+  console.log('  \u2713 a camera with WebRTC plays over it first, and HLS when no frame comes');
+  players = [];
+  var hlsOnly = page(card({ size: 'large' }), videoTv(players));
+  answer(hlsOnly, '/api/hacamera/stream-types', { ok: true, types: ['hls'] });
+  assert.strictEqual(players.length, 0);
+  assert.strictEqual(asked(hlsOnly, '/api/hacamera/hls-start'), 1, 'HLS alone: HLS, as before');
+  var unknown = page(card({ size: 'large' }), videoTv(players));
+  answer(unknown, '/api/hacamera/stream-types', { ok: false });
+  assert.strictEqual(asked(unknown, '/api/hacamera/hls-start'), 1, 'no answer: HLS, as before');
+  console.log('  \u2713 a camera with HLS alone, or no answer, plays HLS');
 
   var large = page(card({ size: 'large' }));
   assert.strictEqual(large.card.className, 'bottom-right');
