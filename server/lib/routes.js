@@ -1510,6 +1510,8 @@ function handleHomeRoute(req, res, u, pathname) {
         st.launcherUpload = sideloadVia(req) !== null;
         // What the Home pane draws its colour previews' clock as.
         st.clockHour12 = clockHour12();
+        // Search's Jellyfin server: its address and whether a key is set, never the key.
+        st.searchJellyfin = homeModule.search.jellyfin.settings();
         // The Home tab also holds LG's Home's layout and hidden system apps, so
         // it is there wherever either is, Glasshouse Home or not (a B8).
         st.lgHomeAvailable = lgHomeLayoutAvailable() || tileHidingAvailable();
@@ -1706,6 +1708,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/search') return homeModule.search.find(body && body.query, reply);
       if (pathname === '/api/home/search/open') return homeModule.search.open(body, reply);
+      if (pathname === '/api/home/search/jellyfin') return homeModule.search.jellyfin.save(body, reply);
       if (pathname === '/api/home/recents') {
         var recentApps = homeModule.recentApps, recentId = body && typeof body.id === 'string' ? body.id : '';
         if (body && body.action === 'open') return recentApps.open(recentId, reply);
