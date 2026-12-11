@@ -4640,5 +4640,15 @@
   "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Glasshouse’un ekran koruyucularından biri, üzerinde süzülen “Sinyal Yok” yazısıyla."},
   "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Gösterilecek ekran koruyucu"},
   "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Ekran koruyucu: {name}"},
-  "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Bu ekran koruyucu Sinyal Yok ekranı olamaz."}
+  "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Bu ekran koruyucu Sinyal Yok ekranı olamaz."},
+  "apps.remoteKeys.volumeSection": {"from": "Volume display", "text": "Ses göstergesi"},
+  "apps.remoteKeys.volumeStyle": {"from": "Look", "text": "Görünüm"},
+  "apps.remoteKeys.volumeStyleDesc": {"from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is.", "text": "Sesi açıp kıstığınızda nasıl göründüğü: LG’nin kendi çubuğu, sağ kenarda bir kadran ya da ekranın altında ince bir çubuk. LG’nin sessiz simgesi olduğu gibi kalır."},
+  "apps.remoteKeys.volumeStyleLg": {"from": "LG's own", "text": "LG’nin kendi"},
+  "apps.remoteKeys.volumeStyleDial": {"from": "Dial", "text": "Kadran"},
+  "apps.remoteKeys.volumeStyleSlim": {"from": "Slim bar", "text": "İnce çubuk"},
+  "apps.remoteKeys.volumeHdrDim": {"from": "Dimmer in HDR", "text": "HDR’de daha koyu"},
+  "apps.remoteKeys.volumeHdrDimDesc": {"from": "Draws it darker while HDR video plays, when white is much brighter.", "text": "HDR video oynarken, beyaz çok daha parlakken, onu daha koyu çizer."},
+  "srv.remoteKeys.badVolumeStyle": {"from": "The volume display must be lg, dial or slim", "text": "Ses göstergesi lg, dial veya slim olmalı"},
+  "srv.remoteKeys.noVolumeStyle": {"from": "This TV cannot show it", "text": "Bu TV bunu gösteremiyor"}
 }

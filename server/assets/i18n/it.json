@@ -4494,5 +4494,15 @@
  "inputs.noSignal.saverDesc": {"text": "Uno degli screensaver di Glasshouse, con «Nessun segnale» che fluttua sopra.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
  "inputs.noSignal.saverPick": {"text": "Screensaver da mostrare", "from": "Screen saver to show"},
  "inputs.noSignal.saverTv": {"text": "Screensaver: {name}", "from": "Screen saver: {name}"},
- "srv.nosignal.noSaver": {"text": "Quello screensaver non può essere la schermata «Nessun segnale».", "from": "That screen saver cannot be the No Signal screen."}
+ "srv.nosignal.noSaver": {"text": "Quello screensaver non può essere la schermata «Nessun segnale».", "from": "That screen saver cannot be the No Signal screen."},
+ "apps.remoteKeys.volumeSection": {"text": "Indicatore del volume", "from": "Volume display"},
+ "apps.remoteKeys.volumeStyle": {"text": "Aspetto", "from": "Look"},
+ "apps.remoteKeys.volumeStyleDesc": {"text": "Come appare il volume quando lo alzi o lo abbassi: la barra di LG, una ghiera sul bordo destro o una barra sottile in basso. L’icona del muto di LG resta com’è.", "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."},
+ "apps.remoteKeys.volumeStyleLg": {"text": "Quello di LG", "from": "LG's own"},
+ "apps.remoteKeys.volumeStyleDial": {"text": "Ghiera", "from": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"text": "Barra sottile", "from": "Slim bar"},
+ "apps.remoteKeys.volumeHdrDim": {"text": "Più scuro in HDR", "from": "Dimmer in HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"text": "Lo mostra più scuro durante i video HDR, quando il bianco è molto più luminoso.", "from": "Draws it darker while HDR video plays, when white is much brighter."},
+ "srv.remoteKeys.badVolumeStyle": {"text": "L’indicatore del volume deve essere lg, dial o slim", "from": "The volume display must be lg, dial or slim"},
+ "srv.remoteKeys.noVolumeStyle": {"text": "Questo TV non può mostrarlo", "from": "This TV cannot show it"}
 }

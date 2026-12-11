@@ -4480,5 +4480,15 @@
  "inputs.noSignal.saverDesc": {"text": "Um dos protetores de tela do Glasshouse, com “Sem sinal” flutuando por cima.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
  "inputs.noSignal.saverPick": {"text": "Protetor de tela exibido", "from": "Screen saver to show"},
  "inputs.noSignal.saverTv": {"text": "Protetor de tela: {name}", "from": "Screen saver: {name}"},
- "srv.nosignal.noSaver": {"text": "Esse protetor de tela não pode ser a tela “Sem sinal”.", "from": "That screen saver cannot be the No Signal screen."}
+ "srv.nosignal.noSaver": {"text": "Esse protetor de tela não pode ser a tela “Sem sinal”.", "from": "That screen saver cannot be the No Signal screen."},
+ "apps.remoteKeys.volumeSection": {"text": "Indicador de volume", "from": "Volume display"},
+ "apps.remoteKeys.volumeStyle": {"text": "Aparência", "from": "Look"},
+ "apps.remoteKeys.volumeStyleDesc": {"text": "Como o volume aparece quando você aumenta ou diminui: a barra da LG, um mostrador na borda direita ou uma barra fina na parte de baixo da tela. O ícone de mudo da LG continua como está.", "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."},
+ "apps.remoteKeys.volumeStyleLg": {"text": "O da LG", "from": "LG's own"},
+ "apps.remoteKeys.volumeStyleDial": {"text": "Mostrador", "from": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"text": "Barra fina", "from": "Slim bar"},
+ "apps.remoteKeys.volumeHdrDim": {"text": "Mais escuro em HDR", "from": "Dimmer in HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"text": "Mostra mais escuro durante vídeo HDR, quando o branco fica muito mais brilhante.", "from": "Draws it darker while HDR video plays, when white is much brighter."},
+ "srv.remoteKeys.badVolumeStyle": {"text": "O indicador de volume precisa ser lg, dial ou slim", "from": "The volume display must be lg, dial or slim"},
+ "srv.remoteKeys.noVolumeStyle": {"text": "Esta TV não consegue mostrá-lo", "from": "This TV cannot show it"}
 }

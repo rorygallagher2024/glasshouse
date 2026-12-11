@@ -4480,5 +4480,15 @@
  "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Uno de los salvapantallas de Glasshouse, con «Sin señal» flotando encima."},
  "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Salvapantallas que se muestra"},
  "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Salvapantallas: {name}"},
- "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Ese salvapantallas no puede ser la pantalla «Sin señal»."}
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Ese salvapantallas no puede ser la pantalla «Sin señal»."},
+ "apps.remoteKeys.volumeSection": {"from": "Volume display", "text": "Indicador de volumen"},
+ "apps.remoteKeys.volumeStyle": {"from": "Look", "text": "Aspecto"},
+ "apps.remoteKeys.volumeStyleDesc": {"from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is.", "text": "Cómo se muestra el volumen al subirlo o bajarlo: la barra de LG, un dial en el borde derecho o una barra fina en la parte baja de la pantalla. El icono de silencio de LG no cambia."},
+ "apps.remoteKeys.volumeStyleLg": {"from": "LG's own", "text": "El de LG"},
+ "apps.remoteKeys.volumeStyleDial": {"from": "Dial", "text": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"from": "Slim bar", "text": "Barra fina"},
+ "apps.remoteKeys.volumeHdrDim": {"from": "Dimmer in HDR", "text": "Más oscuro en HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"from": "Draws it darker while HDR video plays, when white is much brighter.", "text": "Lo muestra más oscuro mientras se reproduce vídeo HDR, cuando el blanco es mucho más brillante."},
+ "srv.remoteKeys.badVolumeStyle": {"from": "The volume display must be lg, dial or slim", "text": "El indicador de volumen debe ser lg, dial o slim"},
+ "srv.remoteKeys.noVolumeStyle": {"from": "This TV cannot show it", "text": "Este televisor no puede mostrarlo"}
 }

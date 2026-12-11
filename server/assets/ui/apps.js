@@ -851,7 +851,21 @@ function renderRemoteKeys(d) {
         <div class="prot-desc">${esc(t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'))}</div></div>
       <div class="prot-status">${renderToggle({ cls: speakerOn ? 'good' : 'idle', label: speakerOn ? t('common.on', 'On') : t('common.off', 'Off'),
         on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div></div>` : '';
-  list.innerHTML = groups + more + other + keyboard + brightness + speaker;
+  // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
+  const volStyle = rk.volumeStyle || 'lg';
+  const volDim = rk.volumeHdrDim !== false;
+  const volume = rk.volumeStyleOffered ? `<div class="rk-grp">${esc(t('apps.remoteKeys.volumeSection', 'Volume display'))}</div><div class="prot-table"><div class="prot-row">
+      <div class="prot-main"><div class="prot-title"><label for="apps-rk-volume-style">${esc(t('apps.remoteKeys.volumeStyle', 'Look'))}</label></div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, or a slim bar low on the screen. LG\'s mute icon stays as it is.'))}</div></div>
+      <div class="prot-status"><select id="apps-rk-volume-style" class="pill-sel" ${rkWritable ? '' : 'disabled'} onchange="rkSetVolume({ volumeStyle: this.value }, this)">
+        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')]]
+          .map(o => `<option value="${o[0]}"${o[0] === volStyle ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
+      </select></div></div>${volStyle !== 'lg' ? `<div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR'))}</div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.volumeHdrDimDesc', 'Draws it darker while HDR video plays, when white is much brighter.'))}</div></div>
+      <div class="prot-status">${renderToggle({ cls: volDim ? 'good' : 'idle', label: volDim ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: volDim, disabled: !rkWritable, onclick: 'rkSetVolume({ volumeHdrDim: this.dataset.on !== \'1\' }, this)' })}</div></div>` : ''}</div>` : '';
+  list.innerHTML = groups + more + other + keyboard + brightness + speaker + volume;
   rkDirty = false;
   if (rkOpen) {
     const tile = list.querySelector(`.rk-key[data-key="${CSS.escape(rkOpen)}"]`);
@@ -1053,6 +1067,24 @@ async function rkSetBrightnessBarStyle(value) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ brightnessBarStyle: value })
+    });
+    const r = await res.json();
+    if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');
+  } catch (e) {
+    error = e.message;
+  }
+  if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
+  await refreshRemoteKeys();
+}
+
+async function rkSetVolume(body, input) {
+  if (input) { input.disabled = true; input.classList.add('busy'); }
+  let error = null;
+  try {
+    const res = await fetch(api('/api/remotekeys'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
     });
     const r = await res.json();
     if (!r || !r.ok) error = (r && r.error) || t('common.unknownError', 'unknown error');

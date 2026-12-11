@@ -4496,5 +4496,15 @@
  "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Một trình bảo vệ màn hình của Glasshouse, với chữ “Không có tín hiệu” trôi phía trên."},
  "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Trình bảo vệ màn hình hiển thị"},
  "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Bảo vệ màn hình: {name}"},
- "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Trình bảo vệ màn hình đó không thể làm Màn hình Không có tín hiệu."}
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Trình bảo vệ màn hình đó không thể làm Màn hình Không có tín hiệu."},
+ "apps.remoteKeys.volumeSection": {"from": "Volume display", "text": "Hiển thị âm lượng"},
+ "apps.remoteKeys.volumeStyle": {"from": "Look", "text": "Kiểu"},
+ "apps.remoteKeys.volumeStyleDesc": {"from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is.", "text": "Cách âm lượng hiện ra khi bạn tăng hoặc giảm: thanh riêng của LG, vòng tròn ở cạnh phải hoặc thanh mảnh ở cuối màn hình. Biểu tượng tắt tiếng của LG giữ nguyên."},
+ "apps.remoteKeys.volumeStyleLg": {"from": "LG's own", "text": "Của LG"},
+ "apps.remoteKeys.volumeStyleDial": {"from": "Dial", "text": "Vòng tròn"},
+ "apps.remoteKeys.volumeStyleSlim": {"from": "Slim bar", "text": "Thanh mảnh"},
+ "apps.remoteKeys.volumeHdrDim": {"from": "Dimmer in HDR", "text": "Tối hơn khi HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"from": "Draws it darker while HDR video plays, when white is much brighter.", "text": "Vẽ tối hơn khi phát video HDR, lúc màu trắng sáng hơn nhiều."},
+ "srv.remoteKeys.badVolumeStyle": {"from": "The volume display must be lg, dial or slim", "text": "Hiển thị âm lượng phải là lg, dial hoặc slim"},
+ "srv.remoteKeys.noVolumeStyle": {"from": "This TV cannot show it", "text": "TV này không thể hiển thị nó"}
 }
