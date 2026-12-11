@@ -753,6 +753,12 @@ mapped flag from the accepted documents, so a flag written on its own is
 overwritten by whatever its agreement still says. Reported on a C8 (webOS 4.4.0)
 in [#61](https://github.com/rorygallagher2024/glasshouse/issues/61).
 
+**webOS 2 has no agreement documents.** It keeps `eulaStatus`, but
+`getSystemSettings` for `eulaInfoNetwork` answers "There is no matched result
+from DB". On that answer only, the flag is written on its own with the rest of
+`eulaStatus` as it was; on a 49UF850V (webOS 2.2.3) all seven flags stayed as
+written across a reboot.
+
 **Both firmwares rebuild.** An earlier note here said a B8 on 4.4.3 did not, on
 the strength of `cookiesAllowed` surviving a reboot. That flag is absent from
 `eulaMappingList`, so the rebuild never touches it - the one flag that was
