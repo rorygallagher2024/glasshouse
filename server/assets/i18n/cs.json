@@ -4640,5 +4640,15 @@
  "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Jeden ze spořičů Glasshouse, nad kterým plyne nápis „Žádný signál“."},
  "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Zobrazený spořič"},
  "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Spořič: {name}"},
- "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Tento spořič nemůže být obrazovkou bez signálu."}
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Tento spořič nemůže být obrazovkou bez signálu."},
+ "apps.remoteKeys.volumeSection": {"from": "Volume display", "text": "Zobrazení hlasitosti"},
+ "apps.remoteKeys.volumeStyle": {"from": "Look", "text": "Vzhled"},
+ "apps.remoteKeys.volumeStyleDesc": {"from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is.", "text": "Jak se hlasitost zobrazí při změně: vlastní lišta LG, kruh u pravého okraje nebo tenká lišta dole na obrazovce. Ikona ztlumení LG zůstává beze změny."},
+ "apps.remoteKeys.volumeStyleLg": {"from": "LG's own", "text": "Vlastní LG"},
+ "apps.remoteKeys.volumeStyleDial": {"from": "Dial", "text": "Kruh"},
+ "apps.remoteKeys.volumeStyleSlim": {"from": "Slim bar", "text": "Tenká lišta"},
+ "apps.remoteKeys.volumeHdrDim": {"from": "Dimmer in HDR", "text": "Tmavší v HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"from": "Draws it darker while HDR video plays, when white is much brighter.", "text": "Kreslí ho tmavší při přehrávání HDR videa, kdy je bílá mnohem jasnější."},
+ "srv.remoteKeys.badVolumeStyle": {"from": "The volume display must be lg, dial or slim", "text": "Zobrazení hlasitosti musí být lg, dial nebo slim"},
+ "srv.remoteKeys.noVolumeStyle": {"from": "This TV cannot show it", "text": "Tato televize ho nemůže zobrazit"}
 }

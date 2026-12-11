@@ -723,6 +723,8 @@ function detectRemotes(cb) {
   });
 }
 remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+  // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
+  readPicture: telemetry.getPictureEngineInfo,
   port: CONFIG.port,
   webosVersion: telemetry.detectWebosVersion(),
   lunaUrgent: lunaTransport.callUrgent,

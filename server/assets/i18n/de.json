@@ -1318,5 +1318,15 @@
  "inputs.noSignal.saverDesc": {"text": "Einer der Bildschirmschoner von Glasshouse, mit „Kein Signal“ darüber schwebend.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
  "inputs.noSignal.saverPick": {"text": "Angezeigter Bildschirmschoner", "from": "Screen saver to show"},
  "inputs.noSignal.saverTv": {"text": "Bildschirmschoner: {name}", "from": "Screen saver: {name}"},
- "srv.nosignal.noSaver": {"text": "Dieser Bildschirmschoner kann nicht der Bildschirm „Kein Signal“ sein.", "from": "That screen saver cannot be the No Signal screen."}
+ "srv.nosignal.noSaver": {"text": "Dieser Bildschirmschoner kann nicht der Bildschirm „Kein Signal“ sein.", "from": "That screen saver cannot be the No Signal screen."},
+ "apps.remoteKeys.volumeSection": {"text": "Lautstärkeanzeige", "from": "Volume display"},
+ "apps.remoteKeys.volumeStyle": {"text": "Aussehen", "from": "Look"},
+ "apps.remoteKeys.volumeStyleDesc": {"text": "Wie die Lautstärke erscheint, wenn du sie änderst: LGs eigene Leiste, ein Ring am rechten Rand oder eine schmale Leiste unten im Bild. LGs Stummschaltsymbol bleibt, wie es ist.", "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."},
+ "apps.remoteKeys.volumeStyleLg": {"text": "LGs eigene", "from": "LG's own"},
+ "apps.remoteKeys.volumeStyleDial": {"text": "Ring", "from": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"text": "Schmale Leiste", "from": "Slim bar"},
+ "apps.remoteKeys.volumeHdrDim": {"text": "Dunkler bei HDR", "from": "Dimmer in HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"text": "Zeichnet sie dunkler, während HDR-Video läuft, da Weiß dann viel heller ist.", "from": "Draws it darker while HDR video plays, when white is much brighter."},
+ "srv.remoteKeys.badVolumeStyle": {"text": "Die Lautstärkeanzeige muss lg, dial oder slim sein", "from": "The volume display must be lg, dial or slim"},
+ "srv.remoteKeys.noVolumeStyle": {"text": "Dieser Fernseher kann sie nicht anzeigen", "from": "This TV cannot show it"}
 }

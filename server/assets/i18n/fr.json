@@ -4480,5 +4480,15 @@
  "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "L’un des économiseurs d’écran de Glasshouse, avec « Aucun signal » qui flotte par-dessus."},
  "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Économiseur d’écran affiché"},
  "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Économiseur d’écran : {name}"},
- "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Cet économiseur d’écran ne peut pas servir d’écran « Aucun signal »."}
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Cet économiseur d’écran ne peut pas servir d’écran « Aucun signal »."},
+ "apps.remoteKeys.volumeSection": {"from": "Volume display", "text": "Affichage du volume"},
+ "apps.remoteKeys.volumeStyle": {"from": "Look", "text": "Apparence"},
+ "apps.remoteKeys.volumeStyleDesc": {"from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is.", "text": "Comment le volume s’affiche quand vous le changez : la barre de LG, un cadran au bord droit ou une barre fine en bas de l’écran. L’icône de sourdine de LG reste telle quelle."},
+ "apps.remoteKeys.volumeStyleLg": {"from": "LG's own", "text": "Celle de LG"},
+ "apps.remoteKeys.volumeStyleDial": {"from": "Dial", "text": "Cadran"},
+ "apps.remoteKeys.volumeStyleSlim": {"from": "Slim bar", "text": "Barre fine"},
+ "apps.remoteKeys.volumeHdrDim": {"from": "Dimmer in HDR", "text": "Plus sombre en HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"from": "Draws it darker while HDR video plays, when white is much brighter.", "text": "L’affiche plus sombre pendant une vidéo HDR, où le blanc est bien plus lumineux."},
+ "srv.remoteKeys.badVolumeStyle": {"from": "The volume display must be lg, dial or slim", "text": "L’affichage du volume doit être lg, dial ou slim"},
+ "srv.remoteKeys.noVolumeStyle": {"from": "This TV cannot show it", "text": "Ce téléviseur ne peut pas l’afficher"}
 }

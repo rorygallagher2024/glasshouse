@@ -4480,5 +4480,15 @@
  "inputs.noSignal.saverDesc": {"text": "إحدى شاشات التوقف في Glasshouse، تطفو فوقها عبارة «لا توجد إشارة».", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
  "inputs.noSignal.saverPick": {"text": "شاشة التوقف المعروضة", "from": "Screen saver to show"},
  "inputs.noSignal.saverTv": {"text": "شاشة التوقف: {name}", "from": "Screen saver: {name}"},
- "srv.nosignal.noSaver": {"text": "لا يمكن أن تكون شاشة التوقف هذه شاشة «لا توجد إشارة».", "from": "That screen saver cannot be the No Signal screen."}
+ "srv.nosignal.noSaver": {"text": "لا يمكن أن تكون شاشة التوقف هذه شاشة «لا توجد إشارة».", "from": "That screen saver cannot be the No Signal screen."},
+ "apps.remoteKeys.volumeSection": {"text": "عرض مستوى الصوت", "from": "Volume display"},
+ "apps.remoteKeys.volumeStyle": {"text": "المظهر", "from": "Look"},
+ "apps.remoteKeys.volumeStyleDesc": {"text": "كيف يظهر مستوى الصوت عند رفعه أو خفضه: شريط LG الخاص، أو قرص عند الحافة اليمنى، أو شريط رفيع أسفل الشاشة. يبقى رمز كتم الصوت من LG كما هو.", "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."},
+ "apps.remoteKeys.volumeStyleLg": {"text": "الخاص بـ LG", "from": "LG's own"},
+ "apps.remoteKeys.volumeStyleDial": {"text": "قرص", "from": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"text": "شريط رفيع", "from": "Slim bar"},
+ "apps.remoteKeys.volumeHdrDim": {"text": "أغمق في HDR", "from": "Dimmer in HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"text": "يرسمه أغمق أثناء تشغيل فيديو HDR، حين يكون الأبيض أسطع بكثير.", "from": "Draws it darker while HDR video plays, when white is much brighter."},
+ "srv.remoteKeys.badVolumeStyle": {"text": "يجب أن يكون عرض مستوى الصوت lg أو dial أو slim", "from": "The volume display must be lg, dial or slim"},
+ "srv.remoteKeys.noVolumeStyle": {"text": "لا يستطيع هذا التلفاز عرضه", "from": "This TV cannot show it"}
 }

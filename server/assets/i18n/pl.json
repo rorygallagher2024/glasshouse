@@ -4639,5 +4639,15 @@
  "inputs.noSignal.saverDesc": {"text": "Jeden z wygaszaczy Glasshouse, z dryfującym nad nim napisem „Brak sygnału”.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
  "inputs.noSignal.saverPick": {"text": "Wyświetlany wygaszacz", "from": "Screen saver to show"},
  "inputs.noSignal.saverTv": {"text": "Wygaszacz: {name}", "from": "Screen saver: {name}"},
- "srv.nosignal.noSaver": {"text": "Ten wygaszacz nie może być ekranem „Brak sygnału”.", "from": "That screen saver cannot be the No Signal screen."}
+ "srv.nosignal.noSaver": {"text": "Ten wygaszacz nie może być ekranem „Brak sygnału”.", "from": "That screen saver cannot be the No Signal screen."},
+ "apps.remoteKeys.volumeSection": {"text": "Wskaźnik głośności", "from": "Volume display"},
+ "apps.remoteKeys.volumeStyle": {"text": "Wygląd", "from": "Look"},
+ "apps.remoteKeys.volumeStyleDesc": {"text": "Jak głośność pojawia się przy zmianie: własny pasek LG, pierścień przy prawej krawędzi albo cienki pasek na dole ekranu. Ikona wyciszenia LG pozostaje bez zmian.", "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."},
+ "apps.remoteKeys.volumeStyleLg": {"text": "Własny LG", "from": "LG's own"},
+ "apps.remoteKeys.volumeStyleDial": {"text": "Pierścień", "from": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"text": "Cienki pasek", "from": "Slim bar"},
+ "apps.remoteKeys.volumeHdrDim": {"text": "Ciemniejszy w HDR", "from": "Dimmer in HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"text": "Rysuje go ciemniej podczas filmów HDR, gdy biel jest dużo jaśniejsza.", "from": "Draws it darker while HDR video plays, when white is much brighter."},
+ "srv.remoteKeys.badVolumeStyle": {"text": "Wskaźnik głośności musi być lg, dial lub slim", "from": "The volume display must be lg, dial or slim"},
+ "srv.remoteKeys.noVolumeStyle": {"text": "Ten telewizor nie może go pokazać", "from": "This TV cannot show it"}
 }

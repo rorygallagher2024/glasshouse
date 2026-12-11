@@ -4633,5 +4633,15 @@
  "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Yksi Glasshousen näytönsäästäjistä, ja sen päällä leijuu ”Ei signaalia”."},
  "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Näytettävä näytönsäästäjä"},
  "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Näytönsäästäjä: {name}"},
- "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Tämä näytönsäästäjä ei voi olla Ei signaalia -näkymä."}
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Tämä näytönsäästäjä ei voi olla Ei signaalia -näkymä."},
+ "apps.remoteKeys.volumeSection": {"from": "Volume display", "text": "Äänenvoimakkuuden näyttö"},
+ "apps.remoteKeys.volumeStyle": {"from": "Look", "text": "Ulkoasu"},
+ "apps.remoteKeys.volumeStyleDesc": {"from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is.", "text": "Miten äänenvoimakkuus näkyy, kun muutat sitä: LG:n oma palkki, kehä oikeassa reunassa tai ohut palkki ruudun alaosassa. LG:n mykistyskuvake pysyy ennallaan."},
+ "apps.remoteKeys.volumeStyleLg": {"from": "LG's own", "text": "LG:n oma"},
+ "apps.remoteKeys.volumeStyleDial": {"from": "Dial", "text": "Kehä"},
+ "apps.remoteKeys.volumeStyleSlim": {"from": "Slim bar", "text": "Ohut palkki"},
+ "apps.remoteKeys.volumeHdrDim": {"from": "Dimmer in HDR", "text": "Himmeämpi HDR:ssä"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"from": "Draws it darker while HDR video plays, when white is much brighter.", "text": "Piirtää sen himmeämpänä HDR-videon aikana, kun valkoinen on paljon kirkkaampi."},
+ "srv.remoteKeys.badVolumeStyle": {"from": "The volume display must be lg, dial or slim", "text": "Äänenvoimakkuuden näytön on oltava lg, dial tai slim"},
+ "srv.remoteKeys.noVolumeStyle": {"from": "This TV cannot show it", "text": "Tämä televisio ei voi näyttää sitä"}
 }

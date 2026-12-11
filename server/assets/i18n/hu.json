@@ -4640,5 +4640,15 @@
  "inputs.noSignal.saverDesc": {"text": "A Glasshouse egyik képernyővédője, rajta lebegő „Nincs jel” felirattal.", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
  "inputs.noSignal.saverPick": {"text": "Megjelenített képernyővédő", "from": "Screen saver to show"},
  "inputs.noSignal.saverTv": {"text": "Képernyővédő: {name}", "from": "Screen saver: {name}"},
- "srv.nosignal.noSaver": {"text": "Ez a képernyővédő nem lehet a „Nincs jel” képernyő.", "from": "That screen saver cannot be the No Signal screen."}
+ "srv.nosignal.noSaver": {"text": "Ez a képernyővédő nem lehet a „Nincs jel” képernyő.", "from": "That screen saver cannot be the No Signal screen."},
+ "apps.remoteKeys.volumeSection": {"text": "Hangerő-kijelzés", "from": "Volume display"},
+ "apps.remoteKeys.volumeStyle": {"text": "Megjelenés", "from": "Look"},
+ "apps.remoteKeys.volumeStyleDesc": {"text": "Hogyan jelenik meg a hangerő, amikor állítod: az LG saját sávja, egy tárcsa a jobb szélen vagy egy vékony sáv a képernyő alján. Az LG némítás ikonja változatlan marad.", "from": "How the volume shows when you turn it up or down: LG's own bar, a dial at the right edge, or a slim bar low on the screen. LG's mute icon stays as it is."},
+ "apps.remoteKeys.volumeStyleLg": {"text": "Az LG sajátja", "from": "LG's own"},
+ "apps.remoteKeys.volumeStyleDial": {"text": "Tárcsa", "from": "Dial"},
+ "apps.remoteKeys.volumeStyleSlim": {"text": "Vékony sáv", "from": "Slim bar"},
+ "apps.remoteKeys.volumeHdrDim": {"text": "Sötétebb HDR-ben", "from": "Dimmer in HDR"},
+ "apps.remoteKeys.volumeHdrDimDesc": {"text": "Sötétebben rajzolja HDR-videó közben, amikor a fehér sokkal fényesebb.", "from": "Draws it darker while HDR video plays, when white is much brighter."},
+ "srv.remoteKeys.badVolumeStyle": {"text": "A hangerő-kijelzés csak lg, dial vagy slim lehet", "from": "The volume display must be lg, dial or slim"},
+ "srv.remoteKeys.noVolumeStyle": {"text": "Ez a TV nem tudja megjeleníteni", "from": "This TV cannot show it"}
 }
