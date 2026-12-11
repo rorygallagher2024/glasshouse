@@ -46,7 +46,7 @@ LG's binding is native code, and one that crashed or hung the server would other
 
 ## Why tile hiding is experimental
 
-To hide an app, the TV's app manager has to read its apps again. Up to now that meant restarting it when the TV starts up, and on some TVs that restart has been followed by a black picture or lost sound that only a full reboot clears ([#366](https://github.com/rorygallagher2024/glasshouse/issues/366)). Glasshouse Home on webOS 5 and 6 restarts it too, at each switch, but only then. Custom screen savers once did and no longer do; they stay experimental on webOS 12 and later only because they have not been tried there.
+To hide an app, the TV's app manager has to read its apps again. Up to now that meant restarting it when the TV starts up, and on some TVs that restart has been followed by a black picture or lost sound that only a full reboot clears ([#366](https://github.com/rorygallagher2024/glasshouse/issues/366)). Glasshouse Home on webOS 5 and 6 restarts it too, at each switch, but only then. Custom screen savers once did and no longer do, except on webOS 2, whose app manager has no other way to read one app again; they stay experimental on webOS 12 and later only because they have not been tried there.
 
 * On a B8 (webOS 4), live TV and HDMI went black. The TV's kernel log showed its video pipeline crashing and locking up during start-up, at the same moment as the restart, while a source on HDMI was changing its picture mode.
 * On webOS 10 and 11, picture, sound to a soundbar over ARC, and HDMI-CEC have been lost, alongside reports of a black screen and stuck picture settings.

@@ -5142,3 +5142,33 @@ an OLED42C24LA (webOS 9.2):
   `libqtga.so`, `libqtiff.so`, `libqwbmp.so` and `libqwebp.so`.
 
 Web launchers are unaffected because Chromium/WebKit decodes WebP itself.
+
+## Custom screen savers (49UF850V, webOS 2.2.3)
+
+LG's screen saver is `com.webos.app.screensaver` with `"type": "native_builtin"`
+and `"main": "screensaver"`, a 228 KB native program. sam has no
+`blockSystemApp` or `releaseBlockSystemApp` and no configd to nudge it, and
+reads a bind-mounted `appinfo.json` only after `initctl restart sam`; the
+restart took each time it was tried, with no loss of picture, sound or inputs.
+After it, with `"type": "qml"` and `"main": "qml/main.qml"`, a launch runs
+`/usr/bin/qml-runner` (`QmlRunnerPath` in `/etc/palm/sam-conf.json`).
+
+- The window must be a `WebOSWindow` from `Eos.Window 0.1` with
+  `windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"` and the app's `appId`: a
+  plain `Rectangle` root was shown for 2.3 s with an empty app id and then
+  minimized behind Live TV.
+- Qt is 5.2.1: `import QtQuick 2.4` makes qml-runner exit at once, and with
+  2.2 every built-in screen saver loaded. A property the version lacks fails
+  the whole file even when set to its default, as `Image.autoTransform`
+  (Qt 5.5) did in Art's `Frame.qml` until it was set from script.
+- qml-runner writes nothing to stderr or `/var/log/messages`; a load error
+  shows only as the process ending. `Qt.createComponent(...).errorString()`
+  posted over `XMLHttpRequest` to a listener on the TV gave the reasons above.
+- Launched with `applicationManager/launch`, the screen saver closed on the
+  remote's OK button and not on Back.
+- tvpowerd reads `screenSaverTimeout` from the settings service only when it
+  starts: setting it (300, then 5) and switching `screenSaverEnabled` off and
+  on changed nothing in 25 minutes, and its `power/turnOnScreenSaver` answered
+  `returnValue: true` without starting one. The TV's own idle screen saver
+  starts after about an hour, past the 15-minute no-input switch-off
+  (`autoOff15Min` in the `time` category) when that is on.

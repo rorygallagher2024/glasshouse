@@ -1087,7 +1087,24 @@ function heldBack() {
 }
 
 function onByDefault() {
-  return slowSwitch() && /^1[01]\./.test(String(webosVersion || ''));
+  return slowSwitch() && (/^1[01]\./.test(String(webosVersion || '')) || webos2());
+}
+
+/*
+ * webOS 2 (a 49UF850V on 2.2.3): LG's screen saver is a native program
+ * ("native_builtin"), not Flutter, and sam can neither block and release one
+ * app nor be nudged, so it is restarted to take a change of runner, which it
+ * has always taken there without the trouble #366 saw on webOS 10. Its Qt is
+ * 5.2: QtQuick 2.2 at most, so newer imports are put down to that (oldQt).
+ */
+function webos2() {
+  return parseInt(String(webosVersion || ''), 10) === 2;
+}
+
+var NEWER_QTQUICK = /^([ \t]*import[ \t]+QtQuick)[ \t]+2\.(?:[3-9]|[1-9][0-9])\b/mg;
+
+function oldQt(qml) {
+  return webos2() ? String(qml).replace(NEWER_QTQUICK, '$1 2.2') : qml;
 }
 
 // Where custom screen savers are experimental: held back, or turned on anyway.
@@ -1563,8 +1580,8 @@ function stageScreensaverAppinfo(e) {
 }
 
 // cb(samRestarted, notTaken): notTaken where sam still holds the other type.
-// sam is never restarted for a screen saver: that restart is the step behind
-// #366, so a switch it does not take is undone instead.
+// sam is not restarted for a screen saver, that restart being the step behind
+// #366, so a switch it does not take is undone instead; webOS 2 aside (webos2).
 function ensureScreensaverRunner(cb) {
   var staged;
   try {
@@ -1598,6 +1615,13 @@ function ensureScreensaverRunner(cb) {
         if (nudged) {
           console.log('screensaver: sam read the manifest again, without a restart');
           return cb(false);
+        }
+        if (webos2()) {
+          return samrescan.restart(samHasIt, function (ok) {
+            console.log(ok ? 'screensaver: sam restarted to read the manifest again (webOS 2)'
+                           : 'screensaver: sam restarted but still holds the other type');
+            cb(ok, !ok);
+          });
         }
         console.log('screensaver: sam did not read the manifest again, and is not restarted (#366)');
         cb(false, true);
@@ -1633,7 +1657,8 @@ function stageSaverFiles(e, level, choice) {
     // only its web folder goes there.
     if (e.runtime === 'web' && rel.indexOf('web/') !== 0) continue;
     mkdirp(path.dirname(path.join(targetDir, rel)));
-    fs.writeFileSync(path.join(targetDir, rel), fs.readFileSync(path.join(e.dir, rel)));
+    if (webos2() && /\.qml$/.test(rel)) fs.writeFileSync(path.join(targetDir, rel), oldQt(fs.readFileSync(path.join(e.dir, rel), 'utf8')));
+    else fs.writeFileSync(path.join(targetDir, rel), fs.readFileSync(path.join(e.dir, rel)));
   }
   // The Video saver uses the same faces and playlist order as Home. Stage
   // them inside its Web app: webOS may refuse file:// loads from outside the
@@ -1657,7 +1682,7 @@ function stageSaverFiles(e, level, choice) {
     mkdirp(path.dirname(webMain));
     fs.writeFileSync(webMain, fillSaverWeb(e, mainSource, level));
   }
-  else fs.writeFileSync(path.join(qmlDir, 'main.qml'), fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
+  else fs.writeFileSync(path.join(qmlDir, 'main.qml'), oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList)));
   // The web screen saver plays video, as a QML one importing QtMultimedia does.
   setVideoMode(e.runtime === 'web' || saverPlaysVideo(e, mainSource, files));
   fs.writeFileSync(path.join(SCREENSAVER_DIR, SCREENSAVER_LEVEL_MARKER), String(level));
