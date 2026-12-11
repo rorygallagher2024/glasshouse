@@ -13,6 +13,7 @@
     "pt-br": "Incenso",
     "ru": "Благовония",
     "sv": "Rökelse",
+    "tr": "Tütsü",
     "vi": "Làn khói"
   },
   "description": {
@@ -27,6 +28,7 @@
     "pt-br": "Finos fios de fumaça colorida que sobem e se enrolam sobre o preto.",
     "ru": "Тонкие струйки цветного дыма поднимаются и завиваются на чёрном фоне.",
     "sv": "Tunna strimmor av färgad rök som stiger och ringlar på svart.",
+    "tr": "Siyah üzerinde yükselip kıvrılan ince renkli duman çizgileri.",
     "vi": "Những làn khói màu mảnh mai bay lên và uốn lượn trên nền đen."
   },
   "license": "MIT",

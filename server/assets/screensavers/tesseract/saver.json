@@ -13,6 +13,7 @@
     "pt-br": "Tesserato",
     "ru": "Тессеракт",
     "sv": "Tesserakt",
+    "tr": "Tesseract",
     "vi": "Siêu lập phương"
   },
   "description": {
@@ -27,6 +28,7 @@
     "pt-br": "Um cubo de quatro dimensões girando pela quarta dimensão, em finas linhas de luz.",
     "ru": "Четырёхмерный куб, вращающийся в четвёртом измерении, из тонких линий света.",
     "sv": "En fyrdimensionell kub som roterar genom den fjärde dimensionen, i fina ljuslinjer.",
+    "tr": "Dördüncü boyutta dönen dört boyutlu bir küp, ince ışık çizgileriyle.",
     "vi": "Khối lập phương bốn chiều xoay trong không gian bốn chiều bằng những đường sáng mảnh."
   },
   "license": "MIT",

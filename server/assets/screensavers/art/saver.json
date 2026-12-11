@@ -16,6 +16,7 @@
     "en": "Picture frame",
     "cs": "Fotorámeček",
     "sv": "Bildram",
+    "tr": "Resim çerçevesi",
     "vi": "Khung ảnh"
   },
   "description": {
@@ -33,6 +34,7 @@
     "en": "Your own pictures, photos from your network and paintings in the public domain, each fading into the next.",
     "cs": "Vaše vlastní obrázky, fotky ze sítě a obrazy z veřejné domény, které se plynule prolínají.",
     "sv": "Dina egna bilder, foton från ditt nätverk och fria målningar, som tonar över i varandra.",
+    "tr": "Kendi resimleriniz, ağınızdaki fotoğraflar ve kamu malı tablolar; her biri bir sonrakine geçiş yaparak.",
     "vi": "Ảnh của riêng bạn, ảnh từ mạng của bạn và tranh thuộc phạm vi công cộng, lần lượt chuyển mờ sang nhau."
   },
   "license": "MIT",

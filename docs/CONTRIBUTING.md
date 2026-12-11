@@ -55,10 +55,10 @@ change: a docs-only change needs no TV testing or translation.
   in the description and a screenshot of anything that shows on a screen.
 * **All checks pass:** `scripts/check-all.sh`.
 * **Translated.** Every new or changed string has its translation in each
-  language file in `server/assets/i18n/` that covers the page it is on: Arabic, Czech,
-  Finnish, French, Hungarian, Italian, Polish, European and Brazilian
-  Portuguese, Russian, Spanish, Swedish and Vietnamese for the dashboards, and
-  German too for Glasshouse Home.
+  language file in `server/assets/i18n/` that covers the page it is on: Arabic,
+  Czech, Finnish, French, Hungarian, Italian, Polish, European and Brazilian
+  Portuguese, Russian, Spanish, Swedish, Turkish and Vietnamese for the
+  dashboards, and German too for Glasshouse Home.
   `python3 scripts/check-strings.py --missing` lists what is left.
 * **Docs updated:** the pages that describe what it changes, as in
   [Docs](#docs).

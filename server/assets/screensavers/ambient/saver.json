@@ -16,6 +16,7 @@
     "pt-br": "Home Assistant: Ambiente",
     "ru": "Home Assistant: Окружение",
     "sv": "Home Assistant: Omgivning",
+    "tr": "Home Assistant: Ortam",
     "vi": "Home Assistant: Không gian"
   },
   "description": {
@@ -33,6 +34,7 @@
     "pt-br": "Hora, data e até três leituras do Home Assistant em tempo real sobre preto.",
     "ru": "Время, дата и до трёх показаний Home Assistant в реальном времени на чёрном фоне.",
     "sv": "Tid, datum och upp till tre direktvärden från Home Assistant på svart.",
+    "tr": "Siyah üzerinde saat, tarih ve en fazla üç canlı Home Assistant değeri.",
     "vi": "Thời gian, ngày và tối đa ba chỉ số Home Assistant trực tiếp trên nền đen."
   },
   "license": "MIT",
@@ -59,6 +61,7 @@
       "pt-br": "Leituras",
       "ru": "Показания",
       "sv": "Mätvärden",
+      "tr": "Değerler",
       "vi": "Chỉ số"
     },
     "default": "labels",
@@ -80,6 +83,7 @@
           "pt-br": "Nomes e valores",
           "ru": "Названия и значения",
           "sv": "Namn och värden",
+          "tr": "Adlar ve değerler",
           "vi": "Tên và giá trị"
         },
         "value": "true"
@@ -101,6 +105,7 @@
           "pt-br": "Apenas valores",
           "ru": "Только значения",
           "sv": "Bara värden",
+          "tr": "Yalnızca değerler",
           "vi": "Chỉ giá trị"
         },
         "value": "false"

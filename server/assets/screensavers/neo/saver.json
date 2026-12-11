@@ -13,6 +13,7 @@
     "pt-br": "Neo",
     "ru": "Neo",
     "sv": "Neo",
+    "tr": "Neo",
     "vi": "Neo"
   },
   "description": {
@@ -27,6 +28,7 @@
     "pt-br": "Colunas de glifos caindo, com cores que dão a volta no círculo cromático a cada minuto.",
     "ru": "Столбцы падающих символов, цвет которых каждую минуту проходит по кругу.",
     "sv": "Kolumner av fallande tecken, vars färger går runt färghjulet varje minut.",
+    "tr": "Düşen sembol sütunları; renkleri her dakika renk çemberinde döner.",
     "vi": "Những cột ký tự rơi xuống, đổi sắc dần theo vòng màu mỗi phút."
   },
   "license": "MIT",

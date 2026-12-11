@@ -13,6 +13,7 @@
     "pt-br": "Relógio",
     "ru": "Часы",
     "sv": "Klocka",
+    "tr": "Saat",
     "vi": "Đồng hồ"
   },
   "description": {
@@ -27,6 +28,7 @@
     "pt-br": "Um relógio digital sobre o preto, que muda de posição a cada minuto, com os segundos, o dia da semana e a data, se escolhidos.",
     "ru": "Цифровые часы на чёрном фоне, которые каждую минуту перемещаются на новое место, по выбору с секундами, днём недели и датой.",
     "sv": "En digital klocka på svart, som flyttar till en ny plats varje minut, med sekunder, veckodag och datum om det valts.",
+    "tr": "Siyah üzerinde her dakika yer değiştiren dijital saat; seçilirse saniye, gün ve tarih ile.",
     "vi": "Đồng hồ kỹ thuật số trên nền đen, đổi vị trí mỗi phút, có thể hiện thêm giây, thứ và ngày."
   },
   "license": "MIT",
@@ -48,6 +50,7 @@
       "pt-br": "Mostrar",
       "ru": "Показывать",
       "sv": "Visa",
+      "tr": "Göster",
       "vi": "Hiển thị"
     },
     "default": "time",
@@ -66,6 +69,7 @@
           "pt-br": "Hora",
           "ru": "Время",
           "sv": "Tid",
+          "tr": "Saat",
           "vi": "Thời gian"
         },
         "value": "false"
@@ -84,6 +88,7 @@
           "pt-br": "Hora, segundos e data",
           "ru": "Время, секунды и дата",
           "sv": "Tid, sekunder och datum",
+          "tr": "Saat, saniye ve tarih",
           "vi": "Thời gian, giây và ngày"
         },
         "value": "true"

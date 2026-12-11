@@ -13,6 +13,7 @@
     "pt-br": "Campo de estrelas",
     "ru": "Звёздное поле",
     "sv": "Stjärnfält",
+    "tr": "Yıldız alanı",
     "vi": "Bầu trời sao"
   },
   "description": {
@@ -27,6 +28,7 @@
     "pt-br": "Uma paisagem cósmica de estrelas à deriva, com estrelas cadentes ocasionais.",
     "ru": "Плывущий космический пейзаж со звёздами и редкими падающими звёздами.",
     "sv": "Ett glidande stjärnlandskap med enstaka stjärnfall.",
+    "tr": "Ara sıra kayan yıldızlarla süzülen bir uzay manzarası.",
     "vi": "Bầu trời sao vũ trụ trôi nhẹ cùng những vệt sao băng thoáng qua."
   },
   "license": "MIT",

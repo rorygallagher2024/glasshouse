@@ -16,6 +16,7 @@
     "pt-br": "Notícias",
     "ru": "Новости",
     "sv": "Nyheter",
+    "tr": "Haberler",
     "vi": "Tin tức"
   },
   "description": {
@@ -33,6 +34,7 @@
     "pt-br": "A hora e a data, com as manchetes dos feeds de notícias adicionados passando embaixo.",
     "ru": "Время и дата, а внизу бегут заголовки добавленных новостных лент.",
     "sv": "Tid och datum, med rubrikerna från de nyhetsflöden du lägger till rullande längst ner.",
+    "tr": "Saat ve tarih; eklediğiniz haber akışlarının başlıkları altta kayar.",
     "vi": "Giờ và ngày, với tiêu đề từ các nguồn tin bạn thêm chạy ở phía dưới."
   },
   "license": "MIT",
@@ -57,6 +59,7 @@
       "pt-br": "Manchetes",
       "ru": "Заголовки",
       "sv": "Rubriker",
+      "tr": "Başlıklar",
       "vi": "Tiêu đề"
     },
     "default": "left",
@@ -78,6 +81,7 @@
           "pt-br": "Embaixo à esquerda",
           "ru": "Внизу слева",
           "sv": "Nere till vänster",
+          "tr": "Sol alt",
           "vi": "Dưới bên trái"
         },
         "value": "left"
@@ -99,6 +103,7 @@
           "pt-br": "Embaixo no centro",
           "ru": "Внизу по центру",
           "sv": "Nere i mitten",
+          "tr": "Orta alt",
           "vi": "Dưới ở giữa"
         },
         "value": "center"
@@ -120,6 +125,7 @@
           "pt-br": "Embaixo à direita",
           "ru": "Внизу справа",
           "sv": "Nere till höger",
+          "tr": "Sağ alt",
           "vi": "Dưới bên phải"
         },
         "value": "right"
@@ -141,6 +147,7 @@
           "pt-br": "Embaixo do relógio, acompanhando-o",
           "ru": "Под часами, вместе с ними",
           "sv": "Under klockan, följer med den",
+          "tr": "Saatin altında, onunla birlikte",
           "vi": "Dưới đồng hồ, di chuyển cùng nó"
         },
         "value": "clock"
