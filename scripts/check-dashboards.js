@@ -3028,6 +3028,17 @@ async function visitHomeOrder(browser, base, problems) {
       problems.push('Home order: right to left, dropping on a card\'s left half did not put the app after it: ' + JSON.stringify(rtlDragged));
     }
 
+    // With Apps as cards, a card's icon opens its window on Rows and tiles itself, not only once another sub-tab is shown (#2054).
+    layout.appCards = true;
+    await page.goto(base + '/?tab=home');
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    const cardBtn = page.locator('#home-rows .home-row[data-kind="app"] .home-card-btn:not(:disabled)').first();
+    await cardBtn.waitFor();
+    await cardBtn.click();
+    if (!await page.locator('#home-card-modal').isVisible()) problems.push('Home order: a card icon\'s window stayed hidden on Rows and tiles');
+    await page.locator('#home-card-modal-close').click();
+    delete layout.appCards;
+
     layout.folder = ['two'];
     layout.hiddenRows = ['ch'];
     await page.goto(base + '/assets/dashboard.html?tab=home');
