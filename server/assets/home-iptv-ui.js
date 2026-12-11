@@ -1797,7 +1797,7 @@
       $('srcKind').textContent = !r ? t('home.tv.recordings', 'Recordings')
         : recArmed === r.rid ? t('home.tv.recRemoveSure', 'Yellow again removes it from the USB stick')
         : t('home.tv.recKind2', 'OK plays it, or removes it');
-      $('srcTitle').textContent = r ? r.title : t('home.tv.recordings', 'Recordings');
+      setStripTitle(r ? r.title : t('home.tv.recordings', 'Recordings'));
       $('srcVia').textContent = r ? r.channel + ', ' + recWhen(r) : ' ';
       $('srcDesc').textContent = r ? recState(r) + (r.bytes ? ', ' + recSize(r.bytes) : '') : '';
     }
@@ -2010,31 +2010,50 @@
     // moment, in its cell and in the top strip: a quarter-hour programme's
     // cell has room for a few letters. It runs to its end, waits, and back.
     var TITLE_RUN_AFTER_MS = 1200, TITLE_RUN_PAUSE_MS = 1500, TITLE_RUN_PX_PER_S = 70;
-    var titleRun = { timers: [], strip: '' };
-    function stopLongTitles() {
-      titleRun.timers.forEach(clearTimeout);
-      titleRun.timers = [];
+    var titleRun = { cell: [], strip: [], title: '', key: '' };
+    function stripRunning() {
       var strip = $('srcTitle');
-      if (/(^| )running( |$)/.test(strip.className)) {
-        strip.className = strip.className.replace(/(^| )running( |$)/, ' ').replace(/^ +| +$/g, '');
-        // The strip may have been given its next title already: only a title still running is put back.
-        if (strip.firstChild && strip.firstChild.className === 'run') strip.textContent = titleRun.strip;
-      }
+      return /(^| )running( |$)/.test(strip.className) && !!strip.firstChild && strip.firstChild.className === 'run';
     }
+    // The strip is drawn again with every tick of the clock: a title running
+    // along is left to run while it is still the one to show.
+    function setStripTitle(title) {
+      if (stripRunning() && titleRun.title === title) return;
+      titleRun.strip.forEach(clearTimeout);
+      titleRun.strip = [];
+      var strip = $('srcTitle');
+      strip.className = strip.className.replace(/(^| )running( |$)/, ' ').replace(/^ +| +$/g, '');
+      strip.textContent = title;
+    }
+    function stopLongTitles() {
+      titleRun.cell.forEach(clearTimeout);
+      titleRun.cell = [];
+      titleRun.key = '';
+      if (stripRunning()) { var title = titleRun.title; titleRun.title = ''; setStripTitle(title); }
+    }
+    // The guide is drawn again as schedules arrive and every quarter minute,
+    // cells and all: with the same programme still in focus the strip's title
+    // runs on, and only the new cell's starts over.
     function armLongTitles() {
-      stopLongTitles();
-      titleRun.timers.push(setTimeout(function () {
+      var it = guide.list[guide.row], p = it && !guide.tabs && !onRecTab() ? guideFocus(it) : null;
+      var key = p ? it.id + '|' + p.start + '|' + p.title : '';
+      if (!key || key !== titleRun.key) stopLongTitles();
+      titleRun.cell.forEach(clearTimeout);
+      titleRun.cell = [];
+      titleRun.key = key;
+      if (!key) return;
+      titleRun.cell.push(setTimeout(function () {
         if (!guide.open || guide.tabs) return;
-        runLongTitle($('srcTitle'), true);
+        if (!stripRunning()) runLongTitle($('srcTitle'), titleRun.strip, true);
         var cell = $('gBody').querySelector('.gc.focus b');
-        if (cell) runLongTitle(cell, false);
+        if (cell) runLongTitle(cell, titleRun.cell, false);
       }, TITLE_RUN_AFTER_MS));
     }
-    function runLongTitle(el, strip) {
+    function runLongTitle(el, timers, strip) {
       var over = el.scrollWidth - el.clientWidth;
       if (over < 4) return;
       var text = el.textContent;
-      if (strip) titleRun.strip = text;
+      if (strip) titleRun.title = text;
       el.innerHTML = '<span class="run">' + esc(text) + '</span>';
       el.className = (el.className ? el.className + ' ' : '') + 'running';
       var span = el.firstChild, secs = Math.max(1.5, over / TITLE_RUN_PX_PER_S), out = false;
@@ -2045,7 +2064,7 @@
         var to = out ? 'translate3d(' + -(over + 8) + 'px,0,0)' : 'translate3d(0,0,0)';
         span.style.webkitTransform = to;
         span.style.transform = to;
-        titleRun.timers.push(setTimeout(step, secs * 1000 + TITLE_RUN_PAUSE_MS));
+        timers.push(setTimeout(step, secs * 1000 + TITLE_RUN_PAUSE_MS));
       })();
     }
 
@@ -2058,7 +2077,7 @@
         : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it')
         : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
         : t('home.tv.guide', 'IPTV Guide');
-      $('srcTitle').textContent = p ? p.title : it ? it.name : ' ';
+      setStripTitle(p ? p.title : it ? it.name : ' ');
       var pDay = p ? guideDay(p.start) : '';
       $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
         : tvUnplayable(it) || t('home.tv.guideNone', 'No guide for these hours')) : ' ';
