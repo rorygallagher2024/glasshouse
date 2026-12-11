@@ -3179,8 +3179,6 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-source-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .iptv-stick.ok{color:var(--green)}
 .iptv-stick.warn{color:var(--cand)}
-/* The figures are for setting up: Watch keeps the header to its title and buttons. */
-#iptvpane[data-iptv-view="watch"] .iptv-stats{display:none}
 .iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
 .iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
 .iptv-pin-note{margin-top:12px}
