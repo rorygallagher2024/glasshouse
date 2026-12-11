@@ -3367,21 +3367,32 @@ step('webOS 11: hidden while the TV starts, Glasshouse Home is what sam starts a
         restart(function () {
           assert.strictEqual(tv.samFolder, copyDir, 'sam started with the copy');
           assert.deepEqual(tv.events, [], 'nothing mounted or reread: sam would refuse it');
-          // Taken off: sam still opens the copy's files until it next starts.
-          home.setHideLgHomeAtStart({ hideLgHomeAtStart: false }, function (r2) {
-            assert.ok(r2.ok, r2.error);
-            assert.ok(fs.existsSync(path.join(copyDir, 'index.html')), 'the files sam runs stay');
-            assert.strictEqual(copyInfo().version, '0.0.1', 'below LG\'s, so sam starts LG\'s Home next time');
-            home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r3) {
-              assert.ok(r3.ok, r3.error);
-              assert.strictEqual(copyInfo().version, '99.0.0', 'chosen again, in use again at once');
-              home.disable(function (r4) {
-                assert.ok(r4.ok, r4.error);
-                assert.strictEqual(copyInfo().version, '0.0.1', 'switching Glasshouse Home off retires it too');
-                restart(function () {
-                  assert.strictEqual(tv.samType, 'native', 'LG\'s Home is back');
-                  assert.ok(!fs.existsSync(copyDir), 'and the copy left over is gone');
-                  done();
+          home.status(function (st1) {
+            assert.strictEqual(st1.active, true, 'in LG\'s Home\'s place, run by sam, with nothing mounted');
+            assert.strictEqual(st1.lgHomeAfterRestart, false);
+            // Taken off: sam still opens the copy's files until it next starts.
+            home.setHideLgHomeAtStart({ hideLgHomeAtStart: false }, function (r2) {
+              assert.ok(r2.ok, r2.error);
+              assert.ok(fs.existsSync(path.join(copyDir, 'index.html')), 'the files sam runs stay');
+              assert.strictEqual(copyInfo().version, '0.0.1', 'below LG\'s, so sam starts LG\'s Home next time');
+              home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r3) {
+                assert.ok(r3.ok, r3.error);
+                assert.strictEqual(copyInfo().version, '99.0.0', 'chosen again, in use again at once');
+                home.disable(function (r4) {
+                  assert.ok(r4.ok, r4.error);
+                  assert.strictEqual(copyInfo().version, '0.0.1', 'switching Glasshouse Home off retires it too');
+                  home.status(function (st4) {
+                    assert.strictEqual(st4.active, false, 'off, though sam runs the copy until it next starts');
+                    assert.strictEqual(st4.lgHomeAfterRestart, true, 'and LG\'s Home is back after a restart');
+                    restart(function () {
+                      assert.strictEqual(tv.samType, 'native', 'LG\'s Home is back');
+                      assert.ok(!fs.existsSync(copyDir), 'and the copy left over is gone');
+                      home.status(function (st5) {
+                        assert.strictEqual(st5.lgHomeAfterRestart, false, 'restarted: nothing waits for one');
+                        done();
+                      });
+                    });
+                  });
                 });
               });
             });
