@@ -346,7 +346,7 @@
       // Opened from the guide: where it was, for Back to put it back (guideReturn).
       fromGuide: null,
       // pick: the channel list showing the menu, sound tracks, subtitles, the stream's format or sport
-      // ('menu', 'audio', 'text', 'format', 'sport') rather than channels; pcol: its focus;
+      // ('menu', 'audio', 'text', 'format', 'sport', 'recent') rather than channels; pcol: its focus;
       // pickBack: the lists it was opened over, for Left to go back through ('channels' for the channels).
       pick: '', pcol: 0, pickBack: [],
       // catchup: a programme from the archive, { prog, target, timer, tick, resume, presses }; target: where left and right are heading,
@@ -359,6 +359,31 @@
     // The channel last watched full screen, kept on the TV: the guide opens on it, and Previous channel goes to it.
     var LAST_KEY = 'gh-iptv-last';
     try { player.lastId = window.localStorage.getItem(LAST_KEY) || ''; } catch (e) {}
+
+    /*
+     * The channels played full screen, the latest first, for the menu's Recent
+     * channels: kept in the page's storage, so they last over a restart.
+     */
+    var RECENT_KEY = 'gh-iptv-recent', RECENT_MAX = 9;
+    var recent = [];
+    try {
+      var kept = JSON.parse(window.localStorage.getItem(RECENT_KEY) || '[]');
+      if (Object.prototype.toString.call(kept) === '[object Array]') recent = kept.filter(function (id) { return typeof id === 'string'; }).slice(0, RECENT_MAX);
+    } catch (e) {}
+    function noteWatched(it) {
+      if (!it || !it.id || recent[0] === it.id) return;
+      recent = [it.id].concat(recent.filter(function (id) { return id !== it.id; })).slice(0, RECENT_MAX);
+      try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch (e) {}
+    }
+    // Those of them the lineup still has, but for the one playing.
+    function recentItems() {
+      var cur = playerChannel(), out = [];
+      recent.forEach(function (id) {
+        var i = indexIn(player.items, id);
+        if (i !== -1 && !(cur && cur.id === id)) out.push(player.items[i]);
+      });
+      return out;
+    }
     var BAND_MS = 5000, LIST_IDLE_MS = 10000, DIGIT_MS = 2000, ZAP_DWELL_MS = 600, EXPAND_MS = 280;
     var zapTimer = null;
 
@@ -510,6 +535,7 @@
         expandFrom(pv, from);
         // The same stream, now full screen.
         lease(true);
+        noteWatched(playerChannel());
       } else {
         pv.className = 'on full';
         startPlayerStream();
@@ -544,6 +570,7 @@
       var it = playerChannel();
       if (lockedNow(it)) return lockedChannel(it, startPlayerStream);
       player.failed = false;
+      noteWatched(it);
       renderPmsg(t('home.tv.connecting', 'Connecting to {name}', { name: it.name }));
       playTvStream(it, false, playerState);
     }
@@ -1122,6 +1149,7 @@
         // Back closes the band as it closes the list, and leaves for Home only with neither open.
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive();
+        if (player.catchup && player.catchup.prog.over) return backToLive();
         return closePlayer(true);
       }
       if (k >= 48 && k <= 57) return digit(k - 48);
@@ -1229,7 +1257,8 @@
      * The player's lists in the channel list's place, under the channel's name,
      * numbered and the one playing marked as there: up and down to another, OK
      * to take it, Right or Back to close them. OK held: the menu (Previous
-     * channel, Sound, Subtitles, Stream, the channel list, Sport now); Green:
+     * channel, Recent channels, Start over, Sound, Subtitles, Stream, the
+     * channel list, Sport now); Green:
      * the sound tracks, Blue: the subtitles (Off first), Yellow: MPEG-TS or HLS.
      * One opened over the channels or another list takes its place, and Left
      * goes back to it. Sound and subtitles where the TV's own player lists
@@ -1286,11 +1315,20 @@
     // The row taken from a list.
     function takePick(kind, row) {
       if (kind === 'menu') {
-        if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport') return openPick(row.act);
+        if (row.act === 'audio' || row.act === 'text' || row.act === 'format' || row.act === 'sport' || row.act === 'recent') return openPick(row.act);
         if (row.act === 'list') return pickChannels();
         closeList();
         if (row.act === 'pause') return playerKey(KEY.pause);
         if (row.act === 'prev') return previousChannel();
+        if (row.act === 'restart') return startOver();
+        if (row.act === 'live') return backToLive();
+        return;
+      }
+      if (kind === 'recent') {
+        closeList();
+        var at = indexIn(player.items, row.item.id);
+        // Outside the group channel up and down went through, as one reached by its number is.
+        if (at !== -1) { player.scope = null; zapTo(at, true); }
         return;
       }
       if (kind === 'sport') {
@@ -1318,6 +1356,12 @@
             label: (e.live ? t('home.tv.onNow', 'On now') : hm(new Date(e.start))) + ' · ' + titleCase(e.title) };
         });
       }
+      if (kind === 'recent') {
+        return recentItems().map(function (it) {
+          var now = tvNow(it.id);
+          return { item: it, label: it.name, sub: now ? now.title : ' ' };
+        });
+      }
       if (kind !== 'format') return trackRows(kind);
       return streamOutputs().map(function (o) {
         return { label: outputLabel(o), out: o, on: o === currentOutput(), badge: o === 'hls' ? 'HLS' : o === 'transcode' ? 'H.264' : 'TS' };
@@ -1331,7 +1375,10 @@
         rows.push(tvStream.paused ? { act: 'pause', label: t('home.tv.menuResume', 'Play on'), sub: t('home.tv.menuResumeDesc', 'Plays on from where it stopped') }
           : { act: 'pause', label: t('home.tv.menuPause', 'Pause'), sub: t('home.tv.menuPauseDesc', 'Stops the picture here') });
       }
+      if (player.catchup && player.catchup.prog.over) rows.push({ act: 'live', label: t('home.tv.menuLive', 'Back to live'), sub: t('home.tv.menuLiveDesc', 'The channel as it is on now') });
+      if (canStartOver()) rows.push({ act: 'restart', label: t('home.tv.menuStartOver', 'Start over'), sub: t('home.tv.menuStartOverDesc', 'This programme from its beginning, from the archive') });
       rows.push({ act: 'prev', label: t('home.tv.previous', 'Previous channel'), sub: t('home.tv.menuPrevDesc', 'Back to the channel watched before') });
+      if (recentItems().length > 1) rows.push({ act: 'recent', label: t('home.tv.menuRecent', 'Recent channels'), sub: t('home.tv.menuRecentDesc', 'The channels watched last') });
       rows.push({ act: 'audio', label: t('home.tv.sound', 'Sound'), sub: t('home.tv.menuSoundDesc', 'The language or sound track to hear') });
       rows.push({ act: 'text', label: t('home.tv.subtitles', 'Subtitles'), sub: t('home.tv.menuSubsDesc', 'Subtitles to show, or none') });
       if (!player.catchup && tvStream.switchable && tvStream.item === playerChannel()) {
@@ -1360,10 +1407,16 @@
       list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
       pause: '<path d="M9 5v14M15 5v14"/>',
       play: '<path d="M7 5l12 7-12 7z"/>',
+      // To the beginning: a bar and an arrowhead pointing at it.
+      restart: '<path d="M6 5v14"/><path d="M19 5 9 12l10 7z"/>',
+      // Live: a dot in a ring.
+      live: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+      // A clock face.
+      recent: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
       sport: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.6h-5L8 10.4z"/><path d="M12 3v4.5M16 10.4l4.3-1.4M14.5 15l2.6 3.8M9.5 15l-2.6 3.8M8 10.4 3.7 9"/>'
     };
     function pickIcon(kind, r) {
-      if (kind === 'sport') return glyphHtml(r.item);
+      if (kind === 'sport' || kind === 'recent') return glyphHtml(r.item);
       var act = kind === 'menu' ? r.act : kind;
       var badge = r.badge || r.codec || '';
       if (badge) return '<span class="bd">' + esc(badge) + '</span>';
@@ -1391,7 +1444,7 @@
           '<div class="c"><div class="nm">' + esc(r.label) + '</div><div class="pg">' + esc(r.sub || kindName || ' ') + '</div></div></div>';
       });
       $('clItems').innerHTML = html;
-      if (player.pick === 'sport') wireGlyphs($('clItems'));
+      if (player.pick === 'sport' || player.pick === 'recent') wireGlyphs($('clItems'));
     }
 
     // The rows of the sound or subtitle list: subtitles start with Off.
@@ -1452,6 +1505,30 @@
       showBand();
     }
 
+    /*
+     * The programme on now from its beginning, from the channel's archive: the
+     * panel serves what it has of one still on. `over` marks it: where that
+     * ends, and on Back, the channel is live again.
+     */
+    function canStartOver() {
+      var it = playerChannel();
+      return !!(it && !player.catchup && it.archive > 0 && tvNow(it.id));
+    }
+    function startOver() {
+      if (!canStartOver()) return;
+      var it = playerChannel(), now = tvNow(it.id);
+      navTick();
+      stopTvStream();
+      endAskLive();
+      player.failed = false;
+      player.catchup = { prog: { start: now.start, end: now.end, title: now.title, over: true }, target: null, timer: null, tick: null, resume: 0, presses: 0 };
+      startCatchup(0);
+    }
+    function backToLive() {
+      navTick();
+      zapTo(player.idx, true);
+    }
+
     function endCatchup() {
       var cu = player.catchup;
       if (!cu) return;
@@ -1471,6 +1548,8 @@
           pr.url = '/api/iptv/recording?rid=' + encodeURIComponent(pr.rid) + '&part=' + pr.part;
           return startCatchup(0);
         }
+        // Started over: the archive has caught up with the channel, which goes on live.
+        if (pr.over) return zapTo(player.idx, true);
         player.catchup.resume = 0;
         renderPmsg(t('home.tv.archiveEnded', 'The programme has ended'), t('home.tv.archiveAgain', 'OK plays it again. Back goes to the guide.'));
         player.failed = true;
