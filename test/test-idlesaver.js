@@ -125,6 +125,24 @@ advance(130000);
 refusal(saver);
 assert.strictEqual(policies().length, 5);
 
+// Asked again once panel care's own 30-minute hold has passed, the app still in front.
+saver = start();
+powerState = 'Active';
+refusal(saver);
+advance(1500);
+assert.strictEqual(policies().length, 2);
+advance(29 * 60000);
+refusal(saver);
+assert.strictEqual(policies().length, 2);
+advance(60000);
+refusal(saver);
+assert.strictEqual(policies().length, 3);
+assert.strictEqual(requests(), 2);
+advance(1500);
+assert.strictEqual(policies().length, 4);
+refusal(saver);
+assert.strictEqual(policies().length, 4);
+
 // The dashboard's own lift does not count as the app refusing.
 saver = start();
 powerState = 'Active';

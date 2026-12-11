@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- IPTV channels
 
 /*
- * The full-screen channel manager under the Home tab: a subscription's
+ * The full-screen channel manager under the IPTV tab: a subscription's
  * groups on the left, the channels of one group or a search in the middle,
  * and the lineup on the right, numbered as the TV numbers it (lib/iptv-lineup).
  * A whole group added follows the provider; channels picked one by one keep
@@ -57,7 +57,7 @@ function tvmClose() {
   setQueryParam('tv', null);
   document.documentElement.classList.remove('tvm-on');
   q('tvm').hidden = true;
-  if (typeof homeTvLoad === 'function') homeTvLoad().then(() => { renderHomeTv(); loadHome(); });
+  if (typeof homeTvLoad === 'function') homeTvLoad().then(() => { renderHomeTv(); if (activeTab === 'home') loadHome(); });
 }
 
 function setQueryParam(key, value) {
@@ -620,7 +620,7 @@ function renderTvmGroups() {
   if (!box || !tvm.open) return;
   const top = box.scrollTop;
   const g = tvm.groups;
-  if (!g) { box.innerHTML = `<div class="tvm-empty">${esc(t('home.tvm.noPlaylist', 'Add a playlist on the Home tab first.'))}</div>`; return; }
+  if (!g) { box.innerHTML = `<div class="tvm-empty">${esc(t('home.tvm.noPlaylist', 'Add a playlist on the IPTV tab first.'))}</div>`; return; }
   const { shown, hidden } = tvmShownGroups();
   const open = tvm.view && tvm.view.kind === 'group' ? tvm.view.group : null;
   const filtered = tvm.filter.trim();
@@ -1247,5 +1247,5 @@ const TVM_ICON = {
 
 // Opened again after a reload: the address keeps ?tv=channels while it is open.
 if (new URLSearchParams(location.search).get('tv') === 'channels') {
-  setTimeout(() => { if (typeof showTab === 'function') showTab('home'); tvmOpen(); }, 0);
+  setTimeout(() => { if (typeof showTab === 'function') showTab('iptv'); tvmOpen(); }, 0);
 }
