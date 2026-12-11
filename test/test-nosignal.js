@@ -175,12 +175,12 @@ assert.ok(/^Item \{\n    property bool hidesLg: false\n    Rectangle \{ anchors\
   assert.strictEqual(veils.text.indexOf(gone), -1, gone + ' is taken out');
 });
 assert.ok(veils.text.indexOf('property int level: 0') !== -1, 'drawn at the level the screen saver is, dim by default');
-nosignal.init(Object.assign(opts(), { saverLevel: function () { return 1; } }));
+var oBright = opts(); oBright.saverLevel = function () { return 1; }; nosignal.init(oBright);
 assert.ok(nosignal.resolve('saver-veils', 'main.qml').text.indexOf('property int level: 1') !== -1, 'and bright where the screen saver is');
 assert.ok(nosignal.resolve('saver-starfield', 'star.png') && !nosignal.resolve('saver-starfield', 'star.png').text, 'its pictures sent as they are');
 assert.strictEqual(nosignal.resolve('saver-clock', 'main.qml'), null, 'a saver that needs more is not sent');
 assert.strictEqual(nosignal.resolve('saver-veils', '../clock/main.qml'), null, 'nor anything outside its folder');
-nosignal.init(Object.assign(opts(), { skipSavers: ['veils'] }));
+var oSkip = opts(); oSkip.skipSavers = ['veils']; nosignal.init(oSkip);
 assert.strictEqual(nosignal.resolve('saver-veils', 'main.qml'), null, 'a folder left under an old name is not offered');
 nosignal.init(opts());
 assert.strictEqual(nosignal.saverQml('import QtQuick 2.4\nItem {\n}\n', 0), null, 'a file not shaped as a saver is left alone');
