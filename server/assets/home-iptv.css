@@ -182,9 +182,11 @@
 #ppHint{font-size:24px;color:#a39d93;margin-top:44px}
 #ppHint.bad{color:#e9ad55}
 /* The guide's menu for a channel, over its right: the player's channel list
-   mirrored, its rows the same .cl ones with the picture and number on the right. */
+   mirrored, its rows the same .cl ones with the picture and number on the right.
+   Solid behind its rows: over the guide's own text, the list's 90% let the
+   programme titles show through the menu's. */
 #lmenu{position:absolute;right:0;top:0;bottom:0;width:760px;padding:84px 112px 0 56px;z-index:9;
-  background:linear-gradient(270deg,rgba(0,0,0,.94) 0,rgba(0,0,0,.9) 78%,rgba(0,0,0,0) 100%);display:none}
+  background:linear-gradient(270deg,#000 0,#000 90%,rgba(0,0,0,0) 100%);display:none}
 #lmenu.on{display:block}
 #lmHead{display:-webkit-flex;display:flex;-webkit-justify-content:flex-end;justify-content:flex-end;margin-bottom:26px;white-space:nowrap}
 #lmTitle{font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;min-width:0}
