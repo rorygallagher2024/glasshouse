@@ -21,7 +21,14 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 24);
+  assert.strictEqual(Object.keys(en).length, 52);
+  // The bar shows the entity card Glasshouse Home does: every word the card
+  // asks for comes with the bar's, in the English it asks with.
+  var cardSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ha-card.js'), 'utf8');
+  var asked = /\bt\('([\w.]+)', '((?:[^'\\]|\\.)*)'/g, ask;
+  while ((ask = asked.exec(cardSrc))) {
+    assert.strictEqual(en[ask[1]], JSON.parse('"' + ask[2] + '"'), 'the bar has the card\'s ' + ask[1]);
+  }
   assert.strictEqual(en['habar.hint.watch'], 'OK to watch');
   assert.strictEqual(en['habar.hint.close'], 'Back to close');
   assert.strictEqual(en['habar.light.colour'], 'Colour');
@@ -166,6 +173,8 @@ var states = {
 };
 
 var serviceCalls = [];
+var histories = {};
+var historyAsks = [];
 var reads = {};
 var server = http.createServer(function (req, res) {
   var chunks = [];
@@ -185,8 +194,15 @@ var server = http.createServer(function (req, res) {
         entity_id: id,
         state: ent.state,
         attributes: ent.attributes,
-        last_updated: '2026-11-26T17:00:00Z'
+        last_updated: '2026-11-26T17:00:00Z',
+        last_changed: '2026-11-26T16:00:00Z'
       }));
+    }
+    if (req.method === 'GET' && req.url.indexOf('/api/history/period/') === 0) {
+      historyAsks.push(req.url);
+      var histId = decodeURIComponent(/filter_entity_id=([^&]*)/.exec(req.url)[1]);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(histories[histId] ? [histories[histId]] : []));
     }
     if (req.method === 'POST' && req.url.indexOf('/api/services/') === 0) {
       var parts = req.url.slice('/api/services/'.length).split('/');
@@ -232,6 +248,167 @@ var server = http.createServer(function (req, res) {
     res.end('{}');
   });
 });
+
+// The entity card's choices: one state each, and the day behind it.
+function testCard(done) {
+  var cover = haBar.formatTile({ id: 'cover.blinds' }, { state: 'open', attributes: { current_position: 40, supported_features: 15 } }, '');
+  assert.strictEqual(cover.canPosition, true);
+  assert.strictEqual(cover.canStop, true);
+  assert.strictEqual(haBar.formatTile({ id: 'cover.blinds' }, { state: 'open', attributes: { supported_features: 3 } }, '').canStop, false);
+  var clim = haBar.formatTile({ id: 'climate.living' }, { state: 'heat', attributes: { hvac_modes: ['off', 'heat', 'fan_only'] } }, '');
+  assert.deepEqual(clim.hvacModeLabels, ['Turn off', 'Heat', 'Ventilate'], 'the buttons say what choosing a mode does');
+  // Everything else Home Assistant's card offers, each where the entity has it.
+  var ac = haBar.formatTile({ id: 'climate.living' }, { state: 'heat_cool', attributes: {
+    supported_features: 2 + 4 + 8 + 16 + 32 + 512, hvac_modes: ['off', 'heat_cool'], hvac_action: 'heating',
+    target_temp_low: 20, target_temp_high: 24, current_temperature: 21, current_humidity: 44.6,
+    humidity: 50, min_humidity: 30, max_humidity: 70,
+    fan_modes: ['auto', 'low', 'Turbo'], fan_mode: 'low', swing_modes: ['off', 'vertical'], swing_mode: 'off',
+    swing_horizontal_modes: ['off', 'on'], swing_horizontal_mode: 'on', preset_modes: ['none', 'eco'], preset_mode: 'eco'
+  } }, '');
+  assert.deepEqual(ac.fanModes, { values: ['auto', 'low', 'Turbo'], labels: ['Auto', 'Low', 'Turbo'], current: 'low' },
+    'a mode Home Assistant names is in words, one an integration chose as given');
+  assert.deepEqual(ac.swingModes.labels, ['Turn off', 'Vertical'], 'off on a button says what it does');
+  assert.strictEqual(ac.swingHModes.current, 'on');
+  assert.deepEqual(ac.presetModes.labels, ['None', 'Eco']);
+  assert.strictEqual(ac.presetModes.airDirection, false);
+  var isee = haBar.formatTile({ id: 'climate.living' }, { state: 'cool', attributes: {
+    supported_features: 16, preset_modes: ['none', 'Even', 'Direct', 'Indirect', 'Off'], preset_mode: 'Off' } }, '');
+  assert.strictEqual(isee.presetModes.airDirection, true, 'i-See\'s presets are its air direction');
+  assert.strictEqual(ac.targetLow, 20);
+  assert.strictEqual(ac.targetHigh, 24);
+  assert.strictEqual(ac.valueText, '20\u00b0\u201324\u00b0 \u00b7 Heating/Cooling');
+  assert.strictEqual(ac.targetHumidity, 50);
+  assert.strictEqual(ac.maxHumidity, 70);
+  assert.strictEqual(ac.currentHumidity, 44.6);
+  assert.strictEqual(ac.actionText, 'Heating');
+  var plain = haBar.formatTile({ id: 'climate.living' }, { state: 'heat', attributes: { supported_features: 1, fan_modes: ['low'], humidity: 50 } }, '');
+  assert.strictEqual(plain.fanModes, undefined, 'only what supported_features offers');
+  assert.strictEqual(plain.targetHumidity, undefined);
+  assert.strictEqual(haBar.formatTile({ id: 'light.desk' }, { state: 'on', attributes: {}, changed: '2026-12-11T10:00:00Z' }, '').changed,
+    '2026-12-11T10:00:00Z');
+  haBar.saveConfig([{ id: 'cover.blinds', label: '' }, { id: 'fan.bedroom', label: '' }, { id: 'climate.living', label: '' },
+    { id: 'lock.front', label: '' }, { id: 'sensor.temp', label: '' }, { id: 'binary_sensor.door', label: '' }]);
+  var last = function () { return serviceCalls[serviceCalls.length - 1]; };
+  states['climate.living'].attributes.hvac_modes = ['off', 'cool', 'heat', 'dry'];
+  states['climate.living'].state = 'heat';
+  haBar.act('cover.blinds', 'cover', 'stop', 'open', function (rStop) {
+    assert.strictEqual(rStop.ok, true, rStop.error);
+    assert.strictEqual(last().service, 'stop_cover');
+    haBar.act('cover.blinds', 'position', 30, '', function (rPos) {
+      assert.strictEqual(rPos.ok, true, rPos.error);
+      assert.strictEqual(last().service, 'set_cover_position');
+      assert.strictEqual(last().data.position, 30);
+      haBar.act('cover.blinds', 'cover', 'up', '', function (rBad) {
+        assert.strictEqual(rBad.ok, false);
+        haBar.act('fan.bedroom', 'percentage', 50, '', function (rFan) {
+          assert.strictEqual(last().service, 'set_percentage');
+          assert.strictEqual(last().data.percentage, 50);
+          haBar.act('climate.living', 'hvac_mode', 'dry', 'heat', function (rMode) {
+            assert.strictEqual(rMode.ok, true, rMode.error);
+            assert.strictEqual(last().service, 'set_hvac_mode');
+            assert.strictEqual(last().data.hvac_mode, 'dry');
+            haBar.act('climate.living', 'fan_mode', 'Turbo', '', function (rFanMode) {
+              assert.strictEqual(rFanMode.ok, true, rFanMode.error);
+              assert.strictEqual(last().service, 'set_fan_mode');
+              assert.strictEqual(last().data.fan_mode, 'Turbo');
+            haBar.act('climate.living', 'swing_horizontal_mode', 'on', '', function () {
+              assert.strictEqual(last().service, 'set_swing_horizontal_mode');
+              assert.strictEqual(last().data.swing_horizontal_mode, 'on');
+            haBar.act('climate.living', 'preset_mode', 'eco', '', function () {
+              assert.strictEqual(last().service, 'set_preset_mode');
+            haBar.act('climate.living', 'humidity', 55.4, '', function () {
+              assert.strictEqual(last().service, 'set_humidity');
+              assert.strictEqual(last().data.humidity, 55);
+            haBar.act('climate.living', 'temp_range', [19.5, 23], '', function () {
+              assert.strictEqual(last().service, 'set_temperature');
+              assert.deepEqual([last().data.target_temp_low, last().data.target_temp_high], [19.5, 23]);
+            haBar.act('climate.living', 'temp_range', [24, 20], '', function (rCrossed) {
+              assert.strictEqual(rCrossed.ok, false, 'a range whose ends cross is refused');
+            haBar.act('climate.living', 'temperature', 21.5, '', function (rTemp) {
+              assert.strictEqual(rTemp.ok, true, rTemp.error);
+              assert.strictEqual(last().service, 'set_temperature');
+              assert.strictEqual(last().data.temperature, 21.5);
+            haBar.act('climate.living', 'power', 'off', 'dry', function () {
+              assert.strictEqual(last().service, 'turn_off');
+              haBar.act('climate.living', 'power', 'on', 'off', function () {
+                assert.strictEqual(last().data.hvac_mode, 'dry', 'on from the card resumes the mode too');
+                haBar.act('lock.front', 'power', 'off', 'locked', function () {
+                  assert.strictEqual(last().service, 'unlock');
+                  haBar.saveConfig([{ id: 'light.desk', label: 'Desk' }, { id: 'sensor.temp', label: '' }, { id: 'binary_sensor.door', label: '' },
+                    { id: 'climate.living', label: '' }]);
+                  haBar.act('light.desk', 'hs', [365, 140], '', function (rHs) {
+                    assert.strictEqual(rHs.ok, true, rHs.error);
+                    assert.deepEqual(last().data.hs_color, [5, 100], 'hue wraps and saturation is capped');
+                    assert.deepEqual(haBar.formatTile({ id: 'light.desk' }, { state: 'on', attributes: { hs_color: [30.4, 80.6] } }, '').hs, [30, 81]);
+                    testHistory(done);
+                  });
+                });
+            });
+            });
+            });
+            });
+            });
+            });
+            });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
+function testHistory(done) {
+  var now = Date.now();
+  var iso = function (agoMin) { return new Date(now - agoMin * 60000).toISOString(); };
+  histories['sensor.temp'] = [
+    { entity_id: 'sensor.temp', state: '20.5', last_changed: iso(25 * 60) },
+    { state: '21', last_changed: iso(602.5) },
+    { state: '21.4', last_changed: iso(602.2) },
+    { state: 'unavailable', last_changed: iso(300) },
+    { state: '22', last_changed: iso(120) }
+  ];
+  histories['binary_sensor.door'] = [
+    { entity_id: 'binary_sensor.door', state: 'off', last_changed: iso(25 * 60) },
+    { state: 'on', last_changed: iso(60) },
+    { state: 'on', last_changed: iso(50) },
+    { state: 'unavailable', last_changed: iso(45) },
+    { state: 'on', last_changed: iso(44.5) },
+    { state: 'off', last_changed: iso(40) }
+  ];
+  // The room's temperature moves without the state: only last_updated says when.
+  histories['climate.living'] = [
+    { entity_id: 'climate.living', state: 'heat', last_changed: iso(25 * 60), last_updated: iso(25 * 60), attributes: { current_temperature: 21, temperature: 22 } },
+    { state: 'heat', last_changed: iso(25 * 60), last_updated: iso(200), attributes: { current_temperature: 21.5, temperature: 22 } },
+    { state: 'off', last_changed: iso(100), last_updated: iso(100), attributes: { current_temperature: 22.5, temperature: 20 } }
+  ];
+  haBar.history('sensor.temp', function (r) {
+    assert.strictEqual(r.ok, true, r.error);
+    assert.strictEqual(r.numeric, true);
+    assert.ok(/no_attributes/.test(historyAsks[historyAsks.length - 1]), 'asked without attributes');
+    assert.deepEqual(r.points.map(function (p) { return p[1]; }), [20.5, 21.2, null, 22],
+      'a reading from before the day starts it, changes close together are averaged, and unavailable is a gap');
+    assert.strictEqual(r.points[0][0], r.since);
+    haBar.history('binary_sensor.door', function (rDoor) {
+      assert.strictEqual(rDoor.numeric, false);
+      assert.deepEqual(rDoor.points.map(function (p) { return p[1]; }), ['off', 'on', 'off'],
+        'a repeated state is merged, and so is one unavailable for a moment');
+      haBar.history('climate.living', function (rClim) {
+        assert.ok(!/no_attributes/.test(historyAsks[historyAsks.length - 1]), 'a climate entity is asked with its attributes');
+        assert.strictEqual(rClim.numeric, true);
+        assert.deepEqual(rClim.points.map(function (p) { return p[1]; }), [21, 21.5, 22.5], 'its room temperature');
+        assert.ok(Math.abs(rClim.points[1][0] - (Date.now() - 200 * 60000)) < 6 * 60000, 'when it moved, not when the state last changed');
+        assert.deepEqual(rClim.target.map(function (p) { return p[1]; }), [22, 20], 'and the target set');
+      haBar.history('light.not_listed', function (rNo) {
+        assert.strictEqual(rNo.ok, false, 'only an entity on the bar');
+        console.log('  \u2713 the entity card sets one state, a cover\'s position, a fan\'s speed and a climate mode, and reads the day behind it');
+        done();
+      });
+      });
+    });
+  });
+}
 
 function testCamera(done) {
   // A camera opens the camera card to watch, in a window or full screen, and
@@ -305,10 +482,10 @@ server.listen(0, '127.0.0.1', function () {
     var living = states['climate.living'];
     var item = { id: 'climate.living', label: '' };
     var text = function (mode) { return haBar.formatTile(item, { state: mode, attributes: { temperature: 22 } }, '').valueText; };
-    assert.strictEqual(text('dry'), '22\u00b0 \u00b7 Dry');
-    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 Heat/Cool');
-    assert.strictEqual(text('fan_only'), '22\u00b0 \u00b7 Fan');
-    assert.strictEqual(text('off'), '22\u00b0 \u00b7 Off');
+    assert.strictEqual(text('dry'), '22\u00b0 \u00b7 Drying');
+    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 Heating/Cooling');
+    assert.strictEqual(text('fan_only'), '22\u00b0 \u00b7 Ventilating');
+    assert.strictEqual(text('off'), '22\u00b0 \u00b7 Switched off');
     assert.strictEqual(text('eco'), '22\u00b0 \u00b7 eco', 'a mode Home Assistant does not name shows as given');
     haBar.saveConfig([item]);
     living.attributes.hvac_modes = ['off', 'cool', 'heat', 'dry'];
@@ -321,7 +498,7 @@ server.listen(0, '127.0.0.1', function () {
         var on = serviceCalls[serviceCalls.length - 1];
         assert.strictEqual(on.service, 'set_hvac_mode');
         assert.strictEqual(on.data.hvac_mode, 'dry', 'back to the mode it was switched off from');
-        assert.strictEqual(rOn.tile.valueText.indexOf('Dry') !== -1, true);
+        assert.strictEqual(rOn.tile.valueText.indexOf('Drying') !== -1, true);
         // Switched off elsewhere: an entity that can be turned on is, so Home
         // Assistant restores its own last mode.
         haBar.saveConfig([]);
@@ -391,7 +568,7 @@ server.listen(0, '127.0.0.1', function () {
   assert.strictEqual(heldTile.readOnly, true, 'a withheld entity is a reading');
   assert.strictEqual(heldTile.adjustable, false, 'and has no steps');
   assert.strictEqual(heldTile.viewOnly, true);
-  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 Heat', 'its state still shows');
+  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 Heating', 'its state still shows');
   assert.strictEqual(haBar.formatTile(haBar.listConfig().entities[1], { state: 'on', attributes: { brightness: 128 } }, '').readOnly, false);
   var callsBefore = serviceCalls.length, refused = null;
   ['toggle', 'step'].forEach(function (action) {
@@ -433,9 +610,12 @@ server.listen(0, '127.0.0.1', function () {
         assert.strictEqual(st.showHints, true);
         assert.strictEqual(st.refreshMs, 5000, 'every ask reaches Home Assistant without a cache, so the bar keeps to 5 s');
         assert.strictEqual(st.cached, false, 'Glasshouse Home\'s row keeps its own pace without a cache');
+        var assetsDir = path.join(__dirname, '..', 'server', 'assets');
         var served = require('crypto').createHash('sha1')
-          .update(fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'habar.html'))).digest('hex').slice(0, 12);
-        assert.strictEqual(st.page, served, 'the state names the page served, for an older copy to notice');
+          .update(fs.readFileSync(path.join(assetsDir, 'habar.html')))
+          .update(fs.readFileSync(path.join(assetsDir, 'ha-card.js')))
+          .update(fs.readFileSync(path.join(assetsDir, 'ha-card.css'))).digest('hex').slice(0, 12);
+        assert.strictEqual(st.page, served, 'the state names the page served, and the card it loads, for an older copy to notice');
         assert.strictEqual(haBar.pageVersion(), served);
         assert.strictEqual(st.tiles.length, 10);
         assert.strictEqual(st.tiles[0].label, 'Desk');
@@ -447,7 +627,7 @@ server.listen(0, '127.0.0.1', function () {
         assert.strictEqual(st.tiles[2].adjustable, true);
         assert.strictEqual(st.tiles[2].subText, 'Now 20.1°C');
         assert.strictEqual(st.tiles[3].valueText, '50%');
-        assert.strictEqual(st.tiles[4].valueText, 'open (100%)');
+        assert.strictEqual(st.tiles[4].valueText, 'Open \u00b7 100%');
         assert.strictEqual(st.tiles[5].valueText, 'Locked');
         assert.strictEqual(st.tiles[6].valueText, 'Activate');
         assert.strictEqual(st.tiles[7].valueText, 'Off');
@@ -632,12 +812,14 @@ server.listen(0, '127.0.0.1', function () {
                                               climateModeChecks(function () {
                                                 // Clearing entities removes habar.json
                                                 testCamera(function () {
+                                                testCard(function () {
                                                 var cleared = haBar.saveConfig([]);
                                                 assert.strictEqual(cleared.ok, true);
                                                 assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
                                                 server.close(function () {
                                                   cleanup();
                                                   console.log('ALL test-habar.js assertions passed!');
+                                                });
                                                 });
                                                 });
                                               });

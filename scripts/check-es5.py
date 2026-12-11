@@ -73,7 +73,7 @@ TV_CSS_RULES = [
 ]
 # Pages the TV's own browser runs, and the scripts they load.
 TV_PAGES = {'dashboard.html', 'setup.html', 'home.html', 'index.html', 'i18n.js', 'qr.js',
-            'home-iptv.js', 'home-iptv-ui.js', 'home-iptv.css', 'home-kit.js', 'devicons.js', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
+            'home-iptv.js', 'home-iptv-ui.js', 'home-iptv.css', 'home-kit.js', 'devicons.js', 'ha-card.js', 'ha-card.css', 'home-web.html', 'home-minimal.html', 'example-launcher.html'}
 
 
 def blank(src):
@@ -248,7 +248,7 @@ else:
                 assets / 'home-kit.js', assets / 'home-web.html', assets / 'home-minimal.html',
                 assets / 'devicons.js', assets / 'inputbar-app' / 'index.html', assets / 'homebar-app' / 'index.html', assets / 'ask-app' / 'index.html', assets / 'ask.html',
                 assets / 'hacamera-app' / 'index.html', assets / 'hacamera.html', assets / 'hacamera-live.js', assets / 'hacamera-webrtc.js',
-                assets / 'habar-app' / 'index.html', assets / 'habar.html', assets / 'iptv-app' / 'index.html',
+                assets / 'habar-app' / 'index.html', assets / 'habar.html', assets / 'ha-card.js', assets / 'ha-card.css', assets / 'iptv-app' / 'index.html',
                 assets / 'wakefocus-app' / 'index.html',
                 root / 'docs' / 'development' / 'example-launcher.html']
 

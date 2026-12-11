@@ -479,35 +479,8 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;cursor:pointer;padding:0;margin-right:6px}
 .ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
 .ha-col i{width:13px;height:13px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-#haLight{position:absolute;left:50%;top:50%;margin-right:-50%;min-width:720px;max-width:1200px;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
-  padding:26px 30px;border-radius:20px;background:rgba(20,19,16,.97);border:2px solid rgba(236,231,223,.18);
-  box-shadow:0 28px 72px rgba(0,0,0,.78);color:#ece7df;display:none;z-index:5}
-.halight #haLight{display:block}
-.halight #rows,.halight #now{opacity:.28}
-.halight #rows .tile.focus{outline-color:transparent;background:none}
-.hl-head{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:20px}
-.hl-name{font-family:'Outfit',sans-serif;font-size:30px;font-weight:400;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:760px;margin-right:24px}
-.hl-state{font-size:20px;color:#a39d93;white-space:nowrap}
-.hl-sec{margin-bottom:18px}
-.hl-sec:last-of-type{margin-bottom:0}
-.hl-lbl{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8a857c;margin-bottom:10px}
-.hl-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
-.hl-row>*+*{margin-left:12px}
-.hl-chip{border:2px solid rgba(236,231,223,.14);background:#25231f;color:#ece7df;border-radius:12px;padding:10px 18px;
-  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.hl-chip.active{border-color:#e9ad55;color:#fff}
-.hl-chip.focus{background:#ece7df;color:#141310;border-color:#ece7df;-webkit-transform:scale(1.08);transform:scale(1.08)}
-.hl-kelvin{border:2px solid rgba(0,0,0,.18);color:#141310;border-radius:12px;padding:10px 14px;
-  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.hl-kelvin.active{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
-.hl-kelvin.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.1);transform:scale(1.1)}
-.hl-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(236,231,223,.24);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.hl-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
-.hl-swatch.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.14);transform:scale(1.14)}
-.hl-hint{margin-top:18px;font-size:18px;color:#8a857c}
+.hacard #rows,.hacard #now{opacity:.28}
+.hacard #rows .tile.focus{outline-color:transparent;background:none}
 /*
  * Line heights set, not left to the font: with a value, a second line and a
  * meter, the TV's own line heights made the tile's content taller than the
@@ -795,7 +768,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div class="gwrap"><div id="folderGrid"></div></div>
   </section>
 
-  <section id="haLight" role="dialog" aria-modal="true"></section>
+  <section id="haCard" role="dialog" aria-modal="true"></section>
 
   <div id="iptvEmpty">
     <h1 data-t="tab.iptv">IPTV</h1>
@@ -810,6 +783,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
 <script src="/assets/i18n.js"></script>
 <script src="/assets/devicons.js"></script>
+<script src="/assets/ha-card.js"></script>
 <script src="/assets/video-order.js"></script>
 <script>
 /*
@@ -1072,7 +1046,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var state = { row: 0, col: {}, arranging: false, held: false, bar: -1, barFrom: '', last: null, rail: false };
   var BAR = ['btnHide', 'btnFolder', 'btnReset', 'btnDone'];
   var build = null;
-  var okDownAt = 0, okTimer = null, okLong = false, okInRecents = false, okInFolder = false, okInHaLight = false, backDown = false;
+  var okDownAt = 0, okTimer = null, okLong = false, okInRecents = false, okInFolder = false, okInHaCard = false, backDown = false;
   var beatFails = 0;
   // The TV's own 12 or 24 hour setting, which the server repeats with each heartbeat.
   var hour12 = false;
@@ -1351,14 +1325,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function rowNote(kind, list) {
     if (kind === 'ha') {
       if (state.arranging) return t('home.row.haArrange', 'Entities from the Home Assistant bar');
-      if (!haShowHints) return '';
-      var hasAdj = false, hasLightCol = false;
-      for (var i = 0; i < list.length; i++) {
-        if (list[i] && list[i].adjustable) hasAdj = true;
-        if (list[i] && !list[i].readOnly && list[i].domain === 'light' && (list[i].hasColor || list[i].hasTemp)) hasLightCol = true;
-      }
-      if (hasLightCol) return t('home.row.haHintColour', 'OK to toggle, hold OK for colour, Ch +/- to adjust');
-      if (hasAdj) return t('home.row.haHint', 'OK to toggle, Ch +/- to adjust');
+      // The tile in focus's own, filled in as the focus moves (updateHaHint).
       return '';
     }
     if (kind === 'app') {
@@ -1429,6 +1396,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var note = esc(rowNote(kind, list));
       var section = '<section class="row"' + (unavail ? ' data-unavail="1"' : '') + (list.length ? '' : ' data-empty="1"') + (rowOff(kind) ? ' data-off="1"' : '') + ' data-row="' + ri + '" data-key="' + kind + '">' +
         '<h2>' + esc(ROW_TITLES[kind]) + (list.length && note ? '<span>' + note + '</span>' : '') +
+        (kind === 'ha' && list.length && haShowHints && !state.arranging ? '<span id="haHint"></span>' : '') +
         '<em class="sort">' + esc(sortLabel(kind)) + '</em></h2>' +
         (list.length ? '<div class="wrap"><i class="edge l"></i><i class="edge r"></i><div class="track">' + tiles + '</div></div>'
           : '<div class="slot">' + note + '</div>') +
@@ -1754,15 +1722,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (held ? ' held' : '');
     return cls;
   }
-  var HA_BRI_PRESETS = [10, 25, 50, 75, 100];
-  var HA_KELVIN_PRESETS = [2200, 2700, 3200, 4000, 5000, 6500];
-  var HA_COLOR_PRESETS = [
-    [255, 59, 48], [255, 138, 0], [255, 200, 36], [255, 240, 80], [48, 209, 88],
-    [32, 201, 176], [50, 210, 255], [45, 125, 255], [160, 80, 255], [255, 64, 155]
-  ];
-  var haLight = { open: false, id: '', rows: [], r: 0, c: 0 };
   var HA_HOLD_MS = 450;
-  var haLightLastHtml = '';
+  // The card a held OK opens on a tile (ha-card.js, shared with the bar).
+  var haCard = HaCard.create({
+    el: $('haCard'), keys: KEY, esc: esc, hm: hm, dateText: dateText, iconSvg: haIconSvg, tint: haTileTint,
+    findTile: findHaTile, act: actHa, isBusy: function (id) { return !!haBusy[id]; }, getJson: getJson,
+    tick: navTick, onChange: stageClass
+  });
   var haInnerCache = {};
   var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
   function cancelHaPtrHold() { clearTimeout(haPtrTimer); haPtrTimer = null; haPtrId = ''; }
@@ -1785,146 +1751,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (typeof h.kelvin === 'number' && h.kelvin > 0) return haKelvinColor(h.kelvin);
     return '';
   }
-  function haKelvinChoices(h) {
-    var minK = typeof h.minKelvin === 'number' && h.minKelvin > 0 ? h.minKelvin : 2000;
-    var maxK = typeof h.maxKelvin === 'number' && h.maxKelvin > 0 ? h.maxKelvin : 6500;
-    var out = [];
-    for (var i = 0; i < HA_KELVIN_PRESETS.length; i++) {
-      var k = HA_KELVIN_PRESETS[i];
-      if (k >= minK && k <= maxK) out.push(k);
-    }
-    if (!out.length) {
-      out.push(minK);
-      if (maxK > minK) out.push(maxK);
-    } else {
-      if (out[0] - minK >= 300) out.unshift(minK);
-      if (maxK - out[out.length - 1] >= 300) out.push(maxK);
-    }
-    return out;
-  }
-  function haClosestIdx(list, val) {
-    var best = -1, bestD = Infinity;
-    for (var i = 0; i < list.length; i++) {
-      var d = Math.abs(list[i] - val);
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    return best;
-  }
-  function haClosestRgbIdx(rgb) {
-    if (!rgb || rgb.length !== 3) return -1;
-    var best = -1, bestD = Infinity;
-    for (var i = 0; i < HA_COLOR_PRESETS.length; i++) {
-      var c = HA_COLOR_PRESETS[i];
-      var dr = c[0] - rgb[0], dg = c[1] - rgb[1], db = c[2] - rgb[2];
-      var d = dr * dr + dg * dg + db * db;
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    return best;
-  }
   function findHaTile(id) {
     for (var i = 0; i < haTiles.length; i++) if (haTiles[i].id === id) return haTiles[i];
-    return null;
-  }
-  function buildHaLightRows(h) {
-    var rows = [];
-    if (h.adjustable) rows.push({ kind: 'brightness', label: t('habar.light.brightness', 'Brightness'), items: HA_BRI_PRESETS });
-    if (h.hasTemp) rows.push({ kind: 'color_temp', label: t('habar.light.white', 'White'), items: haKelvinChoices(h) });
-    if (h.hasColor) rows.push({ kind: 'color', label: t('habar.light.colour', 'Colour'), items: HA_COLOR_PRESETS });
-    return rows;
-  }
-  function renderHaLight() {
-    var el = $('haLight');
-    if (!haLight.open) { el.innerHTML = ''; return; }
-    var h = findHaTile(haLight.id);
-    if (!h || !haCanLightMenu(h)) return closeHaLight();
-    haLight.rows = buildHaLightRows(h);
-    if (!haLight.rows.length) return closeHaLight();
-    if (haLight.r >= haLight.rows.length) haLight.r = haLight.rows.length - 1;
-    if (haLight.c >= haLight.rows[haLight.r].items.length) haLight.c = haLight.rows[haLight.r].items.length - 1;
-    var stateParts = [];
-    if (h.active) {
-      if (h.adjustable && typeof h.pct === 'number') stateParts.push(h.pct + '%');
-      if (h.hasTemp && h.colorMode === 'color_temp' && h.kelvin) stateParts.push(h.kelvin + 'K');
-    } else {
-      stateParts.push(t('habar.light.off', 'Off'));
-    }
-    var html = '<div class="hl-head"><div class="hl-name">' + esc(h.label || h.id) + '</div><div class="hl-state">' + esc(stateParts.join('  ·  ')) + '</div></div>';
-    for (var r = 0; r < haLight.rows.length; r++) {
-      var row = haLight.rows[r];
-      var activeIdx = -1;
-      if (h.active) {
-        if (row.kind === 'brightness' && typeof h.pct === 'number') activeIdx = haClosestIdx(row.items, h.pct);
-        else if (row.kind === 'color_temp' && h.colorMode === 'color_temp' && h.kelvin) activeIdx = haClosestIdx(row.items, h.kelvin);
-        else if (row.kind === 'color' && h.colorMode !== 'color_temp' && h.rgb) activeIdx = haClosestRgbIdx(h.rgb);
-      }
-      html += '<div class="hl-sec"><div class="hl-lbl">' + esc(row.label) + '</div><div class="hl-row">';
-      for (var c = 0; c < row.items.length; c++) {
-        var foc = r === haLight.r && c === haLight.c;
-        var act = c === activeIdx;
-        if (row.kind === 'brightness') {
-          html += '<button type="button" class="hl-chip' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="' + c + '">' + row.items[c] + '%</button>';
-        } else if (row.kind === 'color_temp') {
-          html += '<button type="button" class="hl-kelvin' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:' + haKelvinColor(row.items[c]) + '" data-hlr="' + r + '" data-hlc="' + c + '">' + row.items[c] + 'K</button>';
-        } else {
-          var rgb = row.items[c];
-          html += '<button type="button" class="hl-swatch' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')" data-hlr="' + r + '" data-hlc="' + c + '"></button>';
-        }
-      }
-      html += '</div></div>';
-    }
-    html += '<div class="hl-hint">' + esc(t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')) + '</div>';
-    if (html !== haLightLastHtml) {
-      el.innerHTML = html;
-      haLightLastHtml = html;
-    }
-  }
-  function openHaLight(h) {
-    if (!haCanLightMenu(h)) return;
-    haLight.open = true;
-    haLight.id = h.id;
-    haLight.rows = buildHaLightRows(h);
-    haLight.r = haLight.rows.length > 1 && haLight.rows[0].kind === 'brightness' ? 1 : 0;
-    haLight.c = 0;
-    renderHaLight();
-    stageClass();
-  }
-  function closeHaLight() {
-    if (!haLight.open) return;
-    haLight.open = false;
-    haLight.id = '';
-    haLight.rows = [];
-    haLightLastHtml = '';
-    $('haLight').innerHTML = '';
-    stageClass();
-  }
-  function haLightKey(k) {
-    if (k === KEY.back) return closeHaLight();
-    var row = haLight.rows[haLight.r];
-    if (!row) return closeHaLight();
-    if (k === KEY.left && haLight.c > 0) { haLight.c--; navTick(); renderHaLight(); }
-    else if (k === KEY.right && haLight.c < row.items.length - 1) { haLight.c++; navTick(); renderHaLight(); }
-    else if (k === KEY.up && haLight.r > 0) {
-      var fracU = row.items.length > 1 ? haLight.c / (row.items.length - 1) : 0;
-      haLight.r--;
-      haLight.c = Math.round(fracU * (haLight.rows[haLight.r].items.length - 1));
-      navTick();
-      renderHaLight();
-    } else if (k === KEY.down && haLight.r < haLight.rows.length - 1) {
-      var fracD = row.items.length > 1 ? haLight.c / (row.items.length - 1) : 0;
-      haLight.r++;
-      haLight.c = Math.round(fracD * (haLight.rows[haLight.r].items.length - 1));
-      navTick();
-      renderHaLight();
-    } else if (k === KEY.ok) {
-      var tile = findHaTile(haLight.id);
-      if (tile) actHa(tile, row.kind, row.items[haLight.c]);
-    }
-  }
-  function haLightAt(target) {
-    while (target && target !== document.body) {
-      if (target.hasAttribute && target.hasAttribute('data-hlr')) return target;
-      target = target.parentNode;
-    }
     return null;
   }
   function haTileInner(h) {
@@ -1933,9 +1761,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var colBtn = !h.readOnly && !h.error && h.domain === 'light' && (h.hasColor || h.hasTemp)
       ? '<button type="button" class="ha-col" data-halight="1" aria-label="' + esc(t('habar.light.controls', 'Light colour and warmth')) + '"><i' + (tint ? ' style="background:' + tint + '"' : '') + '></i></button>'
       : '';
+    // A cover moves up and down, so it gets arrows; brightness, speed and temperature step as - and +.
+    var isCover = h.domain === 'cover';
     var stepBtns = h.adjustable
-      ? '<button type="button" class="ha-step" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&minus;</button>' +
-        '<button type="button" class="ha-step" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">+</button>'
+      ? '<button type="button" class="ha-step" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">' + (isCover ? '&#9660;' : '&minus;') + '</button>' +
+        '<button type="button" class="ha-step" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">' + (isCover ? '&#9650;' : '+') + '</button>'
       : '';
     var steps = (colBtn || stepBtns) ? '<div class="ha-steps">' + colBtn + stepBtns + '</div>' : '';
     var icoStyle = tint ? ' style="color:' + tint + '"' : '';
@@ -1949,7 +1779,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '<div class="ha-bot"><div class="ha-val">' + esc(valText) + '</div>' + subHtml + meter + '</div>';
   }
   function updateHaTilesInPlace() {
-    if (haLight.open) renderHaLight();
+    haCard.render();
     var rowEl = document.querySelector('.row[data-key="ha"]');
     if (!rowEl) return false;
     var els = rowEl.querySelectorAll('.tile.ha');
@@ -2014,6 +1844,31 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (state.arranging || state.bar >= 0 || state.rail || rowKey() !== 'ha') return '';
     var it = items('ha')[colOf('ha')];
     return it && it.adjustable ? it.id : '';
+  }
+  /*
+   * What the keys do on the Home Assistant tile in focus, beside the row's
+   * title: only what that tile takes, so a switch names no channel keys and
+   * a reading no OK. Set in place, so that moving along the row does not
+   * rebuild it.
+   */
+  function haHintText() {
+    var it = items('ha')[colOf('ha')];
+    if (!it || !it.id) return '';
+    var parts = [];
+    if (it.camera) parts.push(t('home.row.haHintWatch', 'OK to watch'));
+    else if (!it.readOnly && !it.error) parts.push(haIsOneShot(it.domain) ? t('home.row.haHintRun', 'OK to run') : t('home.row.haHintToggle', 'OK to toggle'));
+    if (haCard.canOpen(it)) parts.push(t('home.row.haHintCard', 'hold OK to open the card'));
+    // The remote's channel keys, named as the bar names its Up and Down: a
+    // drawn arrow reads as the arrow keys, whose arrows differ.
+    if (it.adjustable) parts.push(t('home.row.haHintAdjust', 'CH Up/Down to adjust'));
+    var text = parts.join(', ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  function updateHaHint() {
+    var el = $('haHint');
+    if (!el) return;
+    var text = haHintText();
+    if (el.textContent !== text) el.textContent = text;
   }
   function syncHaKeys() {
     if (!data || !layout) return;
@@ -2109,6 +1964,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (!noScroll) keepRowInView(instant);
     syncHaKeys();
+    updateHaHint();
     for (var b = 0; b < BAR.length; b++) setClass($(BAR[b]), 'btn' + (state.bar === b ? ' focus' : ''));
     setClass($('rail'), state.rail && !finder.open ? 'focus' : '');
     followApps();
@@ -2480,10 +2336,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function onWheel(e) {
     e.preventDefault();
     soundFrom = 'pointer';
-    if (!data || !layout || layoutBusy || state.held || folder.open || haLight.open) return;
+    if (!data || !layout || layoutBusy || state.held || folder.open) return;
     var d = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
     if (e.deltaX && Math.abs(e.deltaX) > Math.abs(d || 0)) d = e.deltaX;
     if (!d) return;
+    if (haCard.isOpen()) return haCard.wheel(e.target, d);
     // In the guide and the player's channel list a notch is Down or Up.
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
@@ -3400,7 +3257,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     applyTopOrder();
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
-      (haLight.open ? ' halight' : '') +
+      (haCard.isOpen() ? ' hacard' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
       (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
@@ -4814,14 +4671,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       okLong = false;
       okInRecents = recents.open;
       okInFolder = folder.open;
-      okInHaLight = haLight.open;
-      if (okInRecents || okInFolder || okInHaLight) return;
+      okInHaCard = haCard.isOpen();
+      if (okInRecents || okInFolder || okInHaCard) return;
       okTimer = setTimeout(function () {
         okLong = true;
         if (state.held) return;
         if (!state.arranging && state.bar < 0 && !state.rail && rowKey() === 'ha') {
           var curHa = items('ha')[colOf('ha')];
-          if (haCanLightMenu(curHa)) return openHaLight(curHa);
+          if (haCard.canOpen(curHa)) return haCard.openFor(curHa);
         }
         setArranging(!state.arranging);
       }, LONG_PRESS_MS);
@@ -4831,7 +4688,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       e.preventDefault();
       if (backDown) return;
       backDown = true;
-      if (haLight.open) return closeHaLight();
+      if (haCard.isOpen()) return haCard.close();
       if (folder.open) return closeFolder();
       if (recents.open || recents.loading) return closeRecents();
       if (state.arranging && state.held) { state.held = false; return toggleHidden(); }
@@ -4842,7 +4699,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       return openRecents();
     }
-    if (haLight.open) { e.preventDefault(); return haLightKey(k); }
+    if (haCard.isOpen()) { e.preventDefault(); return haCard.key(k); }
     if (folder.open) { e.preventDefault(); return folderKey(k); }
     if (recents.open) { e.preventDefault(); return recentsKey(k); }
     if (state.arranging) { arrangeKey(k); e.preventDefault(); return; }
@@ -4874,8 +4731,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (okLong || layoutBusy) return;
     if (okInRecents) { if (recents.open) recentsKey(KEY.ok); return; }
     if (okInFolder) { if (folder.open) folderKey(KEY.ok); return; }
-    if (okInHaLight) { if (haLight.open) haLightKey(KEY.ok); return; }
-    if (recents.open || recents.loading || folder.open || haLight.open) return;
+    if (okInHaCard) { if (haCard.isOpen()) haCard.key(KEY.ok); return; }
+    if (recents.open || recents.loading || folder.open || haCard.isOpen()) return;
     if (state.arranging) arrangeKey(KEY.ok);
     else activate();
   }
@@ -4902,13 +4759,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (layoutBusy || !data || !layout) return;
     if (iptv.player.open) return iptv.playerPointer(target);
     if (iptv.guide.open) return iptv.guidePointer(target);
-    if (haLight.open) {
-      var hlBtn = haLightAt(target);
-      if (!hlBtn) return;
-      var hr = +hlBtn.getAttribute('data-hlr'), hc = +hlBtn.getAttribute('data-hlc');
-      if (hr !== haLight.r || hc !== haLight.c) { haLight.r = hr; haLight.c = hc; navTick(); renderHaLight(); }
-      return;
-    }
+    if (haCard.isOpen()) return haCard.hover(target);
     if (iptv.adder.open) {
       var adRow = target;
       while (adRow && adRow !== document.body && !(adRow.className && /\bad\b/.test(adRow.className))) adRow = adRow.parentNode;
@@ -4960,13 +4811,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
     if (iptv.guide.open) return iptv.guideClick(e.target);
     if (iptv.adder.open) return iptv.adderClick(e.target);
-    if (haLight.open) {
-      var hlPick = haLightAt(e.target);
-      if (!hlPick) { if (!within(e.target, 'haLight')) closeHaLight(); return; }
-      haLight.r = +hlPick.getAttribute('data-hlr');
-      haLight.c = +hlPick.getAttribute('data-hlc');
-      renderHaLight();
-      return haLightKey(KEY.ok);
+    if (haCard.isOpen()) {
+      if (!haCard.click(e.target, e.clientX, e.clientY) && !within(e.target, 'haCard')) haCard.close();
+      return;
     }
     if (folder.open) {
       var picked = tileAt(e.target);
@@ -4992,7 +4839,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (colTile) {
         hoverTile(colTile);
         var colItem = items('ha')[colOf('ha')];
-        if (haCanLightMenu(colItem)) openHaLight(colItem);
+        if (haCanLightMenu(colItem)) haCard.openFor(colItem);
         return;
       }
     }
@@ -6352,7 +6199,26 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderedRows = '';
     $('look').textContent = swapColours(LOOK, lookColours, lookHighlight);
     if (iptvLook && $('iptv-look')) $('iptv-look').textContent = swapColours(iptvLook, lookColours, lookHighlight);
+    if (haCardLook && $('ha-card-look')) $('ha-card-look').textContent = swapColours(haCardLook, lookColours, lookHighlight);
   }
+
+  // The entity card's look (ha-card.css), shared with the Home Assistant bar,
+  // in a style element of Home's own so that the chosen colours apply to it.
+  // Its own id: card-look is the Cards view's style, made above.
+  var haCardLook = '';
+  (function loadHaCardLook() {
+    var req = new XMLHttpRequest();
+    req.open('GET', '/assets/ha-card.css', true);
+    req.onload = function () {
+      if (req.status < 200 || req.status >= 300) return;
+      haCardLook = req.responseText || '';
+      var st = document.createElement('style');
+      st.id = 'ha-card-look';
+      st.textContent = swapColours(haCardLook, lookColours, lookHighlight);
+      document.head.appendChild(st);
+    };
+    req.send();
+  })();
 
   // ---------------------------------------------------------------- data
 
@@ -6782,7 +6648,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     saverUp = false;
     closeRecents();
     closeFolder();
-    closeHaLight();
+    haCard.close();
     if (iptv.adder.open) iptv.closeAdder();
     if (iptv.player.open) iptv.closePlayer();
     if (iptv.guide.open && !guideAsked) iptv.closeGuide();
@@ -6858,7 +6724,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   document.addEventListener('mousedown', function (e) {
     if (e.button !== 0 || pointerOff() || !data || !layout || layoutBusy) return;
     cancelHaPtrHold();
-    if (state.arranging || haLight.open || folder.open || recents.open || finder.open || iptv.player.open || iptv.guide.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
+    if (state.arranging || haCard.isOpen() || folder.open || recents.open || finder.open || iptv.player.open || iptv.guide.open || iptv.adder.open || iptv.lmenu.open || iptv.pinpad.open) return;
     var sub = e.target;
     while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
     if (sub && sub !== document.body) return;
@@ -6866,7 +6732,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!tile || !/\bha\b/.test(tile.className)) return;
     var id = tile.getAttribute('data-ha');
     var h = findHaTile(id);
-    if (!haCanLightMenu(h)) return;
+    if (!haCard.canOpen(h)) return;
     e.preventDefault();
     hoverTile(tile);
     haPtrId = id;
@@ -6879,7 +6745,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       haPtrLong = true;
       haPtrSuppressClick = true;
       var cur = findHaTile(holdId);
-      if (cur && haCanLightMenu(cur)) openHaLight(cur);
+      if (cur && haCard.canOpen(cur)) haCard.openFor(cur);
     }, HA_HOLD_MS);
   });
   document.addEventListener('mousemove', function (e) {

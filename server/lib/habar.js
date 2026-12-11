@@ -44,6 +44,16 @@ var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnM
 var confirmRetryMs = CONFIRM_RETRY_MS;
 // ClimateEntityFeature.TURN_ON: the entity can be switched on into the mode it had.
 var CLIMATE_TURN_ON = 256;
+// Home Assistant's climate features, as supported_features sets them.
+var CLIMATE_RANGE = 2, CLIMATE_TARGET_HUMIDITY = 4, CLIMATE_FAN_MODE = 8, CLIMATE_PRESET_MODE = 16,
+  CLIMATE_SWING_MODE = 32, CLIMATE_SWING_HORIZONTAL_MODE = 512;
+// Modes listed at most, of each kind: a row of choices on the card.
+var MAX_MODES = 12;
+var AIR_DIRECTION_PRESETS = ['none', 'off', 'even', 'direct', 'indirect'];
+// Home Assistant's cover features: SET_POSITION, STOP.
+var COVER_SET_POSITION = 4, COVER_STOP = 8;
+// The entity card's history: a day, drawn in at most this many points.
+var HISTORY_MS = 24 * 3600 * 1000, HISTORY_POINTS = 288, BLIP_MS = 60000;
 // The mode each climate entity was in when the bar switched it off, so switching
 // it on again goes back to it (Dry, say) rather than to the first mode it lists.
 var lastHvacModes = {};
@@ -72,10 +82,19 @@ function stateFile() { return path.join(stateDir, 'habar.json'); }
  * after a watchdog restart, which serves the same page.
  */
 var pageFile = path.join(__dirname, '..', 'assets', 'habar.html');
+// The entity card the page loads with it: a new card is a new page too.
+var CARD_FILES = ['ha-card.js', 'ha-card.css'];
 var pageHash = null;
 function pageVersion() {
   if (pageHash === null) {
-    try { pageHash = crypto.createHash('sha1').update(fs.readFileSync(pageFile)).digest('hex').slice(0, 12); } catch (e) { pageHash = ''; }
+    try {
+      var hash = crypto.createHash('sha1').update(fs.readFileSync(pageFile));
+      for (var i = 0; i < CARD_FILES.length; i++) {
+        var card = path.join(path.dirname(pageFile), CARD_FILES[i]);
+        if (fs.existsSync(card)) hash.update(fs.readFileSync(card));
+      }
+      pageHash = hash.digest('hex').slice(0, 12);
+    } catch (e) { pageHash = ''; }
   }
   return pageHash;
 }
@@ -325,7 +344,9 @@ function tileFor(item, ent, err) {
     // What a sensor measures, for its icon (temperature, humidity, battery...).
     deviceClass: typeof attrs.device_class === 'string' ? attrs.device_class : '',
     // Shown, not acted on: OK does nothing and no hint offers it.
-    readOnly: false
+    readOnly: false,
+    // When the state last changed, for the entity card.
+    changed: ent && typeof ent.changed === 'string' ? ent.changed : ''
   };
 
   if (err || !ent) return tile;
@@ -349,6 +370,10 @@ function tileFor(item, ent, err) {
       tile.kelvin = typeof attrs.color_temp_kelvin === 'number' && attrs.color_temp_kelvin > 0
         ? Math.round(attrs.color_temp_kelvin)
         : (typeof attrs.color_temp === 'number' && attrs.color_temp > 0 ? Math.round(1000000 / attrs.color_temp) : null);
+    }
+    // Hue and saturation, for the entity card's sliders.
+    if (Array.isArray(attrs.hs_color) && attrs.hs_color.length === 2 && isFinite(Number(attrs.hs_color[0])) && isFinite(Number(attrs.hs_color[1]))) {
+      tile.hs = [Math.round(Number(attrs.hs_color[0])), Math.round(Number(attrs.hs_color[1]))];
     }
     if (Array.isArray(attrs.rgb_color) && attrs.rgb_color.length === 3) {
       tile.rgb = [clampByte(attrs.rgb_color[0]), clampByte(attrs.rgb_color[1]), clampByte(attrs.rgb_color[2])];
@@ -388,12 +413,23 @@ function tileFor(item, ent, err) {
     tile.adjustable = true;
     tile.currentTemp = typeof attrs.current_temperature === 'number' ? attrs.current_temperature : null;
     tile.targetTemp = typeof attrs.temperature === 'number' ? attrs.temperature : null;
+    var features = Number(attrs.supported_features) || 0;
+    // A range to keep between, as heat_cool has, where the entity takes one.
+    if ((features & CLIMATE_RANGE) && typeof attrs.target_temp_low === 'number' && typeof attrs.target_temp_high === 'number') {
+      tile.targetLow = attrs.target_temp_low;
+      tile.targetHigh = attrs.target_temp_high;
+    }
+    // Everything else Home Assistant's card offers, where the entity has it.
+    climateExtras(tile, attrs, features);
     var tempText = tile.targetTemp !== null
       ? formatTemp(tile.targetTemp, tile.tempUnit)
-      : (tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '');
+      : tile.targetLow !== undefined
+        ? formatTemp(tile.targetLow, '') + '\u2013' + formatTemp(tile.targetHigh, tile.tempUnit)
+        : (tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '');
     var modeText = hvacModeText(rawState);
-    if (tempText && modeText) tile.valueText = tempText + ' · ' + modeText;
+    if (tempText && modeText) tile.valueText = msg('srv.habar.tempMode', '{temp} \u00b7 {mode}', { temp: tempText, mode: modeText });
     else tile.valueText = tempText || modeText;
+    tile.hvacModeLabels = tile.hvacModes.map(hvacModeButton);
     if (tile.targetTemp !== null && tile.currentTemp !== null) {
       tile.subText = msg('srv.habar.now', 'Now {temp}', { temp: formatTemp(tile.currentTemp, tile.tempUnit) });
     }
@@ -404,7 +440,12 @@ function tileFor(item, ent, err) {
     tile.active = rawState === 'open' || rawState === 'opening';
     tile.adjustable = true;
     tile.pct = typeof attrs.current_position === 'number' ? Math.max(0, Math.min(100, Math.round(attrs.current_position))) : null;
-    tile.valueText = tile.pct !== null ? rawState + ' (' + tile.pct + '%)' : rawState;
+    // A template, so that a page asking for its language gets the state translated in it too.
+    tile.valueText = tile.pct !== null
+      ? msg('srv.habar.coverAt', '{state} \u00b7 {pct}%', { state: coverStateText(rawState), pct: tile.pct })
+      : coverStateText(rawState);
+    tile.canPosition = !!((attrs.supported_features || 0) & COVER_SET_POSITION);
+    tile.canStop = !!((attrs.supported_features || 0) & COVER_STOP);
     return tile;
   }
 
@@ -472,15 +513,13 @@ function barText(locale) {
     'habar.hint.toggle': say.textForLocale('habar.hint.toggle', 'OK to toggle', locale),
     'habar.hint.temp': say.textForLocale('habar.hint.temp', 'Up/Down for temperature', locale),
     'habar.hint.adjust': say.textForLocale('habar.hint.adjust', 'Up/Down to adjust', locale),
-    'habar.hint.colour': say.textForLocale('habar.hint.colour', 'Hold OK for colour', locale),
-    'habar.hint.warmth': say.textForLocale('habar.hint.warmth', 'Hold OK for warmth', locale),
+    'habar.hint.card': say.textForLocale('habar.hint.card', 'Hold OK to open the card', locale),
     'habar.hint.close': say.textForLocale('habar.hint.close', 'Back to close', locale),
     'habar.light.brightness': say.textForLocale('habar.light.brightness', 'Brightness', locale),
     'habar.light.white': say.textForLocale('habar.light.white', 'White', locale),
     'habar.light.colour': say.textForLocale('habar.light.colour', 'Colour', locale),
     'habar.light.hint': say.textForLocale('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close', locale),
     'habar.light.controls': say.textForLocale('habar.light.controls', 'Light colour and warmth', locale),
-    'habar.light.off': say.textForLocale('habar.light.off', 'Off', locale),
     'home.ha.increase': say.textForLocale('home.ha.increase', 'Increase', locale),
     'home.ha.decrease': say.textForLocale('home.ha.decrease', 'Decrease', locale),
     'habar.unavailable': say.textForLocale('habar.unavailable', 'Home Assistant unavailable', locale),
@@ -490,7 +529,39 @@ function barText(locale) {
     'habar.empty': say.textForLocale('habar.empty', 'No entities on bar yet', locale),
     'habar.emptyHintTab': say.textForLocale('habar.emptyHintTab', 'Add entities on the Home Assistant tab', locale),
     'home.ha.activated': say.textForLocale('home.ha.activated', 'Activated', locale),
-    'home.ha.ran': say.textForLocale('home.ha.ran', 'Ran', locale)
+    'home.ha.ran': say.textForLocale('home.ha.ran', 'Ran', locale),
+    // The entity card's (assets/ha-card.js), which the bar shows as Glasshouse
+    // Home does: test-habar.js checks these against the card.
+    'home.ha.card.turnOn': say.textForLocale('home.ha.card.turnOn', 'Turn on', locale),
+    'home.ha.card.turnOff': say.textForLocale('home.ha.card.turnOff', 'Turn off', locale),
+    'home.ha.card.saturation': say.textForLocale('home.ha.card.saturation', 'Saturation', locale),
+    'home.ha.card.speed': say.textForLocale('home.ha.card.speed', 'Speed', locale),
+    'home.ha.card.heatTo': say.textForLocale('home.ha.card.heatTo', 'Heat to', locale),
+    'home.ha.card.coolTo': say.textForLocale('home.ha.card.coolTo', 'Cool to', locale),
+    'home.ha.card.targetLabel': say.textForLocale('home.ha.card.targetLabel', 'Target', locale),
+    'home.ha.card.mode': say.textForLocale('home.ha.card.mode', 'Mode', locale),
+    'home.ha.card.fanMode': say.textForLocale('home.ha.card.fanMode', 'Fan', locale),
+    'home.ha.card.swing': say.textForLocale('home.ha.card.swing', 'Vertical swing', locale),
+    'home.ha.card.swingH': say.textForLocale('home.ha.card.swingH', 'Horizontal swing', locale),
+    'home.ha.card.humidity': say.textForLocale('home.ha.card.humidity', 'Humidity', locale),
+    'home.ha.card.airDirection': say.textForLocale('home.ha.card.airDirection', 'Air direction', locale),
+    'home.ha.card.preset': say.textForLocale('home.ha.card.preset', 'Preset', locale),
+    'home.ha.card.open': say.textForLocale('home.ha.card.open', 'Open', locale),
+    'home.ha.card.stop': say.textForLocale('home.ha.card.stop', 'Stop', locale),
+    'home.ha.card.close': say.textForLocale('home.ha.card.close', 'Close', locale),
+    'home.ha.card.position': say.textForLocale('home.ha.card.position', 'Position', locale),
+    'home.ha.card.lock': say.textForLocale('home.ha.card.lock', 'Lock', locale),
+    'home.ha.card.unlock': say.textForLocale('home.ha.card.unlock', 'Unlock', locale),
+    'home.ha.card.activate': say.textForLocale('home.ha.card.activate', 'Activate', locale),
+    'home.ha.card.run': say.textForLocale('home.ha.card.run', 'Run', locale),
+    'home.ha.card.since': say.textForLocale('home.ha.card.since', 'Since {time}', locale),
+    'home.ha.card.on': say.textForLocale('home.ha.card.on', 'On', locale),
+    'home.ha.card.off': say.textForLocale('home.ha.card.off', 'Off', locale),
+    'home.ha.card.stateOpen': say.textForLocale('home.ha.card.stateOpen', 'Open', locale),
+    'home.ha.card.stateClosed': say.textForLocale('home.ha.card.stateClosed', 'Closed', locale),
+    'home.ha.card.now': say.textForLocale('home.ha.card.now', 'Now', locale),
+    'home.ha.card.noHistory': say.textForLocale('home.ha.card.noHistory', 'No history', locale),
+    'home.ha.card.history': say.textForLocale('home.ha.card.history', 'Last 24 hours', locale)
   };
 }
 
@@ -540,18 +611,142 @@ function finishAction(item, r, prevState, cb) {
 }
 
 /*
- * Home Assistant's names for the HVAC modes, as the tile shows them; a mode
- * it does not name shows as Home Assistant gives it.
+ * A climate entity's fan, swing and preset modes, target humidity and what
+ * it is doing, each where its supported_features and attributes say it has
+ * them, with the modes in words where Home Assistant names them.
+ */
+function climateExtras(tile, attrs, features) {
+  var modes = function (list, current, flag) {
+    if (!(features & flag) || !Array.isArray(list) || !list.length) return null;
+    var values = list.filter(function (m) { return typeof m === 'string' && m; }).slice(0, MAX_MODES);
+    return { values: values, labels: values.map(modeWord), current: typeof current === 'string' ? current : '' };
+  };
+  var fan = modes(attrs.fan_modes, attrs.fan_mode, CLIMATE_FAN_MODE);
+  var swing = modes(attrs.swing_modes, attrs.swing_mode, CLIMATE_SWING_MODE);
+  var swingH = modes(attrs.swing_horizontal_modes, attrs.swing_horizontal_mode, CLIMATE_SWING_HORIZONTAL_MODE);
+  var preset = modes(attrs.preset_modes, attrs.preset_mode, CLIMATE_PRESET_MODE);
+  if (fan) tile.fanModes = fan;
+  if (swing) tile.swingModes = swing;
+  if (swingH) tile.swingHModes = swingH;
+  if (preset) {
+    // Mitsubishi's i-See sensor offers its air direction as presets (MiELHVAC
+    // on Tasmota): named so, they are not mistaken for eco or away.
+    var lower = preset.values.map(function (m) { return m.toLowerCase(); });
+    preset.airDirection = lower.every(function (m) { return AIR_DIRECTION_PRESETS.indexOf(m) !== -1; }) &&
+      lower.some(function (m) { return m === 'even' || m === 'direct' || m === 'indirect'; });
+    tile.presetModes = preset;
+  }
+  if ((features & CLIMATE_TARGET_HUMIDITY) && typeof attrs.humidity === 'number') {
+    tile.targetHumidity = attrs.humidity;
+    tile.minHumidity = typeof attrs.min_humidity === 'number' ? attrs.min_humidity : 30;
+    tile.maxHumidity = typeof attrs.max_humidity === 'number' ? attrs.max_humidity : 99;
+  }
+  if (typeof attrs.current_humidity === 'number') tile.currentHumidity = attrs.current_humidity;
+  if (typeof attrs.hvac_action === 'string' && attrs.hvac_action) tile.actionText = hvacActionText(attrs.hvac_action);
+}
+
+// Home Assistant's own fan, swing and preset modes in words, and the vane
+// positions and i-See directions MiELHVAC (Mitsubishi on Tasmota) lists, as
+// some integrations give them capitalised; any other shows as given. They name
+// the card's buttons, so on and off say what choosing them does.
+function modeWord(mode) {
+  switch (mode.toLowerCase()) {
+    case 'on': return msg('srv.habar.modeOn', 'Turn on');
+    case 'off': return msg('srv.habar.hvacSet.off', 'Turn off');
+    case 'auto': return msg('srv.habar.hvacAuto', 'Auto');
+    case 'low': return msg('srv.habar.mode.low', 'Low');
+    case 'medium': return msg('srv.habar.mode.medium', 'Medium');
+    case 'middle': return msg('srv.habar.mode.middle', 'Middle');
+    case 'high': return msg('srv.habar.mode.high', 'High');
+    case 'top': return msg('srv.habar.mode.top', 'Top');
+    case 'focus': return msg('srv.habar.mode.focus', 'Focus');
+    case 'diffuse': return msg('srv.habar.mode.diffuse', 'Diffuse');
+    case 'both': return msg('srv.habar.mode.both', 'Both');
+    case 'vertical': return msg('srv.habar.mode.vertical', 'Vertical');
+    case 'horizontal': return msg('srv.habar.mode.horizontal', 'Horizontal');
+    case 'none': return msg('srv.habar.mode.none', 'None');
+    case 'eco': return msg('srv.habar.mode.eco', 'Eco');
+    case 'away': return msg('srv.habar.mode.away', 'Away');
+    case 'boost': return msg('srv.habar.mode.boost', 'Boost');
+    case 'comfort': return msg('srv.habar.mode.comfort', 'Comfort');
+    case 'home': return msg('srv.habar.mode.home', 'Home');
+    case 'sleep': return msg('srv.habar.mode.sleep', 'Sleep');
+    case 'activity': return msg('srv.habar.mode.activity', 'Activity');
+    case 'quiet': return msg('srv.habar.mode.quiet', 'Quiet');
+    case 'up': return msg('srv.habar.mode.up', 'Up');
+    case 'up middle': return msg('srv.habar.mode.upMiddle', 'Up Middle');
+    case 'center': return msg('srv.habar.mode.center', 'Center');
+    case 'down middle': return msg('srv.habar.mode.downMiddle', 'Down Middle');
+    case 'down': return msg('srv.habar.mode.down', 'Down');
+    case 'swing': return msg('srv.habar.mode.swing', 'Swing');
+    case 'left': return msg('srv.habar.mode.left', 'Left');
+    case 'left middle': return msg('srv.habar.mode.leftMiddle', 'Left Middle');
+    case 'left center': return msg('srv.habar.mode.leftCenter', 'Left Center');
+    case 'right center': return msg('srv.habar.mode.rightCenter', 'Right Center');
+    case 'right middle': return msg('srv.habar.mode.rightMiddle', 'Right Middle');
+    case 'right': return msg('srv.habar.mode.right', 'Right');
+    case 'split': return msg('srv.habar.mode.split', 'Split');
+    case 'even': return msg('srv.habar.mode.even', 'Even');
+    case 'direct': return msg('srv.habar.mode.direct', 'Direct');
+    case 'indirect': return msg('srv.habar.mode.indirect', 'Indirect');
+    default: return mode;
+  }
+}
+
+function coverStateText(state) {
+  switch (state) {
+    case 'open': return msg('srv.habar.cover.open', 'Open');
+    case 'closed': return msg('srv.habar.cover.closed', 'Closed');
+    case 'opening': return msg('srv.habar.cover.opening', 'Opening');
+    case 'closing': return msg('srv.habar.cover.closing', 'Closing');
+    default: return state;
+  }
+}
+
+// What a climate device is doing, in the words its state is given in.
+function hvacActionText(action) {
+  switch (action) {
+    case 'off': return hvacModeText('off');
+    case 'heating': return hvacModeText('heat');
+    case 'cooling': return hvacModeText('cool');
+    case 'drying': return hvacModeText('dry');
+    case 'fan': return hvacModeText('fan_only');
+    case 'idle': return msg('srv.habar.action.idle', 'Idle');
+    case 'preheating': return msg('srv.habar.action.preheating', 'Preheating');
+    case 'defrosting': return msg('srv.habar.action.defrosting', 'Defrosting');
+    default: return action;
+  }
+}
+
+/*
+ * Home Assistant's names for the HVAC modes as a state, as the tile shows
+ * them; a mode it does not name shows as Home Assistant gives it. The
+ * English differs from the buttons' (hvacModeButton) and from every other
+ * message, as a translation is found by its English.
  */
 function hvacModeText(mode) {
   switch (mode) {
-    case 'off': return msg('srv.habar.off', 'Off');
-    case 'heat_cool': return msg('srv.habar.hvacHeatCool', 'Heat/Cool');
+    case 'off': return msg('srv.habar.hvacOff', 'Switched off');
+    case 'heat_cool': return msg('srv.habar.hvacHeatCool', 'Heating/Cooling');
     case 'auto': return msg('srv.habar.hvacAuto', 'Auto');
-    case 'heat': return msg('srv.habar.hvacHeat', 'Heat');
-    case 'cool': return msg('srv.habar.hvacCool', 'Cool');
-    case 'dry': return msg('srv.habar.hvacDry', 'Dry');
-    case 'fan_only': return msg('srv.habar.hvacFan', 'Fan');
+    case 'heat': return msg('srv.habar.hvacHeat', 'Heating');
+    case 'cool': return msg('srv.habar.hvacCool', 'Cooling');
+    case 'dry': return msg('srv.habar.hvacDry', 'Drying');
+    case 'fan_only': return msg('srv.habar.hvacFan', 'Ventilating');
+    default: return mode;
+  }
+}
+
+// The same modes as the card's buttons name them: what choosing one does.
+function hvacModeButton(mode) {
+  switch (mode) {
+    case 'off': return msg('srv.habar.hvacSet.off', 'Turn off');
+    case 'heat_cool': return msg('srv.habar.hvacSet.heatCool', 'Heat/Cool');
+    case 'auto': return msg('srv.habar.hvacAuto', 'Auto');
+    case 'heat': return msg('srv.habar.hvacSet.heat', 'Heat');
+    case 'cool': return msg('srv.habar.hvacSet.cool', 'Cool down');
+    case 'dry': return msg('srv.habar.hvacSet.dry', 'Dry');
+    case 'fan_only': return msg('srv.habar.hvacSet.fan', 'Ventilate');
     default: return mode;
   }
 }
@@ -718,7 +913,166 @@ function act(entityId, action, value, prevState, cb) {
     return haEntityFn.callService('light', 'turn_on', { entity_id: item.id, rgb_color: rgb }, function (r) { finishAction(item, r, '', cb); });
   }
 
-  cb({ ok: false, error: 'toggle, step, brightness, color_temp or color expected' });
+  if (mode === 'hs') {
+    if (domain !== 'light') {
+      return cb({ ok: false, error: msg('srv.habar.notLight', '{domain} does not support light controls', { domain: domain }) });
+    }
+    if (!Array.isArray(value) || value.length !== 2 || !isFinite(Number(value[0])) || !isFinite(Number(value[1]))) {
+      return cb({ ok: false, error: 'hue and saturation expected' });
+    }
+    var hs = [((Math.round(Number(value[0])) % 360) + 360) % 360, Math.max(0, Math.min(100, Math.round(Number(value[1]))))];
+    return haEntityFn.callService('light', 'turn_on', { entity_id: item.id, hs_color: hs }, function (r) { finishAction(item, r, '', cb); });
+  }
+
+  // The entity card's own choices: one state, rather than a toggle or a step.
+  var call = function (svcDomain, service, data, waitFor) {
+    data.entity_id = item.id;
+    return haEntityFn.callService(svcDomain, service, data, function (r) { finishAction(item, r, waitFor, cb); });
+  };
+  if (mode === 'power') {
+    var on = value === 'on';
+    if (value !== 'on' && value !== 'off') return cb({ ok: false, error: 'on or off expected' });
+    if (domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan' || domain === 'media_player') {
+      return call(domain, on ? 'turn_on' : 'turn_off', {}, prevState);
+    }
+    if (domain === 'climate') {
+      return haEntityFn.read(item.id, function (cur) {
+        if (!cur || !cur.ok) {
+          return cb({ ok: false, error: (cur && cur.error) || msg('srv.habar.readFailed', 'could not read entity') });
+        }
+        if (on) return cur.state === 'off' ? climateOn(item, cur.attributes || {}, cur.state, cb) : finishAction(item, { ok: true }, '', cb);
+        return cur.state === 'off' ? finishAction(item, { ok: true }, '', cb) : climateOff(item, cur.state, cb);
+      });
+    }
+    if (domain === 'lock') return call('lock', on ? 'lock' : 'unlock', {}, prevState);
+    return cb({ ok: false, error: msg('srv.habar.readOnly', '{domain} is read-only', { domain: domain }) });
+  }
+  if (mode === 'cover') {
+    if (domain !== 'cover') return cb({ ok: false, error: 'cover expected' });
+    if (value !== 'open' && value !== 'close' && value !== 'stop') return cb({ ok: false, error: 'open, close or stop expected' });
+    return call('cover', value + '_cover', {}, value === 'stop' ? '' : prevState);
+  }
+  if (mode === 'position' || mode === 'percentage') {
+    var level = Math.round(Number(value));
+    if (!isFinite(level)) return cb({ ok: false, error: 'percentage expected' });
+    level = Math.max(0, Math.min(100, level));
+    if (mode === 'position' && domain === 'cover') return call('cover', 'set_cover_position', { position: level }, '');
+    if (mode === 'percentage' && domain === 'fan') {
+      return level <= 0 ? call('fan', 'turn_off', {}, prevState) : call('fan', 'set_percentage', { percentage: level }, '');
+    }
+    return cb({ ok: false, error: msg('srv.habar.noStep', '{domain} does not support stepping', { domain: domain }) });
+  }
+  if (mode === 'temperature') {
+    if (domain !== 'climate') return cb({ ok: false, error: 'climate expected' });
+    var temp = Math.round(Number(value) * 100) / 100;
+    if (value === null || value === '' || !isFinite(temp)) return cb({ ok: false, error: 'temperature expected' });
+    return call('climate', 'set_temperature', { temperature: temp }, '');
+  }
+  if (mode === 'temp_range') {
+    if (domain !== 'climate') return cb({ ok: false, error: 'climate expected' });
+    if (!Array.isArray(value) || value.length !== 2 || !isFinite(Number(value[0])) || !isFinite(Number(value[1]))) {
+      return cb({ ok: false, error: 'low and high expected' });
+    }
+    var low = Math.round(Number(value[0]) * 100) / 100, high = Math.round(Number(value[1]) * 100) / 100;
+    if (low > high) return cb({ ok: false, error: 'low above high' });
+    return call('climate', 'set_temperature', { target_temp_low: low, target_temp_high: high }, '');
+  }
+  if (mode === 'humidity') {
+    if (domain !== 'climate') return cb({ ok: false, error: 'climate expected' });
+    var humidity = Math.round(Number(value));
+    if (value === null || value === '' || !isFinite(humidity)) return cb({ ok: false, error: 'humidity expected' });
+    return call('climate', 'set_humidity', { humidity: Math.max(0, Math.min(100, humidity)) }, '');
+  }
+  // A mode by the name the entity lists it under, which may be anything an integration chose.
+  if (mode === 'fan_mode' || mode === 'swing_mode' || mode === 'swing_horizontal_mode' || mode === 'preset_mode') {
+    if (domain !== 'climate') return cb({ ok: false, error: 'climate expected' });
+    if (typeof value !== 'string' || !value || value.length > 64) return cb({ ok: false, error: 'mode expected' });
+    var data = {};
+    data[mode] = value;
+    return call('climate', 'set_' + mode, data, '');
+  }
+  if (mode === 'hvac_mode') {
+    if (domain !== 'climate') return cb({ ok: false, error: 'climate expected' });
+    var hvac = String(value || '');
+    if (!/^[a-z_]+$/.test(hvac)) return cb({ ok: false, error: 'hvac mode expected' });
+    if (hvac === 'off') return climateOff(item, prevState, cb);
+    return call('climate', 'set_hvac_mode', { hvac_mode: hvac }, prevState);
+  }
+
+  cb({ ok: false, error: 'toggle, step, brightness, color_temp, color, hs, power, cover, position, percentage, temperature, temp_range, humidity, fan_mode, swing_mode, swing_horizontal_mode, preset_mode or hvac_mode expected' });
+}
+
+/*
+ * history(entityId, cb) - the day behind the entity card's graph:
+ * cb({ ok, since, until, numeric, points: [[ms, value], ...] }), and for a
+ * climate entity target, its target temperature the same way. A reading
+ * in numbers comes as at most HISTORY_POINTS averages, null where it was
+ * unavailable; anything else as the state from each change on, merged
+ * where it repeats.
+ */
+function history(entityId, cb) {
+  cb = cb || function () {};
+  if (!haEntityFn || !haEntityFn.configured()) {
+    return cb({ ok: false, error: msg('srv.habar.notConfigured', 'Home Assistant is not configured') });
+  }
+  var item = findConfigured(String(entityId || ''));
+  if (!item) return cb({ ok: false, error: msg('srv.habar.notListed', 'entity is not on the Home Assistant bar') });
+  var until = Date.now(), since = until - HISTORY_MS;
+  // A climate entity's day is its room's temperature and the target set,
+  // as Home Assistant's card draws them.
+  var climate = domainOf(item.id) === 'climate';
+  haEntityFn.history(item.id, since, climate ? ['current_temperature', 'temperature', 'target_temp_low', 'target_temp_high'] : [], function (r) {
+    if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
+    if (!climate) return cb(historyPoints(r.changes, since, until));
+    var out = historyPoints(r.series.current_temperature, since, until);
+    // A setting is a step, never between two: each stretch keeps the last one set.
+    var target = historyPoints(r.series.temperature, since, until, true);
+    if (target.numeric) out.target = target.points;
+    var low = historyPoints(r.series.target_temp_low, since, until, true);
+    var high = historyPoints(r.series.target_temp_high, since, until, true);
+    if (low.numeric) out.targetLow = low.points;
+    if (high.numeric) out.targetHigh = high.points;
+    cb(out);
+  });
+}
+
+function historyPoints(changes, since, until, lastInBucket) {
+  var numeric = false, i;
+  for (i = 0; i < changes.length; i++) {
+    var st = changes[i][1];
+    if (st === 'unavailable' || st === 'unknown' || st === '') continue;
+    if (!isFinite(Number(st))) { numeric = false; break; }
+    numeric = true;
+  }
+  var points = [];
+  if (!numeric) {
+    for (i = 0; i < changes.length; i++) {
+      var cur = changes[i], next = changes[i + 1];
+      // A moment unavailable between the same state, as a reconnecting
+      // integration gives, would split one band in two.
+      if ((cur[1] === 'unavailable' || cur[1] === 'unknown') && next && next[0] - cur[0] < BLIP_MS &&
+          points.length && points[points.length - 1][1] === next[1]) { i++; continue; }
+      if (!points.length || points[points.length - 1][1] !== cur[1]) points.push(cur);
+    }
+    return { ok: true, since: since, until: until, numeric: false, points: points };
+  }
+  var bucketMs = (until - since) / HISTORY_POINTS;
+  var bucket = -1, sum = 0, count = 0, gap = false;
+  var flush = function () {
+    if (bucket < 0) return;
+    points.push([Math.round(since + bucket * bucketMs), count ? Math.round(sum / count * 100) / 100 : null]);
+    if (count && gap) points.push([Math.round(since + (bucket + 1) * bucketMs) - 1, null]);
+  };
+  for (i = 0; i < changes.length; i++) {
+    var b = Math.min(HISTORY_POINTS - 1, Math.max(0, Math.floor((changes[i][0] - since) / bucketMs)));
+    if (b !== bucket) { flush(); bucket = b; sum = 0; count = 0; gap = false; }
+    var v = Number(changes[i][1]);
+    if (changes[i][1] === '' || !isFinite(v)) { gap = true; continue; }
+    if (lastInBucket) { sum = v; count = 1; } else { sum += v; count++; }
+    gap = false;
+  }
+  flush();
+  return { ok: true, since: since, until: until, numeric: true, points: points };
 }
 
 /*
@@ -796,6 +1150,7 @@ module.exports = {
   setOptions: setOptions,
   state: state,
   act: act,
+  history: history,
   open: open,
   runningChanged: runningChanged,
   pageVersion: pageVersion,
