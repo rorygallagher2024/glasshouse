@@ -21,11 +21,10 @@ var tv = { eulaStatus: { acrAllowed: false, additionalDataAllowed: true, cookies
                          customAdAllowed: true, customadsAllowed: false, generalTermsAllowed: true,
                          networkAllowed: true, remoteDiagAllowed: false, voiceAllowed: true } };
 var writes = [];
+var docsReply = { returnValue: false, errorText: 'There is no matched result from DB' };
 function luna(uri, payload, cb) {
   if (/getSystemSettings$/.test(uri)) {
-    if ((payload.keys || []).indexOf('eulaInfoNetwork') !== -1) {
-      return cb({ returnValue: false, errorText: 'There is no matched result from DB' });
-    }
+    if ((payload.keys || []).indexOf('eulaInfoNetwork') !== -1) return cb(docsReply);
     return cb({ returnValue: true, settings: { eulaStatus: tv.eulaStatus } });
   }
   writes.push(payload);
@@ -52,9 +51,18 @@ privacy.setConsent('customAdAllowed', false, function (r) {
       assert.strictEqual(tv.eulaStatus.voiceAllowed, false);
       assert.strictEqual(tv.eulaStatus.customAdAllowed, false, 'earlier change kept');
       console.log('  ✓ a second flag is switched off and the first stays off');
+      // A read that failed otherwise is not taken for a TV without the documents.
+      docsReply = { returnValue: false, errorText: 'Message status unknown' };
+      tv.eulaStatus.acrAllowed = true;
+      privacy.setConsent('acrAllowed', false, function (r4) {
+        assert.strictEqual(r4.ok, false);
+        assert.ok(/agreement documents/.test(r4.error), r4.error);
+        assert.strictEqual(writes.length, 2, 'nothing written after a failed read');
+        console.log('  ✓ a failed read of the documents still refuses, without writing');
       var held = path.join(dir, 'privacy-held.json');
       if (fs.existsSync(held)) fs.unlinkSync(held);
       fs.rmdirSync(dir);
+      });
     });
   });
 });

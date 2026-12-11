@@ -1369,11 +1369,17 @@ function loadConsentGroups() {
   return consentGroups;
 }
 
+/*
+ * cb(docs, absent): absent is true only where the settings service answers
+ * that it has no such key, as webOS 2's does; a read that failed otherwise
+ * (a timeout, a refusal) is not taken for a TV without agreement documents.
+ */
 function readConsentDocs(cb) {
-  if (!luna) return cb(null);
+  if (!luna) return cb(null, false);
   luna('com.webos.settingsservice/getSystemSettings', { keys: ['eulaInfoNetwork'] }, function (r) {
     var eln = r && r.settings && r.settings.eulaInfoNetwork;
-    cb(eln && Array.isArray(eln.eulaList) ? eln : null);
+    if (eln && Array.isArray(eln.eulaList)) return cb(eln, false);
+    cb(null, !!(r && r.returnValue === false && /no matched result/i.test(String(r.errorText || ''))));
   });
 }
 
@@ -1877,8 +1883,9 @@ function setConsent(ckey, cOn, cb) {
     if (!cur || typeof cur !== 'object') return cb({ ok: false, error: msg('srv.consent.readFailed', 'could not read the consent flags') });
     if (!cur.hasOwnProperty(ckey)) return cb({ ok: false, error: 'no such consent flag: ' + ckey });
 
-    readConsentDocs(function (eln) {
+    readConsentDocs(function (eln, absent) {
       var plan, settings;
+      if (!eln && !absent) return cb({ ok: false, error: msg('srv.consent.docsFailed', 'could not read the agreement documents') });
       if (eln) {
         plan = planConsent(ckey, cOn, cur, eln);
         settings = { eulaInfoNetwork: plan.docs, eulaStatus: plan.flags };
