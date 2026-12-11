@@ -4773,7 +4773,9 @@ async function visitInputsAndRemote(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Inputs and Remote: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false };
+  const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false,
+    savers: [{ id: 'saver-bokeh', saver: 'bokeh', label: 'Bokeh', preview: '/assets/screensaver-previews/bokeh.jpg' },
+      { id: 'saver-veils', saver: 'veils', label: 'Veils', preview: '/assets/screensaver-previews/veils.jpg' }] };
   const layout = { hidden: { dev: [] }, hideUnused: false, deviceNames: {} };
   const devices = [{ id: 'TV', name: 'Live TV', tuner: true }, { id: 'HDMI_1', name: 'Console', port: 1 }, { id: 'HDMI_2', name: 'HDMI 2', port: 2, unused: true }];
   const keys = [{ key: 'input', title: 'Input', action: 'lg' }, { key: 'netflix', title: 'Netflix', action: 'open', id: 'com.tvweb.inputbar', opens: 'Input bar' }];
@@ -4818,7 +4820,7 @@ async function visitInputsAndRemote(browser, base, problems) {
       const command = route.request().postDataJSON();
       writes.push(command);
       if (command.action === 'plainNoSignal') {
-        noSignal.mode = command.value === 'icon' ? 'icon' : (command.value === 'plain' || command.value === true ? 'plain' : 'lg');
+        noSignal.mode = command.value === 'icon' ? 'icon' : /^saver-/.test(command.value) ? command.value : (command.value === 'plain' || command.value === true ? 'plain' : 'lg');
         noSignal.on = noSignal.mode !== 'lg';
       }
       await route.fulfill({ json: Object.assign({ ok: true }, noSignal) });
@@ -4865,6 +4867,18 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#ns-list [data-ns="icon"]').click();
     await page.locator('#ns-list [data-ns="icon"].on').waitFor();
     if (writes[writes.length - 1].action !== 'plainNoSignal' || writes[writes.length - 1].value !== 'icon') fail('the No Signal icon card did not send icon');
+    // A screen saver: one card, Veils to start with, and which one picked beside the stage.
+    await page.locator('#ns-list [data-ns="saver-veils"]').click();
+    await page.locator('#ns-list [data-ns="saver-veils"].on').waitFor();
+    if (writes[writes.length - 1].value !== 'saver-veils') fail('the screen saver card did not send Veils');
+    if (await page.locator('#ns-list [data-ns^="saver-"]').count() !== 1) fail('the screen savers were not one card');
+    await page.locator('#ns-saver-sel').selectOption('saver-bokeh');
+    await page.locator('#ns-list [data-ns="saver-bokeh"].on').waitFor();
+    if (writes[writes.length - 1].value !== 'saver-bokeh') fail('picking Bokeh did not send it');
+    if (!(await page.locator('#ns-hero-meta').textContent()).includes('Bokeh')) fail('the stage did not name the saver in use');
+    await page.locator('#ns-list [data-ns="icon"]').click();
+    await page.locator('#ns-list [data-ns="icon"].on').waitFor();
+    if (await page.locator('#inputs-saver').isVisible()) fail('the saver picker stayed with another screen in use');
     await page.locator('#tab-btn-remote').click();
     if (await page.evaluate(() => activeTab) !== 'remote') fail('the Remote tab button did not open Remote');
     if (!await page.locator('#remotepane #disc-remotekeys').isVisible()) fail('Remote keys are not on the Remote tab');

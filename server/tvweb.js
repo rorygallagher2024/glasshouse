@@ -892,7 +892,11 @@ require('./lib/art').init({
   watchKeys: function (on) { if (!on || remotebuttons.isSupported()) remotebuttons.want('art', on); }
 });
 // A mount does not outlive a reboot: the plain No Signal screen is mounted again.
-nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap });
+nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
+  // A screen saver shown for No Signal is drawn at the level it is as the screen saver.
+  saverLevel: function () { return screensavers.tunedLevel(screensavers.screensaverBrightness()); },
+  // A folder an update left behind under an old name is not offered, as the Screensaver tab leaves it out.
+  skipSavers: Object.keys(screensavers.RENAMED).concat(screensavers.RETIRED_BUILTINS) });
 nosignal.apply();
 telemetry.init({
   luna: luna,

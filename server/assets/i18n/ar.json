@@ -4475,5 +4475,10 @@
  "home.tv.heroReading": {"text": "جارٍ قراءة القائمة. يمكن اختيار قنواتها بعد قراءتها، وقد يستغرق ذلك دقيقة لقائمة طويلة.", "from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one."},
  "home.tv.heroPick": {"text": "الآن اختر قنواتك: في قائمتك {n} قناة. أضف مجموعات كاملة أو قنوات منفردة إلى قائمة القنوات، ثم ضع نجمة على قنوات صف Glasshouse Home.", "from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row."},
  "home.tv.pickChannels": {"text": "اختيار القنوات", "from": "Pick channels"},
- "home.tv.labelPhAuto": {"text": "اختياري: اسم الخادم إذا ترك فارغًا", "from": "Optional: the server’s name if left blank"}
+ "home.tv.labelPhAuto": {"text": "اختياري: اسم الخادم إذا ترك فارغًا", "from": "Optional: the server’s name if left blank"},
+ "inputs.noSignal.saver": {"text": "شاشة توقف", "from": "A screen saver"},
+ "inputs.noSignal.saverDesc": {"text": "إحدى شاشات التوقف في Glasshouse، تطفو فوقها عبارة «لا توجد إشارة».", "from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it."},
+ "inputs.noSignal.saverPick": {"text": "شاشة التوقف المعروضة", "from": "Screen saver to show"},
+ "inputs.noSignal.saverTv": {"text": "شاشة التوقف: {name}", "from": "Screen saver: {name}"},
+ "srv.nosignal.noSaver": {"text": "لا يمكن أن تكون شاشة التوقف هذه شاشة «لا توجد إشارة».", "from": "That screen saver cannot be the No Signal screen."}
 }

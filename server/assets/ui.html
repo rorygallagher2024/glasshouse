@@ -1624,6 +1624,10 @@
             <div class="ss-art-now" id="inputs-art-now"></div>
             <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
           </div>
+          <label class="inputs-saver" id="inputs-saver" hidden>
+            <span class="prot-title" data-t="inputs.noSignal.saverPick">Screen saver to show</span>
+            <select class="pill-sel" id="ns-saver-sel" onchange="setNoSignal(this.value)"></select>
+          </label>
         </div>
       </div>
       <div class="ss-hero-foot" id="ns-hero-foot" hidden>

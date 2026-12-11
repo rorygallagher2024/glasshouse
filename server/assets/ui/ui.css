@@ -3068,6 +3068,7 @@ button.set-item:hover{color:var(--w100)}
 /* Picture frame on the Screensaver and Inputs tabs: what it shows now. */
 .ns-hero{margin-top:16px}
 .inputs-frame{margin-top:18px;max-width:560px}
+.inputs-saver{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
 .inputs-frame .ss-art-now{margin-bottom:4px}
 .ss-art-summary{margin-top:12px;max-width:340px}
 .ss-art-now{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px 14px;align-items:center;max-width:340px}

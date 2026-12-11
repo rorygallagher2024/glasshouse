@@ -4628,5 +4628,10 @@
  "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Soittolistaa luetaan. Sen kanavat voi valita, kun se on luettu, mikä kestää pitkällä listalla enintään minuutin."},
  "home.tv.heroPick": {"from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.", "text": "Valitse nyt kanavasi: soittolistallasi on {n}. Lisää kokonaisia ryhmiä tai yksittäisiä kanavia kanavalistaan ja merkitse tähdellä Glasshouse Homen riville tulevat."},
  "home.tv.pickChannels": {"from": "Pick channels", "text": "Valitse kanavat"},
- "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Valinnainen: palvelimen nimi, jos tyhjä"}
+ "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "Valinnainen: palvelimen nimi, jos tyhjä"},
+ "inputs.noSignal.saver": {"from": "A screen saver", "text": "Näytönsäästäjä"},
+ "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Yksi Glasshousen näytönsäästäjistä, ja sen päällä leijuu ”Ei signaalia”."},
+ "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Näytettävä näytönsäästäjä"},
+ "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Näytönsäästäjä: {name}"},
+ "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Tämä näytönsäästäjä ei voi olla Ei signaalia -näkymä."}
 }

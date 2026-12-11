@@ -2466,6 +2466,7 @@ module.exports = {
   stagedCopyMounted: stagedCopyMounted,
   unmountScreensaver: unmountScreensaver,
   screensaverLevel: screensaverLevel,
+  tunedLevel: tunedLevel,
   screensaverBrightness: screensaverBrightness,
   screensaverMode: screensaverMode,
   screensaverList: screensaverList,
@@ -2492,6 +2493,7 @@ module.exports = {
     return screensaverChoice(saverById(mode));
   },
   RENAMED: RENAMED,
+  RETIRED_BUILTINS: RETIRED_BUILTINS,
   RANDOM: RANDOM,
   isRandomEnabled: isRandomEnabled,
   getRandomPool: getRandomPool,

@@ -1061,6 +1061,17 @@ function saverRows(d) {
                press: nsArt ? t('tv.saver.allow.off', 'Press OK to switch off') : t('tv.noSignal.on', 'Press OK to switch on'),
                hint: t('inputs.noSignal.artDescTv', 'The picture frame\u2019s pictures, with \u201cNo Signal\u201d on each picture\u2019s label. Pick them in Picture frame settings, on the Screensaver or Inputs tab of the dashboard in a browser.') });
     }
+    // Glasshouse's own screen savers that can be the No Signal screen, each with "No Signal" over it.
+    var saverList = d.noSignal.savers || [];
+    for (var si = 0; si < saverList.length; si++) {
+      var sv = saverList[si];
+      var svOn = nsMode === sv.id;
+      r.push({ label: t('inputs.noSignal.saverTv', 'Screen saver: {name}', { name: sv.label }),
+               value: svOn ? t('common.on', 'On') : t('common.off', 'Off'), cls: svOn ? 'on' : 'off',
+               act: 'plainNoSignal', target: sv.id, on: svOn,
+               press: svOn ? t('tv.saver.allow.off', 'Press OK to switch off') : t('tv.noSignal.on', 'Press OK to switch on'),
+               hint: t('inputs.noSignal.saverDesc', 'One of Glasshouse\u2019s screen savers, with \u201cNo Signal\u201d drifting over it.') });
+    }
     var customList = d.noSignal.customScreens || [];
     for (var ci = 0; ci < customList.length; ci++) {
       var cs = customList[ci];

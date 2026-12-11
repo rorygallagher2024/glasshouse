@@ -4635,5 +4635,10 @@
   "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Oynatma listesi okunuyor. Kanalları okunduktan sonra seçilebilir; uzun bir listede bu bir dakikayı bulabilir."},
   "home.tv.heroPick": {"from": "Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.", "text": "Şimdi kanallarınızı seçin: listenizde {n} kanal var. Kanal listesine grupların tamamını veya tek tek kanalları ekleyin, sonra Glasshouse Home sırası için olanlara yıldız koyun."},
   "home.tv.pickChannels": {"from": "Pick channels", "text": "Kanalları seç"},
-  "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "İsteğe bağlı: boş bırakılırsa sunucunun adı"}
+  "home.tv.labelPhAuto": {"from": "Optional: the server’s name if left blank", "text": "İsteğe bağlı: boş bırakılırsa sunucunun adı"},
+  "inputs.noSignal.saver": {"from": "A screen saver", "text": "Bir ekran koruyucu"},
+  "inputs.noSignal.saverDesc": {"from": "One of Glasshouse’s screen savers, with “No Signal” drifting over it.", "text": "Glasshouse’un ekran koruyucularından biri, üzerinde süzülen “Sinyal Yok” yazısıyla."},
+  "inputs.noSignal.saverPick": {"from": "Screen saver to show", "text": "Gösterilecek ekran koruyucu"},
+  "inputs.noSignal.saverTv": {"from": "Screen saver: {name}", "text": "Ekran koruyucu: {name}"},
+  "srv.nosignal.noSaver": {"from": "That screen saver cannot be the No Signal screen.", "text": "Bu ekran koruyucu Sinyal Yok ekranı olamaz."}
 }
