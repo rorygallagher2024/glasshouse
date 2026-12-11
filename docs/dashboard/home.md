@@ -361,7 +361,7 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
     ![The apps row with app labels off in each icon shape: Square and Squircle, Circle and Leaf, Arch and Drop](../screenshots/home-icon-shapes.jpg)
 
-* **Space under the clock:** With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen until moved down to. Rows that fit are centred as before. No effect with **Rows along the bottom**. Off by default.
+* **Space under the clock:** With more rows than fit on the screen, the first row starts **A little**, **Medium** or **A lot** below the clock rather than right under it, and the last rows wait below the screen until moved down to. Rows that fit are centred as before. No effect with **Rows along the bottom**. Off by default.
 
 * **Rows along the bottom:** Places the rows along the bottom of the screen (as on LG's launcher) rather than in the middle. The row in focus sits at the bottom and subsequent rows wait below the screen: moving down scrolls the rows up by one. Off by default.
 

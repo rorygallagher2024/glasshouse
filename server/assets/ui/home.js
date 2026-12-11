@@ -509,6 +509,13 @@ function renderHome() {
     shapeSel.value = (st.layout && st.layout.iconShape) || 'auto';
     shapeSel.disabled = !homeWritable();
   }
+  const gapRow = q('home-clock-gap-row');
+  if (gapRow) gapRow.hidden = !st.supported.ok;
+  const gapSel = q('home-clock-gap-sel');
+  if (gapSel) {
+    gapSel.value = (st.layout && st.layout.clockGap) || 'off';
+    gapSel.disabled = !homeWritable();
+  }
   const clockSel = q('home-clock-position-sel');
   if (clockSel) {
     clockSel.value = (st.layout && st.layout.clockPosition) || 'auto';
@@ -593,7 +600,7 @@ function renderHome() {
     wakeSel.disabled = !homeWritable();
   }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'], ['home-clock-gap', 'clockGap']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows']].forEach(([id, field]) => {
     const row = q(id + '-row');
     if (row) row.hidden = !st.supported.ok;
     const btn = q(id);
@@ -2549,8 +2556,8 @@ function homeCenterRows() {
   homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
 }
 
-function homeClockGap() {
-  homeSaveLayout({ clockGap: homeLayout.clockGap !== true });
+function homeClockGap(value) {
+  homeSaveLayout({ clockGap: value });
 }
 
 function homeClockPosition(value) {

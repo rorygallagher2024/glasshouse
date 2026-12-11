@@ -4384,17 +4384,17 @@ step('Alternative View is off until chosen, saved, and anything but alternative 
   });
 });
 
-step('the space under the clock is kept only when switched on, and saved', function (done) {
+step('the space under the clock is off until one of its sizes is chosen, and saved', function (done) {
   start(null);
-  assert.strictEqual(home.layout().clockGap, false);
-  home.setLayout({ clockGap: true }, function (r) {
-    assert.strictEqual(r.layout.clockGap, true);
+  assert.strictEqual(home.layout().clockGap, 'off');
+  home.setLayout({ clockGap: 'medium' }, function (r) {
+    assert.strictEqual(r.layout.clockGap, 'medium');
     var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
-    assert.strictEqual(saved.clockGap, true);
-    home.setLayout({ clockGap: 'yes', rowsBottom: true }, function (r2) {
-      assert.strictEqual(r2.layout.clockGap, true, 'only true or false changes it');
-      home.setLayout({ clockGap: false }, function (r3) {
-        assert.strictEqual(r3.layout.clockGap, false);
+    assert.strictEqual(saved.clockGap, 'medium');
+    home.setLayout({ clockGap: 'huge', rowsBottom: true }, function (r2) {
+      assert.strictEqual(r2.layout.clockGap, 'medium', 'only a size it knows changes it');
+      home.setLayout({ clockGap: 'off' }, function (r3) {
+        assert.strictEqual(r3.layout.clockGap, 'off');
         done();
       });
     });

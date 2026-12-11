@@ -1900,9 +1900,14 @@
     <div class="prot-row home-gh-row" id="home-clock-gap-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.clockGap">Space under the clock</div>
-        <div class="prot-desc" data-t="home.clockGapDesc">With more rows than fit on the screen, the first row starts a little below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.</div>
+        <div class="prot-desc" data-t="home.clockGapDesc">With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-clock-gap" onclick="homeClockGap()">&mdash;</button></div>
+      <div class="prot-status"><select class="pill-sel" id="home-clock-gap-sel" onchange="homeClockGap(this.value)" aria-label="Space under the clock" data-t-aria-label="home.clockGap">
+        <option value="off" data-t="home.clockGap.off">Off</option>
+        <option value="small" data-t="home.clockGap.small">A little</option>
+        <option value="medium" data-t="home.clockGap.medium">Medium</option>
+        <option value="large" data-t="home.clockGap.large">A lot</option>
+      </select></div>
     </div>
     <div class="prot-row home-gh-row" id="home-clock-position-row" hidden>
       <div class="prot-main">
