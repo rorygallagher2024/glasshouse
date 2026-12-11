@@ -1069,6 +1069,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "En inspelning börjar så här långt före programmet och fortsätter så här länge efter sluttiden i tablån, eftersom program börjar tidigt och drar över."},
  "home.tv.marginBefore": {"from": "Before", "text": "Före"},
  "home.tv.marginAfter": {"from": "After", "text": "Efter"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "En halv minut"},
  "home.tv.marginNone": {"from": "None", "text": "Ingen"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "En egen lista som börjar med den här kanalen"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "Frågar efter PIN innan den spelas"},

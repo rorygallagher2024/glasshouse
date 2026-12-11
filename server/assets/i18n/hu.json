@@ -2742,6 +2742,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "A felvétel ennyivel a műsor előtt kezdődik, és ennyivel a műsorújság szerinti vége után ér véget, mert a műsorok korábban kezdődnek és elhúzódnak."},
  "home.tv.marginBefore": {"from": "Before", "text": "Előtte"},
  "home.tv.marginAfter": {"from": "After", "text": "Utána"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "Fél perc"},
  "home.tv.marginNone": {"from": "None", "text": "Nincs"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "Saját lista, ezzel a csatornával kezdve"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "Lejátszás előtt PIN-t kér"},

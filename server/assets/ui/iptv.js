@@ -744,7 +744,7 @@ function homeTvMarginsHtml(m, usable) {
     <div class="prot-main"><div class="prot-title">${esc(t('home.tv.marginsTitle', 'Recording margins'))}</div>
       <div class="prot-desc">${esc(t('home.tv.marginsDesc', 'A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.'))}</div></div>
     <div class="prot-status" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
-      <label>${esc(t('home.tv.marginBefore', 'Before'))} <select id="home-tv-lead" class="pill-sel" ${usable} onchange="homeTvSetMargins()">${options(m.lead, leads, t('home.tv.marginNone', 'None'))}</select></label>
+      <label>${esc(t('home.tv.marginBefore', 'Before'))} <select id="home-tv-lead" class="pill-sel" ${usable} onchange="homeTvSetMargins()">${options(m.lead, leads, t('home.tv.marginHalf', 'Half a minute'))}</select></label>
       <label>${esc(t('home.tv.marginAfter', 'After'))} <select id="home-tv-tail" class="pill-sel" ${usable} onchange="homeTvSetMargins()">${options(m.tail, tails, t('home.tv.marginNone', 'None'))}</select></label>
     </div></div>`;
 }

@@ -2759,6 +2759,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "Nagranie zaczyna się tyle przed programem i trwa tyle po końcu podanym w przewodniku, bo programy zaczynają się wcześniej i przedłużają."},
  "home.tv.marginBefore": {"from": "Before", "text": "Przed"},
  "home.tv.marginAfter": {"from": "After", "text": "Po"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "Pół minuty"},
  "home.tv.marginNone": {"from": "None", "text": "Brak"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "Nowa lista, zaczynająca się od tego kanału"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "Pyta o PIN przed odtworzeniem"},

@@ -2743,6 +2743,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "يبدأ التسجيل بهذا القدر قبل البرنامج ويستمر بهذا القدر بعد النهاية التي يذكرها الدليل، لأن البرامج تبدأ مبكرًا وتتأخر."},
  "home.tv.marginBefore": {"from": "Before", "text": "قبل"},
  "home.tv.marginAfter": {"from": "After", "text": "بعد"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "نصف دقيقة"},
  "home.tv.marginNone": {"from": "None", "text": "بلا"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "قائمة خاصة تبدأ بهذه القناة"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "يطلب رمز PIN قبل التشغيل"},

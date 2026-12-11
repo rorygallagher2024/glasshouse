@@ -2742,6 +2742,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "Запись начинается на столько раньше передачи и идёт на столько дольше конца по программе, так как передачи начинаются раньше и затягиваются."},
  "home.tv.marginBefore": {"from": "Before", "text": "До"},
  "home.tv.marginAfter": {"from": "After", "text": "После"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "Полминуты"},
  "home.tv.marginNone": {"from": "None", "text": "Нет"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "Отдельный список, начиная с этого канала"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "Запрашивает PIN перед воспроизведением"},

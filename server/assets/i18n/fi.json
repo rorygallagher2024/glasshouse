@@ -1307,6 +1307,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "Tallennus alkaa näin paljon ennen ohjelmaa ja jatkuu näin kauan oppaan ilmoittaman lopun jälkeen, koska ohjelmat alkavat etuajassa ja venyvät."},
  "home.tv.marginBefore": {"from": "Before", "text": "Ennen"},
  "home.tv.marginAfter": {"from": "After", "text": "Jälkeen"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "Puoli minuuttia"},
  "home.tv.marginNone": {"from": "None", "text": "Ei"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "Oma lista, joka alkaa tästä kanavasta"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "Kysyy PIN-koodia ennen toistoa"},

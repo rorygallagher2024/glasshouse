@@ -1069,6 +1069,7 @@
  "home.tv.marginsDesc": {"from": "A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.", "text": "Bản ghi bắt đầu sớm chừng này trước chương trình và chạy thêm chừng này sau giờ kết thúc theo lịch, vì chương trình hay bắt đầu sớm và kéo dài."},
  "home.tv.marginBefore": {"from": "Before", "text": "Trước"},
  "home.tv.marginAfter": {"from": "After", "text": "Sau"},
+ "home.tv.marginHalf": {"from": "Half a minute", "text": "Nửa phút"},
  "home.tv.marginNone": {"from": "None", "text": "Không"},
  "home.tv.listNewDesc": {"from": "A list of its own, starting with this channel", "text": "Một danh sách riêng, bắt đầu bằng kênh này"},
  "home.tv.lockDesc": {"from": "Asks for the PIN before it plays", "text": "Hỏi mã PIN trước khi phát"},
