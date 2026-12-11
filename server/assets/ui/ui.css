@@ -1612,7 +1612,9 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 /* ---- The live connection: the TV, the link and how it last went, and the far end, side by side ---- */
 .mqtt-net{max-width:980px;margin-top:18px;border:1px solid var(--w12);
   background:linear-gradient(90deg,var(--w06),transparent);border-radius:var(--r-lg);padding:12px 14px}
-.ha-bar-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
+.ha-bar-section,.ha-voice-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
+.ha-voice-section .pv-table{margin-top:12px}
+.ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
 @media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
 .ha-bar-side,.ha-bar-main{min-width:0}
