@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Neo",
+    "cs": "Neo",
     "es": "Neo",
     "fi": "Neo",
     "hu": "Neo",
@@ -12,10 +13,12 @@
     "pt-br": "Neo",
     "ru": "Neo",
     "sv": "Neo",
+    "tr": "Neo",
     "vi": "Neo"
   },
   "description": {
     "en": "Columns of falling glyphs, their colors turning round the wheel every minute.",
+    "cs": "Sloupce padajících znaků, jejichž barvy každou minutu projdou celým barevným kruhem.",
     "es": "Columnas de glifos que caen, con colores que dan la vuelta a la rueda cada minuto.",
     "fi": "Putoavien merkkien sarakkeita, joiden värit kiertävät väriympyrän joka minuutti.",
     "hu": "Hulló jelek oszlopai, amelyek színe percenként körbejár a színkörön.",
@@ -25,6 +28,7 @@
     "pt-br": "Colunas de glifos caindo, com cores que dão a volta no círculo cromático a cada minuto.",
     "ru": "Столбцы падающих символов, цвет которых каждую минуту проходит по кругу.",
     "sv": "Kolumner av fallande tecken, vars färger går runt färghjulet varje minut.",
+    "tr": "Düşen sembol sütunları; renkleri her dakika renk çemberinde döner.",
     "vi": "Những cột ký tự rơi xuống, đổi sắc dần theo vòng màu mỗi phút."
   },
   "license": "MIT",

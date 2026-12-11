@@ -6,7 +6,9 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   console.log('test-ha-picker.js: dashboard script skipped on legacy node');
 } else {
   var context = {
-    document: { addEventListener: function () {}, getElementById: function () { return null; }, querySelectorAll: function () { return []; } },
+    document: { addEventListener: function () {}, getElementById: function () { return null; }, querySelectorAll: function () { return []; },
+      documentElement: { classList: { add: function () {}, remove: function () {} } } },
+    Promise: Promise,
     t: function (key, text) { return text; },
     esc: function (s) { return String(s); },
     jsq: function (s) { return String(s); },
@@ -29,7 +31,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
 
   function run(state) {
     context.next = state;
-    vm.runInContext("haPickerState = Object.assign(haPickerState, { query: '', domain: 'all', withUnit: false, allTypes: false, area: 'all' }, next); haComputeMatches();", context);
+    vm.runInContext("haPickerState = Object.assign(haPickerState, { query: '', domain: 'all', withUnit: false, videoOnly: false, allTypes: false, area: 'all' }, next); haComputeMatches();", context);
     return vm.runInContext('haPickerState', context);
   }
   function ids(st) { return st.matches.map(function (m) { return m.id; }); }
@@ -67,5 +69,40 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(st.grouped, false);
   console.log('  ✓ a search matches area names and ranks the closest match first');
 
-  console.log('ALL test-ha-picker.js assertions passed!');
+  // Video cameras: those with a stream, on a TV that plays camera video.
+  context.cams = [
+    { id: 'camera.door', name: 'Door', unit: '', video: true },
+    { id: 'camera.snapshot', name: 'Snapshot', unit: '' },
+    { id: 'light.hall', name: 'Hall', unit: '' }
+  ];
+  vm.runInContext('haPickerEntities = cams.map(enrichHaEntity); haPickerTvVideo = true;', context);
+  st = run({ key: 'any', videoOnly: true });
+  assert.deepEqual(ids(st), ['camera.door']);
+  assert.strictEqual(run({ key: 'any' }).anyVideo, true);
+  vm.runInContext('haPickerTvVideo = false;', context);
+  assert.deepEqual(ids(run({ key: 'any', videoOnly: true })), [], 'no camera plays video on a TV without it');
+  assert.strictEqual(run({ key: 'any' }).anyVideo, false, 'and the chip is not offered');
+  console.log('  \u2713 Video cameras keeps the cameras with a stream, on a TV that plays them');
+
+  // A list (the bar) stays open after each pick, holding the place's own close,
+  // until it is full; a single slot closes on its pick.
+  var bar = [], slot = [];
+  context.bar = bar; context.slot = slot;
+  vm.runInContext("haPickerRegister('list', { max: 2, getUsedIds: function () { return bar; }, " +
+    "onPick: function (id) { haPickerCloseAll(); bar.push(id); return Promise.resolve(); } });" +
+    "haPickerRegister('one', { getCurrentId: function () { return ''; }, onPick: function (id) { slot.push(id); } });", context);
+  vm.runInContext("haPickerState.key = 'list'; haPickerSelect('list', 'light.desk');", context);
+  assert.strictEqual(vm.runInContext('haPickerState.key', context), 'list', 'a list stays open after a pick');
+  vm.runInContext("haPickerSelect('list', 'light.desk');", context);
+  assert.deepEqual(bar, ['light.desk'], 'one already added is not added again');
+  vm.runInContext("haPickerState.key = 'one'; haPickerSelect('one', 'light.attic');", context);
+  assert.strictEqual(vm.runInContext('haPickerState.key', context), '', 'a single slot closes on its pick');
+  assert.deepEqual(slot, ['light.attic']);
+  vm.runInContext("haPickerState.key = 'list'; haPickerSelect('list', 'switch.kettle');", context);
+  setTimeout(function () {
+    assert.deepEqual(bar, ['light.desk', 'switch.kettle']);
+    assert.strictEqual(vm.runInContext('haPickerState.key', context), '', 'a full list closes');
+    console.log('  ✓ a list stays open for the next pick until it is full; a single slot closes');
+    console.log('ALL test-ha-picker.js assertions passed!');
+  }, 10);
 }

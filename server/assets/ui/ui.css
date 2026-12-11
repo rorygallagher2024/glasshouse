@@ -970,48 +970,43 @@ select.pill-sel.ss-sel{display:inline-block;width:100%;max-width:340px;height:48
 .ss-ent-wrap .ss-ent-btn:last-of-type{border-top-right-radius:var(--r-sm);border-bottom-right-radius:var(--r-sm)}
 .ss-ha-list{max-height:260px;padding:4px 0}
 .ss-ha-empty{padding:12px 14px;font-size:14px;color:var(--w70)}
-/* Reusable Home Assistant entity picker (.ha-picker) */
-.ss-pick-list.ha-picker{
-  display:flex;flex-direction:column;max-height:min(520px,70vh);padding:0;overflow:hidden;
-  right:auto;width:min(560px,calc(100vw - 32px));
-  border-color:var(--w25);box-shadow:0 16px 40px rgba(0,0,0,.55)
+/* Reusable Home Assistant entity picker: one dialog, where to look on the
+   left (search, types, areas) and the entities on the right in a grid. */
+html.ha-pk-lock{overflow:hidden}
+.ha-pk-modal{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(0,0,0,.65)}
+.ha-pk-modal[hidden]{display:none !important}
+.ha-pk-dialog{
+  width:min(1240px,100%);height:min(860px,100%);display:grid;grid-template-columns:300px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);background:var(--bg);border:1px solid var(--w25);border-radius:var(--r-lg);
+  box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden
 }
-.ha-picker[hidden]{display:none !important}
-.ha-pk-head{
-  flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 9px;
-  border-bottom:1px solid var(--w12);background:var(--bg)
+.ha-pk-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:18px 20px 16px;border-bottom:1px solid var(--w12)}
+.ha-pk-heading{flex:1;min-width:0}
+.ha-pk-title{margin:0;font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:var(--h-sec);line-height:1.2;color:var(--w100)}
+.ha-pk-meta{margin-top:4px;font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+button.ha-pk-reset,button.ha-pk-done{
+  flex:none;min-height:38px;padding:0 14px;border-radius:var(--r-sm);
+  font:500 12px/1 'Manrope',sans-serif;letter-spacing:.06em;text-transform:uppercase
 }
-.ha-pk-search-row{display:flex;align-items:center;gap:8px}
+button.ha-pk-reset{border:1px solid var(--w12);color:var(--w70);background:transparent}
+button.ha-pk-reset:hover{color:var(--w100);border-color:var(--w40)}
+button.ha-pk-done{color:var(--btn-on-fg);background:var(--w100);border:1px solid var(--w100)}
+.ha-pk-rail{display:flex;flex-direction:column;gap:18px;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px 14px 20px 20px;border-right:1px solid var(--w12)}
 .ha-picker .ha-pk-search{
-  flex:1 1 auto;width:100%;min-width:0;height:36px;min-height:36px;padding:6px 10px;margin:0;
+  flex:none;width:100%;box-sizing:border-box;height:40px;padding:8px 12px;margin:0;
   border:1px solid var(--edge);border-radius:var(--r-sm);background:var(--w06);
-  color:var(--w100);font:400 13.5px/1.3 'Manrope',sans-serif;letter-spacing:.01em;outline:none
+  color:var(--w100);font:400 14px/1.3 'Manrope',sans-serif;letter-spacing:.01em;outline:none
 }
 .ha-picker .ha-pk-search:focus{border-color:var(--w100);background:transparent}
 .ha-picker .ha-pk-search::placeholder{color:var(--w60)}
-button.ha-pk-reset{
-  flex:none;min-height:36px;padding:0 10px;border:1px solid var(--w12);border-radius:var(--r-sm);
-  font:500 12px/1 'Manrope',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--w70)
-}
-button.ha-pk-reset:hover{color:var(--w100);border-color:var(--w40)}
-.ha-pk-chips{
-  display:flex;flex-wrap:wrap;gap:6px;padding:2px 0
-}
-/* On a phone, one row that scrolls sideways, leaving room for the list. */
-@media (max-width:640px){.ha-pk-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}
-.ha-picker select.ha-pk-area{
-  flex:none;max-width:42%;height:36px;min-height:36px;padding:0 8px;border:1px solid var(--edge);border-radius:var(--r-sm);
-  background:var(--w06);color:var(--w100);font:400 13px/1.3 'Manrope',sans-serif
-}
-.ha-pk-group{
-  position:sticky;top:0;z-index:1;padding:8px 14px 5px;background:var(--bg);border-bottom:1px solid var(--w10);
-  font:600 11px/1.2 'Manrope',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--w60)
-}
-.ha-pk-opt.is-unavail .ha-pk-name,.ha-pk-opt.is-unavail .ha-pk-id{opacity:.55}
-.ha-pk-tag.off{color:var(--w60);background:var(--w06)}
-.ha-pk-where{flex:none;margin-left:auto;font-size:12px;color:var(--w60);white-space:nowrap}
+.ha-pk-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ha-pk-sec[hidden]{display:none}
+.ha-pk-sec-h{font:600 11px/1.2 'Manrope',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--w60)}
+.ha-pk-chips{display:flex;flex-wrap:wrap;gap:6px}
 button.ha-pk-chip{
-  flex:none;display:inline-flex;align-items:center;gap:5px;min-height:0;height:27px;padding:0 10px;
+  flex:none;display:inline-flex;align-items:center;gap:5px;min-height:0;height:28px;padding:0 10px;
   border-radius:999px;border:1px solid var(--w12);background:transparent;color:var(--w70);
   font:500 12px/1 'Manrope',sans-serif;letter-spacing:.01em;text-transform:none;white-space:nowrap
 }
@@ -1021,18 +1016,38 @@ button.ha-pk-chip.on:hover{color:var(--btn-on-fg);border-color:var(--w100)}
 button.ha-pk-chip.ha-pk-chip-unit{border-style:dashed}
 button.ha-pk-chip.ha-pk-chip-unit.on{border-style:solid}
 .ha-pk-chip-n{font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
-.ha-pk-meta{font-size:12px;color:var(--w60);font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.ha-pk-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
-.ha-pk-opt{
-  padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--w06);
-  display:flex;flex-direction:column;gap:4px;transition:background-color .12s ease
+.ha-pk-areas{display:flex;flex-direction:column;gap:2px}
+button.ha-pk-area-opt{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:34px;padding:0 10px;
+  border:0;border-radius:var(--r-sm);background:transparent;color:var(--w80);text-align:left;
+  font:500 13.5px/1.25 'Manrope',sans-serif;letter-spacing:.01em;text-transform:none
 }
-.ha-pk-opt:last-of-type{border-bottom:0}
-.ha-pk-opt:hover,.ha-pk-opt.act{background:rgba(var(--fg),.08)}
-.ha-pk-opt.is-current{box-shadow:inset 3px 0 0 var(--green);background:color-mix(in srgb,var(--green) 7%,transparent)}
+button.ha-pk-area-opt:hover{background:rgba(var(--fg),.06);color:var(--w100)}
+button.ha-pk-area-opt.on{background:var(--w10);color:var(--w100);box-shadow:inset 3px 0 0 var(--w100)}
+.ha-pk-area-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ha-pk-body{
+  min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-content:start;gap:8px
+}
+/* Flush with the top of the list, so nothing shows above it as it scrolls. */
+.ha-pk-group{
+  grid-column:1/-1;position:sticky;top:0;z-index:1;margin:0 -20px;padding:16px 20px 8px;background:var(--bg);
+  font:600 11px/1.2 'Manrope',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--w60)
+}
+.ha-pk-body>.ss-ha-empty,.ha-pk-body>.ha-pk-more{grid-column:1/-1}
+.ha-pk-body>.ha-pk-opt:first-child{margin-top:16px}
+.ha-pk-opt{
+  padding:10px 12px;cursor:pointer;border:1px solid var(--w10);border-radius:var(--r-sm);min-width:0;
+  display:flex;flex-direction:column;gap:5px;transition:background-color .12s ease,border-color .12s ease
+}
+.ha-pk-opt:hover,.ha-pk-opt.act{background:rgba(var(--fg),.07);border-color:var(--w25)}
+.ha-pk-opt.is-current{border-color:color-mix(in srgb,var(--green) 55%,transparent);background:color-mix(in srgb,var(--green) 7%,transparent)}
+.ha-pk-opt.is-used{cursor:default;opacity:.6}
+.ha-pk-opt.is-used:hover{background:transparent;border-color:var(--w10)}
+.ha-pk-opt.is-unavail .ha-pk-name,.ha-pk-opt.is-unavail .ha-pk-id{opacity:.55}
 .ha-pk-row1{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .ha-pk-name{
-  font:600 13.5px/1.35 'Manrope',sans-serif;color:var(--w100);
+  font:600 14px/1.35 'Manrope',sans-serif;color:var(--w100);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0
 }
 .ha-pk-badges{display:inline-flex;align-items:center;gap:6px;flex:none}
@@ -1046,7 +1061,10 @@ button.ha-pk-chip.ha-pk-chip-unit.on{border-style:solid}
 }
 .ha-pk-tag.cur{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .ha-pk-tag.used{color:var(--w70);background:var(--w10)}
+.ha-pk-tag.off{color:var(--w60);background:var(--w06)}
+.ha-pk-tag.video{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .ha-pk-row2{display:flex;align-items:center;gap:7px;min-width:0}
+.ha-pk-where{flex:none;margin-left:auto;font-size:12px;color:var(--w60);white-space:nowrap}
 .ha-pk-dom{
   flex:none;font:600 10.5px/1 'Manrope',sans-serif;letter-spacing:.04em;text-transform:uppercase;
   padding:2px 6px;border-radius:var(--r-sm);color:var(--purple-t);background:color-mix(in srgb,var(--purple-t) 14%,transparent)
@@ -1064,11 +1082,24 @@ mark.ha-pk-hl{
   border-radius:2px;padding:0 1px
 }
 button.ha-pk-more{
-  display:block;width:calc(100% - 24px);margin:8px 12px;min-height:36px;padding:6px 12px;
+  display:block;width:100%;margin:8px 0 0;min-height:38px;padding:6px 12px;
   border:1px dashed var(--w25);border-radius:var(--r-sm);background:transparent;
   color:var(--w80);font:500 12.5px/1.2 'Manrope',sans-serif;letter-spacing:.02em;text-transform:none
 }
 button.ha-pk-more:hover{color:var(--w100);border-color:var(--w60);background:rgba(var(--fg),.04)}
+/* A phone: the whole screen, the filters above the list as rows that scroll sideways. */
+@media (max-width:760px){
+  .ha-pk-modal{padding:0}
+  .ha-pk-dialog{width:100%;height:100%;border:0;border-radius:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  .ha-pk-top{padding:14px 16px 12px}
+  .ha-pk-rail{overflow:visible;gap:10px;padding:12px 16px;border-right:0;border-bottom:1px solid var(--w12)}
+  .ha-pk-sec-h{display:none}
+  .ha-pk-chips,.ha-pk-areas{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:6px}
+  button.ha-pk-area-opt{flex:none;width:auto;min-height:28px;height:28px;padding:0 10px;border:1px solid var(--w12);border-radius:999px;font-size:12px}
+  button.ha-pk-area-opt.on{box-shadow:none;background:var(--w100);border-color:var(--w100);color:var(--btn-on-fg)}
+  .ha-pk-body{padding:0 16px 16px;grid-template-columns:minmax(0,1fr)}
+  .ha-pk-group{margin:0 -16px;padding:14px 16px 8px}
+}
 .ss-ent-label-row,.ss-li-label{display:flex;align-items:center;gap:10px;margin-top:6px}
 .ss-ent-label-row label,.ss-li-label label{font-size:14px;color:var(--w80);min-width:48px;flex-shrink:0}
 .ss-ent-label-row input,.ss-li-label input{
@@ -1606,6 +1637,8 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-label{width:100%;min-width:0;box-sizing:border-box;height:34px;font-family:'Manrope';font-size:13px;color:var(--w100);background:transparent;border:1px solid var(--edge);padding:0 10px;border-radius:var(--r-sm);outline:none}
 .ha-bar-label:focus{border-color:var(--w100)}
 .ha-bar-ctl[aria-pressed="false"]{color:transparent}
+.ha-bar-ctl.ha-bar-full svg{display:block;margin:auto}
+.ha-bar-ctl.ha-bar-full[aria-pressed="false"]{color:var(--w40)}
 .ha-bar-legend{margin-top:10px;max-width:none;display:flex;align-items:center;gap:8px}
 /* The Control button as the rows draw it, smaller, so the note points at it. */
 .ha-bar-legend-box{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--edge);border-radius:var(--r-sm);color:var(--w80);font-size:13px;line-height:1}

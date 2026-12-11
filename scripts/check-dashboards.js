@@ -4363,11 +4363,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (!/full/.test(await page.locator('#preview').getAttribute('class'))) fail('OK did not grow the preview to the player');
     if (streams.length !== 1) fail('the preview grown to the player opened the stream again');
     if (!await waitUntil(page, () => leases.some(l => l.full === true))) fail('the player did not say it is full screen');
-    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: play as MPEG-TS'));
+    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: Play as MPEG-TS'));
     await otherFormat();
     await page.waitForFunction(() => /x1\.ts/.test(document.getElementById('pvVideo').getAttribute('src')));
     await playing();
-    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
+    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: Play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
 
     refuseOutput = true;
     const beforeRefused = streams.length;
@@ -5208,15 +5208,26 @@ async function visitSaverEntitySlots(browser, base, problems) {
     await label.press('Tab');
     await page.keyboard.type('xyz');
     await page.waitForTimeout(900);
-    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
-    if (!focused || !focused.startsWith('ss-')) fail('focus left the fields after a save: ' + focused);
-    const typed = await page.evaluate(id => document.getElementById(id) && document.getElementById(id).value, focused);
+    // Typing in an entity field opens the picker with what was typed, in its search.
+    const focused = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a ? { id: a.id, picker: a.classList.contains('ha-pk-search'), value: a.value } : {};
+    });
+    if (!focused.picker && !(focused.id || '').startsWith('ss-')) fail('focus left the fields after a save: ' + focused.id);
     if (slots.sensor_1.label !== 'Lounge') fail('the label was not saved');
-    if (focused && focused.indexOf('ss-ent-') === 0 && !/xyz$/.test(typed || '')) fail('what was typed in the next field was lost: ' + typed);
+    if ((focused.picker || (focused.id || '').indexOf('ss-ent-') === 0) && !/xyz$/.test(focused.value || '')) {
+      fail('what was typed in the next field was lost: ' + focused.value);
+    }
+    if (focused.picker) {
+      await page.waitForTimeout(400);
+      if (slots.sensor_2.entity !== 'sensor.office') fail('opening the picker saved what was typed as the entity: ' + slots.sensor_2.entity);
+      await page.keyboard.press('Escape');
+      await page.locator('.ha-pk-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    }
 
     // Open the reusable entity picker, filter by type, and ensure Escape closes only the picker.
     await page.locator('button[onclick*="ssHaToggle"][onclick*="sensor_1"]').click();
-    const list1 = page.locator('#ss-ha-list-sensor_1:not([hidden])');
+    const list1 = page.locator('.ha-pk-modal:not([hidden])');
     await list1.waitFor({ timeout: 3000 });
     await list1.locator('.ha-pk-chip', { hasText: 'Weather' }).click();
     const weatherOpt = list1.locator('.ha-pk-opt[data-entity="weather.home"]');
@@ -5225,7 +5236,7 @@ async function visitSaverEntitySlots(browser, base, problems) {
       fail('domain filter chip did not filter out sensor entities');
     }
     await list1.locator('.ha-pk-search').press('Escape');
-    if (!(await page.locator('#ss-ha-list-sensor_1').isHidden())) fail('Escape did not close the open entity picker');
+    if (!(await page.locator('.ha-pk-modal').isHidden())) fail('Escape did not close the open entity picker');
     if (await page.locator('#ha-modal').isHidden()) fail('Escape closed the parent modal instead of only the entity picker');
   } catch (e) {
     fail(e.message);

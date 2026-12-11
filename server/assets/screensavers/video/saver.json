@@ -17,7 +17,9 @@
     "pt-br": "Vídeo",
     "ru": "Видео",
     "en": "Video",
+    "cs": "Video",
     "sv": "Video",
+    "tr": "Video",
     "vi": "Video"
   },
   "description": {
@@ -33,7 +35,9 @@
     "pt-br": "Vídeos sem som da playlist do Home, com legendas sincronizadas quando disponíveis.",
     "ru": "Видео без звука из списка Home с временными подписями, если они доступны.",
     "en": "Muted videos from the Home playlist, with timed captions where available.",
+    "cs": "Videa bez zvuku z playlistu Home s časovanými titulky, pokud jsou k dispozici.",
     "sv": "Ljudlösa videor från Home-spellistan, med tidsstyrda bildtexter där de finns.",
+    "tr": "Home oynatma listesindeki sessiz videolar, varsa zamanlı altyazılarla.",
     "vi": "Video tắt tiếng từ danh sách phát của Màn hình chính, kèm chú thích theo thời gian khi có sẵn."
   },
   "license": "MIT",

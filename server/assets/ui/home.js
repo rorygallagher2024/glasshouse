@@ -1611,13 +1611,13 @@ let homeHaListReading = false;
 onHaEntitiesReset(() => { homeHaList = null; homeHaListReading = false; });
 
 haPickerRegister('home:info', {
-  listId: 'home-info-picker',
+  max: HOME_INFO_SLOTS,
   inputId: 'home-info-add',
   getUsedIds: () => (homeInfoList || []).map(l => l.entity),
   onPick: id => {
     const inp = q('home-info-add');
     if (inp) inp.value = id;
-    homeInfoAdd();
+    return homeInfoAdd();
   }
 });
 
@@ -1762,7 +1762,7 @@ function homeInfoDraw() {
 function homeInfoCommit(lines) {
   homeInfoList = lines;
   homeInfoDraw();
-  homeSaveLayout({ infoLines: lines });
+  return homeSaveLayout({ infoLines: lines });
 }
 
 function homeInfoAdd() {
@@ -1787,9 +1787,10 @@ function homeInfoAdd() {
   haPickerCloseAll();
   lines.push({ entity, attribute: '', label: '', before: '' });
   input.value = '';
-  homeInfoCommit(lines);
+  const saved = homeInfoCommit(lines);
   const hit = haEntityLookup(entity) || (homeHaList ? homeHaList.entities.find(e => e.id === entity) : null);
   homeInfoSay(t('home.info.added', 'Added {name} as line {n}.', { name: (hit && hit.name) || entity, n: lines.length }));
+  return saved;
 }
 
 function homeInfoRemove(i) {

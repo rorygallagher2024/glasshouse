@@ -61,6 +61,22 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .bare #text{display:none}
 #card.compact.bare{width:auto;padding:16px 16px 26px}
 .compact.bare #cam,.compact.bare #live{margin:0}
+/* Full screen: the picture fills it at its own shape, the title over its top. */
+#card.full{left:0;top:0;width:1920px;height:1080px;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;
+  -webkit-transform:none;transform:none}
+.full #cam,.full #live{width:1920px;height:1080px;margin:0;border-radius:0;object-fit:contain;background:#000}
+.full #text{position:absolute;left:0;top:0;right:0;padding:44px 64px 80px;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,.7),rgba(0,0,0,0));background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
+.full #title{padding:0;font-size:40px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.full #message{padding:0}
+.full #buttons{text-align:left;padding:0}
+.full #wait i{width:80px;height:80px;border-width:6px}
+.full #bar{left:0;right:0;bottom:0;height:5px;border-radius:0;background:rgba(255,255,255,.15)}
+.full #left{background:rgba(255,255,255,.5)}
+/* A camera opened to watch closes itself unseen, after ten minutes: no countdown. */
+.watch #bar{display:none}
+#card.watch{padding-bottom:30px}
+#card.full.watch{padding-bottom:0}
 </style>
 </head>
 <body>
@@ -216,6 +232,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var canvas = $('live');
     opts.canvas = canvas;
     opts.onSize = function (w, h) {
+      // Full screen: the video's own size, up to the screen's; CSS fits it.
+      if (c && c.size === 'full') {
+        var scale = Math.min(1, 1920 / w, 1080 / h);
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        return;
+      }
       var width = c && c.size === 'compact' ? 240 : 680;
       canvas.width = width;
       canvas.height = Math.round(width * h / w);
@@ -252,7 +275,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   // The picture's box to the camera's own shape, at the card's width.
   function fitPicture(w, h) {
-    if (!(w > 0 && h > 0) || !c) return;
+    // Full screen keeps the screen's box, and the picture fits inside it.
+    if (!(w > 0 && h > 0) || !c || c.size === 'full') return;
     var width = c.size === 'compact' ? 240 : 680;
     var height = Math.round(width * h / w) + 'px';
     $('cam').style.height = height;
@@ -342,7 +366,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
-    $('card').className = (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare');
+    $('card').className = (c.size === 'full' ? 'full' + (hasText(c) ? '' : ' bare')
+      : (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare')) +
+      (c.watch ? ' watch' : '');
+    // A box fitted to an earlier card's camera, or size, starts again.
+    $('cam').style.height = '';
+    $('live').style.height = '';
     $('title').textContent = c.title || '';
     $('message').textContent = c.message || '';
     var html = hasRestart(c) ? '<div class="btn again" data-i="-1">' + AGAIN_ICON + '</div>' : '';

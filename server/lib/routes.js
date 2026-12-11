@@ -2572,6 +2572,8 @@ function handleRequest(req, res) {
         ok: !!r.ok,
         configured: true,
         entities: r.entities || [],
+        // Whether this TV plays a camera's video, for the picker's labels.
+        tvVideo: !!(haCameraModule && haCameraModule.videoOnTv && haCameraModule.videoOnTv()),
         error: r.error
       }));
     });
