@@ -462,7 +462,7 @@
  "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Kikapcsolt Quick Start+ mellett a Glasshouse megakadályozza, hogy az LG Kezdőképernyő megnyíljon a TV bekapcsolásakor, így az nem jelenik meg a Glasshouse Home előtt. A TV ilyenkor az utolsó bemeneten indul, ami bekapcsolhat egy csatlakoztatott eszközt. Bekapcsolva először az LG Kezdőképernyő nyílik meg, ha a Kezdőképernyő bekapcsoláskor be van kapcsolva."},
  "home.hideLg": {"text": "Az LG Kezdőképernyő elrejtése a TV indulásakor", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Nyomja meg újra az elrejtéshez", "from": "Press again to hide it"},
- "home.hideLgDesc": {"text": "Hidegindítás után körülbelül 25 másodpercig, amíg a Glasshouse Home át nem veszi a helyét, az LG Kezdőképernyő fekete képernyőként nyílik meg a saját tartalma helyett.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
+ "home.hideLgDesc": {"text": "Hidegindítás után az LG kezdőképernyője nem jelenik meg, amíg a Glasshouse Home meg nem nyílik: webOS 9 alatt körülbelül 25 másodpercig fekete képernyőként, webOS 11 alatt pedig a Glasshouse Home már az elejétől a helyén van. webOS 11 alatt ennek vagy a Glasshouse Home-nak a kikapcsolása a következő újraindítás után lép életbe.", "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."},
  "home.hint.desc": {"text": "Csempék és sorok mozgatása vagy elrejtése. Az LG Kezdőképernyő az Alkalmazások sor utolsó csempéje.", "from": "Move or hide tiles and rows. LG's Home is the last tile in Apps."},
  "home.hint.title": {"text": "Az elrendezéshez tartsa lenyomva az OK gombot", "from": "Hold OK to arrange"},
  "home.historyNote": {"text": "Az alkalmazások az LG sorrendjében vannak. Ha a Speciális részben az Előzmények be van kapcsolva, az új alkalmazások használati gyakoriság szerint kerülnek a helyükre.", "from": "Apps are in LG's order. With History switched on in Advanced, new apps are placed by how much each is used."},
@@ -1208,7 +1208,6 @@
  "srv.home.sideIcons": {"text": "Oldalsó gombok", "from": "Side buttons"},
  "srv.home.sideIcons.desc": {"text": "A profil, az értesítések, a beállítások és a keresés gombjai a szalaghirdetés mellett. A beállítások és a keresés továbbra is elérhetők a távirányító megfelelő gombjaival.", "from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons."},
  "srv.home.startLayoutFailed": {"text": "a TV nem módosította az LG Kezdőképernyő elrendezését", "from": "the TV would not change LG's Home's layout"},
- "srv.home.startLayoutWebos9": {"text": "Az LG Kezdőképernyő indításkori elrejtése csak webOS 9 rendszeren lehetséges.", "from": "LG's Home can be hidden at start on webOS 9 only."},
  "srv.home.startingToast": {"text": "A Glasshouse Home indul. Néhány másodpercen belül megnyílik.", "from": "Glasshouse Home is starting. It opens in a few seconds."},
  "srv.home.unknownInput": {"text": "Nincs ilyen bemenet", "from": "There is no such input"},
  "srv.home.unknownPart": {"text": "A Kezdőképernyőnek nincs ilyen része", "from": "There is no such part of the Home screen"},
@@ -2206,7 +2205,7 @@
  "tv.audio.readFailed": {"text": "A hangadatok nem érhetők el", "from": "Audio readings unavailable"},
  "tv.audio.receiverFormat": {"text": "Erősítő: {format}", "from": "Receiver: {format}"},
  "audio.readFailed": {"text": "A TV hangbeállításai és hangadatai nem olvashatók.", "from": "The TV’s sound settings and audio readings could not be read."},
- "home.hideLgWarn": {"text": "Figyelem: ha a Glasshouse leáll (például mert egy firmware-frissítés eltávolítja a rootjogosultságot), az LG Kezdőképernyő fekete marad, amíg SSH-n keresztül vissza nem állítják.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."},
+ "home.hideLgWarn": {"text": "Figyelem: ha a Glasshouse leáll (például egy rootot eltávolító firmware-frissítés után), a TV kezdőképernyője fekete marad, amíg SSH-n keresztül vissza nem állítják.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.arrange.folder": {"text": "Be a További alkalmazásokba vagy ki onnan", "from": "Into or out of More apps"},
  "home.arrange.folderAppsOnly": {"text": "Csak alkalmazások kerülhetnek a További alkalmazásokba", "from": "Only apps go into More apps"},
  "home.arrange.isInFolder": {"text": "{name} (a További alkalmazásokban)", "from": "{name} (in More apps)"},
@@ -4610,6 +4609,7 @@
  "home.tv.watchPrev": {"text": "Előző", "from": "Previous"},
  "home.tv.watchPage": {"text": "{page} / {total}. oldal", "from": "Page {page} of {total}"},
  "home.tv.watchNextPage": {"text": "Következő", "from": "Next"},
+ "srv.home.hideAtStartVersions": {"text": "Az LG kezdőképernyője csak webOS 9 és 11 alatt rejthető el indításkor.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."},
  "srv.habar.hvacAuto": {"text": "Automatikus", "from": "Auto"},
  "srv.habar.hvacCool": {"text": "Hűtés", "from": "Cool"},
  "srv.habar.hvacDry": {"text": "Szárítás", "from": "Dry"},
@@ -4622,5 +4622,8 @@
  "ha.picker.done": {"text": "Kész", "from": "Done"},
  "ha.picker.types": {"text": "Típusok", "from": "Types"},
  "ha.picker.areas": {"text": "Területek", "from": "Areas"},
- "ha.picker.addedOf": {"text": "{n} / {max} hozzáadva", "from": "{n} of {max} added"}
+ "ha.picker.addedOf": {"text": "{n} / {max} hozzáadva", "from": "{n} of {max} added"},
+ "home.lgHomeAfterRestart": {"text": "Kikapcsolva. A Glasshouse Home a TV újraindításáig a TV kezdőképernyője marad, mert az LG kezdőképernyője indításkor rejtve van.", "from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts."},
+ "srv.home.lgHomeHidden": {"text": "Az LG kezdőképernyője nem nyitható meg, amíg indításkor rejtve van. Kapcsolja ki „Az LG Kezdőképernyő elrejtése a TV indulásakor” beállítást, majd indítsa újra a TV-t.", "from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV."},
+ "srv.home.notAnsweringRestart": {"text": "A Glasshouse még nem válaszol. Ha továbbra sem válaszol, indítsa újra a TV-t.", "from": "Glasshouse is not answering yet. If it stays silent, restart the TV."}
 }

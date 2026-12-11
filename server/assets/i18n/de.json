@@ -74,7 +74,7 @@
  "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Bei ausgeschaltetem Quick Start+ verhindert Glasshouse, dass sich LGs Home beim Einschalten des TVs öffnet, damit es nicht vor Glasshouse Home zu sehen ist. Der TV startet dann mit dem zuletzt genutzten Eingang, was ein angeschlossenes Gerät einschalten kann. Eingeschaltet öffnet sich zuerst LGs Home, wenn „Home beim Einschalten öffnen“ aktiv ist."},
  "home.hideLg": {"text": "LGs Home beim Start des TVs ausblenden", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Noch einmal drücken zum Ausblenden", "from": "Press again to hide it"},
- "home.hideLgDesc": {"text": "Etwa 25 Sekunden nach einem Kaltstart, bis Glasshouse Home seinen Platz einnimmt, öffnet sich LGs Home als schwarzer Bildschirm statt mit eigenem Inhalt.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
+ "home.hideLgDesc": {"text": "Nach einem Kaltstart bleibt LGs Home vom Bildschirm fern, bis Glasshouse Home öffnet: unter webOS 9 als schwarzer Bildschirm für etwa 25 Sekunden, unter webOS 11 mit Glasshouse Home von Anfang an an seiner Stelle. Unter webOS 11 wirkt das Ausschalten dieser Option oder von Glasshouse Home erst nach dem nächsten Neustart.", "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."},
  "home.hint.desc": {"text": "Kacheln und Reihen verschieben oder ausblenden. LG Home ist die letzte Kachel bei Apps.", "from": "Move or hide tiles and rows. LG's Home is the last tile in Apps."},
  "home.hint.title": {"text": "OK halten zum Anordnen", "from": "Hold OK to arrange"},
  "home.historyNote": {"text": "Apps stehen in LGs Reihenfolge. Mit eingeschalteter Historie unter Erweitert werden neue Apps nach Nutzung einsortiert.", "from": "Apps are in LG's order. With History switched on in Advanced, new apps are placed by how much each is used."},
@@ -151,7 +151,7 @@
  "home.wall.uploadHelp": {"text": "JPEG, PNG oder WebP, bis 25 MB. Bilder werden vor dem Hochladen auf 1920 × 1080 angepasst – die Größe, in der Glasshouse Home gezeichnet wird – und füllen den Bildschirm.", "from": "JPEG, PNG or WebP, up to 25 MB. Images are resized to fit 1920 × 1080, the size Glasshouse Home is drawn at, before upload, and fill the screen."},
  "home.wall.uploading": {"text": "Wird hochgeladen…", "from": "Uploading…"},
  "lang.partial": {"text": "{name} (teilweise)", "from": "{name} (partial)"},
- "home.hideLgWarn": {"text": "Warnung: Läuft Glasshouse nicht mehr (etwa nach einem Firmware-Update, das Root entfernt), bleibt LGs Home schwarz, bis es per SSH zurückgesetzt wird.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."},
+ "home.hideLgWarn": {"text": "Warnung: Läuft Glasshouse nicht mehr (etwa nach einem Firmware-Update, das Root entfernt), bleibt das Home des Fernsehers schwarz, bis es per SSH zurückgesetzt wird.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.wall.add": {"text": "Bild hinzufügen", "from": "Add a picture"},
  "home.wall.choose": {"text": "Bild für {name} wählen", "from": "Choose a picture for {name}"},
  "home.wall.clearAll": {"text": "Alle entfernen", "from": "Remove all"},
@@ -1291,10 +1291,14 @@
  "srv.remoteKeys.homeGuide": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyHome": {"text": "Glasshouse-IPTV-Guide", "from": "Glasshouse IPTV guide"},
  "home.tv.guideKeyDesc": {"text": "LGs Programmführer listet Antennen- und Satellitensender; der Glasshouse-IPTV-Guide listet die hier hinzugefügten IPTV-Sender. Info in der IPTV-Reihe öffnet ihn in beiden Fällen.", "from": "LG’s guide lists the aerial and satellite channels; Glasshouse IPTV guide lists the IPTV channels added here. Info on the IPTV row opens it either way."},
+ "srv.home.hideAtStartVersions": {"text": "LGs Startseite lässt sich beim Start nur unter webOS 9 und 11 ausblenden.", "from": "LG's Home can be hidden at start on webOS 9 and 11 only."},
  "ha.picker.titleAdd": {"text": "Entitäten hinzufügen", "from": "Add entities"},
  "ha.picker.titleOne": {"text": "Entität wählen", "from": "Choose an entity"},
  "ha.picker.done": {"text": "Fertig", "from": "Done"},
  "ha.picker.types": {"text": "Typen", "from": "Types"},
  "ha.picker.areas": {"text": "Bereiche", "from": "Areas"},
- "ha.picker.addedOf": {"text": "{n} von {max} hinzugefügt", "from": "{n} of {max} added"}
+ "ha.picker.addedOf": {"text": "{n} von {max} hinzugefügt", "from": "{n} of {max} added"},
+ "home.lgHomeAfterRestart": {"text": "Ausgeschaltet. Glasshouse Home bleibt das Home des Fernsehers, bis er neu startet, weil LGs Home beim Start ausgeblendet wird.", "from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts."},
+ "srv.home.lgHomeHidden": {"text": "LGs Home kann nicht öffnen, solange es beim Start ausgeblendet wird. Schalte „LGs Home beim Start des TVs ausblenden“ aus und starte den Fernseher neu.", "from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV."},
+ "srv.home.notAnsweringRestart": {"text": "Glasshouse antwortet noch nicht. Bleibt es still, starte den Fernseher neu.", "from": "Glasshouse is not answering yet. If it stays silent, restart the TV."}
 }

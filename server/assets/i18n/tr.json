@@ -1009,8 +1009,8 @@
   "home.hidden": {"from": "Hidden", "text": "Gizli"},
   "home.hideLg": {"from": "Hide LG’s Home while the TV starts", "text": "TV açılırken LG’nin Ana ekranını gizle"},
   "home.hideLgConfirm": {"from": "Press again to hide it", "text": "Gizlemek için tekrar basın"},
-  "home.hideLgDesc": {"from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own.", "text": "Soğuk başlatmadan sonraki yaklaşık 25 saniye boyunca, Glasshouse Home yerini alana kadar LG’nin Ana ekranı kendi görüntüsü yerine siyah ekran olarak açılır."},
-  "home.hideLgWarn": {"from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH.", "text": "Uyarı: Glasshouse çalışmayı durdurursa (örneğin bir yazılım güncellemesi root'u kaldırırsa), LG’nin Ana ekranı SSH üzerinden geri alınana kadar siyah kalır."},
+  "home.hideLgDesc": {"from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.", "text": "Soğuk başlatmadan sonra LG'nin Ana Ekranı, Glasshouse Home açılana kadar ekrana gelmez: webOS 9'da yaklaşık 25 saniye siyah ekran olarak, webOS 11'de ise Glasshouse Home en baştan onun yerinde olarak. webOS 11'de bu ayarı veya Glasshouse Home'u kapatmak bir sonraki yeniden başlatmadan sonra geçerli olur."},
+  "home.hideLgWarn": {"from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.", "text": "Uyarı: Glasshouse çalışmayı bırakırsa (örneğin bir yazılım güncellemesi root'u kaldırırsa), TV'nin Ana Ekranı SSH ile geri getirilene kadar siyah kalır."},
   "home.hideUnused": {"from": "Hide inputs with nothing connected", "text": "Bağlı bir şey olmayan girişleri gizle"},
   "home.hideUnusedDesc": {"from": "Leaves inputs with nothing plugged in out of the Inputs row, instead of showing them greyed out. They still show while arranging.", "text": "Bağlı bir şey olmayan girişleri gri göstermek yerine Girişler satırının dışında bırakır. Düzenlerken yine görünürler."},
   "home.highlight.charcoal": {"from": "Charcoal", "text": "Kömür"},
@@ -3096,7 +3096,6 @@
   "srv.home.sideIcons": {"from": "Side buttons", "text": "Yan düğmeler"},
   "srv.home.sideIcons.desc": {"from": "The profile, notifications, settings and search buttons beside the banner. Settings and search stay on the remote's own buttons.", "text": "Afişin yanındaki profil, bildirimler, ayarlar ve arama düğmeleri. Ayarlar ve arama, kumandanın kendi düğmelerinde kalır."},
   "srv.home.startLayoutFailed": {"from": "the TV would not change LG's Home's layout", "text": "TV, LG'nin Ana ekran düzenini değiştirmedi"},
-  "srv.home.startLayoutWebos9": {"from": "LG's Home can be hidden at start on webOS 9 only.", "text": "LG'nin Ana ekranı açılışta yalnızca webOS 9'da gizlenebilir."},
   "srv.home.startingToast": {"from": "Glasshouse Home is starting. It opens in a few seconds.", "text": "Glasshouse Home başlatılıyor. Birkaç saniye içinde açılacak."},
   "srv.home.unknownBanner": {"from": "There is no such banner picture", "text": "Böyle bir afiş resmi yok"},
   "srv.home.unknownInput": {"from": "There is no such input", "text": "Böyle bir giriş yok"},
@@ -4622,5 +4621,9 @@
   "home.tv.keySubtitles": {"from": "Blue: Subtitles", "text": "Mavi: Altyazılar"},
   "home.tv.keyStream": {"from": "Yellow: Stream", "text": "Sarı: Yayın"},
   "home.tv.keyPlayAs": {"from": "Yellow: Play as {format}", "text": "Sarı: {format} olarak oynat"},
-  "home.tv.keyMenu": {"from": "Hold OK: Menu", "text": "OK basılı tutun: Menü"}
+  "home.tv.keyMenu": {"from": "Hold OK: Menu", "text": "OK basılı tutun: Menü"},
+  "home.lgHomeAfterRestart": {"from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts.", "text": "Kapatıldı. LG'nin Ana Ekranı başlangıçta gizlendiği için Glasshouse Home, TV yeniden başlayana kadar TV'nin Ana Ekranı olarak kalır."},
+  "srv.home.lgHomeHidden": {"from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV.", "text": "LG'nin Ana Ekranı başlangıçta gizliyken açılamaz. \"TV açılırken LG’nin Ana ekranını gizle\" ayarını kapatın ve TV'yi yeniden başlatın."},
+  "srv.home.notAnsweringRestart": {"from": "Glasshouse is not answering yet. If it stays silent, restart the TV.", "text": "Glasshouse henüz yanıt vermiyor. Yanıt vermemeye devam ederse TV'yi yeniden başlatın."},
+  "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "LG'nin Ana Ekranı başlangıçta yalnızca webOS 9 ve 11'de gizlenebilir."}
 }
