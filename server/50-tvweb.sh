@@ -328,6 +328,8 @@ lg_home_pids() {
 # where home.json holds none; where bootd opened Home itself, the checks below
 # find Home rather than the input.
 home_open_at_boot() {
+  # Off chosen on the dashboard, whatever LG's setting reads at this start (#2048).
+  grep -q '"lgAutoLaunch"[[:space:]]*:[[:space:]]*"off"' /var/lib/tvweb/home.json 2>/dev/null && return 0
   grep -q '"lgAutoLaunch"[[:space:]]*:[[:space:]]*"on"' /var/lib/tvweb/home.json 2>/dev/null ||
     luna-send -n 1 luna://com.webos.service.settings/getSystemSettings \
       '{"category":"general","keys":["homeAutoLaunch"]}' 2>/dev/null |

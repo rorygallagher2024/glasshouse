@@ -2073,13 +2073,32 @@ step('a delayed wake never overrides a source choice or outlives its wake', func
 });
 
 step('switched on in LG\'s settings while Glasshouse Home is on, auto launch is kept as on and off again at start', function (done) {
-  start({ enabled: true, lgAutoLaunch: 'off' });
+  start({ enabled: true });
   tv.settings.homeAutoLaunch = 'on';
   tv.settings.quickStartMode = 'off';
   home.start(function () {
     assert.strictEqual(tv.settings.homeAutoLaunch, 'off');
     assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, 'on');
     home.disable(function () { done(); });
+  });
+});
+
+// A CX (webOS 5.6.2) read LG's setting as on again at each start (#2048).
+step('Open Home at power-on chosen off stays off when LG\'s setting reads on at the next start', function (done) {
+  start({ enabled: true, lgAutoLaunch: 'off' });
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.quickStartMode = 'off';
+  home.start(function () {
+    assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'held off');
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, 'off', 'the choice kept');
+    home.status(function (st) {
+      assert.strictEqual(st.homeAutoLaunch, false);
+      home.disable(function (r) {
+        assert.ok(r.ok, r.error);
+        assert.strictEqual(tv.settings.homeAutoLaunch, 'off', 'put back as chosen');
+        done();
+      });
+    });
   });
 });
 
@@ -2104,7 +2123,7 @@ step('Open Home at power-on updates LG\'s setting or the held preference, and st
               assert.ok(r2.ok);
               assert.strictEqual(tv.settings.homeAutoLaunch, 'off');
               assert.strictEqual(home.autoLaunchHeld(), false);
-              assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, null);
+              assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')).lgAutoLaunch, 'off');
               home.status(function (st3) {
                 assert.strictEqual(st3.homeAutoLaunch, false);
                 home.setAutoLaunch(true, function (r3) {
