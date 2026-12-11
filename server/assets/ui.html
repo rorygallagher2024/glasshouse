@@ -2253,10 +2253,26 @@
       <div class="prot-main">
         <div class="prot-title" data-t="home.search">Search</div>
         <div class="prot-desc" data-t="home.searchDesc">Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.</div>
-        <div class="pv-note warn" data-t="home.searchPrivacy">What is typed is sent to LG’s search, as with LG’s own Search, and to nowhere else. Switched off, the search mark goes and nothing typed leaves the TV.</div>
+        <div class="pv-note warn" data-t="home.searchPrivacy">What is typed is sent to LG’s search, as with LG’s own Search, and to the Jellyfin servers saved for it, and to nowhere else. Switched off, the search mark goes and nothing typed leaves the TV.</div>
         <div class="pv-note warn" id="home-search-blocked" hidden><span id="home-search-blocked-text"></span> <a href="?tab=privacy" onclick="event.preventDefault(); showTab('privacy'); const ad = q('pv-adv'); if (ad) { ad.open = true; ad.scrollIntoView({ block: 'start' }); }" data-t="home.searchBlockedLink">Open the ad blocker</a></div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-search" onclick="homeSearch()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-jellyfin-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.jellyfin">Jellyfin servers</div>
+        <div class="prot-desc" data-t="home.jellyfinDesc">Films and series on the Jellyfin servers saved here join the results, opened in Litefin at the title. Make an API key for each in Jellyfin’s dashboard, under API keys.</div>
+        <form class="toast-form home-jellyfin-form" onsubmit="event.preventDefault();homeJellyfinSave();">
+          <input type="text" id="home-jellyfin-url" placeholder="http://192.168.1.10:8096" translate="no" maxlength="300" autocomplete="off" spellcheck="false" aria-label="Server address" data-t-aria-label="home.jellyfinUrl">
+          <input type="password" id="home-jellyfin-key" placeholder="API key" data-t-placeholder="home.jellyfinKey" maxlength="64" autocomplete="new-password" spellcheck="false">
+          <button type="submit" id="home-jellyfin-save" data-t="home.jellyfinAdd">Add</button>
+        </form>
+        <div class="sub" id="home-jellyfin-note" role="status"></div>
+        <div class="home-jellyfin-saved">
+          <div class="home-jellyfin-saved-h" data-t="home.jellyfinSavedList">Saved Jellyfin servers</div>
+          <div id="home-jellyfin-servers"></div>
+        </div>
+      </div>
     </div>
   </div>
   </div>

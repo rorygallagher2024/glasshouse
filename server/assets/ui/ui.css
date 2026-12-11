@@ -1482,7 +1482,7 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 #advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#remotepane .prot-table,#audiopane .prot-table,#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid):not(.apps-surface),#homepane .prot-table:not(#home-rows .prot-table):not(#home-recents .prot-table):not(#home-ch-list),#iptvpane .prot-table,#hw-specs,.pv-adid-rows{
   display:grid;column-gap:clamp(30px,4vw,52px);
   grid-template-columns:repeat(auto-fill,minmax(min(100%,max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))),1fr))}
-.row-alone,.home-weather-place,#ssh-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
+.row-alone,.home-weather-place,#ssh-row,#home-jellyfin-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
 /* On the Audio tab a row left alone in two columns keeps its text and control
    to the first column's width, so the control stays beside a short text; its
    rule still crosses the page. Two columns start at 680px plus the gap. */
@@ -2027,6 +2027,13 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 .prot-main{flex:1;min-width:0}
 .home-weather-place{padding:4px 0 16px;border-bottom:1px solid var(--w06)}
 .home-weather-place .toast-form{margin:12px 0}
+.home-jellyfin-form{flex-wrap:wrap}
+.home-jellyfin-form input{flex:1 1 200px;min-width:0}
+.home-jellyfin-saved{margin-top:18px}
+.home-jellyfin-saved-h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin-bottom:4px}
+.home-jellyfin-server{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--w12)}
+.home-jellyfin-server .prot-main{flex:1;min-width:0}
+.home-jellyfin-none{padding:12px 0;border-top:1px solid var(--w12);color:var(--w60)}
 .home-weather-results{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .home-weather-results:empty{display:none}
 .home-weather-credit{opacity:.7;margin-top:6px}
