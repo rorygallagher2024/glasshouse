@@ -4535,6 +4535,52 @@ async function visitHomeInternetTv(browser, base, problems) {
  * time on a phone, and the TV app's lists from the
  * remote. Each edit is the POST the server would get.
  */
+// A first visit with no source: Free-TV is added in one click, and with a playlist read but no lineup yet the
+// tab offers Pick channels alone, leaving out the settings that act on channels.
+async function visitIptvFirstRun(browser, base, problems) {
+  const fail = m => problems.push('IPTV first run: ' + m);
+  const posts = [];
+  let playlists = [];
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url());
+    const reply = body => r.fulfill({ json: body });
+    if (r.request().method() === 'POST' && url.pathname.endsWith('/playlists')) {
+      const body = JSON.parse(r.request().postData() || '{}');
+      posts.push(body);
+      playlists = [{ id: 'p1', kind: 'm3u', label: body.label, ready: true, channels: 2182, groups: 97 }];
+      return reply({ ok: true });
+    }
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: 0, playlists });
+    if (url.pathname.endsWith('/lineup')) return reply({ ok: true, channels: [], sections: [], favourites: [], lists: [] });
+    if (url.pathname.endsWith('/reminders')) return reply({ ok: true, reminders: [] });
+    if (url.pathname.endsWith('/recordings')) return reply({ ok: true, recordings: [] });
+    return reply({ ok: true });
+  });
+  try {
+    await page.goto(base + '/?tab=iptv');
+    const free = page.locator('#iptvpane .iptv-free button');
+    await free.waitFor();
+    await free.click();
+    await page.waitForSelector('#iptvpane .iptv-hero button.iptv-primary:has-text("Pick channels")');
+    const added = posts[0] || {};
+    if (added.action !== 'add' || added.kind !== 'm3u' || added.label !== 'Free-TV' || !/^https:\/\/raw\.githubusercontent\.com\/Free-TV\//.test(added.url || '')) {
+      fail('Add Free-TV sent ' + JSON.stringify(added));
+    }
+    const heads = await page.locator('#iptvpane .pv-sec').allTextContents();
+    if (heads.some(h => /Opening IPTV|Guide and playback/.test(h))) fail('settings for channels were shown with an empty lineup: ' + JSON.stringify(heads));
+    if (await page.locator('#iptvpane button:has-text("Open guide on TV")').count()) fail('Open guide on TV was offered with an empty lineup');
+    // The add form switches between the three kinds of source without going back.
+    await page.locator('#iptvpane button:has-text("Add an M3U link")').click();
+    await page.locator('.home-tv-kinds button:has-text("Xtream login")').click();
+    if (!await page.locator('#home-tv-user').isVisible()) fail('the form did not switch to an Xtream login');
+  } catch (e) {
+    fail(e.message);
+  }
+  await page.close();
+}
+
 async function visitIptvChannels(browser, base, problems) {
   const fail = m => problems.push('IPTV channels: ' + m);
   const posts = [];
@@ -5843,7 +5889,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

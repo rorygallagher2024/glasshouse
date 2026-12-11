@@ -61,7 +61,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
 2. **[Controlling the TV without the cloud](https://rorygallagher2024.github.io/glasshouse/dashboard/control/).** A remote that comes up over any tab or sits on a phone's Home Screen, with a D-pad, touchpad and keyboard, plus volume, inputs, power, sleep timer, Game Optimizer, and much more.
 
-3. **[Watching IPTV](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Channels from your own IPTV playlist or a satellite receiver on your network, with a TV guide, catch-up, reminders and recording.
+3. **[Watching IPTV](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Channels from your own IPTV playlist, a satellite receiver on your network or the free Free-TV list, with a TV guide, catch-up, reminders and recording.
 
 4. **[Picture and sound settings](https://rorygallagher2024.github.io/glasshouse/dashboard/picture/).** LG's picture and [sound](https://rorygallagher2024.github.io/glasshouse/dashboard/audio/) settings in one place, from white balance to AV sync, with a Reset back to LG's defaults. LG Wi-Fi soundbars can be controlled too.
 
