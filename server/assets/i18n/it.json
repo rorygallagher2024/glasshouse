@@ -4472,5 +4472,11 @@
  "home.tv.watchShowing": {"text": "Visualizzati {from}–{to} di {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Precedente", "from": "Previous"},
  "home.tv.watchPage": {"text": "Pagina {page} di {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Successiva", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Successiva", "from": "Next"},
+ "ha.picker.titleAdd": {"text": "Aggiungi entità", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "Scegli un'entità", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "Fine", "from": "Done"},
+ "ha.picker.types": {"text": "Tipi", "from": "Types"},
+ "ha.picker.areas": {"text": "Aree", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "{n} di {max} aggiunte", "from": "{n} of {max} added"}
 }

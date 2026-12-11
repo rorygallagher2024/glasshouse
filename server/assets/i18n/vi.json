@@ -4474,5 +4474,11 @@
  "home.tv.watchShowing": {"text": "Hiển thị {from}–{to} trong {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Trước", "from": "Previous"},
  "home.tv.watchPage": {"text": "Trang {page} / {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Tiếp", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Tiếp", "from": "Next"},
+ "ha.picker.titleAdd": {"text": "Thêm thực thể", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "Chọn một thực thể", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "Xong", "from": "Done"},
+ "ha.picker.types": {"text": "Loại", "from": "Types"},
+ "ha.picker.areas": {"text": "Khu vực", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "Đã thêm {n}/{max}", "from": "{n} of {max} added"}
 }

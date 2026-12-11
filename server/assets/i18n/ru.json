@@ -4597,5 +4597,11 @@
  "home.tv.watchShowing": {"text": "Показано {from}–{to} из {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "Назад", "from": "Previous"},
  "home.tv.watchPage": {"text": "Страница {page} из {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "Далее", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "Далее", "from": "Next"},
+ "ha.picker.titleAdd": {"text": "Добавить объекты", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "Выберите объект", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "Готово", "from": "Done"},
+ "ha.picker.types": {"text": "Типы", "from": "Types"},
+ "ha.picker.areas": {"text": "Помещения", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "Добавлено {n} из {max}", "from": "{n} of {max} added"}
 }

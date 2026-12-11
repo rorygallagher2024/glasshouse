@@ -4458,5 +4458,11 @@
  "home.tv.watchShowing": {"text": "عرض {from}–{to} من {total}", "from": "Showing {from}–{to} of {total}"},
  "home.tv.watchPrev": {"text": "السابق", "from": "Previous"},
  "home.tv.watchPage": {"text": "صفحة {page} من {total}", "from": "Page {page} of {total}"},
- "home.tv.watchNextPage": {"text": "التالي", "from": "Next"}
+ "home.tv.watchNextPage": {"text": "التالي", "from": "Next"},
+ "ha.picker.titleAdd": {"text": "إضافة كيانات", "from": "Add entities"},
+ "ha.picker.titleOne": {"text": "اختر كيانًا", "from": "Choose an entity"},
+ "ha.picker.done": {"text": "تم", "from": "Done"},
+ "ha.picker.types": {"text": "الأنواع", "from": "Types"},
+ "ha.picker.areas": {"text": "المناطق", "from": "Areas"},
+ "ha.picker.addedOf": {"text": "أُضيف {n} من {max}", "from": "{n} of {max} added"}
 }
