@@ -21,7 +21,7 @@ let iptvFreeBusy = false;
 let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, with the choices
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
 let homeTvPin = null;      // /api/iptv/pin status: whether a PIN is set, and how many channels it locks
-let homeTvOwn = null;      // what was made on Glasshouse Home: { lists, reminders, recordings }
+let homeTvOwn = null;      // what was made on Glasshouse Home: { lists, reminders, recordings, series, margins }
 let homeTvLineup = null;   // /api/iptv/lineup: { channels, sections, favourites, lists }
 let homeTvGuide = {};      // /api/iptv/guide: { [channelId]: [now, next] }
 let iptvApp = null;        // /api/iptv/app: { supported, installed }
@@ -393,7 +393,7 @@ async function homeTvLoad() {
     const [lu, rem, rec, gd] = await Promise.all([homeGet('/api/iptv/lineup'), homeGet('/api/iptv/reminders'), homeGet('/api/iptv/recordings'), homeGet('/api/iptv/guide').catch(() => null)]);
     homeTvLineup = { channels: lu.channels || [], sections: lu.sections || [], favourites: lu.favourites || [], lists: lu.lists || [] };
     homeTvGuide = (gd && gd.guide) || {};
-    homeTvOwn = { lists: lu.lists || [], reminders: rem.reminders || [], recordings: rec.recordings || [],
+    homeTvOwn = { lists: lu.lists || [], reminders: rem.reminders || [], recordings: rec.recordings || [], series: rec.series || [], margins: rec.margins || null,
       names: Object.fromEntries((lu.channels || []).map(c => [c.id, c.name])) };
   } catch (e) { homeTvOwn = null; homeTvLineup = null; homeTvGuide = {}; }
   try {
@@ -710,7 +710,7 @@ function homeTvPinNoteHtml() {
  */
 function homeTvOwnHtml() {
   const o = homeTvOwn;
-  if (!o || (!o.lists.length && !o.reminders.length && !o.recordings.length)) return '';
+  if (!o || (!o.lists.length && !o.reminders.length && !o.recordings.length && !o.series.length)) return '';
   const usable = iptvWritable() ? '' : 'disabled';
   const when = ms => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const line = (text, buttons) => `<div class="prot-desc" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 240px" translate="no">${esc(text)}</span>${buttons}</div>`;
@@ -727,7 +727,32 @@ function homeTvOwnHtml() {
     section(t('home.tv.own.reminders', 'Reminders'), t('home.tv.own.remindersDesc', 'The TV asks a minute before each starts, with Watch.'),
       o.reminders.map((r, i) => line(`${when(r.start)}  ${r.title}${o.names[r.id] ? ', ' + o.names[r.id] : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('reminder', ${i})`)))) +
     section(t('home.tv.recordings', 'Recordings'), t('home.tv.own.recordingsDesc', 'On the USB stick in the TV, in the folder Glasshouse recordings. Removing one deletes its file.'),
-      o.recordings.map(r => line(`${when(r.start)}  ${r.title}, ${r.channel}: ${state(r)}${r.bytes ? ', ' + size(r.bytes) : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('recording', '${jsq(r.rid)}')`))));
+      o.recordings.map(r => line(`${when(r.start)}  ${r.title}, ${r.channel}: ${state(r)}${r.bytes ? ', ' + size(r.bytes) : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('recording', '${jsq(r.rid)}')`)))) +
+    section(t('home.tv.own.series', 'Series to record'), t('home.tv.own.seriesDesc', 'Every episode of each is recorded as the guide lists it, set from the guide\u2019s menu on Glasshouse Home. Removing one takes off its recordings still to come; those made stay.'),
+      o.series.map(x => line(`${x.title}, ${x.channel}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('series', '${jsq(x.sid)}')`)))) +
+    (o.margins && (o.recordings.length || o.series.length) ? homeTvMarginsHtml(o.margins, usable) : '');
+}
+
+// How long before a programme's start a recording begins, and how long past its end it runs (lib/iptv setRecordMargins).
+function homeTvMarginsHtml(m, usable) {
+  const mins = n => t('home.tv.minutes', '{n} min', { n });
+  const options = (now, values, zero) => values.sort((a, b) => a - b).map(v => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(v ? mins(v) : zero)}</option>`).join('');
+  const leads = [0, 1, 2, 3, 5, 10, 15], tails = [0, 2, 5, 10, 15, 30, 60];
+  if (leads.indexOf(m.lead) === -1) leads.push(m.lead);
+  if (tails.indexOf(m.tail) === -1) tails.push(m.tail);
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.marginsTitle', 'Recording margins'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.marginsDesc', 'A recording starts this long before its programme and runs on this long past the end the guide gives, as programmes start early and run late.'))}</div></div>
+    <div class="prot-status" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <label>${esc(t('home.tv.marginBefore', 'Before'))} <select id="home-tv-lead" class="pill-sel" ${usable} onchange="homeTvSetMargins()">${options(m.lead, leads, t('home.tv.marginNone', 'None'))}</select></label>
+      <label>${esc(t('home.tv.marginAfter', 'After'))} <select id="home-tv-tail" class="pill-sel" ${usable} onchange="homeTvSetMargins()">${options(m.tail, tails, t('home.tv.marginNone', 'None'))}</select></label>
+    </div></div>`;
+}
+async function homeTvSetMargins() {
+  const lead = Number(q('home-tv-lead').value), tail = Number(q('home-tv-tail').value);
+  try { await homePost('/api/iptv/record', { action: 'margins', lead, tail }); } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
 }
 
 async function homeTvOwnAct(what, ref) {
@@ -746,7 +771,7 @@ async function homeTvOwnAct(what, ref) {
     } else if (what === 'recording') {
       if (!confirm(t('home.tv.own.recordingSure', 'Remove the recording and delete its file from the USB stick?'))) return;
       await homePost('/api/iptv/record', { action: 'remove', rid: ref });
-    }
+    } else if (what === 'series') await homePost('/api/iptv/record', { action: 'series', sid: ref, on: false });
   } catch (e) { showErr(e.message); }
   await homeTvLoad();
   renderHomeTv();

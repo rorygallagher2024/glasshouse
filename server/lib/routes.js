@@ -1895,6 +1895,8 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/record') {
         if (body && body.action === 'remove') return reply(iptvModule.removeRecording(body));
         if (body && body.action === 'stop') return reply(iptvModule.stopRecording(body));
+        if (body && body.action === 'series') return iptvModule.setSeries(body, reply);
+        if (body && body.action === 'margins') return reply(iptvModule.setRecordMargins(body));
         return iptvModule.addRecording(body, reply);
       }
       // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.

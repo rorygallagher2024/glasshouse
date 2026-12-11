@@ -235,6 +235,8 @@ function loadState() {
     }
   });
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
+  if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
   eventsRead = null;
   if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
@@ -2627,6 +2629,127 @@ function addRecording(body, cb) {
 }
 
 /*
+ * A series to record (lib/iptv-recordings setSeries): every episode of a
+ * title on a lineup channel. Its episodes are looked for in the channel's
+ * schedule, the files Home's guide reads, as it is set, and again every
+ * half hour while there is a series, as the guide is read anew each night:
+ * those starting within a week are added as recordings, a few at a time.
+ */
+var SERIES_AHEAD_MS = 7 * 24 * HOUR, SERIES_PLAN_MS = 30 * 60000, SERIES_ADD_MAX = 10;
+var seriesTimer = null, seriesBusy = false;
+
+function setSeries(body, cb) {
+  var on = !(body && body.on === false), c = body && getLineup().byId[body.id];
+  if (on && !c) return cb({ ok: false, error: 'channel' });
+  var res = iptvRecordings.setSeries(on ? { id: body.id, title: body.title, channel: c.name } : { id: body.id, title: body.title, sid: body.sid, on: false });
+  armSeries();
+  if (!res.ok || !on) return cb(res);
+  planSeries(function () {
+    cb({ ok: true, sid: res.sid, series: iptvRecordings.allSeries(), recordings: iptvRecordings.all() });
+  });
+}
+
+// A series' episodes to come in its channel's schedule: [{ start, end, title }], soonest first.
+function seriesEpisodes(rule) {
+  var at = rule.id.indexOf(':'), pl = rule.id.slice(0, at), key = rule.id.slice(at + 1), cur = current[pl] || {};
+  if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(key)) return [];
+  var dir = path.join(plDir(pl), cur.guide, 'schedule', key), now = nowMs(), found = [], seen = {};
+  var days;
+  try { days = fs.readdirSync(dir); } catch (e) { return []; }
+  days.forEach(function (f) {
+    if (!/^\d{8}\.json$/.test(f)) return;
+    var progs;
+    try { progs = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e2) { return; }
+    if (Object.prototype.toString.call(progs) !== '[object Array]') return;
+    progs.forEach(function (p) {
+      if (!p || typeof p[0] !== 'number' || typeof p[1] !== 'number' || !(p[1] > p[0])) return;
+      if (p[0] <= now || p[0] > now + SERIES_AHEAD_MS || seen[p[0]] || !iptvRecordings.sameTitle(p[2], rule.title)) return;
+      seen[p[0]] = true;
+      found.push({ start: p[0], end: p[1], title: String(p[2]) });
+    });
+  });
+  found.sort(function (a, b) { return a.start - b.start; });
+  return found;
+}
+
+// Each series' episodes not yet on the list are added, one after another; cb when done.
+function planSeries(cb) {
+  cb = cb || function () {};
+  if (seriesBusy) return cb();
+  var wanted = [], lineup = getLineup().byId;
+  iptvRecordings.seriesRules().forEach(function (rule) {
+    if (!lineup[rule.id]) return;
+    seriesEpisodes(rule).forEach(function (p) {
+      if (rule.skip.indexOf(p.start) !== -1 || iptvRecordings.has(rule.id, p.start)) return;
+      wanted.push({ id: rule.id, sid: rule.sid, start: p.start, end: p.end, title: p.title, channel: lineup[rule.id].name });
+    });
+  });
+  wanted.sort(function (a, b) { return a.start - b.start; });
+  wanted = wanted.slice(0, SERIES_ADD_MAX);
+  if (!wanted.length) return cb();
+  seriesBusy = true;
+  var added = 0;
+  (function next() {
+    var w = wanted.shift();
+    if (!w) {
+      seriesBusy = false;
+      if (added) console.log('iptv: ' + added + ' episode(s) of a series set to record');
+      return cb();
+    }
+    iptvRecordings.add(w, function (res) {
+      if (res && res.ok) added++;
+      // No stick, or a full list: the rest would be refused as well.
+      if (res && (res.error === 'no-stick' || res.error === 'full')) wanted = [];
+      next();
+    });
+  })();
+}
+
+// The half-hourly look runs only while there is a series to look for.
+function armSeries() {
+  var any = iptvRecordings.allSeries().length > 0;
+  if (any && !seriesTimer) {
+    seriesTimer = setInterval(function () { planSeries(); }, SERIES_PLAN_MS);
+    if (seriesTimer.unref) seriesTimer.unref();
+  } else if (!any && seriesTimer) {
+    clearInterval(seriesTimer);
+    seriesTimer = null;
+  }
+}
+
+/*
+ * { lead, tail }: minutes a recording starts before its programme (0 to 15;
+ * 0 is the half minute a stream takes to come) and runs on past its end (0
+ * to 60, 5 until set).
+ */
+function setRecordMargins(body) {
+  var lead = body && body.lead, tail = body && body.tail;
+  var ok = function (v, max) { return typeof v === 'number' && v >= 0 && v <= max && Math.floor(v) === v; };
+  if (!ok(lead, iptvRecordings.LEAD_MAX_MIN) || !ok(tail, iptvRecordings.TAIL_MAX_MIN)) return { ok: false, error: 'margins' };
+  var before = { lead: config.recordLead, tail: config.recordTail };
+  config.recordLead = lead;
+  config.recordTail = tail;
+  try { saveConfig(); } catch (e) {
+    config.recordLead = before.lead;
+    config.recordTail = before.tail;
+    return { ok: false, error: 'save' };
+  }
+  applyRecordMargins();
+  changed();
+  return { ok: true, lead: lead, tail: tail };
+}
+
+function recordMargins() {
+  return { lead: typeof config.recordLead === 'number' ? config.recordLead : 0,
+    tail: typeof config.recordTail === 'number' ? config.recordTail : iptvRecordings.TAIL_MS / 60000 };
+}
+
+function applyRecordMargins() {
+  var m = recordMargins();
+  iptvRecordings.setMargins(m.lead, m.tail);
+}
+
+/*
  * A programme the owner asked to be reminded of is about to start: handed on
  * (tvweb asks on the TV, with Watch) with its channel's name in the lineup.
  */
@@ -2660,7 +2783,8 @@ function init(opts) {
   iptvReminders.init({ file: path.join(dir, 'reminders.json'), nowMs: nowMs, fire: fireReminder });
   iptvRecordings.init({ file: path.join(dir, 'recordings.json'), nowMs: nowMs, launch: launchFn, nodePath: nodePath, ua: timeshift.UA,
     client: timeshift.client, stick: timeshift.stickRoot, url: recordUrl, onChange: function () { recordingsRevision++; changed(); },
-    partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs });
+    partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs, seriesFile: path.join(dir, 'record-series.json') });
+  applyRecordMargins();
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
@@ -2698,6 +2822,8 @@ function start() {
   scheduleNowNextTimer();
   iptvReminders.start();
   iptvRecordings.start();
+  armSeries();
+  if (iptvRecordings.allSeries().length) planSeries();
   pump();
 }
 
@@ -2714,6 +2840,8 @@ function stop() {
   timeshift.stop();
   iptvReminders.stop();
   iptvRecordings.stop();
+  clearInterval(seriesTimer);
+  seriesTimer = null;
 }
 
 // The TV woke: the schedule may have slept through its times.
@@ -2750,7 +2878,10 @@ module.exports = {
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
   pinAction: pinAction,
-  recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all() }; },
+  recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all(), series: iptvRecordings.allSeries(), margins: recordMargins() }; },
+  setSeries: setSeries,
+  planSeries: planSeries,
+  setRecordMargins: setRecordMargins,
   addRecording: addRecording,
   removeRecording: iptvRecordings.remove,
   stopRecording: iptvRecordings.stopNow,

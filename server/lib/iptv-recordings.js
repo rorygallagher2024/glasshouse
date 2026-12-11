@@ -8,6 +8,11 @@
  * five minutes past the guide's end. One recording at a time: it takes one
  * of the account's streams, as a second TV watching would.
  *
+ * The owner may have every episode of a programme recorded: a series, kept
+ * in record-series.json as a channel and a title. lib/iptv finds its
+ * episodes in the guide and adds each as a recording that names it (`sid`).
+ * One of those taken off again is not added a second time.
+ *
  * recordings.json, beside IPTV's settings, lists them: scheduled,
  * recording, done, cut (the server stopped under it) or failed. The files
  * stay on the stick until the recording is removed here; Home plays them
@@ -26,6 +31,10 @@ var LEAD_MS = 30000;
 var TAIL_MS = 5 * 60000;
 var CHECK_MS = 10000;
 var MAX = 100;
+// The owner's margins, in minutes: before the start (none is the half minute above) and past the end.
+var LEAD_MAX_MIN = 15, TAIL_MAX_MIN = 60;
+var SERIES_MAX = 20, SERIES_SKIP_MAX = 60;
+var SID_RE = /^s[0-9a-f]{8}$/;
 var LONGEST_MS = 8 * 3600000;
 // Left free on the stick, and the least worth starting on.
 var SPARE_BYTES = 256 * MB;
@@ -52,6 +61,9 @@ var ua = 'VLC/3.0.18 LibVLC/3.0.18';
 var partBytes = PART_BYTES;
 var statusMs = 0;
 
+var leadMs = LEAD_MS, tailMs = TAIL_MS;
+var seriesFile = null;
+var series = [];     // { sid, id, channel, title, skip: [start, ...] }
 var list = [];
 var active = null;   // { rec, proc }
 var timer = null, started = false;
@@ -81,6 +93,96 @@ function save() {
     fs.writeFileSync(file + '.tmp', JSON.stringify(list), { encoding: 'utf8', mode: 384 });
     fs.renameSync(file + '.tmp', file);
   } catch (e) { console.error('iptv: could not save the recordings: ' + e.message); }
+}
+
+function validSeries(x) {
+  return x && typeof x.sid === 'string' && SID_RE.test(x.sid) && typeof x.id === 'string' && ID_RE.test(x.id) &&
+    typeof x.title === 'string' && x.title.length > 0;
+}
+
+function loadSeries() {
+  if (!seriesFile) return [];
+  try {
+    var raw = JSON.parse(fs.readFileSync(seriesFile, 'utf8'));
+    var out = Object.prototype.toString.call(raw) === '[object Array]' ? raw.filter(validSeries).slice(0, SERIES_MAX) : [];
+    out.forEach(function (x) {
+      x.channel = typeof x.channel === 'string' ? x.channel : '';
+      x.skip = Object.prototype.toString.call(x.skip) === '[object Array]' ? x.skip.filter(function (n) { return typeof n === 'number'; }).slice(-SERIES_SKIP_MAX) : [];
+    });
+    return out;
+  } catch (e) { return []; }
+}
+
+function saveSeries() {
+  if (!seriesFile) return;
+  try {
+    fs.writeFileSync(seriesFile + '.tmp', JSON.stringify(series), { encoding: 'utf8', mode: 384 });
+    fs.renameSync(seriesFile + '.tmp', seriesFile);
+  } catch (e) { console.error('iptv: could not save the series to record: ' + e.message); }
+}
+
+function bySid(sid) {
+  for (var i = 0; i < series.length; i++) if (series[i].sid === sid) return series[i];
+  return null;
+}
+
+// A programme's title as two of its episodes share it: case and spacing aside.
+function sameTitle(a, b) {
+  function plain(v) { return String(v || '').toLowerCase().replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+  return plain(a) !== '' && plain(a) === plain(b);
+}
+
+function allSeries() {
+  return series.map(function (x) { return { sid: x.sid, id: x.id, channel: x.channel, title: x.title }; });
+}
+
+/*
+ * { id, title, channel, on }: every episode of that title on that channel is
+ * recorded from now on; on false, or { sid, on: false }, no more of them.
+ * Its recordings still to come go with it; those made stay.
+ */
+function setSeries(body) {
+  var id = String(body && body.id || ''), title = text(body && body.title, 120);
+  var had = body && body.sid ? bySid(String(body.sid)) : series.filter(function (x) { return x.id === id && sameTitle(x.title, title); })[0];
+  if (body && body.on === false) {
+    if (!had) return { ok: true, series: allSeries(), recordings: all() };
+    series = series.filter(function (x) { return x !== had; });
+    list = list.filter(function (r) { return !(r.sid === had.sid && r.state === 'scheduled'); });
+    arm();
+    saveSeries();
+    save();
+    changedFn();
+    return { ok: true, series: allSeries(), recordings: all() };
+  }
+  if (had) return { ok: true, sid: had.sid, series: allSeries(), recordings: all() };
+  if (!ID_RE.test(id) || !title) return { ok: false, error: 'series' };
+  if (series.length >= SERIES_MAX) return { ok: false, error: 'series-full', max: SERIES_MAX };
+  var made = { sid: 's' + crypto.randomBytes(4).toString('hex'), id: id, channel: text(body.channel, 80), title: title, skip: [] };
+  series.push(made);
+  saveSeries();
+  changedFn();
+  return { ok: true, sid: made.sid, series: allSeries(), recordings: all() };
+}
+
+// The series for lib/iptv to find episodes of: each with the starts not to add again.
+function seriesRules() {
+  return series.map(function (x) { return { sid: x.sid, id: x.id, title: x.title, channel: x.channel, skip: x.skip.slice() }; });
+}
+
+// Whether a programme is on the list already, whatever became of it.
+function has(id, start) {
+  return list.some(function (r) { return r.id === id && r.start === start; });
+}
+
+/*
+ * The margins, in minutes: lead before a programme's start (0 is the half
+ * minute a stream takes to come) and tail past its end.
+ */
+function setMargins(leadMin, tailMin) {
+  var lead = Math.max(0, Math.min(LEAD_MAX_MIN, Math.round(Number(leadMin) || 0)));
+  var tail = typeof tailMin === 'number' && tailMin >= 0 ? Math.min(TAIL_MAX_MIN, Math.round(tailMin)) : TAIL_MS / 60000;
+  leadMs = lead > 0 ? lead * 60000 : LEAD_MS;
+  tailMs = tail * 60000;
 }
 
 function byRid(rid) {
@@ -127,6 +229,7 @@ function out(r) {
   var o = { rid: r.rid, id: r.id, channel: r.channel || '', title: r.title, start: r.start, end: r.end, state: r.state,
     bytes: r.bytes || 0, parts: r.parts || (r.file ? 1 : 0) };
   if (r.error) o.error = r.error;
+  if (r.sid) o.series = true;
   return o;
 }
 
@@ -142,10 +245,12 @@ function add(body, cb) {
   var r = body && { rid: 'r' + crypto.randomBytes(4).toString('hex'), id: String(body.id || ''), start: Number(body.start), end: Number(body.end),
     title: text(body.title, 120), channel: text(body.channel, 80), state: 'scheduled', bytes: 0 };
   if (!valid(r)) return cb({ ok: false, error: 'recording' });
+  // One of a series' episodes, added by lib/iptv.
+  if (body.sid && bySid(String(body.sid))) r.sid = String(body.sid);
   if (r.end <= t) return cb({ ok: false, error: 'ended' });
   if (r.end - Math.max(r.start, t) > LONGEST_MS) return cb({ ok: false, error: 'long' });
   var clash = list.filter(function (x) {
-    return (x.state === 'scheduled' || x.state === 'recording') && x.start < r.end + TAIL_MS && r.start < x.end + TAIL_MS;
+    return (x.state === 'scheduled' || x.state === 'recording') && x.start < r.end + tailMs && r.start < x.end + tailMs;
   })[0];
   if (clash) return cb({ ok: false, error: clash.id === r.id && clash.start === r.start ? 'already' : 'overlap', title: clash.title });
   var s = urlFn(r.id);
@@ -178,6 +283,12 @@ function remove(body) {
   var r = body && byRid(String(body.rid || ''));
   if (!r) return { ok: false, error: 'recording' };
   if (active && active.rec === r) killActive();
+  // An episode of a series taken off before it began is not added again.
+  var from = r.sid && r.state === 'scheduled' ? bySid(r.sid) : null;
+  if (from) {
+    from.skip = from.skip.concat([r.start]).slice(-SERIES_SKIP_MAX);
+    saveSeries();
+  }
   list = list.filter(function (x) { return x !== r; });
   arm();
   for (var n = 1; n <= Math.max(1, r.parts || 1) + 1; n++) {
@@ -269,7 +380,7 @@ function begin(r) {
       });
       child.stdin.on('error', noop);
       // Kept open: the worker exits when it closes, as when the server dies.
-      child.stdin.write(JSON.stringify({ url: s.url, ua: ua, client: client, file: path.join(dir, r.file), until: r.end + TAIL_MS,
+      child.stdin.write(JSON.stringify({ url: s.url, ua: ua, client: client, file: path.join(dir, r.file), until: r.end + tailMs,
         maxBytes: stick.free - SPARE_BYTES, partBytes: partBytes, statusMs: statusMs || undefined }) + '\n');
       console.log('iptv: recording ' + r.rid + ' of ' + r.id + ' started');
     });
@@ -282,7 +393,7 @@ function check() {
   list.forEach(function (r) {
     if (r.state !== 'scheduled') return;
     if (r.end <= t) { r.state = 'failed'; r.error = 'missed'; dirty = true; return; }
-    if (r.start - LEAD_MS <= t && !active) begin(r);
+    if (r.start - leadMs <= t && !active) begin(r);
   });
   if (dirty) { save(); changedFn(); }
   arm();
@@ -336,7 +447,7 @@ function stop() {
  * @param {{ file?: string, nowMs?: function(): number, launch?: function(function(): void): void,
  *   client?: function(): (string|null), url?: function(string): ({ url: string, format: string }|null),
  *   stick?: function(function(({ root: string, free: number }|null)): void): void, onChange?: function(): void,
- *   nodePath?: string, ua?: string, partBytes?: number, statusMs?: number }} opts
+ *   nodePath?: string, ua?: string, partBytes?: number, statusMs?: number, seriesFile?: string }} opts
  */
 function init(opts) {
   opts = opts || {};
@@ -353,15 +464,27 @@ function init(opts) {
   statusMs = opts.statusMs || 0;
   active = null;
   list = load();
+  seriesFile = opts.seriesFile || null;
+  series = loadSeries();
+  leadMs = LEAD_MS;
+  tailMs = TAIL_MS;
 }
 
 module.exports = {
   FOLDER: FOLDER,
   LEAD_MS: LEAD_MS,
   TAIL_MS: TAIL_MS,
+  LEAD_MAX_MIN: LEAD_MAX_MIN,
+  TAIL_MAX_MIN: TAIL_MAX_MIN,
   init: init,
   all: all,
   add: add,
+  has: has,
+  setMargins: setMargins,
+  setSeries: setSeries,
+  allSeries: allSeries,
+  seriesRules: seriesRules,
+  sameTitle: sameTitle,
   remove: remove,
   stopNow: stopNow,
   filePath: filePath,

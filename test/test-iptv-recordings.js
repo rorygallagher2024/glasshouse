@@ -182,12 +182,98 @@ function scheduled() {
       assert.equal(one(m.rid).error, 'missed', 'its time gone by with the TV off');
       console.log('  ✓ parts at the size limit, a cut kept, one to come started half a minute early, a missed one marked');
       recordings.all().forEach(function (x) { recordings.remove({ rid: x.rid }); });
-      provider.close();
-      setTimeout(function () {
-        try { fs.unlinkSync(file); } catch (e) {}
-        console.log('ALL test-iptv-recordings.js assertions passed!\n');
-        process.exit(0);
-      }, 100);
+      margins();
     });
   });
+}
+
+// The owner's margins: minutes before the start and past the end, within their limits.
+function margins() {
+  var t = Date.now();
+  setup({ nowMs: function () { return t; } });
+  recordings.setMargins(5, 20);
+  recordings.add({ id: ID, start: t + 3600000, end: t + 7200000, title: 'Early' }, function (r) {
+    t += 3600000 - 5 * 60000 - 1000;
+    recordings.check();
+    assert.equal(one(r.rid).state, 'scheduled', 'not before its lead');
+    t += 1000;
+    recordings.check();
+    assert.equal(one(r.rid).state, 'recording', 'five minutes before the start');
+    recordings.stop();
+    setup({ nowMs: function () { return t; } });
+    recordings.setMargins(5, 20);
+    // Twenty minutes past an end is another recording's time.
+    recordings.add({ id: ID, start: t + 3600000, end: t + 7200000, title: 'First' }, function (a) {
+      assert.equal(a.ok, true);
+      recordings.add({ id: OTHER, start: t + 7200000 + 19 * 60000, end: t + 9000000, title: 'Too soon' }, function (b) {
+        assert.equal(b.error, 'overlap');
+        recordings.add({ id: OTHER, start: t + 7200000 + 20 * 60000, end: t + 9000000, title: 'After the tail' }, function (c) {
+          assert.equal(c.ok, true);
+          recordings.setMargins(99, 999);
+          recordings.add({ id: ID, start: t + 20000000, end: t + 20600000, title: 'Capped' }, function (d) {
+            t += 20000000 - recordings.LEAD_MAX_MIN * 60000;
+            recordings.check();
+            assert.equal(one(d.rid).state, 'recording', 'the lead is fifteen minutes at most');
+            recordings.stop();
+            console.log('  ✓ the owner\'s margins: a recording starts its lead early, the tail keeps the next one off, both within limits');
+            recordings.all().forEach(function (x) { recordings.remove({ rid: x.rid }); });
+            series();
+          });
+        });
+      });
+    });
+  });
+}
+
+// A series: a channel and a title, its episodes added by lib/iptv with its sid.
+function series() {
+  var t = Date.now();
+  var seriesFile = path.join(dir, 'record-series.json');
+  setup({ nowMs: function () { return t; }, seriesFile: seriesFile });
+  assert.equal(recordings.setSeries({ id: 'nope', title: 'X' }).error, 'series');
+  assert.equal(recordings.setSeries({ id: ID, title: '   ' }).error, 'series');
+  var made = recordings.setSeries({ id: ID, title: 'Harbour Nights', channel: 'Harbour One' });
+  assert.equal(made.ok, true);
+  assert.ok(/^s[0-9a-f]{8}$/.test(made.sid));
+  assert.equal(recordings.setSeries({ id: ID, title: ' harbour   NIGHTS' }).sid, made.sid, 'the same title, case and spacing aside, is the same series');
+  assert.deepEqual(recordings.allSeries(), [{ sid: made.sid, id: ID, channel: 'Harbour One', title: 'Harbour Nights' }]);
+  assert.equal(recordings.sameTitle('Harbour Nights', ' HARBOUR   nights '), true);
+  assert.equal(recordings.sameTitle('Harbour Nights', 'Harbour Night'), false);
+  assert.equal(recordings.sameTitle('', ''), false);
+  recordings.add({ id: ID, sid: made.sid, start: t + 3600000, end: t + 7200000, title: 'Harbour Nights' }, function (a) {
+    recordings.add({ id: ID, sid: made.sid, start: t + 90000000, end: t + 93600000, title: 'Harbour Nights' }, function (b) {
+      recordings.add({ id: OTHER, sid: 's00000000', start: t + 180000000, end: t + 183600000, title: 'Other' }, function (c) {
+        assert.equal(one(a.rid).series, true);
+        assert.equal(one(c.rid).series, undefined, 'a series that is not there names no recording');
+        assert.equal(recordings.has(ID, t + 3600000), true);
+        assert.equal(recordings.has(ID, t + 3600001), false);
+        // One taken off is not added again; the rule's file keeps that over a restart.
+        recordings.remove({ rid: a.rid });
+        assert.deepEqual(recordings.seriesRules()[0].skip, [t + 3600000]);
+        setup({ nowMs: function () { return t; }, seriesFile: seriesFile });
+        assert.deepEqual(recordings.seriesRules()[0].skip, [t + 3600000]);
+        assert.equal(JSON.stringify(recordings.allSeries()).indexOf('skip'), -1);
+        // The series ended: its recording to come goes with it, another's stays.
+        var off = recordings.setSeries({ sid: made.sid, on: false });
+        assert.deepEqual(off.series, []);
+        assert.deepEqual(off.recordings.map(function (x) { return x.title; }), ['Other']);
+        assert.equal(recordings.setSeries({ sid: made.sid, on: false }).ok, true, 'ended twice is no error');
+        for (var i = 0; i < 20; i++) assert.equal(recordings.setSeries({ id: ID, title: 'Series ' + i }).ok, true);
+        assert.equal(recordings.setSeries({ id: ID, title: 'One too many' }).error, 'series-full');
+        console.log('  ✓ a series: one for a channel and a title, its episodes marked, one taken off not added again, ended with its recordings to come');
+        recordings.all().forEach(function (x) { recordings.remove({ rid: x.rid }); });
+        try { fs.unlinkSync(seriesFile); } catch (e) {}
+        finished();
+      });
+    });
+  });
+}
+
+function finished() {
+  provider.close();
+  setTimeout(function () {
+    try { fs.unlinkSync(file); } catch (e) {}
+    console.log('ALL test-iptv-recordings.js assertions passed!\n');
+    process.exit(0);
+  }, 100);
 }
