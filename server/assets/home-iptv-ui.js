@@ -388,6 +388,7 @@
         // The names the events are read from came with this lineup.
         loadSport(true);
         openAskedGuide();
+        if (h.openAskedPlay) h.openAskedPlay();
         if (h.data() && h.data().iptvStatus && h.data().iptvStatus.lineupRevision !== tvLineupRev) loadLineup();
       });
     }
@@ -2618,7 +2619,7 @@
         if (!adder.playlists.length) {
           adCrumb([]);
           return setAdStatus(r && r.playlists && r.playlists.length ? t('home.tv.notReady', 'Your playlist is still being read. Try again in a minute.')
-            : t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s Home tab first.'));
+            : t('home.tv.noPlaylists', 'Add a playlist on the dashboard’s IPTV tab first.'));
         }
         if (adder.playlists.length === 1) return adGroups(adder.playlists[0]);
         adPlaylists();
@@ -2851,6 +2852,7 @@
       inArchive: inArchive,
       judgeLogo: judgeLogo,
       lineupItems: lineupItems,
+      lineupReady: function () { return tvLineup !== null; },
       listMenuClick: listMenuClick,
       listMenuKey: listMenuKey,
       lmenu: lmenu,

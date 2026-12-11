@@ -30,8 +30,15 @@ var server = http.createServer(function (req, res) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify([
       { entity_id: 'sensor.watts', state: '420', attributes: { friendly_name: 'House Power', unit_of_measurement: 'W' } },
-      { entity_id: 'lock.front_door', state: 'locked', attributes: { friendly_name: 'Front Door' } }
+      { entity_id: 'lock.front_door', state: 'locked', attributes: { friendly_name: 'Front Door' } },
+      { entity_id: 'light.porch', state: 'unavailable', attributes: { friendly_name: 'Porch' } }
     ]));
+  }
+  // The areas, as the entity list's template renders them.
+  if (req.url === '/api/template' && req.method === 'POST') {
+    if (auth !== 'Bearer tok') { res.writeHead(401); return res.end(''); }
+    res.writeHead(200, { 'Content-Type': 'text/plain' });
+    return res.end('[["lock.front_door", "Hall"],["light.porch", "Garden"],null]');
   }
   if (req.url === ENTITY) {
     if (auth !== 'Bearer tok') { res.writeHead(401); return res.end('{}'); }
@@ -279,6 +286,191 @@ function testWebSocket(done) {
           });
         })();
         });
+        });
+      });
+    });
+  });
+}
+
+// 18. A camera's HLS stream: asked for over the socket (camera/stream), its
+// files relayed with the playlists' gzip undone, only the files Home
+// Assistant names, and a refusal or no socket reported.
+function testCameraHls(done) {
+  var zlib = require('zlib');
+  var refuse = false, seenQuery = '', clientSocket = null, gzipped = null;
+  var PLAYLIST = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.64001f"\nplaylist.m3u8\n';
+  var srv = http.createServer(function (req, res) {
+    if (req.url === '/api/hls/abc123/master_playlist.m3u8') {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Content-Encoding': 'gzip' });
+      return res.end(gzipped);
+    }
+    if (/^\/api\/hls\/abc123\/playlist\.m3u8/.test(req.url)) {
+      seenQuery = req.url.split('?')[1] || '';
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' });
+      return res.end('#EXTM3U\n');
+    }
+    if (req.url === '/api/hls/abc123/segment/4.1.m4s') {
+      res.writeHead(200, { 'Content-Type': 'video/iso.segment' });
+      return res.end(new Buffer([1, 2, 3, 4]));
+    }
+    res.writeHead(404);
+    res.end('');
+  });
+  srv.on('upgrade', function (req, socket) {
+    var key = req.headers['sec-websocket-key'];
+    var accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    clientSocket = socket;
+    var buffer = new Buffer(0);
+    socket.write(wsServerFrame({ type: 'auth_required' }));
+    socket.on('data', function (chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      for (;;) {
+        var decoded = wsServerDecodeNext(buffer);
+        if (!decoded) break;
+        buffer = decoded.rest;
+        var message = decoded.message;
+        if (!message) continue;
+        if (message.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (message.type === 'camera/stream') {
+          assert.strictEqual(message.entity_id, 'camera.front');
+          assert.strictEqual(message.format, 'hls');
+          socket.write(wsServerFrame(refuse
+            ? { id: message.id, type: 'result', success: false, error: { code: 'home_assistant_error', message: 'camera.front does not support play stream service' } }
+            : { id: message.id, type: 'result', success: true, result: { url: '/api/hls/abc123/master_playlist.m3u8' } }));
+        }
+      }
+    });
+    socket.on('error', function () {});
+  });
+  // The relay as the server's route uses it.
+  var relay = http.createServer(function (req, res) {
+    var parts = require('url').parse(req.url, true);
+    haEntity.relayHls('/api/hls/abc123/', parts.pathname.slice(1), parts.query, req, res);
+  });
+  function fetch(path, cb) {
+    http.get({ host: '127.0.0.1', port: relay.address().port, path: path }, function (res) {
+      var chunks = [];
+      res.on('data', function (c) { chunks.push(c); });
+      res.on('end', function () { cb(res, Buffer.concat(chunks)); });
+    });
+  }
+  // zlib.gzipSync is not in node 0.10.
+  zlib.gzip(PLAYLIST, function (zerr, zipped) {
+  gzipped = zipped;
+  srv.listen(0, '127.0.0.1', function () {
+    relay.listen(0, '127.0.0.1', function () {
+      haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok', updateMode: 'polling' } } });
+      haEntity.cameraHls('camera.front', function (noSocket) {
+        assert.ok(/no websocket/.test(noSocket), 'polling mode has no socket to ask on');
+        haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20 });
+        waitFor(function () { return haEntity.status().wsConnected === true; }, function () {
+          haEntity.cameraHls('camera.front', function (err, folder) {
+            assert.strictEqual(err, '');
+            assert.strictEqual(folder, '/api/hls/abc123/');
+            console.log('  ✓ a camera\'s HLS stream is asked for over the socket, its folder handed back');
+            refuse = true;
+            haEntity.cameraHls('camera.front', function (refused) {
+              assert.ok(/does not support play stream/.test(refused));
+              fetch('/master_playlist.m3u8', function (res1, body1) {
+                assert.strictEqual(res1.statusCode, 200);
+                assert.strictEqual(res1.headers['content-encoding'], undefined);
+                assert.strictEqual(body1.toString(), PLAYLIST, 'the playlist arrives plain');
+                fetch('/playlist.m3u8?_HLS_msn=4&_HLS_part=1&other=x', function (res2) {
+                  assert.strictEqual(res2.statusCode, 200);
+                  assert.strictEqual(seenQuery, '_HLS_msn=4&_HLS_part=1', 'only the low-latency directives go on');
+                  fetch('/segment/4.1.m4s', function (res3, body3) {
+                    assert.deepEqual(Array.prototype.slice.call(body3), [1, 2, 3, 4]);
+                    fetch('/../states/sensor.x', function (res4) {
+                      assert.strictEqual(res4.statusCode, 404, 'a file Home Assistant does not name is not asked for');
+                      console.log('  ✓ the stream\'s files are relayed, the playlists unzipped, nothing else asked for');
+                      haEntity.init({ config: {} });
+                      if (clientSocket) clientSocket.destroy();
+                      relay.close();
+                      srv.close();
+                      done();
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+  });
+}
+
+// A camera's WebRTC session over the socket: the offer's subscription hands
+// on Home Assistant's session, answer and candidates; the TV's candidates and
+// the client config go as commands; a closed socket ends the session.
+function testCameraWebRtc(done) {
+  var clientSocket = null, seen = [];
+  var srv = http.createServer(function (req, res) { res.writeHead(404); res.end(''); });
+  srv.on('upgrade', function (req, socket) {
+    var key = req.headers['sec-websocket-key'];
+    var accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    clientSocket = socket;
+    var buffer = new Buffer(0);
+    socket.write(wsServerFrame({ type: 'auth_required' }));
+    socket.on('data', function (chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      for (;;) {
+        var decoded = wsServerDecodeNext(buffer);
+        if (!decoded) break;
+        buffer = decoded.rest;
+        var m = decoded.message;
+        if (!m) continue;
+        seen.push(m.type);
+        if (m.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (m.type === 'camera/webrtc/get_client_config') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: { configuration: { iceServers: [{ urls: 'stun:stun.example:3478' }] } } }));
+        } else if (m.type === 'camera/webrtc/offer') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          assert.strictEqual(m.offer, 'v=0 offer');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'session', session_id: 'S1' } }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'answer', answer: 'v=0 answer' } }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'candidate', candidate: { candidate: 'candidate:1 1 udp 1 10.0.0.1 5000 typ host', sdpMLineIndex: 0 } } }));
+        } else if (m.type === 'camera/webrtc/candidate') {
+          assert.strictEqual(m.session_id, 'S1');
+          assert.strictEqual(m.candidate.candidate, 'candidate:2');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
+        }
+      }
+    });
+    socket.on('error', function () {});
+  });
+  srv.listen(0, '127.0.0.1', function () {
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok', updateMode: 'polling' } } });
+    var noSocket = [];
+    haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { noSocket.push(ev); });
+    assert.strictEqual(noSocket[0].type, 'error', 'no socket: an error at once');
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20 });
+    waitFor(function () { return haEntity.status().wsConnected === true; }, function () {
+      haEntity.cameraWebRtcConfig('camera.ring', function (err, config) {
+        assert.strictEqual(err, '');
+        assert.strictEqual(config.configuration.iceServers[0].urls, 'stun:stun.example:3478');
+        var events = [];
+        haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { events.push(ev); });
+        waitFor(function () { return events.length === 3; }, function () {
+          assert.deepEqual(events.map(function (e) { return e.type; }), ['session', 'answer', 'candidate']);
+          assert.strictEqual(events[1].answer, 'v=0 answer');
+          haEntity.cameraWebRtcCandidate('camera.ring', 'S1', { candidate: 'candidate:2', sdpMLineIndex: 0 }, function (cerr) {
+            assert.strictEqual(cerr, '');
+            console.log('  ✓ a camera\'s WebRTC session: config, offer, Home Assistant\'s answer and candidates, the TV\'s candidates');
+            haEntity.init({ config: {} });
+            waitFor(function () { return events.length === 4; }, function () {
+              assert.strictEqual(events[3].type, 'closed', 'the socket closing ends the session');
+              console.log('  ✓ the socket closing ends a WebRTC session');
+              if (clientSocket) clientSocket.destroy();
+              srv.close();
+              done();
+            });
+          });
         });
       });
     });
@@ -547,11 +739,13 @@ server.listen(0, '127.0.0.1', function () {
                       haEntity.list(function (r11) {
                         assert.strictEqual(r11.ok, true, r11.error);
                         assert.deepEqual(r11.entities, [
-                          { id: 'lock.front_door', name: 'Front Door', unit: '' },
+                          { id: 'light.porch', name: 'Porch', unit: '', unavailable: true, area: 'Garden' },
+                          { id: 'lock.front_door', name: 'Front Door', unit: '', area: 'Hall' },
                           { id: 'sensor.watts', name: 'House Power', unit: 'W' }
                         ]);
                         assert.strictEqual(haEntity.status().state, 'connected');
                         console.log('  \u2713 list() returns sorted entity metadata without exposing state values');
+                        console.log('  \u2713 list() gives each entity\'s area, and marks the unavailable ones');
 
                         // 9. enabled toggle disables HA API without dropping saved url/token
                         haEntity.update({ enabled: false });
@@ -702,7 +896,11 @@ server.listen(0, '127.0.0.1', function () {
                                                             testWebSocket(function () {
                                                             testRefusedSubscription(function () {
                                                               testNonAdminFallback(function () {
-                                                                console.log('ALL test-haentity.js assertions passed!');
+                                                                testCameraHls(function () {
+                                                                  testCameraWebRtc(function () {
+                                                                    console.log('ALL test-haentity.js assertions passed!');
+                                                                  });
+                                                                });
                                                               });
                                                             });
                                                           });
