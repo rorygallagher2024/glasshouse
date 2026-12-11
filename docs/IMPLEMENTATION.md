@@ -1106,6 +1106,12 @@ the same codes as the dashboard's media buttons (play 207, pause 119, stop 128,
 rewind 168, fast forward 208, volume up 115, volume down 114, mute 113;
 volume repeats while the key is held). Those keys go through the chain again, and the
 filter names none of them, so they reach LG's filters and the app in front.
+`media:playpause` holds no code of its own: it sends pause while the TV's own
+player plays and play while it is paused, from the `playState` of a
+`com.webos.media/getForegroundAppInfo` subscription the filter opens only once a
+key is set to it. Off a player the state is empty and there is nothing to
+toggle, so it sends OK (KEY_ENTER), to select in menus. An earlier attempt asked
+`com.webos.service.acb`, absent on a C3, and did nothing.
 A key set to `action:powerOff` calls `com.webos.service.tvpower/power/powerOff`
 with `reason: "remoteKey"` on release, once per press begun while the TV is on,
 including with the panel blank or a screen saver. A press begun in standby

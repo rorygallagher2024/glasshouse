@@ -86,6 +86,7 @@ function loadFilter(broken, extra) {
   var sent = [];
   var subscribed = null;
   var powerCb = null;
+  var mediaCb = null;
   var timers = [];
   var ctx = {
     genericTimer: { set: function (ms, fn) { timers.push({ ms: ms, fn: fn }); return timers.length; } },
@@ -98,6 +99,8 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
+        // com.webos.media, for a Play / Pause key; opened only once one is set.
+        if (method === '/getForegroundAppInfo') { mediaCb = cb; return; }
         // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
         if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
@@ -145,8 +148,13 @@ function loadFilter(broken, extra) {
   tell(tv.keys);
   function expire() { timers.forEach(function (t) { t.fn(); }); }
   function power(state) { powerCb(JSON.stringify({ returnValue: true, state: state })); }
+  // The foreground player's playState; a false state is off a player (none playing).
+  function playState(state) {
+    mediaCb(JSON.stringify({ returnValue: true, foregroundAppInfo: state ? [{ playState: state }] : [] }));
+  }
   return { handle: ctx.handler, launched: launched, sent: sent, subscribed: subscribed, tell: tell,
-           timers: timers, expire: expire, power: power };
+           timers: timers, expire: expire, power: power,
+           playState: playState, watchingMedia: function () { return mediaCb !== null; } };
 }
 
 // Each step takes next(); a failure ends the run.
@@ -175,7 +183,7 @@ step(function (next) {
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:playpause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
@@ -317,6 +325,41 @@ step(function (next) {
           }));
         }));
       }));
+    }));
+  }));
+});
+
+// Play / Pause sends the opposite of what the foreground player is doing, read
+// from a com.webos.media subscription the filter opens only once one is set.
+step(function (next) {
+  var keyCodes = function (f) {
+    return f.sent.filter(function (m) { return m.uri === 'com.webos.service.networkinput/test/sendKeyCode'; })
+      .map(function (m) { return m.payload.keyCode; });
+  };
+  var f = loadFilter();
+  assert.strictEqual(f.watchingMedia(), false, 'com.webos.media is left alone until a Play / Pause key is set');
+  rk.setRemoteKey('red', 'open', 'media:playpause', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    f = loadFilter();
+    assert.strictEqual(f.watchingMedia(), true, 'the subscription opens once a Play / Pause key is set');
+    // Off a player: OK, as there is nothing to toggle (28 = KEY_ENTER).
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [28]);
+    // Playing: pause. Paused: play. Held keys do not toggle again.
+    f.playState('playing');
+    f.handle(1004, true, false);
+    f.handle(1004, true, true);
+    assert.deepEqual(keyCodes(f), [28, 119]);
+    f.playState('paused');
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [28, 119, 207]);
+    // Back off a player: OK again.
+    f.playState(false);
+    f.handle(1004, true, false);
+    assert.deepEqual(keyCodes(f), [28, 119, 207, 28]);
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ a Play / Pause key sends the opposite of the foreground player\'s state, and OK off a player, watching com.webos.media only once one is set');
+      next();
     }));
   }));
 });
