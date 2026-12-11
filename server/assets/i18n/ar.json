@@ -510,8 +510,8 @@
  "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "عند إيقاف Quick Start+، يمنع Glasshouse فتح شاشة LG الرئيسية عند تشغيل التلفاز، فلا تظهر قبل Glasshouse Home. عندها يبدأ التلفاز على آخر مدخل، ما قد يشغّل جهازاً متصلاً به. عند تفعيل هذا الخيار تُفتح شاشة LG الرئيسية أولاً، إذا كان «فتح الشاشة الرئيسية عند التشغيل» مفعّلاً."},
  "home.hideLg": {"text": "إخفاء شاشة LG الرئيسية أثناء بدء تشغيل التلفاز", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "اضغط مرة أخرى لإخفائها", "from": "Press again to hide it"},
- "home.hideLgDesc": {"text": "لمدة 25 ثانية تقريباً بعد التشغيل الكامل، وحتى تحل واجهة Glasshouse محلها، تفتح شاشة LG كشاشة سوداء بدلاً من واجهتها المعتادة.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
- "home.hideLgWarn": {"text": "تحذير: إذا توقف Glasshouse عن العمل (مثلاً بعد تحديث نظام يزيل الروت)، فستبقى شاشة LG الرئيسية سوداء حتى تتم استعادتها عبر SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."},
+ "home.hideLgDesc": {"text": "بعد التشغيل البارد، تبقى الشاشة الرئيسية من LG بعيدة عن الشاشة حتى يُفتح Glasshouse Home: كشاشة سوداء لنحو 25 ثانية على webOS 9، ومع Glasshouse Home في مكانها منذ البداية على webOS 11. على webOS 11، يسري إيقاف هذا الخيار أو Glasshouse Home بعد إعادة التشغيل التالية.", "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."},
+ "home.hideLgWarn": {"text": "تحذير: إذا توقف Glasshouse عن العمل (مثلًا بعد تحديث للبرنامج الثابت يزيل صلاحيات الجذر)، فستبقى الشاشة الرئيسية للتلفاز سوداء حتى تُستعاد عبر SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.hideUnused": {"text": "إخفاء المداخل غير المتصلة بأجهزة", "from": "Hide inputs with nothing connected"},
  "home.hideUnusedDesc": {"text": "يستبعد المداخل التي لا يوجد جهاز موصول بها من صف المداخل بدلاً من عرضها باللون الرمادي. تظل ظاهرة أثناء وضع الترتيب.", "from": "Leaves inputs with nothing plugged in out of the Inputs row, instead of showing them greyed out. They still show while arranging."},
  "home.hint.desc": {"text": "انقل أو أخفِ الأيقونات والصفوف. شاشة LG الرئيسية موجودة كآخر أيقونة في صف التطبيقات.", "from": "Move or hide tiles and rows. LG's Home is the last tile in Apps."},
@@ -4462,5 +4462,8 @@
  "ha.picker.done": {"text": "تم", "from": "Done"},
  "ha.picker.types": {"text": "الأنواع", "from": "Types"},
  "ha.picker.areas": {"text": "المناطق", "from": "Areas"},
- "ha.picker.addedOf": {"text": "أُضيف {n} من {max}", "from": "{n} of {max} added"}
+ "ha.picker.addedOf": {"text": "أُضيف {n} من {max}", "from": "{n} of {max} added"},
+ "home.lgHomeAfterRestart": {"text": "متوقف. يبقى Glasshouse Home الشاشة الرئيسية للتلفاز حتى إعادة تشغيله، لأن الشاشة الرئيسية من LG مخفية عند التشغيل.", "from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts."},
+ "srv.home.lgHomeHidden": {"text": "لا يمكن فتح الشاشة الرئيسية من LG ما دامت مخفية عند التشغيل. أوقف «إخفاء شاشة LG الرئيسية أثناء بدء تشغيل التلفاز» ثم أعد تشغيل التلفاز.", "from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV."},
+ "srv.home.notAnsweringRestart": {"text": "لا يستجيب Glasshouse بعد. إذا بقي صامتًا، أعد تشغيل التلفاز.", "from": "Glasshouse is not answering yet. If it stays silent, restart the TV."}
 }

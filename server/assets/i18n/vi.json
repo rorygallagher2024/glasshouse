@@ -748,8 +748,8 @@
  "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Khi Khởi động nhanh+ tắt, Glasshouse ngăn Màn hình chính của LG mở khi bật TV, để nó không hiện ra trước Glasshouse Home. Khi đó TV khởi động vào đầu vào cuối cùng, điều này có thể bật thiết bị đang kết nối. Khi bật tùy chọn này, Màn hình chính của LG sẽ mở trước, nếu Mở Màn hình chính khi bật nguồn đang bật."},
  "home.hideLg": {"text": "Ẩn Màn hình chính của LG khi TV khởi động", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Nhấn lại để ẩn", "from": "Press again to hide it"},
- "home.hideLgDesc": {"text": "Trong khoảng 25 giây sau khi khởi động hoàn toàn, trước khi Glasshouse Home thay thế, Màn hình chính của LG sẽ mở ra dưới dạng màn hình đen thay vì giao diện mặc định.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
- "home.hideLgWarn": {"text": "Cảnh báo: Nếu Glasshouse ngừng chạy (chẳng hạn sau khi cập nhật phần mềm hệ thống làm mất quyền root), Màn hình chính của LG sẽ vẫn đen cho đến khi được khôi phục qua SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."},
+ "home.hideLgDesc": {"text": "Sau khi khởi động nguội, Màn hình chính của LG không hiện lên cho đến khi Glasshouse Home mở: là màn hình đen khoảng 25 giây trên webOS 9, và Glasshouse Home thay chỗ ngay từ đầu trên webOS 11. Trên webOS 11, tắt tùy chọn này hoặc Glasshouse Home chỉ có hiệu lực sau lần khởi động lại tiếp theo.", "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."},
+ "home.hideLgWarn": {"text": "Cảnh báo: Nếu Glasshouse ngừng chạy (ví dụ sau khi bản cập nhật firmware gỡ root), Màn hình chính của TV sẽ đen cho đến khi được khôi phục qua SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.hideUnused": {"text": "Ẩn đầu vào chưa kết nối thiết bị", "from": "Hide inputs with nothing connected"},
  "home.hideUnusedDesc": {"text": "Bỏ các đầu vào chưa cắm thiết bị khỏi hàng Đầu vào, thay vì hiển thị mờ. Chúng vẫn hiển thị khi bạn sắp xếp.", "from": "Leaves inputs with nothing plugged in out of the Inputs row, instead of showing them greyed out. They still show while arranging."},
  "home.highlight.charcoal": {"text": "Than chì", "from": "Charcoal"},
@@ -4478,5 +4478,8 @@
  "ha.picker.done": {"text": "Xong", "from": "Done"},
  "ha.picker.types": {"text": "Loại", "from": "Types"},
  "ha.picker.areas": {"text": "Khu vực", "from": "Areas"},
- "ha.picker.addedOf": {"text": "Đã thêm {n}/{max}", "from": "{n} of {max} added"}
+ "ha.picker.addedOf": {"text": "Đã thêm {n}/{max}", "from": "{n} of {max} added"},
+ "home.lgHomeAfterRestart": {"from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts.", "text": "Đã tắt. Glasshouse Home vẫn là Màn hình chính của TV cho đến khi TV khởi động lại, vì Màn hình chính của LG bị ẩn khi khởi động."},
+ "srv.home.lgHomeHidden": {"from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV.", "text": "Không thể mở Màn hình chính của LG khi nó đang bị ẩn lúc khởi động. Hãy tắt \"Ẩn Màn hình chính của LG khi TV khởi động\", rồi khởi động lại TV."},
+ "srv.home.notAnsweringRestart": {"from": "Glasshouse is not answering yet. If it stays silent, restart the TV.", "text": "Glasshouse chưa phản hồi. Nếu vẫn không phản hồi, hãy khởi động lại TV."}
 }

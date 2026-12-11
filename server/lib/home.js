@@ -3207,6 +3207,18 @@ function toLgHome(why, cb) {
    * handler put the input back over LG's Home a second later.
    */
   if (readConfig().lgDefaultHome === LG_FULLHOME) return launch(LG_FULLHOME, null, cb);
+  // Started by sam from the copy (webOS 11), Glasshouse Home is LG's Home's app
+  // until the TV restarts: opening LG's Home would open it again.
+  takeover.runsStartCopy(function (runsCopy) {
+    if (runsCopy) {
+      console.log('home: LG\'s Home cannot open while sam runs Glasshouse Home in its place');
+      return cb({ ok: false, error: msg('srv.home.lgHomeHidden', 'LG\u2019s Home cannot open while it is hidden at start. Switch off Hide LG\u2019s Home while the TV starts, then restart the TV.') });
+    }
+    escapeToLgHome(cb);
+  });
+}
+
+function escapeToLgHome(cb) {
   escaped = true;
   stopBeatWatch();
   switchTo(false, function (r) {
@@ -5085,7 +5097,20 @@ function powerChanged(active) {
   if (!was && active && lgHomeHeld) preloadLgHome(false);
 }
 
+/*
+ * lgHomeAfterRestart: Glasshouse Home switched off while sam runs it from the
+ * copy (webOS 11), so LG's Home is back only once the TV restarts.
+ */
 function status(cb) {
+  takeover.runsStartCopy(function (runsCopy) {
+    statusNow(function (out) {
+      if (out && out.ok) out.lgHomeAfterRestart = !!runsCopy && !out.enabled;
+      cb(out);
+    });
+  });
+}
+
+function statusNow(cb) {
   var sup = supported();
   takeover.samType(function (type) {
     readSettings(['homeAutoLaunch'], function (s) {

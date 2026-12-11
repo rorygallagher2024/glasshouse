@@ -168,7 +168,10 @@ function stage() {
     mkdirp(path.join(stageDir, 'assets'));
     // The page cannot read config.json, so it carries the port the server is on,
     // and the line it shows while the server is silent, in the TV's menu language.
-    var slow = say.forLocale(msg('srv.home.notAnswering', 'Glasshouse is not answering yet. LG\u2019s Home comes back if it stays silent.'), clock.qtLocale());
+    // Started by sam from the copy (startCopy), the page stays Home until the TV restarts.
+    var slow = say.forLocale(startCopyWanted()
+      ? msg('srv.home.notAnsweringRestart', 'Glasshouse is not answering yet. If it stays silent, restart the TV.')
+      : msg('srv.home.notAnswering', 'Glasshouse is not answering yet. LG\u2019s Home comes back if it stays silent.'), clock.qtLocale());
     var changed = copyFile(path.join(sourceDir, 'index.html'), path.join(stageDir, 'index.html'), function (html) {
       return html.replace(PORT_LINE, '$1' + serverPort + '$2').replace(SLOW_LINE, function (line, head, tail) {
         return head + JSON.stringify(slow).replace(/</g, '\\u003c') + tail;
@@ -620,6 +623,7 @@ module.exports = {
   placeStartCopy: placeStartCopy,
   retireStartCopy: retireStartCopy,
   dropStartCopy: dropStartCopy,
+  runsStartCopy: samRunsCopy,
   stopLgHome: stopLgHome,
   startLayout: startLayout,
   blankKept: blankKept,

@@ -1882,7 +1882,7 @@
  "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "Con Quick Start+ desactivado, Glasshouse impide que el Inicio de LG se abra al encender la TV, para que no aparezca antes que Glasshouse Home. La TV arranca entonces en su última entrada, lo que puede encender un dispositivo conectado. Activado, el Inicio de LG se abre primero, cuando Abrir Inicio al encender está activado."},
  "home.hideLg": {"text": "Ocultar el Inicio de LG mientras arranca la TV", "from": "Hide LG’s Home while the TV starts"},
  "home.hideLgConfirm": {"text": "Pulsa otra vez para ocultarlo", "from": "Press again to hide it"},
- "home.hideLgDesc": {"text": "Durante unos 25 segundos tras un arranque en frío, hasta que Glasshouse Home ocupa su lugar, el Inicio de LG se abre como pantalla negra en vez de mostrar el suyo.", "from": "For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own."},
+ "home.hideLgDesc": {"text": "Tras un arranque en frío, el Inicio de LG no aparece en pantalla hasta que se abre Glasshouse Home: como pantalla negra durante unos 25 segundos en webOS 9, y con Glasshouse Home en su lugar desde el principio en webOS 11. En webOS 11, desactivar esta opción o Glasshouse Home surte efecto tras el siguiente reinicio.", "from": "After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart."},
  "home.hideUnused": {"text": "Ocultar entradas sin nada conectado", "from": "Hide inputs with nothing connected"},
  "home.hideUnusedDesc": {"text": "Deja fuera de la fila Entradas las entradas sin nada conectado, en lugar de mostrarlas atenuadas. Se siguen mostrando al organizar.", "from": "Leaves inputs with nothing plugged in out of the Inputs row, instead of showing them greyed out. They still show while arranging."},
  "home.hint.desc": {"text": "Mueve u oculta tarjetas y filas. El Inicio de LG es la última tarjeta de Apps.", "from": "Move or hide tiles and rows. LG's Home is the last tile in Apps."},
@@ -2109,7 +2109,7 @@
  "tv.audio.readFailed": {"text": "Lecturas de audio no disponibles", "from": "Audio readings unavailable"},
  "tv.audio.receiverFormat": {"text": "Receptor: {format}", "from": "Receiver: {format}"},
  "audio.readFailed": {"text": "No se pudieron leer los ajustes de sonido ni las lecturas de audio de la TV.", "from": "The TV’s sound settings and audio readings could not be read."},
- "home.hideLgWarn": {"text": "Aviso: si Glasshouse deja de funcionar (por ejemplo, si una actualización de firmware elimina el root), el Inicio de LG seguirá en negro hasta restaurarlo por SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH."},
+ "home.hideLgWarn": {"text": "Aviso: si Glasshouse deja de funcionar (por ejemplo, tras una actualización de firmware que quite el root), el Inicio del televisor se quedará en negro hasta restaurarlo por SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.wall.add": {"text": "Añadir una imagen", "from": "Add a picture"},
  "home.wall.choose": {"text": "Elegir una imagen para {name}", "from": "Choose a picture for {name}"},
  "home.wall.clearAll": {"text": "Quitar todas", "from": "Remove all"},
@@ -4462,5 +4462,8 @@
  "ha.picker.done": {"text": "Listo", "from": "Done"},
  "ha.picker.types": {"text": "Tipos", "from": "Types"},
  "ha.picker.areas": {"text": "Áreas", "from": "Areas"},
- "ha.picker.addedOf": {"text": "{n} de {max} añadidas", "from": "{n} of {max} added"}
+ "ha.picker.addedOf": {"text": "{n} de {max} añadidas", "from": "{n} of {max} added"},
+ "home.lgHomeAfterRestart": {"from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts.", "text": "Desactivado. Glasshouse Home sigue siendo el Inicio del televisor hasta que se reinicie, porque el Inicio de LG se oculta al arrancar."},
+ "srv.home.lgHomeHidden": {"from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV.", "text": "El Inicio de LG no puede abrirse mientras se oculta al arrancar. Desactiva «Ocultar el Inicio de LG mientras arranca la TV» y reinicia el televisor."},
+ "srv.home.notAnsweringRestart": {"from": "Glasshouse is not answering yet. If it stays silent, restart the TV.", "text": "Glasshouse aún no responde. Si sigue sin responder, reinicia el televisor."}
 }
