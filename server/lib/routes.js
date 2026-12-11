@@ -2572,6 +2572,8 @@ function handleRequest(req, res) {
         ok: !!r.ok,
         configured: true,
         entities: r.entities || [],
+        // Whether this TV plays a camera's video, for the picker's labels.
+        tvVideo: !!(haCameraModule && haCameraModule.videoOnTv && haCameraModule.videoOnTv()),
         error: r.error
       }));
     });
@@ -3295,6 +3297,18 @@ function handleRequest(req, res) {
   // in config.json, which the page never sees.
   if (pathname.indexOf('/api/hacamera/') === 0 && haCameraModule) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+    // A file of the HLS stream, asked for by the TV's player with the card's
+    // token in the path, as the playlists name their files relative to it.
+    var hlsPath = /^\/api\/hacamera\/hls\/([0-9a-f]+)\/(.+)$/.exec(pathname);
+    if (hlsPath) {
+      var hlsFolder = haCameraModule.hlsFor(hlsPath[1]);
+      if (!hlsFolder || !haEntityModule) return send(res, 404, JSON.stringify({ ok: false, error: 'no stream for this card' }));
+      // Once a card, the first segment the player takes: the video runs.
+      if (/^segment\//.test(hlsPath[2]) && haCameraModule.firstSegment(hlsPath[1])) {
+        console.log('hacamera: ' + haCameraModule.cameraFor(hlsPath[1]) + ': playing Home Assistant\'s HLS video');
+      }
+      return haEntityModule.relayHls(hlsFolder, hlsPath[2], u.query || {}, req, res);
+    }
     var camToken = String((u.query || {}).token || '');
     if (pathname === '/api/hacamera/current') {
       return send(res, 200, JSON.stringify({ ok: true, card: haCameraModule.current(camToken) }));
@@ -3311,6 +3325,79 @@ function handleRequest(req, res) {
       res.on('finish', function () { clearInterval(camWatch); });
       return haEntityModule.streamCamera(camEntity, req, res, function (err) {
         if (err) { clearInterval(camWatch); console.log('hacamera: ' + camEntity + ': ' + err); }
+      });
+    }
+    // Home Assistant's HLS stream of the card's camera, the page's video once
+    // it runs. The address handed back is this server's, under the card's token.
+    if (pathname === '/api/hacamera/hls-start') {
+      var hlsEntity = haCameraModule.cameraFor(camToken);
+      if (!hlsEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraHls(hlsEntity, function (err, folder) {
+        if (err || haCameraModule.cameraFor(camToken) !== hlsEntity) {
+          if (err) console.log('hacamera: ' + hlsEntity + ': no HLS stream: ' + err);
+          return send(res, 200, JSON.stringify({ ok: false }));
+        }
+        haCameraModule.setHls(camToken, folder);
+        console.log('hacamera: ' + hlsEntity + ': Home Assistant started its HLS stream');
+        send(res, 200, JSON.stringify({ ok: true, url: '/api/hacamera/hls/' + camToken + '/master_playlist.m3u8' }));
+      });
+    }
+    // WebRTC, for a camera Home Assistant has no HLS stream for (a Ring live
+    // view): the ICE servers, the page's offer, its candidates, and a poll
+    // for Home Assistant's answer and candidates.
+    if (pathname === '/api/hacamera/webrtc-config') {
+      var cfgEntity = haCameraModule.cameraFor(camToken);
+      if (!cfgEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraWebRtcConfig(cfgEntity, function (err, result) {
+        if (err) console.log('hacamera: ' + cfgEntity + ': no WebRTC client config: ' + err);
+        send(res, 200, JSON.stringify(err ? { ok: false, error: err } : { ok: true, config: result || {} }));
+      });
+    }
+    if (pathname === '/api/hacamera/webrtc-offer') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var offerToken = String(body.token || '');
+        var offerEntity = haCameraModule.cameraFor(offerToken);
+        if (!offerEntity || !haEntityModule || typeof body.offer !== 'string') return send(res, 200, JSON.stringify({ ok: false }));
+        var rtc = haCameraModule.startWebRtc(offerToken, function (onEvent) {
+          return haEntityModule.cameraWebRtc(offerEntity, body.offer, onEvent);
+        });
+        console.log('hacamera: ' + offerEntity + ': WebRTC offer sent to Home Assistant');
+        send(res, 200, JSON.stringify({ ok: !!rtc }));
+      });
+    }
+    if (pathname === '/api/hacamera/webrtc-candidate') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        var candToken = String(body.token || '');
+        var candRtc = haCameraModule.webRtcFor(candToken);
+        var candEntity = haCameraModule.cameraFor(candToken);
+        if (!candRtc || !body.candidate || typeof body.candidate !== 'object') return send(res, 200, JSON.stringify({ ok: false }));
+        var sendIt = function () { haEntityModule.cameraWebRtcCandidate(candEntity, candRtc.sessionId, body.candidate); };
+        if (candRtc.sessionId) sendIt(); else candRtc.early.push(sendIt);
+        send(res, 200, JSON.stringify({ ok: true }));
+      });
+    }
+    // Long poll: the events from 'from' on, or waits up to 10 s for one.
+    if (pathname === '/api/hacamera/webrtc-events') {
+      var evRtc = haCameraModule.webRtcFor(camToken);
+      if (!evRtc) return send(res, 200, JSON.stringify({ ok: false, ended: true }));
+      var from = Math.max(0, parseInt((u.query || {}).from, 10) || 0);
+      var answered = false;
+      var answerEvents = function () {
+        if (answered) return;
+        answered = true;
+        send(res, 200, JSON.stringify({ ok: true, events: evRtc.events.slice(from), next: evRtc.events.length,
+          ended: haCameraModule.webRtcFor(camToken) !== evRtc }));
+      };
+      if (evRtc.events.length > from) return answerEvents();
+      var evTimer = setTimeout(answerEvents, 10000);
+      return evRtc.waiting.push(function () { clearTimeout(evTimer); answerEvents(); });
+    }
+    if (pathname === '/api/hacamera/restart') {
+      if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'POST only' }));
+      return readJsonBody(req, res, function (body) {
+        send(res, 200, JSON.stringify({ ok: haCameraModule.restart(String(body.token || '')) }));
       });
     }
     if (pathname === '/api/hacamera/answer') {

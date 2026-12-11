@@ -2105,7 +2105,6 @@
               oninput="homeInfoFilter()"
               onkeydown="if(!haPickerKeydown(event,'home:info')&&event.key==='Enter'){event.preventDefault();homeInfoAdd();}">
             <button type="button" class="ss-ent-btn" id="home-info-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="homeInfoTogglePicker()">&#9662;</button>
-            <div class="ss-pick-list ss-ha-list ha-picker" id="home-info-picker" hidden></div>
           </div>
           <button type="button" class="ss-li-add-btn" id="home-info-add-btn" onclick="homeInfoAdd()" data-t="ss.entityList.addBtn">Add</button>
         </div>
@@ -2736,7 +2735,6 @@
                   oninput="haBarFilter()"
                   onkeydown="if(!haPickerKeydown(event,'ha:bar')&&event.key==='Enter'){event.preventDefault();haBarAdd();}">
                 <button type="button" class="ss-ent-btn" id="ha-bar-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="haBarTogglePicker()">&#9662;</button>
-                <div class="ss-pick-list ss-ha-list ha-picker" id="ha-bar-picker" hidden></div>
               </div>
               <button type="button" class="ss-li-add-btn" id="ha-bar-add-btn" onclick="haBarAdd()" data-t="ss.entityList.addBtn">Add</button>
             </div>
@@ -2773,6 +2771,7 @@
           </div>
           <div class="ha-bar-list" id="ha-bar-list"></div>
           <div class="pv-sub ha-bar-legend" id="ha-bar-legend" hidden><span class="ha-bar-legend-box" aria-hidden="true">&#10003;</span><span data-t="ha.bar.controlHint">Control: clear it for an entity the TV should only show, without changing it.</span></div>
+          <div class="pv-sub ha-bar-legend" id="ha-bar-legend-cam" hidden><span class="ha-bar-legend-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span data-t="ha.bar.fullHint">Full screen: a camera opens over the whole picture rather than in a window at the top right. Back closes it.</span></div>
         </div>
       </div>
     </div>

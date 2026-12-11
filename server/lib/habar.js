@@ -3,10 +3,11 @@
  * lib/habar.js - Home Assistant control bar over the picture
  *
  * Shows chosen Home Assistant entities (lights, switches, climate, fans,
- * covers, locks, scenes, scripts) along the bottom of the screen over
+ * covers, locks, scenes, scripts, cameras) along the bottom of the screen over
  * whatever is playing (assets/habar-app/ -> assets/habar.html). Toggling or
  * stepping calls Home Assistant through lib/haentity.js so no access token
- * ever reaches the TV browser.
+ * ever reaches the TV browser. A camera opens lib/hacamera.js's card, in a
+ * window or, where the entity's open is 'full', full screen.
  *
  * Preloaded while a remote or Quick Access key opens it, Home Assistant API
  * is set up, at least one entity is configured, and the TV is on.
@@ -41,12 +42,19 @@ var CONFIRM_RETRY_MS = 400;
 var CONFIRM_RETRIES = 5;
 var afterCloseMs = AFTER_CLOSE_MS, afterStartMs = AFTER_START_MS, afterSwitchOnMs = AFTER_SWITCH_ON_MS;
 var confirmRetryMs = CONFIRM_RETRY_MS;
+// ClimateEntityFeature.TURN_ON: the entity can be switched on into the mode it had.
+var CLIMATE_TURN_ON = 256;
+// The mode each climate entity was in when the bar switched it off, so switching
+// it on again goes back to it (Dry, say) rather than to the first mode it lists.
+var lastHvacModes = {};
 
 var lunaFn = null;
 var stateDir = '/var/lib/tvweb';
 /** @type {typeof import('./haentity') | null} */
 var haEntityFn = null;
 var appFn = function (action, cb) { cb({ ok: false }); };
+/** @type {typeof import('./hacamera') | null} */
+var cameraFn = null;
 var onFn = function () { return true; };
 var byKeyFn = function () { return false; };
 var hour12Fn = function () { return false; };
@@ -85,6 +93,7 @@ function listConfig() {
     var label = typeof item.label === 'string' ? item.label.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL) : '';
     var entry = { id: id, label: label };
     if (item.control === false) entry.control = false;
+    if (item.open === 'full' && domainOf(id) === 'camera') entry.open = 'full';
     out.push(entry);
     if (out.length >= MAX_ENTITIES) break;
   }
@@ -102,12 +111,14 @@ function saveConfig(list, opts) {
     var id = '';
     var label = '';
     var control = true;
+    var full = false;
     if (typeof raw === 'string') {
       id = raw.trim();
     } else if (raw && typeof raw === 'object') {
       id = String(raw.id || '').trim();
       label = typeof raw.label === 'string' ? raw.label.replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL) : '';
       control = raw.control !== false;
+      full = raw.open === 'full';
     } else {
       continue;
     }
@@ -123,6 +134,8 @@ function saveConfig(list, opts) {
     // Kept only where control is withheld, so a list saved before stays as it was.
     var entry = { id: id, label: label };
     if (!control) entry.control = false;
+    // A camera's card full screen; a window, the default, is not kept.
+    if (full && domainOf(id) === 'camera') entry.open = 'full';
     out.push(entry);
   }
   try {
@@ -199,6 +212,7 @@ function init(opts) {
   if (opts.stateDir) stateDir = opts.stateDir;
   if (opts.haEntity) haEntityFn = opts.haEntity;
   if (typeof opts.app === 'function') appFn = opts.app;
+  if (opts.camera) cameraFn = opts.camera;
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.byKey === 'function') byKeyFn = opts.byKey;
   if (typeof opts.hour12 === 'function') hour12Fn = opts.hour12;
@@ -272,7 +286,8 @@ function formatTemp(n, unit) {
  */
 function formatTile(item, ent, err) {
   var tile = tileFor(item, ent, err);
-  if (item && item.control === false) {
+  // A camera only shows, so it opens whether or not control is withheld.
+  if (item && item.control === false && tile.domain !== 'camera') {
     tile.readOnly = true;
     tile.adjustable = false;
     tile.hasTemp = false;
@@ -376,8 +391,9 @@ function tileFor(item, ent, err) {
     var tempText = tile.targetTemp !== null
       ? formatTemp(tile.targetTemp, tile.tempUnit)
       : (tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '');
-    if (tempText && rawState) tile.valueText = tempText + ' · ' + rawState;
-    else tile.valueText = tempText || rawState;
+    var modeText = hvacModeText(rawState);
+    if (tempText && modeText) tile.valueText = tempText + ' · ' + modeText;
+    else tile.valueText = tempText || modeText;
     if (tile.targetTemp !== null && tile.currentTemp !== null) {
       tile.subText = msg('srv.habar.now', 'Now {temp}', { temp: formatTemp(tile.currentTemp, tile.tempUnit) });
     }
@@ -400,6 +416,16 @@ function tileFor(item, ent, err) {
 
   if (domain === 'scene') {
     tile.valueText = msg('srv.habar.activate', 'Activate');
+    return tile;
+  }
+
+  // A camera: OK opens its card. Its video where it has a stream and the
+  // TV's browser can play it, its stills otherwise.
+  if (domain === 'camera') {
+    tile.camera = true;
+    tile.video = !!(cameraFn && cameraFn.videoOnTv() && (Number(attrs.supported_features) & 2));
+    tile.full = item.open === 'full';
+    tile.valueText = tile.video ? msg('srv.habar.watchLive', 'Watch live') : msg('srv.habar.watchStills', 'View');
     return tile;
   }
 
@@ -442,6 +468,7 @@ function refreshMs() {
 function barText(locale) {
   return {
     'habar.hint.run': say.textForLocale('habar.hint.run', 'OK to run', locale),
+    'habar.hint.watch': say.textForLocale('habar.hint.watch', 'OK to watch', locale),
     'habar.hint.toggle': say.textForLocale('habar.hint.toggle', 'OK to toggle', locale),
     'habar.hint.temp': say.textForLocale('habar.hint.temp', 'Up/Down for temperature', locale),
     'habar.hint.adjust': say.textForLocale('habar.hint.adjust', 'Up/Down to adjust', locale),
@@ -512,6 +539,51 @@ function finishAction(item, r, prevState, cb) {
   })();
 }
 
+/*
+ * Home Assistant's names for the HVAC modes, as the tile shows them; a mode
+ * it does not name shows as Home Assistant gives it.
+ */
+function hvacModeText(mode) {
+  switch (mode) {
+    case 'off': return msg('srv.habar.off', 'Off');
+    case 'heat_cool': return msg('srv.habar.hvacHeatCool', 'Heat/Cool');
+    case 'auto': return msg('srv.habar.hvacAuto', 'Auto');
+    case 'heat': return msg('srv.habar.hvacHeat', 'Heat');
+    case 'cool': return msg('srv.habar.hvacCool', 'Cool');
+    case 'dry': return msg('srv.habar.hvacDry', 'Dry');
+    case 'fan_only': return msg('srv.habar.hvacFan', 'Fan');
+    default: return mode;
+  }
+}
+
+/*
+ * Switched on from the bar, a climate entity goes back to the mode the bar
+ * switched it off from; where the bar has none, an entity that can be turned
+ * on is (Home Assistant restores its last mode), and any other is set to the
+ * first mode it lists, as before.
+ */
+function climateOn(item, attrs, prevState, cb) {
+  var modes = Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [];
+  var last = lastHvacModes[item.id];
+  var done = function (r) { finishAction(item, r, prevState, cb); };
+  if (last && modes.indexOf(last) !== -1) {
+    return haEntityFn.callService('climate', 'set_hvac_mode', { entity_id: item.id, hvac_mode: last }, done);
+  }
+  if ((attrs.supported_features || 0) & CLIMATE_TURN_ON) {
+    return haEntityFn.callService('climate', 'turn_on', { entity_id: item.id }, done);
+  }
+  var pick = 'auto';
+  for (var i = 0; i < modes.length; i++) {
+    if (modes[i] && modes[i] !== 'off') { pick = modes[i]; break; }
+  }
+  return haEntityFn.callService('climate', 'set_hvac_mode', { entity_id: item.id, hvac_mode: pick }, done);
+}
+
+function climateOff(item, prevState, cb) {
+  if (prevState && prevState !== 'unavailable' && prevState !== 'unknown') lastHvacModes[item.id] = prevState;
+  return haEntityFn.callService('climate', 'turn_off', { entity_id: item.id }, function (r) { finishAction(item, r, prevState, cb); });
+}
+
 function act(entityId, action, value, prevState, cb) {
   if (typeof prevState === 'function') { cb = prevState; prevState = ''; }
   cb = cb || function () {};
@@ -523,12 +595,14 @@ function act(entityId, action, value, prevState, cb) {
   if (!item) {
     return cb({ ok: false, error: msg('srv.habar.notListed', 'entity is not on the Home Assistant bar') });
   }
+  var domain = domainOf(item.id);
+  // Watching a camera changes nothing, so it is open to an entity shown only.
+  if (domain === 'camera') return watchCamera(item, String(action || 'toggle'), cb);
   // Checked here, where every change made from the TV passes: the bar, Glasshouse
   // Home's row, and a remote key stepping its tile.
   if (item.control === false) {
     return cb({ ok: false, error: msg('srv.habar.viewOnly', 'this entity can only be viewed on this TV') });
   }
-  var domain = domainOf(item.id);
   var mode = String(action || 'toggle');
 
   if (mode === 'toggle') {
@@ -555,15 +629,8 @@ function act(entityId, action, value, prevState, cb) {
           var cSvc = (cur.state === 'open' || cur.state === 'opening') ? 'close_cover' : 'open_cover';
           return haEntityFn.callService('cover', cSvc, { entity_id: item.id }, function (r) { finishAction(item, r, cur.state, cb); });
         }
-        if (cur.state === 'off') {
-          var modes = Array.isArray(attrs.hvac_modes) ? attrs.hvac_modes : [];
-          var pick = 'auto';
-          for (var i = 0; i < modes.length; i++) {
-            if (modes[i] && modes[i] !== 'off') { pick = modes[i]; break; }
-          }
-          return haEntityFn.callService('climate', 'set_hvac_mode', { entity_id: item.id, hvac_mode: pick }, function (r) { finishAction(item, r, cur.state, cb); });
-        }
-        return haEntityFn.callService('climate', 'turn_off', { entity_id: item.id }, function (r) { finishAction(item, r, cur.state, cb); });
+        if (cur.state === 'off') return climateOn(item, attrs, cur.state, cb);
+        return climateOff(item, cur.state, cb);
       });
     }
     return cb({ ok: false, error: msg('srv.habar.readOnly', '{domain} is read-only', { domain: domain }) });
@@ -652,6 +719,23 @@ function act(entityId, action, value, prevState, cb) {
   }
 
   cb({ ok: false, error: 'toggle, step, brightness, color_temp or color expected' });
+}
+
+/*
+ * A camera's card, titled with the tile's name: cb({ ok, tile, camera: true })
+ * once it is going up, for the page to close the bar under it.
+ */
+function watchCamera(item, mode, cb) {
+  if (mode !== 'toggle') return cb({ ok: false, error: 'toggle expected' });
+  if (!cameraFn) return cb({ ok: false, error: 'no camera card' });
+  haEntityFn.read(item.id, function (cur) {
+    var attrs = cur && cur.ok && cur.attributes && typeof cur.attributes === 'object' ? cur.attributes : {};
+    var title = item.label || (typeof attrs.friendly_name === 'string' && attrs.friendly_name) || item.id;
+    cameraFn.watch(item.id, title, item.open === 'full', function (r) {
+      if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || msg('srv.habar.cameraFailed', 'The camera could not be opened.') });
+      cb({ ok: true, camera: true, tile: formatTile(item, cur && cur.ok ? cur : null, cur && cur.ok ? '' : ((cur && cur.error) || '')) });
+    });
+  });
 }
 
 function open(cb) {

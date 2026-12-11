@@ -21,12 +21,21 @@
  *
  * "size": "compact" makes the card a short banner, the picture beside the
  * text rather than over it, for a ring that should not cover a third of the
- * screen.
+ * screen. "size": "full" fills the screen with the picture, the title over
+ * its top.
+ *
+ * The Home Assistant bar (lib/habar.js) opens a card of its own for a camera
+ * on it, to watch: watch() below. Home Assistant hears nothing of those.
  *
  * The page reads the picture from /api/hacamera/stream with the card's
  * random token, handed to the app in its launch parameters: the server asks
  * Home Assistant for the camera's MJPEG stream with its own token, which
- * never reaches the page, and only while the card stands.
+ * never reaches the page, and only while the card stands. That shows at
+ * once, but Home Assistant makes it from stills for a camera with no MJPEG
+ * of its own, at most 2 a second. The page then asks for the camera's HLS
+ * stream (/api/hacamera/hls-start), Home Assistant's full-rate video, and
+ * plays it in place of the stills once it runs. Its files are relayed under
+ * /api/hacamera/hls/<card token>/, so the stream's own address stays here.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -39,7 +48,7 @@ var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
 var POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
-var SIZES = ['large', 'compact'];
+var SIZES = ['large', 'compact', 'full'];
 var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
 // The server ends the card itself this long after the page should have, for
 // a page that never opened or never got its answer back.
@@ -53,6 +62,8 @@ var haReadyFn = function () { return true; };
 var onShowFn = function () {};
 /** @type {function(Object): void} */
 var publishFn = function () {};
+// The TV's webOS version's major number, for videoOnTv().
+var webosMajor = 0;
 var installed = null;   // whether the app is on the TV, once looked at
 var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, seq, token }
 var backstop = null;
@@ -118,8 +129,11 @@ function finish(eventType, choice) {
   if (!pending) return false;
   var c = pending;
   pending = null;
+  stopWebRtc(c);
   clearTimeout(backstop);
   backstop = null;
+  // A card opened from the bar is the viewer's own: Home Assistant asked for none.
+  if (c.quiet) return true;
   var out = { event_type: eventType, id: c.id };
   if (choice) {
     out.choice = choice.id;
@@ -135,8 +149,17 @@ function launch(c, cb) {
   });
 }
 
-// Shows a card; cb({ ok, error }).
-function show(raw, cb) {
+// The server's own end of the card, its timeout after it went up or was last restarted.
+function armBackstop(c) {
+  clearTimeout(backstop);
+  backstop = setTimeout(function () {
+    if (pending === c) finish('timeout');
+  }, c.timeout * 1000 + GRACE_MS);
+  if (backstop.unref) backstop.unref();
+}
+
+// Shows a card; cb({ ok, error }). quiet: what becomes of it is not published.
+function show(raw, cb, quiet) {
   cb = cb || function () {};
   var parsed = parse(raw);
   if (!parsed.card) return cb({ ok: false, error: parsed.error });
@@ -145,19 +168,17 @@ function show(raw, cb) {
   // Without Home Assistant's API the card would open with no picture: it is
   // refused here, and Home Assistant told, instead.
   if (parsed.card.camera && !haReadyFn()) {
-    publishFn({ event_type: 'failed', id: parsed.card.id });
+    if (!quiet) publishFn({ event_type: 'failed', id: parsed.card.id });
     return cb({ ok: false, error: 'Home Assistant API not set up in Glasshouse' });
   }
   onShowFn();
   finish('replaced');
   var c = parsed.card;
+  if (quiet) c.quiet = true;
   c.seq = ++seq;
   c.token = crypto.randomBytes(16).toString('hex');
   pending = c;
-  backstop = setTimeout(function () {
-    if (pending === c) finish('timeout');
-  }, c.timeout * 1000 + GRACE_MS);
-  if (backstop.unref) backstop.unref();
+  armBackstop(c);
 
   function go() {
     launch(c, function (ok, r) {
@@ -184,6 +205,29 @@ function show(raw, cb) {
   });
 }
 
+/*
+ * A camera to watch, from the Home Assistant bar: the card with the camera
+ * alone, titled with its name, in a window at the top right or full
+ * screen, for MAX_TIMEOUT_S unless closed first.
+ */
+var WATCH_ID = 'habar';
+function watch(camera, title, full, cb) {
+  show({
+    id: WATCH_ID, camera: camera, title: title, size: full ? 'full' : 'large',
+    position: 'top-right', timeout: MAX_TIMEOUT_S
+  }, cb, true);
+}
+
+/*
+ * Whether the TV's browser can play a camera's video in the card: HLS needs
+ * WebCodecs' VideoDecoder and WebRTC MediaStreamTrackProcessor, both
+ * Chromium 94, which LG's browser engine reached in webOS 23 (webOS 8.x).
+ * Older TVs show the camera's stills.
+ */
+function videoOnTv() {
+  return webosMajor >= 8;
+}
+
 // Takes the card away, as when the door was answered elsewhere: id, where
 // given, must be the card's. The page closes at its next look.
 function close(id) {
@@ -201,13 +245,79 @@ function current(token) {
   if (!tokenMatches(token)) return null;
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
-    position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout
+    position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout,
+    // Opened from the bar to watch: no countdown shown.
+    watch: !!pending.quiet
   };
 }
 
 // The camera entity of the card waiting, for its token only, or ''.
 function cameraFor(token) {
   return tokenMatches(token) ? pending.camera : '';
+}
+
+// The folder of Home Assistant's HLS stream for the card waiting (haentity's
+// cameraHls), kept with the card so it goes with it.
+function setHls(token, folder) {
+  if (tokenMatches(token)) pending.hls = folder;
+}
+function hlsFor(token) {
+  return tokenMatches(token) && pending.hls || '';
+}
+// True the first time the card's video takes a segment, for the log.
+function firstSegment(token) {
+  if (!tokenMatches(token) || pending.hlsPlaying) return false;
+  pending.hlsPlaying = true;
+  return true;
+}
+
+/*
+ * The card's WebRTC session (haentity's cameraWebRtc), for a camera Home
+ * Assistant plays only that way: the page sends its offer and candidates
+ * here, and polls for Home Assistant's answer and candidates. Ends with the
+ * card.
+ */
+function startWebRtc(token, start) {
+  if (!tokenMatches(token)) return null;
+  var c = pending;
+  stopWebRtc(c);
+  var rtc = { sessionId: '', events: [], waiting: [], stop: null, early: [] };
+  c.webrtc = rtc;
+  rtc.stop = start(function (ev) {
+    if (c.webrtc !== rtc) return;
+    if (ev.type === 'session') {
+      rtc.sessionId = ev.session_id || '';
+      var early = rtc.early;
+      rtc.early = [];
+      early.forEach(function (f) { f(); });
+    }
+    rtc.events.push(ev);
+    var w = rtc.waiting;
+    rtc.waiting = [];
+    w.forEach(function (f) { f(); });
+  });
+  return rtc;
+}
+function webRtcFor(token) {
+  return tokenMatches(token) && pending.webrtc || null;
+}
+function stopWebRtc(c) {
+  if (!c || !c.webrtc) return;
+  var rtc = c.webrtc;
+  c.webrtc = null;
+  if (rtc.stop) rtc.stop();
+  rtc.waiting.forEach(function (f) { f(); });
+  rtc.waiting = [];
+}
+
+/*
+ * From the page: the card's restart button, pressed to keep watching. Its
+ * whole timeout starts again; Home Assistant hears nothing until it ends.
+ */
+function restart(token) {
+  if (!tokenMatches(token)) return false;
+  armBackstop(pending);
+  return true;
 }
 
 /*
@@ -228,7 +338,8 @@ function answer(token, choice, how) {
 /*
  * opts: luna (call), tvApp(action, cb) the app's install script,
  * publish(event) what became of the card, to MQTT, haReady() whether Home
- * Assistant's API is set up, onShow() as a card goes up.
+ * Assistant's API is set up, onShow() as a card goes up, webos the TV's
+ * webOS version.
  */
 function init(opts) {
   opts = opts || {};
@@ -237,6 +348,7 @@ function init(opts) {
   if (typeof opts.publish === 'function') publishFn = opts.publish;
   if (typeof opts.haReady === 'function') haReadyFn = opts.haReady;
   if (typeof opts.onShow === 'function') onShowFn = opts.onShow;
+  if (opts.webos) webosMajor = parseInt(String(opts.webos), 10) || 0;
 }
 
 // The app is reinstalled by a release; it is looked at again before the next card.
@@ -250,11 +362,19 @@ module.exports = {
   init: init,
   parse: parse,
   show: show,
+  watch: watch,
+  videoOnTv: videoOnTv,
   current: current,
   // Whether a card is up.
   busy: function () { return !!pending; },
   cameraFor: cameraFor,
+  setHls: setHls,
+  startWebRtc: startWebRtc,
+  webRtcFor: webRtcFor,
+  hlsFor: hlsFor,
+  firstSegment: firstSegment,
   answer: answer,
+  restart: restart,
   close: close,
   // The card up gives way to another overlay: 'replaced'.
   replace: function () { return finish('replaced'); },
