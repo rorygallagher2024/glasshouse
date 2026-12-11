@@ -4282,6 +4282,7 @@
  "srv.appUpdate.notOffered": {"text": "Esta TV não tem essa configuração", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "A TV não aceitou a mudança", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Há uma atualização esperando. Responda à pergunta da TV sobre ela.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "O navegador está sendo atualizado. Tente novamente em instantes.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Layouts iniciais", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Escolha uma predefinição como ponto de partida e ajuste qualquer opção abaixo. Seus apps, entradas e papéis de parede continuam iguais.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Desfazer", "from": "Undo"},

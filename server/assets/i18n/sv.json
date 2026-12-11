@@ -4435,6 +4435,7 @@
  "srv.appUpdate.notOffered": {"text": "Den här TV:n har ingen sådan inställning", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "TV:n tog inte emot ändringen", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Den har en uppdatering som väntar. Svara på TV:ns fråga om den.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Webbläsaren uppdateras. Försök igen om en stund.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Startlayouter", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Välj en förinställning som utgångspunkt och finjustera valfri inställning nedan. Dina appar, ingångar och bakgrunder ligger kvar som de är.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Ångra", "from": "Undo"},

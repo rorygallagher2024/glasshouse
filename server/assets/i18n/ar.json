@@ -4282,6 +4282,7 @@
  "srv.appUpdate.notOffered": {"text": "لا يحتوي هذا التلفاز على هذا الإعداد", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "لم يقبل التلفاز التغيير", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "لديه تحديث بانتظار التثبيت. أجب عن سؤال التلفاز بشأنه.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "يجري تحديث المتصفح. حاول مرة أخرى بعد لحظات.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "تخطيطات البداية", "from": "Starting layouts"},
  "home.presets.desc": {"text": "اختر تخطيطاً كنقطة بداية، ثم عدّل أي إعداد أدناه. ستبقى تطبيقاتك والمداخل والخلفيات كما هي.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "تراجع", "from": "Undo"},

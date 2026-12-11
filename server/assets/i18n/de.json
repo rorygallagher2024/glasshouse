@@ -1107,6 +1107,7 @@
  "srv.appUpdate.notOffered": {"text": "Dieser Fernseher hat diese Einstellung nicht", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "Der Fernseher hat die Änderung nicht übernommen", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Für die App wartet ein Update. Beantworte die Frage des Fernsehers dazu.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Der Browser wird gerade aktualisiert. Versuche es gleich noch einmal.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Startlayouts", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Wähle eine Vorlage als Ausgangspunkt und passe jede Einstellung darunter nach Wunsch an. Deine Apps, Eingänge und Hintergrundbilder bleiben erhalten.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Rückgängig", "from": "Undo"},

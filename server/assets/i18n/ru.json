@@ -4426,6 +4426,7 @@
  "srv.appUpdate.notOffered": {"text": "У этого телевизора нет такой настройки", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "Телевизор не принял изменение", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Для него ожидает обновление. Ответьте на вопрос телевизора о нём.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Браузер обновляется. Повторите попытку через минуту.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Стартовые макеты", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Выберите шаблон за основу, а затем измените любые параметры ниже. Ваши приложения, входы и обои останутся на месте.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Отменить", "from": "Undo"},

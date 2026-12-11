@@ -4282,6 +4282,7 @@
  "srv.appUpdate.notOffered": {"text": "Esta TV no tiene ese ajuste", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "La TV no aceptó el cambio", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Tiene una actualización pendiente. Responde a la pregunta de la TV sobre ella.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "El navegador se está actualizando. Vuelve a intentarlo en un momento.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Diseños iniciales", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Elige un diseño como punto de partida y ajusta después cualquier opción de abajo. Tus apps, entradas y fondos de pantalla no cambian.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Deshacer", "from": "Undo"},

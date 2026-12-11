@@ -4282,6 +4282,7 @@
  "srv.appUpdate.notOffered": {"text": "Ce téléviseur n'a pas ce réglage", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "Le téléviseur n'a pas pris le changement", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Une mise à jour l'attend. Répondez à la question du téléviseur à ce sujet.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Le navigateur est en cours de mise à jour. Réessayez dans un instant.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Dispositions de départ", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Choisissez un préréglage comme point de départ, puis ajustez chaque option ci-dessous. Vos apps, entrées et fonds d’écran restent inchangés.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Annuler", "from": "Undo"},
