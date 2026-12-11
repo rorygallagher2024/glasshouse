@@ -32,7 +32,7 @@ Names from providers are automatically normalized for readability on the TV:
 
 * Country and tier prefixes (such as `"VIP: "` or `"UK| "`) are displayed as small prefix labels.
 * Resolution and codec tags (such as `ᴴᴰ`, `ᴿᴬᵂ`, or `HEVC`) appear as small quality badges.
-* The marks some playlists put in a name, such as iptv-org's, show as labels on the dashboard: `Ⓖ` as **Geo-blocked** (only available in some countries) and `Ⓢ` as **Part-time** (not on air all day). On the TV they are left out.
+* Letters in circles that some playlists put in a name, such as `Ⓖ` and `Ⓢ`, are left out.
 * ALL-CAPS names are converted to Title Case.
 * Original provider names remain intact when hovering over a channel.
 

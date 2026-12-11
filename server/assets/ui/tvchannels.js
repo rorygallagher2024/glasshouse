@@ -244,12 +244,6 @@ const TVM_WORDS = new Set(['and', 'the', 'of', 'on', 'in', 'at', 'to', 'for', 'o
   'news', 'live', 'main', 'event', 'club', 'arena', 'extra', 'film', 'films', 'sport', 'sports', 'more', 'red', 'blue', 'jr', 'pop', 'fox', 'hits', 'all', 'mtv']);
 const TVM_ACRONYMS = new Set(['CITV', 'EWTN', 'ESPN', 'HBO', 'AMC', 'TCM', 'MTV', 'DAZN', 'BEIN', 'RTE', 'TG4', 'ORF', 'ZDF', 'ARD', 'RAI']);
 const tvmTidyCache = new Map();
-/*
- * Marks some playlists put in a name, as iptv-org's do: Ⓖ for a channel only
- * available in some countries, Ⓢ for one not on air all day. Shown as labels
- * that say so, rather than as letters in a circle.
- */
-const TVM_FLAGS = [[/[\u24bc\u24d6]/g, 'geo'], [/[\u24c8\u24e2]/g, 'part']];
 
 function tvmTitleCase(s) {
   if (/[a-z]/.test(s)) return s;
@@ -263,12 +257,9 @@ function tvmTidy(raw) {
   if (tvmTidyCache.has(raw)) return tvmTidyCache.get(raw);
   const tags = [];
   const tag = t0 => { t0 = t0.toUpperCase(); if (t0 && !tags.includes(t0)) tags.push(t0); };
-  const flags = [];
-  let name = raw;
-  TVM_FLAGS.forEach(([re, flag]) => { name = name.replace(re, () => { if (!flags.includes(flag)) flags.push(flag); return ' '; }); });
-  name = name.replace(TVM_SUPER_RE, m => { tag(Array.from(m, ch => TVM_SUPER[ch] || '').join('')); return ' '; });
-  // Decoration, and the emoji selectors some providers leave without their emoji.
-  name = name.replace(/[\u2190-\u21ff\u25a0-\u25ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d]+/g, ' ');
+  let name = raw.replace(TVM_SUPER_RE, m => { tag(Array.from(m, ch => TVM_SUPER[ch] || '').join('')); return ' '; });
+  // Decoration, letters in circles (iptv-org's Ⓖ and Ⓢ), and the emoji selectors some providers leave without their emoji.
+  name = name.replace(/[\u2190-\u21ff\u24b6-\u24e9\u25a0-\u25ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d]+/g, ' ');
   let pre = '';
   name = name.replace(/^\s*(?:\[([^\]]{1,8})\]|([A-Z0-9+]{2,6})\s*[:|\u2022-])\s*/, (m, a, b) => { pre = a || b; return ''; });
   name = name.replace(/\s+/g, ' ').replace(/[\s\/|:&-]+$/, '');
@@ -278,7 +269,7 @@ function tvmTidy(raw) {
   name = name.replace(/^[\s\/|:&-]+|[\s\/|:&-]+$/g, '');
   // Nothing but a prefix and marks ("4K| ᵁᴴᴰ"): the prefix is the name.
   if (!name && pre) { name = pre; pre = ''; }
-  const out = { pre, name: tvmTitleCase(name) || raw, tags, flags };
+  const out = { pre, name: tvmTitleCase(name) || raw, tags };
   if (tvmTidyCache.size > 20000) tvmTidyCache.clear();
   tvmTidyCache.set(raw, out);
   return out;
@@ -289,11 +280,8 @@ function tvmNameHtml(raw, opts) {
   const o = opts || {};
   if (o.asWritten) return `<span class="tvm-nm" translate="no"><span class="tvm-c-name">${esc(raw)}</span></span>`;
   const n = tvmTidy(raw);
-  const flags = n.flags.map(f => f === 'geo'
-    ? `<i class="tvm-flag" translate="yes" title="${esc(t('home.tv.markGeoTip', 'The playlist marks it as available only in some countries.'))}">${esc(t('home.tv.markGeo', 'Geo-blocked'))}</i>`
-    : `<i class="tvm-flag" translate="yes" title="${esc(t('home.tv.markPartTip', 'The playlist marks it as not on air all day.'))}">${esc(t('home.tv.markPart', 'Part-time'))}</i>`).join('');
   return `<span class="tvm-nm" translate="no" title="${esc(raw)}">${n.pre && !o.noPre ? `<span class="tvm-pre">${esc(n.pre)}</span>` : ''}<span class="tvm-c-name">${esc(n.name)}</span>${
-    n.tags.length || flags ? `<span class="tvm-tags">${n.tags.map(x => `<i>${esc(x)}</i>`).join('')}${flags}</span>` : ''}</span>`;
+    n.tags.length ? `<span class="tvm-tags">${n.tags.map(x => `<i>${esc(x)}</i>`).join('')}</span>` : ''}</span>`;
 }
 
 // Plain text for messages: the tidy name and nothing else.

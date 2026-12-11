@@ -3365,7 +3365,6 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-nm .tvm-c-name{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tvm-pre{flex:none;font-size:.78em;letter-spacing:.04em;color:var(--w50)}
 .tvm-tags{flex:none;display:inline-flex;gap:4px;align-self:center}
-.tvm-tags i.tvm-flag{text-transform:none;letter-spacing:0;color:var(--w50);border-style:dashed;cursor:help}
 .tvm-tags i{font:500 10px/1 'Manrope';font-style:normal;letter-spacing:.04em;color:var(--w60);border:1px solid var(--w25);border-radius:var(--r-sm);padding:2px 4px 2px}
 h3 .tvm-nm .tvm-c-name{white-space:normal}
 h3 .tvm-tags i{font-size:11px}
