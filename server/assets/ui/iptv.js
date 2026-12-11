@@ -10,6 +10,13 @@ let homeTvForm = null;      // { kind, id } while the add or edit form is open
 let homeTvArmed = null;     // playlist id waiting for Remove's second press
 let homeTvPoll = null;
 const HOME_TV_BYTES_PER_MB = 1024 * 1024;
+/*
+ * A list to start with for someone with no IPTV provider: the Free-TV
+ * project's, which takes in only channels their broadcasters show free of
+ * charge (github.com/Free-TV/IPTV), by country.
+ */
+const IPTV_FREE_URL = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
+let iptvFreeBusy = false;
 
 let homeGuideKey = null;   // the remote's Guide key as lib/remotekeys has it, with the choices
 let homeTvPause = null;    // /api/iptv/timeshift: whether live TV may pause, and the USB stick for it
@@ -484,8 +491,14 @@ function renderHomeTv() {
   if (!hasAny) {
     heroHtml = `<div class="iptv-hero iptv-hero-empty">
       <div class="iptv-hero-title">${esc(t('tab.iptv', 'IPTV'))}</div>
-      <div class="iptv-hero-desc">${esc(t('home.tv.intro', 'Channels from your IPTV provider, in Glasshouse’s guide and in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again.'))}</div>
-      ${homeTvForm ? '' : `<div class="iptv-add-cards">
+      <div class="iptv-hero-desc">${esc(t('home.tv.intro2', 'Live TV channels from the internet or a satellite tuner, on the TV with Glasshouse.'))}</div>
+      <ul class="iptv-gets">
+        <li>${esc(t('home.tv.getRow', 'A row of your channels on Glasshouse Home'))}</li>
+        <li>${esc(t('home.tv.getGuide', 'A programme guide, opened with the remote’s Guide button'))}</li>
+        <li>${esc(t('home.tv.getPause', 'Pause live TV and record to a USB stick'))}</li>
+      </ul>
+      ${homeTvForm ? '' : `<div class="iptv-add-lead">${esc(t('home.tv.addLead', 'Add the M3U link, Xtream login or satellite tuner your IPTV app uses. A login stays on the TV: this page never shows it again.'))}</div>
+      <div class="iptv-add-cards">
         <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">
           <span class="iptv-add-title">${esc(t('home.tv.xtream', 'Xtream login'))}</span>
           <span class="iptv-add-desc">${esc(t('home.tv.addXtreamDesc', 'Server address, user name and password. Includes the TV guide automatically.'))}</span>
@@ -498,11 +511,20 @@ function renderHomeTv() {
           <span class="iptv-add-title">${esc(t('home.tv.enigma2', 'Satellite tuner'))}</span>
           <span class="iptv-add-desc">${esc(t('home.tv.addEnigma2Desc', 'An Enigma2 receiver on your network via OpenWebif, with bouquets and picons.'))}</span>
         </button>
+      </div>
+      <div class="iptv-free">
+        <div class="iptv-free-text">
+          <div class="iptv-free-title">${esc(t('home.tv.freeTitle', 'No IPTV provider?'))}</div>
+          <div class="iptv-free-desc">${esc(t('home.tv.freeDesc', 'Start with Free-TV: about 2,000 channels their broadcasters show free of charge, from around the world and listed by country. The list comes from the Free-TV project on GitHub. Some channels play only in their own country.'))}</div>
+        </div>
+        <button type="button" class="pill iptv-primary" ${usable && !iptvFreeBusy ? '' : 'disabled'} onclick="iptvAddFree()">${esc(iptvFreeBusy ? t('home.tv.freeAdding', 'Adding…') : t('home.tv.freeAdd', 'Add Free-TV'))}</button>
       </div>`}
     </div>`;
   } else {
-    const heroDesc = !lineupCount
-      ? t('home.tvm.entryNone', 'None yet. Add whole groups or single channels, number them, and star the ones for Home’s row.')
+    const heroDesc = !hasReady
+      ? t('home.tv.heroReading', 'Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.')
+      : !lineupCount
+      ? t('home.tv.heroPick', 'Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.', { n: totalLive.toLocaleString() })
       : starredCount
       ? t('home.tvm.entryStarred', '{n} channels in the lineup. {f} of them are starred, so they are on Glasshouse Home’s IPTV row.', { n: lineupCount.toLocaleString(), f: starredCount.toLocaleString() })
       : t('home.tvm.entryNoStar', '{n} channels in the lineup. Star channels in Manage channels to put them on Glasshouse Home’s IPTV row.', { n: lineupCount.toLocaleString() });
@@ -513,8 +535,8 @@ function renderHomeTv() {
           <div class="iptv-hero-desc">${esc(heroDesc)}</div>
         </div>
         <div class="iptv-hero-acts">
-          ${hasReady ? `<button type="button" class="pill iptv-primary" onclick="tvmOpen()">${esc(t('home.tvm.entryOpen', 'Manage channels'))}</button>` : ''}
-          ${canOpen ? `<button type="button" class="pill ${iptvOpened ? 'good' : 'idle'}" id="iptv-open-btn" ${usable && !iptvTvStandby() && !iptvOpening ? '' : 'disabled'} onclick="iptvOpenOnTv()">${esc(iptvOpening ? t('home.tv.opening', 'Opening…') : iptvOpened ? t('home.tv.opened', 'Opened') : t('home.tv.openGuide', 'Open guide on TV'))}</button>` : ''}
+          ${hasReady ? `<button type="button" class="pill iptv-primary" onclick="tvmOpen()">${esc(lineupCount ? t('home.tvm.entryOpen', 'Manage channels') : t('home.tv.pickChannels', 'Pick channels'))}</button>` : ''}
+          ${canOpen && lineupCount ? `<button type="button" class="pill ${iptvOpened ? 'good' : 'idle'}" id="iptv-open-btn" ${usable && !iptvTvStandby() && !iptvOpening ? '' : 'disabled'} onclick="iptvOpenOnTv()">${esc(iptvOpening ? t('home.tv.opening', 'Opening…') : iptvOpened ? t('home.tv.opened', 'Opened') : t('home.tv.openGuide', 'Open guide on TV'))}</button>` : ''}
         </div>
       </div>
       <div class="iptv-stats">
@@ -568,8 +590,9 @@ function renderHomeTv() {
     ${homeTvForm ? homeTvFormHtml() : ''}
   </div>` : '';
 
-  const guideRow = homeGuideKeyHtml();
-  const appRow = iptvAppRowHtml();
+  // Until a channel is in the lineup, Settings is the sources alone: the rest has nothing to act on yet.
+  const guideRow = lineupCount ? homeGuideKeyHtml() : '';
+  const appRow = lineupCount ? iptvAppRowHtml() : '';
   const homeOffNote = hasReady && homeTv.canOpen === false
     ? `<div class="pv-note">${esc(t('home.tv.openNeedsHome', 'Glasshouse Home is switched off on this TV. Switch it on in the Home tab to open the IPTV guide from here or with the Guide button.'))} <a href="?tab=home" onclick="event.preventDefault(); showTab('home');">${esc(t('ha.bar.homeLink', 'Home tab'))}</a></div>`
     : '';
@@ -580,7 +603,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady ? (homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>
@@ -767,9 +790,12 @@ function homeTvFormHtml() {
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
+  const kinds = [['xtream', t('home.tv.xtream', 'Xtream login')], ['m3u', t('home.tv.m3u', 'M3U link')], ['enigma2', t('home.tv.enigma2', 'Satellite tuner')]];
   return `<div class="home-tv-form">
-    <div class="prot-title">${esc(editing ? t('home.tv.editTitle', 'Edit {name}', { name: p ? p.label : '' }) : f.kind === 'xtream' ? t('home.tv.addXtream', 'Add an Xtream login') : f.kind === 'enigma2' ? t('home.tv.addEnigma2', 'Add a satellite tuner') : t('home.tv.addM3u', 'Add an M3U link'))}</div>
-    ${field('home-tv-label', t('home.tv.label', 'Name on the row'), 'text', p ? p.label : t('home.tv.labelPh', 'Home IPTV'))}
+    ${editing ? '' : `<div class="btns home-tv-kinds" role="group">${kinds.map(([k, label]) =>
+      `<button type="button" class="${f.kind === k ? 'on' : ''}" aria-pressed="${f.kind === k}" onclick="homeTvOpenForm('${k}')">${esc(label)}</button>`).join('')}</div>`}
+    ${editing ? `<div class="prot-title">${esc(t('home.tv.editTitle', 'Edit {name}', { name: p ? p.label : '' }))}</div>` : ''}
+    ${field('home-tv-label', t('home.tv.label', 'Name on the row'), 'text', p ? p.label : t('home.tv.labelPhAuto', 'Optional: the server’s name if left blank'))}
     ${f.kind === 'enigma2'
       ? field('home-tv-server', t('home.tv.tunerAddress', 'Tuner address'), 'text', keep || '192.168.1.10') +
         // The login is used for OpenWebif and, once the tuner asks for it, for the stream; turned off, it is removed.
@@ -823,6 +849,16 @@ function homeTvOpenForm(kind, id) {
   renderHomeTv();
   const first = q(id ? 'home-tv-label' : kind === 'xtream' || kind === 'enigma2' ? 'home-tv-server' : 'home-tv-url');
   if (first) first.focus();
+}
+
+async function iptvAddFree() {
+  if (iptvFreeBusy) return;
+  iptvFreeBusy = true;
+  renderHomeTv();
+  try { await homePost('/api/iptv/playlists', { action: 'add', kind: 'm3u', label: 'Free-TV', url: IPTV_FREE_URL }); } catch (e) { showErr(e.message); }
+  iptvFreeBusy = false;
+  await homeTvLoad();
+  renderHomeTv();
 }
 
 async function homeTvSave() {

@@ -3143,7 +3143,17 @@ button.pill.iptv-primary:disabled{opacity:.4;cursor:not-allowed}
 .iptv-stat-v{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(20px,2vw,26px);
   line-height:1.15;color:var(--w100);font-variant-numeric:tabular-nums}
 .iptv-stat-k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60)}
-.iptv-add-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+/* No source yet: what IPTV gives, the three kinds of source, and the free list to start with. */
+.iptv-gets{margin:12px 0 0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--w80)}
+.iptv-add-lead{margin-top:20px;font-size:14px;line-height:1.5;color:var(--w60);max-width:64ch}
+.iptv-add-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.iptv-free{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid var(--w10)}
+.iptv-free-text{flex:1 1 320px;min-width:0}
+.iptv-free-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:17px;color:var(--w100)}
+.iptv-free-desc{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--w60);max-width:72ch}
+/* Without Watch and Settings above it, the first section keeps its distance from the header. */
+.iptv-hero+[data-iptv-sub]{margin-top:clamp(28px,3.5vw,40px)}
+.home-tv-kinds{margin:0 0 16px}
 button.iptv-add-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 20px;
   border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02);
   color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;

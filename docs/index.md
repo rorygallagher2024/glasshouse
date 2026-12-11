@@ -134,7 +134,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    Channels from your own IPTV playlist or a satellite receiver on your network, with a TV guide, catch-up, reminders and recording.
+    Channels from your own IPTV playlist, a satellite receiver on your network or the free Free-TV list, with a TV guide, catch-up, reminders and recording.
 
 -   **[Picture and sound settings](dashboard/picture.md)**
 
