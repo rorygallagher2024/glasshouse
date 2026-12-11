@@ -1390,6 +1390,17 @@ function docsSatisfied(need, accepted) {
   return need.length > 0;
 }
 
+/**
+ * The plan for a TV with consent flags but no agreement documents (webOS 2):
+ * the one flag changes and the rest are written back as they were.
+ */
+function planFlagOnly(key, on, flags) {
+  var nextFlags = {}, k;
+  for (k in flags) if (flags.hasOwnProperty(k)) nextFlags[k] = flags[k];
+  nextFlags[key] = on;
+  return { flags: nextFlags, changed: flags[key] === on ? [] : [key] };
+}
+
 function planConsent(key, on, flags, eln) {
   var groups = loadConsentGroups();
   var accepted = acceptedSet(eln);
@@ -1867,14 +1878,22 @@ function setConsent(ckey, cOn, cb) {
     if (!cur.hasOwnProperty(ckey)) return cb({ ok: false, error: 'no such consent flag: ' + ckey });
 
     readConsentDocs(function (eln) {
-      if (!eln) return cb({ ok: false, error: msg('srv.consent.docsFailed', 'could not read the agreement documents') });
-      var plan = planConsent(ckey, cOn, cur, eln);
+      var plan, settings;
+      if (eln) {
+        plan = planConsent(ckey, cOn, cur, eln);
+        settings = { eulaInfoNetwork: plan.docs, eulaStatus: plan.flags };
+      } else {
+        // webOS 2 keeps the flags but no eulaInfoNetwork: the flag is written alone,
+        // which its settings service accepts and keeps.
+        plan = planFlagOnly(ckey, cOn, cur);
+        settings = { eulaStatus: plan.flags };
+      }
       if (!plan.changed.length) {
         clearCache();
         return cb({ ok: true, key: ckey, enabled: cOn, changed: false });
       }
       luna('com.webos.settingsservice/setSystemSettings',
-           { settings: { eulaInfoNetwork: plan.docs, eulaStatus: plan.flags } }, function (w) {
+           { settings: settings }, function (w) {
         clearCache();
         if (!(w && w.returnValue)) {
           console.log('consent: ' + ckey + ' -> ' + cOn + ' (refused)');
