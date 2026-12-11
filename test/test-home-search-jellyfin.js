@@ -13,7 +13,8 @@ var answer = require('./fixtures/search-g3-dune.json');
 var KEY = '0123456789abcdef0123456789abcdef';
 var SERVER = 'http://192.168.1.20:8096';
 var OTHER = 'http://192.168.1.30:8096';
-var dir = fs.mkdtempSync(path.join(os.tmpdir(), 'home-jellyfin-'));
+var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'home-jellyfin-')) : path.join(os.tmpdir(), 'home-jellyfin-' + process.pid);
+if (!fs.existsSync(dir)) fs.mkdirSync(dir);
 var calls, requests, server;
 
 // Two of the server's titles: one LG lists too, one only the server has.
