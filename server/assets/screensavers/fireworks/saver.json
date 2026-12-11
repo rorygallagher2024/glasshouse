@@ -12,6 +12,7 @@
     "pt-br": "Fogos de artifício",
     "ru": "Фейерверк",
     "sv": "Fyrverkeri",
+    "tr": "Havai fişek",
     "vi": "Pháo hoa"
   },
   "description": {
@@ -25,6 +26,7 @@
     "pt-br": "Explosões de cor sobre o preto, com alguns segundos de intervalo.",
     "ru": "Разноцветные вспышки на чёрном фоне каждые несколько секунд.",
     "sv": "Färgexplosioner på svart, med några sekunders mellanrum.",
+    "tr": "Siyah üzerinde birkaç saniye arayla patlayan renkler.",
     "vi": "Những chùm pháo hoa rực rỡ bung nở trên nền đen cách nhau vài giây."
   },
   "license": "MIT",

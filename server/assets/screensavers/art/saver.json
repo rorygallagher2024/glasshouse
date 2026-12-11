@@ -15,6 +15,7 @@
     "ru": "Фоторамка",
     "en": "Picture frame",
     "sv": "Bildram",
+    "tr": "Resim çerçevesi",
     "vi": "Khung ảnh"
   },
   "description": {
@@ -31,6 +32,7 @@
     "ru": "Ваши собственные изображения, фото из вашей сети и картины из общественного достояния, плавно сменяющие друг друга.",
     "en": "Your own pictures, photos from your network and paintings in the public domain, each fading into the next.",
     "sv": "Dina egna bilder, foton från ditt nätverk och fria målningar, som tonar över i varandra.",
+    "tr": "Kendi resimleriniz, ağınızdaki fotoğraflar ve kamu malı tablolar; her biri bir sonrakine geçiş yaparak.",
     "vi": "Ảnh của riêng bạn, ảnh từ mạng của bạn và tranh thuộc phạm vi công cộng, lần lượt chuyển mờ sang nhau."
   },
   "license": "MIT",

@@ -12,6 +12,7 @@
     "pt-br": "Revoada",
     "ru": "Стая",
     "sv": "Stareflock",
+    "tr": "Sürü dansı",
     "vi": "Đàn sáng"
   },
   "description": {
@@ -25,6 +26,7 @@
     "pt-br": "Bandos de luz que mergulham atrás de seus líderes sobre o preto.",
     "ru": "Стаи света проносятся за своими вожаками по чёрному фону.",
     "sv": "Flockar av ljus som svischar efter sina ledare över svart.",
+    "tr": "Siyah üzerinde liderlerinin ardından süzülen ışık sürüleri.",
     "vi": "Những đàn đốm sáng chao lượn nối đuôi nhau trên nền đen."
   },
   "license": "MIT",
