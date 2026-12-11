@@ -4363,11 +4363,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (!/full/.test(await page.locator('#preview').getAttribute('class'))) fail('OK did not grow the preview to the player');
     if (streams.length !== 1) fail('the preview grown to the player opened the stream again');
     if (!await waitUntil(page, () => leases.some(l => l.full === true))) fail('the player did not say it is full screen');
-    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: play as MPEG-TS'));
+    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: Play as MPEG-TS'));
     await otherFormat();
     await page.waitForFunction(() => /x1\.ts/.test(document.getElementById('pvVideo').getAttribute('src')));
     await playing();
-    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
+    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: Play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
 
     refuseOutput = true;
     const beforeRefused = streams.length;
