@@ -47,6 +47,13 @@ var provider = http.createServer(function (req, res) {
   var u = req.url;
   hits[u.split('?')[0]] = (hits[u.split('?')[0]] || 0) + 1;
   var base = 'http://127.0.0.1:' + provider.address().port;
+  // Radio stations as playlists mark them, in a group of their own and among TV channels.
+  if (u === '/radio.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n#EXTINF:-1 group-title="Stations" radio="true",Harbour FM\nhttp://s.test/r1.mp3\n' +
+      '#EXTINF:-1 group-title="Stations" tvg-type="radio",Quay Radio\nhttp://s.test/r2.aac\n' +
+      '#EXTINF:-1 group-title="Mixed",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
+  }
   // FairPlay named only in the variant's playlist, as RTÉ's channels had it.
   if (u === '/locked.m3u') {
     res.writeHead(200);
@@ -883,6 +890,31 @@ step('a channel with DRM its playlist does not declare is found after it fails, 
           });
         });
       }, 200);
+    });
+  });
+});
+
+step('radio stations a playlist marks are flagged in the lineup, and a group of them only is listed as radio', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/radio.m3u' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id;
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.groups(pl, function (g) {
+        assert.deepEqual(g.groups.map(function (x) { return x.name + ' / ' + x.band; }), ['Stations / radio', 'Mixed / tv'],
+          'a group of radio stations only is radio; one with a TV channel in it is not');
+        iptv.browse(pl, 'Mixed', 0, function (b) {
+          iptv.setLineup({ action: 'add', channels: b.channels }, function (added) {
+            assert.equal(added.ok, true);
+            wait(idle, function () {
+              var byName = {};
+              iptv.lineup().channels.filter(function (c) { return c.pl === pl; }).forEach(function (c) { byName[c.name] = c; });
+              assert.strictEqual(byName['Mixed FM'].radio, true);
+              assert.strictEqual(byName['Harbour TV'].radio, undefined);
+              iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+            });
+          });
+        }, 200);
+      });
     });
   });
 });
