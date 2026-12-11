@@ -4353,6 +4353,7 @@
  "srv.appUpdate.notOffered": {"text": "Ten telewizor nie ma takiego ustawienia", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "Telewizor nie przyjął zmiany", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Czeka na nią aktualizacja. Odpowiedz na pytanie telewizora w tej sprawie.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Przeglądarka jest aktualizowana. Spróbuj ponownie za chwilę.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Układy startowe", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Wybierz gotowy układ jako punkt wyjścia, a potem dopasuj dowolne ustawienia poniżej. Twoje aplikacje, wejścia i tapety pozostaną bez zmian.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Cofnij", "from": "Undo"},

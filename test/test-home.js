@@ -219,6 +219,8 @@ function luna(uri, p, cb) {
     tv.launches.push(copy(p));
     if (tv.launchFails) r.returnValue = false;
     if (tv.refuseApp === p.id) r.returnValue = false;
+    // As a B4 (webOS 10.3.2) answers while an install over the app runs.
+    if (tv.lockedApp === p.id) { r.returnValue = false; r.errorCode = -102; r.errorText = 'app is locked'; }
   } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
     r.launchPoints = [
       { id: 'netflix', title: 'Netflix', icon: '/x/netflix.png' },
@@ -524,6 +526,20 @@ step('saved web pages are apps of their own, opened in the browser at their addr
         });
       });
     });
+  });
+});
+
+step('a saved page is left unopened while the chosen browser updates, not opened in the other', function (done) {
+  var chosen = 'io.github.sarahahzub.chromium';
+  start(null, { pageBrowser: function () { return chosen; } });
+  tv.savedPages = true;
+  tv.lockedApp = chosen;
+  home.open({ kind: 'app', id: 'page:576151' }, function (r) {
+    assert.strictEqual(r.ok, false, JSON.stringify(r));
+    assert.strictEqual(r.error, 'The browser is updating. Try again in a moment.');
+    assert.deepEqual(tv.launched, [chosen], 'LG\'s browser not opened');
+    tv.lockedApp = null;
+    done();
   });
 });
 

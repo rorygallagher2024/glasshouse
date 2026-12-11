@@ -4959,3 +4959,13 @@ switch (#1797):
   helpers running until reboot. Sending `SIGTERM` to them after masking the three
   units stops them cleanly and nothing else on the TV respawns them; unmasking and
   starting the three units restores them cleanly.
+
+## Launching an app while it updates (B4, webOS 10.3.2)
+
+Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
+1.1.25 to 1.1.26: the install closed the running app, and
+`com.webos.applicationManager/launch` for it answered `returnValue: false`,
+`errorCode: -102`, `errorText: "app is locked"`, still so 10 seconds later.
+Three minutes later, with the install done, the same launch opened it. An app
+that is not installed answers -101 "not exist", so -102 says the app is still
+there.

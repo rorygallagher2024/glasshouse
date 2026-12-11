@@ -4293,6 +4293,7 @@
  "srv.appUpdate.notOffered": {"text": "Ezen a TV-n nincs ilyen beállítás", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "A TV nem fogadta el a változtatást", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Frissítés vár rá. Válaszoljon a TV ezzel kapcsolatos kérdésére.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "A böngésző frissül. Próbálja újra egy kis idő múlva.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Kezdő elrendezések", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Válasszon egy előbeállítást kiindulópontnak, majd finomhangolja alább bármelyik opciót. Az alkalmazásai, bemenetei és háttérképei megmaradnak.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Visszavonás", "from": "Undo"},

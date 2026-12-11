@@ -4295,6 +4295,7 @@
  "srv.appUpdate.notOffered": {"text": "TV này không có cài đặt đó", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "TV không nhận thay đổi", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Ứng dụng có bản cập nhật đang chờ. Hãy trả lời câu hỏi của TV về bản cập nhật đó.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Trình duyệt đang được cập nhật. Hãy thử lại sau giây lát.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Bố cục khởi đầu", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Chọn một mẫu làm điểm bắt đầu rồi tinh chỉnh bất kỳ tùy chọn nào bên dưới. Ứng dụng, đầu vào và hình nền của bạn vẫn giữ nguyên.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Hoàn tác", "from": "Undo"},

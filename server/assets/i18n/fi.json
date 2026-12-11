@@ -4330,6 +4330,7 @@
  "srv.appUpdate.notOffered": {"text": "Tässä televisiossa ei ole tätä asetusta", "from": "This TV has no such setting"},
  "srv.appUpdate.refused": {"text": "Televisio ei hyväksynyt muutosta", "from": "The TV did not take the change"},
  "srv.home.updateAsked": {"text": "Sille odottaa päivitys. Vastaa television kysymykseen siitä.", "from": "It has an update waiting. Answer the TV's question about it."},
+ "srv.home.browserUpdating": {"text": "Selainta päivitetään. Yritä hetken päästä uudelleen.", "from": "The browser is updating. Try again in a moment."},
  "home.presets.heading": {"text": "Aloitusasettelut", "from": "Starting layouts"},
  "home.presets.desc": {"text": "Valitse esiasetus lähtökohdaksi ja hienosäädä mitä tahansa asetusta alta. Sovelluksesi, tulot ja taustakuvat säilyvät ennallaan.", "from": "Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are."},
  "home.presets.undo": {"text": "Kumoa", "from": "Undo"},
