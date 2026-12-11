@@ -87,9 +87,17 @@ function supported() {
     ok = mainView.indexOf(layoutDir + '/') !== -1 &&
       PARTS.every(function (p) { return lgTypes.indexOf(p.type) !== -1; });
   }
-  // A layout LG put there itself is left alone.
-  if (ok) ok = layoutFiles().every(function (f) { var t = readText(f); return t === null || t.indexOf(MARK) !== -1; });
-  supportedCache = ok;
+  // A layout LG put there itself is left alone. Glasshouse Home's empty start
+  // layout is ours too, but it keeps aside whatever was there before and puts
+  // that back later, which may be LG's: the answer is not kept while it is in
+  // place, so setPart checks again what is under it.
+  var starting = false;
+  if (ok) ok = layoutFiles().every(function (f) {
+    var t = readText(f);
+    if (t !== null && t.indexOf(TAKEOVER_MARK) !== -1) { starting = true; return true; }
+    return t === null || t.indexOf(MARK) !== -1;
+  });
+  if (!starting) supportedCache = ok;
   return ok;
 }
 

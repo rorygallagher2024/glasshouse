@@ -208,7 +208,25 @@ hs.getHomeScreen(checked(function (none) {
                       hs.restore(checked(function () {
                         assert.strictEqual(ourLayout(), LG_LAYOUT, 'LG\'s file untouched');
                         console.log('  ✓ a layout of LG\'s own in that folder is left alone, and the section is not offered');
-                        console.log('ALL test-homescreen.js assertions passed!\n');
+
+                        // Glasshouse Home's empty start layout in both files, as a
+                        // server started while the TV was in standby finds them.
+                        var starting = require('../server/lib/home-takeover').BLANK_MARK;
+                        ['home_layoutShelfView.xml', 'home_layout.xml'].forEach(function (f) {
+                          fs.writeFileSync(path.join(layoutDir, f), '<home>' + starting + '</home>');
+                        });
+                        setup('9.2.2');
+                        assert.strictEqual(hs.supported(), true, 'the start layout is Glasshouse\'s own');
+                        // Glasshouse Home puts back what it kept aside: here, LG's own.
+                        ['home_layoutShelfView.xml', 'home_layout.xml'].forEach(function (f) {
+                          fs.writeFileSync(path.join(layoutDir, f), LG_LAYOUT);
+                        });
+                        hs.setPart('banner', false, checked(function (lgBack) {
+                          assert.strictEqual(lgBack.ok, false, 'LG\'s file put back is checked again');
+                          assert.strictEqual(ourLayout(), LG_LAYOUT, 'and left alone');
+                          console.log('  ✓ Glasshouse Home\'s start layout leaves the section offered, and what it puts back is checked again');
+                          console.log('ALL test-homescreen.js assertions passed!\n');
+                        }));
                       }));
                     }));
                   }));
