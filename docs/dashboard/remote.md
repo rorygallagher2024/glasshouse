@@ -40,7 +40,7 @@ Home, Back, volume, mute and power cannot be changed.
 | **Brightness up** / **Brightness down** | Steps the panel brightness, and shows a level bar. See [Brightness keys](#brightness-keys). |
 | **Power off** | Puts the TV in standby when the button is let go. On a Magic Remote's radio buttons, this turns one TV off without the infrared reaching another beside it. |
 | **Ambient light** | Turns [PicCap](../piccap.md)'s capture on or off. Offered where PicCap is installed. |
-| **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down** or **Mute**. Volume repeats while held, and works a soundbar on HDMI ARC. |
+| **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Play / Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down** or **Mute**. **Play / Pause** sends whichever the TV's own player is not already doing: pause while it plays, play while it is paused. Volume repeats while held, and works a soundbar on HDMI ARC. |
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
 

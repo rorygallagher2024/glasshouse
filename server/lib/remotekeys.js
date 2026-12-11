@@ -126,9 +126,11 @@ var APP_PREFIX = 'com.webos.app.';
  * Mute is KEY_MUTE, a toggle like the remote's. Each worked on a C3 (webOS
  * 10.2.2). OK is KEY_ENTER, which opened the tile in focus in Glasshouse Bar
  * on a C2 (webOS 9.2.2): for a remote whose OK is the scroll wheel's press
- * (#1513). A play/pause toggle, asking acb what was playing first, did
- * nothing there, so none is offered. webOS 11's native filters launch apps
- * only, so they are not offered there.
+ * (#1513). Play / Pause sends the opposite of what com.webos.media reports the
+ * foreground player doing (its playState), followed through a subscription the
+ * filter opens only while a key is set to it; an earlier attempt asked the acb
+ * service, absent on a C3, and did nothing. webOS 11's native filters launch
+ * apps only, so they are not offered there.
  */
 var MEDIA_PREFIX = 'media:';
 var MEDIA_CODES = {
@@ -136,7 +138,7 @@ var MEDIA_CODES = {
   play: 207, pause: 119, stop: 128, rewind: 168, fastForward: 208,
   volumeUp: 115, volumeDown: 114, mute: 113
 };
-var MEDIA_ACTIONS = ['ok', 'play', 'pause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute'];
+var MEDIA_ACTIONS = ['ok', 'play', 'pause', 'playpause', 'stop', 'rewind', 'fastForward', 'volumeUp', 'volumeDown', 'mute'];
 var MEDIA_REPEATS = { volumeUp: true, volumeDown: true };
 /*
  * Screen off, as the dashboard's: tvpower's turnOffScreen blanks the panel and
@@ -917,6 +919,10 @@ function filterSource() {
     'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
+    '// The foreground player\'s playState, for a Play / Pause key, followed only',
+    '// once a key is set to one (com.webos.media is left alone otherwise).',
+    'var glasshousePlayState = "";',
+    'var glasshousePlayStateWatched = false;',
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -942,6 +948,9 @@ function filterSource() {
     '        // Home, only while Glasshouse Home sets it.',
     '        if (typeof value.home === "string" && value.home) ids[Qt.Key_Super_L] = value.home;',
     '        glasshouseKeyIds = ids;',
+    '        for (var code in ids) {',
+    '            if (ids.hasOwnProperty(code) && ids[code] === ' + JSON.stringify(MEDIA_PREFIX + 'playpause') + ') { glasshouseWatchPlayState(); break; }',
+    '        }',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
@@ -1185,8 +1194,33 @@ function filterSource() {
     '    lunaCall.send("com.webos.service.networkinput", "/test/sendKeyCode", JSON.stringify({ "keyCode": code }), function () {});',
     '}',
     '',
+    '// com.webos.media\'s foreground player and what it is doing; empty off a player.',
+    'function glasshousePlayStateChanged(payload) {',
+    '    try {',
+    '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
+    '        var info = r && r.foregroundAppInfo && r.foregroundAppInfo[0];',
+    '        glasshousePlayState = info && info.playState ? String(info.playState) : "";',
+    '    } catch (e) {}',
+    '}',
+    '',
+    '// Opened once, the first time a key is set to Play / Pause, and left open.',
+    'function glasshouseWatchPlayState() {',
+    '    if (glasshousePlayStateWatched) return;',
+    '    glasshousePlayStateWatched = true;',
+    '    try {',
+    '        lunaCall.subscribe("com.webos.media", "/getForegroundAppInfo",',
+    '            JSON.stringify({ "subscribe": true }), glasshousePlayStateChanged, true);',
+    '    } catch (e) {',
+    '        glasshousePlayStateWatched = false;',
+    '        console.warn("glasshouse keyfilter: " + e + "; play state not followed");',
+    '    }',
+    '}',
+    '',
     '// Sends the media key a key is set to, by its name after ' + JSON.stringify(MEDIA_PREFIX) + '.',
+    '// Play / Pause is the opposite of what the foreground player is doing; off a',
+    '// player (state empty) it sends play, which does nothing where nothing plays.',
     'function glasshouseMedia(name) {',
+    '    if (name === "playpause") name = glasshousePlayState === "playing" ? "pause" : "play";',
     '    if (glasshouseMediaCodes.hasOwnProperty(name)) glasshouseSendKey(glasshouseMediaCodes[name]);',
     '}',
     '',
@@ -2563,6 +2597,7 @@ function mediaChoices() {
     ok: msg('srv.remoteKeys.ok', 'OK'),
     play: msg('srv.remoteKeys.play', 'Play'),
     pause: msg('srv.remoteKeys.pause', 'Pause'),
+    playpause: msg('srv.remoteKeys.playPause', 'Play / Pause'),
     stop: msg('srv.remoteKeys.stop', 'Stop'),
     rewind: msg('srv.remoteKeys.rewind', 'Rewind'),
     fastForward: msg('srv.remoteKeys.fastForward', 'Fast forward'),
