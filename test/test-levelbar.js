@@ -425,7 +425,7 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   var made = [];
   var bar = { volumeBar: null, hideLg: function () {}, destroy: function () {} };
   var host = { children: [] };
-  var sandbox = {
+  var sandbox = vm.createContext({
     console: console, JSON: JSON, Date: Date, Math: Math,
     views: { starfishVolume: { parent: host, children: [] } },
     Qt: { createQmlObject: function (qml, parent, name) {
@@ -435,8 +435,7 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
     } },
     lunaCall: { subscribe: function () {} },
     applicationManager: { launch: function () {} }
-  };
-  vm.createContext(sandbox);
+  });
   vm.runInContext(levelBar.filterShow('com.tvweb.inputbar'), sandbox);
   vm.runInContext('function cfg(value) {\n' + levelBar.filterConfig() + '\n}', sandbox);
   vm.runInContext('cfg({ volumeStyle: "dial" })', sandbox);
