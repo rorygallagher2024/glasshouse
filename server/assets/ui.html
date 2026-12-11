@@ -1843,8 +1843,8 @@
     <div class="prot-row home-gh-row" id="home-hide-lg-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
-        <div class="prot-desc" data-t="home.hideLgDesc">For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own.</div>
-        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH.</div>
+        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
+        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
     </div>
@@ -2105,7 +2105,6 @@
               oninput="homeInfoFilter()"
               onkeydown="if(!haPickerKeydown(event,'home:info')&&event.key==='Enter'){event.preventDefault();homeInfoAdd();}">
             <button type="button" class="ss-ent-btn" id="home-info-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="homeInfoTogglePicker()">&#9662;</button>
-            <div class="ss-pick-list ss-ha-list ha-picker" id="home-info-picker" hidden></div>
           </div>
           <button type="button" class="ss-li-add-btn" id="home-info-add-btn" onclick="homeInfoAdd()" data-t="ss.entityList.addBtn">Add</button>
         </div>
@@ -2736,7 +2735,6 @@
                   oninput="haBarFilter()"
                   onkeydown="if(!haPickerKeydown(event,'ha:bar')&&event.key==='Enter'){event.preventDefault();haBarAdd();}">
                 <button type="button" class="ss-ent-btn" id="ha-bar-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="haBarTogglePicker()">&#9662;</button>
-                <div class="ss-pick-list ss-ha-list ha-picker" id="ha-bar-picker" hidden></div>
               </div>
               <button type="button" class="ss-li-add-btn" id="ha-bar-add-btn" onclick="haBarAdd()" data-t="ss.entityList.addBtn">Add</button>
             </div>

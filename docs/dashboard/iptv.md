@@ -88,7 +88,7 @@ Multiple channels and groups can be selected across searches and filters:
 When opening a channel from the IPTV row or live preview, playback opens full screen:
 
 * **Remote navigation:**
-    * **OK:** Shows the programme band at the bottom, and hides it again.
+    * **OK:** Shows the programme band at the bottom, and hides it again. It has the channel's logo, number and name, the programme on now with its times above its progress bar, what is next under it, and one line along the screen's bottom with the channel's place in its group, the stream's format and the keys' hints, each as the key and what it does ("Green: Sound track").
     * **Left:** Opens the channel list, seven channels of one section running down the left side of the screen with the focus on the middle one. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **OK** tunes the focused channel, **Right** or **Back** closes the list, and **CH+** / **CH−** switch sections.
     * **Up / Down / CH+ / CH−:** Steps through the channels of the group the channel was picked from: the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, CH+ and CH− switch sections.
     * **Number keys:** Directly jumps to a channel by its lineup number.

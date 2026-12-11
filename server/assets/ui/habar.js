@@ -12,7 +12,7 @@ let haBarMsgTimer = null;
 
 if (typeof haPickerRegister === 'function') {
   haPickerRegister('ha:bar', {
-    listId: 'ha-bar-picker',
+    max: HA_BAR_MAX,
     inputId: 'ha-bar-add',
     // What the bar shows: controls, and sensors as readings.
     domains: ['light', 'switch', 'input_boolean', 'climate', 'fan', 'cover', 'lock', 'scene', 'script',
@@ -21,7 +21,7 @@ if (typeof haPickerRegister === 'function') {
     onPick: id => {
       const inp = q('ha-bar-add');
       if (inp) inp.value = id;
-      haBarAdd();
+      return haBarAdd();
     }
   });
 }

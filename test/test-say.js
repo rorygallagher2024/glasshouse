@@ -121,4 +121,21 @@ assert.strictEqual(reads.filter(function (f) { return f === 'sv.json'; }).length
 fs.readFileSync = readFileSync;
 console.log('  ✓ each language file is read on first use, once');
 
+// 9. Czech, from the repository's own file: the header, the TV's locale in each
+// spelling, and English where a message has changed
+var czechDir = path.join(__dirname, '..', 'server', 'assets', 'i18n');
+var cs = JSON.parse(fs.readFileSync(path.join(czechDir, 'cs.json'), 'utf8'));
+var csKey = Object.keys(cs).filter(function (k) { return /^srv\./.test(k) && cs[k].from.indexOf('{') < 0 && cs[k].from !== cs[k].text; })[0];
+say.init(czechDir);
+var csEnglish = say.msg(csKey, cs[csKey].from);
+assert.strictEqual(say.langOf({ headers: { 'x-glasshouse-lang': 'cs' } }), 'cs');
+assert.strictEqual(say.langOf({ headers: { 'x-glasshouse-lang': 'CS' } }), 'cs');
+assert.strictEqual(JSON.parse(say.translateBody(JSON.stringify({ message: csEnglish }), 'cs')).message, cs[csKey].text);
+['cs_CZ', 'cs-CZ', 'cs'].forEach(function (locale) {
+  assert.strictEqual(say.forLocale(csEnglish, locale), cs[csKey].text, locale);
+});
+var csChanged = say.msg(csKey, cs[csKey].from + ' and more');
+assert.strictEqual(say.forLocale(csChanged, 'cs_CZ'), csChanged, 'changed English stays English');
+console.log('  ✓ Czech server messages follow the header and the TV\'s locale');
+
 console.log('ALL test-say.js assertions passed!\n');

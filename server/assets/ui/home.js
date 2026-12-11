@@ -426,11 +426,13 @@ function renderHome() {
       : st.active
         ? t('home.isOnDesc', 'It opens in LG’s Home’s place: with the Home and Back buttons, and when the TV wakes on Home.')
         : t('home.isOnPending', 'Switched on, but LG’s Home is still in its place. Switching off and on again tries once more.');
+  } else if (st.lgHomeAfterRestart) {
+    desc.textContent = t('home.lgHomeAfterRestart', 'Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts.');
   } else {
     desc.textContent = '';
   }
   desc.hidden = !desc.textContent;
-  desc.className = 'pv-sub' + ((st.restorePending || (st.enabled && !st.active && !st.lgHomeOpen)) ? ' warn' : '');
+  desc.className = 'pv-sub' + ((st.restorePending || st.lgHomeAfterRestart || (st.enabled && !st.active && !st.lgHomeOpen)) ? ' warn' : '');
   const exp = q('home-exp');
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
   const notes = q('home-notes');
@@ -1611,13 +1613,13 @@ let homeHaListReading = false;
 onHaEntitiesReset(() => { homeHaList = null; homeHaListReading = false; });
 
 haPickerRegister('home:info', {
-  listId: 'home-info-picker',
+  max: HOME_INFO_SLOTS,
   inputId: 'home-info-add',
   getUsedIds: () => (homeInfoList || []).map(l => l.entity),
   onPick: id => {
     const inp = q('home-info-add');
     if (inp) inp.value = id;
-    homeInfoAdd();
+    return homeInfoAdd();
   }
 });
 
@@ -1762,7 +1764,7 @@ function homeInfoDraw() {
 function homeInfoCommit(lines) {
   homeInfoList = lines;
   homeInfoDraw();
-  homeSaveLayout({ infoLines: lines });
+  return homeSaveLayout({ infoLines: lines });
 }
 
 function homeInfoAdd() {
@@ -1787,9 +1789,10 @@ function homeInfoAdd() {
   haPickerCloseAll();
   lines.push({ entity, attribute: '', label: '', before: '' });
   input.value = '';
-  homeInfoCommit(lines);
+  const saved = homeInfoCommit(lines);
   const hit = haEntityLookup(entity) || (homeHaList ? homeHaList.entities.find(e => e.id === entity) : null);
   homeInfoSay(t('home.info.added', 'Added {name} as line {n}.', { name: (hit && hit.name) || entity, n: lines.length }));
+  return saved;
 }
 
 function homeInfoRemove(i) {

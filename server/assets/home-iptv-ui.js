@@ -84,9 +84,10 @@
       '  <div id="band">' +
       '    <div class="glyph" id="bdGlyph"></div>' +
       '    <div class="txt">' +
-      '      <div id="bdName">&mdash;</div>' +
-      '      <div id="bdLine"><span id="bdNow"></span><span id="bdNext"></span></div>' +
+      '      <div id="bdHead"><span id="bdNum"></span><span id="bdName">&mdash;</span></div>' +
+      '      <div id="bdLine"><span id="bdNow"></span><span id="bdTime"></span></div>' +
       '      <div class="bar"><i id="bdBar"></i></div>' +
+      '      <div id="bdNext"></div>' +
       '    </div>' +
       '    <div id="bdFmt"></div>' +
       '  </div>' +
@@ -118,8 +119,10 @@
      * the list and the band, which name it beside, have nothing.
      */
     function nameHtml(it) { return '<span class="gname">' + esc(it.name) + '</span>'; }
+    // Whether channels' logos are shown at all (Show channel logos on the dashboard).
+    function logosShown() { return !(h.layout() && h.layout().showTvLogos === false); }
     function hasLogo(it) {
-      if (!it.logo || (h.layout() && h.layout().showTvLogos === false)) return false;
+      if (!it.logo || !logosShown()) return false;
       var look = null;
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
       return look !== 'none';
@@ -719,6 +722,49 @@
       } else showBand();
     }
 
+    // Picons draw their logo anywhere on a transparent canvas (a 220x132 one at its left, a 400x170 one
+    // nearer the top), so the band scales the drawn part, not the file, to its box and centres that.
+    var logoBounds = {};
+    function drawnBounds(img) {
+      try {
+        var k = Math.min(1, 400 / img.naturalWidth), w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        g.drawImage(img, 0, 0, w, h);
+        var px = g.getImageData(0, 0, w, h).data, left = w, right = -1, top = h, bottom = -1;
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            if (px[(y * w + x) * 4 + 3] <= 32) continue;
+            if (x < left) left = x;
+            if (x > right) right = x;
+            if (y < top) top = y;
+            bottom = y;
+          }
+        }
+        if (right < left) return null;
+        return { x: left / k, y: top / k, w: (right - left + 1) / k, h: (bottom - top + 1) / k };
+      } catch (e) { return null; }
+    }
+    function fitBandLogo() {
+      var box = $('bdGlyph'), img = /** @type {HTMLImageElement} */ (box.querySelector('img'));
+      if (!img) return;
+      var apply = function () {
+        var src = img.getAttribute('src') || '';
+        if (!(src in logoBounds)) logoBounds[src] = drawnBounds(img);
+        var b = logoBounds[src];
+        if (!b) return;
+        var bw = box.clientWidth, bh = box.clientHeight, scale = Math.min(bw / b.w, bh / b.h);
+        img.style.position = 'absolute';
+        img.style.width = Math.round(img.naturalWidth * scale) + 'px';
+        img.style.height = Math.round(img.naturalHeight * scale) + 'px';
+        img.style.left = Math.round((bw - b.w * scale) / 2 - b.x * scale) + 'px';
+        img.style.top = Math.round((bh - b.h * scale) / 2 - b.y * scale) + 'px';
+      };
+      if (img.complete && img.naturalWidth) apply();
+      else img.addEventListener('load', apply);
+    }
+
     function renderBand() {
       var it = playerChannel();
       radioArt();
@@ -726,23 +772,24 @@
       if (player.catchup) return renderCatchupBand(it);
       $('bdGlyph').innerHTML = glyphHtml(it);
       wireGlyphs($('bdGlyph'));
+      fitBandLogo();
+      $('band').className = logosShown() ? '' : 'nologo';
       $('bdName').textContent = it.name;
+      $('bdNum').textContent = it.number || String(indexIn(player.items, it.id) + 1);
       var now = tvNow(it.id), next = tvNext(it.id);
-      $('bdNow').innerHTML = now ? '<b>' + esc(t('home.tv.now', 'Now')) + '</b><span class="t">' +
-        esc(t('home.tv.span', '{from} to {to}', { from: hm(new Date(now.start)), to: hm(new Date(now.end)) })) + '</span>' + esc(now.title)
-        : '<span class="t">' + esc(it.group || '') + '</span>';
-      $('bdNext').innerHTML = next ? '<b>' + esc(t('home.tv.next', 'Next')) + '</b><span class="t">' + esc(hm(new Date(next.start))) + '</span>' + esc(next.title) : '';
+      $('bdNow').innerHTML = now ? esc(now.title) : '<span class="t">' + esc(it.group || '') + '</span>';
+      $('bdTime').textContent = now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '';
+      $('bdNext').innerHTML = next ? '<span class="nx"><b>' + esc(t('home.tv.next', 'Next')) + '</b>' + esc(next.title) + '</span><span class="at">' + esc(hm(new Date(next.start))) + '</span>' : '';
       $('bdBar').style.width = now ? Math.round(pctOf(now) * 10) / 10 + '%' : '0';
       $('bdBar').parentNode.style.visibility = now ? '' : 'hidden';
       var fmt = formatText();
       if (it.tags && it.tags.length && !fmt.length) fmt = it.tags;
-      $('bdFmt').innerHTML = (player.idx + 1 ? '<span>' + esc(t('home.tv.position', '{n} of {total}', { n: indexIn(scopeItems(), playerChannel().id) + 1, total: scopeItems().length })) + '</span>' : '') +
-        (fmt.length ? '<span>' + esc(fmt.join('\u2002\u2002')) + '</span>' : '') +
-        (tvStream.switchable && tvStream.item === it && tvStream.format ? '<span>' + esc(streamOutputs().length > 2 ? t('home.tv.yellowStream', 'Yellow: the stream')
-          : t('home.tv.playAs', 'Yellow: play as {format}', { format: outputLabel(otherOutput()) })) + '</span>' : '') +
-        (tvStream.item === it && tsText() ? '<span>' + esc(tsText()) + '</span>' : '') +
-        (tracksHint() ? '<span>' + esc(tracksHint()) + '</span>' : '') +
-        '';
+      // What is playing first, then the keys.
+      var details = [];
+      if (player.idx + 1) details.push(t('home.tv.position', '{n} of {total}', { n: indexIn(scopeItems(), playerChannel().id) + 1, total: scopeItems().length }));
+      if (fmt.length) details.push(fmt.join('\u2002\u2002'));
+      if (tvStream.item === it && tsText()) details.push(tsText());
+      $('bdFmt').innerHTML = spans(details.concat(keyHints(it)));
     }
 
     // Minutes and seconds, or hours too, for how long a pause can last and how far behind live.
@@ -1362,14 +1409,26 @@
     }
 
     // The band's hint for the tracks a stream has, where it has more than its own.
-    function tracksHint() {
-      if (!tvStream.playing || tvStream.item !== playerChannel()) return '';
-      var l = iptvPlayer.tracks(), parts = [];
-      if (l.audio.length > 1) parts.push(t('home.tv.hasSound', '{n} sound tracks', { n: l.audio.length }));
-      if (l.text.length) parts.push(t('home.tv.hasSubtitles', 'Subtitles'));
-      // Reached with OK held, or Green and Blue on a remote that has them.
-      if (parts.length) parts.push(t('home.tv.menuHint', 'Hold OK: menu'));
-      return parts.join('\u2002\u2002');
+    // The keys' hints, each "Key: what it does", in the order of the remote's colour keys.
+    // it: the channel playing live, for Yellow's choice of stream; extra: a hint of the archive's.
+    function keyHints(it, extra) {
+      var l = tvStream.playing && tvStream.item === playerChannel() ? iptvPlayer.tracks() : null, hints = [];
+      if (l && l.audio.length > 1) hints.push(t('home.tv.keySound', 'Green: Sound track'));
+      if (it && tvStream.switchable && tvStream.item === it && tvStream.format) {
+        hints.push(streamOutputs().length > 2 ? t('home.tv.keyStream', 'Yellow: Stream')
+          : t('home.tv.keyPlayAs', 'Yellow: Play as {format}', { format: outputLabel(otherOutput()) }));
+      }
+      if (l && l.text.length) hints.push(t('home.tv.keySubtitles', 'Blue: Subtitles'));
+      if (extra) hints.push(extra);
+      // The same choices, on a remote with no colour keys.
+      if (l && (l.audio.length > 1 || l.text.length)) hints.push(t('home.tv.keyMenu', 'Hold OK: Menu'));
+      return hints;
+    }
+
+    function spans(list) {
+      var out = '';
+      for (var i = 0; i < list.length; i++) out += '<span>' + esc(list[i]) + '</span>';
+      return out;
     }
 
     /*
@@ -1447,17 +1506,19 @@
       var day = guideDay(p.start);
       $('bdGlyph').innerHTML = glyphHtml(it);
       wireGlyphs($('bdGlyph'));
+      fitBandLogo();
+      $('band').className = logosShown() ? '' : 'nologo';
       $('bdName').textContent = it.name;
-      $('bdNow').innerHTML = '<b>' + esc(p.rid ? t('home.tv.recorded', 'Recording') : t('home.tv.archive', 'Archive')) + '</b><span class="t">' +
-        esc(t('home.tv.span', '{from} to {to}', { from: (day ? day + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })) + '</span>' + esc(p.title);
-      $('bdNext').innerHTML = (tvStream.paused ? '<b>' + esc(t('home.tv.paused', 'Paused')) + '</b>' : '') +
+      $('bdNum').textContent = it.number || String(indexIn(player.items, it.id) + 1);
+      $('bdNow').textContent = p.title;
+      $('bdNext').innerHTML = '<b>' + esc(p.rid ? t('home.tv.recorded', 'Recording') : t('home.tv.archive', 'Archive')) + '</b>' +
+        (tvStream.paused ? '<b>' + esc(t('home.tv.paused', 'Paused')) + '</b>' : '') +
         '<span class="t">' + esc(playClock(at) + ' / ' + playClock(len)) + '</span>';
+      $('bdTime').textContent = (day ? day + ' ' : '') + hm(new Date(p.start)) + '\u2013' + hm(new Date(p.end));
       $('bdBar').style.width = Math.round(at / len * 1000) / 10 + '%';
       $('bdBar').parentNode.style.visibility = '';
       var fmt = formatText();
-      $('bdFmt').innerHTML = (fmt.length ? '<span>' + esc(fmt.join('\u2002\u2002')) + '</span>' : '') +
-        '<span>' + esc(t('home.tv.archiveKeys', 'Left and right: 30 s back and on')) + '</span>' +
-        (tracksHint() ? '<span>' + esc(tracksHint()) + '</span>' : '');
+      $('bdFmt').innerHTML = spans((fmt.length ? [fmt.join('\u2002\u2002')] : []).concat(keyHints(null, t('home.tv.archiveKeys', 'Left and right: 30 s back and on'))));
     }
 
     // Left and right: presses within a moment add up, then the picture moves there.

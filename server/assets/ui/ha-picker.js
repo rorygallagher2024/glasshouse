@@ -17,7 +17,7 @@ const HA_DOMAIN_ORDER = [
   'number', 'input_number', 'input_text', 'input_select', 'input_boolean',
   'counter', 'timer', 'cover', 'lock', 'fan', 'vacuum', 'sun'
 ];
-const HA_PICKER_PAGE = 120;
+const HA_PICKER_PAGE = 160;
 
 let haPickerState = {
   key: '',
@@ -165,16 +165,6 @@ function haPickerRegister(key, cfg) {
   haPickerConfigs[key] = cfg;
 }
 
-function haPickerCloseAll() {
-  document.querySelectorAll('.ha-picker').forEach(el => {
-    el.hidden = true;
-    const inp = el._triggerInput;
-    if (inp) inp.setAttribute('aria-expanded', 'false');
-  });
-  haPickerState.key = '';
-  haPickerState.kbIndex = -1;
-}
-
 function haMatchScore(item, qLower, firstTok) {
   if (item.id === qLower || item.nameLower === qLower) return 0;
   if (item.nameLower.indexOf(qLower) === 0 || item.objLower.indexOf(qLower) === 0) return 1;
@@ -309,69 +299,133 @@ function haOrderedDomains(counts) {
   return out;
 }
 
-function haEnsurePickerShell(listEl, key) {
-  if (listEl.dataset.pkShell === key) return;
-  listEl.dataset.pkShell = key;
-  listEl.innerHTML = `<div class="ha-pk-head">
-      <div class="ha-pk-search-row">
-        <input type="search" class="ha-pk-search" autocomplete="off" spellcheck="false"
-          placeholder="${esc(t('ha.picker.searchPlaceholder', 'Search by name, entity ID, or unit\u2026'))}"
-          aria-label="${esc(t('ha.picker.searchLabel', 'Filter entities'))}">
-        <select class="ha-pk-area" hidden aria-label="${esc(t('ha.picker.areaLabel', 'Filter by area'))}"></select>
-        <button type="button" class="ha-pk-reset" hidden>${esc(t('ha.picker.reset', 'Reset'))}</button>
+// The picker is one dialog for the whole page, whichever place opened it:
+// where to look on the left (search, types, areas), the entities on the right.
+let haPickerModal = null;
+// While a pick is being added to a list, the place's own close calls are held
+// so the dialog stays open for the next one.
+let haPickerHold = false;
+// Picked while open, until the place's own list says so.
+const haPickerPicked = new Set();
+
+// A list (the bar, Home's lines, a screen saver's list) takes several, so the
+// dialog stays open; a single slot takes one and closes.
+function haPickerIsList(cfg) {
+  return !!(cfg && typeof cfg.getUsedIds === 'function' && typeof cfg.getCurrentId !== 'function');
+}
+
+function haPickerMax(cfg) {
+  const m = cfg ? (typeof cfg.max === 'function' ? cfg.max() : cfg.max) : 0;
+  return m > 0 ? m : 0;
+}
+
+function haPickerUsed(cfg) {
+  const raw = cfg && cfg.getUsedIds ? cfg.getUsedIds() : null;
+  const used = new Set(raw instanceof Set ? raw : Array.isArray(raw) ? raw : []);
+  haPickerPicked.forEach(id => used.add(id));
+  return used;
+}
+
+function haPickerEl() {
+  if (haPickerModal) return haPickerModal;
+  const el = document.createElement('div');
+  el.className = 'ha-pk-modal';
+  el.hidden = true;
+  el.innerHTML = `<div class="ha-pk-dialog ha-picker" role="dialog" aria-modal="true" aria-labelledby="ha-pk-title">
+      <div class="ha-pk-top">
+        <div class="ha-pk-heading">
+          <h2 class="ha-pk-title" id="ha-pk-title"></h2>
+          <div class="ha-pk-meta" aria-live="polite"></div>
+        </div>
+        <button type="button" class="ha-pk-reset" hidden></button>
+        <button type="button" class="ha-pk-done"></button>
       </div>
-      <div class="ha-pk-chips" role="tablist" aria-label="${esc(t('ha.picker.filterType', 'Filter by type'))}"></div>
-      <div class="ha-pk-meta"></div>
-    </div>
-    <div class="ha-pk-body" role="listbox"></div>`;
+      <div class="ha-pk-rail">
+        <input type="search" class="ha-pk-search" autocomplete="off" spellcheck="false">
+        <div class="ha-pk-sec">
+          <div class="ha-pk-sec-h ha-pk-types-h"></div>
+          <div class="ha-pk-chips" role="group"></div>
+        </div>
+        <div class="ha-pk-sec ha-pk-sec-areas" hidden>
+          <div class="ha-pk-sec-h ha-pk-areas-h"></div>
+          <div class="ha-pk-areas" role="group"></div>
+        </div>
+      </div>
+      <div class="ha-pk-body" role="listbox" aria-labelledby="ha-pk-title"></div>
+    </div>`;
+  document.body.appendChild(el);
 
-  const searchInp = listEl.querySelector('.ha-pk-search');
-  searchInp.addEventListener('input', () => {
-    if (haPickerState.key !== key) return;
-    haPickerState.query = searchInp.value;
-    haPickerState.limit = HA_PICKER_PAGE;
-    haPickerState.kbIndex = -1;
-    haRenderPickerContents(key);
+  el.addEventListener('mousedown', ev => {
+    if (ev.target === el) { ev.preventDefault(); haPickerCloseAll(true); }
   });
-  searchInp.addEventListener('keydown', ev => {
-    haPickerKeydown(ev, key);
-  });
-
-  const areaSel = listEl.querySelector('.ha-pk-area');
-  areaSel.addEventListener('change', () => {
-    if (haPickerState.key !== key) return;
-    const v = areaSel.value;
-    haPickerState.area = v === 'all' ? 'all' : v === 'none' ? '' : v.slice(2);
-    haPickerState.limit = HA_PICKER_PAGE;
-    haPickerState.kbIndex = -1;
-    haRenderPickerContents(key);
-  });
-
-  const resetBtn = listEl.querySelector('.ha-pk-reset');
-  resetBtn.addEventListener('mousedown', ev => { ev.preventDefault(); });
-  resetBtn.addEventListener('click', () => {
-    if (haPickerState.key !== key) return;
-    haPickerResetFilters(key);
-  });
-
-  const body = listEl.querySelector('.ha-pk-body');
-  body.addEventListener('scroll', () => {
-    if (haPickerState.key !== key) return;
-    if (haPickerState.limit >= haPickerState.matches.length) return;
-    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 90) {
-      haPickerState.limit += HA_PICKER_PAGE;
-      haRenderPickerBody(key);
+  el.addEventListener('keydown', ev => {
+    if (!haPickerState.key) return;
+    if (ev.key === 'Escape' && !ev.defaultPrevented) {
+      ev.preventDefault();
+      haPickerCloseAll(true);
+    } else if (ev.key === 'Tab') {
+      // Keep Tab inside the dialog.
+      const f = Array.from(el.querySelectorAll('input, button:not([hidden])')).filter(b => b.offsetParent);
+      if (!f.length) return;
+      const i = f.indexOf(document.activeElement);
+      if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+      else if (!ev.shiftKey && i === f.length - 1) { ev.preventDefault(); f[0].focus(); }
     }
   });
 
-  const chips = listEl.querySelector('.ha-pk-chips');
-  if (chips) {
-    chips.addEventListener('wheel', ev => {
-      if (chips.scrollWidth <= chips.clientWidth || !ev.deltaY || ev.deltaX) return;
-      ev.preventDefault();
-      chips.scrollLeft += ev.deltaY;
-    }, { passive: false });
-  }
+  const searchInp = el.querySelector('.ha-pk-search');
+  searchInp.addEventListener('input', () => {
+    if (!haPickerState.key) return;
+    haPickerState.query = searchInp.value;
+    haPickerState.limit = HA_PICKER_PAGE;
+    haPickerState.kbIndex = -1;
+    haRenderPickerContents(haPickerState.key);
+  });
+  searchInp.addEventListener('keydown', ev => {
+    if (haPickerState.key) haPickerKeydown(ev, haPickerState.key);
+  });
+
+  el.querySelector('.ha-pk-areas').addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-area]');
+    if (!b || !haPickerState.key) return;
+    const v = b.getAttribute('data-area');
+    haPickerState.area = v === 'all' ? 'all' : v === 'none' ? '' : v.slice(2);
+    haPickerState.limit = HA_PICKER_PAGE;
+    haPickerState.kbIndex = -1;
+    haRenderPickerContents(haPickerState.key);
+    el.querySelector('.ha-pk-body').scrollTop = 0;
+  });
+
+  el.querySelector('.ha-pk-reset').addEventListener('click', () => {
+    if (haPickerState.key) haPickerResetFilters(haPickerState.key);
+  });
+  el.querySelector('.ha-pk-done').addEventListener('click', () => haPickerCloseAll(true));
+
+  const body = el.querySelector('.ha-pk-body');
+  body.addEventListener('scroll', () => {
+    if (!haPickerState.key || haPickerState.limit >= haPickerState.matches.length) return;
+    if (body.scrollTop + body.clientHeight >= body.scrollHeight - 160) {
+      haPickerState.limit += HA_PICKER_PAGE;
+      haRenderPickerBody(haPickerState.key);
+    }
+  });
+
+  haPickerModal = el;
+  return el;
+}
+
+function haPickerCloseAll(focusBack) {
+  if (haPickerHold) return;
+  const key = haPickerState.key;
+  const cfg = key && haPickerConfigs[key];
+  const inp = cfg && cfg.inputId ? document.getElementById(cfg.inputId) : null;
+  if (inp) inp.setAttribute('aria-expanded', 'false');
+  if (haPickerModal) haPickerModal.hidden = true;
+  document.documentElement.classList.remove('ha-pk-lock');
+  haPickerState.key = '';
+  haPickerState.kbIndex = -1;
+  haPickerPicked.clear();
+  if (focusBack && inp && !inp.disabled) inp.focus({ preventScroll: true });
 }
 
 function haPickerResetFilters(key) {
@@ -383,10 +437,8 @@ function haPickerResetFilters(key) {
   haPickerState.area = 'all';
   haPickerState.limit = HA_PICKER_PAGE;
   haPickerState.kbIndex = -1;
-  const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  const searchInp = listEl && listEl.querySelector('.ha-pk-search');
-  if (searchInp) searchInp.value = '';
+  const searchInp = haPickerModal && haPickerModal.querySelector('.ha-pk-search');
+  if (searchInp) { searchInp.value = ''; searchInp.focus({ preventScroll: true }); }
   haRenderPickerContents(key);
 }
 
@@ -431,14 +483,32 @@ function haPickerMore(key) {
 
 function haPickerSelect(key, entityId) {
   const cfg = haPickerConfigs[key];
-  haPickerCloseAll();
-  if (cfg && typeof cfg.onPick === 'function') cfg.onPick(entityId);
+  if (!cfg) return;
+  if (!haPickerIsList(cfg)) {
+    haPickerCloseAll();
+    if (typeof cfg.onPick === 'function') cfg.onPick(entityId);
+    return;
+  }
+  // A list: add it and stay open for the next, until the list is full.
+  if (haPickerUsed(cfg).has(entityId)) return;
+  haPickerPicked.add(entityId);
+  let done;
+  haPickerHold = true;
+  try { done = typeof cfg.onPick === 'function' ? cfg.onPick(entityId) : null; } finally { haPickerHold = false; }
+  const settle = () => {
+    haPickerPicked.delete(entityId);
+    if (haPickerState.key !== key) return;
+    const max = haPickerMax(haPickerConfigs[key]);
+    if (max && haPickerUsed(haPickerConfigs[key]).size >= max) haPickerCloseAll(true);
+    else haRenderPickerContents(key);
+  };
+  if (haPickerState.key === key) haRenderPickerContents(key);
+  Promise.resolve(done).then(settle, settle);
 }
 
 function haRenderPickerBody(key, tokens) {
   const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  const body = listEl && listEl.querySelector('.ha-pk-body');
+  const body = cfg && haPickerModal && haPickerModal.querySelector('.ha-pk-body');
   if (!body) return;
 
   if (!tokens) {
@@ -454,8 +524,7 @@ function haRenderPickerBody(key, tokens) {
   }
 
   const curId = cfg.getCurrentId ? cfg.getCurrentId() : '';
-  const usedRaw = cfg.getUsedIds ? cfg.getUsedIds() : null;
-  const usedSet = usedRaw instanceof Set ? usedRaw : Array.isArray(usedRaw) ? new Set(usedRaw) : null;
+  const usedSet = haPickerUsed(cfg);
   const selLabel = t('ha.picker.selected', 'Selected');
   const addedLabel = t('ha.picker.added', 'Added');
   const unavailLabel = t('ha.picker.unavailable', 'Unavailable');
@@ -479,12 +548,12 @@ function haRenderPickerBody(key, tokens) {
       head = `<div class="ha-pk-group" role="presentation">${esc(label)}</div>`;
     }
     const isCur = !!(curId && curId === item.id);
-    const isUsed = !isCur && !!(usedSet && usedSet.has(item.id));
+    const isUsed = !isCur && usedSet.has(item.id);
     const isAct = idx === haPickerState.kbIndex;
     const titleHtml = haHighlightText(item.name || item.objectId, tokens);
     const idHtml = haHighlightText(item.id, tokens);
     return head + `<div class="ha-pk-opt${isCur ? ' is-current' : ''}${isUsed ? ' is-used' : ''}${item.unavailable ? ' is-unavail' : ''}${isAct ? ' act' : ''}"
-        role="option" aria-selected="${isCur || isAct ? 'true' : 'false'}" data-idx="${idx}" data-entity="${esc(item.id)}"
+        role="option" aria-selected="${isCur || isAct ? 'true' : 'false'}"${isUsed ? ' aria-disabled="true"' : ''} data-idx="${idx}" data-entity="${esc(item.id)}"
         onmousedown="event.preventDefault(); haPickerSelect('${kj}', '${jsq(item.id)}')">
       <div class="ha-pk-row1">
         <span class="ha-pk-name" translate="no">${titleHtml}</span>
@@ -514,29 +583,38 @@ function haRenderPickerBody(key, tokens) {
 
 function haRenderPickerContents(key) {
   const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  if (!listEl) return;
+  const el = haPickerModal;
+  if (!cfg || !el) return;
+  const isList = haPickerIsList(cfg);
 
-  if (haPickerEntities === null && haPickerError) {
-    listEl.dataset.pkShell = '';
-    listEl.innerHTML = `<div class="ss-ha-empty">${esc(haPickerError)}</div>`;
-    listEl.hidden = false;
-    return;
-  }
+  // The words, each time, so a change of language shows.
+  el.querySelector('.ha-pk-title').textContent = isList
+    ? t('ha.picker.titleAdd', 'Add entities')
+    : t('ha.picker.titleOne', 'Choose an entity');
+  el.querySelector('.ha-pk-done').textContent = t('ha.picker.done', 'Done');
+  el.querySelector('.ha-pk-reset').textContent = t('ha.picker.reset', 'Reset');
+  el.querySelector('.ha-pk-types-h').textContent = t('ha.picker.types', 'Types');
+  el.querySelector('.ha-pk-areas-h').textContent = t('ha.picker.areas', 'Areas');
+  const searchInp = el.querySelector('.ha-pk-search');
+  searchInp.placeholder = t('ha.picker.searchPlaceholder', 'Search by name, entity ID, or unit…');
+  searchInp.setAttribute('aria-label', t('ha.picker.searchLabel', 'Filter entities'));
+  el.querySelector('.ha-pk-chips').setAttribute('aria-label', t('ha.picker.filterType', 'Filter by type'));
+  el.querySelector('.ha-pk-areas').setAttribute('aria-label', t('ha.picker.areaLabel', 'Filter by area'));
+  if (document.activeElement !== searchInp && searchInp.value !== haPickerState.query) searchInp.value = haPickerState.query;
+
+  const body = el.querySelector('.ha-pk-body');
+  const metaEl = el.querySelector('.ha-pk-meta');
   if (haPickerEntities === null) {
-    listEl.dataset.pkShell = '';
-    listEl.innerHTML = `<div class="ss-ha-empty">${esc(t('ss.loadingEntities', 'Loading entities...'))}</div>`;
-    listEl.hidden = false;
-    ensureHaEntities(() => {
-      if (haPickerState.key === key && !listEl.hidden) haRenderPickerContents(key);
-    });
+    el.querySelector('.ha-pk-chips').innerHTML = '';
+    el.querySelector('.ha-pk-sec-areas').hidden = true;
+    metaEl.textContent = '';
+    body.innerHTML = `<div class="ss-ha-empty">${esc(haPickerError || t('ss.loadingEntities', 'Loading entities...'))}</div>`;
+    if (!haPickerError) {
+      ensureHaEntities(() => {
+        if (haPickerState.key === key) haRenderPickerContents(key);
+      });
+    }
     return;
-  }
-
-  haEnsurePickerShell(listEl, key);
-  const searchInp = listEl.querySelector('.ha-pk-search');
-  if (searchInp && document.activeElement !== searchInp && searchInp.value !== haPickerState.query) {
-    searchInp.value = haPickerState.query;
   }
 
   const tokens = haComputeMatches();
@@ -545,92 +623,93 @@ function haRenderPickerContents(key) {
   const domains = haOrderedDomains(counts);
   const kj = jsq(key);
 
-  const resetBtn = listEl.querySelector('.ha-pk-reset');
-  if (resetBtn) {
-    resetBtn.hidden = !(haPickerState.query || haPickerState.domain !== 'all' || haPickerState.withUnit || haPickerState.videoOnly ||
-      haPickerState.allTypes || haPickerState.area !== 'all');
+  el.querySelector('.ha-pk-reset').hidden = !(haPickerState.query || haPickerState.domain !== 'all' || haPickerState.withUnit ||
+    haPickerState.videoOnly || haPickerState.allTypes || haPickerState.area !== 'all');
+
+  // Areas, as a list: each with how many it has of what the other filters leave.
+  const areaCounts = haPickerState.areaCounts;
+  const names = Object.keys(areaCounts).filter(a => a).sort((a, b) => a.localeCompare(b));
+  if (haPickerState.area !== 'all' && haPickerState.area && names.indexOf(haPickerState.area) === -1) names.push(haPickerState.area);
+  const areaSec = el.querySelector('.ha-pk-sec-areas');
+  areaSec.hidden = !names.length;
+  if (names.length) {
+    const allN = Object.keys(areaCounts).reduce((sum, a) => sum + areaCounts[a], 0);
+    const opt = (val, label, n, on) => `<button type="button" class="ha-pk-area-opt${on ? ' on' : ''}" aria-pressed="${on}" data-area="${esc(val)}">
+        <span class="ha-pk-area-name">${esc(label)}</span><span class="ha-pk-chip-n">${n}</span></button>`;
+    let areasHtml = opt('all', t('ha.picker.allAreas', 'All areas'), allN, haPickerState.area === 'all');
+    names.forEach(a => { areasHtml += opt('a:' + a, a, areaCounts[a] || 0, haPickerState.area === a); });
+    if (areaCounts[''] || haPickerState.area === '') {
+      areasHtml += opt('none', t('ha.picker.noArea', 'No area'), areaCounts[''] || 0, haPickerState.area === '');
+    }
+    el.querySelector('.ha-pk-areas').innerHTML = areasHtml;
   }
 
-  const areaSel = listEl.querySelector('.ha-pk-area');
-  if (areaSel) {
-    const areaCounts = haPickerState.areaCounts;
-    const names = Object.keys(areaCounts).filter(a => a).sort((a, b) => a.localeCompare(b));
-    if (haPickerState.area !== 'all' && haPickerState.area && names.indexOf(haPickerState.area) === -1) names.push(haPickerState.area);
-    areaSel.hidden = !names.length;
-    // Values: 'all', 'none' (no area), or 'a:' and the area's name.
-    let opts = `<option value="all">${esc(t('ha.picker.allAreas', 'All areas'))}</option>`;
-    names.forEach(a => { opts += `<option value="${esc('a:' + a)}">${esc(a)} (${areaCounts[a] || 0})</option>`; });
-    if (areaCounts[''] || haPickerState.area === '') opts += `<option value="none">${esc(t('ha.picker.noArea', 'No area'))} (${areaCounts[''] || 0})</option>`;
-    areaSel.innerHTML = opts;
-    areaSel.value = haPickerState.area === 'all' ? 'all' : haPickerState.area === '' ? 'none' : 'a:' + haPickerState.area;
-  }
-
-  const chipsEl = listEl.querySelector('.ha-pk-chips');
-  if (chipsEl) {
-    let chipsHtml = `<button type="button" class="ha-pk-chip${haPickerState.domain === 'all' ? ' on' : ''}"
-        role="tab" aria-selected="${haPickerState.domain === 'all'}"
-        onmousedown="event.preventDefault(); haPickerSetDomain('${kj}', 'all')">
-      <span>${esc(haDomainLabel('all'))}</span><span class="ha-pk-chip-n">${totalMatching}</span>
+  let chipsHtml = `<button type="button" class="ha-pk-chip${haPickerState.domain === 'all' ? ' on' : ''}"
+      aria-pressed="${haPickerState.domain === 'all'}"
+      onmousedown="event.preventDefault(); haPickerSetDomain('${kj}', 'all')">
+    <span>${esc(haDomainLabel('all'))}</span><span class="ha-pk-chip-n">${totalMatching}</span>
+  </button>`;
+  domains.forEach(dom => {
+    const cnt = counts[dom] || 0;
+    const active = haPickerState.domain === dom;
+    chipsHtml += `<button type="button" class="ha-pk-chip${active ? ' on' : ''}"
+        aria-pressed="${active}"
+        onmousedown="event.preventDefault(); haPickerSetDomain('${kj}', '${jsq(dom)}')">
+      <span>${esc(haDomainLabel(dom))}</span><span class="ha-pk-chip-n">${cnt}</span>
     </button>`;
-    if (haPickerState.anyUnit || haPickerState.withUnit) {
-      chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.withUnit ? ' on' : ''}"
-          aria-pressed="${haPickerState.withUnit}"
-          onmousedown="event.preventDefault(); haPickerToggleUnit('${kj}')">
-        <span>${esc(t('ha.picker.withUnit', 'With unit'))}</span>
-      </button>`;
-    }
-    // Cameras this TV plays as video.
-    if (haPickerState.anyVideo || haPickerState.videoOnly) {
-      chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.videoOnly ? ' on' : ''}"
-          aria-pressed="${haPickerState.videoOnly}"
-          onmousedown="event.preventDefault(); haPickerToggleVideo('${kj}')">
-        <span>${esc(t('ha.picker.videoChip', 'Video cameras'))}</span>
-      </button>`;
-    }
-    domains.forEach(dom => {
-      const cnt = counts[dom] || 0;
-      const active = haPickerState.domain === dom;
-      chipsHtml += `<button type="button" class="ha-pk-chip${active ? ' on' : ''}"
-          role="tab" aria-selected="${active}"
-          onmousedown="event.preventDefault(); haPickerSetDomain('${kj}', '${jsq(dom)}')">
-        <span>${esc(haDomainLabel(dom))}</span><span class="ha-pk-chip-n">${cnt}</span>
-      </button>`;
-    });
-    // The types this place does not take, behind a chip of their own.
-    if (haPickerState.otherTypes || haPickerState.allTypes) {
-      chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.allTypes ? ' on' : ''}"
-          aria-pressed="${haPickerState.allTypes}"
-          onmousedown="event.preventDefault(); haPickerToggleAllTypes('${kj}')">
-        <span>${esc(t('ha.picker.otherTypes', 'Other types'))}</span><span class="ha-pk-chip-n">${haPickerState.otherTypes}</span>
-      </button>`;
-    }
-    chipsEl.innerHTML = chipsHtml;
+  });
+  if (haPickerState.anyUnit || haPickerState.withUnit) {
+    chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.withUnit ? ' on' : ''}"
+        aria-pressed="${haPickerState.withUnit}"
+        onmousedown="event.preventDefault(); haPickerToggleUnit('${kj}')">
+      <span>${esc(t('ha.picker.withUnit', 'With unit'))}</span>
+    </button>`;
   }
-
-  const metaEl = listEl.querySelector('.ha-pk-meta');
-  if (metaEl) {
-    const n = haPickerState.matches.length;
-    const shown = Math.min(n, haPickerState.limit);
-    const total = haPickerEntities.length;
-    metaEl.textContent = (n === total && shown === total)
-      ? (n === 1 ? t('ha.picker.countOne', '1 entity') : t('ha.picker.countAll', '{n} entities', { n }))
-      : t('ha.picker.showingOf', 'Showing {shown} of {n} matching ({total} total)', { shown, n, total });
+  // Cameras this TV plays as video.
+  if (haPickerState.anyVideo || haPickerState.videoOnly) {
+    chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.videoOnly ? ' on' : ''}"
+        aria-pressed="${haPickerState.videoOnly}"
+        onmousedown="event.preventDefault(); haPickerToggleVideo('${kj}')">
+      <span>${esc(t('ha.picker.videoChip', 'Video cameras'))}</span>
+    </button>`;
   }
+  // The types this place does not take, behind a chip of their own.
+  if (haPickerState.otherTypes || haPickerState.allTypes) {
+    chipsHtml += `<button type="button" class="ha-pk-chip ha-pk-chip-unit${haPickerState.allTypes ? ' on' : ''}"
+        aria-pressed="${haPickerState.allTypes}"
+        onmousedown="event.preventDefault(); haPickerToggleAllTypes('${kj}')">
+      <span>${esc(t('ha.picker.otherTypes', 'Other types'))}</span><span class="ha-pk-chip-n">${haPickerState.otherTypes}</span>
+    </button>`;
+  }
+  el.querySelector('.ha-pk-chips').innerHTML = chipsHtml;
 
-  listEl.hidden = false;
+  const n = haPickerState.matches.length;
+  const shown = Math.min(n, haPickerState.limit);
+  const total = haPickerEntities.length;
+  let meta = (n === total && shown === total)
+    ? (n === 1 ? t('ha.picker.countOne', '1 entity') : t('ha.picker.countAll', '{n} entities', { n }))
+    : t('ha.picker.showingOf', 'Showing {shown} of {n} matching ({total} total)', { shown, n, total });
+  const max = isList ? haPickerMax(cfg) : 0;
+  if (max) meta += ' · ' + t('ha.picker.addedOf', '{n} of {max} added', { n: haPickerUsed(cfg).size, max });
+  metaEl.textContent = meta;
+
   haRenderPickerBody(key, tokens);
 }
 
-function haPickerOpen(key, query, focusSearch) {
+function haPickerOpen(key, query) {
   const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  if (!cfg || !listEl) return;
+  if (!cfg) return;
+  const el = haPickerEl();
   const switching = haPickerState.key !== key;
-  if (switching) haPickerCloseAll();
+  if (switching && haPickerState.key) haPickerCloseAll();
 
   const inp = cfg.inputId ? document.getElementById(cfg.inputId) : null;
-  listEl._triggerInput = inp || null;
-  if (inp) inp.setAttribute('aria-expanded', 'true');
+  if (inp) {
+    inp.setAttribute('aria-expanded', 'true');
+    // What was typed carries on in the dialog's search. The field goes back
+    // to what it held, so leaving it saves nothing (a slot saves on change).
+    if (inp.value !== inp.defaultValue) inp.value = inp.defaultValue;
+  }
 
   haPickerState.key = key;
   haPickerState.query = query !== undefined ? String(query) : '';
@@ -643,39 +722,37 @@ function haPickerOpen(key, query, focusSearch) {
   }
   haPickerState.limit = HA_PICKER_PAGE;
   haPickerState.kbIndex = -1;
+  el.hidden = false;
+  document.documentElement.classList.add('ha-pk-lock');
+  const searchInp = el.querySelector('.ha-pk-search');
+  searchInp.value = haPickerState.query;
   haRenderPickerContents(key);
-
-  if (focusSearch) {
-    const searchInp = listEl.querySelector('.ha-pk-search');
-    if (searchInp) searchInp.focus({ preventScroll: true });
-  }
+  el.querySelector('.ha-pk-body').scrollTop = 0;
+  // Typing carries on in the dialog's own search.
+  searchInp.focus({ preventScroll: true });
+  const end = searchInp.value.length;
+  try { searchInp.setSelectionRange(end, end); } catch (e) { /* not a text field */ }
 }
 
 function haPickerToggle(key) {
-  const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  if (!listEl) return;
-  if (haPickerState.key === key && !listEl.hidden) {
-    haPickerCloseAll();
+  if (!haPickerConfigs[key]) return;
+  if (haPickerState.key === key) {
+    haPickerCloseAll(true);
     return;
   }
-  haPickerOpen(key, '', true);
+  haPickerOpen(key, '');
 }
 
+// Typing in a place's own field opens the dialog with what was typed.
 function haPickerFilter(key, text) {
-  const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  if (!listEl) return;
+  if (!haPickerConfigs[key]) return;
   const trimmed = String(text || '').trim();
-  if (!trimmed.length) {
-    if (haPickerState.key === key) haPickerCloseAll();
-    return;
-  }
-  haPickerOpen(key, text, false);
+  if (!trimmed.length) return;
+  haPickerOpen(key, text);
 }
 
-function haPickerMoveHighlight(listEl, nextIdx) {
-  const body = listEl.querySelector('.ha-pk-body');
+function haPickerMoveHighlight(nextIdx) {
+  const body = haPickerModal && haPickerModal.querySelector('.ha-pk-body');
   if (!body) return;
   const opts = body.querySelectorAll('.ha-pk-opt');
   if (!opts.length) return;
@@ -689,12 +766,11 @@ function haPickerMoveHighlight(listEl, nextIdx) {
 }
 
 function haPickerKeydown(ev, key) {
-  const cfg = haPickerConfigs[key];
-  const listEl = cfg && document.getElementById(cfg.listId);
-  if (!listEl || listEl.hidden || haPickerState.key !== key) {
-    if (ev.key === 'ArrowDown' && listEl) {
+  if (!haPickerConfigs[key]) return false;
+  if (haPickerState.key !== key) {
+    if (ev.key === 'ArrowDown') {
       ev.preventDefault();
-      haPickerOpen(key, ev.target && typeof ev.target.value === 'string' ? ev.target.value : '', false);
+      haPickerOpen(key, ev.target && typeof ev.target.value === 'string' ? ev.target.value : '');
       return true;
     }
     return false;
@@ -703,35 +779,24 @@ function haPickerKeydown(ev, key) {
   if (ev.key === 'Escape') {
     ev.preventDefault();
     ev.stopPropagation();
-    const inp = cfg.inputId ? document.getElementById(cfg.inputId) : null;
-    haPickerCloseAll();
-    if (inp) inp.focus({ preventScroll: true });
+    haPickerCloseAll(true);
     return true;
   }
   if (ev.key === 'ArrowDown') {
     ev.preventDefault();
-    const next = haPickerState.kbIndex < 0 ? 0 : haPickerState.kbIndex + 1;
-    haPickerMoveHighlight(listEl, next);
+    haPickerMoveHighlight(haPickerState.kbIndex < 0 ? 0 : haPickerState.kbIndex + 1);
     return true;
   }
   if (ev.key === 'ArrowUp') {
     ev.preventDefault();
-    const prev = haPickerState.kbIndex <= 0 ? 0 : haPickerState.kbIndex - 1;
-    haPickerMoveHighlight(listEl, prev);
+    haPickerMoveHighlight(haPickerState.kbIndex <= 0 ? 0 : haPickerState.kbIndex - 1);
     return true;
   }
-  if (ev.key === 'Enter' && haPickerState.kbIndex >= 0) {
-    const chosen = haPickerState.matches[haPickerState.kbIndex];
-    if (chosen) {
-      ev.preventDefault();
-      haPickerSelect(key, chosen.id);
-      return true;
-    }
+  if (ev.key === 'Enter') {
+    const chosen = haPickerState.matches[haPickerState.kbIndex >= 0 ? haPickerState.kbIndex : (haPickerState.matches.length === 1 ? 0 : -1)];
+    ev.preventDefault();
+    if (chosen) haPickerSelect(key, chosen.id);
+    return true;
   }
   return false;
 }
-
-document.addEventListener('click', ev => {
-  if (!haPickerState.key || !ev.target || !ev.target.closest) return;
-  if (!ev.target.closest('.ss-ent-wrap, .ss-li-add-btn')) haPickerCloseAll();
-});
