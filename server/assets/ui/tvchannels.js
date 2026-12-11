@@ -258,8 +258,8 @@ function tvmTidy(raw) {
   const tags = [];
   const tag = t0 => { t0 = t0.toUpperCase(); if (t0 && !tags.includes(t0)) tags.push(t0); };
   let name = raw.replace(TVM_SUPER_RE, m => { tag(Array.from(m, ch => TVM_SUPER[ch] || '').join('')); return ' '; });
-  // Decoration, and the emoji selectors some providers leave without their emoji.
-  name = name.replace(/[\u2190-\u21ff\u25a0-\u25ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d]+/g, ' ');
+  // Decoration, letters in circles (iptv-org's Ⓖ and Ⓢ), and the emoji selectors some providers leave without their emoji.
+  name = name.replace(/[\u2190-\u21ff\u24b6-\u24e9\u25a0-\u25ff\u2600-\u27bf\u2b00-\u2bff\ufe0f\u200d]+/g, ' ');
   let pre = '';
   name = name.replace(/^\s*(?:\[([^\]]{1,8})\]|([A-Z0-9+]{2,6})\s*[:|\u2022-])\s*/, (m, a, b) => { pre = a || b; return ''; });
   name = name.replace(/\s+/g, ' ').replace(/[\s\/|:&-]+$/, '');
