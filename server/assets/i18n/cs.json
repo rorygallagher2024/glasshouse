@@ -4625,5 +4625,6 @@
  "home.lgHomeAfterRestart": {"from": "Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts.", "text": "Vypnuto. Glasshouse Home zůstane domovskou obrazovkou televizoru až do jeho restartu, protože domovská obrazovka LG je při startu skrytá."},
  "srv.home.lgHomeHidden": {"from": "LG’s Home cannot open while it is hidden at start. Switch off Hide LG’s Home while the TV starts, then restart the TV.", "text": "Domovskou obrazovku LG nelze otevřít, dokud je při startu skrytá. Vypněte „Skrýt domovskou obrazovku LG při spouštění televize“ a televizor restartujte."},
  "srv.home.notAnsweringRestart": {"from": "Glasshouse is not answering yet. If it stays silent, restart the TV.", "text": "Glasshouse zatím neodpovídá. Pokud bude dál mlčet, restartujte televizor."},
- "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "Domovskou obrazovku LG lze při startu skrýt jen na webOS 9 a 11."}
+ "srv.home.hideAtStartVersions": {"from": "LG's Home can be hidden at start on webOS 9 and 11 only.", "text": "Domovskou obrazovku LG lze při startu skrýt jen na webOS 9 a 11."},
+ "srv.home.browserUpdating": {"from": "The browser is updating. Try again in a moment.", "text": "Prohlížeč se aktualizuje. Zkuste to za chvíli znovu."}
 }
