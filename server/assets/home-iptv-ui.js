@@ -1797,7 +1797,7 @@
       $('srcKind').textContent = !r ? t('home.tv.recordings', 'Recordings')
         : recArmed === r.rid ? t('home.tv.recRemoveSure', 'Yellow again removes it from the USB stick')
         : t('home.tv.recKind2', 'OK plays it, or removes it');
-      $('srcTitle').textContent = r ? r.title : t('home.tv.recordings', 'Recordings');
+      setStripTitle(r ? r.title : t('home.tv.recordings', 'Recordings'));
       $('srcVia').textContent = r ? r.channel + ', ' + recWhen(r) : ' ';
       $('srcDesc').textContent = r ? recState(r) + (r.bytes ? ', ' + recSize(r.bytes) : '') : '';
     }
@@ -1808,7 +1808,7 @@
       for (var i = 0; i < all.length; i++) if (all[i].id === r.id) it = all[i];
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'));
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
-      guide.open = false;
+      guide.open = false; stopLongTitles();
       stageClass();
       openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
         url: '/api/iptv/recording?rid=' + encodeURIComponent(r.rid) + '&part=1' });
@@ -1877,7 +1877,7 @@
     function closeGuide() {
       if (!guide.open) return;
       var it = guide.list[guide.row];
-      guide.open = false;
+      guide.open = false; stopLongTitles();
       stopPreview();
       var ri = h.layout().rows.indexOf('iptv');
       if (ri !== -1 && it) {
@@ -2003,6 +2003,69 @@
       $('gNow').style.left = Math.round(112 + 300 + nowX) + 'px';
       renderNow();
       followPreview();
+      armLongTitles();
+    }
+
+    // A title cut short runs along once its programme has stood in focus a
+    // moment, in its cell and in the top strip: a quarter-hour programme's
+    // cell has room for a few letters. It runs to its end, waits, and back.
+    var TITLE_RUN_AFTER_MS = 1200, TITLE_RUN_PAUSE_MS = 1500, TITLE_RUN_PX_PER_S = 70;
+    var titleRun = { cell: [], strip: [], title: '', key: '' };
+    function stripRunning() {
+      var strip = $('srcTitle');
+      return /(^| )running( |$)/.test(strip.className) && !!strip.firstChild && strip.firstChild.className === 'run';
+    }
+    // The strip is drawn again with every tick of the clock: a title running
+    // along is left to run while it is still the one to show.
+    function setStripTitle(title) {
+      if (stripRunning() && titleRun.title === title) return;
+      titleRun.strip.forEach(clearTimeout);
+      titleRun.strip = [];
+      var strip = $('srcTitle');
+      strip.className = strip.className.replace(/(^| )running( |$)/, ' ').replace(/^ +| +$/g, '');
+      strip.textContent = title;
+    }
+    function stopLongTitles() {
+      titleRun.cell.forEach(clearTimeout);
+      titleRun.cell = [];
+      titleRun.key = '';
+      if (stripRunning()) { var title = titleRun.title; titleRun.title = ''; setStripTitle(title); }
+    }
+    // The guide is drawn again as schedules arrive and every quarter minute,
+    // cells and all: with the same programme still in focus the strip's title
+    // runs on, and only the new cell's starts over.
+    function armLongTitles() {
+      var it = guide.list[guide.row], p = it && !guide.tabs && !onRecTab() ? guideFocus(it) : null;
+      var key = p ? it.id + '|' + p.start + '|' + p.title : '';
+      if (!key || key !== titleRun.key) stopLongTitles();
+      titleRun.cell.forEach(clearTimeout);
+      titleRun.cell = [];
+      titleRun.key = key;
+      if (!key) return;
+      titleRun.cell.push(setTimeout(function () {
+        if (!guide.open || guide.tabs) return;
+        if (!stripRunning()) runLongTitle($('srcTitle'), titleRun.strip, true);
+        var cell = $('gBody').querySelector('.gc.focus b');
+        if (cell) runLongTitle(cell, titleRun.cell, false);
+      }, TITLE_RUN_AFTER_MS));
+    }
+    function runLongTitle(el, timers, strip) {
+      var over = el.scrollWidth - el.clientWidth;
+      if (over < 4) return;
+      var text = el.textContent;
+      if (strip) titleRun.title = text;
+      el.innerHTML = '<span class="run">' + esc(text) + '</span>';
+      el.className = (el.className ? el.className + ' ' : '') + 'running';
+      var span = el.firstChild, secs = Math.max(1.5, over / TITLE_RUN_PX_PER_S), out = false;
+      span.style.webkitTransition = '-webkit-transform ' + secs + 's linear';
+      span.style.transition = 'transform ' + secs + 's linear';
+      (function step() {
+        out = !out;
+        var to = out ? 'translate3d(' + -(over + 8) + 'px,0,0)' : 'translate3d(0,0,0)';
+        span.style.webkitTransform = to;
+        span.style.transform = to;
+        timers.push(setTimeout(step, secs * 1000 + TITLE_RUN_PAUSE_MS));
+      })();
     }
 
     // The top strip names the programme in focus, its time and what it is about.
@@ -2014,7 +2077,7 @@
         : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it')
         : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
         : t('home.tv.guide', 'IPTV Guide');
-      $('srcTitle').textContent = p ? p.title : it ? it.name : ' ';
+      setStripTitle(p ? p.title : it ? it.name : ' ');
       var pDay = p ? guideDay(p.start) : '';
       $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
         : tvUnplayable(it) || t('home.tv.guideNone', 'No guide for these hours')) : ' ';
@@ -2142,7 +2205,7 @@
       var archived = p && p.end <= now && inArchive(it, p);
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'));
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
-      guide.open = false;
+      guide.open = false; stopLongTitles();
       stageClass();
       openPlayer(it, archived ? p : null, guide.group > 0 ? guide.groups[guide.group] : null);
       player.fromGuide = back;
@@ -2618,7 +2681,7 @@
             var to = indexIn(player.items, ev.item.id);
             if (to !== -1 && (player.catchup || to !== player.idx)) zapTo(to, true);
           } else {
-            guide.open = false;
+            guide.open = false; stopLongTitles();
             stageClass();
             openPlayer(ev.item);
           }
