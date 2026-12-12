@@ -2,12 +2,14 @@
 
 var assert = require('assert');
 var audio = require('../server/lib/audio');
+var controls = require('../server/lib/controls');
+var ha = require('../server/lib/ha');
 var clock = require('./fake-clock');
 clock.install();
 
 var snapshot = { audio: { output: 'HDMI ARC' }, power: { systemOn: true } };
 var config = { allowControl: true, audioOutputPreference: 'external_arc' };
-var since = clock.now(), events = [], listener;
+var since = clock.now(), events = [], restores = [], listener;
 audio.initOutputPreference({
   config: config,
   state: {
@@ -17,9 +19,11 @@ audio.initOutputPreference({
     },
     startGroup: function (name) { assert.strictEqual(name, 'audio'); }
   },
-  control: function (action, id, cb) {
+  onRestored: function (event) { restores.push(event); },
+  control: function (action, id, cb, verifyRouting) {
+    assert.strictEqual(verifyRouting, true);
     events.push([clock.now() - since, action, id]);
-    cb({ ok: true });
+    cb(events.length === 1 ? { ok: true, restored: true, fromOutput: 'Optical' } : { ok: false });
   }
 });
 
@@ -39,6 +43,7 @@ setTimeout(function () { output('Optical'); }, 2800);
 setTimeout(function () { assert.deepEqual(events, []); }, 4550);
 setTimeout(function () {
   assert.deepEqual(events, [[4800, 'soundOutput', 'external_arc']]);
+  assert.deepEqual(restores, [{ event_type: 'restored', from_output: 'Optical', to_output: 'HDMI ARC' }]);
   output('Unknown');
 }, 4810);
 setTimeout(function () {
@@ -51,5 +56,50 @@ setTimeout(function () {
 }, 7250);
 setTimeout(function () {
   assert.strictEqual(events.length, 1);
-  console.log('Preferred sound output waits for a stable mismatch and ignores unknown output and standby.');
+  snapshot.power.systemOn = true;
+  output('HDMI ARC');
+  output('TV Speaker');
 }, 9500);
+setTimeout(function () {
+  assert.strictEqual(events.length, 2);
+  assert.strictEqual(restores.length, 1, 'an unconfirmed write emits no event');
+  var entity = ha.buildEntities({ pfx: 'sample' }).filter(function (entry) {
+    return entry.id === 'preferred_sound_output_restored';
+  })[0];
+  assert.strictEqual(entity.type, 'event');
+  assert.strictEqual(entity.payload.state_topic, 'sample/events/soundOutputRestored');
+  assert.deepEqual(entity.payload.event_types, ['restored']);
+
+  var route = 'tv_speaker';
+  var writes = 0;
+  var change = true;
+  controls.init({
+    config: { allowControl: true },
+    luna: function (uri, data, cb) {
+      if (/setSystemSettings$/.test(uri)) {
+        writes++;
+        if (change) setTimeout(function () { route = 'ext_speaker_arc'; }, 600);
+        return cb({ returnValue: true });
+      }
+      cb({ volumeStatus: { soundOutput: route } });
+    }
+  });
+  var start = clock.now();
+  controls.doControl('soundOutput', 'external_arc', function (result) {
+    assert.strictEqual(clock.now() - start, 800);
+    assert.deepEqual(result, { ok: true, restored: true, fromOutput: 'TV Speaker' });
+    controls.doControl('soundOutput', 'external_arc', function (alreadyRouted) {
+      assert.deepEqual(alreadyRouted, { ok: true });
+      assert.strictEqual(writes, 1);
+      route = 'tv_speaker';
+      change = false;
+      var failedAt = clock.now();
+      controls.doControl('soundOutput', 'external_arc', function (unconfirmed) {
+        assert.deepEqual(unconfirmed, { ok: false });
+        assert.strictEqual(clock.now() - failedAt, 4000);
+        assert.strictEqual(writes, 2);
+        console.log('Preferred sound output emits an event after confirming the route.');
+      }, true);
+    }, true);
+  }, true);
+}, 11510);

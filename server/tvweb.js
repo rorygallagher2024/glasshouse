@@ -1121,7 +1121,15 @@ controls.init({
 });
 
 var doControl = controls.doControl;
-if (!CLI_MODE) audioCapabilities.initOutputPreference({ config: CONFIG, state: liveState, control: doControl });
+if (!CLI_MODE) audioCapabilities.initOutputPreference({
+  config: CONFIG,
+  state: liveState,
+  control: doControl,
+  onRestored: function (event) {
+    if (!activeMqttClient || !activeMqttClient.connected) return;
+    activeMqttClient.publish(activeMqttTopics.eventsSoundOutputRestored, JSON.stringify(event), false);
+  }
+});
 
 
 

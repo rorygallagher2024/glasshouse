@@ -492,7 +492,8 @@ function switchingOff(raw) {
   return false;
 }
 
-function doControl(action, value, cb) {
+/** @param {boolean} [verifyRouting] Require confirmation from the audio service when restoring an output. */
+function doControl(action, value, cb, verifyRouting) {
   cb = cb || function () {};
   if (!config.allowControl) return cb({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
 
@@ -718,24 +719,39 @@ function doControl(action, value, cb) {
       var routing = function (next) {
         luna('com.webos.service.audio/master/getVolume', {}, function (m) {
           var vs = m && m.volumeStatus;
-          if (vs) return next([vs.soundOutput, vs.adjustVolume, vs.externalDeviceControl].join());
-          luna('com.webos.audio/getVolume', {}, function (o) { next(o ? [o.scenario, o.volume].join() : ''); });
+          if (vs && (vs.soundOutput || !verifyRouting)) {
+            return next([vs.soundOutput, vs.adjustVolume, vs.externalDeviceControl].join(), vs.soundOutput);
+          }
+          luna('com.webos.audio/getVolume', {}, function (o) {
+            var output = o && o.scenario ? String(o.scenario).replace(/^mastervolume_/, '') : null;
+            next(o ? [o.scenario, o.volume].join() : '', output);
+          });
         });
       };
-      var settled = function (before) {
+      var expectedOutput = names.soundOutput(sOut).display;
+      var matchesOutput = function (output) { return !!output && names.soundOutput(output).display === expectedOutput; };
+      var settled = function (before, originalOutput) {
         var until = Date.now() + 4000;
         return function (ok) {
           if (!ok) return cb({ ok: false });
           (function check() {
-            routing(function (now) {
-              if (now !== before || Date.now() >= until) return cb({ ok: true });
+            routing(function (now, output) {
+              if (verifyRouting) {
+                if (matchesOutput(output)) {
+                  return cb({ ok: true, restored: true, fromOutput: originalOutput ? names.soundOutput(originalOutput).display : null });
+                }
+                if (Date.now() >= until) return cb({ ok: false });
+              } else if (now !== before || Date.now() >= until) {
+                return cb({ ok: true });
+              }
               setTimeout(check, 400);
             });
           })();
         };
       };
-      return routing(function (before) {
-        var done = settled(before);
+      return routing(function (before, originalOutput) {
+        if (verifyRouting && matchesOutput(originalOutput)) return cb({ ok: true });
+        var done = settled(before, originalOutput);
         setOut(sOut, function (ok) {
           if (ok || !sAlias) return done(ok);
           setOut(sAlias, done);

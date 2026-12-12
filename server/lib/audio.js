@@ -845,11 +845,11 @@ var outputApplying = false;
 function preferredMismatch() {
   var o = outputPreference;
   var target = o && o.config.audioOutputPreference;
-  if (!target || !o.config.allowControl) return '';
+  if (!target || !o.config.allowControl) return null;
   var snap = o.state.state.snapshot();
   var current = snap.audio && snap.audio.output;
-  if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return '';
-  return current === target || current === names.soundOutput(target).display ? '' : target;
+  if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return null;
+  return current === target || current === names.soundOutput(target).display ? null : { from: current, target: target };
 }
 
 function schedulePreferredOutput() {
@@ -858,16 +858,25 @@ function schedulePreferredOutput() {
   if (outputApplying || !preferredMismatch()) return;
   outputTimer = setTimeout(function () {
     outputTimer = null;
-    var target = preferredMismatch();
-    if (!target) return;
+    var mismatch = preferredMismatch();
+    if (!mismatch) return;
+    var target = mismatch.target;
     outputApplying = true;
     outputPreference.control('soundOutput', target, function (result) {
       outputApplying = false;
-      if (result && result.ok) console.log('audio: restored preferred output ' + target);
-      else console.warn('audio: could not restore preferred output ' + target);
+      if (result && result.restored) {
+        console.log('audio: restored preferred output ' + target);
+        if (outputPreference.onRestored) outputPreference.onRestored({
+          event_type: 'restored',
+          from_output: result.fromOutput || mismatch.from,
+          to_output: names.soundOutput(target).display
+        });
+      } else if (!result || !result.ok) {
+        console.warn('audio: could not confirm preferred output ' + target);
+      }
       // A new selection made during the command can still take effect.
       if (outputPreference.config.audioOutputPreference !== target) schedulePreferredOutput();
-    });
+    }, true);
   }, 2000);
   if (outputTimer.unref) outputTimer.unref();
 }
