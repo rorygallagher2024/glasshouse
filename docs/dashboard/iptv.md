@@ -4,7 +4,7 @@ IPTV places channels from your IPTV provider, or from a satellite receiver on yo
 
 ## Getting started
 
-With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers the three kinds of source as cards. A card opens its form, which has the three kinds along its top to switch between. **Name on the row** is optional: left blank, the source is named after its server.
+With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers the available source types as cards. A card opens its form, with the source types along the top. **Name on the row** is optional: left blank, the source is named after its server.
 
 ![The IPTV tab with no source: what IPTV adds, the Xtream login, M3U link and Satellite tuner cards, and Add Free-TV below them](../screenshots/iptv-first-run.jpg)
 
