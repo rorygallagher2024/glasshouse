@@ -4951,6 +4951,7 @@ Measured on 12 December 2026 on an OLED77C64LA with an LGE MR26GC Magic Remote, 
 - `setting/getActivation` answers `activationState: false` and `micSwitchStatus: "high"`; the stream opens all the same.
 - `tv.sh capture` over HDMI 1 captured the HDMI picture, not black.
 - An overlay web app takes the remote's keys while it is up: Back pressed in YouTube with an overlay up reached the overlay, and YouTube saw nothing.
+- A Sonos Beam on eARC reports the TV's mute in its `<Report Audio Status>`: muted from the dashboard it sent `RX507A8A` (the top bit set, level 10), and `RX507A0A` once unmuted.
 
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
