@@ -4528,5 +4528,7 @@
  "home.snow.off": {"from": "Off", "text": "Desactivada"},
  "home.snow.december": {"from": "In December", "text": "En diciembre"},
  "home.snow.on": {"from": "Always", "text": "Siempre"},
- "home.snow.weather": {"from": "When it snows", "text": "Cuando nieva"}
+ "home.snow.weather": {"from": "When it snows", "text": "Cuando nieva"},
+ "home.snowSettle": {"from": "Snow settles on the tiles", "text": "La nieve cuaja en los mosaicos"},
+ "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Mientras nieva en Home, se acumula un poco de nieve sobre los iconos y mosaicos en un cuarto de hora, nunca sobre sus nombres. Desaparece al salir de Home. A −5° o menos, también crecen carámbanos bajo los iconos."}
 }

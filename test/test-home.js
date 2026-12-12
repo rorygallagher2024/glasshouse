@@ -4397,7 +4397,11 @@ step('snow is off until In December, When it snows or Always is chosen, and save
         assert.strictEqual(r2.layout.snow, 'weather', 'only a mode it knows changes it');
         home.setLayout({ snow: 'off' }, function (r3) {
           assert.strictEqual(r3.layout.snow, 'off');
-          done();
+          assert.strictEqual(r3.layout.snowSettle, true, 'snow settles on the tiles unless switched off');
+          home.setLayout({ snowSettle: false }, function (r4) {
+            assert.strictEqual(r4.layout.snowSettle, false);
+            done();
+          });
         });
       });
     });
