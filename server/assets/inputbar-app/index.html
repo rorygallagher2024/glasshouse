@@ -125,7 +125,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #vbars i:last-child{margin-right:0}
 #vlabel{margin:0 10px 0 20px;font-size:28px;color:#fff}
 .answered #vbars,.answered #vlabel{display:none}
-#vwords{position:absolute;left:50%;top:176px;width:1500px;margin-left:-750px;text-align:center;opacity:0;-webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+/* The words sit on a panel of their own: the shade alone left Glasshouse
+   Home's own text readable through them (a C6, webOS 11.1). */
+#vwords{position:absolute;left:50%;top:176px;max-width:1500px;padding:22px 44px 26px;border-radius:28px;text-align:center;opacity:0;
+  -webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(22,22,24,.94);box-shadow:0 12px 40px rgba(0,0,0,.5);
+  -webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+#vwords.empty{display:none}
 .voiceon #vwords{opacity:1}
 #vheard{font-size:40px;color:#fff;line-height:1.25}
 .answered #vheard{font-size:30px;color:#B4B4B8}
@@ -355,6 +360,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     $('vlabel').textContent = mode === 'thinking' ? (labels.thinking || 'Thinking…') : (labels.listening || 'Listening…');
     $('vheard').textContent = c.heard || '';
     $('vreply').textContent = mode === 'done' || mode === 'error' ? (c.reply || '') : '';
+    $('vwords').className = c.heard || $('vreply').textContent ? '' : 'empty';
+    $('vreply').style.marginTop = c.heard ? '' : '0';
     voiceBody(mode);
     voiceBars(mode, typeof c.level === 'number' ? c.level : 0);
     if ((mode === 'done' || mode === 'error') && !voiceAnswered) {
@@ -388,6 +395,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     voiceSession = 0;
     $('vheard').textContent = '';
     $('vreply').textContent = '';
+    $('vwords').className = 'empty';
     voiceBody('listening');
     voiceBars('listening', 0);
     voiceAsk();
