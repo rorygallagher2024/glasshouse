@@ -4669,5 +4669,5 @@
  "home.snow.on": {"text": "Всегда", "from": "Always"},
  "home.snow.weather": {"text": "Когда идёт снег", "from": "When it snows"},
  "home.snowSettle": {"text": "Снег ложится на плитки", "from": "Snow settles on the tiles"},
- "home.snowSettleDesc": {"text": "Пока на Home идёт снег, за четверть часа на значках и плитках собирается немного снега, никогда поверх названий. Он исчезает при выходе из Home. При −5° и холоднее под значками вырастают и сосульки.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+ "home.snowSettleDesc": {"text": "Пока на Home идёт снег, за пять минут на значках и плитках собирается немного снега, и под заставкой тоже, никогда поверх названий. Он исчезает при выходе из Home. При −5° и холоднее под значками вырастают и сосульки.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

@@ -4684,5 +4684,5 @@
   "home.snow.on": {"from": "Always", "text": "Her zaman"},
   "home.snow.weather": {"from": "When it snows", "text": "Kar yağınca"},
   "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Kar kutucuklarda birikir"},
-  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Home'da kar yağarken simgelerin ve kutucukların üzerinde çeyrek saat içinde biraz kar birikir, adlarının üzerine asla. Home'dan çıkınca kaybolur. −5° veya daha soğukta simgelerin altında buz sarkıtları da oluşur."}
+  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Home'da kar yağarken simgelerin ve kutucukların üzerinde beş dakika içinde biraz kar birikir, ekran koruyucu açıkken de, adlarının üzerine asla. Home'dan çıkınca kaybolur. −5° veya daha soğukta simgelerin altında buz sarkıtları da oluşur."}
 }

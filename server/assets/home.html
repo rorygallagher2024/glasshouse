@@ -70,8 +70,8 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 @keyframes snowsway{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,0,0)}}
 /*
  * Snow settling on the tiles (layout.snowSettle): a cap on each app's icon,
- * card or tile, a step deeper (snowd1 to snowd4) for each few minutes it
- * snows on Home and a step shallower for each few after (settleSnow). A
+ * card or tile, a step deeper (snowd1 to snowd4) for each minute and a bit
+ * it snows on Home and a step shallower for each minute after (settleSnow). A
  * tile's row hides what is more than 6px above it (.wrap), so a cap sits on
  * an app's icon, inside the tile's padding, and only 5px above any other
  * tile. Drifts, loads and starts differ from tile to tile.
@@ -3538,22 +3538,18 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   /*
    * How deep the snow lies on the tiles, 0 to SNOW_DEEPEST: a step deeper for
-   * each SNOW_SETTLE_MS it falls on screen, a step shallower for each
-   * SNOW_MELT_MS it does not. Under the screen saver it neither settles nor
-   * melts, and leaving Home for an app, an input or a channel clears it, so
-   * it builds up again from nothing on the way back.
+   * each SNOW_SETTLE_MS it falls on Home, a step shallower for each
+   * SNOW_MELT_MS it does not. It goes on settling under the screen saver,
+   * which an OLED brings up after two minutes without a key, so it is deeper
+   * on the way back; leaving Home for an app, an input or a channel clears it.
    */
-  var SNOW_DEEPEST = 4, SNOW_SETTLE_MS = 4 * 60000, SNOW_MELT_MS = 3 * 60000;
+  var SNOW_DEEPEST = 4, SNOW_SETTLE_MS = 75000, SNOW_MELT_MS = 60000;
   var snowDepth = { level: 0, at: Date.now() };
   function settleSnow() {
     var now = Date.now(), before = snowDepth.level;
     if (document.hidden) {
       snowDepth = { level: 0, at: now };
       return before !== 0;
-    }
-    if (document.documentElement.classList.contains('resting')) {
-      snowDepth.at = now;
-      return false;
     }
     var settles = snowFalls() && !(layout && layout.snowSettle === false);
     var step = settles ? SNOW_SETTLE_MS : SNOW_MELT_MS;

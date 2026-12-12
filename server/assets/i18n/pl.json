@@ -4689,5 +4689,5 @@
  "home.snow.on": {"text": "Zawsze", "from": "Always"},
  "home.snow.weather": {"text": "Gdy pada śnieg", "from": "When it snows"},
  "home.snowSettle": {"text": "Śnieg osiada na kafelkach", "from": "Snow settles on the tiles"},
- "home.snowSettleDesc": {"text": "Gdy na Home pada śnieg, przez kwadrans na ikonach i kafelkach osiada trochę śniegu, nigdy na ich nazwach. Znika po wyjściu z Home. Przy −5° lub zimniej pod ikonami rosną też sople.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+ "home.snowSettleDesc": {"text": "Gdy na Home pada śnieg, przez pięć minut na ikonach i kafelkach osiada trochę śniegu, także pod wygaszaczem ekranu, nigdy na ich nazwach. Znika po wyjściu z Home. Przy −5° lub zimniej pod ikonami rosną też sople.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

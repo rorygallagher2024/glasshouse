@@ -4690,5 +4690,5 @@
  "home.snow.on": {"text": "Mindig", "from": "Always"},
  "home.snow.weather": {"text": "Ha havazik", "from": "When it snows"},
  "home.snowSettle": {"text": "A hó megül a csempéken", "from": "Snow settles on the tiles"},
- "home.snowSettleDesc": {"text": "Amíg havazik a Home-on, negyed óra alatt kevés hó gyűlik az ikonokra és csempékre, soha nem a nevükre. Eltűnik, amikor elhagyod a Home-ot. −5° vagy hidegebb időben jégcsapok is nőnek az ikonok alá.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+ "home.snowSettleDesc": {"text": "Amíg havazik a Home-on, öt perc alatt kevés hó gyűlik az ikonokra és csempékre, a képernyőkímélő alatt is, soha nem a nevükre. Eltűnik, amikor elhagyod a Home-ot. −5° vagy hidegebb időben jégcsapok is nőnek az ikonok alá.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

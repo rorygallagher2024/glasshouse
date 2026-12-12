@@ -4530,5 +4530,5 @@
  "home.snow.on": {"text": "Sempre", "from": "Always"},
  "home.snow.weather": {"text": "Quando neva", "from": "When it snows"},
  "home.snowSettle": {"text": "A neve assenta nos mosaicos", "from": "Snow settles on the tiles"},
- "home.snowSettleDesc": {"text": "Enquanto neva no Home, acumula-se um pouco de neve nos ícones e mosaicos em cerca de um quarto de hora, nunca sobre os nomes. Desaparece ao sair do Home. A −5° ou menos, crescem também pingentes de gelo sob os ícones.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+ "home.snowSettleDesc": {"text": "Enquanto neva no Home, acumula-se um pouco de neve nos ícones e mosaicos em cinco minutos, também sob a proteção de ecrã, nunca sobre os nomes. Desaparece ao sair do Home. A −5° ou menos, crescem também pingentes de gelo sob os ícones.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

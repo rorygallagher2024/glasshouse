@@ -4530,5 +4530,5 @@
  "home.snow.on": {"text": "دائمًا", "from": "Always"},
  "home.snow.weather": {"text": "عند تساقط الثلج", "from": "When it snows"},
  "home.snowSettle": {"text": "يتراكم الثلج على المربعات", "from": "Snow settles on the tiles"},
- "home.snowSettleDesc": {"text": "أثناء تساقط الثلج في Home، يتراكم قليل من الثلج على الأيقونات والمربعات خلال ربع ساعة، دون أن يغطي أسماءها أبدًا. ويختفي عند مغادرة Home. عند −5° أو أبرد، تنمو أيضًا رقاقات جليدية متدلية تحت الأيقونات.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+ "home.snowSettleDesc": {"text": "أثناء تساقط الثلج في Home، يتراكم قليل من الثلج على الأيقونات والمربعات خلال خمس دقائق، حتى تحت شاشة التوقف، دون أن يغطي أسماءها أبدًا. ويختفي عند مغادرة Home. عند −5° أو أبرد، تنمو أيضًا رقاقات جليدية متدلية تحت الأيقونات.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

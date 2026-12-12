@@ -4683,5 +4683,5 @@
  "home.snow.on": {"from": "Always", "text": "Aina"},
  "home.snow.weather": {"from": "When it snows", "text": "Kun sataa lunta"},
  "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Lumi kertyy ruutuihin"},
- "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over a quarter of an hour, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Kun Homessa sataa lunta, kuvakkeisiin ja ruutuihin kertyy vähän lunta vartin aikana, ei koskaan nimien päälle. Se katoaa, kun Homesta poistutaan. −5 asteessa tai kylmemmällä kuvakkeiden alle kasvaa myös jääpuikkoja."}
+ "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Kun Homessa sataa lunta, kuvakkeisiin ja ruutuihin kertyy vähän lunta viidessä minuutissa, myös näytönsäästäjän aikana, ei koskaan nimien päälle. Se katoaa, kun Homesta poistutaan. −5 asteessa tai kylmemmällä kuvakkeiden alle kasvaa myös jääpuikkoja."}
 }
