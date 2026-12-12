@@ -1501,6 +1501,8 @@
  "home.tv.takeOverDesc": {"from": "When every tuner is busy, a tuner is switched to the requested channel to start the stream.", "text": "Kun kaikki virittimet ovat varattuja, viritin vaihdetaan pyydetylle kanavalle suoratoiston aloittamiseksi."},
  "home.tv.loginTitle": {"text": "Viritin vaatii kirjautumisen", "from": "The tuner requires authorization"},
  "home.tv.loginDesc": {"text": "OpenWebif (kanavat, ohjelmaopas, piconit) pyytää kirjautumista. Samaa kirjautumista käytetään virtaan, kun viritin pyytää sitä.", "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."},
+ "home.tv.tvheadendAuth": {"text": "Tvheadend-kanavien tunnistautuminen", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "Käytä soittolistan tunnuksia saman palvelimen Tvheadend-kanaville.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.takeOverTitle": {"from": "Switch a tuner to the requested channel", "text": "Vaihda viritin pyydetylle kanavalle"},
  "home.tv.tryAgain": {"from": "OK tries again. If someone else is watching on this account, it may allow only one stream.", "text": "OK yrittää uudelleen. Jos joku muu katsoo samalla tilillä, se voi sallia vain yhden virran."},
  "home.tv.tryAgainPlain": {"from": "OK tries again.", "text": "OK yrittää uudelleen."},

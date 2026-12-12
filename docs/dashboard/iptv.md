@@ -2,6 +2,9 @@
 
 IPTV places channels from your IPTV provider, or from a satellite receiver on your network, into a dedicated row on Glasshouse Home, positioned below Channels, and into the IPTV guide. The channels come from a source added on the **IPTV** tab (`/?tab=iptv`): an **M3U playlist link**, an **Xtream Codes login** or a **satellite tuner**, or the free **Free-TV** list for someone with no provider. An M3U link can have an XMLTV guide link beside it (Xtream logins include their own guide automatically). The **IPTV** tab is available regardless of whether Glasshouse Home, Glasshouse Bar or LG's Home is active. A guide link that needs a login takes it the way a playlist link does, as `http://user:password@host/...`.
 
+Open **IPTV → Settings**, add or edit an **M3U link**, and enable **Tvheadend channel authentication**. Enter the playlist URL, username and password in their own fields. Existing playlists with credentials in the URL start with the switch enabled. Turning it off stops forwarding the login to channels. The saved login still applies when downloading the playlist. Glasshouse forwards the login only to same-server Tvheadend channel URLs using the `pass` profile and omits it after redirects.
+
+
 ## Getting started
 
 With no source yet, the **IPTV** tab says what IPTV adds to the TV and offers the three kinds of source as cards. A card opens its form, which has the three kinds along its top to switch between. **Name on the row** is optional: left blank, the source is named after its server.

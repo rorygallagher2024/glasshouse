@@ -2679,6 +2679,8 @@
  "home.tv.tunerAddress": {"text": "Adres tunera", "from": "Tuner address"},
  "home.tv.loginTitle": {"text": "Tuner wymaga autoryzacji", "from": "The tuner requires authorization"},
  "home.tv.loginDesc": {"text": "OpenWebif (kanały, EPG, picony) wymaga logowania. Te same dane są użyte dla strumienia, jeśli tuner o nie poprosi.", "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."},
+ "home.tv.tvheadendAuth": {"text": "Uwierzytelnianie kanałów Tvheadend", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "Użyj danych logowania listy odtwarzania dla kanałów Tvheadend na tym samym serwerze.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.takeOverTitle": {"text": "Przełącz tuner na żądany kanał", "from": "Switch a tuner to the requested channel"},
  "home.tv.takeOverDesc": {"text": "Gdy wszystkie tunery są zajęte, tuner zostanie przełączony na żądany kanał, aby uruchomić strumieniowanie.", "from": "When every tuner is busy, a tuner is switched to the requested channel to start the stream."},
  "home.tv.bad.tuner": {"text": "Wpisz adres tunera, na przykład 192.168.1.10.", "from": "Enter the tuner’s address, like 192.168.1.10."},

@@ -543,7 +543,7 @@
       $('now').className = 'previewing';
       stageClass();
       showBand();
-      renderPmsg();
+      if (adopt) renderPmsg();
     }
 
     function expandFrom(pv, r) {

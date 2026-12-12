@@ -3302,6 +3302,8 @@
  "home.tv.tunerAddress": {"text": "A vevő címe", "from": "Tuner address"},
  "home.tv.loginTitle": {"text": "A tuner hitelesítést kér", "from": "The tuner requires authorization"},
  "home.tv.loginDesc": {"text": "Az OpenWebif (csatornák, műsorújság, piconok) bejelentkezést kér. Ugyanez a bejelentkezés szolgál az adatfolyamhoz, ha a tuner kéri.", "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."},
+ "home.tv.tvheadendAuth": {"text": "Tvheadend-csatornák hitelesítése", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "A lejátszási lista bejelentkezési adatainak használata az ugyanazon a szerveren lévő Tvheadend-csatornákhoz.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.takeOverTitle": {"text": "Egy tuner átkapcsolása a kért csatornára", "from": "Switch a tuner to the requested channel"},
  "home.tv.takeOverDesc": {"text": "Ha minden tuner foglalt, egy tuner átvált a kért csatornára, hogy elinduljon a közvetítés.", "from": "When every tuner is busy, a tuner is switched to the requested channel to start the stream."},
  "home.tv.bad.tuner": {"text": "Adja meg a vevő címét, például 192.168.1.10.", "from": "Enter the tuner’s address, like 192.168.1.10."},

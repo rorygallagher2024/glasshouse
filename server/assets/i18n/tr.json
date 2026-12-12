@@ -1424,6 +1424,8 @@
   "home.tv.lockedAsk": {"from": "OK asks for the PIN", "text": "OK, PIN ister"},
   "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Kilitli: PIN ister"},
   "home.tv.loginDesc": {"from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it.", "text": "OpenWebif (kanallar, rehber, picon'lar) giriş istiyor. Alıcı isterse aynı giriş yayın için de kullanılır."},
+ "home.tv.tvheadendAuth": {"text": "Tvheadend kanal kimlik doğrulaması", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "Aynı sunucudaki Tvheadend kanalları için oynatma listesinin giriş bilgilerini kullanın.", "from": "Use the playlist login for Tvheadend channels on the same server."},
   "home.tv.loginTitle": {"from": "The tuner requires authorization", "text": "Alıcı yetkilendirme gerektiriyor"},
   "home.tv.m3u": {"from": "M3U link", "text": "M3U bağlantısı"},
   "home.tv.matchOne": {"from": "1 channel", "text": "1 kanal"},

@@ -1424,6 +1424,8 @@
  "home.tv.lockedAsk": {"from": "OK asks for the PIN", "text": "OK se zeptá na PIN"},
  "home.tv.lockedNow": {"from": "Locked: it asks for the PIN", "text": "Zamčeno: zeptá se na PIN"},
  "home.tv.loginDesc": {"from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it.", "text": "OpenWebif (kanály, program, ikony) vyžaduje přihlášení. Stejné přihlášení se použije i pro stream, pokud ho tuner vyžaduje."},
+ "home.tv.tvheadendAuth": {"text": "Ověřování kanálů Tvheadend", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "Použít přihlašovací údaje seznamu skladeb pro kanály Tvheadend na stejném serveru.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.loginTitle": {"from": "The tuner requires authorization", "text": "Tuner vyžaduje autorizaci"},
  "home.tv.m3u": {"from": "M3U link", "text": "Odkaz M3U"},
  "home.tv.matchOne": {"from": "1 channel", "text": "1 kanál"},

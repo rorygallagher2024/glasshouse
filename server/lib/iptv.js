@@ -1158,6 +1158,7 @@ function publicPlaylist(p) {
     takeOver: p.kind === 'enigma2' && p.takeOver === true,
     // Whether a tuner's login is saved (never the login itself).
     login: p.kind === 'enigma2' && !!p.user,
+    tvheadendAuth: p.kind === 'm3u' && p.tvheadendAuth !== false && !!urlLib.parse(p.url || '').auth,
     streamPort: p.kind === 'enigma2' ? p.streamPort || 0 : 0,
     transcodePort: p.kind === 'enigma2' ? p.transcodePort || 0 : 0,
     hls: p.kind === 'enigma2' && !!hlsOf(p.id),
@@ -1231,6 +1232,20 @@ function playlistsAction(body, cb) {
     if (kind === 'm3u') {
       next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === 'm3u' ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
+      if (typeof body.tvheadendAuth === 'boolean') next.tvheadendAuth = body.tvheadendAuth;
+      else if (p && typeof p.tvheadendAuth === 'boolean') next.tvheadendAuth = p.tvheadendAuth;
+      if (body.tvheadendAuth === true) {
+        var source = urlLib.parse(next.url);
+        var saved = p && p.kind === 'm3u' ? urlLib.parse(p.url) : null;
+        var previous = source.auth || (saved && saved.protocol === source.protocol && saved.host === source.host ? saved.auth : '');
+        var colon = previous ? previous.indexOf(':') : -1;
+        var user = str(body.user, 200);
+        var pass = str(body.pass, 200);
+        if (!user) user = colon >= 0 ? previous.slice(0, colon) : previous;
+        if (!pass && colon >= 0 && user === previous.slice(0, colon)) pass = previous.slice(colon + 1);
+        if (!source.hostname || !user || !pass || user.indexOf(':') !== -1) return cb({ ok: false, error: 'login' });
+        next.url = source.protocol + '//' + encodeURIComponent(user) + ':' + encodeURIComponent(pass) + '@' + source.host + source.path;
+      }
       if (!label) next.label = hostOf(next.url);
     } else if (kind === 'enigma2') {
       /*
@@ -1600,6 +1615,18 @@ function logoPath(id, logoId) {
   return fs.existsSync(f) ? f : null;
 }
 
+// Tvheadend's pass profile serves MPEG-TS at extensionless channel URLs.
+function tvheadendLogin(p, link) {
+  if (!p || p.kind !== 'm3u' || !p.url || p.tvheadendAuth === false) return null;
+  var source = urlLib.parse(p.url), target = urlLib.parse(link, true);
+  if (!source.auth || target.auth || !source.hostname || source.protocol !== target.protocol ||
+      source.hostname !== target.hostname || (source.port || '') !== (target.port || '')) return null;
+  if (!RELAY_HTTPS && target.protocol === 'https:') return null;
+  if (!/^\/stream\/channel(?:id|number|name)?\/[^/]+$/.test(target.pathname || '') ||
+      target.query.profile !== 'pass' || target.query.auth || target.query.ticket) return null;
+  return source.auth;
+}
+
 /*
  * The play URL, for the TV's own page only (routes.js checks). Read fresh
  * each time: Xtream's live URLs redirect to a token that expires. as: 'hls'
@@ -1645,7 +1672,7 @@ function streamUrl(id, key, as) {
     if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, format: /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+    return { url: url, format: tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
       account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
 }
@@ -2133,7 +2160,10 @@ function relayStream(id, key, req, res, as, pick) {
     if (!target.hostname || target.protocol !== 'http:' || target.hostname.toLowerCase() !== String(own.hostname || '').toLowerCase()) return refuse(403, 'forbidden');
   } else if (s.format !== 'ts') return refuse(404, 'no-stream');
   var originLoopback = isLoopbackHost(urlLib.parse(s.url).hostname);
-  var splice = tuner ? null : new Splice();
+  // Tvheadend pass streams can trip the restart detector mid-broadcast.
+  // Forward the original packets and let the native player handle the timestamps.
+  var login = tvheadendLogin(p, s.url);
+  var splice = tuner || login ? null : new Splice();
   // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
   // The encoder's stream has a program of its own (1), not the channel's.
   var sound = tuner ? new TsAudio(pick, s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
@@ -2168,6 +2198,7 @@ function relayStream(id, key, req, res, as, pick) {
     var u = urlLib.parse(link), lib = u.protocol === 'https:' ? https : u.protocol === 'http:' ? http : null;
     if (!lib || !u.hostname) return fail(502, 'network');
     var headers = { 'User-Agent': tuner ? 'Glasshouse/' + version : timeshift.UA, Connection: 'close' };
+    if (login && hops === 0) headers.Authorization = 'Basic ' + toBuffer(login, 'utf8').toString('base64');
     if (tuner && streamAuth[id] && p.user) headers.Authorization = 'Basic ' + toBuffer(p.user + ':' + (p.pass || ''), 'utf8').toString('base64');
     var port = +(u.port || (lib === https ? 443 : 80));
     reachableAddress(u.hostname, port, function (address) {
@@ -2363,6 +2394,11 @@ function deliverStream(id, key, full, s, cb) {
     s.url = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.output === 'transcode' ? '&as=transcode' : '') + soundQuery(s.pick);
     s.format = 'ts';
     s.tracks = 'relay';
+    return cb(s);
+  }
+  if (tvheadendLogin(owner, s.url)) {
+    // The pass profile can carry MPEG-2 video, which Home's MSE player cannot decode.
+    s.url = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key);
     return cb(s);
   }
   var local = timeshift.current(at);

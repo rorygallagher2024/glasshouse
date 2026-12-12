@@ -3218,6 +3218,12 @@ Reported on an OLED77B46LA, webOS 10.3.2 (33.31.75), Glasshouse 0.146.2, with Gl
 - With the same mount on 0.143.1, Netflix, Prime Video and the Apple TV app played (#1315).
 - sam took the change through `blockSystemApp` and `releaseBlockSystemApp`, never a restart. Where the CX above (webOS 5.6.2) lost both keys with the mount, this TV kept them.
 
+## Tvheadend MPEG-TS startup on an LG CX
+
+On an OLED55CX6LA (webOS SDK 5.6.2, firmware 04.64.00), the native player reported `playing` with its clock still at zero, then emitted `waiting`. Channel 4 delivered data throughout the wait. In one tune the wait lasted about 3.1 seconds before the clock advanced. Glasshouse keeps **Connecting** visible until the clock first moves.
+
+The native video plane also followed the CSS width limit of the preview element. Applying the limit only to the small preview gave the full-screen player a 3840 × 2160 output rectangle on the same panel.
+
 ## IPTV after Active Standby (webOS 5.6.2, CX)
 
 Measured on an OLED65CX9LA, Glasshouse 0.143.0, Quick Start+ off. Active Standby, for 8 seconds and for about 3.5 hours, left the server running. The power state went Active Standby to Active, on by `remoteKey`.

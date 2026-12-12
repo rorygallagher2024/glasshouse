@@ -786,7 +786,7 @@ function homeTvFormHtml() {
   const f = homeTvForm, editing = !!f.id;
   const p = editing ? homeTv.playlists.find(x => x.id === f.id) : null;
   if (f.takeOver === undefined) f.takeOver = !!(p && p.takeOver);
-  if (f.login === undefined) f.login = !!(p && p.login);
+  if (f.login === undefined) f.login = !!(p && (f.kind === 'm3u' ? p.tvheadendAuth : p.login));
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
@@ -818,7 +818,12 @@ function homeTvFormHtml() {
       ? field('home-tv-server', t('home.tv.server', 'Server'), 'url', keep || 'http://example.host:8080') +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
         field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', keep)
-      : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…')}
+      : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…') +
+        `<div class="prot-table">${homeTvSwitchHtml('login', t('home.tv.tvheadendAuth', 'Tvheadend channel authentication'),
+          t('home.tv.tvheadendAuthDesc', 'Use the playlist login for Tvheadend channels on the same server.'))}</div>` +
+        `<div id="home-tv-login"${f.login ? '' : ' hidden'}>` +
+        field('home-tv-user', t('home.tv.user', 'User name'), 'text', p && p.tvheadendAuth ? keep : '') +
+        field('home-tv-pass', t('home.tv.pass', 'Password'), 'password', p && p.tvheadendAuth ? keep : '') + '</div>'}
     ${f.kind === 'enigma2' ? '' : field('home-tv-guide', t('home.tv.guideLink', 'Guide link (optional)'), 'url', p && p.hasGuideLink ? keep : f.kind === 'xtream' ? t('home.tv.guidePhX', 'Not needed: the guide comes from the login') : t('home.tv.guidePh', 'XMLTV link, if the playlist has none'))}
     <div class="wall-foot-btns" style="margin-top:12px">
       <button type="button" class="pill idle" onclick="homeTvSave()">${esc(editing ? t('home.tv.saveEdit', 'Save and read it again') : t('home.tv.saveAdd', 'Add and read it'))}</button>
@@ -867,7 +872,14 @@ async function homeTvSave() {
   const body = { action: f.id ? 'edit' : 'add', id: f.id || undefined, kind: f.kind, label: val('home-tv-label') };
   if (f.kind === 'xtream' || (f.kind === 'enigma2' && f.login)) { body.server = val('home-tv-server'); body.user = val('home-tv-user'); body.pass = val('home-tv-pass'); }
   else if (f.kind === 'enigma2') body.server = val('home-tv-server');
-  else body.url = val('home-tv-url');
+  else {
+    body.url = val('home-tv-url');
+    body.tvheadendAuth = !!f.login;
+    if (f.login) {
+      body.user = val('home-tv-user');
+      body.pass = val('home-tv-pass');
+    }
+  }
   if (f.kind === 'enigma2') {
     body.takeOver = !!f.takeOver;
     // On, a login must be there; off, a saved one goes.

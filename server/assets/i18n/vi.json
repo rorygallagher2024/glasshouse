@@ -1262,6 +1262,8 @@
  "home.tv.takeOverDesc": {"text": "Khi mọi bộ thu đều bận, một bộ thu sẽ được chuyển sang kênh được yêu cầu để bắt đầu phát luồng.", "from": "When every tuner is busy, a tuner is switched to the requested channel to start the stream."},
  "home.tv.loginTitle": {"text": "Bộ thu yêu cầu xác thực", "from": "The tuner requires authorization"},
  "home.tv.loginDesc": {"text": "OpenWebif (kênh, lịch phát sóng, picon) yêu cầu đăng nhập. Thông tin đăng nhập này cũng được dùng cho luồng khi bộ thu yêu cầu.", "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."},
+ "home.tv.tvheadendAuth": {"text": "Xác thực kênh Tvheadend", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "Dùng thông tin đăng nhập của danh sách phát cho các kênh Tvheadend trên cùng máy chủ.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.takeOverTitle": {"text": "Chuyển một bộ thu sang kênh được yêu cầu", "from": "Switch a tuner to the requested channel"},
  "home.tv.tryAgain": {"text": "Nhấn OK để thử lại. Nếu có người khác đang xem bằng tài khoản này, tài khoản có thể chỉ cho phép một luồng phát.", "from": "OK tries again. If someone else is watching on this account, it may allow only one stream."},
  "home.tv.tryAgainPlain": {"text": "Nhấn OK để thử lại.", "from": "OK tries again."},
