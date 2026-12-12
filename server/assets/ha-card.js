@@ -209,7 +209,7 @@
     function haSliderText(row, v) {
       if (row.kind === 'color_temp') return v + 'K';
       if (row.kind === 'hue') return v + '\u00b0';
-      if (row.unit) return v + row.unit;
+      if (row.unit) return haTemp(v, row.unit);
       return v + '%';
     }
     // The track behind a slider: its range in colour where it is one.
@@ -301,6 +301,9 @@
     var HA_GRAPH_W = 980, HA_GRAPH_H = 75, HA_BAND_H = 36;
     // The day before the card opened: a line for a reading in numbers, bands of
     // state for anything else.
+    // A temperature always with its tenth, 24.0 as 24.5, so that it keeps its width.
+    function haTemp(val, unit) { return (Math.round(val * 10) / 10).toFixed(1) + unit; }
+    function haIsTemp(h) { return h.domain === 'climate' || h.deviceClass === 'temperature'; }
     // A reading's unit, from its tile: a climate device's, or what follows a sensor's state.
     function haUnit(h) {
       if (h.domain === 'climate') return h.tempUnit || '\u00b0';
@@ -312,7 +315,7 @@
      */
     function haLegend(h) {
       var unit = haUnit(h), out = '';
-      var num = function (val) { return String(Math.round(val * 10) / 10) + unit; };
+      var num = function (val) { return haIsTemp(h) ? haTemp(val, unit) : String(Math.round(val * 10) / 10) + unit; };
       var nowVal = h.domain === 'climate' ? (typeof h.currentTemp === 'number' ? h.currentTemp : null)
         : (h.domain === 'sensor' && isFinite(parseFloat(h.state)) ? parseFloat(h.state) : null);
       if (nowVal !== null) out += '<span class="hc-key"><i class="hc-solid"></i>' + esc(t('home.ha.card.now', 'Now')) + ' ' + esc(num(nowVal)) + '</span>';
@@ -405,7 +408,7 @@
           }
           svg += '<path class="hc-line" d="' + line + '" vector-effect="non-scaling-stroke"/>';
           var unit = haUnit(h);
-          var num = function (val) { return String(Math.round(val * 10) / 10) + unit; };
+          var num = function (val) { return haIsTemp(h) ? haTemp(val, unit) : String(Math.round(val * 10) / 10) + unit; };
           var hiVal = flat ? hi - 1 : hi, loVal = flat ? lo + 1 : lo;
           // The scale, left of the graph, level with the highest and lowest values.
           scale = '<span style="top:' + y(hiVal) + 'px">' + esc(num(hiVal)) + '</span>' +
@@ -454,9 +457,10 @@
       if (h.domain === 'climate') {
         // A climate device's state now: the room's temperature and what it is
         // doing. Its target is on the slider and beside the graph.
+        // State first, as a cover's "Closed · 0%".
         var now = [];
-        if (typeof h.currentTemp === 'number') now.push(Math.round(h.currentTemp * 10) / 10 + (h.tempUnit || '\u00b0'));
         if (h.actionText || h.modeText) now.push(h.actionText || h.modeText);
+        if (typeof h.currentTemp === 'number') now.push(haTemp(h.currentTemp, h.tempUnit || '\u00b0'));
         if (now.length) value = now.join(' \u00b7 ');
         if (typeof h.currentHumidity === 'number') sub.push(Math.round(h.currentHumidity) + '%');
       } else if (h.subText) {
@@ -465,7 +469,18 @@
       // The domain's colours, as its tile has them, on the page's own ground (skin).
       var cls = 'open dom-' + h.domain + (o.skin ? ' ' + o.skin : '') + (haCard.wide ? ' wide' : '');
       if (el.className !== cls) el.className = cls;
-      var html = '<div class="hc-head"><div class="hc-ico' + (h.active ? ' on' : '') + '"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + haIconSvg(h.domain, h.deviceClass) + '</div>' +
+      // A bar pulsing under the icon while Home Assistant is asked: a choice
+      // on its way, or the day's history coming.
+      // Shown at least HA_ASK_MIN_MS, as a quick answer would show only a
+      // flicker, and in step with time, as a render makes it anew.
+      var nowMs = Date.now();
+      if (o.isBusy(h.id) || haCard.fetching) haCard.askUntil = Math.max(haCard.askUntil || 0, nowMs + HA_ASK_MIN_MS);
+      var asking = nowMs < (haCard.askUntil || 0);
+      clearTimeout(haCard.askTimer);
+      if (asking) haCard.askTimer = setTimeout(renderHaCard, haCard.askUntil - nowMs + 20);
+      var askPhase = asking ? ' style="-webkit-animation-delay:-' + (nowMs % HA_PULSE_MS) + 'ms;animation-delay:-' + (nowMs % HA_PULSE_MS) + 'ms"' : '';
+      var html = '<div class="hc-head"><div class="hc-ico' + (h.active ? ' on' : '') + '"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + haIconSvg(h.domain, h.deviceClass) +
+        '<i class="hc-asking' + (asking ? ' on' : '') + '"' + askPhase + '></i></div>' +
         '<div class="hc-title"><div class="hl-name"><span>' + esc(h.label || h.id) + '</span></div></div>' +
         '<div class="hc-state"><div class="hc-val">' + esc(value) + '</div>' + (sub.length ? '<div class="hc-sub">' + esc(sub.join('  \u00b7  ')) + '</div>' : '') + '</div></div>';
       var graph = haGraphHtml(h), split = false;
@@ -532,6 +547,10 @@
       if (html === haCardLastHtml) return;
       el.innerHTML = html;
       haCardLastHtml = html;
+      // Fitted once as the card opens, then held: a value changing, 24 to
+      // 24.5, must not move its edges. Widened only where a row would take
+      // another line.
+      if (haCard.fitted && !haMoreLines(haCard.lines, haLinesEach(el))) return;
       // Wider where a row of choices would take more than two lines, as an
       // air conditioner's ten vane positions do, once for each opening.
       el.style.width = '';
@@ -540,14 +559,17 @@
         el.className = cls + ' wide';
       }
       haFitWidth(el);
+      haCard.fitted = true;
+      haCard.lines = haLinesEach(el);
       // Measured again once the fonts are in: before, on the TV, a bold font
       // still on its way left the text narrower, and a row then wrapped.
       // A symbol from the system's fonts (the cover's arrows) can come later still.
-      var shown = haCardLastHtml;
+      var shownId = haCard.id;
       var refit = function () {
-        if (!haCard.open || haCardLastHtml !== shown) return;
+        if (!haCard.open || haCard.id !== shownId) return;
         el.style.width = '';
         haFitWidth(el);
+        haCard.lines = haLinesEach(el);
       };
       if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(refit);
       setTimeout(refit, HA_REFIT_MS);
@@ -558,6 +580,7 @@
      * no narrower than its heading, the graph's heading and legend, and its
      * hint, each on one line. Only ever narrower than the width set.
      */
+    var HA_ASK_MIN_MS = 1200, HA_PULSE_MS = 600;
     var HA_CARD_MIN_WIDTH = 720, HA_FIT_SLACK = 4, HA_REFIT_MS = 600;
     function haFitWidth(el) {
       if (!window.getComputedStyle) return;
@@ -630,8 +653,11 @@
       clearTimeout(haCard.histTimer);
       if (!haCard.open || haCard.id !== id) return;
       if (!haCard.hist || haCard.hist.id !== id) haCard.hist = { id: id, loading: true };
+      haCard.fetching = true;
+      renderHaCard();
       getJson('/api/ha/bar/history?id=' + encodeURIComponent(id), function (r) {
         if (!haCard.open || haCard.id !== id) return;
+        haCard.fetching = false;
         haCard.hist = { id: id, ok: !!(r && r.ok), numeric: !!(r && r.numeric), since: r && r.since, until: r && r.until, points: (r && r.points) || [],
           target: (r && r.target) || [], targetLow: (r && r.targetLow) || [], targetHigh: (r && r.targetHigh) || [] };
         renderHaCard();
@@ -649,6 +675,7 @@
       haCard.hist = null;
       haCard.live = {};
       haCard.wide = false;
+      haCard.fitted = false;
       renderHaCard();
       stageClass();
       if (haHasHistory(h)) loadHaHistory(h.id);
@@ -663,6 +690,9 @@
       haCard.id = '';
       haCard.rows = [];
       haCard.hist = null;
+      haCard.fetching = false;
+      haCard.askUntil = 0;
+      clearTimeout(haCard.askTimer);
       haCardLastHtml = '';
       o.el.innerHTML = '';
       o.el.className = '';

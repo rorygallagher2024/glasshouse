@@ -48,6 +48,12 @@
 .hc-title{-webkit-flex:1;flex:1;min-width:0}
 .hc-state{text-align:right;margin-left:24px;white-space:nowrap}
 .hc-val{font-family:'Outfit',sans-serif;font-size:36px;color:#ece7df}
+/* Under the icon while Home Assistant is asked: a choice on its way, or the history coming. */
+.hc-ico{position:relative}
+.hc-asking{position:absolute;left:12px;right:12px;bottom:6px;height:4px;border-radius:2px;background:#5ed684;visibility:hidden}
+.hc-asking.on{visibility:visible;-webkit-animation:hc-pulse .6s ease-in-out infinite;animation:hc-pulse .6s ease-in-out infinite}
+@-webkit-keyframes hc-pulse{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes hc-pulse{0%,100%{opacity:1}50%{opacity:.2}}
 .hc-sub{font-size:21px;color:#a39d93;margin-top:2px}
 .hc-graph{margin-bottom:22px}
 .hc-graph .hc-slhead{height:28px;margin-bottom:10px;-webkit-align-items:center;align-items:center}

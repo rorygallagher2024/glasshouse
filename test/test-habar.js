@@ -281,9 +281,13 @@ function testCard(done) {
   var isee = haBar.formatTile({ id: 'climate.living' }, { state: 'cool', attributes: {
     supported_features: 16, preset_modes: ['none', 'Even', 'Direct', 'Indirect', 'Off'], preset_mode: 'Off' } }, '');
   assert.strictEqual(isee.presetModes.airDirection, true, 'i-See\'s presets are its air direction');
+  var onoff = haBar.formatTile({ id: 'light.hall' }, { state: 'on', attributes: { supported_color_modes: ['onoff'], color_mode: 'onoff' } }, '');
+  assert.strictEqual(onoff.pct, null, 'a light that only switches has no level for a bar');
+  assert.strictEqual(onoff.valueText, 'On', 'and shows its state alone');
   assert.strictEqual(ac.targetLow, 20);
   assert.strictEqual(ac.targetHigh, 24);
-  assert.strictEqual(ac.valueText, '20\u00b0\u201324\u00b0 \u00b7 Heating/Cooling');
+  assert.strictEqual(ac.valueText, 'Heating/Cooling \u00b7 21.0\u00b0');
+  assert.strictEqual(ac.subText, 'Target 20.0\u00b0\u201324.0\u00b0', 'a range is the target under the room\'s temperature');
   assert.strictEqual(ac.targetHumidity, 50);
   assert.strictEqual(ac.maxHumidity, 70);
   assert.strictEqual(ac.currentHumidity, 44.6);
@@ -498,11 +502,11 @@ server.listen(0, '127.0.0.1', function () {
     var living = states['climate.living'];
     var item = { id: 'climate.living', label: '' };
     var text = function (mode) { return haBar.formatTile(item, { state: mode, attributes: { temperature: 22 } }, '').valueText; };
-    assert.strictEqual(text('dry'), '22\u00b0 \u00b7 Drying');
-    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 Heating/Cooling');
-    assert.strictEqual(text('fan_only'), '22\u00b0 \u00b7 Ventilating');
-    assert.strictEqual(text('off'), '22\u00b0 \u00b7 Switched off');
-    assert.strictEqual(text('eco'), '22\u00b0 \u00b7 eco', 'a mode Home Assistant does not name shows as given');
+    assert.strictEqual(text('dry'), 'Drying \u00b7 22.0\u00b0');
+    assert.strictEqual(text('heat_cool'), 'Heating/Cooling \u00b7 22.0\u00b0');
+    assert.strictEqual(text('fan_only'), 'Ventilating \u00b7 22.0\u00b0');
+    assert.strictEqual(text('off'), 'Switched off \u00b7 22.0\u00b0');
+    assert.strictEqual(text('eco'), 'eco \u00b7 22.0\u00b0', 'a mode Home Assistant does not name shows as given');
     haBar.saveConfig([item]);
     living.attributes.hvac_modes = ['off', 'cool', 'heat', 'dry'];
     living.state = 'dry';
@@ -584,7 +588,7 @@ server.listen(0, '127.0.0.1', function () {
   assert.strictEqual(heldTile.readOnly, true, 'a withheld entity is a reading');
   assert.strictEqual(heldTile.adjustable, false, 'and has no steps');
   assert.strictEqual(heldTile.viewOnly, true);
-  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 Heating', 'its state still shows');
+  assert.strictEqual(heldTile.valueText, 'Heating \u00b7 21.0\u00b0', 'its state still shows');
   assert.strictEqual(haBar.formatTile(haBar.listConfig().entities[1], { state: 'on', attributes: { brightness: 128 } }, '').readOnly, false);
   var callsBefore = serviceCalls.length, refused = null;
   ['toggle', 'step'].forEach(function (action) {
@@ -641,8 +645,9 @@ server.listen(0, '127.0.0.1', function () {
         assert.strictEqual(st.tiles[1].valueText, 'Off');
         assert.strictEqual(st.tiles[2].active, false);
         assert.strictEqual(st.tiles[2].adjustable, true);
-        assert.strictEqual(st.tiles[2].subText, 'Now 20.1°C');
-        assert.strictEqual(st.tiles[3].valueText, '50%');
+        assert.strictEqual(st.tiles[2].subText, 'Target 21.5\u00b0C', 'the target under the room\'s temperature');
+        assert.strictEqual(st.tiles[2].valueText, 'Switched off \u00b7 20.1\u00b0C');
+        assert.strictEqual(st.tiles[3].valueText, 'On \u00b7 50%', 'on or off and how far, as a cover');
         assert.strictEqual(st.tiles[4].valueText, 'Open \u00b7 100%');
         assert.strictEqual(st.tiles[5].valueText, 'Locked');
         assert.strictEqual(st.tiles[6].valueText, 'Activate');

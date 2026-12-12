@@ -1718,7 +1718,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (h.error ? ' err' : '') +
       (h.state === 'unavailable' ? ' unavail' : '') +
       (haFlashed(h) ? ' flash' : '') +
-      (haBusy[h.id] ? ' busy' : '') +
+      // Not while its card is open: a choice made there is the card's to show.
+      (haBusy[h.id] && !(haCard && haCard.isOpen()) ? ' busy' : '') +
       (focused ? ' focus' : '') +
       (held ? ' held' : '');
     return cls;

@@ -316,7 +316,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       (tile.error ? ' err' : '') +
       (isFlashed(tile) ? ' flash' : '') +
       (i === focus ? ' focus' : '') +
-      (busyId === tile.id ? ' busy' : '');
+      // Not while its card is open: a choice made there is the card's to show.
+      (busyId === tile.id && !card.isOpen() ? ' busy' : '');
   }
   function tileInnerHtml(tile) {
     if (tile.empty) {

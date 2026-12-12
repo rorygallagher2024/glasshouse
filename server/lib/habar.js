@@ -296,10 +296,10 @@ function domainOf(id) {
   return i > 0 ? id.slice(0, i) : 'sensor';
 }
 
+// Always with its tenth, 24.0 as 24.5, as the entity card writes it.
 function formatTemp(n, unit) {
   if (typeof n !== 'number' || isNaN(n)) return '';
-  var s = Math.round(n * 10) % 10 === 0 ? String(Math.round(n)) : n.toFixed(1);
-  return s + (unit || '°');
+  return (Math.round(n * 10) / 10).toFixed(1) + (unit || '°');
 }
 
 /*
@@ -363,7 +363,8 @@ function tileFor(item, ent, err) {
     tile.adjustable = hasBri;
     tile.hasTemp = hasTemp;
     tile.hasColor = hasColor;
-    tile.pct = typeof attrs.brightness === 'number'
+    // A light that only switches has no level, so its tile shows no bar.
+    tile.pct = !hasBri ? null : typeof attrs.brightness === 'number'
       ? Math.max(0, Math.min(100, Math.round(attrs.brightness * 100 / 255)))
       : (tile.active ? 100 : 0);
     tile.colorMode = typeof attrs.color_mode === 'string' ? attrs.color_mode : '';
@@ -382,7 +383,7 @@ function tileFor(item, ent, err) {
     if (Array.isArray(attrs.rgb_color) && attrs.rgb_color.length === 3) {
       tile.rgb = [clampByte(attrs.rgb_color[0]), clampByte(attrs.rgb_color[1]), clampByte(attrs.rgb_color[2])];
     }
-    tile.valueText = tile.active ? (hasBri ? tile.pct + '%' : msg('srv.habar.on', 'On')) : msg('srv.habar.off', 'Off');
+    tile.valueText = hasBri ? statePct(tile.active, tile.active ? tile.pct : 0) : (tile.active ? msg('srv.habar.on', 'On') : msg('srv.habar.off', 'Off'));
     return tile;
   }
 
@@ -407,8 +408,10 @@ function tileFor(item, ent, err) {
   if (domain === 'fan') {
     tile.active = rawState === 'on';
     tile.adjustable = typeof attrs.percentage === 'number' || (typeof attrs.percentage_step === 'number' && attrs.percentage_step > 0);
-    tile.pct = typeof attrs.percentage === 'number' ? Math.max(0, Math.min(100, Math.round(attrs.percentage))) : (tile.active ? 100 : 0);
-    tile.valueText = tile.active ? (typeof attrs.percentage === 'number' ? tile.pct + '%' : msg('srv.habar.on', 'On')) : msg('srv.habar.off', 'Off');
+    tile.pct = typeof attrs.percentage === 'number' ? Math.max(0, Math.min(100, Math.round(attrs.percentage)))
+      : (tile.adjustable ? (tile.active ? 100 : 0) : null);
+    tile.valueText = typeof attrs.percentage === 'number' ? statePct(tile.active, tile.active ? tile.pct : 0)
+      : (tile.active ? msg('srv.habar.on', 'On') : msg('srv.habar.off', 'Off'));
     return tile;
   }
 
@@ -425,19 +428,23 @@ function tileFor(item, ent, err) {
     }
     // Everything else Home Assistant's card offers, where the entity has it.
     climateExtras(tile, attrs, features);
-    var tempText = tile.targetTemp !== null
+    var targetText = tile.targetTemp !== null
       ? formatTemp(tile.targetTemp, tile.tempUnit)
       : tile.targetLow !== undefined
         ? formatTemp(tile.targetLow, '') + '\u2013' + formatTemp(tile.targetHigh, tile.tempUnit)
-        : (tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '');
+        : '';
+    var currentText = tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '';
+    // What it is doing and the room's temperature, as the card's heading has
+    // them, and the target under them. Without a reading the target goes up.
+    var tempText = currentText || targetText;
     var modeText = hvacModeText(rawState);
     // The mode as a state alone, for the entity card's heading.
     tile.modeText = modeText;
-    if (tempText && modeText) tile.valueText = msg('srv.habar.tempMode', '{temp} \u00b7 {mode}', { temp: tempText, mode: modeText });
+    if (tempText && modeText) tile.valueText = msg('srv.habar.modeTemp', '{mode} \u00b7 {temp}', { mode: modeText, temp: tempText });
     else tile.valueText = tempText || modeText;
     tile.hvacModeLabels = tile.hvacModes.map(hvacModeButton);
-    if (tile.targetTemp !== null && tile.currentTemp !== null) {
-      tile.subText = msg('srv.habar.now', 'Now {temp}', { temp: formatTemp(tile.currentTemp, tile.tempUnit) });
+    if (currentText && targetText) {
+      tile.subText = msg('srv.habar.targetAt', 'Target {temp}', { temp: targetText });
     }
     return tile;
   }
@@ -448,7 +455,7 @@ function tileFor(item, ent, err) {
     tile.pct = typeof attrs.current_position === 'number' ? Math.max(0, Math.min(100, Math.round(attrs.current_position))) : null;
     // A template, so that a page asking for its language gets the state translated in it too.
     tile.valueText = tile.pct !== null
-      ? msg('srv.habar.coverAt', '{state} \u00b7 {pct}%', { state: coverStateText(rawState), pct: tile.pct })
+      ? msg('srv.habar.stateAt', '{state} \u00b7 {pct}%', { state: coverStateText(rawState), pct: tile.pct })
       : coverStateText(rawState);
     tile.canPosition = !!((attrs.supported_features || 0) & COVER_SET_POSITION);
     tile.canStop = !!((attrs.supported_features || 0) & COVER_STOP);
@@ -699,6 +706,11 @@ function modeWord(mode) {
     case 'indirect': return msg('srv.habar.mode.indirect', 'Indirect');
     default: return mode;
   }
+}
+
+// On or off and how far, as a cover's open and how far: "On · 64%".
+function statePct(on, pct) {
+  return msg('srv.habar.stateAt', '{state} \u00b7 {pct}%', { state: on ? msg('srv.habar.on', 'On') : msg('srv.habar.off', 'Off'), pct: pct });
 }
 
 function coverStateText(state) {
