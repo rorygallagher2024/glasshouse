@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "Tévéaktivitás"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Az utóbbi 24 óra eseményei. A Glasshouse újraindításakor törlődnek."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Képernyővédő elindult"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Képernyővédő leállt"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Bemenet átváltva erre: {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "Alkalmazás az előtérben: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Még nincs rögzített tevékenység."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "A tévéaktivitás betöltése nem sikerült."},
  "adv.alwaysReady": {"text": "Always Ready", "from": "Always Ready"},
  "adv.alwaysReady.desc": {"text": "A következő kikapcsolástól kezdve a TV a távirányítóval történő kikapcsoláskor elsötétülés helyett az LG Always Ready képernyőjét jeleníti meg, például órával vagy műalkotással. Egy LG C2 ilyenkor kb. 30 W-ot fogyaszt, közel annyit, mint bekapcsolva. Első alkalommal a TV jóváhagyást kér a távirányító OK gombjával. Az óraképernyőről a Kezdőképernyő gombbal kapcsolható vissza a TV; a bekapcsológomb teljesen kikapcsolja.", "from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off."},
  "adv.ambient": {"text": "Környezeti világítás", "from": "Ambient Light"},

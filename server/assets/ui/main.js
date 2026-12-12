@@ -60,6 +60,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
 } else if (openSection === 'processes' || openSection === 'performance') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('performance');
+} else if (openSection === 'activity') {
+  if (typeof setMetricsSubView === 'function') setMetricsSubView('activity');
 } else if (openSection === 'watch') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('watch');
 }

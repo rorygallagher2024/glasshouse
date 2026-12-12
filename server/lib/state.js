@@ -317,7 +317,7 @@ function init(opts) {
   }
 
   function stopGroup(name) {
-    if (groups[name]) groups[name].stop();
+    if (groups[name] && !(name === 'application' && opts.keepApplication)) groups[name].stop();
   }
 
   for (var groupName in groups) {

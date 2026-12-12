@@ -85,5 +85,22 @@ assert.strictEqual(day.samples.cpu[1], 0);
 for (var i = 0; i < 800; i++) { now += 5000; perf.sample(); }
 assert.ok(perf.query('1h').samples.t.length <= 720, 'the hour ring is bounded');
 
+var listeners = [];
+var snapshot = { application: { app_id: 'com.webos.app.hdmi2', app: 'hdmi2' } };
+perf.reset();
+perf.init({ liveState: { state: {
+  onChange: function (fn) { listeners.push(fn); },
+  snapshot: function () { return snapshot; }
+} } });
+listeners[0]({ group: 'application', key: 'app', value: 'hdmi2' });
+listeners[0]({ group: 'application', key: 'display_title', value: 'HDMI 2' });
+listeners[0]({ group: 'power', key: 'state', value: 'Screen Saver' });
+perf.screensaverChanged(true);
+listeners[0]({ group: 'power', key: 'state', value: 'Active' });
+perf.screensaverChanged(false);
+assert.deepEqual(perf.activity().events.map(function (e) { return e.kind; }), ['saverEnd', 'saverStart', 'app']);
+assert.strictEqual(perf.activity().events[2].input, true);
+assert.strictEqual(perf.activity().events[2].title, 'HDMI 2');
+assert.deepEqual(perf.query('24h').events.map(function (e) { return e.kind; }), ['app']);
 console.log('  ✓ processor split per core, memory, network rates, minute averages and events');
 console.log('ALL test-perfhistory.js assertions passed!');

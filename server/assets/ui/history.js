@@ -139,3 +139,50 @@ function watchPolling(on) {
 }
 
 document.addEventListener('visibilitychange', () => watchPolling(activeTab === 'metrics'));
+
+let tvActivityTimer = null;
+let tvActivityReading = false;
+
+function tvActivityViewChanged() {
+  if (activeTab === 'metrics' && metricsSubView === 'activity' && !document.hidden) {
+    if (!tvActivityTimer) {
+      loadTvActivity();
+      tvActivityTimer = setInterval(loadTvActivity, 5000);
+    }
+  } else if (tvActivityTimer) {
+    clearInterval(tvActivityTimer);
+    tvActivityTimer = null;
+  }
+}
+
+function tvActivityLabel(event) {
+  if (event.kind === 'saverStart') return t('metrics.activity.saverStart', 'Screensaver started');
+  if (event.kind === 'saverEnd') return t('metrics.activity.saverEnd', 'Screensaver ended');
+  if (event.kind === 'app') return event.input
+    ? t('metrics.activity.input', 'Input changed to {name}', { name: event.title || event.key })
+    : t('metrics.activity.app', 'App in front: {name}', { name: event.title || event.key });
+  return perfEventName(event);
+}
+
+async function loadTvActivity() {
+  if (tvActivityReading) return;
+  const list = q('tv-activity-list');
+  if (!list) return;
+  tvActivityReading = true;
+  try {
+    const response = await fetch(api('/api/tv-activity'), { cache: 'no-store' });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error('activity unavailable');
+    list.innerHTML = data.events.map(event => {
+      const when = new Date(event.t);
+      return `<div class="prot-row"><div class="prot-main"><div class="prot-title">${esc(tvActivityLabel(event))}</div></div>
+        <time class="prot-status num" datetime="${when.toISOString()}">${esc(when.toLocaleString())}</time></div>`;
+    }).join('') || `<p class="sub">${esc(t('metrics.activity.empty', 'No activity recorded yet.'))}</p>`;
+  } catch (e) {
+    list.textContent = t('metrics.activity.failed', 'Could not load TV activity.');
+  } finally {
+    tvActivityReading = false;
+  }
+}
+
+document.addEventListener('visibilitychange', tvActivityViewChanged);

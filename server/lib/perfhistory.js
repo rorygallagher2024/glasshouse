@@ -12,6 +12,7 @@
  * Strict ES5 for Node 0.12.2 on webOS 4.
  */
 var fs = require('fs');
+var names = require('./names');
 
 var STEP_MS = 5000;
 var FINE_MAX = 720;
@@ -34,7 +35,8 @@ var deps = {
   // The cores this processor has, online or not, and the temperature and clock.
   presentCpus: function () { return null; },
   socTemp: function () { return null; },
-  socMhz: function () { return null; }
+  socMhz: function () { return null; },
+  appTitle: function (appId) { return null; }
 };
 
 var fine = [];
@@ -42,6 +44,7 @@ var coarse = [];
 // The minute being gathered: { t, n, sums, cores: { id: [sum, n] } }.
 var minute = null;
 var events = [];
+var nativeSaver = false, directSaver = false;
 var prevTimes = null;
 var prevNet = null;
 var timer = null;
@@ -210,7 +213,7 @@ function sample() {
  * A title that comes after its app (the live state sets them one at a time)
  * names the event it belongs to rather than adding one.
  */
-function note(kind, key, title) {
+function note(kind, key, title, input) {
   var t = deps.now();
   var last = events.length ? events[events.length - 1] : null;
   if (kind === 'title') {
@@ -222,8 +225,23 @@ function note(kind, key, title) {
   // of power is the last word on it within a couple of seconds.
   var POWER = { off: 1, screenOff: 1, on: 1 };
   if (last && POWER[kind] && POWER[last.kind] && t - last.t < 2000) events.pop();
-  events.push({ t: t, kind: kind, key: key || null, title: title ? String(title) : null });
+  var event = { t: t, kind: kind, key: key || null, title: title ? String(title) : null };
+  if (input) event.input = true;
+  events.push(event);
   while (events.length > EVENTS_MAX || (events.length && t - events[0].t > DAY_MS)) events.shift();
+}
+
+function updateSaver(native, on) {
+  var was = nativeSaver || directSaver;
+  if (native) nativeSaver = on;
+  else directSaver = on;
+  var showing = nativeSaver || directSaver;
+  if (showing !== was) note(showing ? 'saverStart' : 'saverEnd', null, null);
+}
+
+function activity() {
+  var from = deps.now() - DAY_MS;
+  return { ok: true, events: events.filter(function (event) { return event.t >= from; }).slice().reverse() };
 }
 
 // Following the live state: what is in front, and the TV and its screen on and off.
@@ -232,10 +250,15 @@ function watch(liveState) {
   liveState.state.onChange(function (ev) {
     if (ev.group === 'application' && ev.key === 'app' && ev.value) {
       var snap = liveState.state.snapshot().application || {};
-      note('app', String(ev.value), snap.display_title && snap.app === ev.value ? snap.display_title : null);
+      var input = names.isInputAppId(snap.app_id);
+      if (snap.app_id !== 'com.webos.app.screensaver') {
+        note('app', String(ev.value), input ? null : deps.appTitle(snap.app_id), input);
+      }
     } else if (ev.group === 'application' && ev.key === 'display_title' && ev.value) {
       var app = (liveState.state.snapshot().application || {}).app;
-      if (app) note('title', String(app), ev.value);
+      if (app && ev.value !== app) note('title', String(app), ev.value);
+    } else if (ev.group === 'power' && ev.key === 'state') {
+      updateSaver(true, names.powerState(ev.value) === names.POWER_STATES.screensaver);
     } else if (ev.group === 'power' && (ev.key === 'systemOn' || ev.key === 'screenOn') && typeof ev.value === 'boolean') {
       var p = liveState.state.snapshot().power || {};
       note(p.systemOn === false ? 'off' : p.screenOn === false ? 'screenOff' : 'on', null, null);
@@ -259,6 +282,7 @@ function query(range) {
     cols.t.push(s.t);
     FIELDS.forEach(function (k) { cols[k].push(s[k] === undefined ? null : s[k]); });
   });
+  var chartEvents = events.filter(function (e) { return e.kind !== 'saverStart' && e.kind !== 'saverEnd'; });
   var last = fine.length ? fine[fine.length - 1] : null;
   return {
     ok: true,
@@ -272,9 +296,9 @@ function query(range) {
     cores: last ? last.cores : [],
     // When sampling began: the charts are only as long as the server has run.
     since: firstAt === null ? now : firstAt,
-    events: events.filter(function (e) { return e.t >= from; }),
+    events: chartEvents.filter(function (e) { return e.t >= from; }),
     // What was in front as the range began, to label its start.
-    before: events.filter(function (e) { return e.t < from; }).slice(-1)[0] || null
+    before: chartEvents.filter(function (e) { return e.t < from; }).slice(-1)[0] || null
   };
 }
 
@@ -298,6 +322,7 @@ function stop() {
 
 // For the tests: everything as it was at load.
 function reset() {
+  nativeSaver = false; directSaver = false;
   fine = []; coarse = []; minute = null; events = []; prevTimes = null; prevNet = null;
   memTotalKb = 0; coresTotal = 0; firstAt = null;
 }
@@ -311,6 +336,8 @@ module.exports = {
   sample: sample,
   note: note,
   query: query,
+  activity: activity,
+  screensaverChanged: function (on) { updateSaver(false, on === true); },
   parseStat: parseStat,
   cpuShares: cpuShares,
   memory: memory,

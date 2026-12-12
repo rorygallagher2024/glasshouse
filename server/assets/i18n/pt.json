@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "Atividade do televisor"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Atividade das últimas 24 horas. É apagada quando o Glasshouse reinicia."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Proteção de ecrã iniciada"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Proteção de ecrã terminada"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Entrada alterada para {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "Aplicação em primeiro plano: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Ainda não há atividade registada."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "Não foi possível carregar a atividade do televisor."},
  "adv.alwaysReady": {"text": "Always Ready", "from": "Always Ready"},
  "adv.alwaysReady.desc": {"text": "Quando desligada com o comando, a TV mostra o ecrã Always Ready da LG, como um relógio ou uma obra de arte, em vez de ficar às escuras, a partir da próxima vez que for desligada. Consome cerca de 30 W numa LG C2, perto do que consome ligada. Da primeira vez, a TV pede que prima OK no comando. O botão Home volta a ligar a TV a partir do relógio; o botão de energia desliga-a por completo.", "from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off."},
  "adv.ambient": {"text": "Luz ambiente", "from": "Ambient Light"},

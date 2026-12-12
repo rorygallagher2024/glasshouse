@@ -1739,6 +1739,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 #tab-metrics[data-metrics-view="performance"] [data-metrics-sub]:not([data-metrics-sub="performance"]),
 #tab-metrics[data-metrics-view="storage"] [data-metrics-sub]:not([data-metrics-sub="storage"]),
 #tab-metrics[data-metrics-view="hdmi"] [data-metrics-sub]:not([data-metrics-sub="hdmi"]),
+#tab-metrics[data-metrics-view="activity"] [data-metrics-sub]:not([data-metrics-sub="activity"]),
 #tab-metrics[data-metrics-view="advanced"] [data-metrics-sub]:not([data-metrics-sub="advanced"]){display:none !important}
 /* Performance: Stats-style history charts. */
 .perf-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:0 0 18px}
