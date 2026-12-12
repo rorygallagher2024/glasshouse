@@ -2159,12 +2159,14 @@ async function visitHomeMotion(browser, base, problems) {
     await page.waitForTimeout(200);
     await page.evaluate(() => {
       window.xs = [];
+      window.glideTimes = [];
       const track = document.querySelector('.row[data-key="app"] .track');
-      (function read() {
+      requestAnimationFrame(function read(time) {
+        window.glideTimes.push(time);
         const m = /translateX\((-?[\d.]+)px\)/.exec(track.style.transform || '');
         window.xs.push(m ? -parseFloat(m[1]) : 0);
         requestAnimationFrame(read);
-      })();
+      });
     });
     let at = await mark();
     await page.mouse.move(1880, rowY);
@@ -2177,7 +2179,20 @@ async function visitHomeMotion(browser, base, problems) {
     const end = await page.evaluate(() => { const w = document.querySelector('.row[data-key="app"] .wrap'); return w.querySelector('.track').scrollWidth - (w.clientWidth - 44); });
     const rest = await page.evaluate(() => window.xs[window.xs.length - 1]);
     if (Math.abs(rest - end) > 1) problems.push('Home motion: the glide stopped at ' + rest + ' px, not at the row\'s end, ' + end);
-    if (Math.max.apply(null, d) < 18) problems.push('Home motion: the glide never reached its speed (' + Math.max.apply(null, d).toFixed(1) + ' px a frame)');
+    // At 120 Hz even a 1400 px/s glide moves less than 12 px a frame.
+    // Keep the 18 px at 60 Hz threshold and measure over at least 100 ms.
+    const peak = await page.evaluate(from => {
+      const xs = window.xs, times = window.glideTimes;
+      let speed = 0, start = from;
+      for (let i = from + 1; i < xs.length; i++) {
+        const elapsed = times[i] - times[start];
+        if (elapsed < 100) continue;
+        speed = Math.max(speed, 1000 * (xs[i] - xs[start]) / elapsed);
+        start = i;
+      }
+      return speed;
+    }, at);
+    if (peak < 1080) problems.push('Home motion: the glide never reached its speed (' + peak.toFixed(1) + ' px/s)');
     if (Math.max.apply(null, d.slice(-3)) > 12) problems.push('Home motion: the row ran into its end (' + show(d.slice(-3)) + ' px a frame)');
     await page.mouse.move(20, rowY);
     await page.waitForTimeout(700);
