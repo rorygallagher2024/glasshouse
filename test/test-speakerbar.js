@@ -132,5 +132,48 @@ step('shutdown with the setting off writes nothing', function () {
   assert.deepEqual(levels, []);
 });
 
+step('going onto and off ARC is told, and a muted report handed over, where asked for', function () {
+  var told = [], muted = [];
+  subs = []; levels = []; on = true;
+  speakerBar.init({ cecVolume: cec, subscription: FakeSub, setLevel: function (l) { levels.push(l); }, enabled: function () { return on; },
+    following: function (now) { told.push(now); }, muted: function (l) { muted.push(l); } });
+  speakerBar.refresh();
+  output('tv_speaker');
+  report(10, true);
+  assert.deepEqual(told, [], 'nothing to tell before ARC');
+  assert.deepEqual(muted, [], 'and no report is handed on');
+  output('external_arc');
+  output('external_arc_sound_mode_sync');
+  assert.deepEqual(told, [true], 'once, not at each ARC value');
+  report(12);
+  report(12, true);
+  assert.deepEqual(levels, [-1, 12]);
+  assert.deepEqual(muted, [12]);
+  output('tv_speaker');
+  assert.deepEqual(told, [true, false]);
+  output('external_arc');
+  on = false;
+  speakerBar.refresh();
+  assert.deepEqual(told, [true, false, true, false], 'switched off counts as leaving it');
+});
+
+step('the receiver\'s level is kept for the dashboards only while followed over ARC', function () {
+  start();
+  assert.strictEqual(speakerBar.level(), -1);
+  output('external_arc');
+  report(16);
+  assert.strictEqual(speakerBar.level(), 16);
+  report(16, true);
+  assert.strictEqual(speakerBar.level(), 16, 'muted, the level stays');
+  output('tv_speaker');
+  assert.strictEqual(speakerBar.level(), -1);
+  output('external_arc');
+  assert.strictEqual(speakerBar.level(), -1, 'not until it reports again');
+  report(18);
+  on = false;
+  speakerBar.refresh();
+  assert.strictEqual(speakerBar.level(), -1);
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-speakerbar.js passed');

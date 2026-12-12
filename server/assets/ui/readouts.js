@@ -586,11 +586,14 @@ async function tick() {
     const mLeased = getLease('mute', d.muted);
     muted = mLeased !== undefined ? mLeased : !!d.muted;
     if (!volDragging) {
-      const vLeased = getLease('volume', d.volume);
-      const v = vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
+      // A sound system's own level over ARC (Show the sound system's volume): shown in
+      // place of the TV's count, which setting a level would move instead, so it is stepped.
+      const system = typeof d.sound_system_volume === 'number' ? d.sound_system_volume : null;
+      const vLeased = system !== null ? undefined : getLease('volume', d.volume);
+      const v = system !== null ? system : vLeased !== undefined ? vLeased : (typeof d.volume === 'number' ? d.volume : 0);
       // The server says how the volume can be changed: set, stepped (a
       // receiver on HDMI ARC/eARC takes only up and down), or not at all.
-      const ctl = d.volume_control || (d.volume === null ? 'none' : 'level');
+      const ctl = system !== null && d.volume_control === 'level' ? 'steps' : d.volume_control || (d.volume === null ? 'none' : 'level');
       const level = ctl === 'level';
       const settling = Date.now() < volSettleUntil;
       /* On HDMI ARC the slider sets the TV's own level, which a receiver that
@@ -616,18 +619,18 @@ async function tick() {
       // support mute"), and passed on where up and down are.
       if (q('mute')) q('mute').disabled = ctl === 'none' || settling;
       if (q('vol-fill')) q('vol-fill').style.width = (level ? v : 0) + '%';
-      q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : level ? v : '—';
+      q('vol').textContent = muted ? t('ctl.muted', 'MUTED') : level || system !== null ? v : '—';
       if (q('vol-wrap')) q('vol-wrap').classList.toggle('muted', muted);
       const hdrVol = q('hdr-vol'), hdrVolVal = q('hdr-vol-val'), hdrVolFill = q('hdr-vol-fill');
       if (hdrVol && hdrVolVal) {
-        const showHdrVol = !asleep && ctl !== 'none' && (level || muted);
+        const showHdrVol = !asleep && ctl !== 'none' && (level || muted || system !== null);
         hdrVol.hidden = !showHdrVol;
         hdrVol.classList.toggle('muted', muted);
         hdrVol.classList.toggle('can-slide', level && !settling);
         hdrVol.disabled = settling;
         hdrVol.setAttribute('aria-pressed', String(muted));
         hdrVolVal.textContent = muted ? t('ctl.muted', 'MUTED') : String(v);
-        if (hdrVolFill) hdrVolFill.style.width = (level ? v : 0) + '%';
+        if (hdrVolFill) hdrVolFill.style.width = (level || system !== null ? v : 0) + '%';
       }
     }
     q('mute').classList.toggle('on', muted);

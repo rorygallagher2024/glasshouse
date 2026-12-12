@@ -81,6 +81,7 @@ var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
 var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
+var volumeOverlay = require('./volumeoverlay');
 var voiceCard = require('./voicecard');
 var remotes = require('./remotes');
 
@@ -419,6 +420,8 @@ var lunaFn = null;
 var keySetFn = null;
 /** @type {function(boolean): void} */
 var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
+/** @type {function(number, function(Object): void): void} */
+var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
 var haVoiceAvailableFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
@@ -509,6 +512,7 @@ function init(opts) {
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
+  speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
@@ -740,6 +744,21 @@ function speakerBarOn() {
   return readStoredSpeakerBar() && barAvailable();
 }
 
+// Where webOS 11's native filters leave that bar nowhere to be drawn, the
+// bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
+function speakerOverlayOffered() {
+  return nativeFilters === true && !!barAppFn;
+}
+
+function speakerOverlayOn() {
+  return readStoredSpeakerBar() && speakerOverlayOffered();
+}
+
+// On, one way or the other: what lib/speakerbar follows the receiver for.
+function speakerBarWanted() {
+  return speakerBarOn() || speakerOverlayOn();
+}
+
 function brightnessBarStyle() {
   return readStoredBarStyle() || 'lg';
 }
@@ -790,6 +809,7 @@ function followHdr() {
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters).
 function setSpeakerVolume(level, cb) {
+  if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
   levelBar.setSpeakerVolume(level, cb);
 }
@@ -814,14 +834,14 @@ function needsBarApp(id) {
 function setSpeakerVolumeBar(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  if (on && !barAvailable()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  if (on && !barAvailable() && !speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
   } catch (e) {
     return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
   applyAny(function (ok) {
-    speakerBarChangedFn(speakerBarOn());
+    speakerBarChangedFn(speakerBarWanted());
     followHdr();
     cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
   });
@@ -2878,7 +2898,9 @@ function describeKeys(keys, inChain, cb, native) {
           brightnessBar: !native && barAvailable(),
           // The receiver's volume as the volume bar: offered where the same bar can draw it.
           speakerVolumeBar: readStoredSpeakerBar(),
-          speakerBarOffered: !native && barAvailable(),
+          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable(),
+          // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
+          speakerBarOverlay: native && speakerOverlayOffered(),
           // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
           volumeStyle: volumeStyle(),
           volumeHdrDim: readStoredVolume().hdrDim,
@@ -3298,10 +3320,13 @@ function setStarting(text, cb) {
 // cannot delete the value), and the filter out of the chain and deleted. On
 // webOS 11, LG's values put back instead, and the map deleted once they are.
 function restore(done) {
-  if (lunaFn && !keysOnTv() && nativeFilters === null) {
-    return hasNativeFilters(function (yes) { restoreKeys(done, yes); });
-  }
-  restoreKeys(done, nativeFilters === true);
+  // LG's volume bar back first, where the overlay had it hidden (lib/volumeoverlay.js).
+  volumeOverlay.restoreLgBar(lunaFn, stateDir, function () {
+    if (lunaFn && !keysOnTv() && nativeFilters === null) {
+      return hasNativeFilters(function (yes) { restoreKeys(done, yes); });
+    }
+    restoreKeys(done, nativeFilters === true);
+  });
 }
 
 function restoreKeys(done, native) {
@@ -3429,6 +3454,9 @@ module.exports = {
   setVolumeHdrDim: setVolumeHdrDim,
   volumeDisplayOn: volumeDisplayOn,
   speakerBarOn: speakerBarOn,
+  speakerOverlayOn: speakerOverlayOn,
+  speakerBarWanted: speakerBarWanted,
+  hasNativeFilters: hasNativeFilters,
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,

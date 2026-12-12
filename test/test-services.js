@@ -376,9 +376,79 @@ function testKeptForHaVoice() {
           clearTimeout(hold);
           services.init({ stubRoot: '', systemctl: null, running: null, kill: null, kept: null, stopWaitMs: 500 });
           console.log('  ✓ Home Assistant voice keeps voiceinput, started beside voiceconductor, and lets it go');
-          console.log('ALL test-services.js assertions passed!\n');
+          testLsmReadyHeldOverReload();
         });
       });
+    });
+  });
+}
+
+// #2080: LG's lsm-ready.service restarts WebAppMgr at a daemon-reload after
+// boot-done. Each reload is made with a drop-in that skips it while a flag is
+// up, and the flag stays up for a while after the reload returns.
+function testLsmReadyHeldOverReload() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-lsm-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir, dir + '/run'].forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
+  fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
+  var lsmUnit = path.join(dir, 'lsm-ready.service');
+  var dropInDir = path.join(dir, 'run', 'systemd', 'system', 'lsm-ready.service.d');
+  var flag = path.join(dir, 'run', 'tvweb-daemon-reload');
+  var atReload = [];
+  function setup() {
+    services.init({
+      stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+      systemctl: '/fake/systemctl', stopWaitMs: 5,
+      lsmUnitPaths: [lsmUnit], lsmDropInDir: dropInDir, reloadFlag: flag, reloadHoldMs: 30,
+      run: function (cmd, args, cb) {
+        if (args[0] === 'daemon-reload') {
+          var conf = null;
+          try { conf = fs.readFileSync(path.join(dropInDir, 'tvweb.conf'), 'utf8'); } catch (e) {}
+          atReload.push({ flag: fs.existsSync(flag), conf: conf });
+        }
+        setImmediate(function () { cb(null, '', ''); });
+      },
+      running: function () { return {}; },
+      kill: function () {}
+    });
+  }
+  function done() {
+    services.init({ stubRoot: '', systemctl: null, running: null, kill: null, stopWaitMs: 500,
+      lsmUnitPaths: ['/etc/systemd/system/lsm-ready.service', '/lib/systemd/system/lsm-ready.service'],
+      lsmDropInDir: '/run/systemd/system/lsm-ready.service.d', reloadFlag: '/run/tvweb-daemon-reload', reloadHoldMs: 15000 });
+    console.log('ALL test-services.js assertions passed!\n');
+  }
+
+  // A TV without LG's unit: nothing written.
+  setup();
+  services.toggleService('voice', true, function (r0) {
+    assert.strictEqual(r0.ok, true);
+    assert.strictEqual(atReload.length, 1, 'one reload');
+    // Node 0.10 and 0.12 (webOS 4) have no deepStrictEqual.
+    assert.strictEqual(atReload[0].flag, false, 'no flag without lsm-ready');
+    assert.strictEqual(atReload[0].conf, null, 'no drop-in without lsm-ready');
+    // The boot hook checks for the unit itself, as it runs before the server.
+    var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+    var reload = hook.indexOf('systemctl daemon-reload');
+    assert.ok(hook.indexOf('touch "' + flag + '"') !== -1 && hook.indexOf('touch "' + flag + '"') < reload, 'the boot hook raises the flag first: ' + hook);
+    assert.ok(hook.indexOf('[ -e "' + lsmUnit + '" ]') !== -1 && hook.indexOf('[ -e "' + lsmUnit + '" ]') < reload, 'only where LG has the unit');
+    assert.ok(hook.indexOf('rm -f "' + flag + '"') > reload, 'and lowers it after');
+    assert.ok(hook.indexOf("'ConditionPathExists=!" + flag + "'") !== -1, hook);
+
+    fs.writeFileSync(lsmUnit, '[Unit]\n');
+    atReload = [];
+    services.toggleService('voice', false, function (r1) {
+      assert.strictEqual(r1.ok, true);
+      assert.strictEqual(atReload.length, 1);
+      assert.strictEqual(atReload[0].flag, true, 'the flag is up during the reload');
+      assert.ok(/^ConditionPathExists=!.*tvweb-daemon-reload$/m.test(atReload[0].conf), atReload[0].conf);
+      assert.strictEqual(fs.existsSync(flag), true, 'and still up just after it');
+      setTimeout(function () {
+        assert.strictEqual(fs.existsSync(flag), false, 'down once the hold is over');
+        console.log('  ✓ LG\'s lsm-ready is held off while a reload of ours settles (#2080)');
+        done();
+      }, 80);
     });
   });
 }

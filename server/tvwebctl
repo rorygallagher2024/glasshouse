@@ -224,6 +224,19 @@ release_home() {
   "$NODE" "$(dirname "$SELF")/lib/home-takeover.js" --release >/dev/null 2>&1
 }
 
+# LG's volume bar and mute icon back, where the server hid them for a sound
+# system's volume on webOS 11 (lib/volumeoverlay): configd keeps the value, so
+# a stopped server, or one removed with its app, would leave the TV with none.
+release_volume_bar() {
+  marker="$(dirname "$APP")/volume-osd-hidden"
+  [ -f "$marker" ] || return 0
+  if [ -n "$TVWEB_LUNA_SEND" ]; then
+    $TVWEB_LUNA_SEND >/dev/null 2>&1
+  else
+    luna-send -n 1 luna://com.webos.service.config/setConfigs '{"configs":{"com.webos.surfacemanager.volumeOSD":true}}' >/dev/null 2>&1
+  fi && rm -f "$marker"
+}
+
 # A server restarted this many times in RESTART_WINDOW seconds is not coming
 # back soon: Glasshouse Home's page would wait on black, so LG's Home gets its
 # place back until a server stays up.
@@ -382,7 +395,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home ;;
+  stop)    stop_watch; stop_app; release_home; release_volume_bar ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;
