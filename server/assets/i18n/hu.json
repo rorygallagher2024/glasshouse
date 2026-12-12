@@ -4682,5 +4682,11 @@
  "srv.haVoice.notHeard": {"text": "Semmit nem hallottam", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Gondolkodom…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "A Home Assistant hang ezen a TV-n nem érhető el", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Home Assistant hang", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Home Assistant hang", "from": "Home Assistant voice"},
+ "home.snow": {"text": "Hó", "from": "Snow"},
+ "home.snowDesc": {"text": "Hópelyhek szállingóznak lassan a háttérkép előtt, a sorok mögött, mindegyik a maga ütemében és méretében. A „Ha havazik” a Home időjárását követi a Home Assistantból vagy az internetről, és leáll, amikor a havazás.", "from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snow.off": {"text": "Ki", "from": "Off"},
+ "home.snow.december": {"text": "Decemberben", "from": "In December"},
+ "home.snow.on": {"text": "Mindig", "from": "Always"},
+ "home.snow.weather": {"text": "Ha havazik", "from": "When it snows"}
 }

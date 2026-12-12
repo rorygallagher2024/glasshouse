@@ -1360,5 +1360,11 @@
  "srv.haVoice.notHeard": {"text": "Es wurde nichts gehört", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Ich denke nach…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "Home Assistant-Sprache ist auf diesem Fernseher nicht verfügbar", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Home Assistant-Sprache", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Home Assistant-Sprache", "from": "Home Assistant voice"},
+ "home.snow": {"text": "Schnee", "from": "Snow"},
+ "home.snowDesc": {"text": "Schneeflocken schweben langsam über das Hintergrundbild herab, hinter den Reihen, jede in eigenem Tempo und eigener Größe. „Wenn es schneit“ folgt dem Wetter auf Home, aus Home Assistant oder dem Internet, und hört auf, wenn es aufhört.", "from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snow.off": {"text": "Aus", "from": "Off"},
+ "home.snow.december": {"text": "Im Dezember", "from": "In December"},
+ "home.snow.on": {"text": "Immer", "from": "Always"},
+ "home.snow.weather": {"text": "Wenn es schneit", "from": "When it snows"}
 }

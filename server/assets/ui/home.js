@@ -602,6 +602,13 @@ function renderHome() {
     updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     btn.disabled = !homeWritable();
   });
+  const snowRow = q('home-snow-row');
+  if (snowRow) snowRow.hidden = !st.supported.ok;
+  const snowSel = q('home-snow-sel');
+  if (snowSel) {
+    snowSel.value = (st.layout && st.layout.snow) || 'off';
+    snowSel.disabled = !homeWritable();
+  }
   HOME_MOTION.forEach(key => {
     const btn = q('home-motion-' + key);
     if (!btn) return;
@@ -2547,6 +2554,10 @@ function homeRowsBottom() {
 
 function homeCenterRows() {
   homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
+}
+
+function homeSnow(value) {
+  homeSaveLayout({ snow: value });
 }
 
 function homeClockPosition(value) {

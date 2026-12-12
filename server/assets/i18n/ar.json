@@ -4522,5 +4522,11 @@
  "srv.haVoice.notHeard": {"text": "لم يُسمع شيء", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "أفكر…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "صوت Home Assistant غير متاح على هذا التلفاز", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"},
+ "home.snow": {"text": "الثلج", "from": "Snow"},
+ "home.snowDesc": {"text": "تتساقط رقاقات الثلج ببطء فوق الخلفية، خلف الصفوف، كلٌّ بسرعته وحجمه. يتبع «عند تساقط الثلج» الطقس في Home، من Home Assistant أو الإنترنت، ويتوقف عند توقف الثلج.", "from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snow.off": {"text": "إيقاف", "from": "Off"},
+ "home.snow.december": {"text": "في ديسمبر", "from": "In December"},
+ "home.snow.on": {"text": "دائمًا", "from": "Always"},
+ "home.snow.weather": {"text": "عند تساقط الثلج", "from": "When it snows"}
 }

@@ -46,6 +46,31 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
   font-family:'Manrope',sans-serif;font-size:1.65vw;line-height:1.35;white-space:normal;overflow-wrap:break-word;
   text-shadow:0 2px 8px #000,0 0 18px #000;pointer-events:none}
 
+/*
+ * Snow (layout.snow): flakes over the wallpaper and its scrim, under everything
+ * after them. Each flake is a column as tall as the screen with its flake at
+ * the foot, slid from a screen above to just below it, so the fall is a
+ * transform the compositor runs without the page's script; the flake inside
+ * sways on a slower beat of its own. Nearer flakes are bigger, brighter and
+ * faster. Held still under the screen saver, and gone while a channel plays.
+ */
+#snow{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;display:none}
+.snow #snow{display:block}
+.snow.playing #snow{display:none}
+#snow b{position:absolute;top:0;height:100%;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
+#snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff;
+  -webkit-animation:snowsway ease-in-out infinite alternate;animation:snowsway ease-in-out infinite alternate}
+#snow i.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
+#snow i.far{background:#dfe8f5}
+#snow i.wide{-webkit-animation-name:snowswaywide;animation-name:snowswaywide}
+.resting #snow b,.resting #snow i{-webkit-animation-play-state:paused;animation-play-state:paused}
+@-webkit-keyframes snowfall{from{-webkit-transform:translate3d(0,-100%,0)}to{-webkit-transform:translate3d(0,2%,0)}}
+@keyframes snowfall{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,2%,0)}}
+@-webkit-keyframes snowsway{from{-webkit-transform:translate3d(-14px,0,0)}to{-webkit-transform:translate3d(14px,0,0)}}
+@keyframes snowsway{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,0,0)}}
+@-webkit-keyframes snowswaywide{from{-webkit-transform:translate3d(-34px,0,0)}to{-webkit-transform:translate3d(34px,0,0)}}
+@keyframes snowswaywide{from{transform:translate3d(-34px,0,0)}to{transform:translate3d(34px,0,0)}}
+
 #scrim{position:absolute;left:0;top:0;right:0;bottom:0;
   background:radial-gradient(ellipse 34% 30% at 92% 14%,rgba(0,0,0,.55),rgba(0,0,0,0)),
     linear-gradient(90deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 38%,rgba(0,0,0,0) 70%),
@@ -729,6 +754,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 <div id="stage" class="no-search no-clock">
   <div id="wall"><canvas id="anim" width="0" height="0"></canvas><div class="layer"></div><div class="layer"></div><video id="wallVideo" muted playsinline></video><div id="wallShade"></div></div>
   <div id="scrim"></div>
+  <div id="snow"></div>
   <div id="wall-caption"></div>
 
   <section id="now">
@@ -2725,6 +2751,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var key = w && typeof w.temp === 'number' ? JSON.stringify([w.condition, w.temp, w.city, w.source]) : '';
     if (key === shownWeather) return;
     shownWeather = key;
+    // Snow set to follow the weather starts and stops with it.
+    var snowing = !!key && (w.condition === 'snowy' || w.condition === 'snowy-rainy');
+    if (snowing !== weatherSnows) { weatherSnows = snowing; if (layout && layout.snow === 'weather') stageClass(); }
     if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; return; }
     $('wxIcon').innerHTML = wxIcon(w.condition);
     $('wxTemp').textContent = Math.round(w.temp) + '°';
@@ -3396,6 +3425,50 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
   }
 
+  /*
+   * Snow, as layout.snow asks: 'on', 'december' in December only, or
+   * 'weather' while the weather on Home is snowy. The
+   * flakes are made the first time it falls, each with its own size, place,
+   * speed and sway, and started part-way through its fall so the screen is
+   * not empty at first.
+   */
+  var SNOW_FLAKES = 42;
+  // Whether the weather Home shows (Home Assistant's or Open-Meteo's) is snow, or snow and rain.
+  var weatherSnows = false;
+  function snowFalls() {
+    var mode = layout && layout.snow;
+    return mode === 'on' || (mode === 'december' && new Date().getMonth() === 11) || (mode === 'weather' && weatherSnows);
+  }
+  function makeSnow() {
+    var box = $('snow');
+    if (!box || box.childNodes.length) return;
+    for (var n = 0; n < SNOW_FLAKES; n++) {
+      // depth 0 is far and small, 1 near and big.
+      var depth = Math.random();
+      var size = 3 + Math.round(depth * depth * 9);
+      var fall = Math.round(26 - depth * 14 + Math.random() * 6);
+      var sway = (2.5 + Math.random() * 3).toFixed(1);
+      var col = document.createElement('b');
+      col.style.left = (Math.random() * 100).toFixed(2) + '%';
+      col.style.width = size + 'px';
+      col.style.webkitAnimationDuration = col.style.animationDuration = fall + 's';
+      col.style.webkitAnimationDelay = col.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
+      var flake = document.createElement('i');
+      flake.className = (depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '') + (Math.random() < 0.35 ? ' wide' : '');
+      flake.style.width = flake.style.height = size + 'px';
+      flake.style.opacity = (0.35 + depth * 0.55).toFixed(2);
+      flake.style.webkitAnimationDuration = flake.style.animationDuration = sway + 's';
+      flake.style.webkitAnimationDelay = flake.style.animationDelay = '-' + (Math.random() * sway).toFixed(1) + 's';
+      col.appendChild(flake);
+      box.appendChild(col);
+    }
+  }
+  function snowClass() {
+    if (!snowFalls()) return '';
+    makeSnow();
+    return ' snow';
+  }
+
   function stageClass() {
     applyTopOrder();
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
@@ -3407,7 +3480,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
       (iptv.adder.open && iptv.adder.typing ? ' adtyping' : '') + (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
-      (newsShown ? ' has-news' : '');
+      (newsShown ? ' has-news' : '') + snowClass();
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
     if (iptvUp !== iptvWasUp) { iptvWasUp = iptvUp; beat(); }

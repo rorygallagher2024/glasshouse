@@ -4670,5 +4670,11 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Inget hördes"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Tänker…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistant-röst är inte tillgänglig på den här TV:n"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant-röst"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant-röst"},
+ "home.snow": {"from": "Snow", "text": "Snö"},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Snöflingor dalar sakta ner över bakgrunden, bakom raderna, i olika takt och storlek. När det snöar följer vädret på Home, från Home Assistant eller internet, och slutar när snöandet gör det."},
+ "home.snow.off": {"from": "Off", "text": "Av"},
+ "home.snow.december": {"from": "In December", "text": "I december"},
+ "home.snow.on": {"from": "Always", "text": "Alltid"},
+ "home.snow.weather": {"from": "When it snows", "text": "När det snöar"}
 }

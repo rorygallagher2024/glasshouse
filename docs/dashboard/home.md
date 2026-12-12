@@ -398,6 +398,7 @@ Each kind of motion has its own switch:
 * **Wallpaper cross-fade (on by default):** Cross-fades smoothly from one part of the day's background to the next.
 * **Smooth scrolling (on by default):** Rows glide smoothly to the focused tile rather than jumping abruptly.
 * **Sliding panels (on by default):** Slides Recent apps, Search, and More apps smoothly in and out.
+* **Snow (off by default):** Snowflakes drift down over the wallpaper, behind the rows, each at its own size, speed and sway: **In December** only, **When it snows**, or **Always**. **When it snows** follows the weather Glasshouse Home shows, from Home Assistant's weather entity or the internet (see **Weather**): the flakes start when its condition becomes snowy, or snow and rain, and stop when it changes, so the weather must be on. They stop under the screen saver and are hidden while a channel plays.
 
 ### Behavior & startup
 

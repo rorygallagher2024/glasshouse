@@ -4384,6 +4384,26 @@ step('Alternative View is off until chosen, saved, and anything but alternative 
   });
 });
 
+step('snow is off until In December, When it snows or Always is chosen, and saved', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().snow, 'off');
+  home.setLayout({ snow: 'december' }, function (r) {
+    assert.strictEqual(r.layout.snow, 'december');
+    var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+    assert.strictEqual(saved.snow, 'december');
+    home.setLayout({ snow: 'weather' }, function (rw) {
+      assert.strictEqual(rw.layout.snow, 'weather', 'or to follow the weather');
+      home.setLayout({ snow: 'blizzard' }, function (r2) {
+        assert.strictEqual(r2.layout.snow, 'weather', 'only a mode it knows changes it');
+        home.setLayout({ snow: 'off' }, function (r3) {
+          assert.strictEqual(r3.layout.snow, 'off');
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('the rows are centred only when switched on, and saved', function (done) {
   start(null);
   assert.strictEqual(home.layout().centerRows, false);
