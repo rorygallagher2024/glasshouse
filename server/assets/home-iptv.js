@@ -738,8 +738,25 @@
           arrivals = [];
           return rate;
         };
+        // The CX reports playing on the first still, then waits at time zero.
+        // Keep Connecting over the native Tvheadend relay until its clock moves.
+        var waitForMotion = tvStream.full && !tvStream.everPlayed && !tvStream.serverTracks &&
+          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0;
+        if (waitForMotion && deps.holdEl) {
+          var cover = deps.holdEl();
+          if (cover) {
+            cover.width = cover.height = 1;
+            var ink = cover.getContext('2d');
+            if (ink) { ink.fillRect(0, 0, 1, 1); cover.className = 'on'; }
+          }
+        }
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
+          if (waitForMotion && !(v.currentTime > 0 && v.readyState >= 2)) {
+            v.ontimeupdate = v.onplaying;
+            return;
+          }
+          if (waitForMotion) v.ontimeupdate = null;
           tvStream.playing = true;
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);
