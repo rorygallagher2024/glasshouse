@@ -20,7 +20,7 @@ Automatically uninstalls new promotional stub apps (`type: "stub"`, `internalIns
 
 Lists the web pages on the Home screen, each of which opens in the TV's browser. They are on Glasshouse Home's Apps row too. A page saved from the browser takes its whole title as its name, so a long one can be given a shorter name here. Pages can also be added, pointed at a new address, or removed.
 
-With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser.
+With the [Chromium browser](https://github.com/sarahahzub/WebOS-Chromium) installed, **Open pages in** chooses the browser that Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in. LG's own Home screen opens each tile in the app it belongs to, which is LG's Web Browser for pages added here or saved from it. If the chosen browser won't open, as after Chromium is uninstalled, the page opens in the tile's own browser. While the chosen browser is updating, the page doesn't open, and Glasshouse says to try again in a moment.
 
 ## Catalog
 
@@ -74,7 +74,7 @@ Switching an app off frees its memory once the app is next closed or the TV rest
 
 ![Turn off background services, each with what it does, its memory or effect, and a Disabled button](../screenshots/apps-services.png)
 
-Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
+Stops background services that most TVs don't need, such as the connected-car listener, the USB camera watcher, LG's voice control and microphone daemons, LG's usage logger, and LG's diagnostics and telemetry uploaders. Only the services present on the TV are listed. A service switched off stays off across restarts, and is stopped again if something on the TV starts it.
 
 **LG Account** is LG's account client. Settings waits for it before it opens, which with LG's servers blocked took up to 30 seconds on a B4 (webOS 10.3.2); off, Settings opened in under 2 seconds rather than 8. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working. It is offered on webOS 10, where LG's own list of services not to start holds it down; webOS 9 has no such list, and held down any other way, Settings waited for it longer.
 

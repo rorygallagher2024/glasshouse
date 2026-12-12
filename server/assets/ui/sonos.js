@@ -6,6 +6,7 @@ let sonosError = '';
 function sonosRender() {
   const device = sonosData && sonosData.device;
   const ready = sonosData && sonosData.writable && !sonosBusy;
+  q('audio-sonos-model').textContent = device?.model || 'Sonos';
   q('audio-sonos-status').textContent = sonosError;
   q('audio-sonos-connect').disabled = !ready;
   q('audio-sonos-forget').hidden = !(sonosData && sonosData.id);
@@ -13,11 +14,15 @@ function sonosRender() {
   q('audio-sonos-readings').hidden = !device;
   if (!device) return;
   const format = device.source === 'tv' ? device.format : null;
-  q('audio-sonos-format').textContent = format || t('audio.noInput', 'No audio');
+  q('audio-sonos-format').textContent = format || (device.source === 'other' ? t('audio.sonos.other', 'Another source') :
+    device.source === 'idle' ? t('audio.noInput', 'No audio') : t('audio.unavailable', 'Unavailable'));
   for (const mode of ['night', 'speech', 'loudness']) {
     const button = q('audio-sonos-' + mode);
     const value = device.modes[mode];
+    button.parentElement.hidden = typeof value !== 'boolean';
     button.disabled = !ready || typeof value !== 'boolean';
+    button.textContent = value ? t('common.on', 'On') : t('common.off', 'Off');
+    button.setAttribute('aria-label', button.previousElementSibling.textContent);
     button.setAttribute('aria-pressed', String(value === true));
     button.classList.toggle('good', value === true);
     button.classList.toggle('idle', value !== true);
@@ -28,7 +33,7 @@ function sonosErrorText(reason) {
   if (reason === 'address') return t('audio.bar.badAddress', 'Enter the local IPv4 address of the soundbar.');
   if (reason === 'save') return t('audio.bar.saveError', 'Could not save the soundbar connection.');
   if (reason === 'readback') return t('audio.bar.check', 'The soundbar could not confirm this setting.');
-  if (reason === 'unsupported') return t('audio.sonos.unsupported', 'This address did not identify an original Sonos Arc.');
+  if (reason === 'unsupported') return t('audio.sonos.unsupported', 'This address did not identify a supported Sonos soundbar.');
   return t('audio.bar.wrong', 'Check the address and reconnect the soundbar.');
 }
 
@@ -48,7 +53,7 @@ async function sonosRequest(action) {
     if (typeof result.writable === 'boolean') sonosData = result;
     sonosError = result.ok ? '' : sonosErrorText(result.reason);
     const input = q('audio-sonos-host');
-    if (result.ok && (action?.action === 'forget' || (!input.value && document.activeElement !== input))) {
+    if (result.ok && (action?.action === 'forget' || action?.action === 'connect' || (!input.value && document.activeElement !== input))) {
       input.value = result.host || '';
     }
   } catch (error) {

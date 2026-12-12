@@ -1093,6 +1093,7 @@ function itemOf(c) {
   if (c.locked && config.pin) item.locked = true;
   // Days of past programmes the provider keeps, which the guide plays.
   if (c.archive) item.archive = c.archive;
+  if (c.radio) item.radio = true;
   return item;
 }
 
@@ -1349,9 +1350,9 @@ function groups(id, cb) {
   (selection.hidden[id] || []).forEach(function (name) { hidden[name] = true; });
   selection.sections.forEach(function (s) { if (s.kind === 'group' && s.pl === id) sections[s.group] = s.id; });
   lineupOf(id).forEach(function (c) { carried[c.group] = (carried[c.group] || 0) + 1; });
-  // A tuner's bouquets are TV or radio (band), which the dashboard lists apart.
+  // A tuner's bouquets, and a playlist's groups of radio stations only, are TV or radio (band), which the dashboard lists apart.
   var radio = null;
-  if (p.kind === 'enigma2') {
+  if (p.kind === 'enigma2' || (isArray(meta.radioGroups) && meta.radioGroups.length)) {
     radio = {};
     (isArray(meta.radioGroups) ? meta.radioGroups : []).forEach(function (name) { radio[name] = true; });
   }

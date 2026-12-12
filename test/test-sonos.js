@@ -5,10 +5,9 @@ var EventEmitter = require('events').EventEmitter;
 var http = require('http');
 var sonos = require('../server/lib/sonos');
 var id = 'uuid:RINCON_AABBCCDDEEFF01400';
-var mode = '0';
-var loudness = '0';
-var settingReads = 0;
-var requestedWrite = false;
+var target = {host: '192.168.1.6', id: id};
+var original = http.request, steps = [], complete = false;
+var model, reads, writes, settings, ignoreWrite, format, source;
 
 ['10.0.0.2', '172.16.0.3', '172.31.255.4', '192.168.1.6'].forEach(function (host) {
   assert(sonos.validHost(host));
@@ -18,38 +17,45 @@ var requestedWrite = false;
   assert(!sonos.validHost(host));
 });
 
-var original = http.request;
+function setup(name) {
+  model = name;
+  reads = [];
+  writes = [];
+  settings = {NightMode: '0', DialogLevel: '0', Loudness: '0'};
+  ignoreWrite = false;
+  format = '84934658';
+  source = 'x-sonos-htastream:tv';
+}
+
 http.request = function (options, onResponse) {
-  assert.strictEqual(options.host, '192.168.1.6');
+  assert.strictEqual(options.host, target.host);
   assert.strictEqual(options.port, 1400);
   var req = new EventEmitter();
   req.abort = function () {};
   req.end = function (data) {
-    var body;
+    var body, action = options.headers.SOAPACTION;
     if (options.path === '/xml/device_description.xml') {
-      body = '<root><device><UDN>' + id + '</UDN><modelName>Sonos Arc</modelName></device></root>';
-    } else if (/#GetZoneInfo/.test(options.headers.SOAPACTION)) {
-      body = '<HTAudioIn>84934658</HTAudioIn>';
-    } else if (/#GetMediaInfo/.test(options.headers.SOAPACTION)) {
-      body = '<CurrentURI>x-sonos-htastream:tv</CurrentURI>';
-    } else if (/#GetLoudness/.test(options.headers.SOAPACTION)) {
-      assert(/<Channel>Master<\/Channel>/.test(data));
-      ++settingReads;
-      body = '<CurrentLoudness>' + loudness + '</CurrentLoudness>';
-    } else if (/#SetLoudness/.test(options.headers.SOAPACTION)) {
-      assert(/<Channel>Master<\/Channel>/.test(data));
-      loudness = /<DesiredLoudness>([01])<\/DesiredLoudness>/.exec(data)[1];
-      body = '<SetLoudnessResponse/>';
-    } else if (/#SetEQ/.test(options.headers.SOAPACTION)) {
-      assert(/<EQType>DialogLevel<\/EQType>/.test(data));
-      assert(/<DesiredValue>1<\/DesiredValue>/.test(data));
-      requestedWrite = true;
-      mode = '1';
-      body = '<SetEQResponse/>';
+      body = '<root><device><UDN>' + id + '</UDN><modelName>' + model + '</modelName></device></root>';
+    } else if (/#GetZoneInfo/.test(action)) {
+      body = '<HTAudioIn>' + format + '</HTAudioIn>';
+    } else if (/#GetMediaInfo/.test(action)) {
+      body = '<CurrentURI>' + source + '</CurrentURI>';
     } else {
-      assert(/#GetEQ/.test(options.headers.SOAPACTION));
-      ++settingReads;
-      body = '<CurrentValue>' + mode + '</CurrentValue>';
+      assert.strictEqual(options.path, '/MediaRenderer/RenderingControl/Control');
+      var loud = /Loudness/.test(action);
+      var type = loud ? 'Loudness' : /<EQType>(\w+)<\/EQType>/.exec(data)[1];
+      if (loud) assert(/<Channel>Master<\/Channel>/.test(data));
+      if (/#Set/.test(action)) {
+        var tag = loud ? 'DesiredLoudness' : 'DesiredValue';
+        var value = new RegExp('<' + tag + '>([01])</' + tag + '>').exec(data)[1];
+        writes.push([type, value]);
+        if (!ignoreWrite) settings[type] = value;
+        body = '<Response/>';
+      } else {
+        reads.push(type);
+        var field = loud ? 'CurrentLoudness' : 'CurrentValue';
+        body = '<' + field + '>' + settings[type] + '</' + field + '>';
+      }
     }
     var res = new EventEmitter();
     res.statusCode = 200;
@@ -59,43 +65,125 @@ http.request = function (options, onResponse) {
   return req;
 };
 
-sonos.identify('192.168.1.6', function (error, device) {
-  assert.ifError(error);
-  assert.strictEqual(device.id, id);
-  sonos.status(device, function (err, value) {
-    assert.ifError(err);
-    assert.strictEqual(value.format, 'Multichannel PCM 5.1');
-    assert.strictEqual(value.source, 'tv');
-    assert.strictEqual(value.modes.speech, false);
-    assert.strictEqual(value.modes.loudness, false);
-    sonos.setMode({ host: device.host, id: 'other' }, 'speech', true, function (mismatch) {
-      assert.strictEqual(mismatch, 'identity');
-      assert.strictEqual(requestedWrite, false);
-      sonos.setMode(device, 'speech', true, function (writeError, readback) {
-        assert.ifError(writeError);
-        assert(requestedWrite);
-        assert.strictEqual(readback.enabled, true);
-        sonos.setMode(device, 'loudness', true, function (loudnessError, result) {
-          assert.ifError(loudnessError);
-          assert.strictEqual(result.mode, 'loudness');
+['Sonos Arc', 'Sonos Arc SL', 'Sonos Arc Ultra', 'Sonos Beam', 'Sonos Beam (Gen 1)',
+  'Sonos Beam (Gen 2)', 'Sonos Ray'].forEach(function (name) {
+  steps.push(function (next) {
+    setup(name);
+    var ultra = name === 'Sonos Arc Ultra';
+    sonos.status(target, function (error, bar) {
+      assert.ifError(error);
+      assert.strictEqual(bar.model, name);
+      assert.strictEqual(bar.format, 'Multichannel PCM 5.1');
+      assert.strictEqual(bar.source, 'tv');
+      assert.deepEqual(bar.modes, {night: false, speech: ultra ? null : false, loudness: false});
+      assert.strictEqual(reads.indexOf('DialogLevel') < 0, ultra);
+      sonos.setMode(target, 'speech', true, function (err, result) {
+        if (ultra) {
+          assert.strictEqual(err, 'invalid');
+          assert.deepEqual(writes, []);
+          assert.strictEqual(reads.indexOf('DialogLevel'), -1);
+        } else {
+          assert.ifError(err);
           assert.strictEqual(result.enabled, true);
-          sonos.setMode(device, 'loudness', false, function (offError, off) {
-            assert.ifError(offError);
-            assert.strictEqual(off.mode, 'loudness');
-            assert.strictEqual(off.enabled, false);
-            var previousReads = settingReads;
-            sonos.signal(device, function (signalError, signal) {
-              assert.ifError(signalError);
-              assert.strictEqual(signal.format, 'Multichannel PCM 5.1');
-              assert.strictEqual(signal.formatCode, 84934658);
-              assert.strictEqual(signal.source, 'tv');
-              assert.strictEqual(settingReads, previousReads, 'signal capture skips soundbar setting reads');
-              http.request = original;
-              console.log('Sonos address, device identity, input format and setting readback passed');
-            });
-          });
-        });
+          assert.deepEqual(writes, [['DialogLevel', '1']]);
+        }
+        next();
       });
     });
   });
 });
+
+['Sonos One', 'Sonos Sub', 'Sonos Arc unknown', ''].forEach(function (name) {
+  steps.push(function (next) {
+    setup(name);
+    sonos.identify(target.host, function (err) { assert.strictEqual(err, 'unsupported'); next(); });
+  });
+});
+
+steps.push(function (next) {
+  setup('Sonos Arc');
+  sonos.setMode({host: target.host, id: 'other'}, 'night', true, function (err) {
+    assert.strictEqual(err, 'identity');
+    assert.deepEqual(writes, []);
+    assert.deepEqual(reads, []);
+    next();
+  });
+});
+steps.push(function (next) {
+  setup('Sonos Ray');
+  settings.DialogLevel = '2';
+  format = '987654';
+  sonos.status(target, function (err, bar) {
+    assert.ifError(err);
+    assert.strictEqual(bar.modes.speech, null);
+    assert.strictEqual(bar.format, null);
+    assert.strictEqual(bar.formatCode, 987654);
+    sonos.setMode(target, 'speech', true, function (reason) {
+      assert.strictEqual(reason, 'readback');
+      assert.deepEqual(writes, []);
+      next();
+    });
+  });
+});
+steps.push(function (next) {
+  setup('Sonos Arc Ultra');
+  ignoreWrite = true;
+  sonos.setMode(target, 'night', true, function (err) {
+    assert.strictEqual(err, 'readback');
+    assert.deepEqual(writes, [['NightMode', '1']]);
+    next();
+  });
+});
+steps.push(function (next) {
+  setup('Sonos Arc');
+  sonos.setMode(target, 'loudness', true, function (err, result) {
+    assert.ifError(err);
+    assert.strictEqual(result.enabled, true);
+    sonos.setMode(target, 'loudness', false, function (offError, off) {
+      assert.ifError(offError);
+      assert.strictEqual(off.enabled, false);
+      assert.deepEqual(writes, [['Loudness', '1'], ['Loudness', '0']]);
+      next();
+    });
+  });
+});
+
+var routes = require('../server/lib/routes');
+var PassThrough = require('stream').PassThrough;
+
+function attempt(enabled, origin, pairing, expected) {
+  steps.push(function (next) {
+    setup('Sonos Arc Ultra');
+    var config = {allowControl: enabled, token: '', port: 8080, sonos: target};
+    routes.init({config: config});
+    var req = new PassThrough(), code;
+    req.url = '/api/audio/sonos';
+    req.method = 'POST';
+    req.headers = {host: '127.0.0.1', 'content-type': 'application/json', origin: origin};
+    req.connection = {remoteAddress: '127.0.0.1'};
+    routes.handleRequest(req, {
+      writeHead: function (status) { code = status; },
+      end: function (body) {
+        assert.strictEqual(code, expected);
+        assert.strictEqual(JSON.parse(body).ok, false);
+        assert.deepEqual(writes, []);
+        assert.deepEqual(reads, []);
+        next();
+      }
+    });
+    req.end(JSON.stringify({action: 'set', id: pairing, mode: 'speech', enabled: true}));
+  });
+}
+attempt(false, 'http://127.0.0.1', id, 403);
+attempt(true, 'https://untrusted.example', id, 403);
+attempt(true, 'http://127.0.0.1', 'old pairing', 409);
+attempt(true, 'http://127.0.0.1', id, 400);
+
+function run() {
+  if (steps.length) return steps.shift()(run);
+  complete = true;
+  http.request = original;
+  console.log('Sonos soundbar models, pairing, signal, optional controls and readback passed');
+}
+process.on('exit', function () { assert(complete, 'all simulated Sonos requests completed'); });
+run();

@@ -22,21 +22,38 @@ var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(number): void} */
 var setLevelFn = function () {};
 var enabledFn = function () { return false; };
+/** @type {function(boolean): void} */
+var followingFn = function () {};
+/** @type {function(number): void} */
+var mutedFn = function () {};
+/** @type {function(): (number|undefined)} */
+var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
 var running = false;
+var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
 
 function isArc(output) {
   return ARC_OUTPUTS.indexOf(output) !== -1;
 }
 
 function clearLevel() {
+  lastLevel = -1;
   setLevelFn(-1);
 }
 
 function onReport(r) {
-  if (!arc || r.muted) return;
+  if (!arc) return;
+  lastLevel = r.level;
+  if (r.muted) return mutedFn(r.level);
   setLevelFn(r.level);
+}
+
+function setArc(now) {
+  var was = arc;
+  arc = now;
+  if (!now) lastLevel = -1;
+  if (was !== now) followingFn(now);
 }
 
 function outputMessage(r) {
@@ -44,13 +61,18 @@ function outputMessage(r) {
   if (out === undefined) return;
   var now = isArc(String(out));
   if (!now) clearLevel();
-  arc = now;
+  setArc(now);
 }
 
 /*
  * opts.cecVolume: lib/cecvolume.js, opts.subscription: luna.Subscription,
  * opts.setLevel(level): hands a level (-1 to clear) to the filter's bar,
- * opts.enabled(): whether the setting is on where the bar can draw it.
+ * opts.enabled(): whether the setting is on where the bar can draw it,
+ * opts.following(on): told as the sound starts and stops going out over ARC
+ * while it is on, opts.muted(level): a report of a muted receiver, which the
+ * filter's bar leaves to LG's mute icon, opts.learnedWaitMs(): how long a
+ * key's level waits for a report once the step is learned, where not
+ * lib/cecvolume's own.
  */
 function init(opts) {
   opts = opts || {};
@@ -59,6 +81,9 @@ function init(opts) {
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
+  followingFn = typeof opts.following === 'function' ? opts.following : function () {};
+  mutedFn = typeof opts.muted === 'function' ? opts.muted : function () {};
+  learnedWaitFn = typeof opts.learnedWaitMs === 'function' ? opts.learnedWaitMs : function () { return undefined; };
 }
 
 // Starts or stops following, as the setting is. Called at start and at each switch.
@@ -77,17 +102,18 @@ function start() {
   if (SubscriptionCtor) {
     sub = new SubscriptionCtor('com.webos.service.settings/getSystemSettings',
       { category: 'sound', keys: ['soundOutput'], subscribe: true }, null,
-      { message: outputMessage, close: function () { arc = false; } });
+      { message: outputMessage, close: function () { setArc(false); } });
     sub.start();
   }
-  cecVolumeLib.start({ onLevel: onReport });
+  var wait = learnedWaitFn();
+  cecVolumeLib.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
 }
 
 function stop() {
   if (sub) { sub.stop(); sub = null; }
   if (cecVolumeLib && running) cecVolumeLib.stop();
   running = false;
-  arc = false;
+  setArc(false);
 }
 
 /*
@@ -101,8 +127,14 @@ function shutdown() {
   clearLevel();
 }
 
+// The receiver's level while it is followed over ARC, for the dashboards; -1 otherwise.
+function level() {
+  return running && arc ? lastLevel : -1;
+}
+
 module.exports = {
   init: init,
+  level: level,
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,

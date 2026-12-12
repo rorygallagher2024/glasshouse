@@ -3028,6 +3028,17 @@ async function visitHomeOrder(browser, base, problems) {
       problems.push('Home order: right to left, dropping on a card\'s left half did not put the app after it: ' + JSON.stringify(rtlDragged));
     }
 
+    // With Apps as cards, a card's icon opens its window on Rows and tiles itself, not only once another sub-tab is shown (#2054).
+    layout.appCards = true;
+    await page.goto(base + '/?tab=home');
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    const cardBtn = page.locator('#home-rows .home-row[data-kind="app"] .home-card-btn:not(:disabled)').first();
+    await cardBtn.waitFor();
+    await cardBtn.click();
+    if (!await page.locator('#home-card-modal').isVisible()) problems.push('Home order: a card icon\'s window stayed hidden on Rows and tiles');
+    await page.locator('#home-card-modal-close').click();
+    delete layout.appCards;
+
     layout.folder = ['two'];
     layout.hiddenRows = ['ch'];
     await page.goto(base + '/assets/dashboard.html?tab=home');
@@ -4363,11 +4374,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (!/full/.test(await page.locator('#preview').getAttribute('class'))) fail('OK did not grow the preview to the player');
     if (streams.length !== 1) fail('the preview grown to the player opened the stream again');
     if (!await waitUntil(page, () => leases.some(l => l.full === true))) fail('the player did not say it is full screen');
-    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: play as MPEG-TS'));
+    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: Play as MPEG-TS'));
     await otherFormat();
     await page.waitForFunction(() => /x1\.ts/.test(document.getElementById('pvVideo').getAttribute('src')));
     await playing();
-    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
+    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: Play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
 
     refuseOutput = true;
     const beforeRefused = streams.length;
@@ -4524,6 +4535,52 @@ async function visitHomeInternetTv(browser, base, problems) {
  * time on a phone, and the TV app's lists from the
  * remote. Each edit is the POST the server would get.
  */
+// A first visit with no source: Free-TV is added in one click, and with a playlist read but no lineup yet the
+// tab offers Pick channels alone, leaving out the settings that act on channels.
+async function visitIptvFirstRun(browser, base, problems) {
+  const fail = m => problems.push('IPTV first run: ' + m);
+  const posts = [];
+  let playlists = [];
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url());
+    const reply = body => r.fulfill({ json: body });
+    if (r.request().method() === 'POST' && url.pathname.endsWith('/playlists')) {
+      const body = JSON.parse(r.request().postData() || '{}');
+      posts.push(body);
+      playlists = [{ id: 'p1', kind: 'm3u', label: body.label, ready: true, channels: 2182, groups: 97 }];
+      return reply({ ok: true });
+    }
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: 0, playlists });
+    if (url.pathname.endsWith('/lineup')) return reply({ ok: true, channels: [], sections: [], favourites: [], lists: [] });
+    if (url.pathname.endsWith('/reminders')) return reply({ ok: true, reminders: [] });
+    if (url.pathname.endsWith('/recordings')) return reply({ ok: true, recordings: [] });
+    return reply({ ok: true });
+  });
+  try {
+    await page.goto(base + '/?tab=iptv');
+    const free = page.locator('#iptvpane .iptv-free button');
+    await free.waitFor();
+    await free.click();
+    await page.waitForSelector('#iptvpane .iptv-hero button.iptv-primary:has-text("Pick channels")');
+    const added = posts[0] || {};
+    if (added.action !== 'add' || added.kind !== 'm3u' || added.label !== 'Free-TV' || !/^https:\/\/raw\.githubusercontent\.com\/Free-TV\//.test(added.url || '')) {
+      fail('Add Free-TV sent ' + JSON.stringify(added));
+    }
+    const heads = await page.locator('#iptvpane .pv-sec').allTextContents();
+    if (heads.some(h => /Opening IPTV|Guide and playback/.test(h))) fail('settings for channels were shown with an empty lineup: ' + JSON.stringify(heads));
+    if (await page.locator('#iptvpane button:has-text("Open guide on TV")').count()) fail('Open guide on TV was offered with an empty lineup');
+    // The add form switches between the three kinds of source without going back.
+    await page.locator('#iptvpane button:has-text("Add an M3U link")').click();
+    await page.locator('.home-tv-kinds button:has-text("Xtream login")').click();
+    if (!await page.locator('#home-tv-user').isVisible()) fail('the form did not switch to an Xtream login');
+  } catch (e) {
+    fail(e.message);
+  }
+  await page.close();
+}
+
 async function visitIptvChannels(browser, base, problems) {
   const fail = m => problems.push('IPTV channels: ' + m);
   const posts = [];
@@ -4716,7 +4773,9 @@ async function visitInputsAndRemote(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Inputs and Remote: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false };
+  const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false,
+    savers: [{ id: 'saver-bokeh', saver: 'bokeh', label: 'Bokeh', preview: '/assets/screensaver-previews/bokeh.jpg' },
+      { id: 'saver-veils', saver: 'veils', label: 'Veils', preview: '/assets/screensaver-previews/veils.jpg' }] };
   const layout = { hidden: { dev: [] }, hideUnused: false, deviceNames: {} };
   const devices = [{ id: 'TV', name: 'Live TV', tuner: true }, { id: 'HDMI_1', name: 'Console', port: 1 }, { id: 'HDMI_2', name: 'HDMI 2', port: 2, unused: true }];
   const keys = [{ key: 'input', title: 'Input', action: 'lg' }, { key: 'netflix', title: 'Netflix', action: 'open', id: 'com.tvweb.inputbar', opens: 'Input bar' }];
@@ -4761,7 +4820,7 @@ async function visitInputsAndRemote(browser, base, problems) {
       const command = route.request().postDataJSON();
       writes.push(command);
       if (command.action === 'plainNoSignal') {
-        noSignal.mode = command.value === 'icon' ? 'icon' : (command.value === 'plain' || command.value === true ? 'plain' : 'lg');
+        noSignal.mode = command.value === 'icon' ? 'icon' : /^saver-/.test(command.value) ? command.value : (command.value === 'plain' || command.value === true ? 'plain' : 'lg');
         noSignal.on = noSignal.mode !== 'lg';
       }
       await route.fulfill({ json: Object.assign({ ok: true }, noSignal) });
@@ -4808,6 +4867,18 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#ns-list [data-ns="icon"]').click();
     await page.locator('#ns-list [data-ns="icon"].on').waitFor();
     if (writes[writes.length - 1].action !== 'plainNoSignal' || writes[writes.length - 1].value !== 'icon') fail('the No Signal icon card did not send icon');
+    // A screen saver: one card, Veils to start with, and which one picked beside the stage.
+    await page.locator('#ns-list [data-ns="saver-veils"]').click();
+    await page.locator('#ns-list [data-ns="saver-veils"].on').waitFor();
+    if (writes[writes.length - 1].value !== 'saver-veils') fail('the screen saver card did not send Veils');
+    if (await page.locator('#ns-list [data-ns^="saver-"]').count() !== 1) fail('the screen savers were not one card');
+    await page.locator('#ns-saver-sel').selectOption('saver-bokeh');
+    await page.locator('#ns-list [data-ns="saver-bokeh"].on').waitFor();
+    if (writes[writes.length - 1].value !== 'saver-bokeh') fail('picking Bokeh did not send it');
+    if (!(await page.locator('#ns-hero-meta').textContent()).includes('Bokeh')) fail('the stage did not name the saver in use');
+    await page.locator('#ns-list [data-ns="icon"]').click();
+    await page.locator('#ns-list [data-ns="icon"].on').waitFor();
+    if (await page.locator('#inputs-saver').isVisible()) fail('the saver picker stayed with another screen in use');
     await page.locator('#tab-btn-remote').click();
     if (await page.evaluate(() => activeTab) !== 'remote') fail('the Remote tab button did not open Remote');
     if (!await page.locator('#remotepane #disc-remotekeys').isVisible()) fail('Remote keys are not on the Remote tab');
@@ -5208,15 +5279,26 @@ async function visitSaverEntitySlots(browser, base, problems) {
     await label.press('Tab');
     await page.keyboard.type('xyz');
     await page.waitForTimeout(900);
-    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
-    if (!focused || !focused.startsWith('ss-')) fail('focus left the fields after a save: ' + focused);
-    const typed = await page.evaluate(id => document.getElementById(id) && document.getElementById(id).value, focused);
+    // Typing in an entity field opens the picker with what was typed, in its search.
+    const focused = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a ? { id: a.id, picker: a.classList.contains('ha-pk-search'), value: a.value } : {};
+    });
+    if (!focused.picker && !(focused.id || '').startsWith('ss-')) fail('focus left the fields after a save: ' + focused.id);
     if (slots.sensor_1.label !== 'Lounge') fail('the label was not saved');
-    if (focused && focused.indexOf('ss-ent-') === 0 && !/xyz$/.test(typed || '')) fail('what was typed in the next field was lost: ' + typed);
+    if ((focused.picker || (focused.id || '').indexOf('ss-ent-') === 0) && !/xyz$/.test(focused.value || '')) {
+      fail('what was typed in the next field was lost: ' + focused.value);
+    }
+    if (focused.picker) {
+      await page.waitForTimeout(400);
+      if (slots.sensor_2.entity !== 'sensor.office') fail('opening the picker saved what was typed as the entity: ' + slots.sensor_2.entity);
+      await page.keyboard.press('Escape');
+      await page.locator('.ha-pk-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    }
 
     // Open the reusable entity picker, filter by type, and ensure Escape closes only the picker.
     await page.locator('button[onclick*="ssHaToggle"][onclick*="sensor_1"]').click();
-    const list1 = page.locator('#ss-ha-list-sensor_1:not([hidden])');
+    const list1 = page.locator('.ha-pk-modal:not([hidden])');
     await list1.waitFor({ timeout: 3000 });
     await list1.locator('.ha-pk-chip', { hasText: 'Weather' }).click();
     const weatherOpt = list1.locator('.ha-pk-opt[data-entity="weather.home"]');
@@ -5225,7 +5307,7 @@ async function visitSaverEntitySlots(browser, base, problems) {
       fail('domain filter chip did not filter out sensor entities');
     }
     await list1.locator('.ha-pk-search').press('Escape');
-    if (!(await page.locator('#ss-ha-list-sensor_1').isHidden())) fail('Escape did not close the open entity picker');
+    if (!(await page.locator('.ha-pk-modal').isHidden())) fail('Escape did not close the open entity picker');
     if (await page.locator('#ha-modal').isHidden()) fail('Escape closed the parent modal instead of only the entity picker');
   } catch (e) {
     fail(e.message);
@@ -5821,7 +5903,7 @@ function groups(web, tv) {
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

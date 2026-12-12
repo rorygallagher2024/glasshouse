@@ -13,6 +13,7 @@ let homeWallTimer = null;
 let homeWallUploading = false;
 // null until the server says; false on a TV Glasshouse Home is not offered on.
 let homeAvailable = null;
+let iptvAvailable = null;
 // The Custom launcher section, shown while one is kept or once its button is pressed.
 let homeLauncherOpen = false;
 let homeLauncherBusy = false;
@@ -47,8 +48,10 @@ async function homePost(path, body) {
 // The tab, as Game's, only where the server offers Glasshouse Home.
 function setHomeAvailable(st) {
   homeAvailable = st.available !== false;
+  iptvAvailable = st.available !== false && (!st.supported || !!st.supported.ok || !!st.enabled);
   homeLauncherActive = !!(st.enabled || (st.bar && st.bar.enabled));
   if (q('tab-btn-home')) q('tab-btn-home').hidden = !homeAvailable;
+  if (q('tab-btn-iptv')) q('tab-btn-iptv').hidden = !iptvAvailable;
   if (typeof renderInputs === 'function') renderInputs();
 }
 
@@ -66,9 +69,9 @@ async function loadHome(afterSave) {
     homeCat = cat;
     homeLayout = st.layout;
   } catch (e) { showErr(e.message); return; }
-  await homeTvLoad();
   setHomeAvailable(homeStatus);
   if (!homeAvailable && activeTab === 'home') return showTab('control');
+  if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
   renderHome();
   if (typeof renderInputs === 'function') renderInputs();
 }
@@ -243,7 +246,7 @@ async function homeUndoPreset() {
 }
 
 function setHomeSubView(view) {
-  homeSubView = view || 'rows';
+  homeSubView = view && view !== 'iptv' ? view : 'rows';
   syncHomeSubView();
 }
 
@@ -423,11 +426,13 @@ function renderHome() {
       : st.active
         ? t('home.isOnDesc', 'It opens in LG’s Home’s place: with the Home and Back buttons, and when the TV wakes on Home.')
         : t('home.isOnPending', 'Switched on, but LG’s Home is still in its place. Switching off and on again tries once more.');
+  } else if (st.lgHomeAfterRestart) {
+    desc.textContent = t('home.lgHomeAfterRestart', 'Switched off. Glasshouse Home stays as the TV’s Home until the TV restarts, because LG’s Home is hidden while the TV starts.');
   } else {
     desc.textContent = '';
   }
   desc.hidden = !desc.textContent;
-  desc.className = 'pv-sub' + ((st.restorePending || (st.enabled && !st.active && !st.lgHomeOpen)) ? ' warn' : '');
+  desc.className = 'pv-sub' + ((st.restorePending || st.lgHomeAfterRestart || (st.enabled && !st.active && !st.lgHomeOpen)) ? ' warn' : '');
   const exp = q('home-exp');
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
   const notes = q('home-notes');
@@ -630,6 +635,14 @@ function renderHome() {
     updateToggle(barHaBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barHaBtn.disabled = !homeWritable();
   }
+  const keepRow = q('home-keep-lg-auto-row');
+  if (keepRow) keepRow.hidden = !st.supported.ok || st.keepLgAutoLaunchAvailable !== true;
+  const keep = q('home-keep-lg-auto');
+  if (keep) {
+    const on = st.keepLgAutoLaunch === true;
+    updateToggle(keep, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    keep.disabled = !homeWritable();
+  }
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
@@ -692,7 +705,6 @@ function renderHome() {
   const hist = q('home-history-note');
   if (hist) hist.hidden = st.history;
   renderHomeRows();
-  renderHomeTv();
   renderHomeRecents();
   renderHomeChannels();
   renderHomeWalls();
@@ -918,7 +930,7 @@ function renderHomeRows() {
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them in IPTV below, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');
@@ -1477,6 +1489,18 @@ async function homeLauncherRemove(id) {
   await loadHome();
 }
 
+async function homeKeepLgAuto() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/keep-lg-auto-launch', { keepLgAutoLaunch: homeStatus.keepLgAutoLaunch !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
 // Hiding LG's Home is what can leave a TV without one, so switching it on takes a second press.
 async function homeHideLg() {
   if (!homeWritable()) return;
@@ -1512,7 +1536,7 @@ function homePreviewOption(field) {
 }
 
 // The details Glasshouse Home shows unless switched off, and their toggles.
-const HOME_SHOW = [['showClock', 'home-show-clock'], ['showLastOn', 'home-show-last'], ['showAppCount', 'home-show-count'], ['showAppLabels', 'home-show-app-labels'], ['showCec', 'home-show-cec'], ['showTvLogos', 'home-show-tv-logos'], ['showPointer', 'home-show-pointer']];
+const HOME_SHOW = [['showClock', 'home-show-clock'], ['showLastOn', 'home-show-last'], ['showAppCount', 'home-show-count'], ['showAppLabels', 'home-show-app-labels'], ['showCec', 'home-show-cec'], ['showPointer', 'home-show-pointer']];
 
 /*
  * The weather: off, from Home Assistant, or from Open-Meteo for a place found
@@ -1589,13 +1613,13 @@ let homeHaListReading = false;
 onHaEntitiesReset(() => { homeHaList = null; homeHaListReading = false; });
 
 haPickerRegister('home:info', {
-  listId: 'home-info-picker',
+  max: HOME_INFO_SLOTS,
   inputId: 'home-info-add',
   getUsedIds: () => (homeInfoList || []).map(l => l.entity),
   onPick: id => {
     const inp = q('home-info-add');
     if (inp) inp.value = id;
-    homeInfoAdd();
+    return homeInfoAdd();
   }
 });
 
@@ -1740,7 +1764,7 @@ function homeInfoDraw() {
 function homeInfoCommit(lines) {
   homeInfoList = lines;
   homeInfoDraw();
-  homeSaveLayout({ infoLines: lines });
+  return homeSaveLayout({ infoLines: lines });
 }
 
 function homeInfoAdd() {
@@ -1765,9 +1789,10 @@ function homeInfoAdd() {
   haPickerCloseAll();
   lines.push({ entity, attribute: '', label: '', before: '' });
   input.value = '';
-  homeInfoCommit(lines);
+  const saved = homeInfoCommit(lines);
   const hit = haEntityLookup(entity) || (homeHaList ? homeHaList.entities.find(e => e.id === entity) : null);
   homeInfoSay(t('home.info.added', 'Added {name} as line {n}.', { name: (hit && hit.name) || entity, n: lines.length }));
+  return saved;
 }
 
 function homeInfoRemove(i) {

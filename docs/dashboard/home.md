@@ -158,7 +158,7 @@ When Glasshouse is connected to Home Assistant and at least one entity is config
 
 * **Shared entity list:** Displays and controls the same entities configured for the control bar (`habar.json`), without maintaining a separate list.
 * **Sensors:** a temperature, humidity, power or other sensor shows its reading, with an icon for what it measures, and is not toggled.
-* **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button; clickable step buttons on focused adjustable tiles or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else.
+* **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button (a climate device switched back on returns to the mode it was in, such as **Dry**, and its tile names the mode); clickable step buttons on focused adjustable tiles or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else.
 * **Light colour and warmth:** Holding **OK** on a dimmable, colour-temperature, or colour light (with the arrows or the Magic Remote pointer), or clicking its colour dot, opens an overlay with brightness presets, white Kelvin presets within the bulb's range, and colour swatches. Holding **OK** on other tiles still opens Arrange mode.
 
 ![Home Assistant row on Glasshouse Home showing interactive light, thermostat, switch, fan, blinds, lock and scene tiles](../screenshots/home-ha-row.png)
@@ -333,7 +333,7 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 ![Home customisation on a C2, grouped under Starting up, Layout, Shown on Home, Live preview, Search and Animations](../screenshots/home-customisation.png)
 
 * While Glasshouse Home is on:
-    * **Starting up:** Open Home at power-on, Unresponsive remote control after a wake, Hide LG's Home while the TV starts.
+    * **Starting up:** Open Home at power-on, Let LG's Home open at power-on, Unresponsive remote control after a wake, Hide LG's Home while the TV starts.
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Sound when moving with the buttons, Sound when moving with the pointer, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
@@ -405,11 +405,15 @@ Each kind of motion has its own switch:
 
 Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch (`general.homeAutoLaunch`). While Glasshouse Home is on, the Home it opens is Glasshouse Home (see [Switching it on and off](launchers.md#switching-it-on-and-off)).
 
-With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**, and a change made there is taken as your choice and set back at the next start. Use this switch to change it. Your setting is put back in LG's menu when Glasshouse Home is switched off.
+With Quick Start+ off, every power-on is a full start, and LG's Home would come up first and stay for about 25 seconds before Glasshouse Home could take its place. So while Glasshouse Home is on, Glasshouse switches LG's own setting off and keeps your choice itself: the TV starts on its last input, and Glasshouse Home opens over it once it is ready, 25 to 40 seconds after power-on. LG's Home settings then show Home Auto Launch as **Recent Input**. Use this switch to change it. Once it has been switched off here, it stays off, even on TVs such as the CX that turn LG's own setting back on at every start. Until then, a change made in LG's menu is taken as your choice and set back at the next start. Your setting is put back in LG's menu when Glasshouse Home is switched off.
 
 For Glasshouse Home as soon as the TV is switched on, turn on Quick Start+ in LG's settings. Most power-ons are then a wake from standby, with Glasshouse Home already loaded, and it opens straight away. Some TVs still make a full start now and then, such as a C4, which powers off fully 4 hours after its last start.
 
 On webOS 5 and 6, Glasshouse Home runs beside LG's Home, and after some wakes from Quick Start+ the TV puts LG's Home in front by itself rather than its last input. Glasshouse Home is then opened over it, with LG's Home showing for about two seconds.
+
+#### Let LG's Home open at power-on
+
+Shown only while Quick Start+ is off, the only time it changes anything. Off by default: Glasshouse stops LG's Home opening when the TV is switched on (see above), and the TV starts on its last input. With an HDMI input as the last input, the TV can switch on the device on it over HDMI-CEC at every power-on. On, Glasshouse leaves LG's Open Home at power-on as you have it, as it does with Quick Start+ on: LG's Home opens first, and Glasshouse Home takes its place once it is ready, about 25 seconds after power-on. Changes made in LG's own settings are kept while this is on.
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
 
@@ -443,7 +447,7 @@ The badge appears once data is received, is kept when the TV restarts, and is hi
 
 Up to four lines of your own after the weather unless [another order](#order-beside-the-clock) is chosen, or before the clock in the Alternative View, each an icon, a name and a value: *Bin 1 · collected on Wednesday*, *PostNord · arrives tomorrow*, *Viscaria · 14.58 SEK*. For Home Assistant users. The setting chooses where they come from, and offers only what is set up: **Entities you pick** needs the [Home Assistant API](../HOME-ASSISTANT.md#reading-home-assistant-entities) on the Home Assistant tab, and **Sent by an automation** needs MQTT. With neither, the setting is not shown.
 
-* **Entities you pick (default):** each line reads a Home Assistant entity, every 30 seconds while Home is on screen. **Add a line** uses the Home Assistant entity picker (search by name, entity ID or unit, filter by entity type such as `Sensors` or `Weather`, and load more results on scroll), up to four, and says what it added, or why it could not. Each line can be moved or removed, and **Customise** gives it, all optional:
+* **Entities you pick (default):** each line reads a Home Assistant entity, every 30 seconds while Home is on screen. **Add a line** uses the Home Assistant entity picker (search by name, entity ID, unit or area, filter by entity type such as `Sensors` or `Weather` or by Home Assistant area, with entities grouped by area, unavailable ones marked and listed last, and more results loaded on scroll), up to four, picked one after another in its dialog until **Done** or all four are used, and says what it added, or why it could not. Each line can be moved or removed, and **Customise** gives it, all optional:
   * **Name:** shown in place of the entity's own name.
   * **Attribute:** one of its attributes in place of its state, such as `next_date` for a bin collection whose state is text.
   * **Text before:** a few words put in front of the value, such as *collected* or *arrives*, so a date reads *collected tomorrow*.
@@ -560,5 +564,5 @@ On webOS 10 the section has a switch at the top, with its warning, and nothing i
 
 ### IPTV
 
-The IPTV sub-tab chooses the playlists and channels: see [IPTV](iptv.md).
+Playlists, channels, guide and settings are on the [IPTV tab](iptv.md).
 

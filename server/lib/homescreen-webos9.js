@@ -15,11 +15,17 @@
  * all, so the checkpoints are deleted first: the TV makes new ones from the
  * fresh start (docs/development/TV-RESEARCH.md).
  *
+ * While Glasshouse Home has LG's Home's place its app is bind-mounted over
+ * LG's (lib/home-takeover.js), from the boot hook on, hiding the files read
+ * here. A bind of the folder above, which leaves that mount out, shows LG's
+ * own; it is made in /tmp only for the read and taken off again.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
 var path = require('path');
 var execFile = require('child_process').execFile;
+var execFileSync = require('child_process').execFileSync;
 var msg = require('./say').msg;
 
 var HOME_ID = 'com.webos.app.home';
@@ -38,8 +44,12 @@ var lunaFn = null;
 var homeDir = '/usr/palm/applications/com.webos.app.home/qml';
 var layoutDir = '/mnt/lg/cmn_data/manifest';
 var checkpointDirs = ['/tmp/checkpoint', '/mnt/lg/cmn_data/checkpoint'];
+var lgAppsView = '/tmp/glasshouse-lg-apps';
+var mountinfoPath = '/proc/self/mountinfo';
+var runSync = null;
 var webosVersion = null;
 var supportedCache = null;
+var homeAppCache = null;
 
 // Paths are options so test/test-homescreen.js can point them at a stand-in.
 function init(opts) {
@@ -48,8 +58,12 @@ function init(opts) {
   if (opts.homeDir) homeDir = opts.homeDir;
   if (opts.layoutDir) layoutDir = opts.layoutDir;
   if (opts.checkpointDirs) checkpointDirs = opts.checkpointDirs;
+  if (opts.lgAppsView) lgAppsView = opts.lgAppsView;
+  if (opts.mountinfoPath) mountinfoPath = opts.mountinfoPath;
+  runSync = opts.runSync || function (file, args) { execFileSync(file, args, { timeout: 4000 }); };
   webosVersion = opts.webosVersion || null;
   supportedCache = null;
+  homeAppCache = null;
 }
 
 function builtInPath() { return path.join(homeDir, 'UserInterfaceLayer', 'home_layoutShelfView.xml'); }
@@ -65,6 +79,37 @@ function readText(p) {
   try { return fs.readFileSync(p, 'utf8'); } catch (e) { return null; }
 }
 
+function appDir() { return path.dirname(homeDir); }
+
+function homeAppHidden() {
+  var line = ' ' + appDir() + ' ';
+  return (readText(mountinfoPath) || '').split('\n').some(function (l) { return l.indexOf(line) !== -1; });
+}
+
+// Files of LG's home app, from under Glasshouse Home's mount where that hides them.
+function readLgFiles(paths) {
+  var texts = paths.map(readText);
+  if (texts.every(function (t) { return t !== null; }) || !homeAppHidden()) return texts;
+  var mounted = false;
+  try {
+    try { fs.mkdirSync(lgAppsView); } catch (e) {}
+    runSync('/bin/mount', ['--bind', path.dirname(appDir()), lgAppsView]);
+    mounted = true;
+    texts = paths.map(function (p) {
+      return readText(path.join(lgAppsView, path.basename(appDir()), path.relative(appDir(), p)));
+    });
+  } catch (e) {
+    console.error('homescreen: could not read LG\'s home app under Glasshouse Home: ' + e.message);
+  }
+  if (mounted) {
+    try { runSync('/bin/umount', [lgAppsView]); } catch (e) {
+      try { runSync('/bin/umount', ['-l', lgAppsView]); } catch (e2) {}
+    }
+  }
+  try { fs.rmdirSync(lgAppsView); } catch (e) {}
+  return texts;
+}
+
 function itemTypes(xml) {
   var types = [];
   var re = /<item\s[^>]*type="([^"]+)"/g;
@@ -78,18 +123,34 @@ function itemTypes(xml) {
  * remove, and webOS 10 and later a Flutter one. A webOS 8 TV whose home app
  * reads the same file could be added once one has been tried.
  */
-function supported() {
-  if (supportedCache !== null) return supportedCache;
+function homeAppReadsLayout() {
+  if (homeAppCache !== null) return homeAppCache;
   var ok = /^9\./.test(String(webosVersion || ''));
   if (ok) {
-    var mainView = readText(mainViewPath()) || '';
-    var lgTypes = itemTypes(readText(builtInPath()));
+    var lg = readLgFiles([mainViewPath(), builtInPath()]);
+    var mainView = lg[0] || '';
+    var lgTypes = itemTypes(lg[1]);
     ok = mainView.indexOf(layoutDir + '/') !== -1 &&
       PARTS.every(function (p) { return lgTypes.indexOf(p.type) !== -1; });
   }
-  // A layout LG put there itself is left alone.
-  if (ok) ok = layoutFiles().every(function (f) { var t = readText(f); return t === null || t.indexOf(MARK) !== -1; });
-  supportedCache = ok;
+  homeAppCache = ok;
+  return ok;
+}
+
+function supported() {
+  if (supportedCache !== null) return supportedCache;
+  var ok = homeAppReadsLayout();
+  // A layout LG put there itself is left alone. Glasshouse Home's empty start
+  // layout is ours too, but it keeps aside whatever was there before and puts
+  // that back later, which may be LG's: the answer is not kept while it is in
+  // place, so setPart checks again what is under it.
+  var starting = false;
+  if (ok) ok = layoutFiles().every(function (f) {
+    var t = readText(f);
+    if (t !== null && t.indexOf(TAKEOVER_MARK) !== -1) { starting = true; return true; }
+    return t === null || t.indexOf(MARK) !== -1;
+  });
+  if (!starting) supportedCache = ok;
   return ok;
 }
 
@@ -139,7 +200,7 @@ function partDesc(id) {
 
 // LG's layout without the hidden parts' items, marked as ours.
 function buildLayout(shown) {
-  var lg = readText(builtInPath());
+  var lg = readLgFiles([builtInPath()])[0];
   if (lg === null) return null;
   var hidden = PARTS.filter(function (p) { return !shown[p.id]; }).map(function (p) { return p.type; });
   var lines = lg.split('\n').filter(function (line) {

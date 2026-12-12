@@ -294,6 +294,7 @@ function compute(sel, ctx) {
     if (a && a.logo) c.logo = a.logo;
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
+    if (a && a.radio) c.radio = true;
     if (a && (a.headers || a.drm || a.unsupported)) c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : 'format';
     if (!ctx.hasPlaylist(pl)) c.missing = true;
     else if (!a) {

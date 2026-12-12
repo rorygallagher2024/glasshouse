@@ -14,7 +14,7 @@ The top of every tab shows what the TV is doing: its state (On, Screen off, Scre
 
 ## Languages
 
-The dashboard and the TV app come in English, Arabic, Finnish, French, German (partly), Hungarian, Italian, Polish, Portuguese, Brazilian Portuguese, Russian, Spanish, Swedish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**. [Translating the dashboards](../STRINGS.md) explains how to add or improve one.
+The dashboard and the TV app come in English, Arabic, Czech, Finnish, French, German (partly), Hungarian, Italian, Polish, Portuguese, Brazilian Portuguese, Russian, Spanish, Swedish, Turkish and Vietnamese, all translated by the community. It follows the browser's language until one is chosen under **Preferences**. [Translating the dashboards](../STRINGS.md) explains how to add or improve one.
 
 The web dashboard serves its fonts locally, including Onest for Cyrillic headings in tabs and settings dialogs; see the [Apps headings](../screenshots/ru-apps-headings.png) and [Picture frame dialog](../screenshots/ru-picture-frame.png) in Russian.
 
@@ -46,7 +46,13 @@ Each tab has a link of its own, such as `/?tab=remote`. A tab whose feature the 
 
     ---
 
-    Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Minimal, Glasshouse Bar or your own. Also IPTV and Home Assistant on Home.
+    Glasshouse Home, an ad-free home screen in place of LG's, or another launcher: Glasshouse Minimal, Glasshouse Bar or your own, and Home Assistant on Home.
+
+-   **[IPTV](iptv.md)**
+
+    ---
+
+    M3U playlists, Xtream logins and Enigma2 satellite tuners, channel lineup, EPG guide, timeshift, PIN lock and recordings.
 
 -   **[Inputs](inputs.md)**
 

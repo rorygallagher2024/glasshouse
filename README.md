@@ -61,7 +61,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
 2. **[Controlling the TV without the cloud](https://rorygallagher2024.github.io/glasshouse/dashboard/control/).** A remote that comes up over any tab or sits on a phone's Home Screen, with a D-pad, touchpad and keyboard, plus volume, inputs, power, sleep timer, Game Optimizer, and much more.
 
-3. **[Watching IPTV](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Channels from your own IPTV playlist or a satellite receiver on your network, with a TV guide, catch-up, reminders and recording.
+3. **[Watching IPTV](https://rorygallagher2024.github.io/glasshouse/dashboard/iptv/).** Channels from your own IPTV playlist, a satellite receiver on your network or the free Free-TV list, with a TV guide, catch-up, reminders and recording.
 
 4. **[Picture and sound settings](https://rorygallagher2024.github.io/glasshouse/dashboard/picture/).** LG's picture and [sound](https://rorygallagher2024.github.io/glasshouse/dashboard/audio/) settings in one place, from white balance to AV sync, with a Reset back to LG's defaults. LG Wi-Fi soundbars can be controlled too.
 
@@ -77,7 +77,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
 10. **[Integrating the TV with a smart home](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/).** The MQTT bridge exposes the TV as a single device with its controls and telemetry, with Home Assistant support through MQTT Discovery and the same underlying interface available to other MQTT clients. An optional media player card brings power, volume, sources, apps and IPTV channels together, and button press events let your TV remote control your smart home.
 
-11. **[Controlling your home from the TV](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar).** A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
+11. **[Controlling your home from the TV](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar).** A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Hold the remote's microphone button to ask Home Assistant something, such as "is the back door locked?", and its answer shows at the top of the screen, without LG's voice assistant. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
 
 12. **[Seeing what the TV is actually doing](https://rorygallagher2024.github.io/glasshouse/dashboard/metrics/).** SoC temperature, CPU load, memory, Wi-Fi signal and throughput, storage health, watch time and much more.
 

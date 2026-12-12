@@ -32,7 +32,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     });
   }
 
-  function page(search) {
+  function page(search, launch) {
     var timers = [], nextId = 1, now = 1000;
     var xhrs = [], listeners = {}, replaced = [], closed = 0;
     var els = {};
@@ -50,7 +50,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var context = {
       document: document,
       location: { search: search, pathname: '/assets/habar.html', replace: function (u) { replaced.push(u); } },
-      window: { close: function () { closed++; }, PalmSystem: null },
+      window: { close: function () { closed++; }, PalmSystem: launch ? { launchParams: JSON.stringify(launch) } : null },
       XMLHttpRequest: XMLHttpRequest,
       Date: (function () {
         function FakeDate() { return new Date(now); }
@@ -137,6 +137,18 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(q.replaced.length, 1, 'loaded again once out of sight');
   assert.ok(/[?&]preload=1(&|$)/.test(q.replaced[0]));
   console.log('  ✓ an open bar that sees a new page loads it only after it is closed');
+
+  // Opened by the server where nothing keeps the bar preloaded (a webOS 4 TV
+  // with no key for it): the page starts afresh and can still be hidden as
+  // it loads, but the launch names the bar, so it opens once its state comes.
+  var opened = page('?t=3', { glasshouse: 'habar', t: 3 });
+  assert.ok(opened.answer('/api/ha/bar/state', state('aaa')));
+  assert.strictEqual(opened.document.body.className, 'on', 'an open from the server shows the bar');
+  // A preload, hidden with nothing naming the bar, stays out of sight.
+  var preloaded = page('?t=4', {});
+  assert.ok(preloaded.answer('/api/ha/bar/state', state('aaa')));
+  assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
+  console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
 
   console.log('ALL test-habar-page.js assertions passed!');
 }

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Bokeh",
+    "cs": "Bokeh",
     "es": "Bokeh",
     "fi": "Bokeh",
     "hu": "Bokeh",
@@ -12,10 +13,12 @@
     "pt-br": "Bokeh",
     "ru": "Боке",
     "sv": "Bokeh",
+    "tr": "Bokeh",
     "vi": "Bokeh"
   },
   "description": {
     "en": "Soft circles of light drifting in and out on black.",
+    "cs": "Měkké kruhy světla, které se na černém pozadí vynořují a mizí.",
     "es": "Círculos suaves de luz que aparecen y se desvanecen sobre negro.",
     "fi": "Pehmeitä valoympyröitä, jotka ilmestyvät ja katoavat mustalla taustalla.",
     "hu": "Lágy fénykörök úsznak be és ki fekete háttéren.",
@@ -25,6 +28,7 @@
     "pt-br": "Círculos suaves de luz que surgem e somem sobre o preto.",
     "ru": "Мягкие круги света проплывают и тают на чёрном фоне.",
     "sv": "Mjuka ljuscirklar som glider in och ut på svart.",
+    "tr": "Siyah üzerinde süzülerek belirip kaybolan yumuşak ışık halkaları.",
     "vi": "Những vòng sáng mềm mại trôi nổi rồi mờ dần trên nền đen."
   },
   "license": "MIT",

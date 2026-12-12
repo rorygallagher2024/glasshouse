@@ -812,6 +812,27 @@ audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
 - The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
   without, so it cannot stand in for Home's page in such tests.
 
+## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
+
+Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.
+
+- **`<video>` in an overlay covers the screen.** HLS (fMP4, H.265 or H.264) played smoothly in the card, but once it ran everything under the overlay window turned black: Glasshouse Home, and Glasshouse IPTV playing in Home, whose sound went on. All came back when the card closed. The picture is put on the video plane at the element's box, unclipped: `object-fit: cover` and `border-radius` do not reach it, and a 16:9 stream in a 4:3 box spilled out to the sides.
+- **WebCodecs decodes H.264, not H.265.** `VideoDecoder.isConfigSupported` answered true for `avc1.4d401f`, `avc1.640028` and `avc1.4d002a`, false for `hvc1`/`hev1` at levels 120 and 150. Software H.264 (`hardwareAcceleration: 'prefer-software'`) is there too.
+- **Hardware-decoded frames cannot be read.** With the default or `prefer-hardware`, frames come out as `NV12`, 1920x1080, `colorSpace` matrix `null`, with `copyTo` reporting planes at offset 0 and 2,073,600, stride 1920. A raw `copyTo` of one shows the decoded picture at other places in the buffer: the top of the picture at the end of the luma plane, its bottom at the start, bands of another row width between. `drawImage` and a `copyTo` into WebGL textures both show green and magenta streaks. Annex B samples with no `description`, in place of avcC, make no difference.
+- **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
+- **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
+
+## WebRTC in the camera card (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Found while playing a Ring doorbell's live view in the camera card, on 10 December 2026, with Home Assistant's Ring integration and a Ring Doorbell Pro 2.
+
+- **Ring's live view has no HLS stream.** Its `camera.*_live_view` entity has `supported_features` 2 (stream), yet `camera/stream` with `format: hls` answers "does not support streaming": Home Assistant plays it only over WebRTC (`camera/webrtc/offer`). Its `camera.*` entity without `_live_view` is the last recording, with no stream at all.
+- **Home Assistant's WebRTC signalling** over the websocket: `camera/webrtc/get_client_config` gives the ICE servers; `camera/webrtc/offer` (`entity_id`, `offer`, the SDP) is a subscription whose events are `session` (`session_id`), `answer` (`answer`), `candidate` (`candidate`, with `sdpMLineIndex`) and `error`; the client's candidates go with `camera/webrtc/candidate` (`entity_id`, `session_id`, `candidate`). With Ring the answer came about a second after the offer, the connection about 0.3 s after that, and the first frame about half a second later.
+- **The C2's browser** (Chrome 108) has `RTCPeerConnection`, receives H.264, VP8, VP9 and AV1, and has `MediaStreamTrackProcessor`, so the track's frames can be read as `VideoFrame`s and drawn through WebGL like the HLS player's, without a `<video>`, which covers the screen in an overlay window (above). The Ring picture (1536x1536) drew with the right colours; the card's web process used about 6 to 50% of a core.
+- **The B8's browser** (Chrome 53) has only `webkitRTCPeerConnection`, no `RTCRtpReceiver` and no `MediaStreamTrackProcessor` or `VideoDecoder`: frames could only be shown through `<video>`. It keeps the stills.
+- **A Ring camera's stills stop once its live view starts**: the card's picture went black for about two seconds between the two, until the card held the last still instead.
+- **A Generic camera with only a stream URL** (an RTSP feed of the same Ring cameras) gives a still from `camera_proxy` in about 3.7 s, but `camera_proxy_stream` (MJPEG) ends at once with no frames, so its card shows no picture on a TV without video.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing
@@ -1231,6 +1252,14 @@ Measured from bootd's log and each process's start time in `/proc/<pid>/stat`:
 - bootd signals `core-boot-done` at 16.1 s and Live TV is in front at 18 s, but the Homebrew Channel's service, which its `core-boot-done` activity starts, was started only at 27.5 s, and its `startup.sh` at about 29 s. It sleeps 2 s, then runs `init.d` with `run-parts`, one hook after the other.
 - `20-tvweb-services` took 7.2 s, almost all of it `systemctl daemon-reload`. With another hook that sleeps 5 s before its own work, `50-tvweb` started at about 50 s and Glasshouse Home was in front at 53.5 s.
 - With both hooks doing their work in the background, `50-tvweb` started at 32 s, Glasshouse Home was in place at 35 s, and bootd had it in front at 43.7 s.
+
+### A daemon-reload closes every web app (55QNED82B, webOS 11; C2, webOS 9.2.2)
+
+LG's `lsm-ready.path` (`PathExists=/tmp/lsm-ready`) starts `lsm-ready.target`, which wants `lsm-ready.service`: a oneshot with `RemainAfterExit=yes` and `ConditionPathExists=/tmp/boot-done` that stops and starts `webapp-mgr.service`, `booster.service` and `maliit-server.service`, closing every web app. systemd checks the path unit again at each `daemon-reload`, and `/tmp/lsm-ready` exists from about 15 s, so each reload starts the service again unless it is already active.
+
+- On a 55QNED82B (#2080), after a remote power-on it had been skipped at boot (no boot-done yet), so every reload after boot-done ran it. That closed the dashboard on each service switch, and about 60 s into a boot when the boot hook's reload finished after boot-done.
+- On an OLED42C24LA it had run at about 31 s into its last boot and stayed active, so reloads did nothing. After `systemctl stop lsm-ready.service` (no ExecStop, so only its state changes), a reload ran it and WebAppMgr's pid changed.
+- A runtime drop-in with `ConditionPathExists=!/run/tvweb-daemon-reload` skipped it when the flag was there as the start job ran: 20 ms after `daemon-reload` returned, so a flag removed as soon as the reload returned was too late. Written before a reload, the drop-in is loaded by that same reload.
 
 ## Replacing LG's Home under its id (webOS 9.2.2, G3)
 
@@ -2011,6 +2040,14 @@ When the TV boots into Active Standby, `QuickBootdMgr::startActiveStandbyForcedO
 Entering Suspend (`setPowerState`) clears the timer. When `rebootByOnRegular` occurs inside the 5-hour Nightly power-down window (e.g. 03:00–08:00), the TV transitions to Suspend roughly two minutes later, clearing the timer and preventing the 4 h forced shutdown.
 
 The refresh threshold is managed in memory via `luna://com.webos.service.qbd/getResetTime` and `com.webos.service.qbd/setResetTime {"timeMin": min}` (which forwards to `com.webos.service.aos`). Both answer `timeMin: 1440` by default. Raising `timeMin` dynamically pushes the threshold so that the reboot only fires during the nightly power-down window, avoiding daytime drops to Power Off (#1288).
+
+## When a suspend times out (C2, webOS 9.2.2 and 11)
+
+When tvpowerd asks its clients to get ready for Suspend and one does not answer in time, it restarts the TV instead, and the power-on reason is `rebootByTimeout`. The strings in tvpowerd on an OLED42C24LA name the client (`/power clientName: %s is no response`, `/power2 clientName: %s is no response`, `Prepare Suspend/Prepare Always Ready Timeout! Reboot To Suspend`) and the file it writes, `/mnt/lg/cmn_data/tvpower/timeout.log`. That is on flash, so it outlives the restart, which empties `/var/log/messages`. A C2 that had never timed out had no such file. `webos_offhistory` in the same folder records each switch-off time.
+
+On an OLED55C21LA on webOS 11 (#1995), with Stay connected and a 01:00 to 06:00 power-down window, this happened at 01:00 every night and, now and then, a few minutes after a switch-off. The TV was then fully off through the window, booted from scratch into Active Standby at 06:00 (reason `alwaysOn`, about 40 s up), and the 4-hour forced power-off timer above cut power just after 10:00. On the two mornings it was switched on and off again before 10:00 there was no power cut. An OLED42C24LA on webOS 9.2.2 with the same window suspended at 01:00 and resumed at 06:05 with its uptime intact, so no timer started.
+
+In tvpowerd, `startActiveStandbyForcedOffTimer` skips when it already knows Stay connected is on, but that skip leaves a running timer alone. `setPowerState` clears it on the way to Active (the TV switched on), and entering Suspend clears it. The `com.webos.service.qbd` test interface's `activeStandbyTime` only sets the length of the next timer, which starts about 10 s into boot. If the timer fires while the TV is not in Active Standby, it does nothing (`timer expired when state is not 'active standby'`).
 
 ## The TV's time zone (C5, webOS 10.3.1)
 
@@ -3111,6 +3148,14 @@ call `setEplAppInfo` when the screen saver closed, only at the next change of
 app. eplmanager has no getter for the app info it holds. The C2 on the same
 webOS starts its screen saver; whether it reports no OSD capture support was
 not checked.
+
+A B4 (webOS 10.3.2) refused the same way, 3 minutes after an app was opened
+from a custom launcher on Home and Home came back. Home handed over at a
+1-minute delay, `turnOnScreenSaver` still left it Active 1.5 s later. With Home
+in front and no app change logged, no screen saver came for the next 72
+minutes; after a later app change, the idle request 3 minutes on (tvpower's
+`[TIMER]ScreenSaver:180` expiring) went through. Why the lifted request and
+the idle requests in between were refused was not found.
 
 ## Home's snapshot (webOS 5.6.2, CX)
 
@@ -4516,6 +4561,9 @@ moves a command into a transient scope of its own.
 
 ## The No Signal screen (B8, webOS 4.4.3; C2, webOS 9.2.2)
 
+- On a C2 (webOS 9.2.2) each input (`com.webos.app.hdmi2`, `livetv`, ...) runs in its own `com.webos.app.inputcommon` process, restored by sam from the input app's CRIU checkpoint (`/tmp/checkpoint/com.webos.app.inputcommon`, from the copy in `/mnt/lg/cmn_data/checkpoint`). The checkpoint is of the launch about 5 s into boot (`parameters: {"snapshot": true}`, still in each restored process's `/proc/<pid>/cmdline`), before anything is mounted, so it holds LG's `Screensaver.qml`. A restore's `/proc/<pid>/stat` start time is when it was restored, so a process restored after the mount looks newer than it but draws LG's No Signal screen. A killed input is restored from the checkpoint again (seen for live TV: same pid, `stats-restore` touched). Going to Home and back to the input showed the mounted screen.
+- A MacBook asleep on a C2's HDMI 2 keeps the HDMI link up (`/proc/lg/hdmi20/port2/status`: PHY Lock 1, signal 0x0), so `com.webos.service.eim/getAllInputStatus` reports HDMI 2 with `activate: true` while the TV draws No Signal. `hdmiSignalExist` is false then, and true while the MacBook sends a picture. `com.webos.service.videooutput/getStatus` agrees: source 0x0, frame rate 0, muted.
+
 An input with nothing coming in shows a screen drawn by the input app,
 `com.webos.app.inputcommon`, a native QML app, in `Screensaver.qml`: under
 `qml/UserInterfaceLayer/Containers/BgViewLayer/` on the C2 and
@@ -4755,6 +4803,35 @@ Not yet confirmed on a TV: that a stored upload changes the file each time.
 The prefix is the mode name for SDR (`filmMaker`) and snake case for HDR
 (`hdr_cinema`, while the app sends `hdrCinema`).
 
+### Calibration storage on the C9 (webOS 4.10.2, firmware 05.50.00)
+
+On OLED65C9PUA, the picture settings service reads the selected picture mode
+using `input` and `dynamicRange`. Read its adjustment values with `input`,
+`pictureMode` and `_3dStatus` (`2d` in the tested modes). The settings service
+uses names such as `hdrCinema` and `dolbyHdrCinema`, while stored calibration
+files use underscore names such as `hdr_cinema`. A request that named an
+unavailable key failed as a whole. Reading the picture category and checking
+the dimensions echoed in the reply returned 30 contexts across the default
+input and HDMI 1–4, covering two modes each for SDR, HDR10 and Dolby Vision.
+
+The capture found LUTs, matrices and flags in
+`/mnt/lg/cmn_data/external_pqldb` and a Dolby Vision user display configuration
+in `/mnt/lg/cmn_data/dolby`. These files are separate from the picture settings
+returned by the settings service and the factory white balance returned by the
+system property service.
+
+Two reads of the software-declared 32 KiB physical EEPROM extent matched byte
+for byte, and all 18 factory white-balance values agreed with that image. Two
+reads of the 8 MiB eMMC NVM partition also matched each other. A read-only
+comparison before and after capture found the stored calibration files, factory
+white balance and OLED protection settings unchanged.
+
+Recovery after a factory reset remains untested. A restore would need to
+identify the TV and panel, determine which records survive a reset, and verify
+the order in which values and calibration files are reapplied and reloaded.
+Repeated reads establish that those bytes were captured consistently. A
+restore still needs measurement on a separate C9 with its own calibration.
+
 ## HDMI audio capability reporting on the C4 (webOS 10.3.1)
 
 On OLED77C47LA.DVSQLJP firmware 33.31.68 with an SN8Y over HDMI 2 eARC,
@@ -4809,6 +4886,22 @@ presses were each reported. Pressing a volume key on the remote, or calling
 What the TV sends is logged as `TX`
 (its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also
 holds LG's own state dumps between the messages, and is rotated.
+
+## A sound system's volume on webOS 11 (C6, webOS 11.1, Sonos Beam)
+
+Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
+
+- LG's CEC log is there as on webOS 10: `/var/log/cecmessages`, with
+  `/tmp/var/log/cecmessages` the same file. Each volume press is a
+  `TX054441` or `TX054442` and a `TX0545`, and the Beam answers with a
+  `<Report Audio Status>` (`RX507A` and the level) within half a second. One
+  press moves the Beam's level by one or two.
+- `com.webos.surfacemanager.volumeOSD` is read by webOS 11's surface-manager
+  too: `setConfigs` with `false` removed LG's volume bar at once, with nothing
+  restarted. `getConfigs` gave `true` before it was set.
+- A launch of an overlay web app that is already loaded, carrying the level
+  as its parameters, was answered in 40 to 100 ms, thirty in a row while a
+  volume key was held, and the bar followed the level.
 
 ## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
@@ -4879,3 +4972,32 @@ press and the release without waiting for an answer
 (`/api/remotekeys/brightness/hold`), and the server writes each step, repeats
 it while the key is held and opens the level bar's app. On webOS 5 to 10 the
 filter keeps doing this itself.
+
+## Voice control services and dynamic helpers (C2, webOS 9.2.2)
+
+Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone
+switch (#1797):
+
+- Three `Type=static` Luna services run as standalone systemd units with no reverse
+  dependencies beyond `webos-cbd.target` and `webos-mbd.target`:
+  `voiceinput.service` (1.2 MB), `voiceconductor.service` (3.6 MB) and
+  `com.webos.service.microphone.service` (0.5 MB; 2024 LG header, absent on older
+  webOS versions). None of these units exist on a B8 (webOS 4.4.3).
+- While running, the voice stack also launches `Type=dynamic` helper daemons under
+  `ls-hubd`: `voiceinput_sound` (5.5 MB RSS), `voiceinput_preprocessor` (6.0 MB),
+  `voiceinput_hidraw` (4.6 MB, holding `/dev/hidraw0` open) and `voiceclick`
+  (8.4 MB), plus `voiceinput_network` when used.
+- Masking and stopping only the three systemd units mid-session leaves those dynamic
+  helpers running until reboot. Sending `SIGTERM` to them after masking the three
+  units stops them cleanly and nothing else on the TV respawns them; unmasking and
+  starting the three units restores them cleanly.
+
+## Launching an app while it updates (B4, webOS 10.3.2)
+
+Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
+1.1.25 to 1.1.26: the install closed the running app, and
+`com.webos.applicationManager/launch` for it answered `returnValue: false`,
+`errorCode: -102`, `errorText: "app is locked"`, still so 10 seconds later.
+Three minutes later, with the install done, the same launch opened it. An app
+that is not installed answers -101 "not exist", so -102 says the app is still
+there.

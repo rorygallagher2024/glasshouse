@@ -57,6 +57,7 @@ function luna(uri, params, cb) {
     if (tv.chainStops && params.configs[rk.CONFIG_KEY]) return;
     if (params.configs[rk.CONFIG_KEY]) { tv.chain = params.configs[rk.CONFIG_KEY].slice(); tv.chainWrites++; }
     if (params.configs[rk.MAP_KEY]) { tv.keys = JSON.parse(JSON.stringify(params.configs[rk.MAP_KEY])); tv.keysWrites++; }
+    if (params.configs['glasshouse.volumeHdr'] !== undefined) tv.hdr = params.configs['glasshouse.volumeHdr'];
   } else if (uri === 'com.webos.applicationManager/listApps') {
     r.apps = APPS;
   } else if (uri === 'com.webos.service.settings/getSystemSettings') {
@@ -745,7 +746,7 @@ step(function (next) {
         assert.equal(JSON.parse(f.launched[1].params).glasshouse, 'guide');
         rk.getRemoteKeys(guard(function (after) {
           var guide = after.keys.filter(function (k) { return k.key === 'guide'; })[0];
-          assert.strictEqual(guide.opens, 'Glasshouse Home\'s guide');
+          assert.strictEqual(guide.opens, 'Glasshouse IPTV guide');
           // Glasshouse Home switched off: Guide is LG's again, the choice kept for its return.
           on = false;
           rk.availabilityChanged();
@@ -755,7 +756,7 @@ step(function (next) {
             assert.strictEqual(loadFilter().handle(1003, true, false), 'next');
             rk.getRemoteKeys(guard(function (whileOff) {
               var g = whileOff.keys.filter(function (k) { return k.key === 'guide'; })[0];
-              assert.strictEqual(g.opens, 'Glasshouse Home\'s guide', 'saved guide keeps its label while unavailable');
+              assert.strictEqual(g.opens, 'Glasshouse IPTV guide', 'saved guide keeps its label while unavailable');
               on = true;
               rk.availabilityChanged();
               setTimeout(function () {
@@ -1549,6 +1550,77 @@ step(function (next) {
               }));
             }));
           }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
+// reading LS.audioService, puts the filter in with no key set, and has the server follow HDR.
+step(function (next) {
+  freshTv();
+  var starfish = path.join(dir, 'StarfishVolume.qml');
+  var picture = { hdr_mode: 'sdr' };
+  var init = function () {
+    // As the steps around this one have it, with LG's volume view and the picture engine added.
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+      starfishVolume: starfish, readPicture: function () { return picture; },
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) {
+        bar.calls.push(action);
+        process.nextTick(function () { cb({ ok: action !== 'install' || bar.installs }); });
+      },
+      onInputBarKey: function () { bar.pokes++; } });
+  };
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  init();
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.getRemoteKeys(guard(function (none) {
+    assert.strictEqual(none.volumeStyleOffered, false, 'not offered without LG\'s volume view (a B8, webOS 11)');
+    assert.strictEqual(none.volumeStyle, 'lg');
+    rk.setVolumeStyle('dial', guard(function (refused) {
+      assert.strictEqual(refused.ok, false, 'nor can it be chosen there');
+      fs.writeFileSync(starfish, 'BaseView { property int v: LS.audioService.volume }');
+      init();
+      rk.setVolumeStyle('round', guard(function (bad) {
+        assert.strictEqual(bad.ok, false, 'only lg, dial or slim');
+        rk.setVolumeStyle('dial', guard(function (on) {
+          assert.ok(on.ok, on.error);
+          assert.ok(ours(), 'the filter goes in with no key set');
+          assert.strictEqual(tv.keys.volumeStyle, 'dial', 'and is told the look');
+          assert.strictEqual(tv.keys.volumeHdrDim, undefined, 'dimming is on unless switched off');
+          assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).volumeStyle, 'dial', 'kept in the file');
+          assert.strictEqual(tv.hdr, false, 'the server follows HDR: SDR now');
+          picture = { hdr_mode: 'hdr10' };
+          setTimeout(function () {
+            assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
+            rk.getRemoteKeys(guard(function (r) {
+              assert.strictEqual(r.volumeStyleOffered, true);
+              assert.strictEqual(r.volumeStyle, 'dial');
+              assert.strictEqual(r.volumeHdrDim, true);
+              rk.setVolumeHdrDim(false, guard(function (dimOff) {
+                assert.ok(dimOff.ok, dimOff.error);
+                assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
+                assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
+                rk.setVolumeStyle('slim', guard(function (slim) {
+                  assert.ok(slim.ok, slim.error);
+                  assert.strictEqual(tv.keys.volumeStyle, 'slim');
+                  rk.setVolumeHdrDim(true, guard(function () {
+                    rk.setVolumeStyle('lg', guard(function (back) {
+                      assert.ok(back.ok, back.error);
+                      assert.strictEqual(tv.keys.volumeStyle, undefined, 'LG\'s own: the filter leaves the volume alone');
+                      assert.strictEqual(fs.existsSync(MAP), false, 'and nothing is kept');
+                      console.log('  \u2713 the volume display is offered only where LG\'s volume view reads LS.audioService, puts the filter in, reaches it, and follows HDR while dimming is on');
+                      init();
+                      fs.unlinkSync(starfish);
+                      next();
+                    }));
+                  }));
+                }));
+              }));
+            }));
+          }, 1200);
         }));
       }));
     }));

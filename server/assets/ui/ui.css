@@ -970,34 +970,43 @@ select.pill-sel.ss-sel{display:inline-block;width:100%;max-width:340px;height:48
 .ss-ent-wrap .ss-ent-btn:last-of-type{border-top-right-radius:var(--r-sm);border-bottom-right-radius:var(--r-sm)}
 .ss-ha-list{max-height:260px;padding:4px 0}
 .ss-ha-empty{padding:12px 14px;font-size:14px;color:var(--w70)}
-/* Reusable Home Assistant entity picker (.ha-picker) */
-.ss-pick-list.ha-picker{
-  display:flex;flex-direction:column;max-height:min(460px,65vh);padding:0;overflow:hidden;
-  border-color:var(--w25);box-shadow:0 16px 40px rgba(0,0,0,.55)
+/* Reusable Home Assistant entity picker: one dialog, where to look on the
+   left (search, types, areas) and the entities on the right in a grid. */
+html.ha-pk-lock{overflow:hidden}
+.ha-pk-modal{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;
+  padding:24px;background:rgba(0,0,0,.65)}
+.ha-pk-modal[hidden]{display:none !important}
+.ha-pk-dialog{
+  width:min(1240px,100%);height:min(860px,100%);display:grid;grid-template-columns:300px minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);background:var(--bg);border:1px solid var(--w25);border-radius:var(--r-lg);
+  box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden
 }
-.ha-picker[hidden]{display:none !important}
-.ha-pk-head{
-  flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 9px;
-  border-bottom:1px solid var(--w12);background:var(--bg)
+.ha-pk-top{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:18px 20px 16px;border-bottom:1px solid var(--w12)}
+.ha-pk-heading{flex:1;min-width:0}
+.ha-pk-title{margin:0;font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:var(--h-sec);line-height:1.2;color:var(--w100)}
+.ha-pk-meta{margin-top:4px;font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums;letter-spacing:.01em}
+button.ha-pk-reset,button.ha-pk-done{
+  flex:none;min-height:38px;padding:0 14px;border-radius:var(--r-sm);
+  font:500 12px/1 'Manrope',sans-serif;letter-spacing:.06em;text-transform:uppercase
 }
-.ha-pk-search-row{display:flex;align-items:center;gap:8px}
+button.ha-pk-reset{border:1px solid var(--w12);color:var(--w70);background:transparent}
+button.ha-pk-reset:hover{color:var(--w100);border-color:var(--w40)}
+button.ha-pk-done{color:var(--btn-on-fg);background:var(--w100);border:1px solid var(--w100)}
+.ha-pk-rail{display:flex;flex-direction:column;gap:18px;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px 14px 20px 20px;border-right:1px solid var(--w12)}
 .ha-picker .ha-pk-search{
-  flex:1 1 auto;width:100%;min-width:0;height:36px;min-height:36px;padding:6px 10px;margin:0;
+  flex:none;width:100%;box-sizing:border-box;height:40px;padding:8px 12px;margin:0;
   border:1px solid var(--edge);border-radius:var(--r-sm);background:var(--w06);
-  color:var(--w100);font:400 13.5px/1.3 'Manrope',sans-serif;letter-spacing:.01em;outline:none
+  color:var(--w100);font:400 14px/1.3 'Manrope',sans-serif;letter-spacing:.01em;outline:none
 }
 .ha-picker .ha-pk-search:focus{border-color:var(--w100);background:transparent}
 .ha-picker .ha-pk-search::placeholder{color:var(--w60)}
-button.ha-pk-reset{
-  flex:none;min-height:36px;padding:0 10px;border:1px solid var(--w12);border-radius:var(--r-sm);
-  font:500 12px/1 'Manrope',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--w70)
-}
-button.ha-pk-reset:hover{color:var(--w100);border-color:var(--w40)}
-.ha-pk-chips{
-  display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:thin
-}
+.ha-pk-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ha-pk-sec[hidden]{display:none}
+.ha-pk-sec-h{font:600 11px/1.2 'Manrope',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--w60)}
+.ha-pk-chips{display:flex;flex-wrap:wrap;gap:6px}
 button.ha-pk-chip{
-  flex:none;display:inline-flex;align-items:center;gap:5px;min-height:0;height:27px;padding:0 10px;
+  flex:none;display:inline-flex;align-items:center;gap:5px;min-height:0;height:28px;padding:0 10px;
   border-radius:999px;border:1px solid var(--w12);background:transparent;color:var(--w70);
   font:500 12px/1 'Manrope',sans-serif;letter-spacing:.01em;text-transform:none;white-space:nowrap
 }
@@ -1007,18 +1016,38 @@ button.ha-pk-chip.on:hover{color:var(--btn-on-fg);border-color:var(--w100)}
 button.ha-pk-chip.ha-pk-chip-unit{border-style:dashed}
 button.ha-pk-chip.ha-pk-chip-unit.on{border-style:solid}
 .ha-pk-chip-n{font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
-.ha-pk-meta{font-size:12px;color:var(--w60);font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.ha-pk-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
-.ha-pk-opt{
-  padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--w06);
-  display:flex;flex-direction:column;gap:4px;transition:background-color .12s ease
+.ha-pk-areas{display:flex;flex-direction:column;gap:2px}
+button.ha-pk-area-opt{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:34px;padding:0 10px;
+  border:0;border-radius:var(--r-sm);background:transparent;color:var(--w80);text-align:left;
+  font:500 13.5px/1.25 'Manrope',sans-serif;letter-spacing:.01em;text-transform:none
 }
-.ha-pk-opt:last-of-type{border-bottom:0}
-.ha-pk-opt:hover,.ha-pk-opt.act{background:rgba(var(--fg),.08)}
-.ha-pk-opt.is-current{box-shadow:inset 3px 0 0 var(--green);background:color-mix(in srgb,var(--green) 7%,transparent)}
+button.ha-pk-area-opt:hover{background:rgba(var(--fg),.06);color:var(--w100)}
+button.ha-pk-area-opt.on{background:var(--w10);color:var(--w100);box-shadow:inset 3px 0 0 var(--w100)}
+.ha-pk-area-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ha-pk-body{
+  min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px 20px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-content:start;gap:8px
+}
+/* Flush with the top of the list, so nothing shows above it as it scrolls. */
+.ha-pk-group{
+  grid-column:1/-1;position:sticky;top:0;z-index:1;margin:0 -20px;padding:16px 20px 8px;background:var(--bg);
+  font:600 11px/1.2 'Manrope',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--w60)
+}
+.ha-pk-body>.ss-ha-empty,.ha-pk-body>.ha-pk-more{grid-column:1/-1}
+.ha-pk-body>.ha-pk-opt:first-child{margin-top:16px}
+.ha-pk-opt{
+  padding:10px 12px;cursor:pointer;border:1px solid var(--w10);border-radius:var(--r-sm);min-width:0;
+  display:flex;flex-direction:column;gap:5px;transition:background-color .12s ease,border-color .12s ease
+}
+.ha-pk-opt:hover,.ha-pk-opt.act{background:rgba(var(--fg),.07);border-color:var(--w25)}
+.ha-pk-opt.is-current{border-color:color-mix(in srgb,var(--green) 55%,transparent);background:color-mix(in srgb,var(--green) 7%,transparent)}
+.ha-pk-opt.is-used{cursor:default;opacity:.6}
+.ha-pk-opt.is-used:hover{background:transparent;border-color:var(--w10)}
+.ha-pk-opt.is-unavail .ha-pk-name,.ha-pk-opt.is-unavail .ha-pk-id{opacity:.55}
 .ha-pk-row1{display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
 .ha-pk-name{
-  font:600 13.5px/1.35 'Manrope',sans-serif;color:var(--w100);
+  font:600 14px/1.35 'Manrope',sans-serif;color:var(--w100);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0
 }
 .ha-pk-badges{display:inline-flex;align-items:center;gap:6px;flex:none}
@@ -1032,7 +1061,10 @@ button.ha-pk-chip.ha-pk-chip-unit.on{border-style:solid}
 }
 .ha-pk-tag.cur{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .ha-pk-tag.used{color:var(--w70);background:var(--w10)}
+.ha-pk-tag.off{color:var(--w60);background:var(--w06)}
+.ha-pk-tag.video{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .ha-pk-row2{display:flex;align-items:center;gap:7px;min-width:0}
+.ha-pk-where{flex:none;margin-left:auto;font-size:12px;color:var(--w60);white-space:nowrap}
 .ha-pk-dom{
   flex:none;font:600 10.5px/1 'Manrope',sans-serif;letter-spacing:.04em;text-transform:uppercase;
   padding:2px 6px;border-radius:var(--r-sm);color:var(--purple-t);background:color-mix(in srgb,var(--purple-t) 14%,transparent)
@@ -1050,11 +1082,24 @@ mark.ha-pk-hl{
   border-radius:2px;padding:0 1px
 }
 button.ha-pk-more{
-  display:block;width:calc(100% - 24px);margin:8px 12px;min-height:36px;padding:6px 12px;
+  display:block;width:100%;margin:8px 0 0;min-height:38px;padding:6px 12px;
   border:1px dashed var(--w25);border-radius:var(--r-sm);background:transparent;
   color:var(--w80);font:500 12.5px/1.2 'Manrope',sans-serif;letter-spacing:.02em;text-transform:none
 }
 button.ha-pk-more:hover{color:var(--w100);border-color:var(--w60);background:rgba(var(--fg),.04)}
+/* A phone: the whole screen, the filters above the list as rows that scroll sideways. */
+@media (max-width:760px){
+  .ha-pk-modal{padding:0}
+  .ha-pk-dialog{width:100%;height:100%;border:0;border-radius:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  .ha-pk-top{padding:14px 16px 12px}
+  .ha-pk-rail{overflow:visible;gap:10px;padding:12px 16px;border-right:0;border-bottom:1px solid var(--w12)}
+  .ha-pk-sec-h{display:none}
+  .ha-pk-chips,.ha-pk-areas{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;gap:6px}
+  button.ha-pk-area-opt{flex:none;width:auto;min-height:28px;height:28px;padding:0 10px;border:1px solid var(--w12);border-radius:999px;font-size:12px}
+  button.ha-pk-area-opt.on{box-shadow:none;background:var(--w100);border-color:var(--w100);color:var(--btn-on-fg)}
+  .ha-pk-body{padding:0 16px 16px;grid-template-columns:minmax(0,1fr)}
+  .ha-pk-group{margin:0 -16px;padding:14px 16px 8px}
+}
 .ss-ent-label-row,.ss-li-label{display:flex;align-items:center;gap:10px;margin-top:6px}
 .ss-ent-label-row label,.ss-li-label label{font-size:14px;color:var(--w80);min-width:48px;flex-shrink:0}
 .ss-ent-label-row input,.ss-li-label input{
@@ -1434,7 +1479,7 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 /* Settings tables sit side by side in at most two responsive columns on wide
    screens so each switch sits beside its label, collapsing cleanly to one
    column on narrow viewports. */
-#advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#remotepane .prot-table,#audiopane .prot-table,#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid):not(.apps-surface),#homepane .prot-table:not(#home-rows .prot-table):not(#home-recents .prot-table):not(#home-ch-list),#hw-specs,.pv-adid-rows{
+#advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#remotepane .prot-table,#audiopane .prot-table,#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid):not(.apps-surface),#homepane .prot-table:not(#home-rows .prot-table):not(#home-recents .prot-table):not(#home-ch-list),#iptvpane .prot-table,#hw-specs,.pv-adid-rows{
   display:grid;column-gap:clamp(30px,4vw,52px);
   grid-template-columns:repeat(auto-fill,minmax(min(100%,max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))),1fr))}
 .row-alone,.home-weather-place,#ssh-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
@@ -1443,10 +1488,10 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
    rule still crosses the page. Two columns start at 680px plus the gap. */
 #audiopane .prot-table{container-type:inline-size}
 @container (min-width:732px){#audiopane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
-#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row{align-items:flex-start;padding:16px 0}
-#advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
-#advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
-#advpane .prot-status,#serverpane .prot-status,#inputspane .prot-status,#remotepane .prot-status,.home-custom-table .prot-status{padding-top:2px}
+#advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
+#advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
+#advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc,#iptvpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
+#advpane .prot-status,#serverpane .prot-status,#inputspane .prot-status,#remotepane .prot-status,.home-custom-table .prot-status,#iptvpane .prot-status{padding-top:2px}
 #pv-adv{margin-top:clamp(36px,5vw,56px)}
 #pv-adv>summary{border-top:0;min-height:0;align-items:center}
 #pv-adv[open]>summary{margin-bottom:22px}
@@ -1567,7 +1612,9 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 /* ---- The live connection: the TV, the link and how it last went, and the far end, side by side ---- */
 .mqtt-net{max-width:980px;margin-top:18px;border:1px solid var(--w12);
   background:linear-gradient(90deg,var(--w06),transparent);border-radius:var(--r-lg);padding:12px 14px}
-.ha-bar-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
+.ha-bar-section,.ha-voice-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
+.ha-voice-section .pv-table{margin-top:12px}
+.ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
 @media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
 .ha-bar-side,.ha-bar-main{min-width:0}
@@ -1592,6 +1639,8 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .ha-bar-label{width:100%;min-width:0;box-sizing:border-box;height:34px;font-family:'Manrope';font-size:13px;color:var(--w100);background:transparent;border:1px solid var(--edge);padding:0 10px;border-radius:var(--r-sm);outline:none}
 .ha-bar-label:focus{border-color:var(--w100)}
 .ha-bar-ctl[aria-pressed="false"]{color:transparent}
+.ha-bar-ctl.ha-bar-full svg{display:block;margin:auto}
+.ha-bar-ctl.ha-bar-full[aria-pressed="false"]{color:var(--w40)}
 .ha-bar-legend{margin-top:10px;max-width:none;display:flex;align-items:center;gap:8px}
 /* The Control button as the rows draw it, smaller, so the note points at it. */
 .ha-bar-legend-box{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--edge);border-radius:var(--r-sm);color:var(--w80);font-size:13px;line-height:1}
@@ -2403,7 +2452,7 @@ button.tools-jump:active{background:var(--w80)}
 .soundbar-range input{width:100%;min-width:0;margin:0;height:28px}
 .soundbar-range .num{min-width:3ch;font-variant-numeric:tabular-nums}
 .soundbar-connect{display:grid;gap:8px;max-width:24rem;padding:8px 0 2px}
-#audio-bar-host{min-width:0;width:100%;padding:9px 12px;font:inherit;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
+#audio-bar-host,#audio-sonos-host{min-width:0;width:100%;padding:9px 12px;font:inherit;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
 .soundbar-actions{margin-top:4px}
 .soundbar-actions .pill,.soundbar-head .pill{min-width:0;padding-inline:16px;min-height:36px}
 .audio-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 18px}
@@ -2600,11 +2649,9 @@ span.pic-tick{cursor:default}
 .home-subnav{margin:6px 0 20px}
 #homepane[data-home-view="rows"] [data-home-sub]:not([data-home-sub="rows"]),
 #homepane[data-home-view="appearance"] [data-home-sub]:not([data-home-sub="appearance"]),
-#homepane[data-home-view="behavior"] [data-home-sub]:not([data-home-sub="behavior"]),
-#homepane[data-home-view="iptv"] [data-home-sub]:not([data-home-sub="iptv"]){display:none !important}
+#homepane[data-home-view="behavior"] [data-home-sub]:not([data-home-sub="behavior"]){display:none !important}
 #homepane[data-home-view="rows"] #home-g-layout .pv-g,
-#homepane[data-home-view="appearance"] #home-g-motion .pv-g,
-#homepane[data-home-view="iptv"] #home-more > .pv-g[data-home-sub="iptv"]{margin-top:0}
+#homepane[data-home-view="appearance"] #home-g-motion .pv-g{margin-top:0}
 /* Its folding sections read as rows of the list above: a row's title, the
    count and the plus at the right, a row's rule beneath. */
 #home-custom .pv-d>summary{font-family:'Manrope',sans-serif;font-weight:600;font-size:var(--h-row);letter-spacing:.02em;
@@ -2801,8 +2848,6 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .hm-inpbar-tile b{flex:1;height:2.5px;border-radius:1px;background:currentColor;opacity:.75}
 .hm-inpbar-tile.focus{opacity:1;background:#fff;color:#111;border-color:#fff;transform:scale(1.06)}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}
-/* Art: a landscape painting on black, its label in a corner. */
-  background:linear-gradient(180deg,#6f8fb0 0%,#c9b48a 46%,#7d8a52 47%,#4d5a33 100%)}
 #home-rows{margin-top:14px}
 .home-row{border-top:1px solid var(--edge);padding:10px 0}
 .home-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
@@ -3025,6 +3070,7 @@ button.set-item:hover{color:var(--w100)}
 /* Picture frame on the Screensaver and Inputs tabs: what it shows now. */
 .ns-hero{margin-top:16px}
 .inputs-frame{margin-top:18px;max-width:560px}
+.inputs-saver{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
 .inputs-frame .ss-art-now{margin-bottom:4px}
 .ss-art-summary{margin-top:12px;max-width:340px}
 .ss-art-now{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px 14px;align-items:center;max-width:340px}
@@ -3079,14 +3125,176 @@ button.set-item:hover{color:var(--w100)}
 .nav-shortcut-pin:hover{background:var(--w12);color:var(--w100)}
 .nav-shortcut-pin:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 @media(max-width:700px){.global-search-backdrop{padding:24px 12px}.global-search-results{max-height:60vh}}
-/* IPTV's add and edit form: the dashboard's search field, one per line. */
-.home-tv-form{margin-top:14px;padding-top:14px;border-top:1px dashed var(--edge);max-width:520px}
+/* ---- IPTV tab (assets/ui/iptv.js) ---- */
+.iptv-hero{border:1px solid var(--w12);border-radius:var(--r-lg);
+  background:linear-gradient(180deg,var(--w06),transparent 80%);overflow:hidden}
+[data-theme="light"] .iptv-hero{background:#fff;border-color:rgba(var(--fg),.11);box-shadow:0 2px 12px rgba(0,0,0,.045)}
+.iptv-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  padding:22px clamp(20px,2.6vw,28px) 20px}
+.iptv-hero-empty{padding:24px clamp(20px,2.6vw,28px) 26px}
+.iptv-hero-info{min-width:0;flex:1 1 320px}
+.iptv-hero-title{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(22px,2.2vw,28px);
+  line-height:1.18;letter-spacing:-.01em;color:var(--w100)}
+.iptv-hero-desc{margin-top:6px;font-size:14.5px;line-height:1.5;color:var(--w70);max-width:64ch}
+.iptv-hero-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:2px}
+button.pill.iptv-primary{background:var(--w100);color:var(--btn-on-fg);border-color:var(--w100);font-weight:600}
+button.pill.iptv-primary:hover{background:var(--w90);border-color:var(--w90);color:var(--btn-on-fg)}
+button.pill.iptv-primary:disabled{opacity:.4;cursor:not-allowed}
+.iptv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--w10)}
+.iptv-stat{padding:14px clamp(16px,2.2vw,24px);display:flex;flex-direction:column;gap:2px;min-width:0}
+.iptv-stat+.iptv-stat{border-left:1px solid var(--w10)}
+.iptv-stat-v{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(20px,2vw,26px);
+  line-height:1.15;color:var(--w100);font-variant-numeric:tabular-nums}
+.iptv-stat-k{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60)}
+/* No source yet: what IPTV gives, the three kinds of source, and the free list to start with. */
+.iptv-gets{margin:12px 0 0;padding-left:18px;font-size:14.5px;line-height:1.6;color:var(--w80)}
+.iptv-add-lead{margin-top:20px;font-size:14px;line-height:1.5;color:var(--w60);max-width:64ch}
+.iptv-add-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.iptv-free{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:22px;padding-top:20px;border-top:1px solid var(--w10)}
+.iptv-free-text{flex:1 1 320px;min-width:0}
+.iptv-free-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:17px;color:var(--w100)}
+.iptv-free-desc{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--w60);max-width:72ch}
+/* Without Watch and Settings above it, the first section keeps its distance from the header. */
+.iptv-hero+[data-iptv-sub]{margin-top:clamp(28px,3.5vw,40px)}
+.home-tv-kinds{margin:0 0 16px}
+button.iptv-add-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 20px;
+  border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02);
+  color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;
+  transition:border-color .16s ease,background-color .16s ease}
+button.iptv-add-card:hover{border-color:var(--w40);background:var(--w06)}
+button.iptv-add-card:focus-visible{outline:2px solid var(--w90);outline-offset:3px}
+button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
+[data-theme="light"] button.iptv-add-card{background:rgba(var(--fg),.015)}
+[data-theme="light"] button.iptv-add-card:hover{background:rgba(var(--fg),.04)}
+.iptv-add-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:17px;line-height:1.25;color:var(--w100)}
+.iptv-add-desc{font-size:13.5px;line-height:1.5;color:var(--w60)}
+.iptv-sec-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding-bottom:12px;border-bottom:1px solid var(--w10);margin-bottom:16px}
+.iptv-sec-head .pv-sec{margin:0;padding:0;border:0}
+.iptv-sec-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.iptv-sources{display:flex;flex-direction:column;gap:12px}
+.iptv-source-card{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  padding:16px 20px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02)}
+[data-theme="light"] .iptv-source-card{background:#fff;border-color:rgba(var(--fg),.11)}
+.iptv-source-main{min-width:0;flex:1 1 300px}
+.iptv-source-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iptv-dot{width:8px;height:8px;border-radius:50%;background:var(--w35);flex:none}
+.iptv-dot.ok{background:var(--green)}
+.iptv-dot.busy{background:var(--cand)}
+.iptv-dot.err{background:var(--red)}
+.iptv-source-name{font-size:15.5px;font-weight:600;color:var(--w100)}
+.iptv-kind-badge{font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--w70);padding:2px 8px;border:1px solid var(--w12);border-radius:999px;background:var(--w06)}
+.iptv-source-meta{margin-top:6px;font-size:13.5px;color:var(--w60);line-height:1.45}
+.iptv-source-note{margin-top:6px;font-size:13px;color:var(--w60);line-height:1.45}
+.iptv-source-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.iptv-stick.ok{color:var(--green)}
+.iptv-stick.warn{color:var(--cand)}
+.iptv-more{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
+.iptv-more-info{font-size:13px;color:var(--w60);font-variant-numeric:tabular-nums}
+.iptv-pin-note{margin-top:12px}
+.iptv-sec .pv-note{margin-top:12px}
+.iptv-sec .pv-note a{color:var(--w90)}
+.iptv-subnav{margin:20px 0 22px}
+#iptvpane[data-iptv-view="watch"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
+#iptvpane[data-iptv-view="settings"] [data-iptv-sub]:not([data-iptv-sub="settings"]){display:none !important}
+#iptvpane[data-iptv-view="settings"] .iptv-sec:first-child{margin-top:0}
+.iptv-watch-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  border-bottom:1px solid var(--w10);margin-bottom:18px;padding-bottom:0}
+.iptv-ftabs{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1 1 300px;margin-bottom:-1px}
+.iptv-ftabs::-webkit-scrollbar{display:none}
+button.iptv-ftab{display:inline-flex;align-items:baseline;gap:6px;padding:10px 12px 11px;flex:none;
+  border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--w60);
+  font:500 13.5px 'Manrope',sans-serif;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;
+  transition:color .15s ease,border-color .15s ease}
+button.iptv-ftab:hover{color:var(--w90);background:transparent;border-bottom-color:var(--w25)}
+button.iptv-ftab.on{color:var(--w100);border-bottom-color:var(--w100);background:transparent;font-weight:600}
+button.iptv-ftab:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
+.iptv-ftab-n{font-size:12px;color:var(--w40);font-weight:400;font-variant-numeric:tabular-nums}
+button.iptv-ftab.on .iptv-ftab-n{color:var(--w60)}
+.iptv-search-wrap{position:relative;flex:0 1 280px;min-width:200px;margin-bottom:8px}
+.iptv-search-ico{position:absolute;left:11px;top:50%;width:15px;height:15px;transform:translateY(-50%);color:var(--w50);pointer-events:none}
+#iptv-watch-q{width:100%;box-sizing:border-box;font:400 14px 'Manrope',sans-serif;color:var(--w100);
+  background:rgba(var(--fg),.03);border:1px solid var(--w12);border-radius:var(--r-sm);
+  padding:7px 32px 7px 34px;outline:0;transition:border-color .15s ease,background-color .15s ease}
+#iptv-watch-q:focus{border-color:var(--w60);background:rgba(var(--fg),.05)}
+#iptv-watch-q::placeholder{color:var(--w50)}
+[data-theme="light"] #iptv-watch-q{background:#fff;border-color:rgba(var(--fg),.16)}
+.iptv-search-clr{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;
+  border:0;background:transparent;color:var(--w60);font-size:17px;line-height:1;cursor:pointer;border-radius:var(--r-sm)}
+.iptv-search-clr:hover{color:var(--w100);background:var(--w10)}
+.iptv-search-clr[hidden]{display:none}
+#iptv-standby-note{margin-bottom:14px}
+#iptv-standby-note[hidden]{display:none}
+@media(max-width:700px){
+  /* In a column, a wrapping bar sizes itself to the tabs' full width, and the tabs' 300px basis becomes their height. */
+  .iptv-watch-bar{flex-direction:column;align-items:stretch;gap:10px;flex-wrap:nowrap}
+  .iptv-ftabs{flex:0 0 auto}
+  .iptv-search-wrap{flex:1 1 auto;min-width:0;order:-1;margin-bottom:0}
+}
+.iptv-watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}
+button.iptv-ch-card{display:flex;flex-direction:column;gap:12px;padding:16px 18px;min-width:0;min-height:112px;
+  border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02);
+  color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;
+  transition:border-color .15s ease,background-color .15s ease}
+button.iptv-ch-card:hover:not(:disabled){border-color:var(--w40);background:var(--w06)}
+button.iptv-ch-card:focus-visible{outline:2px solid var(--w90);outline-offset:3px}
+button.iptv-ch-card:disabled{opacity:.5;cursor:not-allowed}
+button.iptv-ch-card.standby:disabled{opacity:1;cursor:default}
+button.iptv-ch-card.standby .iptv-ch-play{display:none}
+/* Nothing under the name (no guide, group already chosen): the card is the name alone. */
+button.iptv-ch-card.bare{min-height:0;gap:0}
+button.iptv-ch-card.slim{min-height:0;gap:6px}
+button.iptv-ch-card.bare .iptv-ch-body{display:none}
+button.iptv-ch-card.playing{border-color:var(--green);background:rgba(48,222,97,.06)}
+button.iptv-ch-card.opening{border-color:var(--w40)}
+[data-theme="light"] button.iptv-ch-card{background:#fff;border-color:rgba(var(--fg),.11)}
+[data-theme="light"] button.iptv-ch-card:hover:not(:disabled){border-color:rgba(var(--fg),.32);background:rgba(var(--fg),.02)}
+[data-theme="light"] button.iptv-ch-card.playing{border-color:var(--green);background:rgba(21,127,55,.05)}
+.iptv-ch-head{display:flex;align-items:center;gap:8px;min-width:0;width:100%}
+.iptv-ch-num{flex:none;min-width:22px;font-size:12.5px;font-weight:600;color:var(--w50);font-variant-numeric:tabular-nums}
+.iptv-ch-logo{flex:none;width:32px;height:22px;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:3px;overflow:hidden;background:rgba(var(--fg),.05)}
+.iptv-ch-logo[hidden]{display:none}
+.iptv-ch-logo img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.iptv-ch-name{flex:1;min-width:0;font-size:15px;font-weight:600;line-height:1.25;color:var(--w100);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-name .tvm-nm{display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow:hidden}
+.iptv-ch-name .tvm-c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-play{flex:none;font-size:11px;color:var(--w40);transition:color .15s ease}
+button.iptv-ch-card:hover:not(:disabled) .iptv-ch-play{color:var(--w100)}
+.iptv-ch-st{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;
+  letter-spacing:.06em;text-transform:uppercase;color:var(--w70)}
+.iptv-ch-st.on{color:var(--green)}
+.iptv-ch-st.busy{color:var(--w70)}
+.iptv-ch-st.lock{padding:1px 6px;border:1px solid var(--w25);border-radius:999px;font-size:10px;color:var(--w60)}
+.iptv-ch-body{display:flex;flex-direction:column;min-width:0;width:100%;flex:1}
+.iptv-ch-now{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-width:0;line-height:1.35}
+.iptv-ch-prog{flex:1;min-width:0;font-size:13.5px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-time{flex:none;font-size:12px;color:var(--w50);font-variant-numeric:tabular-nums}
+.iptv-ch-bar{height:3px;border-radius:2px;background:var(--w10);overflow:hidden;margin:10px 0}
+.iptv-ch-bar i{display:block;height:100%;background:var(--w70);border-radius:2px}
+button.iptv-ch-card.playing .iptv-ch-bar i{background:var(--green)}
+.iptv-ch-next{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-ch-next-lbl{text-transform:uppercase;letter-spacing:.06em;font-size:10.5px;font-weight:600;color:var(--w40);margin-right:6px}
+.iptv-ch-sub{font-size:12.5px;line-height:1.35;color:var(--w50);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iptv-watch-empty{padding:36px 20px;text-align:center;font-size:14.5px;color:var(--w60);
+  border:1px solid var(--w10);border-radius:var(--r-md)}
+.home-tv-form{margin-top:16px;padding:20px 22px;border:1px solid var(--w12);border-radius:var(--r-lg);
+  background:linear-gradient(180deg,var(--w06),transparent 80%);max-width:580px}
+[data-theme="light"] .home-tv-form{background:#fff;border-color:rgba(var(--fg),.11)}
 .home-tv-field{display:block;margin:12px 0 0}
 .home-tv-field span{display:block;font-size:13px;color:var(--w60);margin-bottom:6px}
 .home-tv-field input{width:100%;box-sizing:border-box;font:400 14px 'Manrope';letter-spacing:.03em;color:var(--w100);
   background:transparent;border:1px solid var(--edge);border-radius:var(--r-sm);padding:10px 12px;outline:0}
 .home-tv-field input:focus{border-color:var(--w100)}
 .home-tv-field input::placeholder{color:var(--w60)}
+@media(max-width:860px){
+  .iptv-add-cards{grid-template-columns:1fr}
+  .iptv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iptv-stat:nth-child(3){border-left:0;border-top:1px solid var(--w10)}
+  .iptv-stat:nth-child(4){border-top:1px solid var(--w10)}
+}
 
 /* ---- IPTV channels (assets/ui/tvchannels.js) ----
    A page of its own over the dashboard: the provider's groups, the channels

@@ -328,6 +328,8 @@ lg_home_pids() {
 # where home.json holds none; where bootd opened Home itself, the checks below
 # find Home rather than the input.
 home_open_at_boot() {
+  # Off chosen on the dashboard, whatever LG's setting reads at this start (#2048).
+  grep -q '"lgAutoLaunch"[[:space:]]*:[[:space:]]*"off"' /var/lib/tvweb/home.json 2>/dev/null && return 0
   grep -q '"lgAutoLaunch"[[:space:]]*:[[:space:]]*"on"' /var/lib/tvweb/home.json 2>/dev/null ||
     luna-send -n 1 luna://com.webos.service.settings/getSystemSettings \
       '{"category":"general","keys":["homeAutoLaunch"]}' 2>/dev/null |
@@ -367,7 +369,17 @@ home_open_at_boot() {
 }
 home_on=0
 grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null && home_on=1
-if [ "$home_os" -eq 1 ] && [ -f "$homestage/appinfo.json" ] &&
+# On webOS 11, with LG's Home hidden while the TV starts, sam has started
+# Glasshouse Home's app from LG's system-app folder in its place
+# (lib/home-takeover.js): nothing to mount, and sam would refuse the reread.
+homecopy=/media/system/apps/usr/palm/applications/com.webos.app.home
+if [ "$home_os" -eq 1 ] && [ -f "$homecopy/.glasshouse-home" ] &&
+   grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null &&
+   luna-send -n 1 luna://com.webos.applicationManager/getAppInfo '{"id":"com.webos.app.home"}' 2>/dev/null |
+     grep -q "\"folderPath\": *\"$homecopy\""; then
+  echo "$(date): Glasshouse Home is in LG's Home's place since sam started"
+  home_open_at_boot
+elif [ "$home_os" -eq 1 ] && [ -f "$homestage/appinfo.json" ] &&
    grep -q '"enabled"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/home.json 2>/dev/null; then
   mount --bind "$homestage" "$homeapp" 2>/dev/null || true
   if [ "$webos_major" = "9" ] || [ "$webos_major" = "8" ] || [ "$webos_major" = "7" ]; then

@@ -81,6 +81,8 @@ var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
 var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
+var volumeOverlay = require('./volumeoverlay');
+var voiceCard = require('./voicecard');
 var remotes = require('./remotes');
 
 var CONFIG_KEY = 'com.webos.surfacemanager.keyFilters';
@@ -104,6 +106,7 @@ var HOME_APP = 'com.webos.app.home';
 var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
+var IPTV_APP = 'com.tvweb.iptv';
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
@@ -182,13 +185,22 @@ var POWER_OFF = 'action:powerOff';
  */
 var HOME_ASSISTANT = 'action:homeAssistant';
 /*
- * Glasshouse Home's IPTV guide: the key opens Home as the Home key
- * does, with { glasshouse: 'guide' }, and the view opens its guide. LG's
- * filters otherwise take the Guide key for LG's own broadcast guide, and the
- * page never sees it (G3, webOS 9.2.2). Offered while Glasshouse Home is on
- * with an IPTV playlist (lib/iptv), where the JavaScript filter runs.
+ * The Glasshouse IPTV guide: while Glasshouse Home's own view is in Home's
+ * place, the key opens Home as the Home key does, with { glasshouse: 'guide' },
+ * and the view opens its guide; otherwise it opens the Glasshouse IPTV app
+ * (com.tvweb.iptv, homeGuideAppFn). LG's filters otherwise take the Guide key
+ * for LG's own broadcast guide, and the page never sees it (G3, webOS 9.2.2).
+ * Offered where there is an IPTV playlist (lib/iptv) and the guide can open.
  */
 var HOME_GUIDE = 'action:homeGuide';
+/*
+ * Home Assistant voice (lib/havoice): held down, the key listens through the
+ * remote's microphone and Home Assistant's Assist acts on what is said; the
+ * filter draws the card (lib/voicecard) and posts the press and release to the
+ * server. Offered where the filter runs, LG's voice input is on the TV and
+ * Home Assistant is set up.
+ */
+var HA_VOICE = 'action:haVoice';
 var reportedButtons = require('./remotebuttons').buttonNames;
 
 // webOS 11's native key filters; see the header.
@@ -408,6 +420,10 @@ var lunaFn = null;
 var keySetFn = null;
 /** @type {function(boolean): void} */
 var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
+/** @type {function(number, function(Object): void): void} */
+var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
+var haVoiceAvailableFn = function () { return false; };
+var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
 var barAppFn = null;
@@ -440,17 +456,25 @@ var tvKeys = null;      // the symbols this TV's filters name, read once
 var LG_KEY_TABLE = '/usr/share/X11/xkb/keycodes/lg';
 var keyTablePath = LG_KEY_TABLE;
 var nativeFilters = null; // whether configd names native filters, once answered
+// LG's own volume view in the compositor. Glasshouse's volume looks stand in for
+// it and read the level from the same audio service, so they are offered only
+// where this file is and reads LS.audioService.volume (webOS 4 builds its views
+// into the compositor, and webOS 11's Weston has none).
+var STARFISH_VOLUME = '/usr/lib/qml/WebOSCompositor/views/volume/StarfishVolume.qml';
+var starfishVolume = STARFISH_VOLUME;
+var starfishVolumeFound = null;
+var readPictureFn = null;   // lib/telemetry's getPictureEngineInfo, for HDR
 var switcherFound = null; // whether the TV has INPUT_SWITCHER, once answered
 var SubscriptionCtor = null; // luna.Subscription, to follow LG's settings
 /** @type {typeof import('./services') | null} */
 var servicesModule = null;  // to switch LG's voice assistant off and on
 // Whether MQTT is on, for the Home Assistant choice.
 var homeAssistantOn = function () { return false; };
-// Glasshouse Home on, with an IPTV playlist: its guide is a key's choice.
+// An IPTV playlist, and a way to open its guide: the guide is a key's choice.
 /** @type {function(): boolean} */
 var homeGuideOn = function () { return false; };
-// The app the filter opens for Home's guide where it is not the Home key's
-// (webOS 4, Glasshouse Home's own app, opened with Home off), and how it is put on the TV.
+// The app the filter opens for the guide where Glasshouse Home's view is not in
+// Home's place (the Glasshouse IPTV app), and how it is put on the TV.
 var homeGuideAppFn = function () { return ''; };
 var homeGuidePrepareFn = function (cb) { cb(true); };
 // Whether LG's Home's id opens Glasshouse Home, as on webOS 7 and later while it is on.
@@ -488,6 +512,12 @@ function init(opts) {
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
+  speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
+  haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
+  haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
+  starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
+  starfishVolumeFound = null;
+  readPictureFn = typeof opts.readPicture === 'function' ? opts.readPicture : null;
   barAppFn = typeof opts.inputBarApp === 'function' ? opts.inputBarApp : null;
   barAllowedFn = typeof opts.inputBarAllowed === 'function' ? opts.inputBarAllowed : function () { return false; };
   homeBarAppFn = typeof opts.homeBarApp === 'function' ? opts.homeBarApp : null;
@@ -513,6 +543,7 @@ function init(opts) {
   reapplied = [];
   SubscriptionCtor = opts.subscription || null;
   levelBar.init({ luna: lunaFn, subscription: SubscriptionCtor, readStyle: brightnessBarStyle, idleMs: opts.backlightIdleMs });
+  followHdr();
   followPresses({});
   if (toastsTimer) { clearTimeout(toastsTimer); toastsTimer = null; }
   servicesModule = opts.services || null;
@@ -713,13 +744,72 @@ function speakerBarOn() {
   return readStoredSpeakerBar() && barAvailable();
 }
 
+// Where webOS 11's native filters leave that bar nowhere to be drawn, the
+// bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
+function speakerOverlayOffered() {
+  return nativeFilters === true && !!barAppFn;
+}
+
+function speakerOverlayOn() {
+  return readStoredSpeakerBar() && speakerOverlayOffered();
+}
+
+// On, one way or the other: what lib/speakerbar follows the receiver for.
+function speakerBarWanted() {
+  return speakerBarOn() || speakerOverlayOn();
+}
+
 function brightnessBarStyle() {
   return readStoredBarStyle() || 'lg';
+}
+
+/*
+ * The TV's own volume: 'lg' (LG's bar, the default), 'dial' or 'slim'
+ * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
+ * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
+ * false in the file.
+ */
+function readStoredVolume() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    return {
+      style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
+      hdrDim: !(j && j.volumeHdrDim === false)
+    };
+  } catch (e) {
+    return { style: '', hdrDim: true };
+  }
+}
+
+// Where Glasshouse's volume looks can be drawn: LG's volume view as a file the
+// filter's bar can stand beside, read once.
+function volumeStyleOffered() {
+  if (!barAvailable() || nativeFilters === true) return false;
+  if (starfishVolumeFound === null) {
+    try { starfishVolumeFound = /LS\.audioService\.volume\b/.test(fs.readFileSync(starfishVolume, 'utf8')); }
+    catch (e) { starfishVolumeFound = false; }
+  }
+  return starfishVolumeFound;
+}
+
+function volumeStyle() {
+  return readStoredVolume().style || 'lg';
+}
+
+// A look other than LG's chosen, where it can be drawn.
+function volumeDisplayOn() {
+  return volumeStyle() !== 'lg' && volumeStyleOffered();
+}
+
+// The server follows HDR only while the dial or slim bar is chosen and dimming is on.
+function followHdr() {
+  levelBar.watchHdr(volumeDisplayOn() && readStoredVolume().hdrDim && readPictureFn ? readPictureFn : null);
 }
 
 // An external speaker's level, for the filter's bar: only where that bar can be
 // drawn (the filter in the compositor, not webOS 11's native filters).
 function setSpeakerVolume(level, cb) {
+  if (speakerOverlayOn()) return speakerOverlayFn(level, cb || function () {});
   if (!speakerBarOn()) return (cb || function () {})({ ok: false });
   levelBar.setSpeakerVolume(level, cb);
 }
@@ -744,14 +834,46 @@ function needsBarApp(id) {
 function setSpeakerVolumeBar(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  if (on && !barAvailable()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  if (on && !barAvailable() && !speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
   } catch (e) {
     return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
   applyAny(function (ok) {
-    speakerBarChangedFn(speakerBarOn());
+    speakerBarChangedFn(speakerBarWanted());
+    followHdr();
+    cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
+  });
+}
+
+/*
+ * The TV's own volume look, from the Remote tab: 'lg', 'dial' or 'slim'.
+ * A look of Glasshouse's puts the filter in the chain, even with no key set.
+ * cb({ ok, error }).
+ */
+function setVolumeStyle(value, cb) {
+  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);
+}
+
+// Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
+function setVolumeHdrDim(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  saveVolume({ style: readStoredVolume().style, hdrDim: on }, cb);
+}
+
+function saveVolume(volume, cb) {
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined, volume);
+  } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  applyAny(function (ok) {
+    followHdr();
     cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
   });
 }
@@ -771,14 +893,16 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style, selection and speakerBar are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection, speakerBar) {
+// step, style, selection, speakerBar and volume ({ style, hdrDim }) are kept as they were in the file unless one is given ('' for the default step or style).
+function writeMap(map, home, starting, step, style, selection, speakerBar, volume) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
   if (selection === undefined) selection = readRemoteSelection();
   if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
-  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar) {
+  if (volume === undefined) volume = readStoredVolume();
+  if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
+      !volume.style && volume.hdrDim) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     return;
   }
@@ -789,6 +913,8 @@ function writeMap(map, home, starting, step, style, selection, speakerBar) {
   if (style) j.brightnessBarStyle = style;
   if (selection.mode !== 'auto') j.remotes = selection;
   if (speakerBar) j.speakerVolumeBar = true;
+  if (volume.style) j.volumeStyle = volume.style;
+  if (!volume.hdrDim) j.volumeHdrDim = false;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
 }
 
@@ -824,6 +950,7 @@ function filterSource() {
     'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
+    voiceCard.filterSource(serverPort),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -857,6 +984,7 @@ function filterSource() {
     '        glasshousePowerOffArmed = {};',
     '        glasshouseStarting = typeof value.starting === "string" ? value.starting : "";',
     levelBar.filterConfig(),
+    voiceCard.filterConfig(),
     '        glasshouseBrightnessServer = value.serverHolds === true;',
     '        glasshouseBrightnessStep = typeof value.brightnessStep === "number" && value.brightnessStep >= 1 ? value.brightnessStep : ' + BRIGHTNESS_DEFAULT_STEP + ';',
     '    } catch (e) {',
@@ -1130,6 +1258,7 @@ function filterSource() {
     '        console.warn("glasshouse keyfilter: " + e + "; no keys set");',
     '    }',
     levelBar.filterInit(),
+    voiceCard.filterInit(),
     '    try {',
     '        lunaCall.subscribe("com.webos.service.tvpower", "/power/getPowerState",',
     '            JSON.stringify({ "subscribe": true }), glasshousePowerChanged, true);',
@@ -1161,6 +1290,9 @@ function filterSource() {
     '                if (!autoRepeat) console.info("glasshouse keyfilter: key", key, "sends", id);',
     '                glasshouseMedia(media);',
     '            }',
+    '        } else if (id === ' + JSON.stringify(HA_VOICE) + ') {',
+    '            if (pressed && !autoRepeat) console.info("glasshouse keyfilter: key", key, "listens for Home Assistant");',
+    '            glasshouseVoiceKey(pressed, autoRepeat);',
     '        } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ') {',
     '            // Nothing on the TV: Glasshouse reads the press from the remote itself.',
     '        } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
@@ -1237,12 +1369,21 @@ function writeKeys(map, cb, home, starting) {
   if (step) value.brightnessStep = step;
   if (homeAdjust) value.homeAdjust = true;
   var guideApp = homeGuideAppFn();
-  if (guideApp && value.keys.guide === HOME_GUIDE) value.guideApp = guideApp;
+  var hasGuideKey = Object.keys(value.keys).some(function (k) { return value.keys[k] === HOME_GUIDE; });
+  if (guideApp && hasGuideKey) value.guideApp = guideApp;
   if (levelBarShown() && barAvailable() && Object.keys(map).some(function (k) { return isBrightnessAction(map[k]); })) value.osd = true;
   var barStyle = readStoredBarStyle();
   if (barStyle === 'horizontal' || barStyle === 'vertical') value.osdStyle = barStyle;
   if (speakerBarOn()) value.speakerBar = true;
+  if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
+  if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
   if (serverHolds()) value.serverHolds = true;
+  if (Object.keys(value.keys).some(function (k) { return value.keys[k] === HA_VOICE; })) {
+    value.voiceLabels = {
+      listening: msg('srv.haVoice.listening', 'Listening\u2026'),
+      thinking: msg('srv.haVoice.thinking', 'Thinking\u2026')
+    };
+  }
   configs[MAP_KEY] = value;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     cb(!!(r && r.returnValue));
@@ -1274,13 +1415,15 @@ function inEffect(map) {
 
 // Glasshouse Home, its playlists, or PicCap came or went: keys set to them follow.
 var lastHomeGuide = null;
+var lastHomeGuideApp = null;
 var lastPiccap = null;
 function availabilityChanged() {
-  var on = homeGuideOn(), pOn = piccapOn();
-  if (on === lastHomeGuide && pOn === lastPiccap) return;
+  var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
+  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap) return;
   var firstGuide = lastHomeGuide === null && on !== lastHomeGuide;
-  var guideChanged = on !== lastHomeGuide;
+  var guideChanged = on !== lastHomeGuide || app !== lastHomeGuideApp;
   lastHomeGuide = on;
+  lastHomeGuideApp = app;
   lastPiccap = pOn;
   var map = readMap(), setGuide = false, setPiccap = false;
   for (var k in map) {
@@ -1332,7 +1475,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn()) return applyFilterTable(function () { cb(true); });
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn()) return applyFilterTable(function () { cb(true); });
     var src = filterSource();
     var current = null;
     try { current = fs.readFileSync(filterFile(), 'utf8'); } catch (e) {}
@@ -2485,7 +2628,8 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
-  if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'action' });
+  if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
+  if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
   return out;
 }
 
@@ -2560,7 +2704,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     seen[a.id] = true;
     return true;
   }).map(function (a) {
@@ -2660,7 +2804,7 @@ function handleChannelButton(key, code) {
 function nativeChoices(def, native) {
   if (!native || !guidePatch.status().supported) return [];
   if (def.key === 'guide' && homeGuideOn()) {
-    return [{ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'guide' }];
+    return [{ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'guide' }];
   }
   if (def.key === 'input') return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
   return [];
@@ -2694,7 +2838,8 @@ function describeKeys(keys, inChain, cb, native) {
       var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
-      titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide');
+      titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
+      titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
       switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
@@ -2753,7 +2898,13 @@ function describeKeys(keys, inChain, cb, native) {
           brightnessBar: !native && barAvailable(),
           // The receiver's volume as the volume bar: offered where the same bar can draw it.
           speakerVolumeBar: readStoredSpeakerBar(),
-          speakerBarOffered: !native && barAvailable(),
+          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable(),
+          // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
+          speakerBarOverlay: native && speakerOverlayOffered(),
+          // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
+          volumeStyle: volumeStyle(),
+          volumeHdrDim: readStoredVolume().hdrDim,
+          volumeStyleOffered: !native && volumeStyleOffered(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), appChoices(apps)),
           inChain: inChain,
           remotes: {
@@ -2871,10 +3022,10 @@ function setOfferedKey(def, action, id, kind, cb) {
           store();
         });
       }
-      // Home's guide opens Home's own app, put on the TV first where Home is off and it never was.
+      // The guide's own app is put on the TV first where it never was.
       if (id === HOME_GUIDE && kind === 'filter' && homeGuideAppFn()) {
         return homeGuidePrepareFn(function (ok) {
-          if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse Home\'s guide could not be put on the TV. Try again in a moment.') });
+          if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
           store();
         });
       }
@@ -2890,9 +3041,37 @@ function save(map, cb, home, starting) {
     return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
   applyAny(function (ok) {
+    haVoiceChangedFn(haVoiceOn());
     if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
     cb({ ok: true });
   });
+}
+
+// What a key is set to: undefined for LG's own, '' for nothing, or an id.
+function keyAction(name) {
+  var map = readMap();
+  return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : undefined;
+}
+
+/*
+ * Whether a key can be set to Home Assistant voice here: only where the TV's
+ * key filters are JavaScript (webOS 4 to 10), which hold the key while it is
+ * down and draw the card. webOS 11's native filters do neither.
+ */
+function haVoiceKeyable() {
+  return !!keysOnTv();
+}
+
+// The keys set to Home Assistant voice, by name.
+function haVoiceKeys() {
+  var map = readMap();
+  return Object.keys(map).filter(function (k) { return map[k] === HA_VOICE; });
+}
+
+// Whether a key is set to Home Assistant voice where it can work.
+function haVoiceOn() {
+  var map = readMap();
+  return haVoiceAvailableFn() && Object.keys(map).some(function (k) { return map[k] === HA_VOICE; });
 }
 
 // apply() where this TV's filters are JavaScript, applyNative() on webOS 11.
@@ -3141,10 +3320,13 @@ function setStarting(text, cb) {
 // cannot delete the value), and the filter out of the chain and deleted. On
 // webOS 11, LG's values put back instead, and the map deleted once they are.
 function restore(done) {
-  if (lunaFn && !keysOnTv() && nativeFilters === null) {
-    return hasNativeFilters(function (yes) { restoreKeys(done, yes); });
-  }
-  restoreKeys(done, nativeFilters === true);
+  // LG's volume bar back first, where the overlay had it hidden (lib/volumeoverlay.js).
+  volumeOverlay.restoreLgBar(lunaFn, stateDir, function () {
+    if (lunaFn && !keysOnTv() && nativeFilters === null) {
+      return hasNativeFilters(function (yes) { restoreKeys(done, yes); });
+    }
+    restoreKeys(done, nativeFilters === true);
+  });
 }
 
 function restoreKeys(done, native) {
@@ -3263,7 +3445,18 @@ module.exports = {
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
+  setVolumeStyle: setVolumeStyle,
+  haVoiceOn: haVoiceOn,
+  haVoiceKeys: haVoiceKeys,
+  haVoiceKeyable: haVoiceKeyable,
+  keyAction: keyAction,
+  HA_VOICE: HA_VOICE,
+  setVolumeHdrDim: setVolumeHdrDim,
+  volumeDisplayOn: volumeDisplayOn,
   speakerBarOn: speakerBarOn,
+  speakerOverlayOn: speakerOverlayOn,
+  speakerBarWanted: speakerBarWanted,
+  hasNativeFilters: hasNativeFilters,
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,

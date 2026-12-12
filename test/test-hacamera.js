@@ -80,10 +80,44 @@ assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not t
 assert.strictEqual(haCamera.current(token).size, 'large', 'the page is told the size');
 assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
 assert.strictEqual(haCamera.cameraFor('0000'), '');
+// The HLS stream's folder goes with the card, for its token only.
+haCamera.setHls('0000', '/api/hls/bad/');
+assert.strictEqual(haCamera.hlsFor(token), '');
+haCamera.setHls(token, '/api/hls/abc/');
+assert.strictEqual(haCamera.hlsFor(token), '/api/hls/abc/');
+assert.strictEqual(haCamera.hlsFor('0000'), '');
+assert.strictEqual(haCamera.firstSegment(token), true, 'the first segment is logged');
+assert.strictEqual(haCamera.firstSegment(token), false, 'once');
+// The restart button: the server's own end moves with it.
+var backstopBefore = timers[timers.length - 1];
+assert.strictEqual(haCamera.restart('0000'), false, 'not for another token');
+assert.strictEqual(haCamera.restart(token), true);
+assert.strictEqual(timers.indexOf(backstopBefore), -1, 'the old end is dropped');
+assert.strictEqual(timers[timers.length - 1].ms, 30 * 1000 + 5000, 'a whole timeout again');
+console.log('  \u2713 the HLS stream and the restart button are the card\'s own, for its token only');
+// A WebRTC session goes with the card too, and ends with it.
+var rtcEmit = null, rtcStopped = 0;
+assert.strictEqual(haCamera.startWebRtc('0000', function () { return function () {}; }), null, 'not for another token');
+var rtc = haCamera.startWebRtc(token, function (onEvent) { rtcEmit = onEvent; return function () { rtcStopped++; }; });
+assert.ok(rtc && haCamera.webRtcFor(token) === rtc);
+assert.strictEqual(haCamera.webRtcFor('0000'), null);
+var early = 0;
+rtc.early.push(function () { early++; });
+var woken = 0;
+rtc.waiting.push(function () { woken++; });
+rtcEmit({ type: 'session', session_id: 'S1' });
+assert.strictEqual(rtc.sessionId, 'S1');
+assert.strictEqual(early, 1, 'candidates held until the session is known go then');
+assert.strictEqual(woken, 1, 'a waiting poll is answered');
+rtcEmit({ type: 'answer', answer: 'v=0' });
+assert.deepEqual(rtc.events.map(function (e) { return e.type; }), ['session', 'answer']);
+console.log('  \u2713 a WebRTC session is the card\'s own, its events kept for the page');
 assert.strictEqual(haCamera.answer(token, 'nope'), false, 'an option the card does not have');
 assert.strictEqual(haCamera.answer(token, 'unlock'), true);
 assert.deepEqual(events, [{ event_type: 'answer', id: 'doorbell', choice: 'unlock', label: 'Unlock' }]);
 assert.strictEqual(haCamera.cameraFor(token), '', 'nothing once the card has ended');
+assert.strictEqual(rtcStopped, 1, 'the WebRTC session ends with the card');
+assert.strictEqual(haCamera.webRtcFor(token), null);
 assert.strictEqual(haCamera.busy(), false, 'and no card is up');
 assert.strictEqual(haCamera.answer(token, 'unlock'), false, 'answered once');
 console.log('  ✓ a button press is published once, and the camera ends with the card');
@@ -165,5 +199,40 @@ assert.strictEqual(haCamera.cameraFor(typoToken), '');
 assert.strictEqual(haCamera.answer(typoToken, 'Unlock'), true);
 assert.deepEqual(events, [{ event_type: 'answer', id: 'typo', choice: 'Unlock', label: 'Unlock' }]);
 console.log('  ✓ a card with a wrong camera name is shown without a picture and answered as usual');
+
+// A camera watched from the Home Assistant bar: the camera alone, titled,
+// large or full screen, for ten minutes, and nothing told to Home Assistant
+// whatever becomes of it, as Home Assistant asked for no card.
+haCamera.init({ haReady: function () { return true; } });
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'full' }).card.size, 'full');
+events = [];
+launches = [];
+haCamera.watch('camera.street', 'Street', true, function (r) { result = r; });
+assert.strictEqual(result.ok, true);
+var watchToken = launches[0].params.token;
+var watching = haCamera.current(watchToken);
+assert.strictEqual(watching.size, 'full');
+assert.strictEqual(watching.title, 'Street');
+assert.strictEqual(watching.picture, true);
+assert.strictEqual(watching.options.length, 0);
+assert.strictEqual(watching.timeout, 600);
+assert.strictEqual(watching.watch, true, 'the page shows no countdown');
+assert.strictEqual(haCamera.answer(watchToken, '', 'dismissed'), true);
+haCamera.watch('camera.street', 'Street', false, function () {});
+assert.strictEqual(haCamera.current(launches[1].params.token).size, 'large');
+// A doorbell's card in its place is Home Assistant's, and told as usual.
+haCamera.show({ id: 'door', camera: 'camera.a' });
+assert.strictEqual(haCamera.close('door'), true);
+assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }], 'the watched cards were not published');
+console.log('  \u2713 a camera watched from the bar opens large or full screen, and Home Assistant hears nothing of it');
+
+// Video in the card from webOS 23 (8.x), where the browser is Chromium 94.
+haCamera.init({ webos: '4.4.3' });
+assert.strictEqual(haCamera.videoOnTv(), false);
+haCamera.init({ webos: '8.0.0' });
+assert.strictEqual(haCamera.videoOnTv(), true);
+haCamera.init({ webos: '9.2.2' });
+assert.strictEqual(haCamera.videoOnTv(), true);
+console.log('  \u2713 a TV plays camera video from webOS 8');
 
 console.log('\nALL test-hacamera.js assertions passed!\n');

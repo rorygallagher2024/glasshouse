@@ -40,6 +40,17 @@
  * has the new screen is not touched. Where any of that is not known, the
  * input app is restarted whole, as before.
  *
+ * On a C2 (webOS 9.2.2) the inputs are not started but restored, each in its
+ * own process, from a CRIU checkpoint of the input app made about 5 s into a
+ * boot (or kept in flash from an earlier one), before the server mounts
+ * anything, so with LG's screen loaded; a killed one is restored from it
+ * again. A process started after the change can so still have the old screen.
+ * Each time the file changes, the input app's checkpoints are deleted, as for
+ * LG's Home (lib/homescreen-webos9), so the next input opened starts fresh and
+ * loads it (the TV makes a new checkpoint from that start), and a process
+ * restored from one (its command line carries "snapshot":true, from the
+ * launch that made it) counts as started before the change.
+ *
  * Art mode draws the picture frame's pictures (lib/art) full screen under
  * LG's drifting box, which fades once the first picture is in, so until then,
  * or with nothing to show, LG's "No Signal" stays. It asks Art's address only
@@ -57,6 +68,9 @@ var msg = say.msg;
 
 var USER_NOSIGNALS_DIR = '/var/lib/tvweb/nosignals';
 var USER_PREFIX = 'user-';
+// One of Glasshouse's own screen savers as the No Signal screen: 'saver-<id>'.
+var SAVER_PREFIX = 'saver-';
+var BUILTIN_SAVERS_DIR = path.join(__dirname, '..', 'assets', 'screensavers');
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var NS_MANIFEST = 'nosignal.json';
 var NS_MANIFEST_FORMAT = 1;
@@ -360,6 +374,12 @@ var procDir = '/proc';
 // and the whole input app is restarted as before.
 var CLOCK_TICKS = 100;
 var killFn = function (pid) { process.kill(pid); };
+// Where sam keeps the input app's CRIU checkpoint, and the copy in flash it is
+// restored from when the first is gone.
+var CHECKPOINT_DIRS = ['/tmp/checkpoint', '/mnt/lg/cmn_data/checkpoint'];
+var checkpointDirs = CHECKPOINT_DIRS;
+// The launch the boot's checkpoint was made from, in a restored process's command line.
+var RESTORED = /"snapshot"\s*:\s*true/;
 // Seconds after boot the file the input app loads last changed, or null when
 // not known (a restart taken up from an earlier server without it).
 var changedAt = null;
@@ -370,6 +390,8 @@ var restartPending = false;
 var liveSeq = 0;
 // The input open behind an app that holds the restart back, or ''.
 var heldBy = '';
+// Why the restart last waited, logged once each time it changes, or ''.
+var waitingFor = '';
 var inputNames = {};   // short id (hdmi2) to the input's name, as the Inputs tab shows it
 
 // The input holding the restart back, by its name.
@@ -380,6 +402,9 @@ function heldByName() {
   return inputNames[short] || (m ? 'HDMI ' + m[1] : short);
 }
 var lastProblem = '';
+var builtinSaversDir = BUILTIN_SAVERS_DIR;
+var saverLevelFn = function () { return 0; };
+var skipSavers = [];
 var config = {};
 var webosMajor = 0;
 var customCache = null;
@@ -626,6 +651,61 @@ function customCatalog() {
   return customCache || scanCustom();
 }
 
+/*
+ * Glasshouse's own screen savers that can be the No Signal screen: those that
+ * take nothing from Glasshouse but their level, so not the clock, the news,
+ * Home Assistant, the picture frame (which has its own card) or video. A
+ * saver is a window of its own; loaded into the input app's screen it is an
+ * Item instead, so its file is changed as it is sent (saverQml), and one
+ * whose header is not as these are is left out rather than sent half changed.
+ */
+var saverCache = null;
+var SAVER_WINDOW = /^WebOSWindow \{$/m;
+var SAVER_EOS = /^import Eos\.Window 0\.1\n/m;
+var SAVER_WINDOW_PROPS = /^    (windowType|appId|title|visible|color):.*\n/mg;
+
+function saverQml(text, level) {
+  var t = String(text || '');
+  var win = t.match(/^WebOSWindow \{$/mg), eos = t.match(/^import Eos\.Window 0\.1\n/mg), props = t.match(SAVER_WINDOW_PROPS);
+  if (!win || win.length !== 1 || !eos || eos.length !== 1 || !props || props.length !== 5) return null;
+  t = t.replace(SAVER_EOS, '').replace(SAVER_WINDOW_PROPS, '');
+  // Black behind it, and LG's own "No Signal" left drifting over it, as the picture frame's label carries it.
+  return t.replace(SAVER_WINDOW, 'Item {\n    property bool hidesLg: false\n    Rectangle { anchors.fill: parent; color: "black"; z: -1 }')
+    .replace(/__TVWEB_LEVEL__/g, String(level ? 1 : 0));
+}
+
+function scanSavers() {
+  var list = [], byId = {};
+  var names = [];
+  try { names = fs.readdirSync(builtinSaversDir).sort(); } catch (e) { names = []; }
+  for (var i = 0; i < names.length; i++) {
+    var dir = path.join(builtinSaversDir, names[i]);
+    var m = null;
+    try { m = JSON.parse(fs.readFileSync(path.join(dir, 'saver.json'), 'utf8')); } catch (e) { m = null; }
+    if (!m || !ID_RE.test(names[i]) || skipSavers.indexOf(names[i]) !== -1) continue;
+    var uses = Array.isArray(m.uses) ? m.uses : [];
+    if (uses.some(function (u) { return u !== 'level'; })) continue;
+    var main = typeof m.main === 'string' && m.main ? m.main : 'main.qml';
+    var text = null;
+    try { text = fs.readFileSync(path.join(dir, main), 'utf8'); } catch (e) { text = null; }
+    if (!saverQml(text, 0)) continue;
+    var name_ = manifestText(m.name);
+    var e = { id: SAVER_PREFIX + names[i], saver: names[i], dir: dir, main: main,
+      label: name_ ? say.define('saver.' + names[i] + '.name', name_.en, name_) : names[i] };
+    list.push(e); byId[e.id] = e;
+  }
+  saverCache = { list: list, byId: byId };
+  return saverCache;
+}
+
+function saverCatalog() { return saverCache || scanSavers(); }
+
+function savers() {
+  return saverCatalog().list.map(function (e) {
+    return { id: e.id, saver: e.saver, label: e.label, preview: '/assets/screensaver-previews/' + e.saver + '.jpg' };
+  });
+}
+
 function invalidateCatalog() {
   customCache = null;
   liveSeq += 1;
@@ -675,14 +755,17 @@ function previewFile(localId) {
   return null;
 }
 
+/** @returns {{ file: string, text?: string } | null} */
 function resolve(id, relPath) {
   if (!ID_RE.test(String(id || '')) || typeof relPath !== 'string' || !relPath) return null;
+  var saverEntry = String(id).indexOf(SAVER_PREFIX) === 0 ? saverCatalog().byId[id] : null;
+  if (String(id).indexOf(SAVER_PREFIX) === 0 && !saverEntry) return null;
   if (relPath.indexOf('\\') !== -1 || relPath.charAt(0) === '/') return null;
   var parts = relPath.split('/');
   for (var i = 0; i < parts.length; i++) {
     if (!parts[i] || parts[i] === '.' || parts[i] === '..' || parts[i].charAt(0) === '.') return null;
   }
-  var base = path.resolve(path.join(userNoSignalsDir, id));
+  var base = path.resolve(saverEntry ? saverEntry.dir : path.join(userNoSignalsDir, id));
   var cur = base;
   try {
     var baseSt = fs.lstatSync(base);
@@ -695,6 +778,13 @@ function resolve(id, relPath) {
     }
   } catch (e) { return null; }
   if (path.resolve(cur).indexOf(base + path.sep) !== 0) return null;
+  // A saver's own file, changed into a No Signal screen at the level its screen saver is drawn at.
+  if (saverEntry && relPath === saverEntry.main) {
+    var text = null;
+    try { text = fs.readFileSync(cur, 'utf8'); } catch (e) { return null; }
+    var qml = saverQml(text, saverLevelFn());
+    return qml ? { file: cur, text: qml } : null;
+  }
   return { file: cur };
 }
 
@@ -706,12 +796,17 @@ function init(opts) {
   stateDir = opts.stateDir || '/var/lib/tvweb';
   userNoSignalsDir = opts.userNoSignalsDir || (opts.stateDir && opts.stateDir !== '/var/lib/tvweb' ? path.join(stateDir, 'nosignals') : USER_NOSIGNALS_DIR);
   appQml = opts.appQml || APP_QML;
+  builtinSaversDir = opts.builtinSaversDir || BUILTIN_SAVERS_DIR;
+  saverLevelFn = typeof opts.saverLevel === 'function' ? opts.saverLevel : function () { return 0; };
+  skipSavers = Array.isArray(opts.skipSavers) ? opts.skipSavers : [];
+  saverCache = null;
   retryMs = opts.retryMs || RETRY_MS;
   reopenPollMs = opts.reopenPollMs || REOPEN_POLL_MS;
   reopenWaitMs = opts.reopenWaitMs || REOPEN_WAIT_MS;
   mountinfo = opts.mountinfo || '/proc/self/mountinfo';
   procDir = opts.procDir || '/proc';
   killFn = opts.kill || function (pid) { process.kill(pid); };
+  checkpointDirs = opts.checkpointDirs || CHECKPOINT_DIRS;
   changedAt = null;
   pendingFile = opts.pendingFile || '/var/run/tvweb-nosignal-restart';
   webosMajor = opts.webos ? parseInt(String(opts.webos), 10) : 0;
@@ -719,6 +814,7 @@ function init(opts) {
   restartPending = false;
   liveSeq = 0;
   heldBy = '';
+  waitingFor = '';
   inputNames = opts.inputNames || {};
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
@@ -733,11 +829,13 @@ function normalizeMode(val) {
   if (val === 'icon') return 'icon';
   if (val === 'art') return 'art';
   if (typeof val === 'string' && val.indexOf(USER_PREFIX) === 0 && ID_RE.test(val.slice(USER_PREFIX.length))) return val;
+  if (typeof val === 'string' && val.indexOf(SAVER_PREFIX) === 0 && ID_RE.test(val.slice(SAVER_PREFIX.length))) return val;
   if (val === 'plain' || val === true || val === 'on' || val === 'true') return 'plain';
   return 'lg';
 }
 
 function validCustomEntry(mode) {
+  if (typeof mode === 'string' && mode.indexOf(SAVER_PREFIX) === 0) return saverCatalog().byId[mode] || null;
   if (typeof mode !== 'string' || mode.indexOf(USER_PREFIX) !== 0) return null;
   var e = customCatalog().byId[mode];
   return e && !e.problem ? e : null;
@@ -748,7 +846,7 @@ function wanted() {
   try {
     var saved = fs.readFileSync(flagFile(), 'utf8').trim();
     if (saved === 'icon' || saved === 'art') return saved;
-    if (saved.indexOf(USER_PREFIX) === 0 && ID_RE.test(saved.slice(USER_PREFIX.length))) {
+    if ((saved.indexOf(USER_PREFIX) === 0 || saved.indexOf(SAVER_PREFIX) === 0) && ID_RE.test(saved.slice(saved.indexOf('-') + 1))) {
       return validCustomEntry(saved) ? saved : 'lg';
     }
     return 'plain';
@@ -762,7 +860,7 @@ function modeLabel(mode) {
   if (mode === 'art') return 'picture frame';
   if (mode === 'plain') return 'plain';
   var custom = validCustomEntry(mode);
-  if (custom) return custom.label || custom.id;
+  if (custom) return custom.saver ? 'screen saver ' + custom.saver : custom.label || custom.id;
   return 'LG\'s';
 }
 
@@ -800,7 +898,7 @@ function replaceIfUnique(text, find, replacement) {
 function patch(text, mode, artApi) {
   var out = String(text || '');
   var custom = validCustomEntry(mode);
-  if (typeof mode === 'string' && mode.indexOf(USER_PREFIX) === 0 && !custom) return null;
+  if (typeof mode === 'string' && (mode.indexOf(USER_PREFIX) === 0 || mode.indexOf(SAVER_PREFIX) === 0) && !custom) return null;
   var heads = out.match(HEADER_START);
   var headIds = out.match(HEADER_ID);
   var movers = out.match(MOVER_START);
@@ -858,13 +956,17 @@ function problem(text) {
 /*
  * Whether the input an app shows has nothing coming in: the input manager's
  * `activate` for it is false (an empty HDMI port on a B8 and a C2, and a C2's
- * port with a device connected but sending nothing). Anything else, a failed
- * call included, counts as a picture.
+ * port with a device connected but sending nothing), or, where it says,
+ * `hdmiSignalExist` is false. A MacBook asleep on a C2's HDMI 2 keeps the
+ * link up, so `activate` stays true while the TV draws No Signal; only
+ * `hdmiSignalExist` is false then, and it is true while a picture comes in.
+ * Anything else, a failed call included, counts as a picture.
  */
 function nothingComingIn(reply, appId) {
   var devices = reply && Array.isArray(reply.devices) ? reply.devices : [];
   for (var i = 0; i < devices.length; i++) {
-    if (devices[i] && devices[i].appId === appId) return devices[i].activate === false;
+    var d = devices[i];
+    if (d && d.appId === appId) return d.activate === false || d.hdmiSignalExist === false;
   }
   return false;
 }
@@ -890,11 +992,46 @@ function uptimeNow() {
   } catch (e) { return null; }
 }
 
+// A file, link or folder and all in it, gone; false where something stayed.
+function removeAll(p) {
+  var st;
+  try { st = fs.lstatSync(p); } catch (e) { return true; }
+  try {
+    if (st.isDirectory()) {
+      var ok = fs.readdirSync(p).map(function (n) { return removeAll(path.join(p, n)); }).every(Boolean);
+      fs.rmdirSync(p);
+      return ok;
+    }
+    fs.unlinkSync(p);
+    return true;
+  } catch (e) { return false; }
+}
+
+// The input app's CRIU checkpoints deleted, so the next input opened starts
+// fresh and loads the file as it is now, rather than being restored with the
+// one it had when the checkpoint was made.
+function dropCheckpoints() {
+  var dropped = [];
+  checkpointDirs.forEach(function (d) {
+    [INPUT_APP, 'hash_check_' + INPUT_APP].forEach(function (n) {
+      var p = path.join(d, n);
+      if (!fs.existsSync(p)) return;
+      if (removeAll(p)) dropped.push(p);
+      else problem('could not delete the input app\'s checkpoint ' + p);
+    });
+  });
+  if (dropped.length) console.log('nosignal: deleted the input app\'s checkpoints (' + dropped.join(', ') + '), so the next input opened loads the new No Signal screen');
+}
+
 // The file the input app loads has just changed.
-function changedNow() { changedAt = uptimeNow(); }
+function changedNow() {
+  changedAt = uptimeNow();
+  dropCheckpoints();
+}
 
 // The input app's processes, pid to seconds after boot it started, or null
-// where /proc cannot be read.
+// where /proc cannot be read. A process restored from a checkpoint has the
+// file the checkpoint was made with, so it counts as started at boot (0).
 function inputProcesses() {
   var names, out = {};
   try { names = fs.readdirSync(procDir); } catch (e) { return null; }
@@ -910,7 +1047,7 @@ function inputProcesses() {
     var fields = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
     var start = parseInt(fields[19], 10);
     if (!(start >= 0)) return null;
-    out[names[i]] = start / CLOCK_TICKS;
+    out[names[i]] = RESTORED.test(cmd) ? 0 : start / CLOCK_TICKS;
   }
   return out;
 }
@@ -987,9 +1124,16 @@ function restartWhenFree() {
     };
     look();
   };
+  // later(), with the reason logged when it is a new one.
+  var wait = function (why) {
+    if (why !== waitingFor) console.log('nosignal: the input app restart waits: ' + why);
+    waitingFor = why;
+    later();
+  };
   var done = function () {
     restartPending = false;
     heldBy = '';
+    waitingFor = '';
     try { fs.unlinkSync(pendingFile); } catch (e) { /* not there */ }
   };
   // old: from oldInputs; then only its processes are stopped, else all of them.
@@ -1014,7 +1158,7 @@ function restartWhenFree() {
       ask('com.webos.applicationManager/running', {}, function (rr) {
         if (!restartPending) return;
         // Not known which apps run: asked again later, as one may be an input.
-        if (!rr || !Array.isArray(rr.running)) return later();
+        if (!rr || !Array.isArray(rr.running)) return wait('sam has not said which apps run');
         var old = oldInputs(rr.running);
         if (old && !old.count) {
           done();
@@ -1033,7 +1177,8 @@ function restartWhenFree() {
         if (old && !old.pids[processOf(rr.running, appId)]) return restart(null, old);
         ask('com.webos.service.eim/getAllInputStatus', {}, function (inputs) {
           if (!restartPending) return;
-          if (!nothingComingIn(inputs, appId)) return later();
+          if (!inputs || !Array.isArray(inputs.devices)) return wait('the input manager has not said which inputs have a picture');
+          if (!nothingComingIn(inputs, appId)) return wait(appId + ', in front, has a picture');
           // Asked again just before: on a wake, Glasshouse Home opens over the
           // input a few seconds in, and reopening the input then puts it back
           // over Home, which a webOS 11.2 C3 left unable to open until the
@@ -1042,7 +1187,7 @@ function restartWhenFree() {
             if (!restartPending) return;
             var stillFront = now && typeof now.appId === 'string' ? now.appId : '';
             if (stillFront === appId) restart(appId, old);
-            else later();
+            else wait(appId + ' is no longer in front');
           });
         });
       });
@@ -1103,7 +1248,7 @@ function apply(cb) {
   if (mode === 'lg' && fs.existsSync(flagFile())) {
     try {
       var saved = fs.readFileSync(flagFile(), 'utf8').trim();
-      if (saved.indexOf(USER_PREFIX) === 0 && !validCustomEntry(saved)) fs.unlinkSync(flagFile());
+      if ((saved.indexOf(USER_PREFIX) === 0 || saved.indexOf(SAVER_PREFIX) === 0) && !validCustomEntry(saved)) fs.unlinkSync(flagFile());
     } catch (e) {}
   }
   var on = mode !== 'lg', isMounted = mounted(file);
@@ -1199,6 +1344,9 @@ function set(val, cb) {
     if (!entry) return cb({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
     if (entry.problem) return cb({ ok: false, error: entry.problem });
   }
+  if (mode.indexOf(SAVER_PREFIX) === 0 && !saverCatalog().byId[mode]) {
+    return cb({ ok: false, error: msg('srv.nosignal.noSaver', 'That screen saver cannot be the No Signal screen.') });
+  }
   try {
     if (mode === 'lg') {
       if (fs.existsSync(flagFile())) fs.unlinkSync(flagFile());
@@ -1220,9 +1368,9 @@ function status() {
     try { lgText = fs.readFileSync(isMounted ? origFile() : file, 'utf8'); } catch (e) { lgText = null; }
     available = isMounted || (lgText !== null && !!patch(lgText, 'icon'));
     art = lgText !== null && !!patch(lgText, 'art');
-    return { ok: true, available: available, art: art, custom: art, customScreens: customScreens, on: mode !== 'lg', mode: mode, applied: isMounted, restartPending: restartPending, heldBy: restartPending ? heldByName() : '' };
+    return { ok: true, available: available, art: art, custom: art, customScreens: customScreens, savers: art ? savers() : [], on: mode !== 'lg', mode: mode, applied: isMounted, restartPending: restartPending, heldBy: restartPending ? heldByName() : '' };
   }
-  return { ok: true, available: false, art: false, custom: false, customScreens: customScreens, on: mode !== 'lg', mode: mode, applied: false, restartPending: false, heldBy: '' };
+  return { ok: true, available: false, art: false, custom: false, customScreens: customScreens, savers: [], on: mode !== 'lg', mode: mode, applied: false, restartPending: false, heldBy: '' };
 }
 
 module.exports = {
@@ -1234,6 +1382,8 @@ module.exports = {
   patch: patch,
   validateFolder: validateFolder,
   listCustom: listCustom,
+  savers: savers,
+  saverQml: saverQml,
   previewFile: previewFile,
   invalidateCatalog: invalidateCatalog,
   resolve: resolve,

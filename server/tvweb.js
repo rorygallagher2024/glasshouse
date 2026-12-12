@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.168.0';
+var TVWEB_VERSION = '0.173.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -61,6 +61,7 @@ var pushedApps = require('./lib/pushedapps');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
+var haVoice = require('./lib/havoice');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
@@ -69,6 +70,7 @@ var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var speakerBar = require('./lib/speakerbar');
+var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
@@ -704,7 +706,9 @@ function playingChannel() {
   return { id: last ? last.id : null, name: last ? last.name : null, logoUrl: last ? last.logoUrl : null,
            programme: null, at: Date.now(), pausable: false };
 }
-servicesModule.init({ stateDir: __dirname });
+servicesModule.init({ stateDir: __dirname,
+  // The remote's microphone stays on, with LG's voice assistant off, while a key is set to Home Assistant voice.
+  kept: function () { return remoteKeys.haVoiceOn() ? ['voiceinput.service'] : []; } });
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
@@ -723,6 +727,8 @@ function detectRemotes(cb) {
   });
 }
 remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+  // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
+  readPicture: telemetry.getPictureEngineInfo,
   port: CONFIG.port,
   webosVersion: telemetry.detectWebosVersion(),
   lunaUrgent: lunaTransport.callUrgent,
@@ -730,11 +736,19 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
   channelButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchChannelButtons: function (on) { remotebuttons.want('remoteKeysChannel', on); },
-  // The Guide key can open Glasshouse Home's IPTV guide.
-  // On webOS 4 also with Home off: Home's app opens for the guide only.
-  homeGuide: function () { return !!(glasshouseHome && iptv && (glasshouseHome.enabled() || glasshouseHome.guideWithoutHome()) && iptv.hasPlaylists()); },
-  homeGuideApp: function () { return glasshouseHome && glasshouseHome.guideWithoutHome() ? glasshouseHome.HOME_APP : ''; },
-  prepareHomeGuide: function (cb) { if (glasshouseHome) glasshouseHome.ensureGuideApp(cb); else cb(false); },
+  // The Guide key can open Glasshouse's IPTV guide: on Glasshouse Home when it
+  // is active, or in the standalone Glasshouse IPTV app (com.tvweb.iptv) when
+  // Glasshouse Bar, Minimal, a custom launcher or LG's Home is active.
+  homeGuide: function () { return !!(glasshouseHome && iptv && iptv.hasPlaylists() && glasshouseHome.canOpenInternetTv()); },
+  homeGuideApp: function () {
+    if (!glasshouseHome) return '';
+    return glasshouseHome.homeViewInUse() ? '' : glasshouseHome.IPTV_APP;
+  },
+  prepareHomeGuide: function (cb) {
+    if (!glasshouseHome) return cb(false);
+    if (glasshouseHome.homeViewInUse()) return cb(true);
+    glasshouseHome.ensureIptvApp(cb);
+  },
   homeIsGlasshouse: function () { return !!(glasshouseHome && glasshouseHome.enabled() && !glasshouseHome.isStandalone()); },
   // PicCap capture on or off, offered where PicCap is installed on webOS 3+.
   piccap: function () { return !!(piccap && piccap.isInstalled()); },
@@ -762,16 +776,36 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   onHaBarKey: function () { haBar.keySet(); },
   // The receiver's volume bar switched on or off on the Remote tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
+  speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
+  // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
+  haVoiceAvailable: function () { return haVoice.available(); },
+  haVoiceChanged: function (on) { servicesModule.applyKept(); return on; },
   // A channel key set to Brightness, on webOS 11, while Glasshouse Home has a Home Assistant tile that steps in focus.
   homeAdjustStep: function (id, dir, cb) {
     haBar.act(id, 'step', dir, function (r) { cb(r && r.ok ? r.tile : null); });
   } });
 // An ARC receiver's level, from LG's CEC log, drawn by the remote key filter's
 // bar in place of LG's, which over ARC shows only the first. Only while switched on.
+// On webOS 11, where that bar cannot be drawn, the input bar's app draws the
+// level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
+volumeOverlay.init({ luna: luna, stateDir: __dirname,
+  installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
 speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
-  enabled: remoteKeys.speakerBarOn });
+  enabled: remoteKeys.speakerBarWanted,
+  following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
+  muted: function (level) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true); },
+  // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
+  learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
 speakerBar.refresh();
+if (!CLI_MODE) {
+  // Whether this is webOS 11 is configd's to answer, so the overlay's setting is read again once it has;
+  // and LG's bar is put back where a server that was killed left it hidden.
+  remoteKeys.hasNativeFilters(function () {
+    speakerBar.refresh();
+    setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
+  });
+}
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
 var onAskAnswer = null;
@@ -796,6 +830,7 @@ haCamera.init({
   luna: luna,
   tvApp: function (action, cb) { tvApp(action, cb, 'hacamera-app'); },
   haReady: function () { return haEntity.configured(); },
+  webos: telemetry.detectWebosVersion(),
   // A camera card opening closes the question's window: tell Home Assistant now.
   onShow: function () { askQuestion.replace(); },
   publish: function (ev) {
@@ -843,6 +878,9 @@ clockFormat.init({ luna: luna, onChange: function () { screensavers.restageScree
 // The reads a screen saver's own values come from: the token stays here, in
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG });
+haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname });
+// Once at the start: the boot may have started the microphone without what it needs beside it.
+servicesModule.applyKept(null, true);
 haBar.init({
   luna: luna,
   stateDir: __dirname,
@@ -850,6 +888,7 @@ haBar.init({
   hour12: clockFormat.hour12,
   showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
+  camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },
   byKey: function () {
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
@@ -882,9 +921,15 @@ require('./lib/art').init({
   watchKeys: function (on) { if (!on || remotebuttons.isSupported()) remotebuttons.want('art', on); }
 });
 // A mount does not outlive a reboot: the plain No Signal screen is mounted again.
-nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap });
+nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
+  // A screen saver shown for No Signal is drawn at the level it is as the screen saver.
+  saverLevel: function () { return screensavers.tunedLevel(screensavers.screensaverBrightness()); },
+  // A folder an update left behind under an old name is not offered, as the Screensaver tab leaves it out.
+  skipSavers: Object.keys(screensavers.RENAMED).concat(screensavers.RETIRED_BUILTINS) });
 nosignal.apply();
 telemetry.init({
+  // The sound system's own level in place of the TV's count, while it is followed.
+  soundSystemLevel: function () { return speakerBar.level(); },
   luna: luna,
   lunaFirst: lunaTransport.callFirst,
   lunaCached: lunaCached,
@@ -1593,6 +1638,9 @@ if (CLI_MODE) {
               if (r5 && r5.refreshed) haCamera.forgetInstalled();
               tvApp('refresh', function (r6) {
                 if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
+                tvApp('refresh', function (r7) {
+                  if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+                }, 'iptv-app');
               }, 'wakefocus-app');
             }, 'hacamera-app');
           }, 'habar-app');
@@ -2713,6 +2761,8 @@ function startGlasshouseHome() {
     hdmiSignal: telemetry.hdmiSignalByInput,
     // The standalone app on webOS 4, and removing the one earlier builds installed elsewhere.
     installApp: function (action, cb) { tvApp(action, cb, 'home-app'); },
+    iptvApp: function (action, cb) { tvApp(action, cb, 'iptv-app'); },
+    launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2735,7 +2785,7 @@ function startGlasshouseHome() {
   // brought up to this release, once it is not in front.
   glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
   iptv.start();
-  // The Guide key set to Home's guide acts only while Home is on with a playlist.
+  // The Guide key set to the IPTV guide acts only while there is a playlist.
   remoteKeys.availabilityChanged();
   setInterval(remoteKeys.availabilityChanged, 30000);
   liveState.state.onChange(function (ev) {

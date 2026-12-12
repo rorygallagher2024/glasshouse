@@ -25,9 +25,23 @@
  * made once and then only shown and hidden as LG's is: no app is launched for a
  * press. The bar's app is the fallback where the item cannot be made.
  *
+ * The same item can take the place of LG's own volume bar for the TV's own
+ * volume (VOLUME_STYLES): 'dial', a ring at the right edge, or 'slim', a thin
+ * bar low on the screen. It follows LG's audio service in the compositor, and
+ * shows only while LG's bar would show a level: LG keeps its mute and "not
+ * controllable" icons. Where the server sees HDR (watchHdr), Glasshouse's own
+ * looks are drawn at HDR_DIM of their brightness, as white is far brighter
+ * then.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var STYLES = ['lg', 'horizontal', 'vertical', 'none'];
+// The TV's own volume: LG's bar as it is, or one of Glasshouse's in its place.
+var VOLUME_STYLES = ['lg', 'dial', 'slim'];
+// configd value the server writes true while the picture is HDR, for the filter to dim its looks.
+var HDR_KEY = 'glasshouse.volumeHdr';
+var HDR_POLL_MS = 1000;
+var HDR_DIM = 0.6;
 // The configd value the server writes an external speaker's level to, { level, at }, for the filter to draw.
 var SPEAKER_KEY = 'glasshouse.speakerVolume';
 // configd keeps the value across restarts: one written longer ago than this is kept as the speaker's level, not drawn.
@@ -42,6 +56,11 @@ var idleMs = BACKLIGHT_IDLE_MS;
 
 var sub = null;
 var level = -1;              // -1: not known
+var hdrTimer = null;
+var hdrRead = null;          // reads the picture engine, or null while not watched
+var hdrWanted = null;        // what configd should hold, null until first read
+var hdrWritten = null;
+var hdrWriting = false;
 var idleTimer = null;
 var styleCache = { value: 'lg', at: 0 };
 var speakerNext = null;      // the level waiting to be written, null: none
@@ -81,6 +100,58 @@ function stop() {
   if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
   if (sub) { sub.stop(); sub = null; }
   level = -1;
+  watchHdr(null);
+  hdrWanted = hdrWritten = null;
+}
+
+function isVolumeStyle(value) {
+  return VOLUME_STYLES.indexOf(value) !== -1;
+}
+
+// Whether the picture engine's mode, as lib/telemetry reads it ('sdr', 'hdr10', 'hlg', 'dolby_vision' ...), is HDR.
+function isHdr(picture) {
+  var mode = picture && typeof picture.hdr_mode === 'string' ? picture.hdr_mode.toLowerCase() : '';
+  return !!mode && !/^(sdr|none|off|unknown)$/.test(mode);
+}
+
+// One write at a time, and only of a change, so a poll costs a file read.
+function writeHdr() {
+  if (!lunaFn || hdrWriting || hdrWanted === null || hdrWanted === hdrWritten) return;
+  var value = hdrWanted;
+  var configs = {};
+  configs[HDR_KEY] = value;
+  hdrWriting = true;
+  lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
+    hdrWriting = false;
+    if (r && r.returnValue) hdrWritten = value;
+    else console.error('levelbar: could not write ' + HDR_KEY);
+    if (hdrWritten === value) writeHdr();
+  });
+}
+
+function sampleHdr() {
+  var hdr = false;
+  try { hdr = !!hdrRead && isHdr(hdrRead()); } catch (e) { hdr = false; }
+  hdrWanted = hdr;
+  writeHdr();
+}
+
+/*
+ * Follows whether the picture is HDR while read is a function (lib/telemetry's
+ * getPictureEngineInfo), every HDR_POLL_MS, and writes HDR_KEY when it
+ * changes; null stops, leaving the value false so nothing stays dimmed.
+ */
+function watchHdr(read) {
+  hdrRead = typeof read === 'function' ? read : null;
+  if (!hdrRead) {
+    if (hdrTimer) { clearInterval(hdrTimer); hdrTimer = null; }
+    if (hdrWritten === true || hdrWanted === true) { hdrWanted = false; writeHdr(); }
+    return;
+  }
+  sampleHdr();
+  if (hdrTimer) return;
+  hdrTimer = setInterval(sampleHdr, HDR_POLL_MS);
+  if (hdrTimer.unref) hdrTimer.unref();
 }
 
 function backlightMessage(r) {
@@ -183,14 +254,16 @@ function drawnSpeaker(indent, width, color, visible) {
     '    width: ' + width,
     '    height: width',
     '    visible: ' + visible,
+    '    property color ink: ' + color,
+    '    onInkChanged: requestPaint()',
     '    onWidthChanged: requestPaint()',
     '    onPaint: {',
     '        var c = getContext("2d"), u = width / 38;',
     '        c.reset();',
-    '        c.fillStyle = "' + color + '";',
+    '        c.fillStyle = ink;',
     '        c.beginPath(); c.moveTo(4 * u, 14 * u); c.lineTo(11 * u, 14 * u); c.lineTo(20 * u, 6 * u);',
     '        c.lineTo(20 * u, 32 * u); c.lineTo(11 * u, 24 * u); c.lineTo(4 * u, 24 * u); c.closePath(); c.fill();',
-    '        c.strokeStyle = "' + color + '"; c.lineWidth = 3 * u; c.lineCap = "round";',
+    '        c.strokeStyle = ink; c.lineWidth = 3 * u; c.lineCap = "round";',
     '        c.beginPath(); c.arc(21 * u, 19 * u, 7 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
     '        c.beginPath(); c.arc(21 * u, 19 * u, 13 * u, -Math.PI / 4, Math.PI / 4); c.stroke();',
     '    }',
@@ -213,7 +286,8 @@ var COMPOSITOR_BAR_QML = [
   '    // LG\'s imagePath: its 4k and qhd pictures at exactly 2 and 4/3, the 1080p ones otherwise.',
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
   '    property int level: 0',
-  '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge.',
+  '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge;',
+  '    // dial: a ring at the right edge; slim: a thin bar low on the screen.',
   '    property string mode: "lg"',
   '    property string digits: String(level)',
   '    property var digitWidths: [51, 39, 48, 49, 50, 48, 51, 45, 51, 51]',
@@ -229,17 +303,35 @@ var COMPOSITOR_BAR_QML = [
   '    property int speakerLevel: -1',
   '    property string speakerStyle: "lg"',
   '    property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar.exterior === true',
+  '    // The TV\'s own volume: "lg" leaves LG\'s bar alone, "dial" or "slim" take its place while it shows a level.',
+  '    // audio is LG\'s audio service (LS.audioService), set by the filter where the compositor has it.',
+  '    property string volumeStyle: "lg"',
+  '    property var audio: null',
+  '    // Whether this item stands in for LG\'s bar now, showing the TV\'s own volume.',
+  '    property bool tvOwns: false',
+  '    // The level that fills the track: 100, or LG\'s maximum for the TV\'s own volume.',
+  '    property real full: 100',
+  '    property real fill: full > 0 ? Math.max(0, Math.min(1, level / full)) : 0',
+  '    // HDR: written by the server while the picture is HDR; hdrDim: the setting. Glasshouse\'s',
+  '    // own volume looks are then drawn darker, as white is far brighter in HDR.',
+  '    property bool hdr: false',
+  '    property bool hdrDim: true',
+  '    property real tone: kind === "volume" && hdr && hdrDim ? ' + HDR_DIM + ' : 1',
+  '    property color ink: Qt.rgba(tone, tone, tone, 1)',
+  '    property color faint: Qt.rgba(tone, tone, tone, 0.22)',
   '    // Whether every picture of LG\'s bar loaded from this TV.',
   '    property bool ready: trackImage.status === Image.Ready && fillImage.status === Image.Ready && capTop.status === Image.Ready &&',
   '                         capBottom.status === Image.Ready && arrowUp.status === Image.Ready && arrowDown.status === Image.Ready',
   '    // LG\'s pictures are used where they all loaded and the compositor\'s volume view is LG\'s: that is where this layout comes from.',
   '    property bool nativeLook: ready && volumeBar !== null',
   '    // The pill low on the screen does not meet LG\'s volume bar; the other looks are at its place.',
-  '    property bool rightEdge: mode !== "h"',
-  '    function show(value, style, which) {',
-  '        mode = style === "horizontal" ? "h" : style === "vertical" ? "v" : (nativeLook ? "lg" : "lgdrawn");',
-  '        kind = which === "volume" ? "volume" : "brightness";',
-  '        level = Math.max(0, Math.min(100, Math.round(value)));',
+  '    property bool rightEdge: mode !== "h" && mode !== "slim"',
+  '    function show(value, style, which, max) {',
+  '        mode = style === "horizontal" ? "h" : style === "vertical" ? "v" : style === "dial" ? "dial" : style === "slim" ? "slim" : (nativeLook ? "lg" : "lgdrawn");',
+  '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
+  '        full = typeof max === "number" && max > 0 ? max : 100;',
+  '        level = Math.max(0, Math.min(full, Math.round(value)));',
+  '        if (which !== "tv") tvOwns = false;',
   '        fade.stop();',
   '        opacity = 1;',
   '        hold.restart();',
@@ -252,6 +344,7 @@ var COMPOSITOR_BAR_QML = [
   '    // underneath (opened), then fades out over it. Restarting hold on opening',
   '    // keeps it from sticking on screen if opened never arrives.',
   '    function giveWay(done) {',
+  '        if (tvOwns) { endTv(); return; }',
   '        if (!rightEdge || opacity <= 0) return;',
   '        if (done) { hold.stop(); fade.start(); }',
   '        else hold.restart();',
@@ -270,12 +363,41 @@ var COMPOSITOR_BAR_QML = [
   '        lgHidden = hide;',
   '    }',
   '    function lgVolume(done) {',
-  '        if (!speakerOwns) { giveWay(done); return; }',
-  '        if (!done) { hideLg(true); show(speakerLevel, speakerStyle, "volume"); }',
+  '        if (speakerOwns) { if (!done) { hideLg(true); show(speakerLevel, speakerStyle, "volume"); } return; }',
+  '        if (tvLevelShown()) { if (!done) showTv(); return; }',
+  '        giveWay(done);',
   '    }',
-  '    Connections { target: bar.volumeBar; ignoreUnknownSignals: true; onOpening: bar.lgVolume(false); onOpened: bar.lgVolume(true); onClosed: bar.hideLg(false) }',
+  '    // LG\'s bar shows a level: not muted, not "not controllable", not a speaker whose level the TV does not follow.',
+  '    function tvLevelShown() {',
+  '        return volumeStyle !== "lg" && audio !== null && volumeBar !== null && volumeBar.volumeBarVisible === true &&',
+  '            audio.muted !== true && audio.disabled !== true && typeof audio.volume === "number" && audio.volume >= 0;',
+  '    }',
+  '    // In LG\'s bar\'s place while it is open: LG\'s view keeps its own timing, and this one follows its close.',
+  '    function showTv() {',
+  '        hideLg(true);',
+  '        tvOwns = true;',
+  '        show(audio.volume, volumeStyle, "tv", audio.volumeMax);',
+  '    }',
+  '    function tvChanged() {',
+  '        if (!tvOwns) return;',
+  '        if (!tvLevelShown()) { endTv(); return; }',
+  '        full = audio.volumeMax > 0 ? audio.volumeMax : 100;',
+  '        level = Math.max(0, Math.min(full, Math.round(audio.volume)));',
+  '        hold.restart();',
+  '    }',
+  '    // LG\'s bar closed, or turned to its mute or "not controllable" icon: it is given back.',
+  '    function endTv() {',
+  '        if (!tvOwns) return;',
+  '        tvOwns = false;',
+  '        hideLg(false);',
+  '        hold.stop();',
+  '        fade.start();',
+  '    }',
+  '    Connections { target: bar.volumeBar; ignoreUnknownSignals: true; onOpening: bar.lgVolume(false); onOpened: bar.lgVolume(true); onClosed: { bar.hideLg(false); bar.endTv(); } }',
+  '    Connections { target: bar.audio; ignoreUnknownSignals: true; onVolumeChanged: bar.tvChanged(); onMutedChanged: bar.tvChanged(); onDisabledChanged: bar.tvChanged(); onVolumeMaxChanged: bar.tvChanged() }',
   '    Connections { target: bar.volumeMute; ignoreUnknownSignals: true; onOpening: bar.giveWay(false); onOpened: bar.giveWay(true) }',
-  '    Timer { id: hold; interval: bar.mode === "h" || bar.mode === "v" ? 1600 : 1500; onTriggered: fade.start() }',
+  '    // For the TV\'s own volume LG\'s bar closing ends it; the hold is only a backstop should closed not come.',
+  '    Timer { id: hold; interval: bar.tvOwns ? 4000 : bar.mode === "h" || bar.mode === "v" ? 1600 : 1500; onTriggered: { if (bar.tvOwns) bar.endTv(); else fade.start(); } }',
   '    NumberAnimation { id: fade; target: bar; property: "opacity"; to: 0; duration: 150 }',
   '    Text { id: widest; visible: false; text: "000"; font.family: bar.family; font.pixelSize: 36 * bar.s; font.weight: Font.Medium }',
   '',
@@ -375,7 +497,7 @@ var COMPOSITOR_BAR_QML = [
   '            layer.effect: DropShadow { transparentBorder: true; verticalOffset: Math.ceil(2.5 * bar.s); color: "#b3000000"; radius: 8; samples: 17 }',
   '            Image { id: speakerImage; anchors.centerIn: parent; source: bar.img + "ic_speaker.png"; visible: bar.kind === "volume" && status === Image.Ready }',
   '            // Where this webOS has no ic_speaker.png.',
-].concat(drawnSpeaker('            ', '38 * bar.s', '#E6E5E5', 'bar.kind === "volume" && speakerImage.status !== Image.Ready'), [
+].concat(drawnSpeaker('            ', '38 * bar.s', '"#E6E5E5"', 'bar.kind === "volume" && speakerImage.status !== Image.Ready'), [
   '            Rectangle {',
   '                visible: bar.kind === "brightness"',
   '                anchors.centerIn: parent',
@@ -441,7 +563,7 @@ var COMPOSITOR_BAR_QML = [
   '            x: pill.horizontal ? pill.pad : (pill.width - width) / 2',
   '            y: pill.horizontal ? (pill.height - height) / 2 : pill.pad',
   '            property real u: width / 48',
-].concat(drawnSpeaker('            ', 'parent.width', 'white', 'bar.kind === "volume"'), [
+].concat(drawnSpeaker('            ', 'parent.width', 'bar.ink', 'bar.kind === "volume"'), [
   '            Rectangle { visible: bar.kind === "brightness"; anchors.centerIn: parent; width: 16 * parent.u; height: width; radius: width / 2; color: "white"; antialiasing: true }',
   '            Repeater {',
   '                model: bar.kind === "brightness" ? 4 : 0',
@@ -462,15 +584,15 @@ var COMPOSITOR_BAR_QML = [
   '            x: pill.horizontal ? pill.pad + pill.ico + pill.gap : (pill.width - width) / 2',
   '            y: pill.horizontal ? (pill.height - height) / 2 : pill.pad + pill.ico + pill.gap',
   '            radius: pill.thick / 2',
-  '            color: Qt.rgba(1, 1, 1, 0.22)',
+  '            color: bar.faint',
   '            antialiasing: true',
   '            Rectangle {',
   '                visible: bar.level > 0',
-  '                width: pill.horizontal ? parent.width * bar.level / 100 : parent.width',
-  '                height: pill.horizontal ? parent.height : parent.height * bar.level / 100',
+  '                width: pill.horizontal ? parent.width * bar.fill : parent.width',
+  '                height: pill.horizontal ? parent.height : parent.height * bar.fill',
   '                y: pill.horizontal ? 0 : parent.height - height',
   '                radius: pill.thick / 2',
-  '                color: "white"',
+  '                color: bar.ink',
   '                antialiasing: true',
   '            }',
   '        }',
@@ -481,13 +603,113 @@ var COMPOSITOR_BAR_QML = [
   '            font.family: bar.family',
   '            font.pixelSize: 36 * bar.s',
   '            font.weight: Font.Medium',
-  '            color: "white"',
+  '            color: bar.ink',
   '            x: pill.horizontal ? pill.after : (pill.width - width) / 2',
   '            y: pill.horizontal ? (pill.height - implicitHeight) / 2 : pill.after',
   '        }',
   '    }',
+  '',
+  '    // The dial: the pill\'s grey as a disc at the right edge, where LG\'s bar is, the track as a ring',
+  '    // filled clockwise from the top, and the number in the middle.',
+  '    Item {',
+  '        id: dial',
+  '        objectName: "glasshouseVolumeDial"',
+  '        visible: bar.mode === "dial"',
+  '        width: 148 * bar.s',
+  '        height: width',
+  '        x: bar.width - width - 60 * bar.s',
+  '        y: (bar.height - height) / 2',
+  '        Rectangle { anchors.fill: parent; radius: width / 2; color: "#F0222224"; antialiasing: true }',
+  '        Canvas {',
+  '            id: dialRing',
+  '            anchors.fill: parent',
+  '            property real fill: bar.fill',
+  '            property color ink: bar.ink',
+  '            property color faint: bar.faint',
+  '            onFillChanged: requestPaint()',
+  '            onInkChanged: requestPaint()',
+  '            onWidthChanged: requestPaint()',
+  '            onVisibleChanged: if (visible) requestPaint()',
+  '            onPaint: {',
+  '                var c = getContext("2d"), r = width / 2, line = 9 * bar.s, ring = r - 16 * bar.s - line / 2;',
+  '                var top = -Math.PI / 2;',
+  '                c.reset();',
+  '                c.lineWidth = line;',
+  '                c.lineCap = "round";',
+  '                c.strokeStyle = faint;',
+  '                c.beginPath(); c.arc(r, r, ring, 0, 2 * Math.PI, false); c.stroke();',
+  '                if (fill <= 0) return;',
+  '                c.strokeStyle = ink;',
+  '                c.beginPath();',
+  '                if (fill >= 1) c.arc(r, r, ring, 0, 2 * Math.PI, false);',
+  '                else c.arc(r, r, ring, top, top + 2 * Math.PI * fill, false);',
+  '                c.stroke();',
+  '            }',
+  '        }',
+  '        Text {',
+  '            anchors.centerIn: parent',
+  '            text: bar.digits',
+  '            font.family: bar.family',
+  '            font.pixelSize: 40 * bar.s',
+  '            font.weight: Font.Medium',
+  '            color: bar.ink',
+  '        }',
+  '    }',
+  '',
+  '    // The slim bar: a low, narrow pill at the bottom of the screen with the speaker, a thin track and the number.',
+  '    Item {',
+  '        id: slim',
+  '        objectName: "glasshouseVolumeSlim"',
+  '        visible: bar.mode === "slim"',
+  '        property real pad: 22 * bar.s',
+  '        property real ico: 26 * bar.s',
+  '        property real gap: 16 * bar.s',
+  '        property real len: 320 * bar.s',
+  '        property real thick: 6 * bar.s',
+  '        width: pad + ico + gap + len + gap + slimWidest.implicitWidth + pad',
+  '        height: 52 * bar.s',
+  '        x: (bar.width - width) / 2',
+  '        y: bar.height - height - 64 * bar.s',
+  '        Rectangle { anchors.fill: parent; radius: height / 2; color: "#E0222224"; antialiasing: true }',
+  '        Item {',
+  '            width: slim.ico',
+  '            height: width',
+  '            x: slim.pad',
+  '            y: (slim.height - height) / 2',
+].concat(drawnSpeaker('            ', 'parent.width', 'bar.ink', 'true'), [
+  '        }',
+  '        Rectangle {',
+  '            width: slim.len',
+  '            height: slim.thick',
+  '            x: slim.pad + slim.ico + slim.gap',
+  '            y: (slim.height - height) / 2',
+  '            radius: height / 2',
+  '            color: bar.faint',
+  '            antialiasing: true',
+  '            Rectangle {',
+  '                visible: bar.level > 0',
+  '                width: Math.max(height, parent.width * bar.fill)',
+  '                height: parent.height',
+  '                radius: height / 2',
+  '                color: bar.ink',
+  '                antialiasing: true',
+  '            }',
+  '        }',
+  '        Text { id: slimWidest; visible: false; text: "000"; font.family: bar.family; font.pixelSize: 26 * bar.s; font.weight: Font.Medium }',
+  '        Text {',
+  '            text: bar.digits',
+  '            width: slimWidest.implicitWidth',
+  '            horizontalAlignment: Text.AlignRight',
+  '            font.family: bar.family',
+  '            font.pixelSize: 26 * bar.s',
+  '            font.weight: Font.Medium',
+  '            color: bar.ink',
+  '            x: slim.pad + slim.ico + slim.gap + slim.len + slim.gap',
+  '            y: (slim.height - implicitHeight) / 2',
+  '        }',
+  '    }',
   '}'
-])).join('\n');
+]))).join('\n');
 
 /*
  * The filter's part. filterConfig() reads the two values of the configd
@@ -507,9 +729,11 @@ function filterConfig() {
     '        glasshouseOsd = value.osd === true;',
     '        glasshouseOsdStyle = value.osdStyle === "horizontal" || value.osdStyle === "vertical" ? value.osdStyle : "lg";',
     '        glasshouseSpeaker = value.speakerBar === true;',
+    '        glasshouseVolumeStyle = value.volumeStyle === "dial" || value.volumeStyle === "slim" ? value.volumeStyle : "lg";',
+    '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
-    '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0) glasshouseCompositorBar();',
+    '        if (glasshouseOsd || glasshouseSpeakerLevel >= 0 || glasshouseVolumeStyle !== "lg") glasshouseVolumeSync(glasshouseCompositorBar());',
     '        else glasshouseDropBar();'
   ].join('\n');
 }
@@ -522,6 +746,12 @@ function filterInit() {
     '            JSON.stringify({ "configNames": [' + JSON.stringify(SPEAKER_KEY) + '], "subscribe": true }), glasshouseSpeakerChanged, true);',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; no speaker level");',
+    '    }',
+    '    try {',
+    '        lunaCall.subscribe("com.webos.service.config", "/getConfigs",',
+    '            JSON.stringify({ "configNames": [' + JSON.stringify(HDR_KEY) + '], "subscribe": true }), glasshouseHdrChanged, true);',
+    '    } catch (e) {',
+    '        console.warn("glasshouse keyfilter: " + e + "; volume not dimmed in HDR");',
     '    }'
   ].join('\n');
 }
@@ -538,6 +768,10 @@ function filterShow(inputBarId) {
     'var glasshouseSpeaker = false;',
     // The value last read, kept for the switch, whose answer may come after it.
     'var glasshouseSpeakerLast = null;',
+    // The TV\'s own volume: LG\'s bar ("lg"), or Glasshouse\'s dial or slim bar in its place; and HDR dimming.
+    'var glasshouseVolumeStyle = "lg";',
+    'var glasshouseVolumeDim = true;',
+    'var glasshouseHdr = false;',
     // views is the compositor's key-filter item's own property, reached by
     // name from the filter's scope; its volume view's parent is the layer
     // LG's system UI views share. The compositor keeps an item made here when
@@ -557,6 +791,7 @@ function filterShow(inputBarId) {
     '        if (glasshouseOsdBar) {',
     '            glasshouseVolumeViews(glasshouseOsdBar, views.starfishVolume);',
     '            glasshouseOsdBar.speakerLevel = glasshouseSpeakerLevel;',
+    '            glasshouseVolumeSync(glasshouseOsdBar);',
     '        }',
     '    } catch (e) {',
     '        glasshouseOsdBar = false;',
@@ -579,6 +814,30 @@ function filterShow(inputBarId) {
     '            list.push(kid);',
     '        }',
     '    }',
+    '}',
+    // The volume settings and HDR on the bar, and LG\'s audio service, which LG\'s own volume view
+    // reads as LS.audioService: reached through a small object made where WebOSCompositorBase is.
+    // Without it the bar leaves the TV\'s own volume to LG.
+    'function glasshouseVolumeSync(bar) {',
+    '    if (!bar) return;',
+    '    try {',
+    '        bar.volumeStyle = glasshouseVolumeStyle;',
+    '        bar.hdrDim = glasshouseVolumeDim;',
+    '        bar.hdr = glasshouseHdr;',
+    '        if (glasshouseVolumeStyle === "lg" || bar.audio) return;',
+    '        var reader = Qt.createQmlObject(' + JSON.stringify('import QtQuick 2.4\nimport WebOSCompositorBase 1.0\nQtObject { property var service: LS.audioService }') + ', bar, "glasshouseAudio");',
+    '        if (reader && reader.service) bar.audio = reader.service;',
+    '    } catch (e) {',
+    '        console.warn("glasshouse keyfilter: " + e + "; the TV\'s volume stays LG\'s");',
+    '    }',
+    '}',
+    'function glasshouseHdrChanged(payload) {',
+    '    try {',
+    '        var r = typeof payload === "string" ? JSON.parse(payload) : payload;',
+    '        if (!r || !r.configs || !r.configs.hasOwnProperty(' + JSON.stringify(HDR_KEY) + ')) return;',
+    '        glasshouseHdr = r.configs[' + JSON.stringify(HDR_KEY) + '] === true;',
+    '        if (glasshouseOsdBar) glasshouseOsdBar.hdr = glasshouseHdr;',
+    '    } catch (e) {}',
     '}',
     // Taken off the compositor again when no Brightness key needs it (keys cleared, Glasshouse restored).
     'function glasshouseDropBar() {',
@@ -611,9 +870,11 @@ function filterShow(inputBarId) {
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',
-    '        bar.speakerStyle = glasshouseOsdStyle;',
+    // A receiver\'s level is drawn as the TV\'s own would be: in the dial or slim bar where one is chosen, else as the Brightness bar.
+    '        var style = glasshouseVolumeStyle !== "lg" ? glasshouseVolumeStyle : glasshouseOsdStyle;',
+    '        bar.speakerStyle = style;',
     '        var age = Date.now() - (typeof v.at === "number" ? v.at : 0);',
-    '        if (age >= 0 && age < ' + SPEAKER_FRESH_MS + ') bar.show(glasshouseSpeakerLevel, glasshouseOsdStyle, "volume");',
+    '        if (age >= 0 && age < ' + SPEAKER_FRESH_MS + ') bar.show(glasshouseSpeakerLevel, style, "volume");',
     '    } catch (e) {',
     '        console.warn("glasshouse keyfilter: " + e + "; speaker level not drawn");',
     '    }',
@@ -639,6 +900,12 @@ module.exports = {
   SPEAKER_FRESH_MS: SPEAKER_FRESH_MS,
   forgetStyle: forgetStyle,
   isStyle: isStyle,
+  isVolumeStyle: isVolumeStyle,
+  isHdr: isHdr,
+  watchHdr: watchHdr,
+  HDR_KEY: HDR_KEY,
+  HDR_DIM: HDR_DIM,
+  VOLUME_STYLES: VOLUME_STYLES,
   filterConfig: filterConfig,
   filterShow: filterShow,
   COMPOSITOR_BAR: COMPOSITOR_BAR,

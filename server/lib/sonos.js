@@ -15,7 +15,8 @@ var formats = {
   84934718: 'Dolby Multichannel PCM 5.1', 84934721: 'DTS Surround 5.1',
   118489090: 'Multichannel PCM 7.1', 118489146: 'Dolby Digital Plus 7.1', 118489148: 'Dolby TrueHD 7.1'
 };
-// The original Arc uses boolean DialogLevel. Arc Ultra has a separate level.
+var models = ['Sonos Arc', 'Sonos Arc SL', 'Sonos Arc Ultra', 'Sonos Beam', 'Sonos Beam (Gen 1)',
+  'Sonos Beam (Gen 2)', 'Sonos Ray'];
 var types = {night: 'NightMode', speech: 'DialogLevel'};
 var modes = ['night', 'speech', 'loudness'];
 var services = {DeviceProperties: '/DeviceProperties/Control', AVTransport: '/MediaRenderer/AVTransport/Control',
@@ -41,6 +42,8 @@ function read(host, path, headers, data, done) {
       return finish(new Error('Sonos HTTP status ' + res.statusCode));
     }
     res.setEncoding('utf8');
+    res.on('error', finish);
+    res.on('aborted', function () { finish(new Error('Sonos response interrupted')); });
     res.on('data', function (chunk) {
       size += Buffer.byteLength(chunk);
       if (size > 131072) { req.abort(); return finish(new Error('Sonos response exceeded its limit')); }
@@ -76,7 +79,7 @@ function identify(host, done) {
   read(host, '/xml/device_description.xml', {}, null, function (error, doc) {
     if (error) return done('unreachable');
     var id = element(doc, 'UDN'), model = element(doc, 'modelName');
-    if (model !== 'Sonos Arc' || !/^uuid:RINCON_[A-F0-9]{12}01400$/i.test(id)) return done('unsupported');
+    if (models.indexOf(model) === -1 || !/^uuid:RINCON_[A-F0-9]{12}01400$/i.test(id)) return done('unsupported');
     done(null, { host: host, id: id, model: model });
   });
 }
@@ -121,11 +124,9 @@ function readSignal(host, done) {
   });
 }
 
-function getSignal(config, done) {
-  resolve(config, function (error, device) {
-    if (error) return done(error);
-    readSignal(device.host, function (signal) { done(null, signal); });
-  });
+// Arc Ultra has four speech levels. Even a current value of 0 or 1 is not a switch.
+function supportsMode(model, mode) {
+  return mode !== 'speech' || model !== 'Sonos Arc Ultra';
 }
 
 function getStatus(config, done) {
@@ -134,7 +135,8 @@ function getStatus(config, done) {
     var host = device.host;
     var result = {model: device.model, modes: {night: null, speech: null, loudness: null},
       format: null, formatCode: null, source: null};
-    var left = 1 + modes.length;
+    var available = modes.filter(function (mode) { return supportsMode(device.model, mode); });
+    var left = 1 + available.length;
     function part() { if (--left === 0) done(null, result); }
     readSignal(host, function (signal) {
       result.format = signal.format;
@@ -142,7 +144,7 @@ function getStatus(config, done) {
       result.source = signal.source;
       part();
     });
-    modes.forEach(function (mode) {
+    available.forEach(function (mode) {
       getMode(host, mode, function (err, value) {
         if (!err) result.modes[mode] = value;
         part();
@@ -157,15 +159,20 @@ function setMode(config, mode, enabled, done) {
   }
   resolve(config, function (error, device) {
     if (error) return done(error);
+    if (!supportsMode(device.model, mode)) return done('invalid');
     var host = device.host;
-    var loudness = mode === 'loudness';
-    var valueTag = loudness ? 'DesiredLoudness' : 'DesiredValue';
-    soap(host, 'RenderingControl', loudness ? 'SetLoudness' : 'SetEQ',
-      modeArguments(mode) + '<' + valueTag + '>' + Number(enabled) + '</' + valueTag + '>', function (err) {
-      if (err) return done('unreachable');
-      getMode(host, mode, function (readError, actual) {
-        if (readError || actual !== enabled) return done('readback');
-        done(null, {mode: mode, enabled: actual});
+    getMode(host, mode, function (checkError, current) {
+      if (checkError) return done('readback');
+      if (current === enabled) return done(null, {mode: mode, enabled: current});
+      var loudness = mode === 'loudness';
+      var valueTag = loudness ? 'DesiredLoudness' : 'DesiredValue';
+      soap(host, 'RenderingControl', loudness ? 'SetLoudness' : 'SetEQ',
+        modeArguments(mode) + '<' + valueTag + '>' + Number(enabled) + '</' + valueTag + '>', function (err) {
+        if (err) return done('unreachable');
+        getMode(host, mode, function (readError, actual) {
+          if (readError || actual !== enabled) return done('readback');
+          done(null, {mode: mode, enabled: actual});
+        });
       });
     });
   });
@@ -174,5 +181,4 @@ function setMode(config, mode, enabled, done) {
 exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;
-exports.signal = getSignal;
 exports.setMode = setMode;

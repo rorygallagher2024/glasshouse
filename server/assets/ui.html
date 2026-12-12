@@ -78,6 +78,7 @@
     <button type="button" role="tab" data-tab="metrics"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span data-t="tab.metrics">Metrics</span></button>
     <div class="nav-grp" role="presentation" data-t="nav.grp.customise">Customise</div>
     <button type="button" role="tab" data-tab="home" id="tab-btn-home" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6.5 9.5V19h11V9.5"/><path d="M10.5 19v-5h3v5"/></svg><span data-t="tab.home">Home</span></button>
+    <button type="button" role="tab" data-tab="iptv" id="tab-btn-iptv" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8M12 18v3M10 9.5l5 2.5-5 2.5z"/></svg><span data-t="tab.iptv">IPTV</span></button>
     <button type="button" role="tab" data-tab="inputs"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h10M9.5 8.5 13 12l-3.5 3.5"/><path d="M13 5h6.5v14H13"/></svg><span data-t="tab.inputs">Inputs</span></button>
     <button type="button" role="tab" data-tab="remote" id="tab-btn-remote" hidden><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h.01M12 8h.01M15 8h.01M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span data-t="tab.remote">Remote</span></button>
     <button type="button" role="tab" data-tab="screensaver" id="tab-btn-screensaver"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span data-t="tab.screensaver">Screensaver</span></button>
@@ -740,13 +741,6 @@
   <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
   <div class="audio-now" id="audio-now" hidden>
     <ol class="audio-path" id="audio-path"></ol>
-    <div id="audio-c9-copy" hidden>
-      <button class="pill idle" type="button" onclick="copyC9Audio()" data-t="audio.c9.copy">Copy audio diagnostics</button>
-      <button class="pill idle" type="button" id="audio-c9-capture" onclick="captureC9Audio()"></button>
-      <span class="sub" id="audio-c9-copy-status" role="status"></span>
-      <div class="sub" id="audio-c9-capture-status" role="status"></div>
-      <pre class="sub" id="audio-c9-capture-results" style="white-space: pre-wrap; overflow-wrap: anywhere;" hidden></pre>
-    </div>
   </div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
   <div id="audio-settings" data-reload="loadAudio"></div>
@@ -792,30 +786,35 @@
   </details>
 
   <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
-    <summary><span translate="no">Sonos Arc</span></summary>
+    <summary><span id="audio-sonos-model" translate="no">Sonos</span></summary>
     <div class="soundbar-head">
       <p class="sub" id="audio-sonos-status" role="status"></p>
       <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
     </div>
     <div class="soundbar-grid">
-      <div id="audio-sonos-readings" hidden>
-        <div class="prot-row">
-          <div class="prot-title" data-t="audio.sonos.signal">Audio format reported by Sonos</div>
-          <div class="prot-status" id="audio-sonos-format"></div>
+      <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
+        <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
+        <p class="sub" id="audio-sonos-format"></p>
+        <div class="soundbar-row">
+          <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
+          <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
         </div>
-        <div class="soundbar-actions">
-          <button id="audio-sonos-night" type="button" class="pill idle" onclick="sonosToggle('night')" aria-pressed="false" data-t="audio.sonos.night">Night Sound</button>
-          <button id="audio-sonos-speech" type="button" class="pill idle" onclick="sonosToggle('speech')" aria-pressed="false" data-t="audio.sonos.speech">Speech Enhancement</button>
-          <button id="audio-sonos-loudness" type="button" class="pill idle" onclick="sonosToggle('loudness')" aria-pressed="false" data-t="audio.sonos.loudness">Loudness</button>
+        <div class="soundbar-row">
+          <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
+          <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
         </div>
-      </div>
+        <div class="soundbar-row">
+          <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
+          <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
+        </div>
+      </section>
       <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
         <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
         <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
           <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
           <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
           <div class="soundbar-actions">
-            <button type="submit" class="pill good" id="audio-sonos-connect" data-t="audio.bt.connect">Connect</button>
+            <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
             <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
           </div>
         </form>
@@ -1584,7 +1583,7 @@
     <div class="apps-sec" id="disc-system-services" hidden>
       <div class="apps-sec-head">
         <div class="apps-sec-title-wrap">
-          <div class="apps-sec-title" data-t="apps.services">Turn off background services</div>
+          <div class="apps-sec-title" id="apps-services-title" data-t="apps.services">Turn off background services</div>
           <span class="apps-sec-count num" id="apps-services-summary"></span>
         </div>
       </div>
@@ -1662,6 +1661,10 @@
             <div class="ss-art-now" id="inputs-art-now"></div>
             <div class="set-actions"><button type="button" class="pill idle" onclick="openFrameSettings()" data-t="ss.art.settings">Picture frame settings</button></div>
           </div>
+          <label class="inputs-saver" id="inputs-saver" hidden>
+            <span class="prot-title" data-t="inputs.noSignal.saverPick">Screen saver to show</span>
+            <select class="pill-sel" id="ns-saver-sel" onchange="setNoSignal(this.value)"></select>
+          </label>
         </div>
       </div>
       <div class="ss-hero-foot" id="ns-hero-foot" hidden>
@@ -1849,7 +1852,6 @@
     <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-    <button type="button" data-home-view="iptv" onclick="setHomeSubView('iptv')" data-t="home.sub.iptv">IPTV</button>
   </div>
   <div class="home-group" id="home-g-start" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.start">Starting up</div>
@@ -1860,6 +1862,13 @@
         <div class="prot-desc" data-t="adv.homeAutoLaunch.desc">Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-autolaunch" onclick="toggleHomeAutoLaunch('home-autolaunch')">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-keep-lg-auto-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.letLgHome">Let LG’s Home open at power-on</div>
+        <div class="prot-desc" data-t="home.letLgHomeDesc">With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-keep-lg-auto" onclick="homeKeepLgAuto()">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row" id="home-reopen-wake-row" hidden>
       <div class="prot-main">
@@ -1875,8 +1884,8 @@
     <div class="prot-row home-gh-row" id="home-hide-lg-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
-        <div class="prot-desc" data-t="home.hideLgDesc">For about 25 seconds after a cold start, until Glasshouse Home takes its place, LG’s Home opens as a black screen instead of its own.</div>
-        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), LG’s Home will stay black until it is put back over SSH.</div>
+        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
+        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
     </div>
@@ -1953,6 +1962,38 @@
       </select></div>
     </div>
   </div>
+  </div>
+  <!-- The card icon window, outside the sub-tabs: an app's card is opened from Rows and tiles while Behaviour and startup is hidden. -->
+  <input type="file" id="home-card-icon-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onchange="homeCardIconPicked(this)">
+  <div id="home-card-modal" class="modal-backdrop" hidden onclick="if(event.target===this)homeCardIconClose()" onkeydown="if(event.key==='Escape')homeCardIconClose()">
+    <div class="modal-card home-card-modal" role="dialog" aria-modal="true" aria-labelledby="home-card-modal-title">
+      <div class="home-card-modal-head">
+        <div class="home-card-modal-title" id="home-card-modal-title">&mdash;</div>
+        <button type="button" class="pill idle" id="home-card-modal-close" onclick="homeCardIconClose()" data-t="home.cardIconDoneBtn">Done</button>
+      </div>
+      <div class="home-card-modal-preview" id="home-card-modal-preview" onclick="homeCardIconUpload()"
+        ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="homeCardIconDrop(event)"></div>
+      <div class="sub" id="home-card-modal-state"></div>
+      <div class="btns home-card-modal-btns">
+        <button type="button" class="on" id="home-card-modal-upload" onclick="homeCardIconUpload()"></button>
+        <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
+      </div>
+      <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
+      <ul class="home-card-specs">
+        <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
+        <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
+        <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
+      </ul>
+      <div class="home-card-modal-pick" id="home-card-modal-pickrow">
+        <label class="sub" for="home-card-modal-pick" data-t="home.cardIconOther">Or use an icon already on the TV</label>
+        <div class="home-card-modal-pickline">
+          <input type="search" class="home-card-search" id="home-card-modal-pick" translate="no" list="home-card-icon-list" autocomplete="off"
+            aria-label="Card icon" data-t-aria-label="home.cardIconLabel" onchange="homeSetCardIcon(this)">
+          <button type="button" class="pill idle" id="home-card-modal-auto" onclick="homeSetCardIcon(null)" data-t="home.cardIconMatchBtn">Match by name</button>
+        </div>
+        <datalist id="home-card-icon-list"></datalist>
+      </div>
+    </div>
   </div>
   <div class="home-group" id="home-g-shown" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.shown">Shown on Home</div>
@@ -2038,37 +2079,6 @@
         <option value="own" data-t="home.navSound.own">Your own</option>
       </select></div>
     </div>
-    <input type="file" id="home-card-icon-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onchange="homeCardIconPicked(this)">
-    <div id="home-card-modal" class="modal-backdrop" hidden onclick="if(event.target===this)homeCardIconClose()" onkeydown="if(event.key==='Escape')homeCardIconClose()">
-      <div class="modal-card home-card-modal" role="dialog" aria-modal="true" aria-labelledby="home-card-modal-title">
-        <div class="home-card-modal-head">
-          <div class="home-card-modal-title" id="home-card-modal-title">&mdash;</div>
-          <button type="button" class="pill idle" id="home-card-modal-close" onclick="homeCardIconClose()" data-t="home.cardIconDoneBtn">Done</button>
-        </div>
-        <div class="home-card-modal-preview" id="home-card-modal-preview" onclick="homeCardIconUpload()"
-          ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="homeCardIconDrop(event)"></div>
-        <div class="sub" id="home-card-modal-state"></div>
-        <div class="btns home-card-modal-btns">
-          <button type="button" class="on" id="home-card-modal-upload" onclick="homeCardIconUpload()"></button>
-          <button type="button" id="home-card-modal-remove" onclick="homeCardIconRemove()" data-t="home.cardIconRemove">Remove</button>
-        </div>
-        <div class="sub" id="home-card-modal-note" role="status" aria-live="polite"></div>
-        <ul class="home-card-specs">
-          <li data-t="home.cardIconSpec.shape">16:9, like the card. 640 × 360 suits it; up to 1280 × 720.</li>
-          <li data-t="home.cardIconSpec.look">The card is black: a white or full-colour logo on a transparent background looks best.</li>
-          <li data-t="home.cardIconSpec.files">PNG, JPEG, WebP or SVG up to 10 MB, or drop one on the card. Another shape is fitted whole, never cropped.</li>
-        </ul>
-        <div class="home-card-modal-pick" id="home-card-modal-pickrow">
-          <label class="sub" for="home-card-modal-pick" data-t="home.cardIconOther">Or use an icon already on the TV</label>
-          <div class="home-card-modal-pickline">
-            <input type="search" class="home-card-search" id="home-card-modal-pick" translate="no" list="home-card-icon-list" autocomplete="off"
-              aria-label="Card icon" data-t-aria-label="home.cardIconLabel" onchange="homeSetCardIcon(this)">
-            <button type="button" class="pill idle" id="home-card-modal-auto" onclick="homeSetCardIcon(null)" data-t="home.cardIconMatchBtn">Match by name</button>
-          </div>
-          <datalist id="home-card-icon-list"></datalist>
-        </div>
-      </div>
-    </div>
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.showPointer">Magic Remote pointer</div>
@@ -2137,7 +2147,6 @@
               oninput="homeInfoFilter()"
               onkeydown="if(!haPickerKeydown(event,'home:info')&&event.key==='Enter'){event.preventDefault();homeInfoAdd();}">
             <button type="button" class="ss-ent-btn" id="home-info-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="homeInfoTogglePicker()">&#9662;</button>
-            <div class="ss-pick-list ss-ha-list ha-picker" id="home-info-picker" hidden></div>
           </div>
           <button type="button" class="ss-li-add-btn" id="home-info-add-btn" onclick="homeInfoAdd()" data-t="ss.entityList.addBtn">Add</button>
         </div>
@@ -2386,23 +2395,6 @@
   <div class="btns home-arrange" data-home-sub="rows" style="max-width:240px"><button type="button" class="pill idle" id="home-reset" onclick="homeResetLayout()" data-t="home.reset">Reset the layout</button></div>
   <div class="sub home-arrange" data-home-sub="rows" data-t="home.resetDesc">The rows, apps and inputs go back to their first order, with LG’s promotions hidden again. Channels stay as they are.</div>
 
-  <div class="pv-g" data-home-sub="iptv" data-t="home.tv.title">IPTV</div>
-  <div class="sub" data-home-sub="iptv" data-t="home.tv.intro">Channels from your IPTV provider, in a row of their own on Glasshouse Home. Add the M3U link, Xtream login or satellite tuner your IPTV app uses. It is kept on the TV and never shown here again.</div>
-  <div id="home-tv" data-home-sub="iptv"></div>
-  <!-- In a wrapper of its own: the table's grid rule outranks the one that
-       hides #home-more's sections for a launcher or Glasshouse Bar. -->
-  <div data-home-sub="iptv">
-    <div class="prot-table home-custom-table">
-      <div class="prot-row home-gh-row home-show-row" hidden>
-        <div class="prot-main">
-          <div class="prot-title" data-t="home.showTvLogos">Channel logos</div>
-          <div class="prot-desc" data-t="home.showTvLogosDescName">On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.</div>
-        </div>
-        <div class="prot-status"><button type="button" class="pill idle" id="home-show-tv-logos" onclick="homeShow('showTvLogos')">&mdash;</button></div>
-      </div>
-    </div>
-  </div>
-
   <div class="pv-g" data-home-sub="appearance" data-t="home.colours.title">Colours</div>
   <div class="sub" data-home-sub="appearance" data-t="home.colours.desc">The text on Glasshouse Home, the highlight behind the chosen tile, and the accent that frames it and marks what was last on. The quieter text is a shade of the text colour.</div>
   <div class="home-looks" id="home-looks" data-home-sub="appearance"></div>
@@ -2492,6 +2484,11 @@
   </div>
   </div>
 
+</section>
+
+<section class="priv panel" id="iptvpane" role="tabpanel" hidden>
+  <div class="lbl" data-t="tab.iptv">IPTV</div>
+  <div id="home-tv"></div>
 </section>
 
 <section class="priv panel" id="privpane" role="tabpanel" hidden>
@@ -2637,6 +2634,7 @@
         <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
         <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
         <li data-t="ha.goal.show.savers">Your readings in the screen savers</li>
+        <li id="ha-goal-voice" data-t="ha.goal.show.voice" hidden>Voice control: hold the remote's microphone button and ask Home Assistant</li>
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
       <div class="ha-goal-st">
@@ -2780,7 +2778,6 @@
                   oninput="haBarFilter()"
                   onkeydown="if(!haPickerKeydown(event,'ha:bar')&&event.key==='Enter'){event.preventDefault();haBarAdd();}">
                 <button type="button" class="ss-ent-btn" id="ha-bar-pick-btn" title="Choose entity" data-t-title="ss.chooseEntity" aria-label="Choose entity" data-t-aria-label="ss.chooseEntity" onclick="haBarTogglePicker()">&#9662;</button>
-                <div class="ss-pick-list ss-ha-list ha-picker" id="ha-bar-picker" hidden></div>
               </div>
               <button type="button" class="ss-li-add-btn" id="ha-bar-add-btn" onclick="haBarAdd()" data-t="ss.entityList.addBtn">Add</button>
             </div>
@@ -2817,8 +2814,34 @@
           </div>
           <div class="ha-bar-list" id="ha-bar-list"></div>
           <div class="pv-sub ha-bar-legend" id="ha-bar-legend" hidden><span class="ha-bar-legend-box" aria-hidden="true">&#10003;</span><span data-t="ha.bar.controlHint">Control: clear it for an entity the TV should only show, without changing it.</span></div>
+          <div class="pv-sub ha-bar-legend" id="ha-bar-legend-cam" hidden><span class="ha-bar-legend-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span data-t="ha.bar.fullHint">Full screen: a camera opens over the whole picture rather than in a window at the top right. Back closes it.</span></div>
         </div>
       </div>
+    </div>
+    <div class="ha-voice-section" id="ha-voice-section" hidden>
+      <div class="pv-h" data-t="ha.voice.title">Voice</div>
+      <div class="pv-sub" data-t="ha.voice.intro">Hold the remote's microphone button and say what you want, such as &ldquo;turn on the kitchen light&rdquo; or &ldquo;is the back door locked?&rdquo;. Home Assistant's Assist acts on it, and its answer shows at the top of the screen. LG's voice assistant is not used, and can stay switched off.</div>
+      <div class="pv-table">
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="ha.voice.switch">Voice on the microphone button</div>
+            <div class="d" id="ha-voice-note"></div>
+          </div>
+          <button type="button" class="pill idle" id="ha-voice-btn" onclick="haVoiceToggle()">&mdash;</button>
+        </div>
+        <div class="pv-row" id="ha-voice-pipeline-row">
+          <div>
+            <div class="n"><label for="ha-voice-pipeline" data-t="ha.voice.pipeline">Assist pipeline</label></div>
+            <div class="d" id="ha-voice-pipeline-note" data-t="ha.voice.pipelineDesc">Which of Home Assistant's voice assistants hears it: its speech-to-text, language and conversation agent.</div>
+          </div>
+          <select class="pill-sel" id="ha-voice-pipeline" onchange="haVoicePipeline(this.value)"></select>
+        </div>
+      </div>
+      <div class="pv-sub ha-bar-remote-hint">
+        <span data-t="ha.voice.otherKeys">Another button can be set to Home Assistant voice on the</span>
+        <a href="?tab=remote" onclick="event.preventDefault(); showTab('remote');" data-t="ha.bar.remoteLink">Remote tab</a>.
+      </div>
+      <span class="cfg-msg" id="ha-voice-msg" role="status" aria-live="polite"></span>
     </div>
   </div>
 
@@ -3490,7 +3513,7 @@
 
 <div id="tvm" class="tvm" hidden role="dialog" aria-modal="true" aria-labelledby="tvm-title" data-pane="groups">
   <header class="tvm-top">
-    <button type="button" class="tvm-back" onclick="tvmClose()"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span data-t="home.tvm.back">Home</span></button>
+    <button type="button" class="tvm-back" onclick="tvmClose()"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg><span data-t="home.tvm.back">Back</span></button>
     <div class="tvm-titles">
       <h2 id="tvm-title" data-t="home.tvm.title">IPTV channels</h2>
       <div id="tvm-summary" class="tvm-sub"></div>
@@ -3565,6 +3588,7 @@
 <script src="/assets/ui/community.js"></script>
 <script src="/assets/ui/mqtt.js"></script>
 <script src="/assets/ui/habar.js"></script>
+<script src="/assets/ui/havoice.js"></script>
 <script src="/assets/ui/tools.js"></script>
 <script src="/assets/ui/search-aliases.js"></script>
 <script src="/assets/ui/search.js"></script>

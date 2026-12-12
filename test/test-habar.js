@@ -21,12 +21,17 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 23);
+  assert.strictEqual(Object.keys(en).length, 24);
+  assert.strictEqual(en['habar.hint.watch'], 'OK to watch');
   assert.strictEqual(en['habar.hint.close'], 'Back to close');
   assert.strictEqual(en['habar.light.colour'], 'Colour');
   assert.strictEqual(haBar.barText('en-GB')['habar.empty'], 'No entities on bar yet');
   var ru = haBar.barText('ru-RU');
   assert.ok(ru['habar.hint.close'] && ru['habar.hint.close'] !== 'Back to close', 'Russian: ' + ru['habar.hint.close']);
+  var cs = haBar.barText('cs-CZ');
+  assert.ok(cs['habar.hint.close'] && cs['habar.hint.close'] !== 'Back to close', 'Czech: ' + cs['habar.hint.close']);
+  assert.strictEqual(JSON.stringify(haBar.barText('cs_CZ')), JSON.stringify(cs), 'the TV may write the locale with an underscore');
+  Object.keys(en).forEach(function (key) { assert.ok(cs[key] && cs[key] !== en[key], 'Czech has ' + key); });
   console.log('  \u2713 the bar\'s words come in the TV\'s menu language, English where there is none');
 })();
 
@@ -129,6 +134,11 @@ var states = {
     state: 'open',
     attributes: { friendly_name: 'Blinds', current_position: 100 }
   },
+  'camera.door': {
+    entity_id: 'camera.door',
+    state: 'idle',
+    attributes: { friendly_name: 'Door camera', supported_features: 2 }
+  },
   'lock.front': {
     state: 'locked',
     attributes: { friendly_name: 'Front Door' }
@@ -201,6 +211,8 @@ var server = http.createServer(function (req, res) {
         }
       } else if (body.entity_id === 'climate.living') {
         if (parts[1] === 'set_hvac_mode') states['climate.living'].state = body.hvac_mode;
+        else if (parts[1] === 'turn_off') states['climate.living'].state = 'off';
+        else if (parts[1] === 'turn_on') states['climate.living'].state = 'cool';
         else if (parts[1] === 'set_temperature') states['climate.living'].attributes.temperature = body.temperature;
       } else if (body.entity_id === 'lock.front') {
         states['lock.front'].state = parts[1] === 'unlock' ? 'unlocked' : 'locked';
@@ -220,6 +232,44 @@ var server = http.createServer(function (req, res) {
     res.end('{}');
   });
 });
+
+function testCamera(done) {
+  // A camera opens the camera card to watch, in a window or full screen, and
+  // whether or not control is withheld, as watching changes nothing.
+  var watched = [];
+  var videoOn = true;
+  haBar.init({ camera: {
+    videoOnTv: function () { return videoOn; },
+    watch: function (camera, title, full, cb) { watched.push([camera, title, full]); cb({ ok: true }); }
+  } });
+  var camSaved = haBar.saveConfig([{ id: 'camera.door', label: '', control: false, open: 'full' }, { id: 'light.desk', label: 'Desk', open: 'full' }]);
+  assert.strictEqual(camSaved.ok, true);
+  assert.deepEqual(haBar.listConfig().entities, [{ id: 'camera.door', label: '', control: false, open: 'full' }, { id: 'light.desk', label: 'Desk' }],
+    'open is kept for a camera only');
+  var camTile = haBar.formatTile(haBar.listConfig().entities[0], states['camera.door'], '');
+  assert.strictEqual(camTile.camera, true);
+  assert.strictEqual(camTile.readOnly, false, 'a camera opens with control withheld');
+  assert.strictEqual(camTile.video, true);
+  assert.strictEqual(camTile.full, true);
+  assert.strictEqual(camTile.valueText, 'Watch live');
+  videoOn = false;
+  assert.strictEqual(haBar.formatTile({ id: 'camera.door', label: '' }, states['camera.door'], '').video, false, 'no video on a TV without it');
+  assert.strictEqual(haBar.formatTile({ id: 'camera.door', label: '' }, { state: 'idle', attributes: { supported_features: 0 } }, '').video, false,
+    'no video from a camera without a stream');
+  videoOn = true;
+  var servicesBefore = serviceCalls.length;
+  haBar.act('camera.door', 'toggle', null, '', function (r) {
+    assert.strictEqual(r.ok, true, r.error);
+    assert.strictEqual(r.camera, true);
+    assert.deepEqual(watched, [['camera.door', 'Door camera', true]]);
+    assert.strictEqual(serviceCalls.length, servicesBefore, 'Home Assistant is not asked to change anything');
+    haBar.act('camera.door', 'step', 1, '', function (r2) {
+      assert.strictEqual(r2.ok, false, 'a camera does not step');
+      console.log('  \u2713 a camera opens its card to watch, full screen where set, with control withheld or not');
+      done();
+    });
+  });
+}
 
 var preloads = 0;
 var sub = null;
@@ -247,6 +297,52 @@ server.listen(0, '127.0.0.1', function () {
       setImmediate(function () { cb({ returnValue: true }); });
     }
   });
+
+
+  // Climate tiles name the mode in words, and switching one on again from the
+  // bar goes back to the mode the bar switched it off from.
+  function climateModeChecks(done) {
+    var living = states['climate.living'];
+    var item = { id: 'climate.living', label: '' };
+    var text = function (mode) { return haBar.formatTile(item, { state: mode, attributes: { temperature: 22 } }, '').valueText; };
+    assert.strictEqual(text('dry'), '22\u00b0 \u00b7 Dry');
+    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 Heat/Cool');
+    assert.strictEqual(text('fan_only'), '22\u00b0 \u00b7 Fan');
+    assert.strictEqual(text('off'), '22\u00b0 \u00b7 Off');
+    assert.strictEqual(text('eco'), '22\u00b0 \u00b7 eco', 'a mode Home Assistant does not name shows as given');
+    haBar.saveConfig([item]);
+    living.attributes.hvac_modes = ['off', 'cool', 'heat', 'dry'];
+    living.state = 'dry';
+    haBar.act('climate.living', 'toggle', null, function (rOff) {
+      assert.strictEqual(rOff.ok, true);
+      assert.strictEqual(serviceCalls[serviceCalls.length - 1].service, 'turn_off');
+      haBar.act('climate.living', 'toggle', null, function (rOn) {
+        assert.strictEqual(rOn.ok, true);
+        var on = serviceCalls[serviceCalls.length - 1];
+        assert.strictEqual(on.service, 'set_hvac_mode');
+        assert.strictEqual(on.data.hvac_mode, 'dry', 'back to the mode it was switched off from');
+        assert.strictEqual(rOn.tile.valueText.indexOf('Dry') !== -1, true);
+        // Switched off elsewhere: an entity that can be turned on is, so Home
+        // Assistant restores its own last mode.
+        haBar.saveConfig([]);
+        haBar.saveConfig([{ id: 'climate.other', label: '' }]);
+        states['climate.other'] = { state: 'off', attributes: { hvac_modes: ['off', 'cool', 'dry'], supported_features: 256 + 128 } };
+        haBar.act('climate.other', 'toggle', null, function (rTurnOn) {
+          assert.strictEqual(serviceCalls[serviceCalls.length - 1].service, 'turn_on');
+          assert.strictEqual(serviceCalls[serviceCalls.length - 1].data.entity_id, 'climate.other');
+          // One that cannot is set to the first mode it lists, as before.
+          states['climate.other'] = { state: 'off', attributes: { hvac_modes: ['off', 'cool', 'dry'], supported_features: 1 } };
+          haBar.act('climate.other', 'toggle', null, function () {
+            var call = serviceCalls[serviceCalls.length - 1];
+            assert.strictEqual(call.service, 'set_hvac_mode');
+            assert.strictEqual(call.data.hvac_mode, 'cool');
+            console.log('  \u2713 climate modes in words, and switching on resumes the mode switched off from');
+            done();
+          });
+        });
+      });
+    });
+  }
 
   // 1. Validation & config persistence
   assert.strictEqual(haBar.saveConfig([{ id: 'bad_id' }]).ok, false);
@@ -295,7 +391,7 @@ server.listen(0, '127.0.0.1', function () {
   assert.strictEqual(heldTile.readOnly, true, 'a withheld entity is a reading');
   assert.strictEqual(heldTile.adjustable, false, 'and has no steps');
   assert.strictEqual(heldTile.viewOnly, true);
-  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 heat', 'its state still shows');
+  assert.strictEqual(heldTile.valueText, '21\u00b0 \u00b7 Heat', 'its state still shows');
   assert.strictEqual(haBar.formatTile(haBar.listConfig().entities[1], { state: 'on', attributes: { brightness: 128 } }, '').readOnly, false);
   var callsBefore = serviceCalls.length, refused = null;
   ['toggle', 'step'].forEach(function (action) {
@@ -312,11 +408,12 @@ server.listen(0, '127.0.0.1', function () {
   var uiSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ui', 'habar.js'), 'utf8');
   var controlled = JSON.parse(/HA_BAR_CONTROLLED = (\[[^\]]*\])/.exec(uiSrc)[1].replace(/'/g, '"'));
   ['light', 'switch', 'input_boolean', 'fan', 'climate', 'cover', 'lock', 'scene', 'script', 'button', 'input_button',
-    'sensor', 'binary_sensor', 'weather', 'person', 'number', 'select', 'media_player', 'camera'].forEach(function (domain) {
+    'sensor', 'binary_sensor', 'weather', 'person', 'number', 'select', 'media_player'].forEach(function (domain) {
     var readOnly = haBar.formatTile({ id: domain + '.x', label: '' }, { state: 'on', attributes: {} }, '').readOnly;
     assert.strictEqual(readOnly, controlled.indexOf(domain) === -1, domain + ': the dashboard and formatTile agree on control');
   });
   console.log('  \u2713 the dashboard offers Control only for the domains the bar acts on');
+
 
   // 2. Preload lifecycle
   haBar.start();
@@ -532,13 +629,17 @@ server.listen(0, '127.0.0.1', function () {
                                               assert.strictEqual(rBadRgb.ok, false);
                                               console.log('  \u2713 light brightness, colour temperature and RGB actions');
 
-                                              // Clearing entities removes habar.json
-                                              var cleared = haBar.saveConfig([]);
-                                              assert.strictEqual(cleared.ok, true);
-                                              assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
-                                              server.close(function () {
-                                                cleanup();
-                                                console.log('ALL test-habar.js assertions passed!');
+                                              climateModeChecks(function () {
+                                                // Clearing entities removes habar.json
+                                                testCamera(function () {
+                                                var cleared = haBar.saveConfig([]);
+                                                assert.strictEqual(cleared.ok, true);
+                                                assert.strictEqual(fs.existsSync(path.join(dir, 'habar.json')), false);
+                                                server.close(function () {
+                                                  cleanup();
+                                                  console.log('ALL test-habar.js assertions passed!');
+                                                });
+                                                });
                                               });
                                             });
                                           });

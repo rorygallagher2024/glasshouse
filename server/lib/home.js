@@ -46,6 +46,7 @@ var screensaversModule = null;
 
 // The separate app earlier builds installed: removed, and its settings undone.
 var HOME_APP = 'com.tvweb.home';
+var IPTV_APP = 'com.tvweb.iptv';
 var HA_BAR_APP = 'com.tvweb.habar';
 var LG_HOME = takeover.LG_HOME;
 var LIVE_TV = 'com.webos.app.livetv';
@@ -198,6 +199,14 @@ var WAKE_FOCUS_RELAUNCH_MS = 1000;
 var COMPOSITOR_UP_MS = 8000;
 var compositorTimer = null;
 var compositorReopenTimer = null;
+/*
+ * How long sam may name nothing in front, with the TV on, before the windows
+ * on screen are read (#2029).
+ */
+var NOTHING_FRONT_MS = 10000;
+var nothingFrontMs = NOTHING_FRONT_MS;
+var nothingTimer = null;
+var nothingReopenTimer = null;
 /*
  * Where giving LG's Home its place back restarts sam (webOS 5 and 6), the TV's
  * last-input handler puts the input or app back over LG's Home about 3 s later
@@ -453,6 +462,9 @@ var lgHomeWatch = null;
 var lgHomeTicks = 0;
 var lgHomeHeld = false;
 var installFn = null;
+var iptvAppFn = null;
+// Whether a launcher (Minimal or the owner's own) is chosen in Glasshouse Home's place (lib/home-launcher).
+var launcherChosenFn = function () { return false; };
 var injectKeyFn = null;
 var hdmiInputsFn = null;
 /** @type {null | function(function(Object<string, {powered: boolean, locked: boolean}>): void): void} */
@@ -508,6 +520,7 @@ var foreground = '';
 var otherOpenedAt = 0;
 // When the view last opened a tile: the owner's own choice, which a wake's own opening of Home must not undo.
 var viewOpenedAt = 0;
+var viewOpenedSinceStandby = false;
 /*
  * An app opened from the view, and when. Hidden for it, the view stops beating
  * while the app has no window in front yet: Nuvio on a 55NANO756PR (webOS
@@ -556,6 +569,7 @@ var homeDownFromRelay = false;
 var homeRelayModule = { want: function () {}, running: function () { return false; }, available: function () { return false; }, status: function () { return { state: 'off' }; } };
 // After a short Home press, the check that the view came to the front.
 var openTimer = null;
+var openGen = 0;   // a newer watchOpen, or stopOpenWatch, ends an older one's window check
 // WebAppMgr being started again for a view that did not draw.
 var recovering = false;
 var powerActive = true;
@@ -789,6 +803,8 @@ function defaults() {
     tileHighlight: null,
     // null until chosen: the first start keeps an empty layout an earlier build left.
     hideLgHomeAtStart: null,
+    // Let LG's Home open at power-on: LG's own Open Home at power-on left as the owner has it, with Quick Start+ off too (#895).
+    keepLgAutoLaunch: false,
     // LG's Home auto launch as it was before Glasshouse Home switched it off,
     // null while it has not, and LG's mark of whether the owner chose it.
     lgAutoLaunch: null,
@@ -927,6 +943,7 @@ function normalise(raw) {
   if (Object.prototype.hasOwnProperty.call(raw, 'colours')) d.colours = validColours(raw.colours);
   d.tileHighlight = validHexColour(raw.tileHighlight);
   if (typeof raw.hideLgHomeAtStart === 'boolean') d.hideLgHomeAtStart = raw.hideLgHomeAtStart;
+  if (typeof raw.keepLgAutoLaunch === 'boolean') d.keepLgAutoLaunch = raw.keepLgAutoLaunch;
   if (typeof raw.lgAutoLaunch === 'string' && raw.lgAutoLaunch) d.lgAutoLaunch = raw.lgAutoLaunch;
   if (typeof raw.lgAutoLaunchCheck === 'string' && raw.lgAutoLaunchCheck) d.lgAutoLaunchCheck = raw.lgAutoLaunchCheck;
   if (typeof raw.lgDefaultHome === 'string' && raw.lgDefaultHome) d.lgDefaultHome = raw.lgDefaultHome;
@@ -1104,6 +1121,7 @@ function setLayout(body, cb) {
     restorePending: c.restorePending,
     snapshot: c.snapshot,
     hideLgHomeAtStart: c.hideLgHomeAtStart,
+    keepLgAutoLaunch: c.keepLgAutoLaunch,
     lgAutoLaunch: c.lgAutoLaunch,
     lgAutoLaunchCheck: c.lgAutoLaunchCheck,
     rows: body.rows !== undefined ? body.rows : c.rows,
@@ -2867,30 +2885,42 @@ function now(cb) {
 // ---------------------------------------------------------------- opening things
 
 function launch(id, params, cb) {
+  launchAnswered(id, params, function (result) { cb(result); });
+}
+
+// launch, with the TV's own answer after the result, for a caller that acts on its errorCode.
+function launchAnswered(id, params, cb) {
   var payload = { id: id };
   if (params) payload.params = params;
   luna('com.webos.applicationManager/launch', payload, function (r) {
-    if (r && r.returnValue) return cb({ ok: true });
+    if (r && r.returnValue) return cb({ ok: true }, r);
     // The TV's own reason, as an app waiting for an update in LG's store may be
     // refused, and Glasshouse Home has the place where LG's Home would ask (#1927).
     var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : 'no answer';
     console.error('home: ' + id + ' not opened: ' + (why || 'refused'));
-    cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') });
+    cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') }, r);
   });
 }
+
+// launch's answer while an install over the app runs: -102 "app is locked" (a B4, webOS 10.3.2).
+var APP_LOCKED = -102;
 
 /*
  * A saved page, in the browser chosen on the Apps tab, at its address. Chromium
  * reads target as LG's browser does (lib/browsers). Where the chosen one does
  * not open, as once Chromium is uninstalled, the tile's own app does, as LG's
- * Home would open it.
+ * Home would open it. One locked while an update installs over it is not gone:
+ * the page is left unopened, with the reason, rather than opened in the other.
  */
 function openPage(hit, cb) {
   var params = { target: hit.page };
   var chosen = pageBrowserFn();
   if (chosen === hit.browser) return launch(hit.browser, params, cb);
-  launch(chosen, params, function (r) {
+  launchAnswered(chosen, params, function (r, answer) {
     if (r.ok) return cb(r);
+    if (answer && answer.errorCode === APP_LOCKED) {
+      return cb({ ok: false, error: msg('srv.home.browserUpdating', 'The browser is updating. Try again in a moment.') });
+    }
     launch(hit.browser, params, cb);
   });
 }
@@ -2962,25 +2992,73 @@ function openAirPlay(cb) {
 }
 
 /*
- * Plays an IPTV channel full screen on Home: the view is launched with
- * the channel in its parameters and opens its player on it.
+ * Whether the TV is switched on: IPTV is not opened on a TV in standby.
  */
-function playChannel(pl, key, cb) {
-  if (!/^[0-9A-Za-z_-]{1,40}$/.test(String(pl)) || !/^[a-z][0-9a-z]{1,24}$/.test(String(key))) {
-    return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
-  }
-  if (!readConfig().enabled) return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
-  launch(LG_HOME, { glasshouse: 'play', pl: pl, key: key }, cb);
+function tvAwake() {
+  if (!powerActive) return false;
+  if (powerState !== null && !names.powerState(powerState).systemOn) return false;
+  return true;
 }
 
 /*
- * Opens IPTV's guide on Home, for a source picked in Home Assistant's
- * media player: the view is launched asking for its guide, as the remote's
- * Guide key does (lib/remotekeys).
+ * Plays an IPTV channel full screen: on Glasshouse Home while its view is in
+ * Home's place, or in the standalone Glasshouse IPTV app (com.tvweb.iptv) when
+ * Home is off or a launcher (Minimal or the owner's own) is chosen, whose page
+ * has no player and would replace Home's view at its first heartbeat.
  */
-function openInternetTv(cb) {
-  if (!readConfig().enabled) return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
-  launch(LG_HOME, { glasshouse: 'guide' }, cb);
+function playChannel(pl, key, cb, opts) {
+  if (!/^[0-9A-Za-z_-]{1,40}$/.test(String(pl)) || !/^[a-z][0-9a-z]{1,24}$/.test(String(key))) {
+    return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+  }
+  if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
+  var on = homeViewInUse() && !(opts && opts.standalone);
+  if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, { glasshouse: 'play', pl: pl, key: key }, cb);
+  if (iptvAppFn) {
+    return ensureIptvApp(function (ok) {
+      if (!ok) return cb({ ok: false, error: msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
+      launch(IPTV_APP, { glasshouse: 'play', pl: pl, key: key }, cb);
+    });
+  }
+  return cb({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+}
+
+// Whether Glasshouse Home's own view is what opens in Home's place.
+function homeViewInUse() {
+  return !!readConfig().enabled && !launcherChosenFn();
+}
+
+/*
+ * Whether IPTV's guide can be opened on the TV right now: whenever Glasshouse
+ * Home is on, via the standalone Glasshouse IPTV app (com.tvweb.iptv), or on
+ * webOS 4 via Home's standalone app.
+ */
+function canOpenInternetTv() {
+  return !!(readConfig().enabled || iptvAppFn || guideWithoutHome());
+}
+
+/*
+ * Opens IPTV's guide: on Glasshouse Home while its view is in Home's place, or
+ * in the standalone Glasshouse IPTV app (com.tvweb.iptv) when Home is off or a
+ * launcher is chosen. Where that app cannot be put on the TV, webOS 4 opens
+ * the guide in Home's own app instead, which closes once the guide is left.
+ */
+function openInternetTv(cb, opts) {
+  if (!tvAwake()) return cb({ ok: false, error: msg('srv.iptv.tvStandby', 'The TV is in standby') });
+  var on = homeViewInUse() && !(opts && opts.standalone);
+  var params = { activateType: 'home', launchType: 'homeKey', glasshouse: 'guide' };
+  if (on) return launch(isStandalone() ? HOME_APP : LG_HOME, params, cb);
+  function inHomeApp(failed) {
+    if (!guideWithoutHome()) return cb({ ok: false, error: failed || msg('srv.home.notInUse', 'Glasshouse Home is not in use') });
+    ensureGuideApp(function (ok) {
+      if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeGuideInstall', 'Glasshouse IPTV guide could not be put on the TV. Try again in a moment.') });
+      launch(HOME_APP, params, cb);
+    });
+  }
+  if (!iptvAppFn) return inHomeApp();
+  ensureIptvApp(function (ok) {
+    if (ok) return launch(IPTV_APP, { glasshouse: 'guide' }, cb);
+    inHomeApp(msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.'));
+  });
 }
 
 /*
@@ -3003,6 +3081,7 @@ function open(body, cb) {
    */
   if (!(body && body.recovery)) {
     viewOpenedAt = nowMs();
+    viewOpenedSinceStandby = true;
     cancelWake();
   }
   if (kind === 'lg' || (kind === 'app' && id === LG_HOME_TILE)) {
@@ -3140,6 +3219,18 @@ function toLgHome(why, cb) {
    * handler put the input back over LG's Home a second later.
    */
   if (readConfig().lgDefaultHome === LG_FULLHOME) return launch(LG_FULLHOME, null, cb);
+  // Started by sam from the copy (webOS 11), Glasshouse Home is LG's Home's app
+  // until the TV restarts: opening LG's Home would open it again.
+  takeover.runsStartCopy(function (runsCopy) {
+    if (runsCopy) {
+      console.log('home: LG\'s Home cannot open while sam runs Glasshouse Home in its place');
+      return cb({ ok: false, error: msg('srv.home.lgHomeHidden', 'LG\u2019s Home cannot open while it is hidden at start. Switch off Hide LG\u2019s Home while the TV starts, then restart the TV.') });
+    }
+    escapeToLgHome(cb);
+  });
+}
+
+function escapeToLgHome(cb) {
   escaped = true;
   stopBeatWatch();
   switchTo(false, function (r) {
@@ -3260,7 +3351,8 @@ function watchLgHome() {
   // Not while a switch runs: giving LG's Home its place back opens it.
   if (switchBusy || !switchWant || !takeover.mounted()) return;
   if (flutterHome() && takeover.stopLgHome()) console.log('home: LG\'s Home was started again behind Glasshouse Home; stopped it');
-  if (++lgHomeTicks % LG_PRELOAD_EVERY === 0) preloadLgHome(false);
+  // The preload manager can leave refresh requests pending in standby (#2018).
+  if (powerActive && ++lgHomeTicks % LG_PRELOAD_EVERY === 0) preloadLgHome(false);
 }
 
 // ---------------------------------------------------------------- settings
@@ -3364,20 +3456,58 @@ function setHomeKey(id, cb) {
 }
 
 /*
- * Whether the Guide key can open Glasshouse Home's guide while Home is
- * switched off: where Home is an app of its own whose closing goes back to
- * the app before it (webOS 4), not on webOS 5 and 6, which open LG's Home
- * then. The view opens for the guide only and closes once it is left.
+ * Whether Home's own app can show the IPTV guide while Home is switched off,
+ * the fallback where the Glasshouse IPTV app cannot be put on the TV: where
+ * Home is an app of its own whose closing goes back to the app before it
+ * (webOS 4), not on webOS 5 and 6, which open LG's Home then. The view opens
+ * for the guide only and closes once it is left.
  */
 function guideWithoutHome() {
   return isStandalone() && !lgHomeOpensOnClose();
 }
 
-// The app the Guide key opens for Home's guide, installing it first where
-// Home is off and it was never put on the TV. cb(ok).
+// Home's own app for that fallback, installing it first where Home is off
+// and it was never put on the TV. cb(ok).
 function ensureGuideApp(cb) {
   if (!isStandalone()) return cb(true);
   ensureApp(cb);
+}
+
+// Whether the standalone Glasshouse IPTV app (com.tvweb.iptv) is installed.
+function iptvAppInstalled(cb) {
+  if (!lunaFn) return cb(null);
+  luna('com.webos.applicationManager/getAppInfo', { id: IPTV_APP }, function (r) {
+    if (!r) return cb(null);
+    cb(!!(r.returnValue && r.appInfo && r.appInfo.id === IPTV_APP));
+  });
+}
+
+// Install com.tvweb.iptv when missing, so IPTV can open without Glasshouse Home. cb(ok).
+function ensureIptvApp(cb) {
+  if (!iptvAppFn) return cb(false);
+  iptvAppInstalled(function (installed) {
+    if (installed === true) return cb(true);
+    iptvAppFn('install', function (r) {
+      if (!r || !r.ok) return cb(false);
+      iptvAppInstalled(function (now) { cb(now !== false); });
+    });
+  });
+}
+
+function iptvAppStatus(cb) {
+  if (!iptvAppFn) return cb({ ok: true, supported: false, installed: false });
+  iptvAppFn('status', function (r) {
+    cb(r && typeof r === 'object' ? r : { ok: true, supported: false, installed: false });
+  });
+}
+
+function iptvAppAction(action, cb) {
+  if (!iptvAppFn) return cb({ ok: false, error: msg('srv.iptv.appUnsupported', 'not supported on this TV') });
+  if (action !== 'install' && action !== 'remove') return cb({ ok: false, error: 'action must be install or remove' });
+  iptvAppFn(action, function (r) {
+    if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || msg('srv.iptv.appInstallFailed', 'Glasshouse IPTV could not be put on the TV. Try again in a moment.') });
+    iptvAppStatus(function (st) { cb({ ok: true, supported: !!st.supported, installed: !!st.installed }); });
+  });
 }
 
 function isHomeInPlace() {
@@ -3453,6 +3583,7 @@ function disable(cb) {
   escaped = false;
   cancelWake();
   cancelCompositorReopen();
+  stopNothingWatch();
   stopBeatWatch();
   syncWakeHome();
   switchTo(false, function (r) {
@@ -3479,15 +3610,48 @@ function disable(cb) {
  * place about 25 s into a cold start. Applied at once where Glasshouse Home
  * has the place, and otherwise the next time it takes it.
  */
+function setKeepLgAutoLaunch(body, cb) {
+  if (!body || typeof body.keepLgAutoLaunch !== 'boolean') return cb({ ok: false, error: 'keepLgAutoLaunch expected' });
+  var c = readConfig();
+  var before = c.keepLgAutoLaunch;
+  c.keepLgAutoLaunch = body.keepLgAutoLaunch;
+  if (!saveConfig()) {
+    c.keepLgAutoLaunch = before;
+    return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  syncLgAutoLaunch(function (ok) {
+    if (!ok) return cb({ ok: false, error: msg('srv.home.autoLaunchFailed', 'the TV would not change Open Home at power-on') });
+    console.log('home: LG\'s Home ' + (body.keepLgAutoLaunch ? 'may open at power-on, as its setting says' : 'kept from opening at power-on while Quick Start+ is off'));
+    syncWakeHome();
+    cb({ ok: true });
+  });
+}
+
 function setHideLgHomeAtStart(body, cb) {
   if (!body || typeof body.hideLgHomeAtStart !== 'boolean') return cb({ ok: false, error: 'hideLgHomeAtStart expected' });
-  if (!startLayoutAvailable()) return cb({ ok: false, error: msg('srv.home.startLayoutWebos9', 'LG\'s Home can be hidden at start on webOS 9 only.') });
+  if (!hideAtStartAvailable()) return cb({ ok: false, error: msg('srv.home.hideAtStartVersions', 'LG\'s Home can be hidden at start on webOS 9 and 11 only.') });
   var c = readConfig();
   var before = c.hideLgHomeAtStart;
   c.hideLgHomeAtStart = body.hideLgHomeAtStart;
   if (!saveConfig()) {
     c.hideLgHomeAtStart = before;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  if (!startLayoutAvailable()) {
+    // webOS 11: the app sam starts with put in place, or taken out, for the next start.
+    if (!c.hideLgHomeAtStart) {
+      takeover.retireStartCopy();
+      return cb({ ok: true });
+    }
+    // Glasshouse Home holds the place, mounted or started by sam from the copy.
+    if (!c.enabled) return cb({ ok: true });
+    var placed = takeover.placeStartCopy();
+    if (placed.ok) return cb({ ok: true });
+    console.error('home: ' + placed.error);
+    c = readConfig();
+    c.hideLgHomeAtStart = before;
+    saveConfig();
+    return cb({ ok: false, error: msg('srv.home.startLayoutFailed', 'the TV would not change LG\'s Home\'s layout') + ' (' + placed.error + ')' });
   }
   if (!takeover.mounted()) return cb({ ok: true });
   var r = takeover.startLayout();
@@ -3521,6 +3685,12 @@ function setHideLgHomeAtStart(body, cb) {
  * full power-off it makes 4 h after its last boot, so the boot hook and
  * powerStateChanged read LG's value too. Quick Start+ is read at each server
  * start and each switch on or off, so a change to it is followed.
+ *
+ * keepLgAutoLaunch leaves LG's value alone with Quick Start+ off too, for an
+ * owner who would rather see LG's Home for those seconds than have the TV
+ * start on its last input: an HDMI input chosen at power-on can wake the
+ * device on it over HDMI-CEC (#895). The boot hook and the wake then read
+ * LG's own value, as with Quick Start+ on.
  */
 function syncLgAutoLaunch(cb) {
   if (cb) autoLaunchWaiting.push(cb);
@@ -3543,7 +3713,7 @@ function syncLgAutoLaunch(cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     if (!readConfig().enabled || (!escaped && !isHomeInPlace())) return restoreLgAutoLaunch(done);
-    if (quickStart === 'on') return restoreLgAutoLaunch(done);
+    if (quickStart === 'on' || (quickStart === 'off' && readConfig().keepLgAutoLaunch)) return restoreLgAutoLaunch(done);
     if (quickStart === 'off') return holdLgAutoLaunch(done);
     // Unread, as just after a wake from Quick Start+ (a G3, webOS 9.2.2):
     // changing nothing keeps a Quick Start+ TV waking on Home.
@@ -3564,6 +3734,17 @@ function holdLgAutoLaunch(cb) {
     var check = typeof s.checkHomeAutoLaunchValue === 'string' ? s.checkHomeAutoLaunchValue : null;
     var c = readConfig();
     if (value === 'off') return cb(true);
+    /*
+     * Off chosen on the dashboard stays off. A CX (webOS 5.6.2) read LG's
+     * setting as on again at each start, which was then kept as the owner's
+     * choice, so Open Home at power-on came back on after every reboot (#2048).
+     */
+    if (c.lgAutoLaunch === 'off') {
+      return writeSettings({ homeAutoLaunch: 'off' }, function (ok) {
+        if (!ok) console.log('home: could not switch LG\'s Home auto launch off');
+        cb(ok);
+      });
+    }
     if (c.lgAutoLaunch === null || c.lgAutoLaunch === 'off') c.lgAutoLaunchCheck = check;
     c.lgAutoLaunch = value;
     if (!saveConfig()) return cb(false);
@@ -3699,12 +3880,12 @@ function setAutoLaunch(on, cb) {
   function finish(ok) {
     autoLaunchBusy = false;
     syncWakeHome();
+    // Taken before cb, so a sync cb starts is not answered with this change's result.
+    var again = autoLaunchAgain;
+    autoLaunchAgain = false;
+    var waiting = again ? [] : autoLaunchWaiting.splice(0, autoLaunchWaiting.length);
     cb({ ok: !!ok });
-    if (autoLaunchAgain) {
-      autoLaunchAgain = false;
-      return syncLgAutoLaunch();
-    }
-    var waiting = autoLaunchWaiting.splice(0, autoLaunchWaiting.length);
+    if (again) return syncLgAutoLaunch();
     waiting.forEach(function (fn) { fn(ok); });
   }
   var c = readConfig();
@@ -3719,8 +3900,9 @@ function setAutoLaunch(on, cb) {
   luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (r) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     var cur = readConfig();
-    if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off') {
-      cur.lgAutoLaunch = want ? 'on' : null;
+    if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off' && !cur.keepLgAutoLaunch) {
+      // Off is kept as off, not as no choice, so LG's setting read at the next start does not replace it.
+      cur.lgAutoLaunch = want ? 'on' : 'off';
       cur.lgAutoLaunchCheck = null;
       if (!saveConfig()) return finish(false);
       return writeSettings({ homeAutoLaunch: 'off' }, finish);
@@ -3751,7 +3933,13 @@ function startingNotice(on, cb) {
 function uninstall(cb) {
   disable(function (r) {
     if (!r.ok) return cb(r);
-    removeLegacyApp(function () { cb({ ok: true }); });
+    removeLegacyApp(function () {
+      if (!iptvAppFn) return cb({ ok: true });
+      iptvAppInstalled(function (have) {
+        if (have !== true) return cb({ ok: true });
+        iptvAppFn('remove', function () { cb({ ok: true }); });
+      });
+    });
   });
 }
 
@@ -3965,7 +4153,7 @@ function stopBeatWatch() {
   beatTimer = null;
 }
 
-function watchBeat(ms) {
+function watchBeat(ms, coveredBy) {
   stopBeatWatch();
   var setAt = nowMs();
   beatTimer = setTimeout(function () {
@@ -3992,15 +4180,20 @@ function watchBeat(ms) {
     var starting = launchedAt ? LAUNCH_GRACE_MS - (nowMs() - launchedAt) : 0;
     if (starting > 0) {
       console.log('home: the view is hidden for an app still starting; waiting for it');
-      return watchBeat(starting);
+      return watchBeat(starting, coveredBy);
     }
     var checkedAtBeat = beats;
     behindAnother(function (app) {
       if (!viewInFront() || !powerActive || beats !== checkedAtBeat) return;
+      if (!app && coveredBy) {
+        // Uncovered, the view is given a first beat's wait, as after the screen saver.
+        console.log('home: ' + coveredBy + ' closed; waiting for the view');
+        return watchBeat(firstBeatGraceMs);
+      }
       if (!app) return hung();
-      console.log('home: the view is behind ' + app + ', not hung');
+      if (app !== coveredBy) console.log('home: the view is behind ' + app + ', not hung');
       // An overlay can close without sam changing the foreground app.
-      watchBeat(beatGraceMs);
+      watchBeat(beatGraceMs, app);
     });
   }, ms);
 }
@@ -4009,28 +4202,52 @@ function watchBeat(ms) {
  * The app whose window is in front where the view's is not, or null. A C1
  * (webOS 6.4.0) brought an app back from Recent apps without sam naming it in
  * front. A C3's Guide focuses livemenu's overlay while sam and the card list
- * still name Home, so its overlay must also be checked for focus.
+ * still name Home, so its overlay must also be checked for focus. LG's own
+ * alerts and overlays count too (lgCover).
  */
 function behindAnother(cb) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
-  luna('com.webos.surfacemanager/getForegroundWindowInfo', {}, function (r) {
-    var windows = r && r.returnValue !== false && isArray(r.windows) ? r.windows : null;
+  foregroundWindows(function (windows) {
     if (!windows) return cb(null);
     if (!windows.some(function (w) { return w && w.appId === homeId; })) {
       var other = windows.filter(function (w) { return w && w.appId && w.windowType === '_WEBOS_WINDOW_TYPE_CARD'; })[0];
-      return cb(other ? other.appId : null);
+      if (other) return cb(other.appId);
     }
-    var overlays = windows.filter(function (w) {
-      return w && w.appId && w.appId !== homeId && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY';
-    });
-    if (!overlays.length) return cb(null);
-    luna('com.webos.surfacemanager/getFocusedWindowInfo', {}, function (focus) {
-      var focused = focus && focus.returnValue !== false && isArray(focus.focusedWindowInfo) ? focus.focusedWindowInfo : [];
-      var overlay = overlays.filter(function (w) {
-        return focused.some(function (f) { return f && f.appId === w.appId; });
-      })[0];
-      cb(overlay ? overlay.appId : null);
-    });
+    lgCover(windows, homeId, cb);
+  });
+}
+
+/*
+ * The app of an LG alert or focused overlay in front of the view, or null.
+ * On a C2 (webOS 9.2.2) the microphone button, with LG's voice terms not
+ * accepted, put up an alert (com.webos.app.alert) that ignored Back, and its
+ * button opened the terms in an overlay (com.webos.app.firstuse-overlay). The
+ * view under either sent no beat, and was not hung. An alert covers whether
+ * or not it has focus; an overlay only with focus, as the volume bar and
+ * other unfocused overlays leave the view drawn.
+ */
+function lgCover(windows, homeId, cb) {
+  var alert = windows.filter(function (w) {
+    return w && w.appId && w.appId !== homeId && w.windowType === '_WEBOS_WINDOW_TYPE_ALERT';
+  })[0];
+  if (alert) return cb(alert.appId);
+  var overlays = windows.filter(function (w) {
+    return w && w.appId && w.appId !== homeId && w.windowType === '_WEBOS_WINDOW_TYPE_OVERLAY';
+  });
+  if (!overlays.length) return cb(null);
+  luna('com.webos.surfacemanager/getFocusedWindowInfo', {}, function (focus) {
+    var focused = focus && focus.returnValue !== false && isArray(focus.focusedWindowInfo) ? focus.focusedWindowInfo : [];
+    var overlay = overlays.filter(function (w) {
+      return focused.some(function (f) { return f && f.appId === w.appId; });
+    })[0];
+    cb(overlay ? overlay.appId : null);
+  });
+}
+
+// The windows surface-manager has in front, or null where they cannot be read.
+function foregroundWindows(cb) {
+  luna('com.webos.surfacemanager/getForegroundWindowInfo', {}, function (r) {
+    cb(r && r.returnValue !== false && isArray(r.windows) ? r.windows : null);
   });
 }
 
@@ -4115,6 +4332,15 @@ function logLunaSinceBeat() {
 }
 
 function beat(body) {
+  if (body && body.iptvApp === true) {
+    var iptvSaver = powerState === 'Screen Saver' || !!(screensaversModule && screensaversModule.launchedShowing());
+    var iptvInFront = foreground === IPTV_APP;
+    if (iptvModule && typeof body.iptv === 'boolean') iptvModule.front(body.iptv && iptvInFront);
+    return { ok: true, enabled: true, standalone: true, front: iptvInFront,
+             covered: iptvSaver || (!!foreground && foreground !== IPTV_APP),
+             saver: iptvSaver, build: buildId, layoutVersion: layoutVersion(),
+             sleeps: sleeps, screenOff: !powerActive };
+  }
   lastBeatAt = nowMs();
   if (body && body.perf && typeof body.perf === 'object') {
     console.log('home: frames ' + JSON.stringify(body.perf));
@@ -4243,14 +4469,22 @@ function wakeSeen(id) {
 function foregroundChanged(id) {
   var was = foreground;
   foreground = id;
+  if (id !== was) watchNothingInFront();
   if (id === BAR_APP) barFromLgHome = was === LG_HOME || (was === BAR_APP && barFromLgHome);
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   if (wakeReopen) reopenAfterWake(was, id);
   if (id && id !== homeId && id !== was) otherOpenedAt = nowMs();
-  if (id !== was) wakeSeen(id);
+  // Leaving Glasshouse Home for an input is the owner's move, not a boot input
+  // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
+  // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
+  if (id !== was) {
+    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake();
+    else wakeSeen(id);
+  }
   if (legacyAppPending) tryRemoveLegacyApp();
   if (appRefreshPending && id !== HOME_APP) tryRefreshApp();
   if (id && !SKIP_CARD_APPS[id]) lastCard = id;
+  if (iptvModule && was === IPTV_APP && id !== IPTV_APP && !viewInFront()) iptvModule.front(false);
   if (id !== HOME_APP && id !== LG_HOME && id) lastSource = { appId: id, at: nowMs() };
   // Live TV left, even with Glasshouse Home off: its channel may have changed,
   // unless it was followed there. Opened again, it is followed afresh.
@@ -4397,19 +4631,48 @@ function reopenAfterWake(was, id) {
  */
 function watchOpen(retried, ms) {
   stopOpenWatch();
-  var beatsBefore = beats, since = nowMs();
+  var gen = openGen, beatsBefore = beats, since = nowMs(), coveredBy = null;
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  function stale() {
+    return gen !== openGen || beats > beatsBefore || escaped || !powerActive || !readConfig().enabled;
+  }
   function check(wait) {
     openTimer = setTimeout(function () {
       openTimer = null;
-      if (beats > beatsBefore || escaped || !powerActive || !readConfig().enabled) return;
+      if (stale()) return;
       if (otherOpenedAt > since && foreground !== homeId) return;
       var left = slowOpenMs - (nowMs() - since);
       if (!retried && left > 0 && webAppMgrRunning() !== false) return check(left);
-      recoverView('Glasshouse Home did not open', retried);
+      /*
+       * LG's alert or overlay over the view holds its beats, and it is not
+       * hung: the watch waits while one is up, and gives the view a first
+       * beat's wait once it goes.
+       */
+      lgCovering(function (app) {
+        if (stale()) return;
+        if (app) {
+          if (coveredBy !== app) console.log('home: Glasshouse Home is behind ' + app + '; waiting for it to close');
+          coveredBy = app;
+          return check(beatGraceMs);
+        }
+        if (coveredBy) {
+          console.log('home: ' + coveredBy + ' closed; waiting for Glasshouse Home');
+          return watchOpen(retried, firstBeatGraceMs);
+        }
+        recoverView('Glasshouse Home did not open', retried);
+      });
     }, wait);
   }
   check(ms);
+}
+
+// lgCover for the windows in front now.
+function lgCovering(cb) {
+  var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  foregroundWindows(function (windows) {
+    if (!windows) return cb(null);
+    lgCover(windows, homeId, cb);
+  });
 }
 
 /*
@@ -4462,6 +4725,7 @@ function recoverView(why, retried) {
 }
 
 function stopOpenWatch() {
+  openGen++;
   if (openTimer) clearTimeout(openTimer);
   openTimer = null;
 }
@@ -4551,9 +4815,17 @@ function powerStateChanged(raw) {
     if (viewInFront() && powerActive && beatTimer) watchBeat(firstBeatGraceMs);
   }
   cancelWake();
+  if (!names.powerState(powerState).systemOn) viewOpenedSinceStandby = false;
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
-  var request = { input: wakeFront() };
+  // Home already in front (with no LG Home to cover on webOS 5/6), or a tile
+  // already opened from it while waking (#2004): do not arm a wake open, or
+  // leaving Home for Live TV / HDMI within WAKE_SETTLE_MS would be mistaken
+  // for a boot input and reopen Home over it.
+  var homeId = isStandalone() ? HOME_APP : LG_HOME;
+  var over = wakeFront();
+  if ((!over && foreground === homeId) || viewOpenedSinceStandby) return;
+  var request = { input: over };
   wakeRequest = request;
   function canOpen() {
     return wakeRequest === request && readConfig().enabled &&
@@ -4716,8 +4988,70 @@ function cancelCompositorReopen() {
   compositorReopenTimer = null;
 }
 
+/*
+ * Nothing on screen with the TV on. On a G4 (webOS 11.2) the web app manager
+ * restarted about 50 s into a cold start, closing every web app, Home
+ * included, and the TV stayed black until Home was pressed (#2029). The view
+ * watch did not see it: sam named nothing in front, not Home. A C2 (webOS
+ * 9.2.2) opened Home again by itself after the same restart.
+ *
+ * sam naming nothing is not enough: it can name nothing with Home on screen,
+ * and for a moment between apps. So after NOTHING_FRONT_MS the compositor's
+ * windows are read, and Home is opened only where none of them is an app or
+ * Home (a card or Home window on the TV's panel). Where they cannot be read,
+ * nothing is done. Only with Glasshouse Home in LG's Home's place, which is
+ * what the Home key would open.
+ */
+function stopNothingWatch() {
+  if (nothingTimer) clearTimeout(nothingTimer);
+  nothingTimer = null;
+  if (nothingReopenTimer) clearTimeout(nothingReopenTimer);
+  nothingReopenTimer = null;
+}
+
+function nothingWatchWanted() {
+  return !foreground && powerActive && !escaped && !recovering && !isStandalone() &&
+    readConfig().enabled && takeover.mounted();
+}
+
+function watchNothingInFront() {
+  if (nothingReopenTimer) return;
+  if (nothingTimer) clearTimeout(nothingTimer);
+  nothingTimer = null;
+  if (!nothingWatchWanted()) return;
+  nothingTimer = setTimeout(function () {
+    nothingTimer = null;
+    if (!nothingWatchWanted()) return;
+    // Under the screen saver nothing else is meant to be in front.
+    if (viewCovered()) return watchNothingInFront();
+    luna('com.webos.surfacemanager/getForegroundWindowInfo', {}, function (r) {
+      var windows = r && r.returnValue !== false && isArray(r.windows) ? r.windows : null;
+      if (!windows || !nothingWatchWanted()) return;
+      var shown = windows.some(function (w) {
+        return w && w.appId && (w.displayId === undefined || w.displayId === 0) &&
+          (w.windowType === '_WEBOS_WINDOW_TYPE_CARD' || w.windowType === '_WEBOS_WINDOW_TYPE_HOME');
+      });
+      if (shown) return;
+      console.log('home: nothing on screen for ' + Math.round(nothingFrontMs / 1000) + ' s with the TV on; opening Glasshouse Home');
+      // sam may still count Home as running, when a launch would only bring a window that is gone to the front.
+      luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
+        nothingReopenTimer = setTimeout(function () {
+          nothingReopenTimer = null;
+          if (!nothingWatchWanted()) return;
+          launch(LG_HOME, null, function (res) {
+            if (!res.ok) return console.error('home: could not open Glasshouse Home with nothing on screen');
+            stopBeatWatch();
+            watchOpen(true, FIRST_BEAT_GRACE_MS);
+          });
+        }, WAKE11_CLOSED_MS);
+      });
+    });
+  }, nothingFrontMs);
+}
+
 function reopenAfterCompositor() {
   cancelCompositorReopen();
+  stopNothingWatch();
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   var wasFront = foreground;
   var hadView = viewInFront();
@@ -4776,6 +5110,8 @@ function powerChanged(active) {
   if (!was && active && flutterHome() && readConfig().enabled) scheduleRemoteWakeFix();
   if (!active) cancelWake();
   if (!active) cancelCompositorReopen();
+  if (!active) stopNothingWatch();
+  else watchNothingInFront();
   // Off, the view need not beat. A check its beats set in Active Standby is
   // caught as late when a suspend holds it up (watchBeat).
   if (was && !active) stopBeatWatch();
@@ -4785,11 +5121,31 @@ function powerChanged(active) {
   if (!was && active && lgHomeHeld) preloadLgHome(false);
 }
 
+/*
+ * lgHomeAfterRestart: Glasshouse Home switched off while sam runs it from the
+ * copy (webOS 11), so LG's Home is back only once the TV restarts.
+ * active: also while switched on and sam runs the copy, where nothing is
+ * mounted, as sam started Glasshouse Home in LG's Home's place itself.
+ */
 function status(cb) {
+  takeover.runsStartCopy(function (runsCopy) {
+    statusNow(function (out) {
+      if (out && out.ok) {
+        out.lgHomeAfterRestart = !!runsCopy && !out.enabled;
+        if (runsCopy && out.enabled) out.active = true;
+      }
+      cb(out);
+    });
+  });
+}
+
+function statusNow(cb) {
   var sup = supported();
   takeover.samType(function (type) {
     readSettings(['homeAutoLaunch'], function (s) {
+    luna(SETTINGS + 'getSystemSettings', { category: 'option', keys: ['quickStartMode'] }, function (qs) {
       var hal = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
+      var quickStart = qs && qs.settings && typeof qs.settings.quickStartMode === 'string' ? qs.settings.quickStartMode : '';
       var c = readConfig();
       var out = {
         ok: true,
@@ -4807,7 +5163,10 @@ function status(cb) {
         active: isHomeInPlace() && (isStandalone() ? true : type === 'web'),
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
-        hideLgHomeAtStartAvailable: startLayoutAvailable(),
+        hideLgHomeAtStartAvailable: hideAtStartAvailable(),
+        keepLgAutoLaunch: c.keepLgAutoLaunch === true,
+        // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
+        keepLgAutoLaunchAvailable: quickStart === 'off',
         // webOS 2 and 3 with a Magic Remote: its Home taken before LG's ribbon (lib/homerelay).
         magicRemoteRelay: homeKeyRead() ? homeRelayModule.status().state : null,
         remoteBatteryAvailable: remoteBatteryAvailable(),
@@ -4818,10 +5177,11 @@ function status(cb) {
         layoutPresets: layoutPresetsInfo(),
         layout: layoutOf(c)
       };
-      if (c.lgAutoLaunch === 'on' || hal === 'on' || hal === 'off') {
-        out.homeAutoLaunch = c.lgAutoLaunch === 'on' || hal === 'on';
+      if (c.lgAutoLaunch === 'on' || c.lgAutoLaunch === 'off' || hal === 'on' || hal === 'off') {
+        out.homeAutoLaunch = c.lgAutoLaunch === 'on' || (c.lgAutoLaunch !== 'off' && hal === 'on');
       }
       cb(out);
+    });
     });
   });
 }
@@ -4839,6 +5199,13 @@ function viewStatus() {
 // LG's Home reads its layout from /mnt/lg/cmn_data/manifest on webOS 9 only;
 // webOS 10 and 11 have no writable layout path (TV-RESEARCH).
 function startLayoutAvailable() { return /^9\./.test(String(webosVersion || '')); }
+
+/*
+ * Where LG's Home can be kept off the screen while the TV starts: an empty
+ * layout on webOS 9, and on webOS 11 Glasshouse Home's app in LG's
+ * system-app folder, which sam starts in its place (lib/home-takeover.js).
+ */
+function hideAtStartAvailable() { return startLayoutAvailable() || flutterHome(); }
 
 function init(opts) {
   opts = opts || {};
@@ -4879,6 +5246,9 @@ function init(opts) {
     exec: opts.exec,
     kill: opts.kill,
     blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
+    startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
+    sysAppDir: opts.lgSysAppDir,
+    groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
@@ -4891,6 +5261,8 @@ function init(opts) {
   Object.keys(revalidating).forEach(function (k) { clearTimeout(revalidating[k]); });
   revalidating = {};
   installFn = opts.installApp || null;
+  iptvAppFn = typeof opts.iptvApp === 'function' ? opts.iptvApp : null;
+  launcherChosenFn = typeof opts.launcherChosen === 'function' ? opts.launcherChosen : function () { return false; };
   if (opts.injectKey) injectKeyFn = opts.injectKey;
   hdmiInputsFn = opts.hdmiInputs || null;
   hdmiSignalFn = opts.hdmiSignal || null;
@@ -4918,6 +5290,7 @@ function init(opts) {
   if (opts.homeRelay) homeRelayModule = opts.homeRelay;
   holdMs = opts.holdMs || HOLD_MS;
   lgHomeSettleMs = opts.lgHomeSettleMs || LG_HOME_SETTLE_MS;
+  nothingFrontMs = opts.nothingFrontMs || NOTHING_FRONT_MS;
   homeKeyAppFn = opts.homeKeyApp || function () { return ''; };
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
   buildId = opts.build || '';
@@ -4949,12 +5322,15 @@ function init(opts) {
   lastCard = '';
   powerActive = true;
   powerState = null;
+  viewOpenedAt = 0;
+  viewOpenedSinceStandby = false;
   launchedAt = 0;
   saverEndedAt = 0;
   homeDownInSaver = false;
   lastBeatAt = 0;
   wakeReopen = null;
   cancelCompositorReopen();
+  stopNothingWatch();
   beats = 0;
   recovering = false;
   guideCache = { at: 0, data: {}, key: '' };
@@ -5131,7 +5507,11 @@ function start(done) {
       }
       startingNotice(c.enabled);
       // Off, but the Home key's target was never put back: a switch-off cut short.
-      if (!c.enabled) return syncDefaultHome(function () { syncWakeHome(); done(); });
+      if (!c.enabled) {
+        return takeover.dropStartCopy(function () {
+          syncDefaultHome(function () { syncWakeHome(); done(); });
+        });
+      }
       wasEnabled = true;
       switchTo(true, function (r) {
         if (!r.ok) console.error('home: could not ' + (isStandalone() ? 'enable Glasshouse Home' : 'take LG\'s Home\'s place') + ': ' + r.error);
@@ -5196,6 +5576,7 @@ function stop() {
   lgHomeHeld = false;
   cancelWake();
   cancelCompositorReopen();
+  stopNothingWatch();
   stopBeatWatch();
   stopOpenWatch();
   if (holdTimer) clearTimeout(holdTimer);
@@ -5234,6 +5615,8 @@ module.exports = {
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
+  canOpenInternetTv: canOpenInternetTv,
+  tvAwake: tvAwake,
   openInternetTv: openInternetTv,
   init: init,
   start: start,
@@ -5259,6 +5642,7 @@ module.exports = {
   open: open,
   setLayout: function (body, cb) { change(function (done) { setLayout(body, done); }, cb); },
   setHideLgHomeAtStart: function (body, cb) { change(function (done) { setHideLgHomeAtStart(body, done); }, cb); },
+  setKeepLgAutoLaunch: function (body, cb) { change(function (done) { setKeepLgAutoLaunch(body, done); }, cb); },
   enable: function (cb) {
     change(function (done) {
       enable(function (r) {
@@ -5325,8 +5709,13 @@ module.exports = {
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,
   guideWithoutHome: guideWithoutHome,
+  homeViewInUse: homeViewInUse,
   ensureGuideApp: ensureGuideApp,
+  ensureIptvApp: ensureIptvApp,
+  iptvAppStatus: iptvAppStatus,
+  iptvAppAction: iptvAppAction,
   HOME_APP: HOME_APP,
+  IPTV_APP: IPTV_APP,
   lastCardApp: function () { return lastCard; },
   haBarInHomeBar: haBarInHomeBar,
   portName: portName,
