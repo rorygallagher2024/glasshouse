@@ -75,17 +75,17 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
  * small clumps first, then more and bigger ones, which run together into a
  * cap. A tile's row hides what is more than 6px above it (.wrap), so the snow
  * sits on an app's icon, inside the tile's padding, and only 5px above any
- * other tile. Every third tile has clumps of its own.
+ * other tile, reaching 10px into its padding. Every third tile has clumps of its own.
  */
-.tile:before{content:'';position:absolute;z-index:2;pointer-events:none;height:10px;top:-5px;left:6px;right:6px;opacity:0;border-radius:8px 8px 1px 1px/100% 100% 1px 1px;
+.tile:before{content:'';position:absolute;z-index:2;pointer-events:none;height:15px;top:-5px;left:6px;right:6px;opacity:0;border-radius:8px 8px 1px 1px/100% 100% 1px 1px;
   -webkit-filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));
   -webkit-transition:opacity 3s ease;transition:opacity 3s ease}
 .snowd1 .tile:before,.snowd2 .tile:before,.snowd3 .tile:before,.snowd4 .tile:before{opacity:1}
-/* An app's cap lies on its icon or card, whatever the drift above says. */
+/* An app's cap lies on its icon or card, whatever the drift above says (where the tile itself is not drawn). */
 #rows .tile.app:before{left:50%;right:auto;width:118px;margin-left:-59px;height:12px;top:3px}
 .cards #rows .tile.app:before{width:282px;margin-left:-141px;top:1px}
-.alternative #rows .tile.app:before{width:106px;margin-left:-53px;top:1px}
-.alternative.cards #rows .tile.app:before{width:250px;margin-left:-125px;top:1px}
+/* Alternative View draws each app as a tile of its own: its snow lies along the tile's top, as on any other. */
+.alternative #rows .tile.app:before{left:6px;right:6px;width:auto;margin-left:0;top:-5px;height:15px}
 /* Snow comes as a few small clumps, which grow and run together into a cap. */
 .snowd1 .tile:before{background:radial-gradient(ellipse 7% 41% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 7% 48% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
 .snowd2 .tile:before{background:radial-gradient(ellipse 13% 51% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 47% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 57% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
