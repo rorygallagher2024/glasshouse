@@ -201,7 +201,7 @@ function cpuPanelOpen() {
 }
 
 function setMetricsSubView(view) {
-  const valid = ['overview', 'performance', 'storage', 'hdmi', 'watch', 'advanced'];
+  const valid = ['overview', 'performance', 'storage', 'hdmi', 'watch', 'activity', 'advanced'];
   // System info was called Advanced, and held the process lists.
   if (view === 'info') view = 'advanced';
   metricsSubView = valid.indexOf(view) !== -1 ? view : 'overview';
@@ -223,6 +223,7 @@ function setMetricsSubView(view) {
     stopCpuPolling();
   }
   if (typeof perfViewChanged === 'function') perfViewChanged();
+  if (typeof tvActivityViewChanged === 'function') tvActivityViewChanged();
   if (typeof storageViewChanged === 'function') storageViewChanged();
   if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   if (typeof sysinfoViewChanged === 'function') sysinfoViewChanged();

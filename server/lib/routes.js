@@ -3001,6 +3001,9 @@ function handleRequest(req, res) {
     // A rescan only by POST, so a page load never forces one.
     return storageScanModule.query(req.method === 'POST', function (d) { send(res, 200, JSON.stringify(d)); });
   }
+  if (pathname === '/api/tv-activity' && perfHistoryModule && req.method === 'GET') {
+    return send(res, 200, JSON.stringify(perfHistoryModule.activity()));
+  }
   if (pathname === '/api/perf' && perfHistoryModule) {
     return send(res, 200, JSON.stringify(perfHistoryModule.query(String(u.query.range || '5m'))));
   }

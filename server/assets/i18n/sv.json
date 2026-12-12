@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "TV-aktivitet"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Aktivitet från de senaste 24 timmarna. Rensas när Glasshouse startas om."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Skärmsläckaren startade"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Skärmsläckaren avslutades"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Ingång ändrad till {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "App i förgrunden: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Ingen aktivitet har registrerats ännu."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "Det gick inte att läsa in TV-aktiviteten."},
  "apps.pages.browser": {"from": "Open pages in", "text": "Öppna sidor i"},
  "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal och anpassade startskärmar öppnar sparade sidor i den här webbläsaren. LG:s hemskärm öppnar dem i LG:s webbläsare."},
  "apps.remote.desc": {"from": "Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.", "text": "Döljer knappar som din fjärrkontroll saknar. Av kommer avsnittet Knappar på andra fjärrkontroller tillbaka. Knappar du har ändrat syns alltid."},

@@ -56,7 +56,7 @@ The **Performance** view (`/?tab=metrics&open=performance`) charts the TV over t
 * **Memory:** memory in use by programs, with the cache the system can give back above it.
 * **Network:** download above the middle line and upload below it, on the same scale.
 * **Temperature:** the SoC temperature, where the TV has a sensor.
-* **What was on screen:** each change of app or input is marked along the processor chart and drawn as a faint line down every chart, so a spike can be matched to what caused it. Time with the TV or its screen off is shaded. The app in front is known while Glasshouse follows it: with Watch time, Glasshouse Home or Home Assistant on, or while a dashboard is open.
+* **What was on screen:** each change of app or input is marked along the processor chart and drawn as a faint line down every chart, so a spike can be matched to what caused it. Time with the TV or its screen off is shaded. The foreground app is also recorded for the TV activity view while Glasshouse runs.
 * **Readings:** point at any chart to read the values and the app in front at that moment.
 
 Glasshouse takes a reading every 5 seconds from the start of the server, whether or not a dashboard is open, so the charts are already filled when you open them. The last hour is kept at 5 seconds and the last day at one reading a minute (the average of that minute). Each reading only reads a few system files and asks the TV nothing. The history is kept in memory, never written to the TV's storage, so it begins again when the server restarts.
@@ -101,6 +101,10 @@ The **System info** view (`/?tab=metrics&open=info`) shows the TV's details in s
 * **Power:** when the TV last started (standby counts as running), what last switched it on and when, and whether Quick Boot, Stay connected when off, Always Ready and Wake-on-LAN are on.
 * **Switched on by:** how many times the TV has been switched on each way, such as the remote, HDMI-CEC from another device, the button on the TV, or Wake-on-LAN. Glasshouse counts each power-on once, and keeps the counts on the TV in `/var/lib/tvweb/power-ons.json`. The first counts come from Glasshouse's own log, so they start a few days back.
 * **Network:** hostname, IPv4 and IPv6 addresses, the Wi-Fi network and signal, and both MAC addresses, with the one in use marked. A [Wake-on-LAN](advanced.md#wake-on-lan) packet has to go to the MAC address in use.
+
+## TV activity
+
+Open **Metrics → TV activity** to see recent input changes, foreground apps, screensaver starts and ends, and changes to TV power. Timestamps use the browser’s local time. Glasshouse keeps up to 400 recent events from the last 24 hours in the TV’s memory. Restarting Glasshouse clears the timeline.
 
 ## Watch time
 

@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "Aktivita televizoru"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Aktivita za posledních 24 hodin. Při restartu Glasshouse se vymaže."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Spořič obrazovky spuštěn"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Spořič obrazovky ukončen"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Vstup přepnut na {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "Aplikace v popředí: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Zatím nebyla zaznamenána žádná aktivita."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "Aktivitu televizoru se nepodařilo načíst."},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Od příštího vypnutí ovladačem televize místo zhasnutí zobrazí obrazovku LG Always Ready, například hodiny nebo umělecké dílo. Na LG C2 spotřebuje asi 30 W, tedy téměř stejně jako při zapnutí. Poprvé se televize zeptá na potvrzení tlačítkem OK na ovladači. Tlačítko Home televizi z hodin znovu zapne; vypínač ji vypne úplně."},
  "adv.ambient": {"from": "Ambient Light", "text": "Okolní osvětlení"},

@@ -948,6 +948,7 @@ telemetry.init({
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
 
 var liveState = stateModule.init({
+  keepApplication: true,
   inputNameMap: telemetry.inputNameMap,
   inputKey: telemetry.inputKey,
   formatSoundOutput: telemetry.formatSoundOutput,
@@ -2846,8 +2847,10 @@ if (!CLI_MODE) {
 
   history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle });
   history.start();
-  perfHistory.init({ liveState: liveState, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
+  perfHistory.init({ liveState: liveState, appTitle: telemetry.appTitle, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
   perfHistory.start();
+  liveState.startGroup('application');
+  screensavers.onLaunchedChange(perfHistory.screensaverChanged);
   // The HDMI view's link error counts, kept from when a link comes up.
   require('./lib/hdmilink').startTally(telemetry.readHdmiReceiverStatus);
   storageScan.init({
