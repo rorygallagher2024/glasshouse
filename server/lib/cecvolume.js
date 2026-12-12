@@ -60,6 +60,7 @@ var stepSize = 1;            // how far the receiver moves for one key, as learn
 var learnKeys = 0;           // keys and levels moved over the reports learned from
 var learnMoved = 0;
 var stepWaitMs = STEP_WAIT_MS;
+var learnedWaitMs = STEP_WAIT_MS; // the same wait once the step has been learned, unless given
 var stepTimer = null;
 var ino = -1;
 var pos = 0;
@@ -161,8 +162,14 @@ function lines(text) {
       if (reported < 0) continue;
       keys += r.step;
       current = Math.max(0, Math.min(100, current + r.step * stepSize));
-      if (!stepTimer) {
-        stepTimer = setTimeout(showStep, stepWaitMs);
+      // A learned step is the receiver's own, so its level can be shown without the wait where asked.
+      var wait = learnKeys >= LEARN_FROM ? learnedWaitMs : stepWaitMs;
+      if (wait <= 0) {
+        // Each key, one back to the reported level among them, which the timer has no need to show.
+        cancelStep();
+        if (onLevel) onLevel({ level: shownLevel(), muted: false });
+      } else if (!stepTimer) {
+        stepTimer = setTimeout(showStep, wait);
         if (stepTimer.unref) stepTimer.unref();
       }
       continue;
@@ -222,7 +229,9 @@ function read() {
 
 /*
  * opts.onLevel({ level, muted }) for each report, opts.path the log to follow,
- * opts.stepWaitMs how long a key's level waits for a report (STEP_WAIT_MS)
+ * opts.stepWaitMs how long a key's level waits for a report (STEP_WAIT_MS),
+ * opts.learnedWaitMs the same once the receiver's step is learned (0 shows
+ * each key at once; the same wait unless given)
  * (the TV's own by default). Returns whether there is a log to follow now;
  * where there is none, it is looked for again at each poll.
  */
@@ -240,6 +249,7 @@ function start(opts) {
   learnKeys = 0;
   learnMoved = 0;
   stepWaitMs = typeof opts.stepWaitMs === 'number' ? opts.stepWaitMs : STEP_WAIT_MS;
+  learnedWaitMs = typeof opts.learnedWaitMs === 'number' ? opts.learnedWaitMs : stepWaitMs;
   pollTimer = setInterval(read, opts.pollMs || POLL_MS);
   if (pollTimer.unref) pollTimer.unref();
   if (!path) return false;

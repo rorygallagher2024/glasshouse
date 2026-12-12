@@ -794,7 +794,9 @@ speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
   enabled: remoteKeys.speakerBarWanted,
   following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
-  muted: function (level) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true); } });
+  muted: function (level) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true); },
+  // The overlay shows a key at once when the step is known: a Sonos Beam reports 0.3 to 0.5 s after it.
+  learnedWaitMs: function () { return remoteKeys.speakerOverlayOn() ? 0 : undefined; } });
 speakerBar.refresh();
 if (!CLI_MODE) {
   // Whether this is webOS 11 is configd's to answer, so the overlay's setting is read again once it has;

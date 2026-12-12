@@ -70,7 +70,7 @@ On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant ti
 
 With a receiver or soundbar on HDMI ARC or eARC, the TV's own volume bar can keep showing the level the sound system first reported. **Show the sound system's volume**, at the bottom of the tab, shows its real level in the TV's volume bar instead, as it changes, whichever remote changes it. It takes effect only while the TV's sound goes out over ARC, and only where the sound system reports its volume to the TV. Between its reports, the TV's own volume buttons move the level by the sound system's step, which Glasshouse learns, such as half a level on a Denon receiver.
 
-On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is shown in a bar of Glasshouse's own at the right edge instead, with a speaker icon that is crossed while the sound system is muted. The TV's own volume bar and mute icon are hidden for as long as the sound goes out over ARC, and come back when it no longer does or the setting is switched off. The bar goes at the next press of another key, which is not passed on to what is on the screen.
+On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is shown in a bar of Glasshouse's own at the right edge instead, with a speaker icon that is crossed while the sound system is muted. The TV's own volume bar and mute icon are hidden for as long as the sound goes out over ARC, and come back when it no longer does or the setting is switched off. The bar goes at the next press of another key, which is not passed on to what is on the screen. Once Glasshouse has learned the sound system's step, after four presses, each press is shown at once rather than when the sound system reports it.
 
 ### Volume display
 

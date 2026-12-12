@@ -148,6 +148,24 @@ step('a receiver that moves a level for each key keeps a step of 1, though a hel
   });
 });
 
+step('once the step is learned, a key is shown at once where asked, by that step', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  // A wait no test would sit through: a level that arrives was shown without it.
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 60000, learnedWaitMs: 0, onLevel: function (r) { got.push(r.level); } });
+  // A Sonos Beam moves two for each key and reports each.
+  fs.appendFileSync(log, span(0, 10) + span(1, 12) + span(1, 14) + span(1, 16) + span(1, 18));
+  until(got, 5, function () {
+    assert.deepEqual(got, [10, 12, 14, 16, 18], 'nothing ahead of the reports while it learns');
+    assert.strictEqual(cecVolume.stepSize(), 2);
+    fs.appendFileSync(log, span(1) + span(-2));
+    until(got, 8, function () {
+      assert.deepEqual(got.slice(5), [20, 18, 16], 'each key at once, two at a time');
+      done();
+    });
+  });
+});
+
 step('a key waiting for a report is dropped at the stop', function (done) {
   fs.writeFileSync(log, '');
   var got = [];

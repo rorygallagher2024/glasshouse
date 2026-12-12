@@ -26,6 +26,8 @@ var enabledFn = function () { return false; };
 var followingFn = function () {};
 /** @type {function(number): void} */
 var mutedFn = function () {};
+/** @type {function(): (number|undefined)} */
+var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
 var running = false;
@@ -64,7 +66,9 @@ function outputMessage(r) {
  * opts.enabled(): whether the setting is on where the bar can draw it,
  * opts.following(on): told as the sound starts and stops going out over ARC
  * while it is on, opts.muted(level): a report of a muted receiver, which the
- * filter's bar leaves to LG's mute icon.
+ * filter's bar leaves to LG's mute icon, opts.learnedWaitMs(): how long a
+ * key's level waits for a report once the step is learned, where not
+ * lib/cecvolume's own.
  */
 function init(opts) {
   opts = opts || {};
@@ -75,6 +79,7 @@ function init(opts) {
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
   followingFn = typeof opts.following === 'function' ? opts.following : function () {};
   mutedFn = typeof opts.muted === 'function' ? opts.muted : function () {};
+  learnedWaitFn = typeof opts.learnedWaitMs === 'function' ? opts.learnedWaitMs : function () { return undefined; };
 }
 
 // Starts or stops following, as the setting is. Called at start and at each switch.
@@ -96,7 +101,8 @@ function start() {
       { message: outputMessage, close: function () { setArc(false); } });
     sub.start();
   }
-  cecVolumeLib.start({ onLevel: onReport });
+  var wait = learnedWaitFn();
+  cecVolumeLib.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
 }
 
 function stop() {
