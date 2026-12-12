@@ -69,55 +69,34 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 @-webkit-keyframes snowfallwide{0%{-webkit-transform:translate3d(0,-100%,0)}25%{-webkit-transform:translate3d(-34px,-74%,0)}50%{-webkit-transform:translate3d(28px,-48%,0)}75%{-webkit-transform:translate3d(-30px,-22%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
 @keyframes snowfallwide{0%{transform:translate3d(0,-100%,0)}25%{transform:translate3d(-34px,-74%,0)}50%{transform:translate3d(28px,-48%,0)}75%{transform:translate3d(-30px,-22%,0)}100%{transform:translate3d(0,4%,0)}}
 /*
- * Snow settling on the tiles (layout.snowSettle): a cap on each app's icon,
- * card or tile, a step deeper (snowd1 to snowd4) for each minute and a bit
- * it snows on Home and a step shallower for each minute after (settleSnow). A
- * tile's row hides what is more than 6px above it (.wrap), so a cap sits on
- * an app's icon, inside the tile's padding, and only 5px above any other
- * tile. Drifts, loads and starts differ from tile to tile.
+ * Snow settling on the tiles (layout.snowSettle): on each app's icon, card
+ * or tile, a step deeper (snowd1 to snowd4) for each minute and a bit it
+ * snows on Home and a step shallower for each minute after (settleSnow): two
+ * small clumps first, then more and bigger ones, which run together into a
+ * cap. A tile's row hides what is more than 6px above it (.wrap), so the snow
+ * sits on an app's icon, inside the tile's padding, and only 5px above any
+ * other tile. Every third tile has clumps of its own.
  */
-.tile:before{content:'';position:absolute;z-index:2;pointer-events:none;height:0;opacity:0;left:6px;right:6px;top:0;
-  border-radius:2px 2px 3px 3px;
-  background:radial-gradient(ellipse 30% 100% at 20% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    radial-gradient(ellipse 36% 88% at 60% 100%,#f3f7fc 95%,rgba(243,247,252,0) 100%),
-    radial-gradient(ellipse 22% 70% at 90% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    -webkit-linear-gradient(top,rgba(232,239,248,0) 48%,#e6edf7 50%);
-  background:radial-gradient(ellipse 30% 100% at 20% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    radial-gradient(ellipse 36% 88% at 60% 100%,#f3f7fc 95%,rgba(243,247,252,0) 100%),
-    radial-gradient(ellipse 22% 70% at 90% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    linear-gradient(to bottom,rgba(232,239,248,0) 48%,#e6edf7 50%);
-  -webkit-filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
-  -webkit-transform-origin:50% 100%;transform-origin:50% 100%;
-  -webkit-transition:height 6s ease,top 6s ease,opacity 6s ease;transition:height 6s ease,top 6s ease,opacity 6s ease}
-/* No two neighbours alike: other drifts, a heavier or lighter load, and a later start. */
-.tile:nth-child(3n+1):before{left:10px;right:3px;
-  background:radial-gradient(ellipse 40% 100% at 35% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    radial-gradient(ellipse 25% 80% at 78% 100%,#f3f7fc 95%,rgba(243,247,252,0) 100%),
-    radial-gradient(ellipse 18% 60% at 6% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    linear-gradient(to bottom,rgba(232,239,248,0) 52%,#e6edf7 54%)}
-.tile:nth-child(3n+2):before{left:3px;right:12px;
-  background:radial-gradient(ellipse 24% 76% at 14% 100%,#f3f7fc 95%,rgba(243,247,252,0) 100%),
-    radial-gradient(ellipse 30% 100% at 48% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    radial-gradient(ellipse 30% 92% at 82% 100%,#fff 95%,rgba(255,255,255,0) 100%),
-    linear-gradient(to bottom,rgba(232,239,248,0) 46%,#e6edf7 48%)}
-.tile:nth-child(4n+1):before{-webkit-transform:scaleY(1.2);transform:scaleY(1.2);-webkit-transition-delay:25s;transition-delay:25s}
-.tile:nth-child(4n+3):before{-webkit-transform:scaleY(.75);transform:scaleY(.75);-webkit-transition-delay:50s;transition-delay:50s}
-.tile:nth-child(5n+2):before{-webkit-transition-delay:80s;transition-delay:80s}
+.tile:before{content:'';position:absolute;z-index:2;pointer-events:none;height:10px;top:-5px;left:6px;right:6px;opacity:0;border-radius:8px 8px 1px 1px/100% 100% 1px 1px;
+  -webkit-filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));
+  -webkit-transition:opacity 3s ease;transition:opacity 3s ease}
+.snowd1 .tile:before,.snowd2 .tile:before,.snowd3 .tile:before,.snowd4 .tile:before{opacity:1}
 /* An app's cap lies on its icon or card, whatever the drift above says. */
-#rows .tile.app:before{left:50%;right:auto;width:118px;margin-left:-59px}
-.cards #rows .tile.app:before{width:282px;margin-left:-141px}
-.snowd1 .tile:before{opacity:1;height:4px;top:-2px}
-.snowd2 .tile:before{opacity:1;height:6px;top:-3px}
-.snowd3 .tile:before{opacity:1;height:8px;top:-4px}
-.snowd4 .tile:before{opacity:1;height:10px;top:-5px}
-.snowd1 .app:before{top:12px}
-.snowd2 .app:before{top:10px}
-.snowd3 .app:before{top:8px}
-.snowd4 .app:before{height:12px;top:5px}
-.snowd1 .cards .app:before,.cards.snowd1 .app:before{top:10px}
-.cards.snowd2 .app:before{top:8px}
-.cards.snowd3 .app:before{top:6px}
-.cards.snowd4 .app:before{top:3px}
+#rows .tile.app:before{left:50%;right:auto;width:118px;margin-left:-59px;height:12px;top:3px}
+.cards #rows .tile.app:before{width:282px;margin-left:-141px;top:1px}
+/* Snow comes as a few small clumps, which grow and run together into a cap. */
+.snowd1 .tile:before{background:radial-gradient(ellipse 7% 41% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 7% 48% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
+.snowd2 .tile:before{background:radial-gradient(ellipse 13% 51% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 47% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 57% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd3 .tile:before{background:radial-gradient(ellipse 15% 82% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 13% 83% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 15% 68% at 18% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 66% at 25% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 86% at 74% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 75% at 89% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
+.snowd4 .tile:before{background:radial-gradient(ellipse 22% 91% at 12% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 85% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 98% at 18% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 90% at 25% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 99% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 96% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 90% at 74% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 93% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
+.snowd1 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 10% 37% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 9% 50% at 94% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd2 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 15% 68% at 15% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 12% 62% at 49% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 64% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 69% at 91% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd3 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 14% 77% at 15% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 80% at 46% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 79% at 49% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 73% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 78% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 78% at 94% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
+.snowd4 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 21% 87% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 85% at 46% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 87% at 49% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 98% at 50% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 89% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 93% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 84% at 91% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 97% at 94% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
+.snowd1 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 8% 38% at 30% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 36% at 87% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd2 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 10% 61% at 13% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 56% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 12% 69% at 67% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
+.snowd3 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 16% 74% at 13% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 73% at 30% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 87% at 56% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 65% at 67% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 76% at 87% 100%,#fff 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
+.snowd4 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 15% 96% at 13% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 88% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 91% at 19% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 100% at 30% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 87% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 86% at 57% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 80% at 67% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 95% at 87% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
 /*
  * Icicles (icy): under each app's icon or card once the snow lies two steps
  * deep and the weather on Home is -5 degrees or colder: a ledge of ice with
