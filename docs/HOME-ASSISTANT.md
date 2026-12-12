@@ -49,6 +49,26 @@ The server saves `config.json` on the TV and restarts itself; the dashboard reco
 
 A live strip from Glasshouse to the broker animates each update, shows the round-trip ping time and reports a refused login or an unreachable broker at once. Once the TV is connected, the settings fold away behind a line naming the broker and the TV's name in Home Assistant, and **Change connection** shows them again.
 
+#### If the TV cannot reach the broker
+
+Measured on an installation where Home Assistant sits behind a reverse proxy. Each of these looks the same from
+the dashboard — a strip that never completes — and neither says what went wrong:
+
+- **Use the broker's own address on the network, not Home Assistant's public name.** The broker address is prefilled
+  from Home Assistant's address above, which is right when that address is the box itself. If it is a name that
+  resolves to a router or a proxy (DDNS, Cloudflare, a tunnel), the TV dials a host where 1883 is not open at all and
+  the attempt **hangs**; there is no refused login to see, because nothing answers. Put the broker's LAN address in
+  **Change connection**.
+- **Anonymous connections are refused.** The Mosquitto add-on answers `rc=5 NOT AUTHORIZED` to a connection with no
+  credentials, which the dashboard reports as a refused login. With no `logins` configured there is no user to
+  authenticate as, so add one for the TV — see [Hardening the MQTT bridge](SECURITY.md#hardening-the-mqtt-bridge) —
+  rather than trying to connect without credentials.
+- **A TV on its own VLAN needs a rule.** If the set is on an IoT segment and the broker elsewhere, permit
+  TV → broker on TCP 1883. Until then the broker's own log stays silent, because the packets never arrive.
+
+A connection refused at once means the path exists and the login is wrong; a connection that hangs means there is no
+path. That distinction saves the most time, and the broker's log only helps in the first case.
+
 Once it is connected, **Try it** shows what Home Assistant can do with the TV:
 
 - **Send a test** sends a [notification](#4-a-notification-with-an-icon) or a [question](#8-ask-a-question-on-the-tv) to the TV through your broker, on the TV's own command topic, as an automation in Home Assistant would. A question's answer reaches Home Assistant as usual.
