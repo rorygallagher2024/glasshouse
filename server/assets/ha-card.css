@@ -8,9 +8,14 @@
  */
 @font-face{font-family:'Outfit';src:url('/assets/fonts/Outfit-Regular.ttf') format('truetype');font-weight:400}
 #haCard{position:absolute;left:50%;top:50%;margin-right:-50%;width:1080px;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
-  padding:26px 30px;border-radius:20px;background:rgba(20,19,16,.97);border:2px solid rgba(236,231,223,.18);
+  padding:26px 30px;border-radius:20px;background:rgba(20,19,16,.97);border:2px solid rgba(255,255,255,.08);
   box-shadow:0 28px 72px rgba(0,0,0,.78);color:#ece7df;display:none;z-index:5}
 #haCard.open{display:block}
+/* The ground and border of the tile it opened from, as Home draws them (over the card's own ground) */
+#haCard.is-on{border-color:rgba(94,214,132,.42);background:-webkit-linear-gradient(rgba(28,52,36,.32),rgba(28,52,36,.32)),rgba(20,19,16,.97);background:linear-gradient(rgba(28,52,36,.32),rgba(28,52,36,.32)),rgba(20,19,16,.97)}
+#haCard.dom-light.is-on{border-color:rgba(246,196,83,.48);background:-webkit-linear-gradient(rgba(52,40,18,.34),rgba(52,40,18,.34)),rgba(20,19,16,.97);background:linear-gradient(rgba(52,40,18,.34),rgba(52,40,18,.34)),rgba(20,19,16,.97)}
+#haCard.dom-climate.is-on{border-color:rgba(104,196,255,.48);background:-webkit-linear-gradient(rgba(20,42,56,.34),rgba(20,42,56,.34)),rgba(20,19,16,.97);background:linear-gradient(rgba(20,42,56,.34),rgba(20,42,56,.34)),rgba(20,19,16,.97)}
+#haCard.err{border-color:rgba(224,90,90,.42)}
 #haCard.wide{width:1400px}
 .hl-name{font-family:'Outfit',sans-serif;font-size:32px;font-weight:400;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hl-sec{margin-bottom:18px}
@@ -125,7 +130,12 @@
 .hc-vsteps .hl-chip+.hl-chip{margin-left:12px}
 
 /* On the Home Assistant bar: its neutral greys (habar.html's tiles), not Home's warm ones. */
-#haCard.bar{background:rgba(24,24,28,.97);border-color:rgba(255,255,255,.16);color:#e6e6ec}
+#haCard.bar{background:#1c1c1e;border-color:#2e2e32;color:#e6e6ec}
+/* As the bar's tiles, on, a light, a climate device and failed */
+#haCard.bar.is-on{background:#23262c;border-color:#44505e}
+#haCard.bar.dom-light.is-on{background:#262118;border-color:#8a6a2a}
+#haCard.bar.dom-climate.is-on{background:#19232a;border-color:#2e6b8e}
+#haCard.bar.err{background:#251a1a;border-color:#6d3232}
 #haCard.bar .hl-name,#haCard.bar .hc-val,#haCard.bar .hc-sval,#haCard.bar .hc-legend,#haCard.bar .hc-vtext b,#haCard.bar .hc-band{color:#fff}
 #haCard.bar .hl-lbl,#haCard.bar .hl-hint,#haCard.bar .hc-sub,#haCard.bar .hc-axis,#haCard.bar .hc-scale span,#haCard.bar .hc-none,#haCard.bar .hc-vtext{color:#9a9aa2}
 #haCard.bar .hl-chip{background:#2a2a30;border-color:rgba(255,255,255,.1);color:#e6e6ec}

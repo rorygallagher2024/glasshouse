@@ -466,8 +466,10 @@
       } else if (h.subText) {
         sub.push(h.subText);
       }
-      // The domain's colours, as its tile has them, on the page's own ground (skin).
-      var cls = 'open dom-' + h.domain + (o.skin ? ' ' + o.skin : '') + (haCard.wide ? ' wide' : '');
+      // The domain's colours, as its tile has them, on the page's own ground
+      // (skin), and the tile's own ground and border while it is on or failed.
+      var cls = 'open dom-' + h.domain + (o.skin ? ' ' + o.skin : '') + (haCard.wide ? ' wide' : '') +
+        (h.error ? ' err' : h.active ? ' is-on' : '');
       if (el.className !== cls) el.className = cls;
       // A bar pulsing under the icon while Home Assistant is asked: a choice
       // on its way, or the day's history coming.
