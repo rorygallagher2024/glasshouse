@@ -155,6 +155,8 @@ Once enabled and connected, the API is used in three places. While it is off or 
 
 **On the TV screen over whatever is playing**, the **Home Assistant control bar** opens a single-row overlay bar of up to 16 interactive Home Assistant tiles (`light`, `switch`, `input_boolean`, `climate`, `fan`, `cover`, `lock`, `media_player`, `scene`, `script`, `button`, `input_button`, `camera`, and read-only sensors) from a remote key or Quick Access slot.
 
+**From the remote's microphone button**, [Home Assistant voice](#home-assistant-voice) sends what you say to Home Assistant's Assist and shows its answer on the TV.
+
 Custom QML screen savers added on the TV can read Home Assistant entities too. Each declares what it needs in `saver.json`, and Glasshouse serves only those entity IDs at local URLs, so the Home Assistant token never reaches a QML file. Those URLs carry Glasshouse's own dashboard token, where one is set, as the stats URL does. A saver that wants every value at once declares `ha-all` instead and is handed one address, `/api/homeassistant`, which answers with all of its entities in a single request. See [Screen saver design principles](development/SCREENSAVER-DESIGN.md#a-screen-savers-own-values) for the manifest and QML format.
 
 #### Home Assistant control bar
@@ -168,6 +170,27 @@ Custom QML screen savers added on the TV can read Home Assistant entities too. E
 ![Home Assistant control bar along the bottom of the TV screen showing lights, thermostat, switches, fan, blinds, lock and scene tiles with remote hints and clock](screenshots/ha-bar.png)
 
 ![Home Assistant control bar settings on the Home Assistant tab: adding an entity, Open on TV and Preview, and Button hints on the left, and the five entities on the bar, with their labels and order, on the right](screenshots/ha-bar-settings.png)
+
+#### Home Assistant voice
+
+Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](https://www.home-assistant.io/voice_control/) hears it and acts, and its answer shows at the top of the screen over whatever is playing. LG's voice assistant is not used, so its terms need not be accepted.
+
+1. Set up **Connect to Home Assistant** above so the **Voice** section appears under the control bar's.
+2. Switch on **Voice on the microphone button**. Switching it off puts back what the button did before.
+3. Under **Assist pipeline**, choose which of your Home Assistant's voice assistants hears it, with its speech-to-text, language and conversation agent, or leave it on **Preferred** for the one Home Assistant prefers.
+4. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
+
+On the TV, a capsule drops in at the top with a level meter while the button is held, then **Thinking** with what was heard, then the answer, which stays for a time that suits its length. A tap shows how to use it, and nothing heard or an error from Home Assistant is said there too. A request of up to 12 seconds is heard.
+
+![The voice capsule at the top of the TV screen, listening, with a microphone badge and a level meter](screenshots/ha-voice-listening.jpg)
+
+![The capsule thinking, with "Is the back door locked?" heard below it](screenshots/ha-voice-thinking.jpg)
+
+![The answer under a tick: the back door is locked, and the garage door is open](screenshots/ha-voice-done.jpg)
+
+![The Voice section on the Home Assistant tab: the switch for the microphone button, the Assist pipeline picker, and a link to the Remote tab](screenshots/ha-voice-settings.png)
+
+It needs LG's voice input service, which reads the remote's microphone, and the remote key filter, so it is offered on webOS 4 to 10 where the TV has that service; it was tried on an OLED42C24LA (webOS 9). An OLED65B8SLC (webOS 4) has no such service, as it reads the microphone another way, and is not supported yet, nor is webOS 11. Where the TV cannot do it, the **Voice** section and the **Home Assistant voice** choice stay hidden. While it is on, the voice input service keeps running even with **Voice Control & Microphone** switched off under [background services](dashboard/apps.md#turn-off-background-services); LG's voice assistant stays off.
 
 ---
 

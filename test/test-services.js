@@ -319,9 +319,64 @@ function testMultiUnitVoiceAndSharedHold() {
               assert.ok(cmds.indexOf('/fake/systemctl start voiceconductor.service') !== -1, cmds.join('; '));
               services.init({ stubRoot: '', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
               console.log('  ✓ multi-unit Voice Control masks present units and shares voiceconductor safely with Remote keys');
-              console.log('ALL test-services.js assertions passed!\n');
+              testKeptForHaVoice();
             });
           });
+        });
+      });
+    });
+  });
+}
+
+// Home Assistant voice keeps voiceinput running though Voice Control & Microphone
+// is switched off, started beside voiceconductor for a moment, and lets it go again.
+function testKeptForHaVoice() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-kept-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
+  fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
+  var cmds = [], kept = [], procs = { voiceinput: [], voiceconductor: [] };
+  // applyKept's settle timer is unref'd, so that alone would let node exit mid-test.
+  var hold = setTimeout(function () { assert.fail('applyKept never answered'); }, 5000);
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    systemctl: '/fake/systemctl', stopWaitMs: 5, keepSettleMs: 5,
+    run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return procs; },
+    kill: function () {},
+    kept: function () { return kept; }
+  });
+  services.toggleService('voice', true, function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceinput.service')), true);
+    // A key set to Home Assistant voice: voiceinput is kept.
+    kept = ['voiceinput.service'];
+    cmds = [];
+    services.applyKept(function () {
+      var masked = function (u) { try { fs.lstatSync(path.join(tDir, u)); return true; } catch (e) { return false; } };
+      assert.strictEqual(masked('voiceinput.service'), false, 'voiceinput unmasked while kept');
+      assert.strictEqual(masked('voiceconductor.service'), true, 'voiceconductor masked again after the start');
+      var order = cmds.join('; ');
+      assert.ok(order.indexOf('start voiceconductor.service') !== -1, order);
+      assert.ok(order.indexOf('start voiceconductor.service') < order.indexOf('restart voiceinput.service'), 'voiceconductor first: ' + order);
+      assert.ok(order.indexOf('restart voiceinput.service') < order.indexOf('stop --no-block voiceconductor.service'), 'then stopped: ' + order);
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      assert.strictEqual(hook.indexOf('"/run/systemd/transient/voiceinput.service"'), -1, 'the boot hook leaves a kept unit alone');
+      assert.strictEqual(/killall -q [^\n]*"voiceinput_sound"/.test(hook), false, 'nor ends its helpers');
+      // Run again with nothing changed: nothing to do.
+      cmds = [];
+      services.applyKept(function () {
+        assert.strictEqual(cmds.length, 0, cmds.join('; '));
+        // The key set to something else: voiceinput is switched off again.
+        kept = [];
+        services.applyKept(function () {
+          assert.strictEqual(masked('voiceinput.service'), true, 'voiceinput masked again');
+          assert.ok(cmds.indexOf('/fake/systemctl stop --no-block voiceinput.service') !== -1, cmds.join('; '));
+          clearTimeout(hold);
+          services.init({ stubRoot: '', systemctl: null, running: null, kill: null, kept: null, stopWaitMs: 500 });
+          console.log('  ✓ Home Assistant voice keeps voiceinput, started beside voiceconductor, and lets it go');
+          console.log('ALL test-services.js assertions passed!\n');
         });
       });
     });
