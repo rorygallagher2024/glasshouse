@@ -4961,5 +4961,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Восстанавливает этот выход, если телевизор переключился на другой более чем на две секунды."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Подождать, пока звук воспроизводится через проводные наушники или устройства Bluetooth, включая колонки."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Приостановить при использовании наушников"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Выберите доступный аудиовыход."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Выберите доступный аудиовыход."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Предпросмотр на ТВ"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Посмотреть {name} на ТВ"},
+ "ss.closePreview": {"from": "Close preview", "text": "Закрыть предпросмотр"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Эту заставку нельзя посмотреть на ТВ в режиме предпросмотра."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Закройте текущий предпросмотр или дождитесь, пока ТВ сменит заставку."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Предпросмотр отменён."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Включите ТВ и закройте заставку, чтобы посмотреть другую."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Не удалось подготовить предпросмотр заставки."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "ТВ не удалось открыть предпросмотр заставки."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "ТВ не удалось установить приложение для предпросмотра заставки."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "ТВ пока не удалось закрыть предпросмотр."}
 }

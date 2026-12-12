@@ -4948,5 +4948,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Återställer den här utgången om TV:n använder en annan i mer än två sekunder."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Vänta medan ljud spelas upp via trådbundna hörlurar eller Bluetooth-enheter, inklusive högtalare."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pausa när hörlurar används"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Förhandsvisa på TV:n"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Förhandsvisa {name} på TV:n"},
+ "ss.closePreview": {"from": "Close preview", "text": "Stäng förhandsvisningen"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Den här skärmsläckaren kan inte förhandsvisas på TV:n."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Stäng den aktuella förhandsvisningen eller vänta tills TV:n har bytt skärmsläckare."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Förhandsvisningen avbröts."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Slå på TV:n och stäng skärmsläckaren för att förhandsvisa en annan."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Det gick inte att förbereda förhandsvisningen av skärmsläckaren."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV:n kunde inte öppna förhandsvisningen av skärmsläckaren."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV:n kunde inte installera appen för förhandsvisning av skärmsläckare."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV:n kunde ännu inte stänga förhandsvisningen."}
 }

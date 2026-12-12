@@ -4958,5 +4958,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Palauttaa tämän lähdön, jos TV käyttää toista lähtöä yli kaksi sekuntia."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Odota, kunnes ääntä ei enää toisteta langallisilla kuulokkeilla tai Bluetooth-laitteilla, kuten kaiuttimilla."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Keskeytä kuulokkeita käytettäessä"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Valitse käytettävissä oleva äänilähtö."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Valitse käytettävissä oleva äänilähtö."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Esikatsele televisiossa"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Esikatsele näytönsäästäjää {name} televisiossa"},
+ "ss.closePreview": {"from": "Close preview", "text": "Sulje esikatselu"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Tätä näytönsäästäjää ei voi esikatsella televisiossa."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Sulje nykyinen esikatselu tai odota, että televisio vaihtaa näytönsäästäjän."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Esikatselu peruttiin."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Käynnistä televisio ja sulje näytönsäästäjä, niin voit esikatsella toista."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Näytönsäästäjän esikatselua ei voitu valmistella."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "Televisio ei voinut avata näytönsäästäjän esikatselua."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "Televisio ei voinut asentaa näytönsäästäjän esikatselusovellusta."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "Televisio ei vielä voinut sulkea esikatselua."}
 }

@@ -4828,5 +4828,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "استعد هذا الإخراج إذا انتقل التلفزيون إلى إخراج آخر لأكثر من ثانيتين."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "انتظر أثناء توجيه الصوت إلى سماعات الرأس السلكية أو أجهزة صوت بلوتوث، بما فيها مكبرات الصوت."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "إيقاف مؤقت أثناء استخدام سماعات الرأس"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "معاينة على التلفزيون"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "معاينة {name} على التلفزيون"},
+ "ss.closePreview": {"from": "Close preview", "text": "إغلاق المعاينة"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "لا يمكن معاينة شاشة التوقف هذه على التلفزيون."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "أغلق المعاينة الحالية أو انتظر حتى ينتهي التلفزيون من تبديل شاشة التوقف."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "أُلغيت المعاينة."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "شغّل التلفزيون وأغلق شاشة التوقف لمعاينة شاشة أخرى."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "تعذّر تجهيز معاينة شاشة التوقف."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "تعذّر على التلفزيون فتح معاينة شاشة التوقف."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "تعذّر على التلفزيون تثبيت تطبيق معاينة شاشة التوقف."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "لم يتمكن التلفزيون من إغلاق المعاينة بعد."}
 }

@@ -4842,5 +4842,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Ripristina questa uscita se il televisore ne usa un’altra per più di due secondi."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Attendi mentre l’audio viene riprodotto tramite cuffie cablate o dispositivi Bluetooth, inclusi gli altoparlanti."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Sospendi quando usi le cuffie"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Scegli un’uscita audio disponibile."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Scegli un’uscita audio disponibile."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Anteprima sulla TV"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Mostra {name} sulla TV"},
+ "ss.closePreview": {"from": "Close preview", "text": "Chiudi anteprima"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Non è possibile visualizzare l’anteprima di questo salvaschermo sulla TV."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Chiudi l’anteprima attuale o aspetta che la TV finisca di cambiare salvaschermo."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "L’anteprima è stata annullata."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Accendi la TV e chiudi il salvaschermo per visualizzarne un altro in anteprima."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Impossibile preparare l’anteprima del salvaschermo."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "La TV non ha potuto aprire l’anteprima del salvaschermo."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "La TV non ha potuto installare l’app di anteprima dei salvaschermo."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "La TV non ha ancora potuto chiudere l’anteprima."}
 }

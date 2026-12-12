@@ -4935,5 +4935,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Obnoví tento výstup, pokud televizor přepne na jiný na déle než dvě sekundy."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Počkat, dokud zvuk vychází z kabelových sluchátek nebo zařízení Bluetooth včetně reproduktorů."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pozastavit při používání sluchátek"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Vyberte dostupný zvukový výstup."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Vyberte dostupný zvukový výstup."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Náhled na TV"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Zobrazit náhled spořiče {name} na TV"},
+ "ss.closePreview": {"from": "Close preview", "text": "Zavřít náhled"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Náhled tohoto spořiče obrazovky nelze na TV zobrazit."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Zavřete aktuální náhled nebo počkejte, než TV dokončí změnu spořiče obrazovky."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Náhled byl zrušen."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Zapněte TV a ukončete spořič obrazovky. Poté můžete zobrazit náhled jiného."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Náhled spořiče obrazovky se nepodařilo připravit."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV nemohla otevřít náhled spořiče obrazovky."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV nemohla nainstalovat aplikaci pro náhled spořiče obrazovky."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV zatím nemohla náhled zavřít."}
 }

@@ -4982,5 +4982,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Visszaállítja ezt a kimenetet, ha a tévé két másodpercnél hosszabb ideig másikat használ."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Várakozás, amíg a hang vezetékes fejhallgatón vagy Bluetooth-eszközön, akár hangszórón szól."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Szüneteltetés fejhallgató használatakor"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Válasszon elérhető hangkimenetet."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Válasszon elérhető hangkimenetet."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Előnézet a tévén"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "A(z) {name} előnézete a tévén"},
+ "ss.closePreview": {"from": "Close preview", "text": "Előnézet bezárása"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Ez a képernyővédő nem tekinthető meg előnézetben a tévén."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Zárd be az aktuális előnézetet, vagy várd meg, amíg a tévé átvált a másik képernyővédőre."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Az előnézet megszakadt."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Kapcsold be a tévét, és lépj ki a képernyővédőből egy másik előnézetéhez."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Nem sikerült előkészíteni a képernyővédő előnézetét."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "A tévé nem tudta megnyitni a képernyővédő előnézetét."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "A tévé nem tudta telepíteni a képernyővédő előnézeti alkalmazását."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "A tévé még nem tudta bezárni az előnézetet."}
 }

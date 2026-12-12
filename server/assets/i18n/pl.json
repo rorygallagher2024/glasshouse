@@ -4981,5 +4981,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Przywraca to wyjście, jeśli telewizor przełączy się na inne na dłużej niż dwie sekundy."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Poczekaj, gdy dźwięk jest odtwarzany przez przewodowe słuchawki lub urządzenia Bluetooth, w tym głośniki."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Wstrzymaj podczas korzystania ze słuchawek"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Wybierz dostępne wyjście dźwięku."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Wybierz dostępne wyjście dźwięku."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Podgląd na telewizorze"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Wyświetl podgląd {name} na telewizorze"},
+ "ss.closePreview": {"from": "Close preview", "text": "Zamknij podgląd"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Nie można wyświetlić podglądu tego wygaszacza na telewizorze."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Zamknij bieżący podgląd lub poczekaj, aż telewizor zakończy zmianę wygaszacza ekranu."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Podgląd został anulowany."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Włącz telewizor i zamknij wygaszacz ekranu, aby wyświetlić podgląd innego."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Nie udało się przygotować podglądu wygaszacza ekranu."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "Telewizor nie mógł otworzyć podglądu wygaszacza ekranu."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "Telewizor nie mógł zainstalować aplikacji do podglądu wygaszacza ekranu."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "Telewizor nie mógł jeszcze zamknąć podglądu."}
 }

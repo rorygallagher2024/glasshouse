@@ -932,6 +932,7 @@ screensavers.init({
   mediaState: telemetry.readMediaState,
   homeVideoBackground: function () { return !!(glasshouseHome && glasshouseHome.videoBackgroundActive()); },
   haEntity: haEntity,
+  installPreviewApp: function (runtime, cb) { tvApp('install', cb, 'saver-preview-' + runtime + '-app'); },
   // The News saver's feeds are those on the Home tab.
   newsFeeds: glasshouseHome ? function () { return glasshouseHome.newsFeeds(); } : undefined
 });
@@ -2864,6 +2865,7 @@ if (!CLI_MODE) {
 
   screensavers.restageScreensaver();
   screensavers.adoptLaunched();
+  screensavers.clearOldPreviews();
 
   // Started here so its start positions are taken now; without a hostname in
   // config it sends nothing until it has the device name to send as.

@@ -4822,5 +4822,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Khôi phục đầu ra này nếu TV chuyển sang đầu ra khác trong hơn hai giây."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Chờ khi âm thanh đang phát qua tai nghe có dây hoặc thiết bị Bluetooth, kể cả loa."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Tạm dừng khi dùng tai nghe"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Xem trước trên TV"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Xem trước {name} trên TV"},
+ "ss.closePreview": {"from": "Close preview", "text": "Đóng bản xem trước"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Không thể xem trước trình bảo vệ màn hình này trên TV."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Hãy đóng bản xem trước hiện tại hoặc chờ TV đổi xong trình bảo vệ màn hình."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Bản xem trước đã bị hủy."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Hãy bật TV và thoát trình bảo vệ màn hình để xem trước trình khác."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Không thể chuẩn bị bản xem trước của trình bảo vệ màn hình."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV không thể mở bản xem trước của trình bảo vệ màn hình."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV không thể cài đặt ứng dụng xem trước trình bảo vệ màn hình."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV chưa thể đóng bản xem trước."}
 }

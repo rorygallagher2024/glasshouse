@@ -4467,6 +4467,16 @@ re-wrote that input's EDID and hot-plugged it, and the app stayed in front.
   `FavoriteChannels` (whose `SuperRibbon` names the ribbon) and LG's other QML
   modules.
 
+## Separate screen saver previews (OLED55CX6LA, webOS 5.6.2)
+
+The developer install service accepts a hidden `type: qml` app. SAM runs its
+`main.qml` through `qml-runner`. A `Loader` can load a packaged screen saver's
+window from that app's own folder. With the preview app's ID and window type
+`_WEBOS_WINDOW_TYPE_OVERLAY`, the window appears over Glasshouse Home while
+the foreground app remains Home. A hidden Web app with `defaultWindowType:
+overlay` behaves the same way. Closing either app removes its overlay
+without a change to the foreground app or the system screen saver's mount.
+
 ## A web app as the screen saver (OLED65C5PUA, webOS 10.3.1)
 
 Measured on 5 November 2026, with LG's screen saver app's folder bind-mounted

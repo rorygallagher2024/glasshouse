@@ -1551,5 +1551,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Stellt diese Tonausgabe wieder her, wenn der Fernseher länger als zwei Sekunden eine andere verwendet."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Warten, solange der Ton über kabelgebundene Kopfhörer oder Bluetooth-Geräte einschließlich Lautsprechern ausgegeben wird."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Bei Kopfhörern pausieren"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Wähle eine verfügbare Tonausgabe."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Wähle eine verfügbare Tonausgabe."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Vorschau auf dem TV"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Vorschau für {name} auf dem TV"},
+ "ss.closePreview": {"from": "Close preview", "text": "Vorschau schließen"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Für diesen Bildschirmschoner ist keine Vorschau auf dem TV möglich."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Schließe die aktuelle Vorschau oder warte, bis der TV den Bildschirmschoner gewechselt hat."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Die Vorschau wurde abgebrochen."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Schalte den TV ein und beende den Bildschirmschoner, um einen anderen in der Vorschau anzusehen."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Die Vorschau des Bildschirmschoners konnte nicht vorbereitet werden."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "Der TV konnte die Vorschau des Bildschirmschoners nicht öffnen."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "Der TV konnte die App für die Bildschirmschoner-Vorschau nicht installieren."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "Der TV konnte die Vorschau noch nicht schließen."}
 }

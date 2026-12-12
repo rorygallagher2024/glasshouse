@@ -4828,5 +4828,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Restaura esta saída se a TV usar outra por mais de dois segundos."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Aguarde enquanto o som sai por fones com fio ou dispositivos Bluetooth, incluindo caixas de som."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pausar ao usar fones de ouvido"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Escolha uma saída de áudio disponível."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Escolha uma saída de áudio disponível."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "Prévia na TV"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Ver {name} na TV"},
+ "ss.closePreview": {"from": "Close preview", "text": "Fechar prévia"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Não é possível visualizar esta proteção de tela na TV."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Feche a prévia atual ou espere a TV terminar de trocar a proteção de tela."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "A prévia foi cancelada."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Ligue a TV e feche a proteção de tela para visualizar outra."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Não foi possível preparar a prévia da proteção de tela."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "A TV não conseguiu abrir a prévia da proteção de tela."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "A TV não conseguiu instalar o aplicativo de prévia da proteção de tela."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "A TV ainda não conseguiu fechar a prévia."}
 }

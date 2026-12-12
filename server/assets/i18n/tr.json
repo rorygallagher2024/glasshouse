@@ -4935,5 +4935,16 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "TV iki saniyeden uzun süre başka bir çıkışa geçerse bu çıkışı geri yükler."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Ses kablolu kulaklıklardan veya hoparlörler dahil Bluetooth cihazlarından gelirken bekle."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Kulaklık kullanırken duraklat"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."},
+ "ss.previewOnTv": {"from": "Preview on TV", "text": "TV’de önizle"},
+ "ss.previewNamed": {"from": "Preview {name} on TV", "text": "{name} ekran koruyucusunu TV’de önizle"},
+ "ss.closePreview": {"from": "Close preview", "text": "Önizlemeyi kapat"},
+ "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Bu ekran koruyucu TV’de önizlenemiyor."},
+ "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Mevcut önizlemeyi kapatın veya TV’nin ekran koruyucuyu değiştirmesini bekleyin."},
+ "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Önizleme iptal edildi."},
+ "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Başka bir ekran koruyucuyu önizlemek için TV’yi açın ve mevcut ekran koruyucuyu kapatın."},
+ "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Ekran koruyucu önizlemesi hazırlanamadı."},
+ "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV ekran koruyucu önizlemesini açamadı."},
+ "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV ekran koruyucu önizleme uygulamasını yükleyemedi."},
+ "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV henüz önizlemeyi kapatamadı."}
 }
