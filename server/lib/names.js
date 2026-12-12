@@ -346,6 +346,8 @@ var SOUND_OUTPUTS = {
   ext_speaker_arc: 'HDMI ARC',
   headphone: 'Headphone / AUX',
   bt_soundbar: 'Bluetooth',
+  // The C9's volume service names the same output this way.
+  ext_speaker_bt: 'Bluetooth',
   tv_external_speaker: 'TV Speaker + Optical',
   tv_speaker_bluetooth: 'TV Speaker + Bluetooth',
   // tv_speaker_bluetooth with the Bluetooth mode on surround, as the volume
