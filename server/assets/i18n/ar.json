@@ -3303,6 +3303,8 @@
  "home.tv.tunerAddress": {"text": "عنوان الجهاز", "from": "Tuner address"},
  "home.tv.loginTitle": {"text": "الموالف يتطلب المصادقة", "from": "The tuner requires authorization"},
  "home.tv.loginDesc": {"text": "يطلب OpenWebif (القنوات، الدليل، الشعارات) تسجيل الدخول. وتُستخدم البيانات نفسها للبث عندما يطلبها الموالف.", "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."},
+ "home.tv.tvheadendAuth": {"text": "مصادقة قنوات Tvheadend", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "استخدم بيانات تسجيل دخول قائمة التشغيل لقنوات Tvheadend على الخادم نفسه.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.takeOverTitle": {"text": "حوّل جهاز ضبط إلى القناة المطلوبة", "from": "Switch a tuner to the requested channel"},
  "home.tv.takeOverDesc": {"text": "عندما تكون جميع أجهزة الضبط مشغولة، يُحوَّل جهاز إلى القناة المطلوبة لبدء البث.", "from": "When every tuner is busy, a tuner is switched to the requested channel to start the stream."},
  "home.tv.bad.tuner": {"text": "أدخل عنوان الجهاز، مثل 192.168.1.10.", "from": "Enter the tuner’s address, like 192.168.1.10."},

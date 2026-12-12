@@ -1262,6 +1262,8 @@
  "home.tv.takeOverDesc": {"from": "When every tuner is busy, a tuner is switched to the requested channel to start the stream.", "text": "När alla mottagare är upptagna byts en mottagare till den begärda kanalen för att starta strömmen."},
  "home.tv.loginTitle": {"text": "Mottagaren kräver inloggning", "from": "The tuner requires authorization"},
  "home.tv.loginDesc": {"text": "OpenWebif (kanaler, guide, picons) kräver inloggning. Samma inloggning används för strömmen när mottagaren ber om den.", "from": "OpenWebif (channels, guide, picons) asks for a login. The same login is used for the stream when the tuner asks for it."},
+ "home.tv.tvheadendAuth": {"text": "Autentisering för Tvheadend-kanaler", "from": "Tvheadend channel authentication"},
+ "home.tv.tvheadendAuthDesc": {"text": "Använd spellistans inloggningsuppgifter för Tvheadend-kanaler på samma server.", "from": "Use the playlist login for Tvheadend channels on the same server."},
  "home.tv.takeOverTitle": {"from": "Switch a tuner to the requested channel", "text": "Byt en mottagare till den begärda kanalen"},
  "home.tv.tryAgain": {"from": "OK tries again. If someone else is watching on this account, it may allow only one stream.", "text": "OK försöker igen. Om någon annan tittar på det här kontot kanske bara en ström tillåts."},
  "home.tv.tryAgainPlain": {"from": "OK tries again.", "text": "OK försöker igen."},
