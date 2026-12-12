@@ -79,41 +79,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .color-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .color-btn:active{background:#d4d4d8}
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-#shade.light-open{height:680px}
-#lightPop{position:absolute;bottom:364px;left:96px;min-width:680px;max-width:1200px;padding:22px 26px;border-radius:26px;
-  background:rgba(24,24,28,.96);border:2px solid rgba(255,255,255,.16);
-  box-shadow:0 24px 60px rgba(0,0,0,.72);color:#fff;display:none;z-index:20}
-#lightPop.open{display:block}
-.lp-head{display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;margin-bottom:18px}
-.lp-name{font-size:24px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:720px;margin-right:24px}
-.lp-state{font-size:19px;color:#b8b8c0;white-space:nowrap}
-.lp-sec{margin-bottom:16px}
-.lp-sec:last-of-type{margin-bottom:0}
-.lp-lbl{font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#8e8e98;margin-bottom:10px}
-.lp-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
-.lp-row>*+*{margin-left:12px}
-.lp-chip{border:2px solid rgba(255,255,255,.1);background:#2a2a30;color:#e6e6ec;border-radius:14px;padding:10px 18px;
-  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.lp-chip.active{border-color:#ffca45;color:#fff}
-.lp-chip.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
-.lp-kelvin{border:2px solid rgba(0,0,0,.18);color:#1a1714;border-radius:14px;padding:10px 14px;
-  font-size:18px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.lp-kelvin.active{box-shadow:inset 0 0 0 2px rgba(0,0,0,.55)}
-.lp-kelvin.focus{border-color:#fff;box-shadow:0 0 0 3px #fff;-webkit-transform:scale(1.1);transform:scale(1.1)}
-.lp-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.22);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
-  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.lp-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
-.lp-swatch.focus{border-color:#fff;box-shadow:0 0 0 3px #fff;-webkit-transform:scale(1.14);transform:scale(1.14)}
-.lp-hint{margin-top:16px;font-size:17px;color:rgba(255,255,255,.62)}
+/* The entity card (ha-card.css) over a darker screen. */
+#shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
 </style>
+<!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
+<link rel="stylesheet" href="/assets/ha-card.css?r=2">
 </head>
 <body>
 <div id="shade"></div>
-<div id="lightPop" role="dialog" aria-modal="true"></div>
+<section id="haCard" role="dialog" aria-modal="true"></section>
 <div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
 <div id="bar"><div id="row"></div></div>
+<script src="/assets/ha-card.js?r=2"></script>
 <script>
 /*
  * Home Assistant control bar (lib/habar.js): shows configured Home Assistant
@@ -122,7 +99,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * Back/Escape closes. Strict ES5: the TV's own browser runs it.
  */
 (function () {
-  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8, esc: 27 };
+  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8, esc: 27, chUp: 33, chDown: 34 };
   var ROOM = 1920 - 96 * 2;
   var tiles = [];
   var focus = 0;
@@ -165,15 +142,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var ptrY = 0;
   var ptrIdx = -1;
   var lastTileInner = [];
-  var lastPopHtml = '';
-  var BRI_PRESETS = [10, 25, 50, 75, 100];
-  var KELVIN_PRESETS = [2200, 2700, 3200, 4000, 5000, 6500];
-  var COLOR_PRESETS = [
-    [255, 59, 48], [255, 138, 0], [255, 200, 36], [255, 240, 80], [48, 209, 88],
-    [32, 201, 176], [50, 210, 255], [45, 125, 255], [160, 80, 255], [255, 64, 155]
-  ];
-  var lightPop = { open: false, id: '', rows: [], r: 0, c: 0 };
-
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -187,9 +155,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * the first answer, and where the server has none, the English stands.
    */
   var words = {};
-  function t(key, english) {
-    return Object.prototype.hasOwnProperty.call(words, key) && words[key] ? words[key] : english;
+  function t(key, english, vars) {
+    var text = Object.prototype.hasOwnProperty.call(words, key) && words[key] ? words[key] : english;
+    return vars ? text.replace(/\{(\w+)\}/g, function (all, name) { return vars[name] === undefined ? all : String(vars[name]); }) : text;
   }
+  // Global, as the entity card (ha-card.js) asks for its words with t(), as on Glasshouse Home.
+  window.t = t;
   function apiUrl(p) {
     // bar=1: the server answers in the TV's menu language.
     p += (p.indexOf('?') === -1 ? '?' : '&') + 'bar=1';
@@ -260,6 +231,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>';
   }
   function pad(n) { return n < 10 ? '0' + n : String(n); }
+  // A time as the TV's clock setting has it, for the entity card.
+  function hm(d) {
+    var h = d.getHours();
+    return useHour12 ? (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + (h >= 12 ? 'PM' : 'AM') : pad(h) + ':' + pad(d.getMinutes());
+  }
   function tick() {
     $('clock').className = showClock ? '' : 'off';
     if (!showClock) return;
@@ -274,10 +250,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function isOneShot(domain) {
     return domain === 'scene' || domain === 'script' || domain === 'button' || domain === 'input_button';
-  }
-  function canOpenLightMenu(tile) {
-    return !!(tile && !tile.empty && !tile.readOnly && !tile.error && tile.domain === 'light' &&
-      (tile.adjustable || tile.hasTemp || tile.hasColor));
   }
   function kelvinColor(k) {
     if (k <= 2300) return '#ff9e44';
@@ -295,42 +267,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (typeof tile.kelvin === 'number' && tile.kelvin > 0) return kelvinColor(tile.kelvin);
     return '';
   }
-  function kelvinChoices(tile) {
-    var minK = typeof tile.minKelvin === 'number' && tile.minKelvin > 0 ? tile.minKelvin : 2000;
-    var maxK = typeof tile.maxKelvin === 'number' && tile.maxKelvin > 0 ? tile.maxKelvin : 6500;
-    var out = [];
-    for (var i = 0; i < KELVIN_PRESETS.length; i++) {
-      var k = KELVIN_PRESETS[i];
-      if (k >= minK && k <= maxK) out.push(k);
-    }
-    if (!out.length) {
-      out.push(minK);
-      if (maxK > minK) out.push(maxK);
-    } else {
-      if (out[0] - minK >= 300) out.unshift(minK);
-      if (maxK - out[out.length - 1] >= 300) out.push(maxK);
-    }
-    return out;
-  }
-  function closestIdx(list, val) {
-    var best = -1, bestD = Infinity;
-    for (var i = 0; i < list.length; i++) {
-      var d = Math.abs(list[i] - val);
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    return best;
-  }
-  function closestRgbIdx(rgb) {
-    if (!rgb || rgb.length !== 3) return -1;
-    var best = -1, bestD = Infinity;
-    for (var i = 0; i < COLOR_PRESETS.length; i++) {
-      var c = COLOR_PRESETS[i];
-      var dr = c[0] - rgb[0], dg = c[1] - rgb[1], db = c[2] - rgb[2];
-      var d = dr * dr + dg * dg + db * db;
-      if (d < bestD) { bestD = d; best = i; }
-    }
-    return best;
-  }
   function findTileIndex(id) {
     for (var i = 0; i < tiles.length; i++) if (tiles[i].id === id) return i;
     return -1;
@@ -339,141 +275,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var i = findTileIndex(id);
     return i >= 0 ? tiles[i] : null;
   }
-  function buildLightRows(tile) {
-    var rows = [];
-    if (tile.adjustable) {
-      rows.push({ kind: 'brightness', label: t('habar.light.brightness', 'Brightness'), items: BRI_PRESETS });
-    }
-    if (tile.hasTemp) {
-      rows.push({ kind: 'color_temp', label: t('habar.light.white', 'White'), items: kelvinChoices(tile) });
-    }
-    if (tile.hasColor) {
-      rows.push({ kind: 'color', label: t('habar.light.colour', 'Colour'), items: COLOR_PRESETS });
-    }
-    return rows;
-  }
-  function positionLightPop() {
-    var pop = $('lightPop');
-    var idx = findTileIndex(lightPop.id);
-    if (idx < 0) idx = focus;
-    var el = $('row').querySelector('[data-i="' + idx + '"]');
-    pop.style.left = '96px';
-    var w = pop.offsetWidth || 680;
-    var left = 96;
-    if (el) {
-      var center = 96 + el.offsetLeft - shift + el.offsetWidth / 2;
-      left = Math.round(center - w / 2);
-    }
-    left = Math.max(96, Math.min(1920 - 96 - w, left));
-    pop.style.left = left + 'px';
-  }
-  function renderLightPop() {
-    var pop = $('lightPop');
-    if (!lightPop.open) {
-      pop.className = '';
-      pop.innerHTML = '';
-      lastPopHtml = '';
-      $('shade').className = '';
-      return;
-    }
-    var tile = findTile(lightPop.id);
-    if (!tile || !canOpenLightMenu(tile)) return closeLightPop();
-    lightPop.rows = buildLightRows(tile);
-    if (!lightPop.rows.length) return closeLightPop();
-    if (lightPop.r >= lightPop.rows.length) lightPop.r = lightPop.rows.length - 1;
-    if (lightPop.c >= lightPop.rows[lightPop.r].items.length) lightPop.c = lightPop.rows[lightPop.r].items.length - 1;
-    var stateParts = [];
-    if (tile.active) {
-      if (tile.adjustable && typeof tile.pct === 'number') stateParts.push(tile.pct + '%');
-      if (tile.hasTemp && tile.colorMode === 'color_temp' && tile.kelvin) stateParts.push(tile.kelvin + 'K');
-    } else {
-      stateParts.push(t('habar.light.off', 'Off'));
-    }
-    var html = '<div class="lp-head"><div class="lp-name">' + esc(tile.label) + '</div><div class="lp-state">' + esc(stateParts.join('  ·  ')) + '</div></div>';
-    for (var r = 0; r < lightPop.rows.length; r++) {
-      var row = lightPop.rows[r];
-      var activeIdx = -1;
-      if (tile.active) {
-        if (row.kind === 'brightness' && typeof tile.pct === 'number') activeIdx = closestIdx(row.items, tile.pct);
-        else if (row.kind === 'color_temp' && tile.colorMode === 'color_temp' && tile.kelvin) activeIdx = closestIdx(row.items, tile.kelvin);
-        else if (row.kind === 'color' && tile.colorMode !== 'color_temp' && tile.rgb) activeIdx = closestRgbIdx(tile.rgb);
-      }
-      html += '<div class="lp-sec"><div class="lp-lbl">' + esc(row.label) + '</div><div class="lp-row">';
-      for (var c = 0; c < row.items.length; c++) {
-        var foc = r === lightPop.r && c === lightPop.c;
-        var act = c === activeIdx;
-        if (row.kind === 'brightness') {
-          html += '<button type="button" class="lp-chip' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" data-lr="' + r + '" data-lc="' + c + '">' + row.items[c] + '%</button>';
-        } else if (row.kind === 'color_temp') {
-          html += '<button type="button" class="lp-kelvin' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:' + kelvinColor(row.items[c]) + '" data-lr="' + r + '" data-lc="' + c + '">' + row.items[c] + 'K</button>';
-        } else {
-          var rgb = row.items[c];
-          html += '<button type="button" class="lp-swatch' + (act ? ' active' : '') + (foc ? ' focus' : '') + '" style="background:rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')" data-lr="' + r + '" data-lc="' + c + '"></button>';
-        }
-      }
-      html += '</div></div>';
-    }
-    if (showHints) html += '<div class="lp-hint">' + esc(t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')) + '</div>';
-    if (html !== lastPopHtml) {
-      pop.innerHTML = html;
-      lastPopHtml = html;
-    }
-    pop.className = 'open';
-    $('shade').className = 'light-open';
-    positionLightPop();
-  }
-  function openLightPop(tile) {
-    if (!canOpenLightMenu(tile)) return;
-    lightPop.open = true;
-    lightPop.id = tile.id;
-    lightPop.rows = buildLightRows(tile);
-    // Start on White or Colour row when available (Up/Down already steps brightness).
-    lightPop.r = lightPop.rows.length > 1 && lightPop.rows[0].kind === 'brightness' ? 1 : 0;
-    lightPop.c = 0;
-    renderLightPop();
-  }
-  function closeLightPop() {
-    if (!lightPop.open) return;
-    lightPop.open = false;
-    lightPop.id = '';
-    lightPop.rows = [];
-    renderLightPop();
-  }
-  function applyLightChoice() {
-    var row = lightPop.rows[lightPop.r];
-    if (!row) return;
-    var val = row.items[lightPop.c];
-    if (val === undefined) return;
-    sendAction(row.kind, val, lightPop.id);
-  }
-  function lightPopKey(k) {
-    if (k === KEY.back || k === KEY.backspace || k === KEY.esc) { closeLightPop(); return; }
-    var row = lightPop.rows[lightPop.r];
-    if (!row) return closeLightPop();
-    if (k === KEY.left) {
-      if (lightPop.c > 0) { lightPop.c--; renderLightPop(); }
-    } else if (k === KEY.right) {
-      if (lightPop.c < row.items.length - 1) { lightPop.c++; renderLightPop(); }
-    } else if (k === KEY.up) {
-      if (lightPop.r > 0) {
-        var fracU = row.items.length > 1 ? lightPop.c / (row.items.length - 1) : 0;
-        lightPop.r--;
-        var nextU = lightPop.rows[lightPop.r].items.length;
-        lightPop.c = Math.round(fracU * (nextU - 1));
-        renderLightPop();
-      }
-    } else if (k === KEY.down) {
-      if (lightPop.r < lightPop.rows.length - 1) {
-        var fracD = row.items.length > 1 ? lightPop.c / (row.items.length - 1) : 0;
-        lightPop.r++;
-        var nextD = lightPop.rows[lightPop.r].items.length;
-        lightPop.c = Math.round(fracD * (nextD - 1));
-        renderLightPop();
-      }
-    } else if (k === KEY.ok) {
-      applyLightChoice();
-    }
-  }
+  // The card a held OK opens on a tile (ha-card.js), as on Glasshouse Home.
+  var card = HaCard.create({
+    el: $('haCard'), keys: KEY, esc: esc, hm: hm, iconSvg: iconSvg, tint: tileTint, findTile: findTile,
+    act: function (tile, action, value) { sendAction(action, value, tile.id); },
+    isBusy: function (id) { return busyId === id; },
+    getJson: function (url, cb) { request('GET', url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), null, cb); },
+    onChange: function (open) { $('shade').className = open ? 'card-open' : ''; },
+    showHints: function () { return showHints; },
+    // The bar's own neutral greys, not Home's warm ones (ha-card.css).
+    skin: 'bar'
+  });
   function updateHint() {
     if (!tiles.length || tiles[0].empty) {
       $('hint').textContent = 'Home Assistant';
@@ -489,10 +301,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (cur && cur.adjustable) {
       parts.push(cur.domain === 'climate' ? t('habar.hint.temp', 'Up/Down for temperature') : t('habar.hint.adjust', 'Up/Down to adjust'));
     }
-    if (cur && !cur.readOnly && !cur.error && cur.domain === 'light') {
-      if (cur.hasColor) parts.push(t('habar.hint.colour', 'Hold OK for colour'));
-      else if (cur.hasTemp) parts.push(t('habar.hint.warmth', 'Hold OK for warmth'));
-    }
+    if (cur && card.canOpen(cur)) parts.push(t('habar.hint.card', 'Hold OK to open the card'));
     parts.push(t('habar.hint.close', 'Back to close'));
     $('hint').textContent = parts.join('  ·  ');
   }
@@ -525,9 +334,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var colorBtn = !tile.readOnly && !tile.error && tile.domain === 'light' && (tile.hasColor || tile.hasTemp)
       ? '<button type="button" class="color-btn" data-light="1" aria-label="' + esc(t('habar.light.controls', 'Light colour and warmth')) + '"><span class="color-dot"' + (tint ? ' style="background:' + tint + '"' : '') + '></span></button>'
       : '';
+    // As on Glasshouse Home: a cover moves up and down, so it gets arrows; brightness, speed and temperature step as - and +.
+    var isCover = tile.domain === 'cover';
     var stepBtns = tile.adjustable
-      ? '<button type="button" class="step-btn" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">&#9650;</button>' +
-        '<button type="button" class="step-btn" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">&#9660;</button>'
+      ? '<button type="button" class="step-btn" data-step="-1" aria-label="' + esc(t('home.ha.decrease', 'Decrease')) + '">' + (isCover ? '&#9660;' : '&minus;') + '</button>' +
+        '<button type="button" class="step-btn" data-step="1" aria-label="' + esc(t('home.ha.increase', 'Increase')) + '">' + (isCover ? '&#9650;' : '+') + '</button>'
       : '';
     return '<div class="top"><div class="ico"' + icoStyle + '>' + iconSvg(tile.domain, tile.deviceClass) + '</div>' +
       '<div class="arrows">' + colorBtn + stepBtns + '</div></div>' +
@@ -594,7 +405,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     updateHint();
     if (!skipScroll) scrollToFocus();
-    if (lightPop.open) renderLightPop();
+    card.render();
   }
   function setFocus(i, byPointer) {
     if (!tiles.length || tiles[0].empty) return;
@@ -640,7 +451,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearTimeout(ptrClearTimer);
     ptrLong = false;
     ptrSuppressClick = false;
-    closeLightPop();
+    card.close();
     // Closed here, not by the TV, which the server opens again (lib/barpress.js).
     tellClosed();
     visibleSince = 0;
@@ -828,18 +639,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
-    if (lightPop.open) {
+    if (card.isOpen()) {
       if (k === KEY.ok) {
         e.preventDefault();
+        // OK held repeats, and the press that opened the card is still down.
         if (okDown) return;
         okDown = true;
-        applyLightChoice();
+        card.key(KEY.ok);
         return;
       }
-      if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down ||
-          k === KEY.back || k === KEY.backspace || k === KEY.esc) {
+      if (k === KEY.back || k === KEY.backspace || k === KEY.esc) {
         e.preventDefault();
-        lightPopKey(k);
+        card.close();
+        return;
+      }
+      if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down || k === KEY.chUp || k === KEY.chDown) {
+        e.preventDefault();
+        card.key(k);
       }
       return;
     }
@@ -853,13 +669,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       okDown = true;
       okLong = false;
       var cur = tiles[focus];
-      if (canOpenLightMenu(cur)) {
+      // Held, OK opens the entity's card, as on Glasshouse Home; a press toggles as it lets go.
+      if (cur && !cur.empty && card.canOpen(cur)) {
         okDeferredToggle = true;
         okTimer = setTimeout(function () {
           okTimer = null;
           okLong = true;
           okDeferredToggle = false;
-          openLightPop(tiles[focus]);
+          card.openFor(tiles[focus]);
         }, HOLD_OK_MS);
       } else {
         okDeferredToggle = false;
@@ -875,42 +692,29 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (e.keyCode !== KEY.ok) return;
     clearTimeout(okTimer);
     okTimer = null;
-    var doToggle = okDown && !okLong && okDeferredToggle && !lightPop.open;
+    var doToggle = okDown && !okLong && okDeferredToggle && !card.isOpen();
     okDown = false;
     okLong = false;
     okDeferredToggle = false;
     if (doToggle) sendAction('toggle');
   }, true);
-  $('lightPop').addEventListener('mousemove', function (e) {
-    if (!lightPop.open) return;
-    var el = e.target;
-    while (el && el !== this && !el.hasAttribute('data-lr')) el = el.parentNode;
-    if (!el || el === this) return;
-    var r = +el.getAttribute('data-lr'), c = +el.getAttribute('data-lc');
-    if (r !== lightPop.r || c !== lightPop.c) { lightPop.r = r; lightPop.c = c; renderLightPop(); }
-  });
-  $('lightPop').addEventListener('click', function (e) {
-    if (!lightPop.open) return;
-    var el = e.target;
-    while (el && el !== this && !el.hasAttribute('data-lr')) el = el.parentNode;
-    if (!el || el === this) return;
-    lightPop.r = +el.getAttribute('data-lr');
-    lightPop.c = +el.getAttribute('data-lc');
-    renderLightPop();
-    applyLightChoice();
+  $('haCard').addEventListener('mousemove', function (e) {
+    if (card.isOpen()) card.hover(e.target);
   });
   document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (ev) {
-    if (document.body.className !== 'on' || lightPop.open) return;
+    if (document.body.className !== 'on') return;
     var d = ev.deltaY !== undefined ? ev.deltaY : -ev.wheelDelta;
     if (ev.deltaX && Math.abs(ev.deltaX) > Math.abs(d || 0)) d = ev.deltaX;
     if (!d) return;
     ev.preventDefault();
+    // On the card the wheel moves the slider under the pointer, and only that.
+    if (card.isOpen()) return card.wheel(ev.target, d);
     slide(d > 0 ? 1 : -1);
   });
   var lastPtrX = -1;
   var lastPtrY = -1;
   $('row').addEventListener('mousemove', function (e) {
-    if (lightPop.open) return;
+    if (card.isOpen()) return;
     if (e.clientX === lastPtrX && e.clientY === lastPtrY) return;
     lastPtrX = e.clientX;
     lastPtrY = e.clientY;
@@ -919,7 +723,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (el && el !== this) setFocus(+el.getAttribute('data-i'), true);
   });
   $('row').addEventListener('mousedown', function (e) {
-    if (e.button !== 0 || lightPop.open) return;
+    if (e.button !== 0 || card.isOpen()) return;
     cancelPtrHold();
     var sub = e.target;
     while (sub && sub !== this && !sub.getAttribute('data-light') && !sub.getAttribute('data-step')) sub = sub.parentNode;
@@ -929,7 +733,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (!el || el === this) return;
     var idx = +el.getAttribute('data-i');
     var tile = tiles[idx];
-    if (!canOpenLightMenu(tile)) return;
+    if (!tile || tile.empty || !card.canOpen(tile)) return;
     e.preventDefault();
     setFocus(idx, true);
     ptrIdx = idx;
@@ -943,7 +747,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       ptrSuppressClick = true;
       if (holdIdx >= 0 && tiles[holdIdx]) {
         setFocus(holdIdx, true);
-        openLightPop(tiles[holdIdx]);
+        card.openFor(tiles[holdIdx]);
       }
     }, HOLD_OK_MS);
   });
@@ -969,14 +773,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
   }, true);
   $('row').addEventListener('click', function (e) {
-    if (lightPop.open) { closeLightPop(); e.stopPropagation(); return; }
+    if (card.isOpen()) { card.close(); e.stopPropagation(); return; }
     var lightEl = e.target;
     while (lightEl && lightEl !== this && !lightEl.getAttribute('data-light')) lightEl = lightEl.parentNode;
     if (lightEl && lightEl !== this) {
       var ltEl = lightEl.parentNode;
       while (ltEl && ltEl !== this && !ltEl.getAttribute('data-i')) ltEl = ltEl.parentNode;
       if (ltEl && ltEl !== this) setFocus(+ltEl.getAttribute('data-i'), true);
-      openLightPop(tiles[focus]);
+      card.openFor(tiles[focus]);
       e.stopPropagation();
       return;
     }
@@ -997,19 +801,20 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   });
   $('shade').addEventListener('click', function (e) {
     if (e.target === this) {
-      if (lightPop.open) { closeLightPop(); e.stopPropagation(); }
+      if (card.isOpen()) { card.close(); e.stopPropagation(); }
       else close();
     }
   });
+  // A click on the card picks or sets what it is on; anywhere off it closes it.
   document.addEventListener('click', function (e) {
-    if (!lightPop.open) return;
-    var el = e.target;
-    var pop = $('lightPop');
+    if (!card.isOpen()) return;
+    if (card.click(e.target, e.clientX, e.clientY)) return;
+    var el = e.target, box = $('haCard');
     while (el && el !== document.body) {
-      if (el === pop) return;
+      if (el === box) return;
       el = el.parentNode;
     }
-    closeLightPop();
+    card.close();
   });
 
   if (idleUntilOpened) loadState(true);

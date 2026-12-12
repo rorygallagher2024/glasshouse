@@ -61,8 +61,9 @@ CONVERTED = {
     'habar.html': ['<body>'],
 }
 
-# Scripts a page adds itself once it needs them, which call its t() too.
-LOADED = {'home.html': ['home-iptv-ui.js']}
+# Scripts a page adds itself once it needs them, or shares with another page,
+# which call its t() too.
+LOADED = {'home.html': ['home-iptv-ui.js', 'ha-card.js'], 'habar.html': ['ha-card.js']}
 
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$')
 TEXT_ATTRS = ('title', 'aria-label', 'placeholder')

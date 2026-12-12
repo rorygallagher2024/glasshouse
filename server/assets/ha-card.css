@@ -1,0 +1,136 @@
+/*
+ * The entity card of a Home Assistant tile (ha-card.js), on Glasshouse Home
+ * and the Home Assistant bar. Home loads it into a style element of its own
+ * so that its chosen text colour applies here too (home.html swapColours).
+ * On Home it takes Home's warm ground, on the bar (.bar) the bar's neutral
+ * greys, and in both its colours are the tile's: green, yellow for a light,
+ * blue for a climate device. No text is under 20px, read from across a room.
+ */
+@font-face{font-family:'Outfit';src:url('/assets/fonts/Outfit-Regular.ttf') format('truetype');font-weight:400}
+#haCard{position:absolute;left:50%;top:50%;margin-right:-50%;width:1080px;-webkit-transform:translate(-50%,-50%);transform:translate(-50%,-50%);
+  padding:26px 30px;border-radius:20px;background:rgba(20,19,16,.97);border:2px solid rgba(236,231,223,.18);
+  box-shadow:0 28px 72px rgba(0,0,0,.78);color:#ece7df;display:none;z-index:5}
+#haCard.open{display:block}
+#haCard.wide{width:1400px}
+.hl-name{font-family:'Outfit',sans-serif;font-size:32px;font-weight:400;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-sec{margin-bottom:18px}
+.hl-sec:last-of-type{margin-bottom:0}
+.hl-lbl{font-size:20px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#a39d93;margin-bottom:10px}
+.hl-row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin-bottom:-10px}
+.hl-row>*{margin:0 12px 10px 0}
+/* Room for the last choice's margin, so that the card fitted to its edge (haFitWidth) keeps its lines. */
+.hl-row{margin-right:-12px}
+.hl-chip{border:2px solid rgba(236,231,223,.14);background:#25231f;color:#ece7df;border-radius:12px;padding:10px 18px;
+  font-size:22px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hl-chip.active{border-color:rgba(236,231,223,.8);background:#3d3a33;color:#fff}
+.hl-chip.focus{background:#ece7df;color:#141310;border-color:#ece7df;-webkit-transform:scale(1.08);transform:scale(1.08)}
+.hl-chip.hc-step{min-width:72px;font-size:28px;padding:6px 18px}
+/* A light's presets: white in its own warmth, colours as swatches. */
+.hl-kelvin{border:2px solid rgba(0,0,0,.18);color:#141310;border-radius:12px;padding:10px 14px;
+  font-size:20px;font-weight:600;font-family:inherit;cursor:pointer;line-height:1.1;white-space:nowrap;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hl-kelvin.active{box-shadow:inset 0 0 0 3px rgba(0,0,0,.55)}
+.hl-kelvin.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.1);transform:scale(1.1)}
+.hl-swatch{position:relative;width:48px;height:48px;border-radius:50%;border:2px solid rgba(236,231,223,.24);cursor:pointer;padding:0;-webkit-flex-shrink:0;flex-shrink:0;
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hl-swatch.active:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.hl-swatch.focus{border-color:#ece7df;box-shadow:0 0 0 3px #ece7df;-webkit-transform:scale(1.14);transform:scale(1.14)}
+.hl-hint{margin-top:18px;font-size:21px;color:#a39d93}
+/* What it is and what it is doing, the day behind it, then its choices. */
+.hc-head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:22px}
+.hc-ico{width:64px;height:64px;border-radius:16px;background:rgba(236,231,223,.08);color:#a39d93;-webkit-flex-shrink:0;flex-shrink:0;margin-right:20px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.hc-ico.on{background:rgba(94,214,132,.2);color:#7fe8a1}
+#haCard.dom-light .hc-ico.on{background:rgba(246,196,83,.2);color:#ffd269}
+#haCard.dom-climate .hc-ico.on{background:rgba(104,196,255,.2);color:#85d5ff}
+.hc-ico svg{width:34px;height:34px;display:block}
+.hc-title{-webkit-flex:1;flex:1;min-width:0}
+.hc-state{text-align:right;margin-left:24px;white-space:nowrap}
+.hc-val{font-family:'Outfit',sans-serif;font-size:36px;color:#ece7df}
+.hc-sub{font-size:21px;color:#a39d93;margin-top:2px}
+.hc-graph{margin-bottom:22px}
+.hc-graph .hc-slhead{height:28px;margin-bottom:10px;-webkit-align-items:center;align-items:center}
+.hc-graph .hc-slhead .hl-lbl{margin-bottom:0}
+.hc-plot{position:relative;height:75px;border-radius:10px;background:rgba(236,231,223,.04);overflow:hidden}
+.hc-plot svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.hc-line{fill:none;stroke:#7fe8a1;stroke-width:2.5;stroke-linejoin:round}
+.hc-area{fill:rgba(94,214,132,.14);stroke:none}
+#haCard.dom-climate .hc-line,#haCard.dom-sensor .hc-line{stroke:#85d5ff}
+#haCard.dom-climate .hc-area,#haCard.dom-sensor .hc-area{fill:rgba(104,196,255,.14)}
+/* A climate device's setting: dashed in the text's colour, the reading in the tile's. */
+.hc-target{fill:none;stroke:#ece7df;stroke-opacity:.8;stroke-width:2;stroke-dasharray:7 6}
+.hc-target.hi{stroke-dasharray:2 5}
+.hc-dot{position:absolute;right:4px;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:#7fe8a1;box-shadow:0 0 0 3px rgba(20,19,16,.9)}
+#haCard.dom-climate .hc-dot,#haCard.dom-sensor .hc-dot{background:#85d5ff}
+#haCard .hc-dot.tgt{background:#ece7df}
+.hc-legend{font-size:21px;color:#ece7df;white-space:nowrap}
+.hc-key{margin-left:28px;font-weight:600}
+.hc-key.tgt{font-weight:400}
+/* The legend draws each line as the graph does: the reading solid, a setting dashed. */
+.hc-solid{display:inline-block;vertical-align:6px;width:24px;margin-right:8px;border-top:3px solid #7fe8a1}
+#haCard.dom-climate .hc-solid,#haCard.dom-sensor .hc-solid{border-top-color:#85d5ff}
+.hc-dash{display:inline-block;vertical-align:6px;width:24px;margin-right:8px;border-top:2px dashed #ece7df}
+.hc-key.hi .hc-dash{border-top-style:dotted}
+.hc-on{fill:rgba(94,214,132,.7)}
+#haCard.dom-light .hc-on{fill:rgba(246,196,83,.75)}
+#haCard.dom-climate .hc-on{fill:rgba(104,196,255,.7)}
+.hc-off{fill:rgba(236,231,223,.16)}
+.hc-gone{fill:rgba(236,231,223,.05)}
+.hc-body{position:relative}
+.hc-axis.scaled{padding-left:72px}
+.hc-lines{position:absolute;left:72px;right:0;top:0;bottom:0}
+/* The scale inside the graph at its left, the lines and the hours starting after it. */
+.hc-scale{position:absolute;left:0;top:0;width:72px;height:75px;z-index:1}
+.hc-scale span{position:absolute;left:12px;margin-top:-12px;font-size:20px;line-height:24px;color:#a39d93;white-space:nowrap}
+.hc-band{position:absolute;top:19.5px;height:36px;line-height:36px;text-align:center;font-size:20px;font-weight:600;color:#ece7df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-band.on{color:#141310}
+.hc-none{height:75px;line-height:75px;text-align:center;font-size:21px;color:#a39d93;border-radius:10px;background:rgba(236,231,223,.04)}
+.hc-axis{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;font-size:20px;color:#a39d93;margin-top:6px}
+.hc-slhead{display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;-webkit-align-items:baseline;align-items:baseline}
+.hc-sval{font-size:24px;font-weight:600;color:#ece7df}
+.hc-slider{position:relative;height:36px;cursor:pointer}
+.hc-track{position:absolute;left:0;right:0;top:12px;height:12px;border-radius:6px;background:rgba(236,231,223,.14);overflow:hidden}
+.hc-track i{display:block;height:100%;background:#7fe8a1}
+#haCard.dom-light .hc-track i{background:#f5b82e}
+#haCard.dom-climate .hc-track i{background:#47b6f5}
+.hc-slider.grad .hc-track{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.hc-knob{position:absolute;top:4px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#ece7df;border:3px solid #141310;box-shadow:0 2px 6px rgba(0,0,0,.6);
+  -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.hc-slider.focus .hc-track{box-shadow:0 0 0 2px #ece7df}
+.hc-slider.focus .hc-knob{-webkit-transform:scale(1.25);transform:scale(1.25)}
+/* Tall sliders on the left, the card's height, with - and + under a setting's. */
+.hc-split{display:-webkit-flex;display:flex;-webkit-align-items:stretch;align-items:stretch}
+.hc-main{-webkit-flex:1;flex:1;min-width:0;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
+/* The bottom row on the right meets the foot of the slider column, - and + included. */
+.hc-main>:last-child{margin-top:auto}
+.hc-vcol{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;width:176px;margin-right:28px;-webkit-flex-shrink:0;flex-shrink:0}
+.hc-vcol+.hc-vcol{margin-left:-14px}
+.hc-vslider{position:relative;-webkit-flex:1;flex:1;min-height:200px;border-radius:26px;background:rgba(236,231,223,.12);overflow:hidden;cursor:pointer;border:3px solid transparent}
+.hc-vslider i{position:absolute;left:0;right:0;bottom:0;background:#7fe8a1}
+#haCard.dom-climate .hc-vslider i{background:#47b6f5}
+#haCard .hc-vslider.temp_high i{background:#85d5ff}
+#haCard .hc-vslider.brightness i{background:#f5b82e}
+.hc-vslider.focus{border-color:#ece7df}
+.hc-vtext{position:absolute;left:10px;right:10px;top:12px;padding:8px 0 10px;border-radius:16px;background:rgba(20,19,16,.62);text-align:center;font-size:20px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#a39d93}
+.hc-vtext b{display:block;font-family:'Outfit',sans-serif;font-size:36px;font-weight:400;letter-spacing:0;text-transform:none;color:#ece7df;margin-bottom:2px}
+.hc-vsteps{display:-webkit-flex;display:flex;margin-top:12px}
+.hc-vsteps .hl-chip{-webkit-flex:1;flex:1;min-width:0}
+.hc-vsteps .hl-chip+.hl-chip{margin-left:12px}
+
+/* On the Home Assistant bar: its neutral greys (habar.html's tiles), not Home's warm ones. */
+#haCard.bar{background:rgba(24,24,28,.97);border-color:rgba(255,255,255,.16);color:#e6e6ec}
+#haCard.bar .hl-name,#haCard.bar .hc-val,#haCard.bar .hc-sval,#haCard.bar .hc-legend,#haCard.bar .hc-vtext b,#haCard.bar .hc-band{color:#fff}
+#haCard.bar .hl-lbl,#haCard.bar .hl-hint,#haCard.bar .hc-sub,#haCard.bar .hc-axis,#haCard.bar .hc-scale span,#haCard.bar .hc-none,#haCard.bar .hc-vtext{color:#9a9aa2}
+#haCard.bar .hl-chip{background:#2a2a30;border-color:rgba(255,255,255,.1);color:#e6e6ec}
+#haCard.bar .hl-chip.active{background:#3a3a42;border-color:rgba(255,255,255,.8);color:#fff}
+#haCard.bar .hl-chip.focus{background:#fff;border-color:#fff;color:#111}
+#haCard.bar .hc-ico{background:#2c2c30;color:#9ea4b0}
+#haCard.bar .hc-plot,#haCard.bar .hc-none{background:rgba(255,255,255,.05)}
+#haCard.bar .hc-off{fill:rgba(255,255,255,.16)}
+#haCard.bar .hc-vslider{background:rgba(255,255,255,.12)}
+#haCard.bar .hc-vslider.focus,#haCard.bar .hc-slider.focus .hc-track{border-color:#fff}
+#haCard.bar .hc-vtext{background:rgba(24,24,28,.62)}
+#haCard.bar .hc-knob{border-color:#18181c}
+#haCard.bar .hc-dot{box-shadow:0 0 0 3px rgba(24,24,28,.9)}
+#haCard.bar .hc-band.on{color:#111}
