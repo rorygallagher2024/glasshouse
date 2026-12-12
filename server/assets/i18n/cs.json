@@ -4676,5 +4676,16 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Nic nebylo slyšet"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Přemýšlím…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Hlas Home Assistantu na této televizi není k dispozici"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"},
+ "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Vzhled"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Jak se zobrazuje hlasitost zvukového systému: svislá kapsle u pravého okraje, skleněná kapsle, kruh v rohu, čára podél horního okraje, rozsvícené dílky, oznámení nahoře nebo bublina, která se plní."},
+ "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Kapsle"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Sklo"},
+ "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Kruh"},
+ "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Čára"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Dílky"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Oznámení"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bublina"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Vzhled musí být jeden z {styles}"},
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Zvukový systém"}
 }

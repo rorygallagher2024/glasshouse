@@ -764,21 +764,35 @@ function brightnessBarStyle() {
 }
 
 /*
+ * The looks of webOS 11's overlay for a sound system's volume
+ * (lib/volumeoverlay, drawn by the input bar's app): 'pill', the upright pill
+ * at the right edge, is the default and is not kept in the file.
+ */
+var SPEAKER_BAR_STYLES = ['pill', 'glass', 'ring', 'line', 'segments', 'notice', 'bubble'];
+
+/*
  * The TV's own volume: 'lg' (LG's bar, the default), 'dial' or 'slim'
  * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
- * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
- * false in the file.
+ * it is 'lg'; whether they are dimmed in HDR, on unless volumeHdrDim is
+ * false in the file; and the overlay's look for a sound system's volume,
+ * kept as speakerBarStyle unless it is 'pill'.
  */
 function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
-      hdrDim: !(j && j.volumeHdrDim === false)
+      hdrDim: !(j && j.volumeHdrDim === false),
+      overlay: j && j.speakerBarStyle !== 'pill' && SPEAKER_BAR_STYLES.indexOf(j.speakerBarStyle) !== -1 ? j.speakerBarStyle : ''
     };
   } catch (e) {
-    return { style: '', hdrDim: true };
+    return { style: '', hdrDim: true, overlay: '' };
   }
+}
+
+// How webOS 11's overlay draws a sound system's volume: one of SPEAKER_BAR_STYLES.
+function speakerBarStyle() {
+  return readStoredVolume().overlay || 'pill';
 }
 
 // Where Glasshouse's volume looks can be drawn: LG's volume view as a file the
@@ -856,14 +870,37 @@ function setVolumeStyle(value, cb) {
   if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
-  saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);
+  var volume = readStoredVolume();
+  volume.style = value === 'lg' ? '' : value;
+  saveVolume(volume, cb);
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
 function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  saveVolume({ style: readStoredVolume().style, hdrDim: on }, cb);
+  var volume = readStoredVolume();
+  volume.hdrDim = on;
+  saveVolume(volume, cb);
+}
+
+/*
+ * The look of the sound system's volume in webOS 11's overlay, from the
+ * Remote tab: one of SPEAKER_BAR_STYLES. The overlay reads it at each level
+ * it draws, so nothing else changes. cb({ ok, error }).
+ */
+function setSpeakerBarStyle(value, cb) {
+  if (SPEAKER_BAR_STYLES.indexOf(value) === -1) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBarStyle', 'The look must be one of {styles}', { styles: SPEAKER_BAR_STYLES.join(', ') }) });
+  }
+  var volume = readStoredVolume();
+  volume.overlay = value === 'pill' ? '' : value;
+  try {
+    writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, undefined, volume);
+  } catch (e) {
+    return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+  }
+  cb({ ok: true });
 }
 
 function saveVolume(volume, cb) {
@@ -893,7 +930,7 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style, selection, speakerBar and volume ({ style, hdrDim }) are kept as they were in the file unless one is given ('' for the default step or style).
+// step, style, selection, speakerBar and volume ({ style, hdrDim, overlay }) are kept as they were in the file unless one is given ('' for the default step or style).
 function writeMap(map, home, starting, step, style, selection, speakerBar, volume) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
@@ -902,7 +939,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
   if (volume === undefined) volume = readStoredVolume();
   if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
-      !volume.style && volume.hdrDim) {
+      !volume.style && volume.hdrDim && !volume.overlay) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     return;
   }
@@ -915,6 +952,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (speakerBar) j.speakerVolumeBar = true;
   if (volume.style) j.volumeStyle = volume.style;
   if (!volume.hdrDim) j.volumeHdrDim = false;
+  if (volume.overlay) j.speakerBarStyle = volume.overlay;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
 }
 
@@ -2901,6 +2939,7 @@ function describeKeys(keys, inChain, cb, native) {
           speakerBarOffered: native ? speakerOverlayOffered() : barAvailable(),
           // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
           speakerBarOverlay: native && speakerOverlayOffered(),
+          speakerBarStyle: speakerBarStyle(),
           // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
           volumeStyle: volumeStyle(),
           volumeHdrDim: readStoredVolume().hdrDim,
@@ -3446,6 +3485,9 @@ module.exports = {
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
   setVolumeStyle: setVolumeStyle,
+  setSpeakerBarStyle: setSpeakerBarStyle,
+  speakerBarStyle: speakerBarStyle,
+  SPEAKER_BAR_STYLES: SPEAKER_BAR_STYLES,
   haVoiceOn: haVoiceOn,
   haVoiceKeys: haVoiceKeys,
   haVoiceKeyable: haVoiceKeyable,

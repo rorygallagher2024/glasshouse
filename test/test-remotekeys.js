@@ -1627,6 +1627,32 @@ step(function (next) {
   }));
 });
 
+// The look of webOS 11's overlay for a sound system's volume: kept in the file unless it is the pill, kept beside the other volume settings.
+step(function (next) {
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  assert.strictEqual(rk.speakerBarStyle(), 'pill', 'the pill unless another is chosen');
+  rk.setSpeakerBarStyle('square', guard(function (bad) {
+    assert.strictEqual(bad.ok, false, 'only the looks there are');
+    rk.setSpeakerBarStyle('ring', guard(function (ring) {
+      assert.ok(ring.ok, ring.error);
+      assert.strictEqual(rk.speakerBarStyle(), 'ring');
+      assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).speakerBarStyle, 'ring', 'kept in the file');
+      rk.getRemoteKeys(guard(function (r) {
+        assert.strictEqual(r.speakerBarStyle, 'ring', 'and told the Remote tab');
+        rk.setSpeakerVolumeBar(false, guard(function () {
+          assert.strictEqual(rk.speakerBarStyle(), 'ring', 'another volume setting leaves it as it was');
+          rk.setSpeakerBarStyle('pill', guard(function (back) {
+            assert.ok(back.ok, back.error);
+            assert.strictEqual(fs.existsSync(MAP) ? JSON.parse(fs.readFileSync(MAP, 'utf8')).speakerBarStyle : undefined, undefined, 'the pill is not kept');
+            console.log('  \u2713 the sound system overlay\'s look is kept unless it is the pill, and outlives the other volume settings');
+            next();
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
 // 'No bar': the keys still change the brightness, and nothing opens or stays on the TV for them.
 step(function (next) {
   var barOpened = function (f) { return f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; }); };

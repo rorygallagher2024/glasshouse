@@ -848,13 +848,25 @@ function renderRemoteKeys(d) {
       <div class="rk-grid">${fkeys.map(tile).join('')}</div></details>` : '';
   // A receiver's or soundbar's volume over HDMI ARC as the TV's volume bar, where the filter's bar can draw it.
   const speakerOn = !!rk.speakerVolumeBar;
+  // webOS 11's overlay draws it in one of several looks.
+  const speakerStyle = rk.speakerBarStyle || 'pill';
+  const speakerLook = rk.speakerBarOverlay && speakerOn ? `<div class="prot-row">
+      <div class="prot-main"><div class="prot-title"><label for="apps-rk-speaker-style">${esc(t('apps.remoteKeys.speakerBarStyle', 'Look'))}</label></div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.speakerBarStyleDesc', 'How the sound system\'s volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.'))}</div></div>
+      <div class="prot-status"><select id="apps-rk-speaker-style" class="pill-sel" ${rkWritable ? '' : 'disabled'} onchange="rkSetVolume({ speakerBarStyle: this.value }, this)">
+        ${[['pill', t('apps.remoteKeys.speakerBarStylePill', 'Pill')], ['glass', t('apps.remoteKeys.speakerBarStyleGlass', 'Glass')],
+           ['ring', t('apps.remoteKeys.speakerBarStyleRing', 'Ring')], ['line', t('apps.remoteKeys.speakerBarStyleLine', 'Line')],
+           ['segments', t('apps.remoteKeys.speakerBarStyleSegments', 'Segments')], ['notice', t('apps.remoteKeys.speakerBarStyleNotice', 'Notice')],
+           ['bubble', t('apps.remoteKeys.speakerBarStyleBubble', 'Bubble')]]
+          .map(o => `<option value="${o[0]}"${o[0] === speakerStyle ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
+      </select></div></div>` : '';
   const speaker = rk.speakerBarOffered ? `<div class="rk-grp">${esc(t('apps.remoteKeys.speakerSection', 'Sound system volume'))}</div><div class="prot-table"><div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume'))}</div>
         <div class="prot-desc">${esc(rk.speakerBarOverlay
     ? t('apps.remoteKeys.speakerBarOverlayDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse\'s own at the right edge. The TV\'s own volume bar is hidden for as long as the sound goes out over ARC.')
     : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'))}</div></div>
       <div class="prot-status">${renderToggle({ cls: speakerOn ? 'good' : 'idle', label: speakerOn ? t('common.on', 'On') : t('common.off', 'Off'),
-        on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div></div>` : '';
+        on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div>${speakerLook}</div>` : '';
   // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
   const volStyle = rk.volumeStyle || 'lg';
   const volDim = rk.volumeHdrDim !== false;

@@ -4522,5 +4522,16 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "No se oyó nada"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Pensando…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "La voz de Home Assistant no está disponible en este televisor"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Voz de Home Assistant"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Voz de Home Assistant"},
+ "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Aspecto"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Cómo se muestra el volumen del sistema de sonido: una píldora vertical en el borde derecho, una cápsula de cristal, un anillo en la esquina, una línea en la parte superior, segmentos iluminados, un aviso arriba o una burbuja que se llena."},
+ "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Píldora"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Cristal"},
+ "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Anillo"},
+ "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Línea"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Segmentos"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Aviso"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Burbuja"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "El aspecto debe ser uno de {styles}"},
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Sistema de sonido"}
 }

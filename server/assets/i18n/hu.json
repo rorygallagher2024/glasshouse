@@ -4682,5 +4682,16 @@
  "srv.haVoice.notHeard": {"text": "Semmit nem hallottam", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Gondolkodom…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "A Home Assistant hang ezen a TV-n nem érhető el", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Home Assistant hang", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Home Assistant hang", "from": "Home Assistant voice"},
+ "apps.remoteKeys.speakerBarStyle": {"text": "Megjelenés", "from": "Look"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"text": "Hogyan jelenik meg a hangrendszer hangereje: álló kapszula a jobb szélen, üvegkapszula, gyűrű a sarokban, vonal a felső szélen, világító szegmensek, értesítés felül vagy egy telítődő buborék.", "from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills."},
+ "apps.remoteKeys.speakerBarStylePill": {"text": "Kapszula", "from": "Pill"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"text": "Üveg", "from": "Glass"},
+ "apps.remoteKeys.speakerBarStyleRing": {"text": "Gyűrű", "from": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"text": "Vonal", "from": "Line"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"text": "Szegmensek", "from": "Segments"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"text": "Értesítés", "from": "Notice"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"text": "Buborék", "from": "Bubble"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"text": "A megjelenésnek ezek egyikének kell lennie: {styles}", "from": "The look must be one of {styles}"},
+ "srv.volumeOverlay.soundSystem": {"text": "Hangrendszer", "from": "Sound system"}
 }

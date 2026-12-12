@@ -340,6 +340,17 @@ var PARTS = [
     write: function (v, cb) { remoteKeys.setSpeakerVolumeBar(v, cb); }
   },
   {
+    // How webOS 11's overlay draws a sound system's volume, kept with the remote keys.
+    id: 'speakerBarStyle',
+    valid: function (v) { return remoteKeys.SPEAKER_BAR_STYLES.indexOf(v) !== -1; },
+    read: function (cb) {
+      remoteKeys.getRemoteKeys(function (r) {
+        cb(r && r.supported && r.speakerBarOverlay && typeof r.speakerBarStyle === 'string' ? r.speakerBarStyle : undefined);
+      });
+    },
+    write: function (v, cb) { remoteKeys.setSpeakerBarStyle(v, cb); }
+  },
+  {
     // Whether the Remote tab is folded to the remote(s) detected: { mode: 'auto' | 'all' }.
     id: 'remoteSelection',
     action: 'remoteSelection',

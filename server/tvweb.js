@@ -789,7 +789,9 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
 // On webOS 11, where that bar cannot be drawn, the input bar's app draws the
 // level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
 volumeOverlay.init({ luna: luna, stateDir: __dirname,
-  installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
+  installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); },
+  style: function () { return remoteKeys.speakerBarStyle(); },
+  label: function () { return say.textForLocale('srv.volumeOverlay.soundSystem', 'Sound system', clockFormat.qtLocale()); } });
 speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
   enabled: remoteKeys.speakerBarWanted,

@@ -4676,5 +4676,16 @@
   "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Hiçbir şey duyulmadı"},
   "srv.haVoice.thinking": {"from": "Thinking…", "text": "Düşünüyorum…"},
   "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistant sesi bu TV’de kullanılamıyor"},
-  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant sesi"}
+  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant sesi"},
+  "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Görünüm"},
+  "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Ses sisteminin ses düzeyinin nasıl gösterileceği: sağ kenarda dikey bir kapsül, cam bir kapsül, köşede bir halka, üst kenar boyunca bir çizgi, yanan bölmeler, üstte bir bildirim veya dolan bir kabarcık."},
+  "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Kapsül"},
+  "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Cam"},
+  "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Halka"},
+  "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Çizgi"},
+  "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Bölmeler"},
+  "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Bildirim"},
+  "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Kabarcık"},
+  "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Görünüm şunlardan biri olmalı: {styles}"},
+  "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ses sistemi"}
 }

@@ -4670,5 +4670,16 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Inget hördes"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Tänker…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistant-röst är inte tillgänglig på den här TV:n"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant-röst"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant-röst"},
+ "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Utseende"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Hur ljudsystemets volym visas: en stående kapsel vid högerkanten, en glaskapsel, en ring i hörnet, en linje längs överkanten, tända segment, en notis upptill eller en bubbla som fylls."},
+ "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Kapsel"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Glas"},
+ "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Linje"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Segment"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Notis"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Bubbla"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Utseendet måste vara ett av {styles}"},
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Ljudsystem"}
 }

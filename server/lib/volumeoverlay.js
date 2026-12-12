@@ -41,6 +41,8 @@ var lunaFn = null;
 var installFn = null;      // (action, cb): the input bar app's install script
 var stateDir = null;
 var onFn = function () { return true; };
+var styleFn = function () { return 'pill'; };
+var labelFn = function () { return ''; };
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
 var installed = false;
@@ -156,8 +158,12 @@ function passKey(domCode, cb) {
 function show(level, muted, cb) {
   cb = cb || function () {};
   if (!active || !installed || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
-  var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
+  // The upright pill is the input bar's 'vertical'; the other looks go by their own names.
+  var style = styleFn();
+  var params = { glasshouse: 'osd', what: 'volume', level: level, style: !style || style === 'pill' ? 'vertical' : style };
   if (muted) params.muted = true;
+  // The words the 'notice' look shows beside the level, in the TV's language.
+  if (style === 'notice') params.label = labelFn();
   lunaFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
     cb({ ok: !!(r && r.returnValue) });
   });
@@ -167,7 +173,8 @@ function show(level, muted, cb) {
 /*
  * opts.luna (call), opts.installApp(action, cb) the input bar app's install
  * script, opts.stateDir where the marker is kept, opts.on() whether the TV is
- * on, opts.setTimeout for the tests.
+ * on, opts.style() the look chosen on the Remote tab, opts.label() the words
+ * for the 'notice' look, opts.setTimeout for the tests.
  */
 function init(opts) {
   opts = opts || {};
@@ -177,6 +184,8 @@ function init(opts) {
   installFn = opts.installApp || null;
   stateDir = opts.stateDir || null;
   onFn = typeof opts.on === 'function' ? opts.on : function () { return true; };
+  styleFn = typeof opts.style === 'function' ? opts.style : function () { return 'pill'; };
+  labelFn = typeof opts.label === 'function' ? opts.label : function () { return ''; };
   setTimer = opts.setTimeout || setTimeout;
   active = false;
   installed = false;

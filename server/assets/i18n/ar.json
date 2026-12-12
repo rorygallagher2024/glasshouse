@@ -4522,5 +4522,16 @@
  "srv.haVoice.notHeard": {"text": "لم يُسمع شيء", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "أفكر…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "صوت Home Assistant غير متاح على هذا التلفاز", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"},
+ "apps.remoteKeys.speakerBarStyle": {"text": "المظهر", "from": "Look"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"text": "كيف يظهر مستوى صوت نظام الصوت: كبسولة قائمة عند الحافة اليمنى، أو كبسولة زجاجية، أو حلقة في الزاوية، أو خط على طول الحافة العلوية، أو مقاطع مضيئة، أو إشعار في الأعلى، أو فقاعة تمتلئ.", "from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills."},
+ "apps.remoteKeys.speakerBarStylePill": {"text": "كبسولة", "from": "Pill"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"text": "زجاج", "from": "Glass"},
+ "apps.remoteKeys.speakerBarStyleRing": {"text": "حلقة", "from": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"text": "خط", "from": "Line"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"text": "مقاطع", "from": "Segments"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"text": "إشعار", "from": "Notice"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"text": "فقاعة", "from": "Bubble"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"text": "يجب أن يكون المظهر واحدًا من {styles}", "from": "The look must be one of {styles}"},
+ "srv.volumeOverlay.soundSystem": {"text": "نظام الصوت", "from": "Sound system"}
 }
