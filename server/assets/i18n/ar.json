@@ -258,6 +258,7 @@
  "apps.remoteKeys.speakerSection": {"text": "مستوى صوت نظام الصوت", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "إظهار مستوى صوت نظام الصوت", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "مع جهاز استقبال أو مكبر صوت شريطي متصل عبر HDMI ARC، يظهر مستوى صوته في شريط مستوى الصوت في التلفزيون عند تغيّره. قد يستمر شريط التلفزيون نفسه في إظهار مستوى قديم.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "apps.remoteKeys.speakerBarOverlayDesc": {"text": "مع مستقبِل أو مكبر صوت على HDMI ARC، يعرض مستوى صوته عند تغيّره في شريط خاص بـ Glasshouse عند الحافة اليمنى. يبقى شريط صوت التلفزيون مخفيًا ما دام الصوت يخرج عبر ARC.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse's own at the right edge. The TV's own volume bar is hidden for as long as the sound goes out over ARC."},
  "srv.remoteKeys.badSpeakerBar": {"text": "المتوقع تشغيل أو إيقاف", "from": "On or off expected"},
  "srv.remoteKeys.noSpeakerBar": {"text": "لا يمكن لهذا التلفزيون إظهاره", "from": "This TV cannot show it"},
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "أزرار في ريموتات أخرى ({n})"},

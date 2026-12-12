@@ -252,6 +252,7 @@
  "apps.remoteKeys.speakerSection": {"text": "Hangrendszer hangereje", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "A hangrendszer hangerejének megjelenítése", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "HDMI ARC-n csatlakoztatott erősítőnél vagy hangprojektornál a hangerőt a TV hangerősávjában mutatja, amikor változik. A TV saját sávja régi szintet mutathat.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "apps.remoteKeys.speakerBarOverlayDesc": {"text": "HDMI ARC-ra kötött erősítővel vagy hangprojektorral annak hangerejét mutatja változáskor, a Glasshouse saját sávjában a jobb szélen. A TV saját hangerősávja rejtve marad, amíg a hang ARC-n megy ki.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse's own at the right edge. The TV's own volume bar is hidden for as long as the sound goes out over ARC."},
  "srv.remoteKeys.badSpeakerBar": {"text": "Be vagy ki értéket vártunk", "from": "On or off expected"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Ez a TV nem tudja megjeleníteni", "from": "This TV cannot show it"},
  "apps.remoteKeys.otherRemotes": {"from": "Buttons on other remotes ({n})", "text": "Más távirányítók gombjai ({n})"},

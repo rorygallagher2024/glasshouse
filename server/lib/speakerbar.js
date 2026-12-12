@@ -22,6 +22,10 @@ var SubscriptionCtor = null; // luna.Subscription
 /** @type {function(number): void} */
 var setLevelFn = function () {};
 var enabledFn = function () { return false; };
+/** @type {function(boolean): void} */
+var followingFn = function () {};
+/** @type {function(number): void} */
+var mutedFn = function () {};
 var sub = null;
 var arc = false;
 var running = false;
@@ -35,8 +39,15 @@ function clearLevel() {
 }
 
 function onReport(r) {
-  if (!arc || r.muted) return;
+  if (!arc) return;
+  if (r.muted) return mutedFn(r.level);
   setLevelFn(r.level);
+}
+
+function setArc(now) {
+  var was = arc;
+  arc = now;
+  if (was !== now) followingFn(now);
 }
 
 function outputMessage(r) {
@@ -44,13 +55,16 @@ function outputMessage(r) {
   if (out === undefined) return;
   var now = isArc(String(out));
   if (!now) clearLevel();
-  arc = now;
+  setArc(now);
 }
 
 /*
  * opts.cecVolume: lib/cecvolume.js, opts.subscription: luna.Subscription,
  * opts.setLevel(level): hands a level (-1 to clear) to the filter's bar,
- * opts.enabled(): whether the setting is on where the bar can draw it.
+ * opts.enabled(): whether the setting is on where the bar can draw it,
+ * opts.following(on): told as the sound starts and stops going out over ARC
+ * while it is on, opts.muted(level): a report of a muted receiver, which the
+ * filter's bar leaves to LG's mute icon.
  */
 function init(opts) {
   opts = opts || {};
@@ -59,6 +73,8 @@ function init(opts) {
   SubscriptionCtor = opts.subscription || null;
   setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
   enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
+  followingFn = typeof opts.following === 'function' ? opts.following : function () {};
+  mutedFn = typeof opts.muted === 'function' ? opts.muted : function () {};
 }
 
 // Starts or stops following, as the setting is. Called at start and at each switch.
@@ -77,7 +93,7 @@ function start() {
   if (SubscriptionCtor) {
     sub = new SubscriptionCtor('com.webos.service.settings/getSystemSettings',
       { category: 'sound', keys: ['soundOutput'], subscribe: true }, null,
-      { message: outputMessage, close: function () { arc = false; } });
+      { message: outputMessage, close: function () { setArc(false); } });
     sub.start();
   }
   cecVolumeLib.start({ onLevel: onReport });
@@ -87,7 +103,7 @@ function stop() {
   if (sub) { sub.stop(); sub = null; }
   if (cecVolumeLib && running) cecVolumeLib.stop();
   running = false;
-  arc = false;
+  setArc(false);
 }
 
 /*

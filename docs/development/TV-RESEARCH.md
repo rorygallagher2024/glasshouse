@@ -4871,6 +4871,22 @@ What the TV sends is logged as `TX`
 (its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also
 holds LG's own state dumps between the messages, and is rotated.
 
+## A sound system's volume on webOS 11 (C6, webOS 11.1, Sonos Beam)
+
+Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
+
+- LG's CEC log is there as on webOS 10: `/var/log/cecmessages`, with
+  `/tmp/var/log/cecmessages` the same file. Each volume press is a
+  `TX054441` or `TX054442` and a `TX0545`, and the Beam answers with a
+  `<Report Audio Status>` (`RX507A` and the level) within half a second. One
+  press moves the Beam's level by one or two.
+- `com.webos.surfacemanager.volumeOSD` is read by webOS 11's surface-manager
+  too: `setConfigs` with `false` removed LG's volume bar at once, with nothing
+  restarted. `getConfigs` gave `true` before it was set.
+- A launch of an overlay web app that is already loaded, carrying the level
+  as its parameters, was answered in 40 to 100 ms, thirty in a row while a
+  volume key was held, and the bar followed the level.
+
 ## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
 Read on 6 December 2026 on an OLED42C24LA and an OLED65B8SLC.

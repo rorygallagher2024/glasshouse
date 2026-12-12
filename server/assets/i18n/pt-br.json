@@ -271,6 +271,7 @@
  "apps.remoteKeys.speakerSection": {"text": "Volume do sistema de som", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "Mostrar o volume do sistema de som", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "Com um receiver ou uma soundbar no HDMI ARC, mostra o volume dele na barra de volume da TV quando ele muda. A barra da própria TV pode continuar mostrando um nível antigo.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "apps.remoteKeys.speakerBarOverlayDesc": {"text": "Com um receiver ou uma soundbar em HDMI ARC, mostra o volume dele quando muda, em uma barra própria do Glasshouse na borda direita. A barra de volume da TV fica oculta enquanto o som sair por ARC.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse's own at the right edge. The TV's own volume bar is hidden for as long as the sound goes out over ARC."},
  "srv.remoteKeys.badSpeakerBar": {"text": "Esperado ligado ou desligado", "from": "On or off expected"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Esta TV não consegue mostrar isso", "from": "This TV cannot show it"},
  "apps.remoteKeys.streaming": {"text": "Botões de streaming", "from": "Streaming buttons"},

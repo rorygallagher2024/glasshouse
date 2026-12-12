@@ -1095,6 +1095,7 @@
  "apps.remoteKeys.speakerSection": {"text": "Lautstärke des Soundsystems", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "Lautstärke des Soundsystems anzeigen", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "Mit einem Receiver oder einer Soundbar an HDMI ARC wird deren Lautstärke in der Lautstärkeleiste des Fernsehers angezeigt, sobald sie sich ändert. Die eigene Leiste des Fernsehers zeigt sonst womöglich einen alten Wert.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "apps.remoteKeys.speakerBarOverlayDesc": {"text": "Mit einem Receiver oder einer Soundbar an HDMI ARC wird deren Lautstärke bei jeder Änderung in einer eigenen Leiste von Glasshouse am rechten Rand angezeigt. Die Lautstärkeleiste des TVs bleibt verborgen, solange der Ton über ARC ausgegeben wird.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse's own at the right edge. The TV's own volume bar is hidden for as long as the sound goes out over ARC."},
  "srv.remoteKeys.badSpeakerBar": {"text": "Ein oder aus erwartet", "from": "On or off expected"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Dieser Fernseher kann das nicht anzeigen", "from": "This TV cannot show it"},
  "server.appUpdates.auto": {"text": "Apps automatisch aktualisieren", "from": "Update apps automatically"},

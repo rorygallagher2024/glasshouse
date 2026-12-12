@@ -289,6 +289,7 @@
  "apps.remoteKeys.speakerSection": {"text": "Äänijärjestelmän äänenvoimakkuus", "from": "Sound system volume"},
  "apps.remoteKeys.speakerBar": {"text": "Näytä äänijärjestelmän äänenvoimakkuus", "from": "Show the sound system's volume"},
  "apps.remoteKeys.speakerBarDesc": {"text": "Kun vahvistin tai soundbar on liitetty HDMI ARC -liitäntään, sen äänenvoimakkuus näkyy television äänenvoimakkuuspalkissa muuttuessaan. Television oma palkki voi jäädä näyttämään vanhaa tasoa.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume in the TV's volume bar as it changes. The TV's own bar may keep showing an old level."},
+ "apps.remoteKeys.speakerBarOverlayDesc": {"text": "Kun vahvistin tai soundbar on HDMI ARC -liitännässä, sen äänenvoimakkuus näytetään muuttuessaan Glasshousen omassa palkissa oikeassa reunassa. TV:n oma äänenvoimakkuuspalkki on piilossa niin kauan kuin ääni kulkee ARC:n kautta.", "from": "With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse's own at the right edge. The TV's own volume bar is hidden for as long as the sound goes out over ARC."},
  "srv.remoteKeys.badSpeakerBar": {"text": "Odotettiin päälle tai pois", "from": "On or off expected"},
  "srv.remoteKeys.noSpeakerBar": {"text": "Tämä televisio ei voi näyttää sitä", "from": "This TV cannot show it"},
  "apps.remoteKeys.buttons": {"from": "Buttons", "text": "Painikkeet"},

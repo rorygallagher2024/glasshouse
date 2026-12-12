@@ -82,6 +82,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdon #osd{-webkit-transition:none;transition:none}
 #osd .oico{-webkit-flex:0 0 auto;flex:0 0 auto;width:38px;height:38px;margin-right:24px}
 #osd .oico svg{display:block;width:100%;height:100%}
+/* A sound system's volume (lib/volumeoverlay): a speaker for the sun, crossed while muted, the fill and number dimmed. */
+#osd .oico .ovol,.vol #osd .oico .osun,#osd .omute,.muted #osd .owave{display:none}
+.vol #osd .oico .ovol{display:block}
+.muted #osd .omute{display:inline}
+.muted #osd .ofill,.muted #osd .onum{opacity:.4}
 #osd .otrack{-webkit-flex:0 0 460px;flex:0 0 460px;width:460px;height:11px;border-radius:6px;background:rgba(255,255,255,.22);overflow:hidden}
 #osd .ofill{height:100%;width:0;border-radius:6px;background:#fff}
 /* Room for three digits whatever the level, so neither the pill nor the track changes size; the digits hug the right side. */
@@ -102,7 +107,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="shade"></div>
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
-<div id="osd"><div class="oico"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
 <script>
 /*
  * The input bar: an overlay over the picture with the HDMI inputs Glasshouse
@@ -215,12 +220,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var OSD_POLL_MS = 120;
   var OSD_FILL_MAX = 547;
   var osdTimer = null, osdPoll = null, osdLevel = -1, osdOpen = false, osdCloseTimer = null, osdStyle = 'osdlg', osdPainted = '';
+  // A sound system's volume rather than the panel's brightness, and whether it is muted.
+  var osdVolume = false, osdMuted = false;
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
     osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
   }
   function osdBodyClass() {
-    document.body.className = 'osdon ' + osdStyle;
+    document.body.className = 'osdon ' + osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
@@ -280,10 +287,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     closing = false;
     osdOpen = true;
     osdClass(p.style);
+    osdVolume = p.what === 'volume';
+    osdMuted = !!p.muted;
     osdDraw(level);
     osdBodyClass();
     osdStill();
-    osdFollow();
+    // The volume comes with each launch, so there is no level to ask the server for.
+    if (osdVolume) { clearInterval(osdPoll); osdPoll = null; }
+    else osdFollow();
   }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
@@ -380,6 +391,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    // The volume's bar is up for whatever is on the screen, which the key was meant for: it goes at once.
+    if (osdOpen && osdVolume) return osdClose();
     if (k === KEY.right) setFocus(focus + 1, true);
     else if (k === KEY.left) setFocus(focus - 1, true);
     else if (k === KEY.down && list.length >= 6) {

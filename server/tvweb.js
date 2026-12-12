@@ -70,6 +70,7 @@ var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
 var cecVolume = require('./lib/cecvolume');
 var speakerBar = require('./lib/speakerbar');
+var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
@@ -775,6 +776,7 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   onHaBarKey: function () { haBar.keySet(); },
   // The receiver's volume bar switched on or off on the Remote tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
+  speakerOverlay: function (level, cb) { volumeOverlay.show(level, false, cb); },
   // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
   haVoiceAvailable: function () { return haVoice.available(); },
   haVoiceChanged: function (on) { servicesModule.applyKept(); return on; },
@@ -784,10 +786,24 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   } });
 // An ARC receiver's level, from LG's CEC log, drawn by the remote key filter's
 // bar in place of LG's, which over ARC shows only the first. Only while switched on.
+// On webOS 11, where that bar cannot be drawn, the input bar's app draws the
+// level in an overlay (lib/volumeoverlay.js), with LG's bar hidden for as long.
+volumeOverlay.init({ luna: luna, stateDir: __dirname,
+  installApp: function (action, cb) { tvApp(action, cb, 'inputbar-app'); } });
 speakerBar.init({ cecVolume: cecVolume, subscription: lunaTransport.Subscription,
   setLevel: function (level) { remoteKeys.setSpeakerVolume(level); },
-  enabled: remoteKeys.speakerBarOn });
+  enabled: remoteKeys.speakerBarWanted,
+  following: function (on) { volumeOverlay.following(on && remoteKeys.speakerOverlayOn()); },
+  muted: function (level) { if (remoteKeys.speakerOverlayOn()) volumeOverlay.show(level, true); } });
 speakerBar.refresh();
+if (!CLI_MODE) {
+  // Whether this is webOS 11 is configd's to answer, so the overlay's setting is read again once it has;
+  // and LG's bar is put back where a server that was killed left it hidden.
+  remoteKeys.hasNativeFilters(function () {
+    speakerBar.refresh();
+    setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
+  });
+}
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
 var onAskAnswer = null;
