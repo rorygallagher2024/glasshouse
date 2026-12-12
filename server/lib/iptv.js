@@ -254,6 +254,8 @@ function loadState() {
     var added = cache.added[p.id];
     if (added && added.rematch) applyRematch(p.id, added);
   });
+  // The margins saved in config, which init() could not read yet.
+  applyRecordMargins();
 }
 
 function loadCurrent(id) {
@@ -2621,6 +2623,12 @@ function recordUrl(id) {
   return s ? { url: s.url, format: s.format } : null;
 }
 
+// Whether a channel has the MPEG-TS stream a recording writes (lib/iptv-recordings refuses the rest).
+function canRecord(id) {
+  var s = recordUrl(id);
+  return !!(s && s.format === 'ts');
+}
+
 // A programme to record, with its channel's name from the lineup.
 function addRecording(body, cb) {
   var c = body && getLineup().byId[body.id];
@@ -2633,9 +2641,13 @@ function addRecording(body, cb) {
  * title on a lineup channel. Its episodes are looked for in the channel's
  * schedule, the files Home's guide reads, as it is set, and again every
  * half hour while there is a series, as the guide is read anew each night:
- * those starting within a week are added as recordings, a few at a time.
+ * those starting within a week are added as recordings, a few at a time,
+ * and no more than SERIES_KEEP of one series waiting at once.
  */
 var SERIES_AHEAD_MS = 7 * 24 * HOUR, SERIES_PLAN_MS = 30 * 60000, SERIES_ADD_MAX = 10;
+// Episodes of one series set to record at a time: a title such as "News" matches
+// every programme of it, which would otherwise fill the list and the stick.
+var SERIES_KEEP = 3;
 var seriesTimer = null, seriesBusy = false;
 
 function setSeries(body, cb) {
@@ -2677,10 +2689,16 @@ function planSeries(cb) {
   cb = cb || function () {};
   if (seriesBusy) return cb();
   var wanted = [], lineup = getLineup().byId;
+  var pending = {};
+  iptvRecordings.all().forEach(function (x) {
+    if (x.sid && (x.state === 'scheduled' || x.state === 'recording')) pending[x.sid] = (pending[x.sid] || 0) + 1;
+  });
   iptvRecordings.seriesRules().forEach(function (rule) {
     if (!lineup[rule.id]) return;
+    var room = SERIES_KEEP - (pending[rule.sid] || 0);
     seriesEpisodes(rule).forEach(function (p) {
-      if (rule.skip.indexOf(p.start) !== -1 || iptvRecordings.has(rule.id, p.start)) return;
+      if (room <= 0 || rule.skip.indexOf(p.start) !== -1 || iptvRecordings.has(rule.id, p.start)) return;
+      room--;
       wanted.push({ id: rule.id, sid: rule.sid, start: p.start, end: p.end, title: p.title, channel: lineup[rule.id].name });
     });
   });
@@ -2759,7 +2777,7 @@ function fireReminder(r) {
   var c = getLineup().byId[r.id];
   console.log('iptv: reminder for ' + r.id + ' at ' + new Date(r.start).toISOString());
   reminderFn({ id: r.id, pl: r.id.slice(0, r.id.indexOf(':')), key: r.id.slice(r.id.indexOf(':') + 1), start: r.start, end: r.end,
-    title: r.title, channel: c ? c.name : '' });
+    title: r.title, channel: c ? c.name : '', recordable: canRecord(r.id) });
 }
 
 /**
@@ -2878,6 +2896,7 @@ module.exports = {
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
   pinAction: pinAction,
+  canRecord: canRecord,
   recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all(), series: iptvRecordings.allSeries(), margins: recordMargins() }; },
   setSeries: setSeries,
   planSeries: planSeries,

@@ -250,7 +250,8 @@ function add(body, cb) {
   if (r.end <= t) return cb({ ok: false, error: 'ended' });
   if (r.end - Math.max(r.start, t) > LONGEST_MS) return cb({ ok: false, error: 'long' });
   var clash = list.filter(function (x) {
-    return (x.state === 'scheduled' || x.state === 'recording') && x.start < r.end + tailMs && r.start < x.end + tailMs;
+    // Each runs from its lead before the start to its tail past the end: two that share any of it cannot both record.
+    return (x.state === 'scheduled' || x.state === 'recording') && x.start - leadMs < r.end + tailMs && r.start - leadMs < x.end + tailMs;
   })[0];
   if (clash) return cb({ ok: false, error: clash.id === r.id && clash.start === r.start ? 'already' : 'overlap', title: clash.title });
   var s = urlFn(r.id);

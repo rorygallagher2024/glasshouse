@@ -202,12 +202,12 @@ function margins() {
     recordings.stop();
     setup({ nowMs: function () { return t; } });
     recordings.setMargins(5, 20);
-    // Twenty minutes past an end is another recording's time.
+    // Twenty minutes past an end, and the next one's five minutes before its start, are both taken.
     recordings.add({ id: ID, start: t + 3600000, end: t + 7200000, title: 'First' }, function (a) {
       assert.equal(a.ok, true);
-      recordings.add({ id: OTHER, start: t + 7200000 + 19 * 60000, end: t + 9000000, title: 'Too soon' }, function (b) {
+      recordings.add({ id: OTHER, start: t + 7200000 + 24 * 60000, end: t + 9000000, title: 'Too soon' }, function (b) {
         assert.equal(b.error, 'overlap');
-        recordings.add({ id: OTHER, start: t + 7200000 + 20 * 60000, end: t + 9000000, title: 'After the tail' }, function (c) {
+        recordings.add({ id: OTHER, start: t + 7200000 + 25 * 60000, end: t + 9000000, title: 'After the tail and its lead' }, function (c) {
           assert.equal(c.ok, true);
           recordings.setMargins(99, 999);
           recordings.add({ id: ID, start: t + 20000000, end: t + 20600000, title: 'Capped' }, function (d) {
@@ -215,7 +215,7 @@ function margins() {
             recordings.check();
             assert.equal(one(d.rid).state, 'recording', 'the lead is fifteen minutes at most');
             recordings.stop();
-            console.log('  ✓ the owner\'s margins: a recording starts its lead early, the tail keeps the next one off, both within limits');
+            console.log('  ✓ the owner\'s margins: a recording starts its lead early, the tail and the next one\'s lead keep it off, both within limits');
             recordings.all().forEach(function (x) { recordings.remove({ rid: x.rid }); });
             series();
           });
