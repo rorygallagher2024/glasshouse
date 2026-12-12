@@ -2613,6 +2613,7 @@
         <li data-t="ha.goal.show.bar">A control bar for lights, heating and blinds over whatever is playing</li>
         <li data-t="ha.goal.show.home">A Home Assistant row and values beside the clock on Glasshouse Home</li>
         <li data-t="ha.goal.show.savers">Your readings in the screen savers</li>
+        <li id="ha-goal-voice" data-t="ha.goal.show.voice" hidden>Voice control: hold the remote's microphone button and ask Home Assistant</li>
       </ul>
       <div class="ha-goal-needs" data-t="ha.goal.show.needs">Needs your Home Assistant's address and a token.</div>
       <div class="ha-goal-st">
@@ -2795,6 +2796,31 @@
           <div class="pv-sub ha-bar-legend" id="ha-bar-legend-cam" hidden><span class="ha-bar-legend-box" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></span><span data-t="ha.bar.fullHint">Full screen: a camera opens over the whole picture rather than in a window at the top right. Back closes it.</span></div>
         </div>
       </div>
+    </div>
+    <div class="ha-voice-section" id="ha-voice-section" hidden>
+      <div class="pv-h" data-t="ha.voice.title">Voice</div>
+      <div class="pv-sub" data-t="ha.voice.intro">Hold the remote's microphone button and say what you want, such as &ldquo;turn on the kitchen light&rdquo; or &ldquo;is the back door locked?&rdquo;. Home Assistant's Assist acts on it, and its answer shows at the top of the screen. LG's voice assistant is not used, and can stay switched off.</div>
+      <div class="pv-table">
+        <div class="pv-row">
+          <div>
+            <div class="n" data-t="ha.voice.switch">Voice on the microphone button</div>
+            <div class="d" id="ha-voice-note"></div>
+          </div>
+          <button type="button" class="pill idle" id="ha-voice-btn" onclick="haVoiceToggle()">&mdash;</button>
+        </div>
+        <div class="pv-row" id="ha-voice-pipeline-row">
+          <div>
+            <div class="n"><label for="ha-voice-pipeline" data-t="ha.voice.pipeline">Assist pipeline</label></div>
+            <div class="d" id="ha-voice-pipeline-note" data-t="ha.voice.pipelineDesc">Which of Home Assistant's voice assistants hears it: its speech-to-text, language and conversation agent.</div>
+          </div>
+          <select class="pill-sel" id="ha-voice-pipeline" onchange="haVoicePipeline(this.value)"></select>
+        </div>
+      </div>
+      <div class="pv-sub ha-bar-remote-hint">
+        <span data-t="ha.voice.otherKeys">Another button can be set to Home Assistant voice on the</span>
+        <a href="?tab=remote" onclick="event.preventDefault(); showTab('remote');" data-t="ha.bar.remoteLink">Remote tab</a>.
+      </div>
+      <span class="cfg-msg" id="ha-voice-msg" role="status" aria-live="polite"></span>
     </div>
   </div>
 
@@ -3540,6 +3566,7 @@
 <script src="/assets/ui/community.js"></script>
 <script src="/assets/ui/mqtt.js"></script>
 <script src="/assets/ui/habar.js"></script>
+<script src="/assets/ui/havoice.js"></script>
 <script src="/assets/ui/tools.js"></script>
 <script src="/assets/ui/search-aliases.js"></script>
 <script src="/assets/ui/search.js"></script>

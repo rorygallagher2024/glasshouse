@@ -81,6 +81,7 @@ var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
 var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
+var voiceCard = require('./voicecard');
 var remotes = require('./remotes');
 
 var CONFIG_KEY = 'com.webos.surfacemanager.keyFilters';
@@ -191,6 +192,14 @@ var HOME_ASSISTANT = 'action:homeAssistant';
  * Offered where there is an IPTV playlist (lib/iptv) and the guide can open.
  */
 var HOME_GUIDE = 'action:homeGuide';
+/*
+ * Home Assistant voice (lib/havoice): held down, the key listens through the
+ * remote's microphone and Home Assistant's Assist acts on what is said; the
+ * filter draws the card (lib/voicecard) and posts the press and release to the
+ * server. Offered where the filter runs, LG's voice input is on the TV and
+ * Home Assistant is set up.
+ */
+var HA_VOICE = 'action:haVoice';
 var reportedButtons = require('./remotebuttons').buttonNames;
 
 // webOS 11's native key filters; see the header.
@@ -410,6 +419,8 @@ var lunaFn = null;
 var keySetFn = null;
 /** @type {function(boolean): void} */
 var speakerBarChangedFn = function () {}; // told when the speaker bar is switched on or off
+var haVoiceAvailableFn = function () { return false; };
+var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
 var barAppFn = null;
@@ -498,6 +509,8 @@ function init(opts) {
   refusedBlocks = {};
   keySetFn = typeof opts.onInputBarKey === 'function' ? opts.onInputBarKey : null;
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
+  haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
+  haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
   readPictureFn = typeof opts.readPicture === 'function' ? opts.readPicture : null;
@@ -917,6 +930,7 @@ function filterSource() {
     'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
+    voiceCard.filterSource(serverPort),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -950,6 +964,7 @@ function filterSource() {
     '        glasshousePowerOffArmed = {};',
     '        glasshouseStarting = typeof value.starting === "string" ? value.starting : "";',
     levelBar.filterConfig(),
+    voiceCard.filterConfig(),
     '        glasshouseBrightnessServer = value.serverHolds === true;',
     '        glasshouseBrightnessStep = typeof value.brightnessStep === "number" && value.brightnessStep >= 1 ? value.brightnessStep : ' + BRIGHTNESS_DEFAULT_STEP + ';',
     '    } catch (e) {',
@@ -1223,6 +1238,7 @@ function filterSource() {
     '        console.warn("glasshouse keyfilter: " + e + "; no keys set");',
     '    }',
     levelBar.filterInit(),
+    voiceCard.filterInit(),
     '    try {',
     '        lunaCall.subscribe("com.webos.service.tvpower", "/power/getPowerState",',
     '            JSON.stringify({ "subscribe": true }), glasshousePowerChanged, true);',
@@ -1254,6 +1270,9 @@ function filterSource() {
     '                if (!autoRepeat) console.info("glasshouse keyfilter: key", key, "sends", id);',
     '                glasshouseMedia(media);',
     '            }',
+    '        } else if (id === ' + JSON.stringify(HA_VOICE) + ') {',
+    '            if (pressed && !autoRepeat) console.info("glasshouse keyfilter: key", key, "listens for Home Assistant");',
+    '            glasshouseVoiceKey(pressed, autoRepeat);',
     '        } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ') {',
     '            // Nothing on the TV: Glasshouse reads the press from the remote itself.',
     '        } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
@@ -1339,6 +1358,12 @@ function writeKeys(map, cb, home, starting) {
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
   if (serverHolds()) value.serverHolds = true;
+  if (Object.keys(value.keys).some(function (k) { return value.keys[k] === HA_VOICE; })) {
+    value.voiceLabels = {
+      listening: msg('srv.haVoice.listening', 'Listening\u2026'),
+      thinking: msg('srv.haVoice.thinking', 'Thinking\u2026')
+    };
+  }
   configs[MAP_KEY] = value;
   lunaFn('com.webos.service.config/setConfigs', { configs: configs }, function (r) {
     cb(!!(r && r.returnValue));
@@ -2584,6 +2609,7 @@ function actionChoices() {
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
+  if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
   return out;
 }
 
@@ -2793,6 +2819,7 @@ function describeKeys(keys, inChain, cb, native) {
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
+      titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
       switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
@@ -2992,9 +3019,37 @@ function save(map, cb, home, starting) {
     return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
   applyAny(function (ok) {
+    haVoiceChangedFn(haVoiceOn());
     if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
     cb({ ok: true });
   });
+}
+
+// What a key is set to: undefined for LG's own, '' for nothing, or an id.
+function keyAction(name) {
+  var map = readMap();
+  return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : undefined;
+}
+
+/*
+ * Whether a key can be set to Home Assistant voice here: only where the TV's
+ * key filters are JavaScript (webOS 4 to 10), which hold the key while it is
+ * down and draw the card. webOS 11's native filters do neither.
+ */
+function haVoiceKeyable() {
+  return !!keysOnTv();
+}
+
+// The keys set to Home Assistant voice, by name.
+function haVoiceKeys() {
+  var map = readMap();
+  return Object.keys(map).filter(function (k) { return map[k] === HA_VOICE; });
+}
+
+// Whether a key is set to Home Assistant voice where it can work.
+function haVoiceOn() {
+  var map = readMap();
+  return haVoiceAvailableFn() && Object.keys(map).some(function (k) { return map[k] === HA_VOICE; });
 }
 
 // apply() where this TV's filters are JavaScript, applyNative() on webOS 11.
@@ -3366,6 +3421,11 @@ module.exports = {
   setBrightnessBarStyle: setBrightnessBarStyle,
   setSpeakerVolumeBar: setSpeakerVolumeBar,
   setVolumeStyle: setVolumeStyle,
+  haVoiceOn: haVoiceOn,
+  haVoiceKeys: haVoiceKeys,
+  haVoiceKeyable: haVoiceKeyable,
+  keyAction: keyAction,
+  HA_VOICE: HA_VOICE,
   setVolumeHdrDim: setVolumeHdrDim,
   volumeDisplayOn: volumeDisplayOn,
   speakerBarOn: speakerBarOn,

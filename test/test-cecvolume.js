@@ -72,12 +72,97 @@ step('only what is written after the start is read, a line at a time, even split
 step('a held key\'s steps move the level between reports, only from a reported one, and a report corrects it', function (done) {
   fs.writeFileSync(log, '');
   var got = [];
-  cecVolume.start({ path: log, pollMs: 20, onLevel: function (r) { got.push(r.level); } });
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 20, onLevel: function (r) { got.push(r.level); } });
   fs.appendFileSync(log, '[CECMSG] TM1 TX054441\n[CECMSG] TM2 RX507A15\n[CECMSG] TM3 TX054441\n[CECMSG] TM4 TX0545\n' +
     '[CECMSG] TM5 TX054441\n[CECMSG] TM6 TX054441\n[CECMSG] TM7 RX507A17\n[CECMSG] TM8 TX054442\n');
-  until(got, 6, function () {
-    assert.deepEqual(got, [21, 22, 23, 24, 23, 22], 'no step before a level is known; 24 is put back to 23 by the report, then stepped down');
+  until(got, 3, function () {
+    assert.deepEqual(got, [21, 23, 22], 'no step before a level is known; the keys answered by the 23 are not shown ahead of it; the last key shown once no report came');
     done();
+  });
+});
+
+// Writes one span: n keys up (or down, n < 0), then a report of level where one is given.
+function span(n, level) {
+  var text = '';
+  for (var i = 0; i < Math.abs(n); i++) text += '[CECMSG] TM1 TX05444' + (n > 0 ? '1' : '2') + '\n';
+  if (level !== undefined) text += '[CECMSG] TM2 RX507A' + (level < 16 ? '0' : '') + level.toString(16).toUpperCase() + '\n';
+  return text;
+}
+
+step('one press is not shown before the receiver\'s own report, which comes at once', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 100, onLevel: function (r) { got.push(r.level); } });
+  fs.appendFileSync(log, span(0, 40));
+  until(got, 1, function () {
+    fs.appendFileSync(log, span(1));
+    setTimeout(function () {
+      cecVolume.read();
+      assert.deepEqual(got, [40], 'not 41 while the report is awaited');
+      fs.appendFileSync(log, span(0, 40));
+      until(got, 2, function () {
+        setTimeout(function () {
+          assert.deepEqual(got, [40, 40], 'a half step reported as 40 shows as 40, with no 41 between');
+          done();
+        }, 130);
+      });
+    }, 40);
+  });
+});
+
+step('a receiver that moves half a level for each key, as a Denon does, is stepped by half', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 20, onLevel: function (r) { got.push(r.level); } });
+  // Single presses reported as no move or one, and pairs as one.
+  fs.appendFileSync(log, span(0, 40) + span(1, 40) + span(1, 41) + span(2, 42) + span(2, 43));
+  until(got, 5, function () {
+    assert.strictEqual(cecVolume.stepSize(), 0.5, 'learned from 6 keys moving it 3');
+    // Held with no report: 3 keys are 1.5 levels, shown as 44, not 46.
+    fs.appendFileSync(log, span(3));
+    until(got, 6, function () {
+      assert.strictEqual(got[5], 44);
+      fs.appendFileSync(log, span(0, 44) + span(-3));
+      until(got, 8, function () {
+        assert.strictEqual(got[7], 43, 'down from 44 by 1.5 shows 43, not past it');
+        done();
+      });
+    });
+  });
+});
+
+step('a receiver that moves a level for each key keeps a step of 1, though a held key\'s reports come late', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 20, onLevel: function (r) { got.push(r.level); } });
+  // 3 keys reported as 2 while the third is answered, then 3 more as 4.
+  fs.appendFileSync(log, span(0, 20) + span(3, 22));
+  until(got, 2, function () {
+    assert.strictEqual(cecVolume.stepSize(), 1, 'nothing taken from 3 keys');
+    fs.appendFileSync(log, span(3, 26) + span(4));
+    until(got, 4, function () {
+      assert.strictEqual(cecVolume.stepSize(), 1, '6 keys moving it 6');
+      assert.strictEqual(got[3], 30, 'and 4 keys shown as 4 levels');
+      done();
+    });
+  });
+});
+
+step('a key waiting for a report is dropped at the stop', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 150, onLevel: function (r) { got.push(r.level); } });
+  fs.appendFileSync(log, span(0, 30));
+  until(got, 1, function () {
+    fs.appendFileSync(log, span(1));
+    cecVolume.read();
+    setTimeout(function () {
+      cecVolume.stop();
+      setTimeout(function () {
+        assert.deepEqual(got, [30]);
+        done();
+      }, 200);
+    }, 10);
   });
 });
 

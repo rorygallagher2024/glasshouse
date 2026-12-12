@@ -115,6 +115,14 @@ var CATALOG = [
     ],
     title: msg('srv.service.voice', 'Voice Control & Microphone'),
     units: ['voiceinput.service', 'voiceconductor.service', 'com.webos.service.microphone.service'],
+    // Home Assistant voice (lib/havoice) needs the remote's microphone alone:
+    // voiceinput and the helpers it starts stay while a key is set to it.
+    keepBins: { 'voiceinput.service': ['voiceinput', 'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network'] },
+    // voiceinput started with voiceconductor masked crashed (SIGSEGV) at each
+    // press of the remote's microphone button, and answered no stream; started
+    // while voiceconductor ran, it kept working once that was stopped again (a
+    // C2, webOS 9.2.2). So a kept voiceinput is started beside it for a moment.
+    keepStartWith: { 'voiceinput.service': 'voiceconductor.service' },
     upstart: null,
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '5.3' }),
     desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.')
@@ -299,10 +307,31 @@ function unitList(item) {
   return item.unit ? [item.unit] : [];
 }
 
+// The programs to stop, less those kept for what needs them (keptFn).
 function binList(item) {
   if (!item) return [];
-  if (Array.isArray(item.bins)) return item.bins;
-  return item.bin ? [item.bin] : [];
+  var bins = Array.isArray(item.bins) ? item.bins : item.bin ? [item.bin] : [];
+  if (!item.keepBins) return bins;
+  var keep = [];
+  keptUnits().forEach(function (unit) { keep = keep.concat(item.keepBins[unit] || []); });
+  return bins.filter(function (b) { return keep.indexOf(b) === -1; });
+}
+
+/*
+ * Units left running though their entry is switched off, because something
+ * Glasshouse does needs them: voiceinput.service while a remote key is set to
+ * Home Assistant voice. From init's kept option.
+ */
+var keptFn = null;
+var keepSettleMs = 3000;
+function keptUnits() {
+  if (!keptFn) return [];
+  try {
+    var list = keptFn();
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
 }
 
 function unitExists(unit) {
@@ -313,11 +342,17 @@ function unitExists(unit) {
 
 // For a multi-unit entry, act only on the units present on this TV (falling
 // back to all declared units where none exist on disk, as in unit tests).
-function targetUnits(item) {
+function presentUnits(item) {
   var all = unitList(item);
   if (all.length <= 1) return all;
   var found = all.filter(unitExists);
   return found.length ? found : all.slice();
+}
+
+// Those, less the units kept running for what needs them.
+function targetUnits(item) {
+  var kept = keptUnits();
+  return presentUnits(item).filter(function (u) { return kept.indexOf(u) === -1; });
 }
 
 function unitHeldByOther(unit, excludeId, disabledList) {
@@ -516,7 +551,7 @@ function syncBootScript(disabledList) {
         stops.push('  systemctl stop --no-block "' + units[u] + '" 2>/dev/null');
       }
       if (Array.isArray(item.bins)) {
-        item.bins.forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
+        binList(item).forEach(function (bin) { if (helpers.indexOf(bin) === -1) helpers.push(bin); });
       }
       if (item.upstart) {
         upstartJobs.push(item.upstart);
@@ -582,6 +617,8 @@ function init(options) {
   runningFn = options && typeof options.running === 'function' ? options.running : null;
   killFn = options && typeof options.kill === 'function' ? options.kill : null;
   stopWaitMs = options && typeof options.stopWaitMs === 'number' ? options.stopWaitMs : 500;
+  keptFn = options && typeof options.kept === 'function' ? options.kept : null;
+  keepSettleMs = options && typeof options.keepSettleMs === 'number' ? options.keepSettleMs : 3000;
   if (options && options.initDir) {
     initScriptPath = path.join(options.initDir, path.basename(initScriptPath));
     oldInitScriptPath = path.join(options.initDir, path.basename(oldInitScriptPath));
@@ -832,6 +869,83 @@ function switchService(id, disabled, cb, hiddenToo) {
   }
 }
 
+/*
+ * Brings the switched-off entries in line with what is kept running: a kept
+ * unit is unmasked and started, and one no longer kept is masked and stopped
+ * again, with the boot hook rewritten to match. For a change to keptFn's
+ * answer, such as a key set to Home Assistant voice. restart: a kept unit
+ * already running is started again too, beside what it needs at its start,
+ * as at the server's start, when the boot may have started it alone. cb().
+ */
+function applyKept(cb, restart) {
+  cb = cb || function () {};
+  var systemctl = getSystemctl();
+  var list = readDisabledList();
+  syncBootScript(list);
+  if (!systemctl) return cb();
+  var kept = keptUnits(), start = [], stop = [], stopItems = [];
+  CATALOG.forEach(function (item) {
+    if (list.indexOf(item.id) === -1 || item.stub || item.blocked || !unitList(item).length) return;
+    presentUnits(item).forEach(function (unit) {
+      var mask = path.join(transientDir, unit);
+      var masked = false;
+      try { masked = fs.lstatSync(mask) !== null; } catch (e) {}
+      if (kept.indexOf(unit) !== -1) {
+        if (!masked && !restart) return;
+        if (masked) { try { fs.unlinkSync(mask); } catch (e2) {} }
+        start.push(unit);
+      } else if (!masked && item.keepBins && item.keepBins[unit]) {
+        try {
+          if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
+          fs.symlinkSync('/dev/null', mask);
+        } catch (e3) {}
+        stop.push(unit);
+        if (stopItems.indexOf(item) === -1) stopItems.push(item);
+      }
+    });
+  });
+  if (!start.length && !stop.length) return cb();
+  // A unit another needs running as it starts (keepStartWith), started first and stopped again after.
+  var helpers = [];
+  CATALOG.forEach(function (item) {
+    if (!item.keepStartWith) return;
+    start.forEach(function (unit) {
+      var helper = item.keepStartWith[unit];
+      if (helper && helpers.indexOf(helper) === -1 && start.indexOf(helper) === -1) helpers.push(helper);
+    });
+  });
+  var helperMasks = helpers.filter(function (unit) {
+    try { fs.lstatSync(path.join(transientDir, unit)); return true; } catch (e) { return false; }
+  });
+  helperMasks.forEach(function (unit) { try { fs.unlinkSync(path.join(transientDir, unit)); } catch (e) {} });
+  run(systemctl, ['daemon-reload'], function () {
+    var steps = [];
+    if (helpers.length) steps.push(function (next) { run(systemctl, ['start'].concat(helpers), function () { next(); }); });
+    if (start.length) steps.push(function (next) { run(systemctl, ['restart'].concat(start), function () { next(); }); });
+    if (helpers.length) {
+      steps.push(function (next) { var t = setTimeout(next, keepSettleMs); if (t.unref) t.unref(); });
+      steps.push(function (next) {
+        helperMasks.forEach(function (unit) { try { fs.symlinkSync('/dev/null', path.join(transientDir, unit)); } catch (e) {} });
+        run(systemctl, ['daemon-reload'], function () {
+          run(systemctl, ['stop', '--no-block'].concat(helperMasks), function () { next(); });
+        });
+      });
+    }
+    if (stop.length) {
+      steps.push(function (next) { run(systemctl, ['stop', '--no-block'].concat(stop), function () { next(); }); });
+      stopItems.forEach(function (item) { steps.push(function (next) { stopPrograms(item, next); }); });
+    }
+    (function step(i) {
+      if (i >= steps.length) {
+        if (start.length) console.log('services: ' + start.join(', ') + ' kept running for what needs it');
+        if (stop.length) console.log('services: ' + stop.join(', ') + ' switched off again, as nothing needs it now');
+        return cb();
+      }
+      steps[i](function () { step(i + 1); });
+    })(0);
+  });
+}
+
 // Whether the TV has this catalog service, so that it can be switched off.
 function available(id) {
   var systemctl = getSystemctl(), initctl = getInitctl();
@@ -851,6 +965,7 @@ module.exports = {
   getServices: getServices,
   toggleService: toggleService,
   switchHidden: switchHidden,
+  applyKept: applyKept,
   isDisabled: isDisabled,
   available: available,
   stubTargets: stubTargets,

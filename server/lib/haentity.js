@@ -408,6 +408,111 @@ function cameraWebRtc(entityId, offer, onEvent) {
   };
 }
 
+/*
+ * One run of Home Assistant's Assist pipeline from speech (assist_pipeline/run
+ * from the stt stage to the intent stage), for lib/havoice: what Home Assistant
+ * heard is acted on as any Assist request is, with the pipeline the owner
+ * chose there. Audio is 16 kHz, 16-bit mono PCM, sent as binary frames headed
+ * by the handler id run-start gives; audio sent before then is held. end()
+ * sends the empty frame that tells Home Assistant the speech is over.
+ * onEvent(ev) gets each pipeline event ({ type, data }), then { type: 'error',
+ * message } should the run be refused or the socket go. Returns { audio(buf),
+ * end(), stop() }.
+ */
+function assistRun(options, onEvent) {
+  options = options || {};
+  var live = true, handler = null, held = [], ended = false;
+  var idle = { audio: function () {}, end: function () {}, stop: function () {} };
+  if (!ws || !wsAuthed) {
+    onEvent({ type: 'error', message: msg('srv.haVoice.notConnected', 'Home Assistant is not connected') });
+    return idle;
+  }
+  var id = wsNextId++;
+  function finish() {
+    live = false;
+    delete wsSubs[id];
+    held = [];
+  }
+  function frame(buf) {
+    if (!ws || !wsAuthed || handler === null) return;
+    var head = allocBuffer(1);
+    head[0] = handler;
+    try { ws.write(encodeWsFrame(Buffer.concat([head, buf]), 2)); } catch (e) { /* closing anyway */ }
+  }
+  wsSubs[id] = function (ev) {
+    if (!live) return;
+    if (ev.type === 'run-start') {
+      var data = ev.data || {};
+      handler = data.runner_data && typeof data.runner_data.stt_binary_handler_id === 'number' ? data.runner_data.stt_binary_handler_id : null;
+      held.forEach(frame);
+      held = [];
+      if (ended) frame(allocBuffer(0));
+    }
+    if (ev.type === 'run-end' || ev.type === 'closed') finish();
+    if (ev.type === 'closed') return onEvent({ type: 'error', message: ev.message });
+    onEvent(ev);
+  };
+  wsCalls[id] = {
+    cb: function (err) {
+      if (err && live) {
+        finish();
+        onEvent({ type: 'error', message: err });
+      }
+    },
+    timer: setTimeout(function () {
+      if (!wsCalls[id]) return;
+      var call = wsCalls[id];
+      delete wsCalls[id];
+      call.cb('Home Assistant did not start the voice pipeline within ' + WS_CALL_MS + ' ms');
+    }, WS_CALL_MS)
+  };
+  if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
+  var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: 'intent',
+    input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
+  if (options.conversationId) run.conversation_id = options.conversationId;
+  if (options.pipeline) run.pipeline = options.pipeline;
+  wsSend(ws, run);
+  return {
+    // Large chunks are cut to stay inside a 16-bit frame length.
+    audio: function (buf) {
+      if (!live || ended || !buf || !buf.length) return;
+      for (var i = 0; i < buf.length; i += 8192) {
+        var part = buf.slice(i, i + 8192);
+        if (handler === null) held.push(part);
+        else frame(part);
+      }
+    },
+    end: function () {
+      if (!live || ended) return;
+      ended = true;
+      if (handler !== null) frame(allocBuffer(0));
+    },
+    stop: function () {
+      if (!live) return;
+      finish();
+      if (ws && wsAuthed) wsSend(ws, { id: wsNextId++, type: 'unsubscribe_events', subscription: id });
+    }
+  };
+}
+
+/*
+ * Home Assistant's Assist pipelines, for Home Assistant voice's choice:
+ * cb(err, { pipelines: [{ id, name, language }], preferred }) with err '' when
+ * it answered.
+ */
+function assistPipelines(cb) {
+  wsCommand({ type: 'assist_pipeline/pipeline/list' }, function (err, result) {
+    if (err) return cb(err, null);
+    var list = result && Array.isArray(result.pipelines) ? result.pipelines : [];
+    cb('', {
+      pipelines: list.filter(function (pl) { return pl && typeof pl.id === 'string'; }).map(function (pl) {
+        return { id: pl.id, name: typeof pl.name === 'string' && pl.name ? pl.name : pl.id, language: typeof pl.language === 'string' ? pl.language : '' };
+      }),
+      preferred: result && typeof result.preferred_pipeline === 'string' ? result.preferred_pipeline : ''
+    });
+  });
+}
+
 // The TV's own ICE candidate for a session cameraWebRtc started.
 function cameraWebRtcCandidate(entityId, sessionId, candidate, cb) {
   wsCommand({ type: 'camera/webrtc/candidate', entity_id: entityId, session_id: sessionId, candidate: candidate }, cb || function () {});
@@ -1118,6 +1223,8 @@ module.exports = {
   streamCamera: streamCamera,
   cameraHls: cameraHls,
   cameraWebRtc: cameraWebRtc,
+  assistRun: assistRun,
+  assistPipelines: assistPipelines,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
   relayHls: relayHls,

@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.170.0';
+var TVWEB_VERSION = '0.171.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -61,6 +61,7 @@ var pushedApps = require('./lib/pushedapps');
 var iconServer = require('./lib/iconserver');
 var samrescan = require('./lib/samrescan');
 var servicesModule = require('./lib/services');
+var haVoice = require('./lib/havoice');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
@@ -704,7 +705,9 @@ function playingChannel() {
   return { id: last ? last.id : null, name: last ? last.name : null, logoUrl: last ? last.logoUrl : null,
            programme: null, at: Date.now(), pausable: false };
 }
-servicesModule.init({ stateDir: __dirname });
+servicesModule.init({ stateDir: __dirname,
+  // The remote's microphone stays on, with LG's voice assistant off, while a key is set to Home Assistant voice.
+  kept: function () { return remoteKeys.haVoiceOn() ? ['voiceinput.service'] : []; } });
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
@@ -772,6 +775,9 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   onHaBarKey: function () { haBar.keySet(); },
   // The receiver's volume bar switched on or off on the Remote tab.
   speakerBarChanged: function () { speakerBar.refresh(); },
+  // Home Assistant voice: offered where it can work, and the microphone kept on while a key is set to it.
+  haVoiceAvailable: function () { return haVoice.available(); },
+  haVoiceChanged: function (on) { servicesModule.applyKept(); return on; },
   // A channel key set to Brightness, on webOS 11, while Glasshouse Home has a Home Assistant tile that steps in focus.
   homeAdjustStep: function (id, dir, cb) {
     haBar.act(id, 'step', dir, function (r) { cb(r && r.ok ? r.tile : null); });
@@ -854,6 +860,9 @@ clockFormat.init({ luna: luna, onChange: function () { screensavers.restageScree
 // The reads a screen saver's own values come from: the token stays here, in
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG });
+haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname });
+// Once at the start: the boot may have started the microphone without what it needs beside it.
+servicesModule.applyKept(null, true);
 haBar.init({
   luna: luna,
   stateDir: __dirname,

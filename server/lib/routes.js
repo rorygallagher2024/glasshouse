@@ -116,6 +116,7 @@ var screensaversModule = null;
 var audioLevelsModule = null;
 /** @type {typeof import('./haentity')} */
 var haEntityModule = null;
+var haVoiceModule = require('./havoice');
 /** @type {typeof import('./habar') | null} */
 var haBarModule = null;
 /** @type {typeof import('./inputbar')} */
@@ -3232,6 +3233,37 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/services' && req.method === 'GET') {
     return servicesModule.getServices(function (d) { send(res, 200, JSON.stringify(d)); });
+  }
+
+  // Home Assistant voice: the key filter's press and release of a key set to it (lib/havoice).
+  // The Home Assistant tab's Voice section.
+  if (pathname === '/api/havoice/settings' && req.method === 'GET') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return haVoiceModule.status(function (st) {
+      st.writable = !!config.allowControl;
+      send(res, 200, JSON.stringify(st));
+    });
+  }
+  if (pathname === '/api/havoice/settings' && req.method === 'POST') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      function done(r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r)); }
+      if (body && typeof body.on === 'boolean') return haVoiceModule.setOn(body.on, done);
+      if (body && typeof body.pipeline === 'string') return haVoiceModule.setPipeline(body.pipeline, done);
+      done({ ok: false, error: 'on or pipeline expected' });
+    });
+  }
+  if (pathname === '/api/havoice' && req.method === 'POST') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return readJsonBody(req, res, function (body) {
+      var done = function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r)); };
+      if (body && typeof body.press === 'number') return haVoiceModule.press(body.press, done);
+      if (body && typeof body.release === 'number') return haVoiceModule.release(body.release, done);
+      send(res, 400, JSON.stringify({ ok: false, error: 'press or release expected' }));
+    });
   }
 
   if (pathname === '/api/services/toggle' && req.method === 'POST') {
