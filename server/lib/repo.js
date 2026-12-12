@@ -11,6 +11,7 @@ var cmpVer = require('./installer').cmpVer;
 
 var DEFAULT_REPO = 'https://repo.webosbrew.org/api/apps.json';
 var MAX_PAGES = 50;
+var MANIFEST_CONCURRENCY = 4;
 var CACHE_MS = 3600000;
 // A failure is never remembered for longer than this, whatever the cache age,
 // so one timeout does not leave the tab saying "unavailable" for an hour.
@@ -52,21 +53,31 @@ function pageUrl(base, n) {
 
 function stringOrEmpty(v) { return typeof v === 'string' ? v : ''; }
 
-function safeSourceUrl(value) {
-  if (validateUrl(value) || value.slice(0, 8).toLowerCase() !== 'https://') return '';
-  if (value.indexOf('\\') !== -1) return '';
+function httpsAuthority(value) {
+  if (validateUrl(value) || value.slice(0, 8).toLowerCase() !== 'https://') return null;
+  if (value.indexOf('\\') !== -1) return null;
   try {
     // The legacy parser moves malformed host/port characters into the path.
     var authority = value.slice(8).split(/[\/?#]/)[0];
     var parsed = url.parse('https://' + authority);
-    if (!parsed.hostname || parsed.auth !== null) return '';
-    if (parsed.pathname !== '/' || Number(parsed.port) > 65535) return '';
+    if (!parsed.hostname || parsed.auth !== null) return null;
+    if (parsed.pathname !== '/' || Number(parsed.port) > 65535) return null;
 
     // Browsers interpret a numeric final host label as an IPv4 address.
     var lastLabel = parsed.hostname.split('.').filter(Boolean).pop();
     var numericLabel = /^[0-9]+$/.test(lastLabel) || /^0x[0-9a-f]+$/i.test(lastLabel);
-    if ((authority.charAt(0) === '[' || numericLabel) && !net.isIP(parsed.hostname)) return '';
+    if ((authority.charAt(0) === '[' || numericLabel) && !net.isIP(parsed.hostname)) return null;
+    return parsed;
+  } catch (e) {
+    if (e instanceof TypeError || e instanceof URIError) return null;
+    throw e;
+  }
+}
 
+function safeSourceUrl(value) {
+  var parsed = httpsAuthority(value);
+  if (!parsed) return '';
+  try {
     // Some manifests use a package download as sourceUrl.
     var pathname = url.parse(value).pathname || '';
     var parts = pathname.split('/');
@@ -80,23 +91,46 @@ function safeSourceUrl(value) {
     if (/\.ipk$/i.test(pathname)) return '';
     return value;
   } catch (e) {
-    return '';
+    if (e instanceof TypeError || e instanceof URIError) return '';
+    throw e;
   }
 }
 
-function parsePackage(item, pageBase) {
+function externalManifestUrl(item, pageBase) {
+  var ref = stringOrEmpty(item.manifestUrl);
+  var absolute = /^[a-z][a-z0-9+.-]*:/i.test(ref);
+  // Check the reference before legacy url.resolve can trim or escape it.
+  if (!ref || validateUrl(absolute ? ref : 'https://' + ref) || ref.indexOf('\\') !== -1) return '';
+  try {
+    var resolved = absolute ? ref : url.resolve(pageBase, ref);
+  } catch (e) {
+    if (e instanceof TypeError || e instanceof URIError) return '';
+    throw e;
+  }
+  return httpsAuthority(resolved) ? resolved : '';
+}
+
+function parsePackage(item, pageBase, manifest) {
   if (!item || typeof item !== 'object') return null;
-  var m = item.manifest;
+  var m = manifest === undefined ? item.manifest : manifest;
   if (!m || typeof m !== 'object') return null;
   var id = stringOrEmpty(item.id) || stringOrEmpty(m.id);
   var version = stringOrEmpty(m.version);
+  var ipk = stringOrEmpty(m.ipkUrl);
   var hash = m.ipkHash && stringOrEmpty(m.ipkHash.sha256).toLowerCase();
   // The installer's own rule for a package name: an id it would refuse, or one
   // carrying characters the dashboards would have to escape, is not listed.
   if (!NAME_RE.test(id)) return null;
-  if (!version || !m.ipkUrl || !hash || !/^[0-9a-f]{64}$/.test(hash)) return null;
+  if (!version || !ipk || !hash || !/^[0-9a-f]{64}$/.test(hash)) return null;
   // The manifest's own ipkUrl may be a file name beside the manifest.
-  var ipkUrl = url.resolve(stringOrEmpty(item.manifestUrl) || pageBase, stringOrEmpty(m.ipkUrl));
+  var ipkUrl;
+  try {
+    var base = manifest === undefined ? url.resolve(pageBase, stringOrEmpty(item.manifestUrl)) : pageBase;
+    ipkUrl = url.resolve(base, ipk);
+  } catch (e) {
+    if (e instanceof TypeError || e instanceof URIError) return null;
+    throw e;
+  }
   if (!/^https:\/\//i.test(ipkUrl)) return null;
   var icon = stringOrEmpty(item.iconUri) || stringOrEmpty(m.iconUri);
   var size = (typeof m.ipkSize === 'number' && m.ipkSize > 0) ? m.ipkSize
@@ -129,15 +163,41 @@ function fetchRepo(base, cb) {
       if (!doc || Object.prototype.toString.call(list) !== '[object Array]') {
         return cb(new Error(msg('srv.repo.notCatalog', 'not a package catalog: {url}', { url: u })));
       }
-      for (var i = 0; i < list.length; i++) {
-        var p = parsePackage(list[i], u);
+      function add(p) {
         // Only the Homebrew Channel's own catalog is vetted. An apps.repos
         // catalog is trusted to list packages, not to have them run as root.
         if (p) { p.vetted = base === DEFAULT_REPO; p.repo = base; apps.push(p); }
       }
-      var max = parseInt(doc.paging && doc.paging.maxPage, 10) || 1;
-      if (n < max && n < MAX_PAGES) return page(n + 1);
-      cb(null, apps);
+
+      var i = 0, pending = 0, parsed = [];
+      function load(index, item, ref) {
+        pending++;
+        fetchLib.getJson(ref, function (err, manifest) {
+          if (!err && manifest) parsed[index] = parsePackage(item, ref, manifest);
+          // getJson can reply immediately when no HTTP client is available.
+          setImmediate(function () { pending--; next(); });
+        });
+      }
+
+      function next() {
+        while (i < list.length && pending < MANIFEST_CONCURRENCY) {
+          var index = i++, item = list[index];
+          if (!item || typeof item !== 'object') continue;
+          if (item.manifest && typeof item.manifest === 'object') {
+            parsed[index] = parsePackage(item, u);
+            continue;
+          }
+          var ref = externalManifestUrl(item, u);
+          if (ref) load(index, item, ref);
+        }
+        if (pending) return;
+        // Completion order must not change which duplicate package wins.
+        parsed.forEach(add);
+        var max = parseInt(doc.paging && doc.paging.maxPage, 10) || 1;
+        if (n < max && n < MAX_PAGES) return page(n + 1);
+        cb(null, apps);
+      }
+      next();
     });
   })(1);
 }

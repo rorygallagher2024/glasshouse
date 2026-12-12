@@ -146,6 +146,9 @@ async function getAvailablePort(desiredPort) {
 async function main() {
   const chosenPort = await getAvailablePort(port);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glasshouse-emulate-'));
+  const usbRoot = path.join(root, 'usb');
+  fs.mkdirSync(path.join(usbRoot, 'stick'), { recursive: true });
+  fs.writeFileSync(path.join(usbRoot, 'mounts'), `/dev/sda1 ${path.join(usbRoot, 'stick')} vfat rw,relatime 0 0\n`);
 
   const webosVer = profile.webosVersion || profile.sdkVersion;
 
@@ -213,8 +216,9 @@ async function main() {
     host: '0.0.0.0',
     allowControl: true,
     allowPower: true,
-    // Internet TV's overdue jobs start 5 s after the server, not 3 to 8 minutes.
-    iptv: { catchupMs: 5000 },
+    // IPTV's overdue jobs start 5 s after the server, not 3 to 8 minutes;
+    // a folder stands in for a USB stick, for pausing live TV and recordings.
+    iptv: { catchupMs: 5000, usbRoot: usbRoot, mountsFile: path.join(usbRoot, 'mounts') },
     token: ''
   }, null, 2));
 

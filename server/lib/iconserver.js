@@ -1,7 +1,7 @@
 /*
  * Installed apps' icons for other devices on the LAN, such as a launcher on
  * an Android TV box, while the dashboard itself stays bound to the TV.
- * Read-only, unauthenticated, and nothing but GET or HEAD /icons/<appId>.png and the logo of the Internet TV channel playing, /logos/<playlist>/<id>,
+ * Read-only, unauthenticated, and nothing but GET or HEAD /icons/<appId>.png and the logo of the IPTV channel playing, /logos/<playlist>/<id>,
  * resolved through apps.getIconPath. Off unless `iconServer` is true.
  *
  * Strict ES5 for Node 0.12.2 on webOS 4.
@@ -17,7 +17,7 @@ var toBuffer = require('./util').toBuffer;
 // A leading dot is refused as well, so '.' and '..' never reach a path join.
 var APP_ID_RE = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/;
 var ICON_PATH_RE = /^\/icons\/([^\/]+)\.png$/;
-// A playing Internet TV channel's logo: /logos/<playlist>/<logo id>
+// A playing IPTV channel's logo: /logos/<playlist>/<logo id>
 var LOGO_PATH_RE = /^\/logos\/([0-9A-Za-z_-]{1,40})\/([0-9a-f]{16})$/;
 
 var config = {};

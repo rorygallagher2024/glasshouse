@@ -29,9 +29,20 @@ function stamp(ms) {
   return d.getUTCFullYear() + p(d.getUTCMonth() + 1) + p(d.getUTCDate()) + p(d.getUTCHours()) + p(d.getUTCMinutes()) + '00 +0000';
 }
 var now = Date.now(), hour = 3600000;
-var xmltv = '<?xml version="1.0" encoding="utf-8" ?>\n<tv>\n<channel id="ch1"><display-name>One</display-name></channel>\n' +
-  '<programme start="' + stamp(now - hour) + '" stop="' + stamp(now + hour) + '" channel="ch1"><title>Now</title></programme>\n' +
-  '<programme start="' + stamp(now + hour) + '" stop="' + stamp(now + 2 * hour) + '" channel="ch1"><title>Next</title></programme>\n</tv>\n';
+function channel(id, name) {
+  return '<channel id="' + id + '"><display-name>' + name + '</display-name></channel>\n';
+}
+function programme(id, start, stop, title) {
+  return '<programme start="' + stamp(start) + '" stop="' + stamp(stop) + '" channel="' + id +
+    '"><title>' + title + '</title></programme>\n';
+}
+var xmltv = '<?xml version="1.0" encoding="utf-8" ?>\n<tv>\n' +
+  channel('ch1', 'One') + programme('ch1', now - hour, now + hour, 'Now') +
+  programme('ch1', now + hour, now + 2 * hour, 'Next') +
+  channel('maybe1', 'Shared name') + programme('maybe1', now - hour, now + hour, 'First lookalike') +
+  channel('ch2', 'Two') + programme('ch2', now - hour, now + hour, 'Later channel on now') +
+  channel('maybe2', 'Shared name') + programme('maybe2', now - hour, now + hour, 'Second lookalike') +
+  '</tv>\n';
 
 var requests = [];
 var provider = http.createServer(function (req, res) {
@@ -75,10 +86,12 @@ provider.listen(0, '127.0.0.1', function () {
     assert.equal(results.length, 1, 'one final answer');
     assert.strictEqual(results[0].done, true, 'the guide behind a login is read: ' + JSON.stringify(results[0]));
     assert.equal(code, 0, stderr);
-    assert.equal(results[0].matched, 1, 'the channel is matched by its id');
+    assert.equal(results[0].matched, 2, 'both exact IDs match and the shared name is ambiguous');
     var nn = JSON.parse(fs.readFileSync(path.join(candidate, 'nownext.json'), 'utf8'));
     assert.equal(nn.ch.c1[0][2], 'Now', 'the programme on now is written');
-    console.log('  ✓ a guide link with a login is read with the login as HTTP Basic');
+    assert.equal(nn.ch.c2[0][2], 'Later channel on now', 'the guide includes channels defined after programmes');
+    assert.ok(!nn.ch.c3, 'a later duplicate name removes the provisional match');
+    console.log('  ✓ an authenticated interleaved guide imports late channels and rejects ambiguous names');
 
     assert.equal(requests.length, 1, 'one request reaches the provider');
     assert.equal(requests[0].url, '/guide.xml');
@@ -94,5 +107,6 @@ provider.listen(0, '127.0.0.1', function () {
   });
   var url = 'http://' + USER + ':' + encodeURIComponent(PASS) + '@127.0.0.1:' + port + '/guide.xml';
   worker.stdin.write(JSON.stringify({ type: 'guide', tmp: candidate, clients: [client], ua: 'test',
-    urls: [url], channels: [{ key: 'c1', epgId: 'ch1', name: 'One', fav: true }] }) + '\n');
+    urls: [url], channels: [{ key: 'c1', epgId: 'ch1', name: 'One', fav: true },
+      { key: 'c2', epgId: 'ch2', name: 'Two' }, { key: 'c3', name: 'Shared name' }] }) + '\n');
 });

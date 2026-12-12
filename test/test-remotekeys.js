@@ -57,6 +57,7 @@ function luna(uri, params, cb) {
     if (tv.chainStops && params.configs[rk.CONFIG_KEY]) return;
     if (params.configs[rk.CONFIG_KEY]) { tv.chain = params.configs[rk.CONFIG_KEY].slice(); tv.chainWrites++; }
     if (params.configs[rk.MAP_KEY]) { tv.keys = JSON.parse(JSON.stringify(params.configs[rk.MAP_KEY])); tv.keysWrites++; }
+    if (params.configs['glasshouse.volumeHdr'] !== undefined) tv.hdr = params.configs['glasshouse.volumeHdr'];
   } else if (uri === 'com.webos.applicationManager/listApps') {
     r.apps = APPS;
   } else if (uri === 'com.webos.service.settings/getSystemSettings') {
@@ -100,6 +101,8 @@ function loadFilter(broken, extra) {
       // configd's keys, and tvpower's state, which the test sets with power().
       subscribe: function (service, method, payload, cb) {
         if (method === '/power/getPowerState') { powerCb = cb; return; }
+        // The speaker level's own subscription (lib/levelbar.js) is test-levelbar.js's.
+        if (JSON.parse(payload).configNames[0] !== rk.MAP_KEY) return;
         subscribed = { service: service, method: method, payload: JSON.parse(payload), cb: cb };
       },
       // sam answers for LG's Home with the type tv.homeType gives.
@@ -170,7 +173,8 @@ function guard(fn) {
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     assert.strictEqual(r.supported, true);
-    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue']);
+    assert.deepEqual(r.keys.map(function (k) { return k.key; }), ['netflix', 'amazon', 'movies', 'guide', 'red', 'green', 'yellow', 'blue',
+      'kbdF1', 'kbdF2', 'kbdF3', 'kbdF4', 'kbdF5', 'kbdF6', 'kbdF7', 'kbdF8', 'kbdF9', 'kbdF10', 'kbdF11', 'kbdF12']);
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
@@ -254,7 +258,9 @@ step(function (next) {
 
 step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
-    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:', 'lg:', 'lg:', 'lg:', 'lg:']);
+    assert.deepEqual(r.keys.map(function (k) { return k.action + ':' + k.opens; }), ['open:YouTube', 'lg:', 'open:Netflix', 'nothing:',
+      'lg:', 'lg:', 'lg:', 'lg:',
+      'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:', 'lg:']);
     assert.strictEqual(r.inChain, true);
     rk.setRemoteKey('disneyplus', 'open', 'netflix', guard(function (s1) {
       assert.strictEqual(s1.ok, false);
@@ -501,6 +507,94 @@ step(function (next) {
   }));
 });
 
+// On webOS 4 the filter's XMLHttpRequest reaches the server but never hears
+// back (an OLED65B8SLC, 4.4.3), so the filter only says when a Brightness key
+// goes down and up, and the server steps it, repeats it while held and opens
+// the bar. Elsewhere the filter is told nothing of it.
+step(function (next) {
+  var launches = [];
+  function lunaSeen(uri, params, cb) {
+    if (uri === 'com.webos.applicationManager/launch') launches.push(params);
+    luna(uri, params, cb);
+  }
+  function setUp(version) {
+    rk.init({ luna: lunaSeen, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+              webosVersion: version, inputBarApp: function (action, cb) { cb({ ok: true }); }, inputBarAllowed: function () { return true; },
+              holdFirstMs: 40, holdRepeatMs: 20 });
+  }
+  setUp('9.2.2');
+  rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
+    assert.strictEqual(tv.keys.serverHolds, undefined, 'not on webOS 9');
+    setUp('4.4.3');
+    rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
+      assert.strictEqual(tv.keys.serverHolds, true, 'on webOS 4');
+      var posts = [];
+      function DeafXhr() {}
+      DeafXhr.prototype.open = function (method, url) { this.url = url; };
+      DeafXhr.prototype.setRequestHeader = function () {};
+      DeafXhr.prototype.onreadystatechange = null;
+      DeafXhr.prototype.send = function (body) {
+        var b = JSON.parse(body);
+        posts.push({ url: this.url, body: b });
+        // Reaches the server; its answer never reaches the filter.
+        rk.brightnessHoldFromFilter(b, function () {});
+      };
+      var f = loadFilter(null, { XMLHttpRequest: DeafXhr });
+      tv.backlight = 50;
+      launches.length = 0;
+      f.handle(1004, true, false);
+      assert.ok(/:\d+\/api\/remotekeys\/brightness\/hold$/.test(posts[0].url));
+      assert.strictEqual(posts[0].body.delta, 10);
+      var press = posts[0].body.press;
+      setTimeout(guard(function () {
+        assert.strictEqual(tv.backlight, 60, 'the press steps at once');
+        assert.strictEqual(launches.length, 1, 'the bar opens');
+        assert.strictEqual(launches[0].id, 'com.tvweb.inputbar');
+        assert.deepEqual(launches[0].params, { glasshouse: 'osd', kind: 'brightness', level: 60, style: 'lg' });
+        setTimeout(guard(function () {
+          assert.ok(tv.backlight >= 80, 'held, it repeats: ' + tv.backlight);
+          assert.strictEqual(launches.length, 1, 'once for the press');
+          f.handle(1004, false, false);
+          assert.deepEqual(posts[posts.length - 1].body, { release: press });
+          var held = tv.backlight;
+          setTimeout(guard(function () {
+            assert.strictEqual(tv.backlight, held, 'the release stops it');
+            assert.strictEqual(f.sent.filter(function (m) { return /^com\.webos\.service\.settings\//.test(m.uri); }).length, 0, 'no settings call of the compositor\'s own');
+            // A release that comes before its press: one step.
+            tv.backlight = 50;
+            rk.brightnessHoldFromFilter({ release: 500 }, function () {});
+            rk.brightnessHoldFromFilter({ delta: -10, press: 500 }, function () {});
+            // Two quick taps, each counting.
+            setTimeout(guard(function () {
+              assert.strictEqual(tv.backlight, 40, 'one step');
+              f.handle(1004, true, false);
+              f.handle(1004, false, false);
+              f.handle(1004, true, false);
+              f.handle(1004, false, false);
+              setTimeout(guard(function () {
+                assert.strictEqual(tv.backlight, 60, 'two taps, two steps');
+                // Held at the top, it stops there.
+                tv.backlight = 95;
+                f.handle(1004, true, false);
+                setTimeout(guard(function () {
+                  assert.strictEqual(tv.backlight, 100);
+                  f.handle(1004, false, false);
+                  setUp('');
+                  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+                  rk.setRemoteKey('red', 'lg', '', guard(function () {
+                    console.log('  ✓ on webOS 4 the server steps a Brightness key, repeats it while held and opens the bar, as the filter hears no answer');
+                    next();
+                  }));
+                }), 150);
+              }), 60);
+            }), 30);
+          }), 120);
+        }), 110);
+      }), 15);
+    }));
+  }));
+});
+
 step(function (next) {
   rk.setRemoteKey('red', 'open', 'action:brightnessUp', guard(function () {
     rk.getRemoteKeys(guard(function (before) {
@@ -676,7 +770,7 @@ step(function (next) {
   }));
 });
 
-// The Guide key can open Glasshouse Home's Internet TV guide, where Home is on
+// The Guide key can open Glasshouse Home's IPTV guide, where Home is on
 // with a playlist: Home opens as the Home key opens it, asked for its guide.
 step(function (next) {
   var on = false;
@@ -702,7 +796,7 @@ step(function (next) {
         assert.equal(JSON.parse(f.launched[1].params).glasshouse, 'guide');
         rk.getRemoteKeys(guard(function (after) {
           var guide = after.keys.filter(function (k) { return k.key === 'guide'; })[0];
-          assert.strictEqual(guide.opens, 'Glasshouse Home\'s guide');
+          assert.strictEqual(guide.opens, 'Glasshouse IPTV guide');
           // Glasshouse Home switched off: Guide is LG's again, the choice kept for its return.
           on = false;
           rk.availabilityChanged();
@@ -712,19 +806,49 @@ step(function (next) {
             assert.strictEqual(loadFilter().handle(1003, true, false), 'next');
             rk.getRemoteKeys(guard(function (whileOff) {
               var g = whileOff.keys.filter(function (k) { return k.key === 'guide'; })[0];
-              assert.strictEqual(g.opens, 'Glasshouse Home\'s guide', 'saved guide keeps its label while unavailable');
+              assert.strictEqual(g.opens, 'Glasshouse IPTV guide', 'saved guide keeps its label while unavailable');
               on = true;
               rk.availabilityChanged();
               setTimeout(function () {
                 assert.strictEqual(tv.keys.keys.guide, 'action:homeGuide', 'back once available');
                 rk.setRemoteKey('guide', 'lg', '', guard(function () {
-                  console.log('  ✓ with Glasshouse Home on and a playlist, Guide can open its Internet TV guide instead of LG\'s, and is LG\'s again while it cannot');
+                  console.log('  ✓ with Glasshouse Home on and a playlist, Guide can open its IPTV guide instead of LG\'s, and is LG\'s again while it cannot');
                   next();
                 }));
               }, 50);
             }));
           }, 50);
         }));
+      }));
+    }));
+  }));
+});
+
+// webOS 4 with Glasshouse Home off (Glasshouse Bar the Home key's app): Guide
+// opens Home's own app for its guide, put on the TV first where it is missing.
+step(function (next) {
+  var prepared = 0, ready = false;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+            homeGuide: function () { return true; }, homeGuideApp: function () { return 'com.tvweb.home'; },
+            prepareHomeGuide: function (cb) { prepared++; setTimeout(function () { cb(ready); }, 5); } });
+  rk.setRemoteKey('guide', 'open', 'action:homeGuide', guard(function (refused) {
+    assert.strictEqual(refused.ok, false, 'not set while Home\'s app cannot be put on the TV');
+    assert.ok(/could not be put on the TV/.test(refused.error));
+    ready = true;
+    rk.setRemoteKey('guide', 'open', 'action:homeGuide', guard(function (s) {
+      assert.strictEqual(s.ok, true);
+      assert.strictEqual(prepared, 2);
+      assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
+      var f = loadFilter();
+      f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      f.handle(1003, true, false);
+      assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');
+      assert.strictEqual(JSON.parse(f.launched[0].params).glasshouse, 'guide');
+      rk.setRemoteKey('guide', 'lg', '', guard(function () {
+        assert.strictEqual(tv.keys.guideApp, undefined, 'only while Guide is set to it');
+        rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir });
+        console.log('  ✓ on webOS 4 with Glasshouse Home off, Guide opens Home\'s own app for its guide, put on the TV first');
+        next();
       }));
     }));
   }));
@@ -862,7 +986,9 @@ step(function (next) {
 });
 
 step(function (next) {
-  fs.writeFileSync(path.join(filtersDir, 'regional.js'), 'case WebOS.Key_webOS_Hulu: case WebOS.Key_webOS_IPlayer: case WebOS.Key_webOS_Globoplay: case WebOS.Key_webOS_Shahid:');
+  fs.writeFileSync(path.join(filtersDir, 'regional.js'),
+    'case WebOS.Key_webOS_Hulu: case WebOS.Key_webOS_IPlayer: case WebOS.Key_webOS_Globoplay: case WebOS.Key_webOS_Shahid: ' +
+    'case WebOS.Key_webOS_IVI: case WebOS.Key_webOS_Okko: case WebOS.Key_webOS_Kinopoisk: case WebOS.Key_webOS_Shop: case WebOS.Key_webOS_Yandex:');
   rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
   var elsewhere = function (r) {
     return r.keys.filter(function (k) { return k.elsewhere; }).map(function (k) { return k.key; });
@@ -871,15 +997,19 @@ step(function (next) {
     assert.deepEqual(elsewhere(unknown), []);
     fs.writeFileSync(path.join(stateDir, 'country'), 'GB\n');
     rk.getRemoteKeys(guard(function (gb) {
-      assert.deepEqual(elsewhere(gb), ['hulu', 'globoplay', 'shahid']);
+      assert.deepEqual(elsewhere(gb), ['hulu', 'globoplay', 'shahid', 'ivi', 'okko', 'kinopoisk', 'shop', 'yandex']);
       fs.writeFileSync(path.join(stateDir, 'country'), 'BR\n');
       rk.getRemoteKeys(guard(function (br) {
-        assert.deepEqual(elsewhere(br), ['hulu', 'iplayer', 'shahid']);
+        assert.deepEqual(elsewhere(br), ['hulu', 'iplayer', 'shahid', 'ivi', 'okko', 'kinopoisk', 'shop', 'yandex']);
         fs.writeFileSync(path.join(stateDir, 'country'), 'AE\n');
         rk.getRemoteKeys(guard(function (ae) {
-          assert.deepEqual(elsewhere(ae), ['hulu', 'iplayer', 'globoplay']);
-          console.log('  ✓ a key only another country\'s remotes have is marked as from elsewhere, and none is before the country is known');
-          next();
+          assert.deepEqual(elsewhere(ae), ['hulu', 'iplayer', 'globoplay', 'ivi', 'okko', 'kinopoisk', 'shop', 'yandex']);
+          fs.writeFileSync(path.join(stateDir, 'country'), 'RU\n');
+          rk.getRemoteKeys(guard(function (ru) {
+            assert.deepEqual(elsewhere(ru), ['hulu', 'iplayer', 'globoplay', 'shahid']);
+            console.log('  ✓ a key only another country\'s remotes have is marked as from elsewhere, and none is before the country is known');
+            next();
+          }));
         }));
       }));
     }));
@@ -1437,6 +1567,116 @@ step(function (next) {
   }));
 });
 
+// The receiver's volume bar: on puts the filter in the chain even with no key set, and reaches the filter.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.setSpeakerVolumeBar('yes', guard(function (bad) {
+    assert.strictEqual(bad.ok, false, 'only true or false');
+    rk.setSpeakerVolumeBar(true, guard(function (on) {
+      assert.ok(on.ok, on.error);
+      assert.ok(ours(), 'the filter goes in with no key set');
+      assert.strictEqual(tv.keys.speakerBar, true, 'and is told');
+      assert.strictEqual(rk.speakerBarOn(), true);
+      rk.getRemoteKeys(guard(function (r) {
+        assert.strictEqual(r.speakerVolumeBar, true);
+        assert.strictEqual(r.speakerBarOffered, true);
+        rk.setSpeakerVolume(25, guard(function (w) {
+          assert.ok(w.ok, 'a level is written while on');
+          bar.allowed = false;
+          assert.strictEqual(rk.speakerBarOn(), false, 'not where the filter\'s bar cannot draw it');
+          rk.setSpeakerVolume(26, guard(function (w2) {
+            assert.strictEqual(w2.ok, false, 'and no level is written there');
+            rk.setSpeakerVolumeBar(true, guard(function (refused) {
+              assert.strictEqual(refused.ok, false, 'nor can it be switched on');
+              bar.allowed = true;
+              rk.setSpeakerVolumeBar(false, guard(function (off) {
+                assert.ok(off.ok, off.error);
+                assert.strictEqual(tv.keys.speakerBar, undefined, 'off, the filter is told');
+                assert.strictEqual(rk.speakerBarOn(), false);
+                console.log('  ✓ the receiver\'s volume bar is switched on and off, puts the filter in with no key set, and writes levels only where the filter\'s bar can draw them');
+                next();
+              }));
+            }));
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
+// reading LS.audioService, puts the filter in with no key set, and has the server follow HDR.
+step(function (next) {
+  freshTv();
+  var starfish = path.join(dir, 'StarfishVolume.qml');
+  var picture = { hdr_mode: 'sdr' };
+  var init = function () {
+    // As the steps around this one have it, with LG's volume view and the picture engine added.
+    rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+      starfishVolume: starfish, readPicture: function () { return picture; },
+      inputBarAllowed: function () { return bar.allowed; },
+      inputBarApp: function (action, cb) {
+        bar.calls.push(action);
+        process.nextTick(function () { cb({ ok: action !== 'install' || bar.installs }); });
+      },
+      onInputBarKey: function () { bar.pokes++; } });
+  };
+  try { fs.unlinkSync(MAP); } catch (e) {}
+  init();
+  var ours = function () { return tv.chain.some(function (e) { return e && e.handler === rk.HANDLER; }); };
+  rk.getRemoteKeys(guard(function (none) {
+    assert.strictEqual(none.volumeStyleOffered, false, 'not offered without LG\'s volume view (a B8, webOS 11)');
+    assert.strictEqual(none.volumeStyle, 'lg');
+    rk.setVolumeStyle('dial', guard(function (refused) {
+      assert.strictEqual(refused.ok, false, 'nor can it be chosen there');
+      fs.writeFileSync(starfish, 'BaseView { property int v: LS.audioService.volume }');
+      init();
+      rk.setVolumeStyle('round', guard(function (bad) {
+        assert.strictEqual(bad.ok, false, 'only lg, dial or slim');
+        rk.setVolumeStyle('dial', guard(function (on) {
+          assert.ok(on.ok, on.error);
+          assert.ok(ours(), 'the filter goes in with no key set');
+          assert.strictEqual(tv.keys.volumeStyle, 'dial', 'and is told the look');
+          assert.strictEqual(tv.keys.volumeHdrDim, undefined, 'dimming is on unless switched off');
+          assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).volumeStyle, 'dial', 'kept in the file');
+          assert.strictEqual(tv.hdr, false, 'the server follows HDR: SDR now');
+          picture = { hdr_mode: 'hdr10' };
+          setTimeout(function () {
+            assert.strictEqual(tv.hdr, true, 'and writes it as HDR starts');
+            rk.getRemoteKeys(guard(function (r) {
+              assert.strictEqual(r.volumeStyleOffered, true);
+              assert.strictEqual(r.volumeStyle, 'dial');
+              assert.strictEqual(r.volumeHdrDim, true);
+              rk.setVolumeHdrDim(false, guard(function (dimOff) {
+                assert.ok(dimOff.ok, dimOff.error);
+                assert.strictEqual(tv.keys.volumeHdrDim, false, 'dimming off reaches the filter');
+                assert.strictEqual(tv.hdr, false, 'and HDR is no longer followed, left as not HDR');
+                rk.setVolumeStyle('slim', guard(function (slim) {
+                  assert.ok(slim.ok, slim.error);
+                  assert.strictEqual(tv.keys.volumeStyle, 'slim');
+                  rk.setVolumeHdrDim(true, guard(function () {
+                    rk.setVolumeStyle('lg', guard(function (back) {
+                      assert.ok(back.ok, back.error);
+                      assert.strictEqual(tv.keys.volumeStyle, undefined, 'LG\'s own: the filter leaves the volume alone');
+                      assert.strictEqual(fs.existsSync(MAP), false, 'and nothing is kept');
+                      console.log('  \u2713 the volume display is offered only where LG\'s volume view reads LS.audioService, puts the filter in, reaches it, and follows HDR while dimming is on');
+                      init();
+                      fs.unlinkSync(starfish);
+                      next();
+                    }));
+                  }));
+                }));
+              }));
+            }));
+          }, 1200);
+        }));
+      }));
+    }));
+  }));
+});
+
 // 'No bar': the keys still change the brightness, and nothing opens or stays on the TV for them.
 step(function (next) {
   var barOpened = function (f) { return f.launched.filter(function (l) { return l.id === 'com.tvweb.inputbar'; }); };
@@ -1494,6 +1734,41 @@ step(function (next) {
   }));
 });
 
+step(function (next) {
+  var src = rk.filterSource();
+  assert.ok(src.indexOf('codes["kbdF1"] = Qt.Key_F1') !== -1, 'F1 is in the map');
+  assert.ok(src.indexOf('codes["kbdF12"] = Qt.Key_F12') !== -1, 'F12 is in the map');
+  // The TV rewrites Ctrl chords before any filter runs, so nothing here waits on Ctrl.
+  assert.strictEqual(src.indexOf('glasshouseCtrlKeyCodes'), -1, 'no Ctrl map is generated');
+  assert.strictEqual(src.indexOf('Qt.Key_Control'), -1, 'the filter does not track Ctrl');
+  console.log('  ✓ the F-keys are in the filter and nothing depends on Ctrl, which the TV rewrites');
+  next();
+});
+
+// webOS 11 has no JavaScript filters. A TV whose keys come from the WebOS module
+// alone still has keys to set, but none of the F-keys: there is no filter of
+// Glasshouse's for a keyboard key to be taken by.
+step(function (next) {
+  var nativeDir = path.join(dir, 'KeyFiltersNative');
+  fs.mkdirSync(nativeDir);
+  fs.writeFileSync(path.join(nativeDir, 'keyfilter.txt'), 'Qt.Key_F1 Qt.Key_F2');
+  var plugin = path.join(stateDir, 'libpluginnofilter.so');
+  fs.writeFileSync(plugin, 'x\u0000Key_webOS_ChannelUp\u0000Key_webOS_ChannelDown\u0000');
+  rk.init({ luna: luna, stateDir: stateDir, filtersDir: nativeDir, webosPlugin: plugin });
+  rk.getRemoteKeys(guard(function (r) {
+    var names = r.keys.map(function (k) { return k.key; });
+    assert.deepEqual(names.filter(function (n) { return /^channel/.test(n); }), ['channelup', 'channeldown'],
+      'the keys the WebOS module defines are still offered');
+    assert.deepEqual(names.filter(function (n) { return /^kbd/.test(n); }), [], 'no keyboard keys without JavaScript filters');
+    fs.unlinkSync(plugin);
+    fs.unlinkSync(path.join(nativeDir, 'keyfilter.txt'));
+    fs.rmdirSync(nativeDir);
+    rk.init({ luna: luna, stateDir: stateDir, filtersDir: filtersDir });
+    console.log('  ✓ where the key filters are not JavaScript, the module\'s keys are offered and no keyboard key is');
+    next();
+  }));
+});
+
 // The keys of the remotes in use: those on none of them are marked, only where all are known
 step(function (next) {
   var known = { id: 'A', title: 'Remote A', complete: true, image: 'generic.png', keys: { netflix: 'measured', amazon: 'measured' } };
@@ -1503,6 +1778,8 @@ step(function (next) {
   rk.getRemoteKeys(guard(function (r) {
     var off = r.keys.filter(function (k) { return k.offRemote; }).map(function (k) { return k.key; });
     assert.ok(off.length > 0 && off.indexOf('netflix') === -1 && off.indexOf('amazon') === -1, 'keys the remote lacks are marked, its own are not');
+    assert.ok(r.keys.some(function (k) { return k.key === 'kbdF1'; }), 'the F-keys are offered here');
+    assert.ok(!off.some(function (n) { return /^kbd/.test(n); }), 'a keyboard\'s F-keys are on no remote, and never marked off one');
     assert.ok(off.indexOf('red') !== -1);
     assert.strictEqual(r.remotes.canFold, true);
     assert.strictEqual(r.remotes.folding, true);

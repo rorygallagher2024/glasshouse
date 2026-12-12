@@ -15,7 +15,7 @@ The **Control** tab, `/?tab=control`, turns the TV into a locally controlled dev
   * **Backspace in an empty box** does nothing: it is not sent to the TV, and does not act as Back, which would leave a search such as YouTube's. The box cannot read what the TV's field holds, so it only knows what was typed into it; Backspace deletes that, and a field that already had text before the box was used keeps it.
 * **Keyboard:** while the Control tab is open, a computer's keyboard works as the remote: the arrow keys, Enter for OK, Esc or Backspace for Back, H for Home, M for Settings, Space for play or pause and K for mute. Keys typed into a field, or pressed with Ctrl, Alt or Cmd, are left to the page.
 * **Media playback:** Dedicated transport controls (Play, Pause, Stop, Rewind, Fast Forward) for active media players.
-* **Volume and mute:** Volume slider, precision step buttons (`+` and `-`), and a one-click mute toggle.
+* **Volume and mute:** Volume slider, precision step buttons (`+` and `-`), and a one-click mute toggle. In the [Android app](../apps/android.md) 0.9.0 or later, the phone's volume keys step the TV's volume while this tab shows.
 * **Source selection:** One-click switching across active TV inputs, including HDMI ports and Live TV, with an active indicator marking the current display source.
 
 ## The remote on its own

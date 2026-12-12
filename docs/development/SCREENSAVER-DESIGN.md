@@ -234,8 +234,8 @@ saver is the one on the TV, the server answers for its configured entities and
 would. The `entities` map in `saver.json` supplies the default entity ID for each
 slot, which users can override (along with an optional display `label`) on the
 **Screensaver** tab without editing `saver.json`. It needs `homeAssistant.url`
-and `homeAssistant.token` configured via the **HA & MQTT** tab
-(**Home Assistant API**) or `config.json`; without them the address answers 503
+and `homeAssistant.token` configured via the **Home Assistant** tab
+(**Connect to Home Assistant**) or `config.json`; without them the address answers 503
 and the screen saver draws whatever it can without it.
 
 A saver with many readings can declare `ha-all` in `uses` instead, and read

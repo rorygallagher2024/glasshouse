@@ -1,5 +1,5 @@
 /*
- * lib/iptv-memory.js - how much memory an Internet TV job asks of the TV
+ * lib/iptv-memory.js - how much memory an IPTV job asks of the TV
  *
  * Two modes:
  *   - normal uses the set figures: a job needs 210 MB available and may keep

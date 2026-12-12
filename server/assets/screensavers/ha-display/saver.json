@@ -3,6 +3,7 @@
   "version": "1.1.0",
   "name": {
     "en": "Home Assistant: Data Display",
+    "cs": "Home Assistant: Zobrazení dat",
     "ar": "Home Assistant: عرض البيانات",
     "es": "Home Assistant: Pantalla de datos",
     "de": "Home Assistant: Datenanzeige",
@@ -15,10 +16,12 @@
     "pt-br": "Home Assistant: Visor de dados",
     "ru": "Home Assistant: Экран данных",
     "sv": "Home Assistant: Datavisning",
+    "tr": "Home Assistant: Veri ekranı",
     "vi": "Home Assistant: Hiển thị dữ liệu"
   },
   "description": {
     "en": "Cycles through 2 to 100 Home Assistant entities one at a time on black.",
+    "cs": "Postupně střídá 2 až 100 entit z Home Assistantu, vždy jednu na černém pozadí.",
     "ar": "يعرض من 2 إلى 100 كيان من Home Assistant بالتتابع واحداً تلو الآخر على خلفية سوداء.",
     "es": "Alterna entre 2 y 100 entidades de Home Assistant una por una sobre negro.",
     "de": "Wechselt nacheinander durch 2 bis 100 Home Assistant-Entitäten auf Schwarz.",
@@ -31,6 +34,7 @@
     "pt-br": "Alterna entre 2 e 100 entidades do Home Assistant uma por vez sobre fundo preto.",
     "ru": "Поочерёдно показывает от 2 до 100 сущностей Home Assistant на чёрном фоне.",
     "sv": "Växlar mellan 2 till 100 Home Assistant-entiteter, en i taget, på svart.",
+    "tr": "Siyah üzerinde 2 ile 100 arası Home Assistant varlığını tek tek sırayla gösterir.",
     "vi": "Lần lượt xoay vòng từ 2 đến 100 thực thể Home Assistant trên nền đen."
   },
   "license": "MIT",
@@ -44,6 +48,7 @@
   "choices": {
     "label": {
       "en": "Cycle speed",
+      "cs": "Rychlost střídání",
       "ar": "سرعة التبديل",
       "es": "Velocidad del ciclo",
       "de": "Wechselintervall",
@@ -56,6 +61,7 @@
       "pt-br": "Velocidade do ciclo",
       "ru": "Скорость смены",
       "sv": "Växlingstakt",
+      "tr": "Geçiş hızı",
       "vi": "Tốc độ chuyển"
     },
     "default": "10s",
@@ -64,6 +70,7 @@
         "id": "5s",
         "name": {
           "en": "Every 5 seconds",
+          "cs": "Každých 5 sekund",
           "ar": "كل 5 ثوانٍ",
           "es": "Cada 5 segundos",
           "de": "Alle 5 Sekunden",
@@ -76,6 +83,7 @@
           "pt-br": "A cada 5 segundos",
           "ru": "Каждые 5 секунд",
           "sv": "Var 5:e sekund",
+          "tr": "5 saniyede bir",
           "vi": "Mỗi 5 giây"
         },
         "value": "5000"
@@ -84,6 +92,7 @@
         "id": "10s",
         "name": {
           "en": "Every 10 seconds",
+          "cs": "Každých 10 sekund",
           "ar": "كل 10 ثوانٍ",
           "es": "Cada 10 segundos",
           "de": "Alle 10 Sekunden",
@@ -96,6 +105,7 @@
           "pt-br": "A cada 10 segundos",
           "ru": "Каждые 10 секунд",
           "sv": "Var 10:e sekund",
+          "tr": "10 saniyede bir",
           "vi": "Mỗi 10 giây"
         },
         "value": "10000"
@@ -104,6 +114,7 @@
         "id": "15s",
         "name": {
           "en": "Every 15 seconds",
+          "cs": "Každých 15 sekund",
           "ar": "كل 15 ثانية",
           "es": "Cada 15 segundos",
           "de": "Alle 15 Sekunden",
@@ -116,6 +127,7 @@
           "pt-br": "A cada 15 segundos",
           "ru": "Каждые 15 секунд",
           "sv": "Var 15:e sekund",
+          "tr": "15 saniyede bir",
           "vi": "Mỗi 15 giây"
         },
         "value": "15000"
@@ -124,6 +136,7 @@
         "id": "30s",
         "name": {
           "en": "Every 30 seconds",
+          "cs": "Každých 30 sekund",
           "ar": "كل 30 ثانية",
           "es": "Cada 30 segundos",
           "de": "Alle 30 Sekunden",
@@ -136,6 +149,7 @@
           "pt-br": "A cada 30 segundos",
           "ru": "Каждые 30 секунд",
           "sv": "Var 30:e sekund",
+          "tr": "30 saniyede bir",
           "vi": "Mỗi 30 giây"
         },
         "value": "30000"
@@ -144,6 +158,7 @@
         "id": "60s",
         "name": {
           "en": "Every minute",
+          "cs": "Každou minutu",
           "ar": "كل دقيقة",
           "es": "Cada minuto",
           "de": "Jede Minute",
@@ -156,6 +171,7 @@
           "pt-br": "A cada minuto",
           "ru": "Каждую минуту",
           "sv": "Varje minut",
+          "tr": "Dakikada bir",
           "vi": "Mỗi phút"
         },
         "value": "60000"

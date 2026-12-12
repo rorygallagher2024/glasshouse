@@ -116,10 +116,15 @@ function renderPicture(d, fromPoll) {
   if (fromPoll && shown === pictureShown) return;
   if (fromPoll && document.activeElement && document.activeElement.closest('#picpane select, #picpane input')) return;
   pictureShown = shown;
+  pictureWritable = !!d.writable;
+  lastPictureDim = d.dimension || {};
+  lastPictureInputs = d.inputs || null;
 
   const rows = d.rows || [];
   // Shown once the settings are on the page, not alone while they load.
   if (q('pic-export-table')) q('pic-export-table').hidden = !rows.length;
+  // Reset only where it would change something the tab shows, and can.
+  if (q('pic-reset-row')) q('pic-reset-row').hidden = !d.writable || !rows.some(r => r.def !== undefined);
   const mode = rows.find(r => r.id === 'pictureMode');
   const dim = d.dimension || {};
   q('pic-now').hidden = !mode;
@@ -146,11 +151,13 @@ function renderPicture(d, fromPoll) {
       (off ? '<div class="sub pic-off-note">' + esc(t('pic.offNote', 'Greyed out: not available in the current picture mode, or for what is on screen.')) + '</div>' : '') +
       '<div class="prot-table">' + list.map(pictureRow).join('') + '</div>';
   });
-  const wb = rows.filter(r => r.group === 'whiteBalance');
+  const wb = rows.filter(r => r.group === 'whiteBalance' && r.type !== 'points');
+  const points = rows.find(r => r.type === 'points');
   if (wb.length) {
     html += '<details class="pv-d pic-fold" data-fold="wb"><summary><span class="pic-fold-t"><span>' + esc(t('pic.whiteBalance', 'White balance')) + '</span>' +
       '<span class="pv-sub">' + esc(t('pic.whiteBalance.desc', 'Two-point calibration of the white point: gain sets each colour in the bright tones, offset in the dark. Leave at 0 without a meter.')) + '</span></span></summary>' +
-      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div></details>';
+      '<div class="prot-table pic-wb">' + wb.map(pictureRow).join('') + '</div>' + (points ? pointsTable(points) : '') +
+      (pictureWritable ? wbResetRow() : '') + '</details>';
   }
   const cms = rows.filter(r => r.group === 'cms');
   if (cms.length) html += cmsFold(cms);
@@ -166,12 +173,127 @@ function pictureOff(r) {
   return r.active === false && !r.inactive && r.section === 'picture';
 }
 
+/*
+ * LG's default for a setting in this picture mode, shown the way the control
+ * itself would: a mark under a slider at LG's value, which puts it back when
+ * clicked, (default) beside LG's value in a list, and for a switch a line in
+ * its description where it differs.
+ * Nothing changes colour, as a setting moved from LG's value is not a fault.
+ */
+let pictureWritable = false;
+function pictureDefaultShown(r) {
+  if (r.type === 'switch') return r.def ? t('common.on', 'On') : t('common.off', 'Off');
+  if (r.type === 'choice') return ((r.choices || []).find(c => c.value === r.def) || { label: String(r.def) }).label;
+  return lgsNumber(r.min, r.def, r.track || 'signed');
+}
+// A choice's list with LG's value named as the default.
+function pictureWithDefault(r) {
+  if (r.def === undefined || r.type !== 'choice' || !r.choices) return r;
+  return Object.assign({}, r, { choices: r.choices.map(c => c.value === r.def
+    ? { value: c.value, label: t('pic.defaultOption', '{value} (default)', { value: c.label }) } : c) });
+}
+// The control's HTML with LG's default added: after any aria-label, which goes
+// on the control's first select or button.
+function pictureDefaultMark(r, html, setTo) {
+  if (r.def === undefined) return html;
+  const label = t('pic.defaultIs', 'Default value: {value}', { value: pictureDefaultShown(r) });
+  if (r.type === 'switch') {
+    // A switch has no scale to mark, so where it differs from LG's value, its description says so.
+    if (r.on === r.def) return html;
+    return html.replace('<div class="prot-desc">' + esc(r.desc), '<div class="prot-desc">' + esc(r.desc) + ' <span class="pic-def-note">' + esc(label) + '.</span>');
+  }
+  if (r.type !== 'number' || !(r.max > r.min) || r.def < r.min || r.def > r.max) return html;
+  const at = (r.def - r.min) / (r.max - r.min);
+  const style = ' style="--at:' + at.toFixed(4) + '"';
+  const tick = pictureWritable && r.active !== false
+    ? '<button type="button" class="pic-tick"' + style + ' data-lgs-def="' + esc(r.id) + '" data-def="' + esc(JSON.stringify(setTo === undefined ? r.def : setTo)) + '"' +
+      ' title="' + esc(label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '" aria-label="' + esc(r.title + ': ' + label + '. ' + t('pic.defaultSet', 'Put back LG’s default')) + '"></button>'
+    : '<span class="pic-tick"' + style + ' title="' + esc(label) + '"></span>';
+  return html.replace(/(<input type="range"[^>]*>)/, '<span class="pic-rng">$1' + tick + '</span>');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('#picpane button[data-lgs-def]');
+  if (!b) return;
+  e.preventDefault();
+  b.disabled = true;
+  const value = JSON.parse(b.dataset.def);
+  const el = { dataset: { lgs: b.dataset.lgsDef }, closest: () => q('pic-groups') };
+  setLgs(el, value);
+});
+
+// The Reset in LG's Picture menu: every setting of this picture mode, for this
+// input, back to LG's.
+async function resetPicture() {
+  const button = q('pic-reset');
+  if (button.disabled) return;
+  const mode = q('pic-mode').textContent;
+  if (!confirm(t('pic.resetConfirm', 'Reset {mode} to LG’s default settings?\n\nEvery picture setting of {mode} for {input} goes back to how LG set it. Other inputs and picture modes, and the aspect ratio, stay as they are. This cannot be undone.',
+    { mode, input: pictureInput(lastPictureDim, lastPictureInputs) }))) return;
+  button.disabled = true;
+  // sendCommand shows a refusal, such as an ISF-locked mode, as it does any other.
+  await sendCommand('pictureReset');
+  button.disabled = false;
+  loadPicture();
+}
+// The Reset in LG's White Balance menu, at the end of the fold.
+function wbResetRow() {
+  return '<div class="prot-table pic-wb-reset"><div class="prot-row"><div class="prot-main"><div class="prot-title">' +
+    esc(t('pic.wbResetTitle', 'Reset white balance')) + '</div><div class="prot-desc">' +
+    esc(t('pic.wbResetDesc', 'Puts the white balance of this picture mode, for this input, back to LG’s defaults, as Reset in LG’s own White Balance menu does.')) +
+    '</div></div><div class="prot-status"><button type="button" class="pill idle" id="pic-wb-reset" onclick="resetWhiteBalance()">' +
+    esc(t('pic.reset', 'Reset')) + '</button></div></div></div>';
+}
+
+async function resetWhiteBalance() {
+  const button = q('pic-wb-reset');
+  if (!button || button.disabled) return;
+  const mode = q('pic-mode').textContent;
+  if (!confirm(t('pic.wbResetConfirm', 'Reset the white balance of {mode} to LG’s defaults?\n\nThe method, gain, offset and every point of {mode} for {input} go back to how LG set them. Other inputs and picture modes stay as they are. This cannot be undone.',
+    { mode, input: pictureInput(lastPictureDim, lastPictureInputs) }))) return;
+  button.disabled = true;
+  await sendCommand('whiteBalanceReset');
+  button.disabled = false;
+  loadPicture();
+}
+let lastPictureDim = {};
+let lastPictureInputs = null;
+
 function pictureRow(r) {
   const off = pictureOff(r);
   // The control stays disabled; the note is the group's, under its heading.
-  let html = lgsRow(r);
+  let html = lgsRow(pictureWithDefault(r));
   if (off) html = html.replace(' ' + esc(lgsInactive(r)), '').replace('<div class="prot-row">', '<div class="prot-row pic-off">');
-  return html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  html = html.replace(/<(select|button)\b/, '<$1 aria-label="' + esc(r.title) + '"');
+  return pictureDefaultMark(r, html);
+}
+
+/*
+ * Multipoint white balance: a row for each signal level, from the darkest,
+ * and a slider for each colour and the brightness the TV keeps at it. LG's
+ * default is marked on each, as on the other sliders.
+ */
+function pointsTable(r) {
+  const names = { red: t('pic.cms.red', 'Red'), green: t('pic.cms.green', 'Green'), blue: t('pic.cms.blue', 'Blue'),
+    luminance: t('pic.cms.luminance', 'Luminance') };
+  const off = r.active === false;
+  // HDR methods name their points by code value rather than a percentage.
+  const code = r.unit === 'code';
+  const cell = (ch, i, level) => {
+    const title = code ? t('pic.wb.codeTitle', '{colour} at code value {level}', { colour: names[ch.channel], level })
+      : t('pic.wb.pointTitle', '{colour} at {level}%', { colour: names[ch.channel], level });
+    const row = { id: r.id, section: 'picture', type: 'number', title, min: ch.min, max: ch.max, value: ch.values[i],
+      track: ch.channel === 'luminance' ? undefined : ch.channel, active: off || ch.active === false ? false : undefined,
+      def: ch.def ? ch.def[i] : undefined };
+    const html = lgsControl(row).replace('<input type="range"', '<input type="range" data-wbp="' + i + ':' + ch.channel + '"');
+    return '<div><span class="pic-part">' + esc(names[ch.channel]) + '</span>' +
+      pictureDefaultMark(row, html, row.def === undefined ? undefined : { point: i, channel: ch.channel, value: row.def }) + '</div>';
+  };
+  return '<div class="pic-wbp-t">' + esc(r.title) + '</div><div class="sub pic-wbp-d">' + esc(r.desc) +
+    (off ? ' ' + esc(lgsInactive(r)) : '') + '</div>' +
+    '<div class="pic-cms pic-wbp' + (off ? ' off' : '') + '" style="--wbp-n:' + r.channels.length + '"><div class="hh">' + esc(code ? t('pic.wb.code', 'Code value') : t('pic.wb.level', 'Signal level')) + '</div>' +
+    r.channels.map(ch => '<div class="hh">' + esc(names[ch.channel]) + '</div>').join('') +
+    r.levels.map((level, i) => '<div class="in">' + esc(level) + (code ? '' : '%') + '</div>' + r.channels.map(ch => cell(ch, i, level)).join('')).join('') +
+    '</div>';
 }
 
 // Six colours down, saturation, hue and luminance across, each colour named
@@ -184,12 +306,12 @@ function cmsFold(rows) {
   // Colour adjustment, where it switches them on, heads them, with why they are greyed out.
   const gate = rows.find(r => !r.cms);
   const off = rows.find(r => r.cms && r.inactive);
-  const head = (gate ? '<div class="prot-table pic-cms-gate">' + lgsRow(gate) + '</div>' : '') +
+  const head = (gate ? '<div class="prot-table pic-cms-gate">' + pictureRow(gate) + '</div>' : '') +
     (off ? '<div class="sub pic-cms-note">' + esc(lgsInactive(off)) + '</div>' : '');
   // On a phone the columns stack, so each slider carries its own label.
   const cell = (c, part) => {
     const r = rows.find(x => x.cms === c && x.part === part[0]);
-    return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? lgsControl(r) : '<span class="na">&mdash;</span>') + '</div>';
+    return '<div><span class="pic-part">' + esc(part[1]) + '</span>' + (r ? pictureDefaultMark(r, lgsControl(r)) : '<span class="na">&mdash;</span>') + '</div>';
   };
   return '<details class="pv-d pic-fold" data-fold="cms"><summary><span class="pic-fold-t"><span>' + esc(t('pic.cms', 'Colour management')) + '</span>' +
     '<span class="pv-sub">' + esc(t('pic.cms.desc', 'Adjusts one colour at a time: how strong it is, which way its hue leans, and how bright it is.')) + '</span></span></summary>' +

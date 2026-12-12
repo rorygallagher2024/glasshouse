@@ -71,7 +71,8 @@ assert.deepEqual(writes.slice(1), [
 ]);
 console.log('  ✓ choices and numbers write only values the setting takes');
 
-// 4. Choices and ranges follow what the TV describes; text numbers stay text
+// 4. Choices and ranges follow what the TV describes; sound numbers write as
+// JSON numbers even when factory defaults read back as text.
 stored.sound = { soundMode: 'standard', audioBalance: '0' };
 described.sound = [
   { key: 'soundMode', values: { arrayExt: [{ value: 'standard' }, { value: 'movie' }, { value: 'news', visible: false }] } },
@@ -84,8 +85,8 @@ lgs.collect(['sound'], function (r) {
   assert.strictEqual(by.audioBalance.value, 0);
 });
 lgs.set('audioBalance', -5, function (r) { assert.strictEqual(r.ok, true); });
-assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { audioBalance: '-5' } });
-console.log('  ✓ choices are the TV\'s own, and numbers kept as text are written as text');
+assert.deepEqual(writes[writes.length - 1], { category: 'sound', settings: { audioBalance: -5 } });
+console.log('  ✓ choices are the TV\'s own, and sound numbers write as JSON numbers');
 
 // A value set outside the list is kept, by its own name
 stored.sound.soundOutput = 'wisa_speaker';
@@ -192,7 +193,7 @@ lgs.collect('picture', function (r) {
   assert.strictEqual(by.skinColor.value, 0);
   assert.strictEqual(by.backlight.value, 80, 'a number kept as text reads as a number');
   assert.strictEqual(by.hdrDynamicToneMapping, undefined, 'a setting LG hides is left out');
-  assert.strictEqual(by.blackLevel, undefined, 'an app\'s Video Range, kept per colour system, is left out');
+  assert.strictEqual(by.blackLevel, undefined, 'Video Range kept per colour system, with none on screen known, is left out');
   assert.strictEqual(by.edgeEnhancer, undefined, 'a key the TV keeps but does not describe is left out');
   assert.strictEqual(by.truMotionMode.value, 'off');
   assert.strictEqual(by.arcPerApp.value, 'original');
@@ -378,6 +379,48 @@ lgs.reapply(function () {
   });
 });
 
+// The pointer's speed and size, as a C2 and a B8 keep them in option.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var written = [];
+  var option = { livePromotion: 'off', pointerSpeed: 'normal', pointerSize: 'small', pointerShape: 'auto', pointerAlignment: 'off' };
+  var desc = [
+    { key: 'pointerSpeed', values: { arrayExt: [{ value: 'slow' }, { value: 'normal' }, { value: 'fast' }] } },
+    { key: 'pointerSize', values: { arrayExt: [{ value: 'small' }, { value: 'medium' }, { value: 'large' }] } }
+  ];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.category === 'option' ? desc : [] });
+      cb({ returnValue: true, settings: payload.category === 'option' ? option : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: desc.filter(function (x) { return x.key === payload.keys[0]; }) });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  var seen = null;
+  fresh.collect('pointer', function (r) { seen = r; });
+  assert.deepEqual(seen.rows.map(function (x) { return x.id; }), ['pointerSpeed', 'pointerSize']);
+  assert.strictEqual(seen.rows[0].value, 'normal');
+  assert.deepEqual(seen.rows[1].choices.map(function (c) { return c.value; }), ['small', 'medium', 'large']);
+  fresh.set('pointerSize', 'large', function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('pointerSpeed', 'turbo', function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(written, [{ category: 'option', settings: { pointerSize: 'large' } }]);
+  // A TV that keeps the keys but describes them as not shown offers neither.
+  desc = [
+    { key: 'pointerSpeed', ui: { visible: false }, values: desc[0].values },
+    { key: 'pointerSize', ui: { visible: false }, values: desc[1].values }
+  ];
+  fresh.collect('pointer', function (r) { seen = r; }, 1, 1);
+  assert.deepEqual(seen.rows, []);
+  fresh.set('pointerSize', 'medium', function (r) { assert.strictEqual(r.ok, false); });
+  assert.strictEqual(written.length, 1);
+  console.log('  ✓ the pointer\'s speed and size are offered where the TV shows them, and write only LG\'s values');
+})();
+
 // Descriptions may be kept longer than the values, never shorter.
 (function () {
   delete require.cache[require.resolve('../server/lib/lgsettings')];
@@ -403,6 +446,462 @@ lgs.reapply(function () {
   fresh.collect('promotions', function () {});
   assert.ok(ttls.desc.every(function (t) { return t === 30000; }));
   console.log('  ✓ descriptions are kept as long as asked, and never less than the values');
+})();
+
+// AV sync bypass reads on/off, writes to sound, and stays absent when missing.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var soundState = { soundOutput: 'tv_speaker', avSyncBypass: 'off' };
+  var written = [];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: [] });
+      cb({ returnValue: true, settings: payload.category === 'sound' ? soundState : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: [] });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  fresh.collect(['sound'], function (r) {
+    var row = r.rows.filter(function (x) { return x.id === 'avSyncBypass'; })[0];
+    assert.ok(row, 'avSyncBypass row offered when present');
+    assert.strictEqual(row.section, 'sound');
+    assert.strictEqual(row.on, false);
+  });
+  fresh.set('avSyncBypass', true, function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('avSyncBypass', false, function (r) { assert.strictEqual(r.ok, true); });
+  assert.deepEqual(written, [
+    { category: 'sound', settings: { avSyncBypass: 'on' } },
+    { category: 'sound', settings: { avSyncBypass: 'off' } }
+  ]);
+  soundState = { soundOutput: 'tv_speaker' };
+  fresh.collect(['sound'], function (r) {
+    assert.strictEqual(r.rows.some(function (x) { return x.id === 'avSyncBypass'; }), false, 'absent when TV lacks key');
+  });
+  console.log('  ✓ AV sync bypass reads on/off, writes to sound, and is omitted when absent');
+})();
+
+// Additional B8/C2 sound controls narrow ranges and choices, suppress soundOptimizer via unless, and hide invisible keys.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var written = [];
+  var soundState = {
+    supportATMOS: 'off',
+    smartSoundMode: 'off',
+    magicSpaceSound: 'off',
+    tvSetupConfiguration: 'stand',
+    soundOptimizer: 'normal',
+    volumeControl: 'medium',
+    digitalAudioPriority: 'dobyDigitalPlus',
+    tvPowerSound: 'off',
+    avSync: 'on',
+    avSyncSpeaker: '5',
+    avSyncSpdif: '12'
+  };
+  var soundDesc = [
+    { key: 'supportATMOS', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'smartSoundMode', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'magicSpaceSound', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'off' }, { value: 'standard' }, { value: 'bass' }, { value: 'treble' }] } },
+    { key: 'tvSetupConfiguration', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'stand' }, { value: 'wall_mount' }] } },
+    { key: 'soundOptimizer', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'normal' }, { value: 'stand' }, { value: 'wall_mount' }] } },
+    { key: 'volumeControl', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'low' }, { value: 'medium' }, { value: 'high' }] } },
+    { key: 'digitalAudioPriority', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'auto' }, { value: 'mpeg' }, { value: 'dolbyDigital' }, { value: 'dobyDigitalPlus' }, { value: 'heAaC' }] } },
+    { key: 'tvPowerSound', ui: { visible: false, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'avSync', ui: { visible: true, active: true }, values: { arrayExt: [{ value: 'on' }, { value: 'off' }] } },
+    { key: 'avSyncSpeaker', ui: { visible: true, active: true }, values: { range: { min: 0, max: 15, interval: 1 } } },
+    { key: 'avSyncSpdif', ui: { visible: true, active: true }, values: { range: { min: 0, max: 15, interval: 1 } } }
+  ];
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: payload.category === 'sound' ? soundDesc : [] });
+      cb({ returnValue: true, settings: payload.category === 'sound' ? soundState : {} });
+    },
+    luna: function (uri, payload, cb) {
+      if (/Desc$/.test(uri)) return cb({ returnValue: true, results: soundDesc.filter(function (d) { return d.key === payload.keys[0]; }) });
+      written.push(payload);
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {}
+  });
+  fresh.collect(['sound'], function (r) {
+    var by = {};
+    r.rows.forEach(function (x) { by[x.id] = x; });
+    assert.strictEqual(by.supportATMOS.on, false);
+    assert.strictEqual(by.smartSoundMode.group, 'tuning');
+    assert.deepEqual(by.magicSpaceSound.choices.map(function (c) { return c.value; }), ['off', 'standard', 'bass', 'treble']);
+    assert.ok(by.tvSetupConfiguration, 'tvSetupConfiguration present');
+    assert.strictEqual(by.soundOptimizer, undefined, 'soundOptimizer hidden when tvSetupConfiguration exists');
+    assert.strictEqual(by.digitalAudioPriority.value, 'dobyDigitalPlus');
+    assert.strictEqual(by.tvPowerSound, undefined, 'invisible tvPowerSound hidden on B8');
+    assert.strictEqual(by.avSync.group, 'avsync');
+    assert.strictEqual(by.avSyncSpeaker.max, 15, 'range narrowed to TV 0..15');
+    assert.strictEqual(by.avSyncSpdif.value, 12);
+  });
+  fresh.set('avSyncSpeaker', 16, function (r) { assert.strictEqual(r.ok, false, 'out-of-range delay rejected'); });
+  fresh.set('avSyncSpeaker', 8, function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('digitalAudioPriority', 'dolbyDigital', function (r) { assert.strictEqual(r.ok, true); });
+  fresh.set('tvPowerSound', true, function (r) { assert.strictEqual(r.ok, false, 'hidden tvPowerSound write refused'); });
+  assert.deepEqual(written, [
+    { category: 'sound', settings: { avSyncSpeaker: 8 } },
+    { category: 'sound', settings: { digitalAudioPriority: 'dolbyDigital' } }
+  ]);
+  console.log('  ✓ extended sound tuning and AV sync controls follow TV descriptions');
+})();
+
+// LG's defaults for the picture mode on screen, and its Reset.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  // A B8 in Expert (Dark Room) on HDMI 2, with Sharpness turned down.
+  var dim = { pictureMode: 'expert2', input: 'hdmi2', _3dStatus: '2d', dynamicRange: 'sdr' };
+  var settings = { pictureMode: 'expert2', backlight: '60', sharpness: 0, edgeEnhancer: 'off', energySaving: 'off',
+    pictureSettingModified: { expert2: true, cinema: true }, isfMode: { expert1: 'none', expert2: 'none' } };
+  var factory = { backlight: '60', sharpness: '10', energySaving: 'auto' };
+  var desc = { pictureMode: { values: { arrayExt: [{ value: 'expert2' }, { value: 'cinema' }] } },
+    backlight: { values: { range: { min: 0, max: 100 } } }, sharpness: { values: { range: { min: 0, max: 50 } } },
+    energySaving: { values: { arrayExt: [{ value: 'auto' }, { value: 'off' }] } } };
+  var factoryAsked = null, calls = [];
+  function answer(uri, payload) {
+    if (/getForegroundAppInfo$/.test(uri)) return { appId: 'com.webos.app.hdmi2' };
+    if (/Desc$/.test(uri)) {
+      return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
+        .map(function (k) { return { key: k, values: desc[k].values, ui: {} }; }) };
+    }
+    if (/getSystemSettingFactoryValue$/.test(uri)) {
+      factoryAsked = payload;
+      var got = {}, missing = [];
+      payload.keys.forEach(function (k) { if (factory[k] !== undefined) got[k] = factory[k]; else missing.push(k); });
+      return { returnValue: !missing.length, errorKey: missing, settings: got, dimension: { pictureMode: dim.pictureMode, input: dim.input } };
+    }
+    if (/getSystemSettings$/.test(uri)) {
+      if (payload.app_id) return { returnValue: true, settings: {} };
+      var out = {};
+      (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
+      return { returnValue: true, settings: out, dimension: dim };
+    }
+    calls.push({ method: uri.split('/').pop(), payload: payload });
+    return { returnValue: true };
+  }
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) { cb(answer(uri, payload)); },
+    clearLunaCache: function () {}
+  });
+  var by = {};
+  fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+  assert.strictEqual(by.backlight.def, 60, 'a default kept as text reads as a number');
+  assert.strictEqual(by.sharpness.def, 10);
+  assert.strictEqual(by.sharpness.value, 0);
+  assert.strictEqual(by.pictureMode.def, undefined, 'the mode itself has no default');
+  assert.strictEqual(by.energySaving.def, undefined, 'nor a setting the mode\'s Reset leaves alone');
+  assert.ok(factoryAsked.keys.indexOf('backlight') !== -1 && factoryAsked.keys.indexOf('pictureMode') === -1);
+  assert.strictEqual(factoryAsked.dimension, undefined, 'asked for the picture on screen');
+  console.log('  ✓ picture rows carry LG\'s default for the mode on screen, where it has one');
+
+  // The reset names the input, the mode and webOS 4's _3dStatus, then clears the mark.
+  var result = null;
+  fresh.resetPicture(function (r) { result = r; });
+  assert.deepEqual(result, { ok: true, pictureMode: 'expert2', input: 'hdmi2' });
+  assert.deepEqual(calls, [
+    { method: 'resetSystemSettings', payload: { category: 'picture', dimension: { input: 'hdmi2', pictureMode: 'expert2', _3dStatus: '2d' } } },
+    { method: 'setSystemSettings', payload: { category: 'picture', settings: { pictureSettingModified: { expert2: false, cinema: true } } } }
+  ]);
+  // A C2 reports no _3dStatus, and a mode never adjusted needs no mark cleared.
+  calls = [];
+  dim = { pictureMode: 'eco', input: 'dtv', dynamicRange: 'sdr' };
+  settings.pictureMode = 'eco';
+  settings.pictureSettingModified = { expert2: true, eco: false };
+  fresh.resetPicture(function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.deepEqual(calls, [{ method: 'resetSystemSettings', payload: { category: 'picture', dimension: { input: 'dtv', pictureMode: 'eco' } } }]);
+  console.log('  ✓ Reset puts back the picture mode on screen as LG\'s menu does, and clears its mark');
+
+  // An ISF-locked mode, and Gallery, are left alone.
+  calls = [];
+  settings.isfMode.eco = 'day';
+  fresh.resetPicture(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  settings.isfMode.eco = 'none';
+  dim.input = 'gallery';
+  fresh.resetPicture(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(calls, []);
+  console.log('  ✓ Reset leaves an ISF-locked mode and Gallery alone');
+
+  // White balance Reset sends the TV's own keyListForCopyWb, with no dimension,
+  // and leaves the mode marked as adjusted, as LG's White Balance menu does.
+  calls = [];
+  dim.input = 'hdmi2';
+  settings.pictureSettingModified = { eco: true };
+  settings.keyListForCopyWb = ['whiteBalanceMethod', 'whiteBalanceRed', 'colorTemperature'];
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(calls, [{ method: 'resetSystemSettings', payload: { category: 'picture',
+    keys: ['whiteBalanceMethod', 'whiteBalanceRed', 'colorTemperature'] } }]);
+  // A TV that lists none gets the B8's list.
+  calls = [];
+  delete settings.keyListForCopyWb;
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(calls[0].payload.keys.length, 15);
+  assert.ok(calls[0].payload.keys.indexOf('adjustingLuminance') !== -1 && calls[0].payload.dimension === undefined);
+  // Nor an ISF-locked mode, or Gallery.
+  calls = [];
+  settings.isfMode.eco = 'night';
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  settings.isfMode.eco = 'none';
+  dim.input = 'gallery';
+  fresh.resetWhiteBalance(function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(calls, []);
+  console.log('  ✓ White balance Reset sends the TV\'s own key list, as LG\'s menu does, and refuses ISF and Gallery');
+})();
+
+// Video Range kept for each colour system, as a C2 (webOS 9.2.2) and a B8
+// (4.4.3) keep it: the entry for dimensionInfo's colorSystem is shown and
+// changed, the others written back as they were.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var dim = { pictureMode: 'expert2', input: 'hdmi2', _3dStatus: '2d' };
+  var settings = { pictureMode: 'expert2', pictureSettingModified: { expert2: false },
+    blackLevel: { ntsc: 'auto', pal: 'auto', unknown: 'low' } };
+  var factory = { blackLevel: { ntsc: 'auto', pal: 'auto', unknown: 'high' } };
+  var colourSystem = 'unknown';
+  var desc = { pictureMode: { values: { arrayExt: [{ value: 'expert2' }] } },
+    blackLevel: { values: { arrayExt: [{ value: 'auto', visible: false }, { value: 'low' }, { value: 'high' }] } } };
+  var writes = [];
+  function answer(uri, payload) {
+    if (/getForegroundAppInfo$/.test(uri)) return { appId: 'com.webos.app.hdmi2' };
+    if (/Desc$/.test(uri)) {
+      return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
+        .map(function (k) { return { key: k, values: desc[k].values, ui: {} }; }) };
+    }
+    if (/getSystemSettingFactoryValue$/.test(uri)) return { returnValue: true, settings: factory };
+    if (/getSystemSettings$/.test(uri)) {
+      if (payload.app_id) return { returnValue: true, settings: {} };
+      if (payload.category === 'dimensionInfo') return { returnValue: true, settings: colourSystem ? { colorSystem: colourSystem } : {} };
+      var out = {};
+      (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
+      return { returnValue: true, settings: out, dimension: dim };
+    }
+    writes.push(payload);
+    return { returnValue: true };
+  }
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) { cb(answer(uri, payload)); },
+    clearLunaCache: function () {}
+  });
+  var by = {};
+  fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+  assert.strictEqual(by.blackLevel.value, 'low');
+  assert.strictEqual(by.blackLevel.def, 'high', 'the default is the entry for the colour system on screen');
+  assert.deepEqual(by.blackLevel.choices.map(function (c) { return c.value; }), ['low', 'high'], 'Auto, hidden on this input, is left out');
+  console.log('  ✓ Video Range kept per colour system shows the entry for the one on screen');
+
+  var result = null;
+  fresh.set('blackLevel', 'high', function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.deepEqual(writes, [{ category: 'picture', settings: {
+    blackLevel: { ntsc: 'auto', pal: 'auto', unknown: 'high' },
+    pictureSettingModified: { expert2: true } } }]);
+  console.log('  ✓ changing it writes that entry, the others as they were, and marks the mode adjusted');
+
+  // With no colour system reported, it is neither shown nor written.
+  colourSystem = null;
+  writes = [];
+  by = {};
+  fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+  assert.strictEqual(by.blackLevel, undefined);
+  fresh.set('blackLevel', 'low', function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(writes, []);
+
+  // A TV that keeps one value, as a G3 (webOS 9.2) does on HDMI, writes it as one.
+  settings.blackLevel = 'low';
+  fresh.set('blackLevel', 'high', function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(writes[0].settings.blackLevel, 'high');
+  console.log('  ✓ with no colour system known it is left alone; a single value is written as one');
+})();
+
+// Multipoint white balance, as LG's Settings app reads and writes it: a C2
+// (webOS 9.2.2) lists its 22 signal levels, a B8 (4.4.3) gives 20 as a range.
+(function () {
+  delete require.cache[require.resolve('../server/lib/lgsettings')];
+  var fresh = require('../server/lib/lgsettings');
+  var c2Levels = ['2.5', '5', '7.5'];
+  for (var lv = 10; lv <= 100; lv += 5) c2Levels.push(String(lv));
+  function zeros(n) { var z = []; for (var k = 0; k < n; k++) z.push(0); return z; }
+  var settings, desc, factory, writes, codeValues, master;
+  function c2() {
+    // The code values a C2 lists for its 540 nit mastering level.
+    codeValues = {
+      whiteBalanceCodeValue: { '540nit': ['15', '48', '135', '218', '282', '332', '374', '410', '442', '469', '496', '518', '541', '561', '578', '595', '613', '628', '641', '655', '669', '1023'],
+        '1000nit': zeros(22).map(String) },
+      whiteBalanceCodeValue10pt: { '540nit': ['321', '420', '468', '497', '528', '561', '590', '623', '652', '1023'] }
+    };
+    master = '540nit';
+    settings = { pictureMode: 'expert2', pictureSettingModified: { expert2: false }, whiteBalanceMethod: '22',
+      whiteBalanceIre: '100', whiteBalanceRed: zeros(22), whiteBalanceGreen: zeros(22), whiteBalanceBlue: zeros(22),
+      adjustingLuminance: zeros(22), whiteBalanceRed10pt: zeros(10), whiteBalanceIre10pt: '100' };
+    settings.whiteBalanceRed[11] = 3;
+    desc = { pictureMode: { values: { arrayExt: [{ value: 'expert2' }] } },
+      whiteBalanceMethod: { values: { arrayExt: [{ value: '2' }, { value: '10' }, { value: '22' }, { value: '22code', visible: false }] } },
+      whiteBalanceIre: { values: { arrayExt: c2Levels.map(function (v) { return { value: v }; }) } },
+      whiteBalanceIre10pt: { values: { arrayExt: ['10', '20', '30', '40', '50', '60', '70', '80', '90', '100'].map(function (v) { return { value: v }; }) } },
+      whiteBalanceRed: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      whiteBalanceGreen: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      whiteBalanceBlue: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      adjustingLuminance: { values: { range: { min: -50, max: 50, interval: 1 } } },
+      whiteBalanceRed10pt: { values: { range: { min: -50, max: 50, interval: 1 } } } };
+    factory = { whiteBalanceMethod: '2', whiteBalanceRed: zeros(22), whiteBalanceGreen: zeros(22), whiteBalanceBlue: zeros(22), adjustingLuminance: zeros(22) };
+    writes = [];
+  }
+  function answer(uri, payload) {
+    if (/getForegroundAppInfo$/.test(uri)) return { appId: 'com.webos.app.hdmi2' };
+    if (/Desc$/.test(uri)) {
+      return { returnValue: true, results: payload.keys.filter(function (k) { return desc[k]; })
+        .map(function (k) { return { key: k, values: desc[k].values, ui: desc[k].ui || {} }; }) };
+    }
+    if (/getSystemSettingValues$/.test(uri)) {
+      var lists = codeValues[payload.key];
+      if (!lists) return { returnValue: false };
+      var got = { returnValue: true };
+      Object.keys(lists).forEach(function (k) { got[k] = lists[k]; });
+      return got;
+    }
+    if (/getSystemSettingFactoryValue$/.test(uri)) {
+      var f = {};
+      payload.keys.forEach(function (k) { if (factory[k] !== undefined) f[k] = factory[k]; });
+      return { returnValue: true, settings: f };
+    }
+    if (/getSystemSettings$/.test(uri)) {
+      if (payload.app_id) return { returnValue: true, settings: {} };
+      if (payload.category === 'other') return { returnValue: true, settings: master ? { masterLuminanceLevel: master } : {} };
+      var out = {};
+      (payload.keys || Object.keys(settings)).forEach(function (k) { if (settings[k] !== undefined) out[k] = settings[k]; });
+      return { returnValue: true, settings: out, dimension: { input: 'hdmi3', pictureMode: 'expert2' } };
+    }
+    writes.push(payload);
+    return { returnValue: true };
+  }
+  fresh.init({
+    lunaCached: function (uri, payload, ttl, cb) { cb(answer(uri, payload)); },
+    luna: function (uri, payload, cb) { cb(answer(uri, payload)); },
+    clearLunaCache: function () {}
+  });
+  function rowsNow() {
+    var by = {};
+    fresh.collect('picture', function (r) { r.rows.forEach(function (x) { by[x.id] = x; }); });
+    return by;
+  }
+
+  c2();
+  var by = rowsNow();
+  assert.deepEqual(by.wbMethod.choices.map(function (c) { return c.value; }), ['2', '10', '22'], 'the code value method LG hides is left out');
+  assert.strictEqual(by.wbMethod.value, '22');
+  assert.strictEqual(by.wbMethod.def, '2');
+  var pts = by.wbPoints;
+  assert.deepEqual(pts.levels, c2Levels);
+  assert.deepEqual(pts.channels.map(function (c) { return c.channel; }), ['red', 'green', 'blue', 'luminance']);
+  assert.strictEqual(pts.levels[11], '50');
+  assert.strictEqual(pts.channels[0].values[11], 3);
+  assert.deepEqual([pts.channels[0].min, pts.channels[0].max, pts.channels[0].def[11]], [-50, 50, 0]);
+  assert.strictEqual(by['wbData.whiteBalanceRed'], undefined, 'the lists are not rows of their own');
+  assert.strictEqual(by['wbData.whiteBalanceIre'], undefined);
+  console.log('  ✓ multipoint white balance shows each point of the method on screen, with LG\'s default');
+
+  var result = null;
+  fresh.set('wbPoints', { point: 11, channel: 'red', value: 4 }, function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  var want = zeros(22); want[11] = 4;
+  assert.deepEqual(writes, [{ category: 'picture', settings: { whiteBalanceRed: want, pictureSettingModified: { expert2: true } } }]);
+  // Out of range, past the last point, or not a point at all, is refused.
+  writes = [];
+  [{ point: 11, channel: 'red', value: 51 }, { point: 22, channel: 'red', value: 1 }, { point: 1, channel: 'cyan', value: 1 },
+   { point: 1.5, channel: 'red', value: 1 }, 4].forEach(function (v) {
+    fresh.set('wbPoints', v, function (r) { assert.strictEqual(r.ok, false, JSON.stringify(v)); });
+  });
+  fresh.set('wbData.whiteBalanceRed', [1], function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(writes, []);
+  console.log('  ✓ a point is written as LG\'s menu writes it: the whole list, that entry changed, the mode marked');
+
+  // The 10-point method uses its own lists, and luminance only where the TV keeps one.
+  settings.whiteBalanceMethod = '10';
+  pts = rowsNow().wbPoints;
+  assert.strictEqual(pts.levels.length, 10);
+  assert.deepEqual(pts.channels.map(function (c) { return c.channel; }), ['red']);
+  fresh.set('wbPoints', { point: 4, channel: 'red', value: -2 }, function (r) { result = r; });
+  assert.strictEqual(writes[0].settings.whiteBalanceRed10pt[4], -2);
+  // Two points, and a code value method, have no points.
+  settings.whiteBalanceMethod = '2';
+  assert.strictEqual(rowsNow().wbPoints, undefined);
+  writes = [];
+  fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  // A list whose length does not match the levels is left alone.
+  settings.whiteBalanceMethod = '22';
+  settings.whiteBalanceRed = zeros(21);
+  assert.deepEqual(rowsNow().wbPoints.channels.map(function (c) { return c.channel; }), ['green', 'blue', 'luminance']);
+  fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
+  assert.strictEqual(result.ok, false);
+  assert.deepEqual(writes, []);
+  console.log('  ✓ the 10-point lists are their own; 2 points and a mismatched list have none');
+
+  // HDR, as on a C1 (#1968): the code value methods keep the same lists, and
+  // their points are the code values the TV lists for its mastering level.
+  c2();
+  settings.whiteBalanceMethod = '22code';
+  pts = rowsNow().wbPoints;
+  assert.strictEqual(pts.unit, 'code');
+  assert.deepEqual(pts.levels, codeValues.whiteBalanceCodeValue['540nit']);
+  assert.strictEqual(pts.channels[0].values[11], 3);
+  fresh.set('wbPoints', { point: 11, channel: 'green', value: -7 }, function (r) { result = r; });
+  assert.deepEqual(result, { ok: true });
+  assert.strictEqual(writes[0].settings.whiteBalanceGreen[11], -7);
+  settings.whiteBalanceMethod = '10code';
+  pts = rowsNow().wbPoints;
+  assert.deepEqual([pts.unit, pts.levels.length, pts.levels[0]], ['code', 10, '321']);
+  writes = [];
+  fresh.set('wbPoints', { point: 9, channel: 'red', value: 2 }, function (r) { result = r; });
+  assert.strictEqual(writes[0].settings.whiteBalanceRed10pt[9], 2);
+  // Another mastering level gives its own list; one the TV does not list, or
+  // none known, gives no points and nothing is written.
+  settings.whiteBalanceMethod = '22code';
+  master = '1000nit';
+  assert.strictEqual(rowsNow().wbPoints.levels[0], '0');
+  [null, '4000nit'].forEach(function (m) {
+    master = m;
+    assert.strictEqual(rowsNow().wbPoints, undefined, String(m));
+    writes = [];
+    fresh.set('wbPoints', { point: 0, channel: 'red', value: 1 }, function (r) { result = r; });
+    assert.strictEqual(result.ok, false);
+    assert.deepEqual(writes, []);
+  });
+  console.log('  ✓ in HDR the code value methods show their points by code value, for the mastering level');
+
+  // A B8: 20 points, described as a range from 5 to 100 in steps of 5.
+  c2();
+  settings.whiteBalanceMethod = '20';
+  ['whiteBalanceRed', 'whiteBalanceGreen', 'whiteBalanceBlue', 'adjustingLuminance'].forEach(function (k) { settings[k] = zeros(20); });
+  delete settings.whiteBalanceRed10pt;
+  desc.whiteBalanceIre = { values: { range: { min: 5, max: 100, interval: 5 } } };
+  desc.whiteBalanceMethod = { values: { arrayExt: [{ value: '2' }, { value: '20' }, { value: '20code', visible: false }] } };
+  pts = rowsNow().wbPoints;
+  assert.strictEqual(pts.levels.length, 20);
+  assert.deepEqual([pts.levels[0], pts.levels[9], pts.levels[19]], ['5', '50', '100']);
+  fresh.set('wbPoints', { point: 9, channel: 'blue', value: -5 }, function (r) { result = r; });
+  assert.strictEqual(result.ok, true);
+  assert.strictEqual(writes[0].settings.whiteBalanceBlue[9], -5, 'entry 50 / 5 - 1, as LG\'s menu picks it');
+  console.log('  ✓ a range of signal levels, as a B8 describes them, gives the entries LG\'s menu uses');
 })();
 
 console.log('ALL test-lgsettings.js assertions passed!\n');

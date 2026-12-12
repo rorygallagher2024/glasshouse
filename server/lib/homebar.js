@@ -40,8 +40,8 @@ var LEAVE_POLL_MS = 100, LEAVE_WAIT_MS = 1500;
 var leavePollMs = LEAVE_POLL_MS, leaveWaitMs = LEAVE_WAIT_MS;
 var SKIP_CARD_APPS = {
   'com.webos.app.home': true, 'com.tvweb.home': true, 'com.tvweb.homebar': true,
-  'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.ask': true,
-  'com.webos.app.screensaver': true
+  'com.tvweb.inputbar': true, 'com.tvweb.habar': true, 'com.tvweb.ask': true, 'com.tvweb.hacamera': true,
+  'com.tvweb.wakefocus': true, 'com.webos.app.screensaver': true
 };
 var MAX_FAILURES = 5;
 

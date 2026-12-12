@@ -156,10 +156,12 @@ start_watch() {
 # such a child sits on a lock it inherited held, and the server waits on it with
 # its event loop frozen: "heartbeat 149s old" after a resume from standby, the
 # child a copy of tvweb.js in futex_wait_queue_me. The server starts nothing
-# else that runs node but its workers, the remote's buttons, Internet TV's jobs
-# (lib/iptv-worker.js, which can run for minutes) and its recording for pausing
-# live TV (lib/iptv-timeshift-worker.js, for as long as a channel plays), so any other child
-# still running the server's own binary is one.
+# else that runs node but its workers, the remote's buttons, IPTV's jobs
+# (lib/iptv-worker.js, which can run for minutes), its recording for pausing
+# live TV (lib/iptv-timeshift-worker.js, for as long as a channel plays) and its
+# recording of a programme (lib/iptv-record-worker.js, for hours), so any other child
+# still running the server's own binary is one. A worker left out of the list
+# below is killed within seconds: a programme's recording was, 6 to 28 s in (a C6).
 # The binary rather than the name: node 22.15 and later rename the main thread,
 # which the fork inherits, to MainThread (24.21) or node-MainThread. The window
 # is normally microseconds; one still there seconds later is killed, which
@@ -172,7 +174,7 @@ stuck_children() {
     [ "$ppid" = "$1" ] || continue
     [ "$(readlink "/proc/$cpid/exe" 2>/dev/null)" = "$node" ] || continue
     cmd=$(tr '\0' ' ' < "/proc/$cpid/cmdline" 2>/dev/null)
-    case "$cmd" in *remotebuttons*|*iptv-worker*|*iptv-timeshift*) continue ;; esac
+    case "$cmd" in *remotebuttons*|*iptv-worker*|*iptv-timeshift*|*iptv-record-worker*) continue ;; esac
     printf "%s " "$cpid"
   done
 }
@@ -220,6 +222,19 @@ release_home() {
   fi
   [ -x "$NODE" ] || return 0
   "$NODE" "$(dirname "$SELF")/lib/home-takeover.js" --release >/dev/null 2>&1
+}
+
+# LG's volume bar and mute icon back, where the server hid them for a sound
+# system's volume on webOS 11 (lib/volumeoverlay): configd keeps the value, so
+# a stopped server, or one removed with its app, would leave the TV with none.
+release_volume_bar() {
+  marker="$(dirname "$APP")/volume-osd-hidden"
+  [ -f "$marker" ] || return 0
+  if [ -n "$TVWEB_LUNA_SEND" ]; then
+    $TVWEB_LUNA_SEND >/dev/null 2>&1
+  else
+    luna-send -n 1 luna://com.webos.service.config/setConfigs '{"configs":{"com.webos.surfacemanager.volumeOSD":true}}' >/dev/null 2>&1
+  fi && rm -f "$marker"
 }
 
 # A server restarted this many times in RESTART_WINDOW seconds is not coming
@@ -380,7 +395,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home ;;
+  stop)    stop_watch; stop_app; release_home; release_volume_bar ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;

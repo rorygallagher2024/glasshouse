@@ -1,5 +1,5 @@
 /**
- * test/test-iptv-memory.js - what an Internet TV job asks of the TV's memory,
+ * test/test-iptv-memory.js - what an IPTV job asks of the TV's memory,
  * in normal and economy modes
  */
 

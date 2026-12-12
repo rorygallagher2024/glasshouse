@@ -440,8 +440,23 @@ function testHdmiDeviceSeen(done) {
         { id: 'HDMI_4', port: 4, subCount: 0, lastUniqueId: 255 }
       ], function (b8) {
         assert.deepEqual(b8, ['empty', 'device', 'empty', 'empty'], 'without either, CEC says');
-        console.log('  \u2713 a port has a device by hdmiPlugIn or CEC, and a cable alone shows where the TV tells them apart');
-        done();
+        // A B8 with an ARC receiver on HDMI 2 (arcDevice: true, subCount: 0, lastUniqueId: 255).
+        telemetry.clearCache();
+        mockEnv.luna[eim] = {
+          returnValue: true, arcDevice: true,
+          devices: [
+            { id: 'HDMI_1', port: 1, subCount: 0, lastUniqueId: 255 },
+            { id: 'HDMI_2', port: 2, subCount: 0, lastUniqueId: 255 },
+            { id: 'HDMI_3', port: 3, subCount: 0, lastUniqueId: 255 },
+            { id: 'HDMI_4', port: 4, subCount: 0, lastUniqueId: 255 }
+          ]
+        };
+        telemetry.hdmiInputs(function (r) {
+          var b8Arc = r.inputs.map(function (i) { return i.deviceSeen ? 'device' : i.cableOnly ? 'cable' : 'empty'; });
+          assert.deepEqual(b8Arc, ['empty', 'device', 'empty', 'empty'], 'arcDevice marks the ARC port seen on webOS 4');
+          console.log('  \u2713 a port has a device by hdmiPlugIn or CEC, and a cable alone shows where the TV tells them apart');
+          done();
+        });
       });
     });
   });

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Murmuration",
+    "cs": "Hejno",
     "es": "Bandada",
     "fi": "Parvi",
     "hu": "Seregélyraj",
@@ -12,10 +13,12 @@
     "pt-br": "Revoada",
     "ru": "Стая",
     "sv": "Stareflock",
+    "tr": "Sürü dansı",
     "vi": "Đàn sáng"
   },
   "description": {
     "en": "Flocks of light swooping after their leaders across black.",
+    "cs": "Hejna světla, která se na černém pozadí řítí za svými vůdci.",
     "es": "Bandadas de luz que siguen a sus líderes en picado sobre negro.",
     "fi": "Valoparvia, jotka syöksyvät johtajiensa perässä mustan taustan halki.",
     "hu": "Fényrajok csapnak le vezetőik után a fekete háttéren.",
@@ -25,6 +28,7 @@
     "pt-br": "Bandos de luz que mergulham atrás de seus líderes sobre o preto.",
     "ru": "Стаи света проносятся за своими вожаками по чёрному фону.",
     "sv": "Flockar av ljus som svischar efter sina ledare över svart.",
+    "tr": "Siyah üzerinde liderlerinin ardından süzülen ışık sürüleri.",
     "vi": "Những đàn đốm sáng chao lượn nối đuôi nhau trên nền đen."
   },
   "license": "MIT",

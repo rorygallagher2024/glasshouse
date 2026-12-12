@@ -1,9 +1,10 @@
 # Remote
 
-The **Remote** tab, `/?tab=remote`, sets what the remote's buttons do. It has two parts:
+The **Remote** tab, `/?tab=remote`, sets what the remote's buttons do, and the Magic Remote's pointer. It has three parts:
 
 * **Quick Access:** what holding a number key opens.
 * **Remote keys:** what the other buttons do, such as the streaming buttons, the color keys and the channel keys.
+* **Pointer:** the Magic Remote pointer's speed and size.
 
 The tab is left out on a TV that has neither.
 
@@ -13,7 +14,7 @@ The tab is left out on a TV that has neither.
 
 Holding a number key from 1 to 9 opens what it is set to: an app, an HDMI input or Live TV. Holding 0 shows the list on the TV. The keys are laid out like the remote's number pad; choose one to see its choices. A change applies straight away, and the TV's own Quick Access list shows it too.
 
-* **As LG has it** puts the key back as it was before Glasshouse changed it.
+* **Default** puts the key back as it was before Glasshouse changed it.
 * **None** makes the key open nothing, including one LG set itself, such as its help on 9.
 * **App not installed** shows for a key LG set for an app that is not on the TV, as it does for some regions' channel apps.
 * A key set to a live TV channel on the TV shows the channel. It can be changed here, but not set to another channel.
@@ -30,10 +31,10 @@ Home, Back, volume, mute and power cannot be changed.
 
 | Choice | What it does |
 | :----- | :----------- |
-| **As LG has it** | What the button does on a TV without Glasshouse. |
+| **Default** | What the button does on a TV without Glasshouse. |
 | **Nothing** | The button does nothing. |
 | **An app, an HDMI input or Live TV** | Opens it. |
-| **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home or its [Internet TV guide](internet-tv.md#electronic-programme-guide-epg), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard. |
+| **Glasshouse** | Opens one of Glasshouse's own: Glasshouse Home, the [Glasshouse IPTV guide](iptv.md#electronic-programme-guide-epg), [Glasshouse Bar](launchers.md#glasshouse-bar), the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar), the [input bar](inputs.md#glasshouse-input-bar) or the dashboard. |
 | **Home** | Opens Glasshouse Home where it has taken LG's Home's place, and LG's Home otherwise. |
 | **Screen off** | Turns the picture off while the sound plays on. Any button turns it back on. |
 | **Brightness up** / **Brightness down** | Steps the panel brightness, and shows a level bar. See [Brightness keys](#brightness-keys). |
@@ -41,6 +42,7 @@ Home, Back, volume, mute and power cannot be changed.
 | **Ambient light** | Turns [PicCap](../piccap.md)'s capture on or off. Offered where PicCap is installed. |
 | **Buttons** | Acts as **OK**, or sends **Play**, **Pause**, **Stop**, **Rewind**, **Fast forward**, **Volume up**, **Volume down** or **Mute**. Volume repeats while held, and works a soundbar on HDMI ARC. |
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
+| **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
 | **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered for keys with a known evdev code on TVs that use the compositor key filter, once screenshots are switched on in [Tools](tools.md#screenshots). A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
 
@@ -65,26 +67,50 @@ Each press shows the level in Glasshouse's own bar. **Level bar style** chooses 
 
 On Glasshouse Home, a channel key set to Brightness steps the [Home Assistant tile](home.md) in focus instead, where that tile can step.
 
+### Sound system volume
+
+With a receiver or soundbar on HDMI ARC or eARC, the TV's own volume bar can keep showing the level the sound system first reported. **Show the sound system's volume**, at the bottom of the tab, shows its real level in the TV's volume bar instead, as it changes, whichever remote changes it. It takes effect only while the TV's sound goes out over ARC, and only where the sound system reports its volume to the TV. Between its reports, the TV's own volume buttons move the level by the sound system's step, which Glasshouse learns, such as half a level on a Denon receiver.
+
+On webOS 11, where Glasshouse cannot draw in the TV's volume bar, the level is shown in a bar of Glasshouse's own at the right edge instead, with a speaker icon that is crossed while the sound system is muted. The TV's own volume bar and mute icon are hidden for as long as the sound goes out over ARC, and come back when it no longer does or the setting is switched off. A press of another key while the bar is up closes it, and the arrows, **OK** and **Back** are passed on to what is on the screen; other keys are not. Once Glasshouse has learned the sound system's step, after four presses, each press is shown at once rather than when the sound system reports it; while a key is held, the sound system's later reports do not take the bar back, and its last one is shown once the key is let go.
+
+While the setting follows a sound system over ARC, on any webOS, the volume on the dashboards is the sound system's own level rather than the TV's count of its keys, which moves one for each press whatever the sound system moves (a Sonos Beam moves two). It shows once the sound system has reported its level since the server started, with **−** and **+** to step it in place of the slider, which would set the TV's count instead. Home Assistant's volume keeps the TV's count.
+
+### Volume display
+
+**Volume display**, below the sound system setting, changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge, or a **Slim bar** low on the screen, in the same grey as Glasshouse's brightness bar. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws the dial or slim bar darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
+
 ### Channel keys
 
-**Channel up** and **Channel down** can be changed on webOS 4 to 10, and on some webOS 11 TVs. While set, the key no longer changes the channel anywhere, Live TV included; **As LG has it** brings that back.
+**Channel up** and **Channel down** can be changed on webOS 4 to 10, and on some webOS 11 TVs. While set, the key no longer changes the channel anywhere, Live TV included; **Default** brings that back.
 
 ### Microphone and other buttons
 
-* **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold.
+* **Microphone:** set to anything else, it no longer starts voice control, for a press or a hold. Set to **Home Assistant voice**, holding it asks Home Assistant instead; the **Voice** switch on the Home Assistant tab sets this too.
 * **?**, **123** and **Home Hub** on MR25 remotes can be changed where the TV's software names them, as on webOS 10. Set, a button takes both its press and its hold.
 * **Text**, **T.Opt**, **Live Zoom** and **AD**, on remotes sold with a TV tuner such as the MR18, can be changed on webOS 4 to 10. Text and T.Opt are teletext's: outside Live TV, LG only says "This function is not available" for them, so they are good buttons to give a job. The **123** button can be changed on webOS 4 too.
 
 ### Number keys
 
-**1** to **9** and **0** can each be set like any other button, under **Number keys**. A number key set here no longer types its number, in Live TV or when entering a PIN, and holding it no longer opens what [Quick Access](#quick-access) sets for it. **As LG has it** brings both back. The group shows only where your remote has number keys.
+**1** to **9** and **0** can each be set like any other button, under **Number keys**. A number key set here no longer types its number, in Live TV or when entering a PIN, and holding it no longer opens what [Quick Access](#quick-access) sets for it. **Default** brings both back. The group shows only where your remote has number keys.
+
+### Keyboard keys (F1 to F12) {#keyboard-keys}
+
+With a USB keyboard plugged into the TV, its **F1** to **F12** keys can be set like a remote's buttons, under **Keyboard keys (F1 to F12)** at the end of **Remote keys**. The section is folded until a key in it is set. On a full-size keyboard these are the top row's own keys; on a compact one whose top row sends media keys, hold **Fn** with them.
+
+**Default** leaves a key to the TV, so F5 still opens quick settings. Set to an app, an input, nothing or an action, the key does that instead, including on F2, F4, F5, F7 and F10 to F12, which LG otherwise uses for the inputs panel, Home, quick settings, LG Channels, mute and the volume.
+
+Ctrl with an F-key can't be set: the TV acts on it before Glasshouse sees it. The section appears where Glasshouse can take these keys, webOS 4 to 10.
 
 ### How it works
 
-Glasshouse puts its own filter first in the TV's key handling, so a button it has changed never reaches the app on screen: a color key set here no longer works teletext on Live TV, for example. The filter works from the moment the TV starts, before Glasshouse itself. Setting every button back to **As LG has it**, or running `tvwebctl restore-keys` on the TV, takes the filter out. See [Remote keys through the compositor's filter chain](../IMPLEMENTATION.md#remote-keys-through-the-compositors-filter-chain).
+Glasshouse puts its own filter first in the TV's key handling, so a button it has changed never reaches the app on screen: a color key set here no longer works teletext on Live TV, for example. The filter works from the moment the TV starts, before Glasshouse itself. Setting every button back to **Default**, or running `tvwebctl restore-keys` on the TV, takes the filter out. See [Remote keys through the compositor's filter chain](../IMPLEMENTATION.md#remote-keys-through-the-compositors-filter-chain).
 
 > [!WARNING]
 > **LG Input Hook:** if [LG Input Hook](https://repo.webosbrew.org/apps/org.webosbrew.inputhook/) is installed from the Homebrew Channel, it takes the streaming buttons first, and Glasshouse cannot change them. Uninstall it and restart the TV.
+
+## Pointer
+
+**Pointer speed** (Slow, Normal or Fast) and **Pointer size** (Small, Medium or Large) are the two settings in LG's own Pointer options menu, changed here the same way. A change applies at once and lasts across restarts. A setting the TV does not have, or keeps but does not show in its own menu, is left out, and so is the section when neither is there.
 
 ## webOS 11
 
@@ -94,7 +120,7 @@ On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows les
 * **Choices:** mostly opening an app or an input. **Screen off**, **Brightness** and **Ambient light** are offered on Netflix, Prime Video, Home Hub and, where they can be changed, the channel keys. **Nothing** shows LG's "This function is not supported" notice. **OK**, the media buttons, **Power off** and **Home Assistant** are not offered.
 * **Color keys** can open an app, an input or the input switcher while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
 * **Guide**, **Input** and the **channel keys** need a small change to LG's key handling on the TVs Glasshouse knows. Setting one restarts the TV's screen once, about 35 seconds, and again each time the TV starts.
-* **AI:** changing it turns off LG's voice assistant until it is **As LG has it** again.
+* **AI:** changing it turns off LG's voice assistant until it is set back to **Default**.
 * **Alexa:** changing it stops Alexa opening. Some TVs refuse; the button is then no longer offered.
 
 The details for each button and TV are in [webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail).

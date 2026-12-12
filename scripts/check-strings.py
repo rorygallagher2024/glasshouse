@@ -61,6 +61,9 @@ CONVERTED = {
     'habar.html': ['<body>'],
 }
 
+# Scripts a page adds itself once it needs them, which call its t() too.
+LOADED = {'home.html': ['home-iptv-ui.js']}
+
 KEY_RE = re.compile(r'^[a-z][a-zA-Z0-9]*(\.[a-zA-Z0-9]+)*$')
 TEXT_ATTRS = ('title', 'aria-label', 'placeholder')
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
@@ -287,6 +290,8 @@ for page in PAGES:
         code += scan_script(page, m.group(1), src.count('\n', 0, m.start(1)) + 1)
     # The scripts a page loads from assets/ui/, which the server puts back inline.
     for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):
+        code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
+    for rel in LOADED.get(page, []):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
     for el_id in rewritten_ids(code) & set(parser.keyed_ids):
         problems.append('%s: #%s is tagged data-t but the script rewrites it; key it in the script instead'

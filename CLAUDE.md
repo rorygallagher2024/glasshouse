@@ -50,7 +50,8 @@ use modern JavaScript.
   (LG's Home screen layout and input tiles, one module per home app), `home`
   (Glasshouse Home, a home screen in place of LG's), `home-launcher` (a launcher of
   the owner's own in its place), `lgsettings` (LG's own settings as
-  rows), `game`, `apps` (tiles, uninstall, saved pages), `installer` and
+  rows), `game`, `apps` (tiles, uninstall, saved pages), `browsers` (the browsers a
+  saved page can open in), `installer` and
   `repo` (installing .ipk packages, the Homebrew Channel catalog),
   `services` (background services), `appdns` (an app's own DNS servers,
   written into its jail after each launch), `doh` (a DNS server on the TV

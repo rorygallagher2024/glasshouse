@@ -223,6 +223,14 @@ console.log('Running test-controls.js ...');
     assert.strictEqual(lastCall.payload.id, 'com.webos.app.hdmi2');
   });
 
+  // Sound test
+  controls.doControl('soundTest', null, function (res) {
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(lastCall.uri, 'com.webos.applicationManager/launch');
+    assert.strictEqual(lastCall.payload.id, 'com.webos.app.customersupport');
+    assert.deepEqual(lastCall.payload.params, { target: 'soundTest' });
+  });
+
   // Launch app by title resolution
   controls.doControl('launchApp', 'Netflix', function (res) {
     assert.strictEqual(res.ok, true);

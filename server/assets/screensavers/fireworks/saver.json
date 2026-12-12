@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Fireworks",
+    "cs": "Ohňostroj",
     "es": "Fuegos artificiales",
     "fi": "Ilotulitus",
     "hu": "Tűzijáték",
@@ -12,10 +13,12 @@
     "pt-br": "Fogos de artifício",
     "ru": "Фейерверк",
     "sv": "Fyrverkeri",
+    "tr": "Havai fişek",
     "vi": "Pháo hoa"
   },
   "description": {
     "en": "Bursts of colour on black, a few seconds apart.",
+    "cs": "Barevné záblesky na černém pozadí v odstupu několika sekund.",
     "es": "Estallidos de color sobre negro, cada pocos segundos.",
     "fi": "Väriräjähdyksiä mustalla taustalla muutaman sekunnin välein.",
     "hu": "Színes robbanások fekete háttéren, néhány másodpercenként.",
@@ -25,6 +28,7 @@
     "pt-br": "Explosões de cor sobre o preto, com alguns segundos de intervalo.",
     "ru": "Разноцветные вспышки на чёрном фоне каждые несколько секунд.",
     "sv": "Färgexplosioner på svart, med några sekunders mellanrum.",
+    "tr": "Siyah üzerinde birkaç saniye arayla patlayan renkler.",
     "vi": "Những chùm pháo hoa rực rỡ bung nở trên nền đen cách nhau vài giây."
   },
   "license": "MIT",

@@ -1,0 +1,143 @@
+/*
+ * lib/speakerbar.js - an ARC receiver's volume drawn as the TV's volume bar
+ *
+ * While the setting is on (the Remote tab, kept by lib/remotekeys.js), the
+ * receiver's levels are read from LG's CEC log (lib/cecvolume.js) and handed
+ * to the remote key filter's bar (lib/levelbar.js), only while the TV's sound
+ * goes out over ARC or eARC: optical, Bluetooth and the like are exterior to
+ * LG's volume bar too, but no CEC report is theirs. The sound output is
+ * followed by a subscription to the settings service, and leaving ARC, or
+ * switching the setting off, clears the level kept in configd, so the filter
+ * gives LG's volume bar back. A muted report draws nothing: LG shows its mute
+ * icon.
+ *
+ * Strict ES5: runs on node 0.12.
+ */
+
+// The settings service's soundOutput values that are ARC; eARC is reported as external_arc.
+var ARC_OUTPUTS = ['external_arc', 'external_arc_sound_mode_sync'];
+
+var cecVolumeLib = null;  // lib/cecvolume.js
+var SubscriptionCtor = null; // luna.Subscription
+/** @type {function(number): void} */
+var setLevelFn = function () {};
+var enabledFn = function () { return false; };
+/** @type {function(boolean): void} */
+var followingFn = function () {};
+/** @type {function(number): void} */
+var mutedFn = function () {};
+/** @type {function(): (number|undefined)} */
+var learnedWaitFn = function () { return undefined; };
+var sub = null;
+var arc = false;
+var running = false;
+var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
+
+function isArc(output) {
+  return ARC_OUTPUTS.indexOf(output) !== -1;
+}
+
+function clearLevel() {
+  lastLevel = -1;
+  setLevelFn(-1);
+}
+
+function onReport(r) {
+  if (!arc) return;
+  lastLevel = r.level;
+  if (r.muted) return mutedFn(r.level);
+  setLevelFn(r.level);
+}
+
+function setArc(now) {
+  var was = arc;
+  arc = now;
+  if (!now) lastLevel = -1;
+  if (was !== now) followingFn(now);
+}
+
+function outputMessage(r) {
+  var out = r && r.returnValue !== false && r.settings ? r.settings.soundOutput : undefined;
+  if (out === undefined) return;
+  var now = isArc(String(out));
+  if (!now) clearLevel();
+  setArc(now);
+}
+
+/*
+ * opts.cecVolume: lib/cecvolume.js, opts.subscription: luna.Subscription,
+ * opts.setLevel(level): hands a level (-1 to clear) to the filter's bar,
+ * opts.enabled(): whether the setting is on where the bar can draw it,
+ * opts.following(on): told as the sound starts and stops going out over ARC
+ * while it is on, opts.muted(level): a report of a muted receiver, which the
+ * filter's bar leaves to LG's mute icon, opts.learnedWaitMs(): how long a
+ * key's level waits for a report once the step is learned, where not
+ * lib/cecvolume's own.
+ */
+function init(opts) {
+  opts = opts || {};
+  stop();
+  cecVolumeLib = opts.cecVolume || null;
+  SubscriptionCtor = opts.subscription || null;
+  setLevelFn = typeof opts.setLevel === 'function' ? opts.setLevel : function () {};
+  enabledFn = typeof opts.enabled === 'function' ? opts.enabled : function () { return false; };
+  followingFn = typeof opts.following === 'function' ? opts.following : function () {};
+  mutedFn = typeof opts.muted === 'function' ? opts.muted : function () {};
+  learnedWaitFn = typeof opts.learnedWaitMs === 'function' ? opts.learnedWaitMs : function () { return undefined; };
+}
+
+// Starts or stops following, as the setting is. Called at start and at each switch.
+function refresh() {
+  if (enabledFn()) return start();
+  if (running) {
+    stop();
+    clearLevel();
+  }
+}
+
+function start() {
+  if (running || !cecVolumeLib) return;
+  running = true;
+  arc = false;
+  if (SubscriptionCtor) {
+    sub = new SubscriptionCtor('com.webos.service.settings/getSystemSettings',
+      { category: 'sound', keys: ['soundOutput'], subscribe: true }, null,
+      { message: outputMessage, close: function () { setArc(false); } });
+    sub.start();
+  }
+  var wait = learnedWaitFn();
+  cecVolumeLib.start(typeof wait === 'number' ? { onLevel: onReport, learnedWaitMs: wait } : { onLevel: onReport });
+}
+
+function stop() {
+  if (sub) { sub.stop(); sub = null; }
+  if (cecVolumeLib && running) cecVolumeLib.stop();
+  running = false;
+  setArc(false);
+}
+
+/*
+ * At the server's stop: the level kept in configd is cleared too, so a filter
+ * left running does not keep LG's volume bar hidden behind a level that no
+ * longer changes. The write is sent as the server exits, so it is a best try.
+ */
+function shutdown() {
+  if (!running) return;
+  stop();
+  clearLevel();
+}
+
+// The receiver's level while it is followed over ARC, for the dashboards; -1 otherwise.
+function level() {
+  return running && arc ? lastLevel : -1;
+}
+
+module.exports = {
+  init: init,
+  level: level,
+  refresh: refresh,
+  stop: stop,
+  shutdown: shutdown,
+  isArc: isArc,
+  ARC_OUTPUTS: ARC_OUTPUTS
+};

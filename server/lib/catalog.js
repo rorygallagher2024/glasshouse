@@ -486,6 +486,7 @@ function installQMLPackageArchive(opts, cb) {
       author: opts.meta.author || itemMeta.author || '',
       license: opts.meta.license || itemMeta.license || '',
       sourceUrl: opts.meta.sourceUrl || '',
+      previewUrl: opts.meta.previewUrl || '',
       unlisted: !!opts.meta.unlisted,
       installedAt: clock()
     };
@@ -625,6 +626,7 @@ function installFromCatalog(kind, id, cb) {
       version: entry.version,
       license: entry.license,
       sourceUrl: entry.sourceUrl,
+      previewUrl: entry.previewUrl || '',
       unlisted: false
     }, finish);
   });
@@ -750,9 +752,23 @@ function remove(kind, id, cb) {
   wipeFolder();
 }
 
+function previewUrl(kind, id) {
+  if (!KINDS[kind] || !ID_RE.test(String(id || ''))) return '';
+  var rec = readMeta()[kind] && readMeta()[kind][id];
+  if (rec && rec.previewUrl) return rec.previewUrl;
+  if (cache && Object.prototype.toString.call(cache.items) === '[object Array]') {
+    for (var i = 0; i < cache.items.length; i++) {
+      var it = cache.items[i];
+      if (it && it.kind === kind && it.id === id && it.previewUrl) return it.previewUrl;
+    }
+  }
+  return '';
+}
+
 module.exports = {
   init: init,
   list: list,
+  previewUrl: previewUrl,
   installFromCatalog: installFromCatalog,
   installFromUrl: installFromUrl,
   remove: remove,

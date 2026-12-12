@@ -365,5 +365,38 @@ function byId(list, id) { return list.filter(function (m) { return m.id === id; 
   console.log('  \u2713 a slot left blank in saver.json is given no address');
 })();
 
+// 14. XMLHttpRequest polling only Glasshouse's own local endpoints stays silent
+(function testLocalXhrCautions() {
+  var qmlcheck = require('../server/lib/qmlcheck');
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    if (x.readyState !== XMLHttpRequest.DONE) return;\n    x.open("GET", win.levelsUrl);\n    x.send();\n  }\n}\n'
+  ), [], 'XMLHttpRequest to a declared __TVWEB_AUDIO__ property is local');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  function poll() {\n    var x = new XMLHttpRequest();\n    x.open("GET", "__TVWEB_HA_ALL__", true);\n    x.send();\n  }\n}\n'
+  ), [], 'XMLHttpRequest with literal local placeholder is local');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    levelsUrl = other;\n    var x = new XMLHttpRequest();\n    x.open("GET", win.levelsUrl);\n  }\n}\n'
+  ), ['It reaches the network.'], 'reassigned placeholder property still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  id: win\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() {\n    var x = new XMLHttpRequest();\n    x.open("GET", win.levelsUrl + "?x=1");\n  }\n}\n'
+  ), ['It reaches the network.'], 'concatenated URL still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  function poll(url) {\n    var x = new XMLHttpRequest();\n    x.open("GET", url);\n  }\n}\n'
+  ), ['It reaches the network.'], 'arbitrary variable URL still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nItem {\n  function poll() {\n    var x = new XMLHttpRequest();\n    x.open("POST", "__TVWEB_AUDIO__");\n  }\n}\n'
+  ), ['It reaches the network.'], 'POST even to local placeholder still flags network');
+
+  assert.deepEqual(qmlcheck.reaches(
+    'import QtQuick 2.4\nimport QtWebSockets 1.0\nItem {\n  property string levelsUrl: "__TVWEB_AUDIO__"\n  function poll() { var x = new XMLHttpRequest(); x.open("GET", levelsUrl); }\n}\n'
+  ), ['It reaches the network.'], 'network import still flags network alongside local XHR');
+  console.log('  \u2713 local-only XHR skips the network note, while other XHR, reassignments and imports keep it');
+})();
+
 env.restore();
 console.log('ALL test-saver-manifests.js assertions passed!');

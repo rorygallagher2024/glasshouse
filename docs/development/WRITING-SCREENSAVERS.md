@@ -192,8 +192,10 @@ feeds). All three carry the dashboard's access token, so one added on the TV or
 installed from the community catalog cannot use them.
 
 What one added on the TV does past the screen is noted under it in the list,
-and it can still be picked: *It reaches the network* for `XMLHttpRequest`, a
-web socket or a web address; *It can play sound* for `QtMultimedia`, `Audio`,
+and it can still be picked: *It reaches the network* for `XMLHttpRequest`
+outside Glasshouse's own local addresses (such as `__TVWEB_AUDIO__` or
+`__TVWEB_HA_*__`), a web socket or a web address; *It can play sound* for
+`QtMultimedia`, `Audio`,
 `SoundEffect`, `MediaPlayer` or `Video`; *It can open apps or use the TV's
 services* for `Qt.openUrlExternally` or the TV's service bus.
 

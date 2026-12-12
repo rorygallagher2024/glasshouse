@@ -125,7 +125,7 @@ function fakeTv(opts) {
     screensavers: {
       screensaverMode: function () { return tv.saver.mode; },
       screensaverLevel: function () { return tv.saver.level; },
-      screensaverList: function () { return tv.savers.map(function (id) { return { id: id, available: true }; }); }
+      screensaverList: function () { return { modes: tv.savers.map(function (id) { return { id: id, available: true }; }) }; }
     }
   };
   tv.use = function () {
@@ -185,7 +185,8 @@ step('a backup holds LG\'s own switches, privacy, apps, keys and the screen save
       remoteSelection: { mode: 'auto' },
       quickAccess: { 1: 'netflix', 2: '' },
       screensaver: { mode: 'aquarium', level: 'bright' },
-      screensaverPowerOff: 120
+      screensaverPowerOff: 120,
+      haBar: []
     });
     done();
   });

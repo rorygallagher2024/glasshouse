@@ -42,6 +42,40 @@ var mockStorage = {
   setItem: function (k, v) { storeData[k] = String(v); }
 };
 
+// Sound and subtitle tracks, as the TV's own player lists them.
+(function () {
+  function video(audio, text) {
+    var at = audio.map(function (a, i) { return { label: a[0], language: a[1], enabled: i === 0 }; });
+    var tt = text.map(function (x) { return { label: x[0], language: x[1], kind: x[2] || 'subtitles', mode: 'disabled' }; });
+    return { audioTracks: at, textTracks: tt };
+  }
+  var store = {}, st = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); } };
+  var tr = homeIptv.createTracks(st);
+  var v = video([['Svenska', 'swe'], ['English', 'eng']], [['Svenska', 'sv'], ['', 'en'], ['id3', '', 'metadata']]);
+  assert.strictEqual(tr.list(v).text.length, 2, 'metadata tracks are not subtitles');
+  assert.strictEqual(tr.selectAudio(v, 1), true);
+  assert.deepEqual(v.audioTracks.map(function (a) { return a.enabled; }), [false, true], 'one sound track at a time');
+  assert.strictEqual(tr.selectText(v, 1), true);
+  assert.deepEqual(v.textTracks.map(function (x) { return x.mode; }), ['disabled', 'showing', 'disabled']);
+  // A later stream takes the languages chosen.
+  var w = video([['Svenska', 'swe'], ['English', 'eng']], [['Svenska', 'sv'], ['English', 'en']]);
+  tr.applyPreferred(w);
+  assert.strictEqual(w.audioTracks[1].enabled, true, 'the sound chosen before');
+  assert.strictEqual(w.textTracks[1].mode, 'showing', 'the subtitles chosen before');
+  assert.strictEqual(tr.selectText(v, -1), true, 'Off, from the list');
+  tr.applyPreferred(w);
+  assert.deepEqual(w.textTracks.map(function (x) { return x.mode; }), ['disabled', 'disabled'], 'off stays off');
+  assert.strictEqual(tr.selectAudio(video([['', 'swe']], []), 1), false, 'no such sound track');
+  assert.strictEqual(tr.selectText({}, 0), false, 'a player that lists none');
+  // A tuner's channel: the language chosen from the relay's list is kept for the next one.
+  var tr2 = homeIptv.createTracks(st);
+  tr2.setAudioPref('org');
+  assert.strictEqual(homeIptv.createTracks(st).preferredAudio(), 'org');
+  tr2.setAudioPref('');
+  assert.strictEqual(tr2.preferredAudio(), '', 'the stream\'s own sound');
+  console.log('  \u2713 sound and subtitle tracks are chosen from a list, and the languages chosen carry to the next stream');
+})();
+
 var memo = homeIptv.createCushionMemo(mockStorage, { saveDelayMs: 5 });
 assert.strictEqual(memo.prebuffer('pl1'), 2, 'learning provider starts at 2 s');
 memo.started('pl1'); memo.started('pl1'); memo.started('pl1');
@@ -138,5 +172,33 @@ setTimeout(function () {
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
+
+  // 4. home.html applies chosen accent & text colours to home-iptv.css (guide, player, channel list).
+  (function () {
+    var fs = require('fs');
+    var path = require('path');
+    var vm = require('vm');
+    var homeHtml = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
+    var iptvCss = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home-iptv.css'), 'utf8');
+    assert.ok(homeHtml.indexOf("cssReq.open('GET', '/assets/home-iptv.css'") !== -1, 'home.html fetches home-iptv.css into an inline style');
+    assert.ok(homeHtml.indexOf("st.id = 'iptv-look'") !== -1, 'home.html creates #iptv-look style element');
+    var mHex = homeHtml.match(/function hexRgb\([\s\S]*?\n  \}/);
+    var mShade = homeHtml.match(/function shade\([\s\S]*?\n  \}/);
+    var mRgba = homeHtml.match(/function rgbaStr\([\s\S]*?\n  \}/);
+    var mSwap = homeHtml.match(/function swapColours\([\s\S]*?\n  \}/);
+    assert.ok(mHex && mShade && mRgba && mSwap, 'colour swap helpers present in home.html');
+    var sandbox = {};
+    vm.runInNewContext([mHex[0], mShade[0], mRgba[0], mSwap[0]].join('\n'), sandbox);
+    var pure = sandbox.swapColours(iptvCss, { text: '#ffffff', accent: '#ffffff' }, '');
+    assert.strictEqual(pure.indexOf('#e9ad55'), -1, 'Pure white theme replaces every hardcoded amber #e9ad55 in home-iptv.css');
+    assert.ok(pure.indexOf('#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#ffffff;') !== -1, '#gNow line uses white accent');
+    assert.ok(pure.indexOf('#gTabs.focus span.on{color:#ffffff;border-bottom-color:#ffffff}') !== -1, 'focused guide tab uses white accent');
+    assert.ok(pure.indexOf('#d8443a') !== -1, 'recording red indicator stays red');
+    var green = sandbox.swapColours(iptvCss, { text: '#ece7df', accent: '#30de61' }, '');
+    assert.strictEqual(green.indexOf('#e9ad55'), -1, 'Green accent replaces every #e9ad55 in home-iptv.css');
+    assert.ok(green.indexOf('.gc.focus{background:rgba(20,19,16,.86);outline-color:#30de61}') !== -1, 'guide cell focus outline takes chosen accent');
+    console.log('  \u2713 home.html applies chosen accent and text colours to home-iptv.css');
+  })();
+
   console.log('ALL test-home-iptv.js assertions passed!\n');
 }, 25);

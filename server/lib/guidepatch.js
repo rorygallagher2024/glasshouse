@@ -1,6 +1,6 @@
 /*
  * lib/guidepatch.js - the remote's Guide, Input, Home and channel keys on
- * webOS 11, for Glasshouse Home's guide, an app or input of the owner's
+ * webOS 11, for the Glasshouse IPTV guide, an app or input of the owner's
  * choice, Glasshouse Bar, and a channel key of the owner's choosing
  *
  * webOS 11's key filters are native. libappLaunch.so reads the configd value

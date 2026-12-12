@@ -114,7 +114,7 @@ behind them may change.
     such as LG's promotions, which a launcher should leave out; and `folder`
     is true for apps put in More apps, which a launcher can show apart or
     after the rest. A web page saved to the Home screen is an app here too,
-    with an id starting `page:`, and opens in the TV's browser.
+    with an id starting `page:`, and opens in the browser chosen on the Apps tab.
     `result.inputs` is a list of
     `{ id, title, port, tuner, unused, hidden }`: each HDMI port, or each
     device behind it that the TV knows by HDMI-CEC, with `tuner` true for the

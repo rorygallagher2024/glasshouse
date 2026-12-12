@@ -1,0 +1,211 @@
+/*
+ * assets/hacamera-webrtc.js - a camera card's video over WebRTC, for a camera
+ * Home Assistant plays only that way (a Ring live view, which has no HLS
+ * stream). The server relays Home Assistant's signalling under the card's
+ * token (/api/hacamera/webrtc-*), so Home Assistant's token stays there; the
+ * video comes straight from the camera's side.
+ *
+ * Frames are read from the track with MediaStreamTrackProcessor and drawn
+ * on a canvas with CameraLive's renderer, not played in a <video>, which in
+ * the card's overlay window blacks out everything under it. A TV without
+ * MediaStreamTrackProcessor (Chrome 94+) keeps the stills.
+ *
+ * Strict ES5 syntax: runs in the TV's browser.
+ */
+(function (root) {
+  'use strict';
+
+  // No frame by then: give up and leave the stills.
+  var FIRST_FRAME_MS = 25000;
+  // A frame stuck longer than this after one was drawn: the video stopped.
+  var STALL_MS = 8000;
+
+  function post(url, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open('POST', url, true);
+    x.timeout = 8000;
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} if (cb) cb(j); };
+    x.onerror = x.ontimeout = function () { if (cb) cb(null); };
+    x.send(JSON.stringify(body));
+    return x;
+  }
+  function get(url, timeoutMs, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = timeoutMs;
+    x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.send();
+    return x;
+  }
+
+  /*
+   * opts: canvas, token (the card's), onSize(width, height), onFirstFrame(),
+   * onFail(). stop() ends it.
+   */
+  function Player(opts) {
+    this.opts = opts;
+    this.running = true;
+    this.pc = null;
+    this.reader = null;
+    this.xhr = null;
+    this.draw = null;
+    this.drawn = false;
+    this.lastFrameAt = 0;
+    this.timer = null;
+    this.stall = null;
+    this.from = 0;
+    this.offered = false;
+    this.ownCandidates = [];
+    this.begin();
+  }
+
+  Player.prototype.log = function (what) {
+    if (root.console) root.console.log('hacamera webrtc: ' + what);
+  };
+
+  Player.prototype.fail = function (why) {
+    if (!this.running) return;
+    this.log('gave up: ' + why);
+    this.stop();
+    if (this.opts.onFail) this.opts.onFail();
+  };
+
+  Player.prototype.begin = function () {
+    var self = this, token = encodeURIComponent(self.opts.token);
+    self.timer = setTimeout(function () { if (!self.drawn) self.fail('no frame within ' + FIRST_FRAME_MS + ' ms'); }, FIRST_FRAME_MS);
+    self.xhr = get('/api/hacamera/webrtc-config?token=' + token + '&t=' + Date.now(), 12000, function (j) {
+      if (!self.running) return;
+      var config = j && j.ok && j.config || {};
+      var rtcConfig = config.configuration || {};
+      var pc;
+      try { pc = new root.RTCPeerConnection(rtcConfig); } catch (e) { return self.fail('RTCPeerConnection: ' + e); }
+      self.pc = pc;
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      if (config.dataChannel) { try { pc.createDataChannel(config.dataChannel); } catch (e) {} }
+      pc.onicecandidate = function (e) {
+        if (!e.candidate || !self.running) return;
+        var cand = { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex };
+        if (self.offered) self.sendCandidate(cand); else self.ownCandidates.push(cand);
+      };
+      pc.onconnectionstatechange = function () {
+        self.log('connection ' + pc.connectionState);
+        if (pc.connectionState === 'failed') self.fail('connection failed');
+      };
+      pc.ontrack = function (e) {
+        if (e.track && e.track.kind === 'video') self.read(e.track);
+      };
+      pc.createOffer().then(function (offer) {
+        return pc.setLocalDescription(offer).then(function () { return offer; });
+      }).then(function (offer) {
+        if (!self.running) return;
+        post('/api/hacamera/webrtc-offer', { token: self.opts.token, offer: offer.sdp }, function (r) {
+          if (!self.running) return;
+          if (!r || !r.ok) return self.fail('offer refused');
+          self.offered = true;
+          var early = self.ownCandidates;
+          self.ownCandidates = [];
+          early.forEach(function (cand) { self.sendCandidate(cand); });
+          self.poll();
+        });
+      }, function (e) { self.fail('offer: ' + e); });
+    });
+  };
+
+  Player.prototype.sendCandidate = function (cand) {
+    post('/api/hacamera/webrtc-candidate', { token: this.opts.token, candidate: cand });
+  };
+
+  // Home Assistant's answer and candidates, by long poll.
+  Player.prototype.poll = function () {
+    var self = this;
+    self.xhr = get('/api/hacamera/webrtc-events?token=' + encodeURIComponent(self.opts.token) + '&from=' + self.from + '&t=' + Date.now(), 15000, function (j) {
+      if (!self.running) return;
+      if (!j || !j.ok) return self.fail('signalling ended');
+      self.from = j.next;
+      for (var i = 0; i < j.events.length; i++) self.handle(j.events[i]);
+      if (j.ended) return self.fail('session ended');
+      if (self.running) self.poll();
+    });
+  };
+
+  Player.prototype.handle = function (ev) {
+    var self = this, pc = self.pc;
+    if (!pc || !ev) return;
+    if (ev.type === 'answer') {
+      self.log('answer');
+      pc.setRemoteDescription({ type: 'answer', sdp: ev.answer }).then(null, function (e) { self.fail('answer: ' + e); });
+    } else if (ev.type === 'candidate' && ev.candidate) {
+      var cand = typeof ev.candidate === 'string' ? { candidate: ev.candidate, sdpMLineIndex: 0 } : ev.candidate;
+      if (cand.sdpMid == null && cand.sdpMLineIndex == null) cand.sdpMLineIndex = 0;
+      pc.addIceCandidate(cand).then(null, function (e) { self.log('candidate refused: ' + e); });
+    } else if (ev.type === 'error' || ev.type === 'closed') {
+      self.fail('Home Assistant: ' + (ev.message || ev.code || ev.type));
+    } else if (ev.type === 'session') {
+      self.log('session ' + ev.session_id);
+    }
+  };
+
+  // Each frame of the track drawn on the canvas; frames that arrive while
+  // one is being drawn are dropped, so the picture stays live.
+  Player.prototype.read = function (track) {
+    var self = this;
+    var reader;
+    try { reader = new root.MediaStreamTrackProcessor({ track: track }).readable.getReader(); } catch (e) { return self.fail('frames: ' + e); }
+    self.reader = reader;
+    self.draw = root.CameraLive.renderer(self.opts.canvas);
+    var busy = false, sized = false;
+    function next() {
+      if (!self.running) return;
+      reader.read().then(function (r) {
+        if (r.done || !self.running) { if (r.value) r.value.close(); if (self.running) self.fail('track ended'); return; }
+        var frame = r.value;
+        self.lastFrameAt = Date.now();
+        if (busy) { frame.close(); return next(); }
+        if (!sized) {
+          sized = true;
+          self.opts.onSize(frame.displayWidth || frame.codedWidth, frame.displayHeight || frame.codedHeight);
+        }
+        busy = true;
+        self.draw(frame, function (ok) {
+          busy = false;
+          if (!self.running) return;
+          if (!ok) return self.fail('draw failed');
+          if (!self.drawn) {
+            self.drawn = true;
+            clearTimeout(self.timer);
+            self.log('first frame ' + self.opts.canvas.width + 'x' + self.opts.canvas.height);
+            self.opts.onFirstFrame();
+            self.stall = setInterval(function () {
+              if (Date.now() - self.lastFrameAt > STALL_MS) self.fail('video stalled');
+            }, 2000);
+          }
+        });
+        next();
+      }, function (e) { self.fail('read: ' + e); });
+    }
+    next();
+  };
+
+  Player.prototype.stop = function () {
+    this.running = false;
+    clearTimeout(this.timer);
+    clearInterval(this.stall);
+    if (this.xhr) { try { this.xhr.abort(); } catch (e) {} }
+    if (this.reader) { try { this.reader.cancel(); } catch (e) {} }
+    if (this.pc) { try { this.pc.close(); } catch (e) {} }
+    this.pc = null;
+  };
+
+  var api = {
+    available: function () {
+      return typeof root.RTCPeerConnection === 'function' && typeof root.MediaStreamTrackProcessor === 'function' &&
+        typeof root.VideoFrame === 'function' && !!root.CameraLive;
+    },
+    Player: Player
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.CameraWebRtc = api;
+})(/** @type {any} */ (typeof window !== 'undefined' ? window : this));

@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.12'
       # MkDocs 2 drops the theme and plugin system Material is built on.
-      - run: pip install 'mkdocs>=1.6,<2' 'mkdocs-material>=9.7,<10' 'markdown-callouts>=0.4,<0.5'
+      - run: pip install 'mkdocs>=1.6,<2' 'mkdocs-material>=9.7,<10' 'markdown-callouts>=0.4,<0.5' 'mkdocs-redirects>=1.2,<2'
       - run: mkdocs build
         env:
           NO_MKDOCS_2_WARNING: '1'

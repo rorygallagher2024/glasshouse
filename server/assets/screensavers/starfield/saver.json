@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Starfield",
+    "cs": "Hvězdné pole",
     "es": "Campo estelar",
     "fi": "Tähtikenttä",
     "hu": "Csillagmező",
@@ -12,10 +13,12 @@
     "pt-br": "Campo de estrelas",
     "ru": "Звёздное поле",
     "sv": "Stjärnfält",
+    "tr": "Yıldız alanı",
     "vi": "Bầu trời sao"
   },
   "description": {
     "en": "A drifting cosmic starscape with occasional shooting stars.",
+    "cs": "Pomalu plynoucí kosmická hvězdná krajina s občasnými padajícími hvězdami.",
     "es": "Un paisaje cósmico a la deriva con ocasionales estrellas fugaces.",
     "fi": "Ajelehtiva tähtimaisema, jossa välähtää silloin tällöin tähdenlento.",
     "hu": "Lassan mozgó csillagmező, időnként hullócsillagokkal.",
@@ -25,6 +28,7 @@
     "pt-br": "Uma paisagem cósmica de estrelas à deriva, com estrelas cadentes ocasionais.",
     "ru": "Плывущий космический пейзаж со звёздами и редкими падающими звёздами.",
     "sv": "Ett glidande stjärnlandskap med enstaka stjärnfall.",
+    "tr": "Ara sıra kayan yıldızlarla süzülen bir uzay manzarası.",
     "vi": "Bầu trời sao vũ trụ trôi nhẹ cùng những vệt sao băng thoáng qua."
   },
   "license": "MIT",

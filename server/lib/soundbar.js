@@ -1,17 +1,22 @@
 // LG Wi-Fi Speaker framing, also used by google/python-temescal.
 var crypto = require('crypto');
 var net = require('net');
+var http = require('http');
 var util = require('./util');
 var key = util.toBuffer('T^&*J%^7tr~4^%^&I(o%^!jIJ__+a0 k', 'ascii');
 var iv = util.toBuffer("'%^Ur7gy$~t+f)%@", 'ascii');
-var productView = 'PRODUCT_INFO', speakerView = 'SPK_LIST_VIEW_INFO', settingsView = 'SETTING_VIEW_INFO';
-var eqView = 'EQ_VIEW_INFO', inputsView = 'FUNC_VIEW_INFO';
+var productView = 'PRODUCT_INFO', macView = 'MAC_INFO_DEV', speakerView = 'SPK_LIST_VIEW_INFO', settingsView = 'SETTING_VIEW_INFO';
+var eqView = 'EQ_VIEW_INFO', inputsView = 'FUNC_VIEW_INFO', castView = 'CAST_INFO';
 var views = [productView, speakerView, settingsView, eqView, inputsView];
+// Dolby Atmos (15) and DTS:X (18) are active decoding states rather than selectable sound effects.
+var NON_SELECTABLE_EQ = { 15: true, 18: true };
 var connectTo = net.connect;
+var castGet = http.get;
 
 function init(options) {
   options = options || {};
   if (options.connect) connectTo = options.connect;
+  castGet = options.castGet || http.get;
 }
 
 function privateAddress(host) {
@@ -39,6 +44,7 @@ function decode(body) {
 }
 
 function integer(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
+function nonEmptyString(value) { return typeof value === 'string' && value.trim() ? value.trim() : ''; }
 
 // Rows carry only settings for which the soundbar supplied a usable value and range.
 // A view the bar rejected is an empty object and adds no rows.
@@ -68,9 +74,14 @@ function controls(state) {
   var speaker = state[speakerView], settings = state[settingsView], eq = state[eqView];
   addRangeRow(speakerView, 'i_vol', speaker.i_vol_min, speaker.i_vol_max, 0, 1);
   addToggleRow(speakerView, 'b_mute');
-  addChoiceRow(eqView, 'i_curr_eq', eq.ai_eq_list);
+  addChoiceRow(eqView, 'i_curr_eq', Array.isArray(eq.ai_eq_list)
+    ? eq.ai_eq_list.filter(function (id) { return !NON_SELECTABLE_EQ[id]; })
+    : eq.ai_eq_list);
   addChoiceRow(inputsView, 'i_curr_func', state[inputsView].ai_func_list);
-  if (settings.b_nighttime_enable !== false) addToggleRow(settingsView, 'b_night_time');
+  if (settings.b_nighttime_enable !== false) {
+    if (typeof settings.b_night_time === 'boolean') addToggleRow(settingsView, 'b_night_time');
+    else if (typeof settings.b_night_mode === 'boolean') addToggleRow(settingsView, 'b_night_mode');
+  }
   ['woofer', 'center', 'side', 'top', 'rear', 'dialog'].forEach(function (name) {
     if (name === 'dialog' && !settings.b_enable_dialog) return;
     var prefix = 'i_' + name;
@@ -78,11 +89,18 @@ function controls(state) {
     addRangeRow(settingsView, prefix + '_level', settings[prefix + '_min'], settings[prefix + '_max'], settings[prefix + '_min'], 1);
   });
   ['i_bass', 'i_middle', 'i_treble'].forEach(function (field) {
-    addRangeRow(eqView, field, eq[field + '_min'], eq[field + '_max'], eq[field + '_min'], 1);
+    var min = eq[field + '_min'], max = eq[field + '_max'];
+    // Older bars (e.g. SK10Y) omit tone bounds and use 0..10 on the wire (-5..+5).
+    if (min === undefined && max === undefined && (field === 'i_bass' || field === 'i_treble')) {
+      min = -5;
+      max = 5;
+    }
+    addRangeRow(eqView, field, min, max, min, 1);
   });
   ['b_drc', 'b_auto_vol', 'b_auto_power', 'b_voice_feedback', 'b_neuralx'].forEach(function (field) { addToggleRow(settingsView, field); });
   addRangeRow(settingsView, 'i_av_sync', 0, 300, 0, 10);
   addChoiceRow(settingsView, 'i_back_light', [0, 1, 2]);
+  if (!integer(settings.i_back_light) && typeof settings.b_auto_display === 'boolean') addToggleRow(settingsView, 'b_auto_display');
   return rows;
 }
 
@@ -102,14 +120,26 @@ function sessionFor(target) {
   if (sessions[name]) return sessions[name];
   var socket = connectTo(9741, target.host);
   var state = {}, listeners = [], readers = [], missing = views.slice();
-  var closed = false, ready = false, writing = null, retry, monitor, lastReply = 0, cycle = 0;
+  var closed = false, ready = false, writing = null, retry, monitor, macTimer, lastReply = 0, cycle = 0;
   var buffer = util.allocBuffer(0), previous = '';
   var deadline = setTimeout(function () { stop('offline'); }, 4000);
   function send(cmd, msg, data) { socket.write(frame({ cmd: cmd, msg: msg, data: data })); }
   function get(view) { send('get', view); }
+  function resolvedUuid() {
+    return nonEmptyString(state[productView] && state[productView].s_uuid) ||
+      nonEmptyString(state[macView] && state[macView].s_uuid) ||
+      nonEmptyString(state[castView] && state[castView].ssdp_udn);
+  }
+  function resolvedModel() {
+    return nonEmptyString(state[productView] && state[productView].s_model_name) ||
+      nonEmptyString(state[inputsView] && state[inputsView].s_bt_name) ||
+      nonEmptyString(state[inputsView] && state[inputsView].s_spk_bt_name) ||
+      nonEmptyString(state[speakerView] && state[speakerView].s_user_name);
+  }
   function snapshot() {
-    return { host: target.host, id: state[productView].s_uuid, model: state[productView].s_model_name,
-      name: state[speakerView].s_user_name || state[productView].s_model_name, rows: controls(state) };
+    var model = resolvedModel();
+    return { host: target.host, id: resolvedUuid(), model: model,
+      name: nonEmptyString(state[speakerView] && state[speakerView].s_user_name) || model, rows: controls(state) };
   }
   function release() {
     if (!listeners.length && !readers.length && !writing) stop();
@@ -128,6 +158,7 @@ function sessionFor(target) {
     clearTimeout(deadline);
     clearInterval(monitor);
     clearTimeout(retry);
+    clearTimeout(macTimer);
     socket.destroy();
     if (writing) finishWrite(reason === 'identity' ? reason : 'unconfirmed');
     readers.splice(0).forEach(function (cb) { cb(reason || 'offline'); });
@@ -194,9 +225,60 @@ function sessionFor(target) {
       release();
     };
   }
+  function advanceSession() {
+    if (closed) return;
+    if (!missing.length && (!ready || readers.length)) {
+      var uuid = resolvedUuid(), model = resolvedModel();
+      if (!uuid && !ready && !state[castView]) return getCastInfo();
+      if (!model || !uuid) return stop('model');
+      if (target.id && target.id !== uuid) return stop('identity');
+      ready = true;
+      clearTimeout(deadline);
+      readers.splice(0).forEach(function (cb) { cb(null); });
+      release();
+    }
+    if (ready && !closed) publish();
+  }
+  // Some Chromecast-equipped LG bars report no UUID on the speaker protocol.
+  // Read only the selected address, and never follow redirects.
+  function getCastInfo() {
+    missing.push(castView);
+    var timer = setTimeout(fail, 1000);
+    var req = castGet({ hostname: target.host, port: 8008, path: '/setup/eureka_info', agent: false }, function (res) {
+      if (res.statusCode !== 200) return finish();
+      var chunks = [], size = 0;
+      res.on('data', function (chunk) {
+        if (!timer) return;
+        size += chunk.length;
+        if (size > 65536) return finish();
+        chunks.push(chunk);
+      });
+      res.on('end', function () {
+        if (!timer) return;
+        var data;
+        try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return finish(); }
+        finish(data && data.ip_address === target.host ? data : null);
+      });
+      res.on('error', fail);
+      res.on('close', fail);
+    });
+    function finish(data) {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      if (!data) req.abort();
+      if (closed) return;
+      state[castView] = data || {};
+      missing.splice(missing.indexOf(castView), 1);
+      advanceSession();
+    }
+    function fail() { finish(); }
+    req.on('error', fail);
+  }
   function receive(message) {
     var view = message.msg, data = message.data;
-    if (views.indexOf(view) < 0 || !/^noti/.test(message.cmd)) return;
+    if ((views.indexOf(view) < 0 && view !== macView) || !/^noti/.test(message.cmd)) return;
+    if (view === macView && missing.indexOf(macView) < 0) return;
     lastReply = Date.now();
     var failed = message.result && message.result !== 'ok';
     if (failed && writing && writing.row.view === view) finishWrite('unconfirmed');
@@ -204,26 +286,29 @@ function sessionFor(target) {
     // A compatible bar can reject a view the DS90TR has. Loading goes on without its rows.
     if (!state[view]) state[view] = {};
     if (!failed) {
-      if (view === productView && data.s_uuid && target.id && data.s_uuid !== target.id) return stop('identity');
+      if ((view === productView || view === macView) && data.s_uuid && target.id && data.s_uuid !== target.id) return stop('identity');
       Object.keys(data).forEach(function (field) {
         if (/^(i_|ai_|b_|s_)/.test(field)) state[view][field] = data[field];
       });
     }
     var index = missing.indexOf(view);
-    if (index >= 0 && message.cmd === 'notibyget') missing.splice(index, 1);
-    if (!failed && ready && writing && view === writing.row.view && data[writing.row.key] === writing.value) finishWrite(null);
-    if (closed) return;
-    if (!missing.length && (!ready || readers.length)) {
-      var identity = state[productView];
-      if (typeof identity.s_model_name !== 'string' || !identity.s_model_name.trim() ||
-          typeof identity.s_uuid !== 'string' || !identity.s_uuid.trim()) return stop('model');
-      if (target.id && target.id !== identity.s_uuid) return stop('identity');
-      ready = true;
-      clearTimeout(deadline);
-      readers.splice(0).forEach(function (cb) { cb(null); });
-      release();
+    if (index >= 0 && message.cmd === 'notibyget') {
+      missing.splice(index, 1);
+      if (view === macView) clearTimeout(macTimer);
+      if (view === productView && !ready && !resolvedUuid()) {
+        missing.push(macView);
+        // Some bars never answer MAC_INFO_DEV.
+        macTimer = setTimeout(function () {
+          var index = missing.indexOf(macView);
+          if (closed || index < 0) return;
+          missing.splice(index, 1);
+          advanceSession();
+        }, 1000);
+        get(macView);
+      }
     }
-    if (ready) publish();
+    if (!failed && ready && writing && view === writing.row.view && data[writing.row.key] === writing.value) finishWrite(null);
+    advanceSession();
   }
   var session = { read: read, watch: watch, stop: stop };
   sessions[name] = session;

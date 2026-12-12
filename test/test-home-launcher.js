@@ -304,15 +304,18 @@ test('only a launcher kept can be chosen, and Home\'s page follows the choice', 
     get('/assets/home.html', function (c1, text, headers) {
       assert.strictEqual(c1, 302);
       assert.strictEqual(headers.location, '/home/launcher/');
-      request('POST', '/api/home/beat', buf('{}'), 'application/json', function (c2, beat) {
-        assert.strictEqual(JSON.parse(beat).launcher, launcher.revision());
-        assert.ok(/^custom-own-\d+$/.test(launcher.revision()));
-        post({ choose: false }, function (c3, r3) {
-          assert.strictEqual(r3.launchers.chosen, null);
-          assert.strictEqual(launcher.revision(), '');
-          get('/assets/home.html', function (c4) {
-            assert.notStrictEqual(c4, 302, 'Glasshouse Home again');
-            post({ choose: 'own' }, function () { done(); });
+      get('/assets/home.html?mode=iptv&t=1', function (cIptv) {
+        assert.strictEqual(cIptv, 200, 'the Glasshouse IPTV app keeps its page while a launcher is chosen');
+        request('POST', '/api/home/beat', buf('{}'), 'application/json', function (c2, beat) {
+          assert.strictEqual(JSON.parse(beat).launcher, launcher.revision());
+          assert.ok(/^custom-own-\d+$/.test(launcher.revision()));
+          post({ choose: false }, function (c3, r3) {
+            assert.strictEqual(r3.launchers.chosen, null);
+            assert.strictEqual(launcher.revision(), '');
+            get('/assets/home.html', function (c4) {
+              assert.notStrictEqual(c4, 302, 'Glasshouse Home again');
+              post({ choose: 'own' }, function () { done(); });
+            });
           });
         });
       });

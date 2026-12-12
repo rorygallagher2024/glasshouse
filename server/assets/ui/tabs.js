@@ -10,6 +10,7 @@ const TABS = {
   metrics:     'tab-metrics',
   apps:        'appspane',
   home:        'homepane',
+  iptv:        'iptvpane',
   inputs:      'inputspane',
   remote:      'remotepane',
   ambient:     'ambientpane',
@@ -28,7 +29,7 @@ const TABS = {
 const DOCS = 'https://rorygallagher2024.github.io/glasshouse/';
 const TAB_DOCS = {
   control: 'dashboard/control/', metrics: 'dashboard/metrics/', apps: 'dashboard/apps/', home: 'dashboard/home/',
-  inputs: 'dashboard/inputs/', remote: 'dashboard/remote/',
+  iptv: 'dashboard/iptv/', inputs: 'dashboard/inputs/', remote: 'dashboard/remote/',
   ambient: 'dashboard/ambient-light/',
   oledcare: 'dashboard/oled-care/', game: 'dashboard/game/', picture: 'dashboard/picture/', audio: 'dashboard/audio/',
   screensaver: 'dashboard/screen-savers/', privacy: 'dashboard/privacy/', advanced: 'dashboard/advanced/',
@@ -46,12 +47,18 @@ const appBridge = /Glasshouse-Android\//.test(navigator.userAgent) && window.Gla
   typeof window.GlasshouseApp.navState === 'function' ? window.GlasshouseApp : null;
 if (appBridge) document.documentElement.classList.add('in-app');
 
-// Tells the app whether the tabs are a drawer here, the tab's name, and whether the drawer is open.
+/*
+ * Tells the app whether the tabs are a drawer here, the tab's name, and
+ * whether the drawer is open; and, where its bridge has tabState, which tab
+ * is on screen, by its key rather than its translated name: on Control the
+ * phone's volume keys step the TV's volume.
+ */
 function reportNav() {
   if (!appBridge) return;
   const cur = q('nav-current');
   const nav = q('sidenav');
   appBridge.navState(navIsDrawer(), cur ? cur.textContent : '', !!nav && nav.classList.contains('open'));
+  if (typeof appBridge.tabState === 'function') appBridge.tabState(activeTab || '');
 }
 // null until the first telemetry says either way.
 let isOledSet = null;
@@ -75,6 +82,7 @@ function showTab(name) {
    */
   if (name === 'oledcare' && isOledSet === false) name = 'control';
   if (name === 'home' && homeAvailable === false) name = 'control';
+  if (name === 'iptv' && iptvAvailable === false) name = 'control';
   if (name === 'ambient' && ambientAvailable === false) name = 'control';
   activeTab = name;
   for (const [key, id] of Object.entries(TABS)) {
@@ -104,13 +112,14 @@ function showTab(name) {
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
   if (name === 'apps') { loadApps(); loadCatalog(false); pollInstall(); loadRestoredApps(); }
-  if (name === 'remote') loadApps();
+  if (name === 'remote') { loadApps(); loadRemotePointer(); }
   if (name === 'inputs') loadInputs();
   if (name === 'server') checkOnOpen();
   if (name === 'server') loadTvApp();
   if (name === 'server') loadSsh();
   if (name === 'oledcare') loadOledCare();
   if (name === 'home') loadHome();
+  if (name === 'iptv') loadIptvTab();
   if (name === 'control') loadControlBluetooth();
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');
@@ -176,6 +185,9 @@ function navIsDrawer() {
 function openNav() {
   const nav = q('sidenav');
   if (!nav || !navIsDrawer()) return;
+  // The remote's modal sits above the menu, and the Android app's menu button
+  // stays in reach while it shows: it is closed rather than left covering it.
+  if (document.documentElement.classList.contains('remote-open')) closeRemote();
   nav.classList.add('open');
   q('nav-backdrop').hidden = false;
   q('nav-toggle').setAttribute('aria-expanded', 'true');
