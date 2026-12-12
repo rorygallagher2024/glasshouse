@@ -13,6 +13,15 @@
  * hands each level on, for the remote key filter's bar to draw. Seen on a C4
  * (webOS 10.3.1) with a JBL MA710.
  *
+ * Between reports the TV's own volume keys move the level, by the receiver's
+ * step: 1 on a JBL MA710, but 0.5 on a Denon AVR-X1300W, which still reports
+ * whole numbers. The step is learned from how far the reports move for the
+ * keys sent between them, and the level is kept to the half step. A key's
+ * level is handed on only once STEP_WAIT_MS pass with no report, so a
+ * receiver that reports at once is shown as it reports, and one press is not
+ * shown a step ahead and then put back. While stepping, the level shown never
+ * passes what the keys have moved it from the last report, rounded towards it.
+ *
  * The log is followed by fs.watch, so a level arrives as it is written, with a
  * poll every POLL_MS as the backstop where a watch is missing or has stopped.
  * LG rotates the log: a new file (another inode) or one shorter than what has
@@ -26,6 +35,14 @@ var util = require('./util');
 
 var LOG_PATHS = ['/tmp/var/log/cecmessages', '/var/log/cecmessages'];
 var POLL_MS = 1000;
+// How long a volume key's level waits for the receiver's own report before it is shown.
+var STEP_WAIT_MS = 250;
+// The steps a receiver is taken to have: the learned one is the nearest of these.
+var STEPS = [0.5, 1, 2];
+// Keys counted towards the step before the count is halved, so a change of receiver is learned again.
+var LEARN_KEYS = 40;
+// Keys counted before a step is taken from them.
+var LEARN_FROM = 4;
 var MAX_READ = 65536;
 // A received <Report Audio Status> to the TV (0) or to all (F): RX, from, to, 7A, the status byte.
 var REPORT_RE = /\[CECMSG\] TM\d+ RX[0-9A-F]([0F])7A([0-9A-F]{2})/i;
@@ -37,6 +54,13 @@ var path = null;
 var following = false;
 var onLevel = null;
 var current = -1;            // the level last reported, stepped by the TV's volume keys since; -1 not known
+var reported = -1;           // the level last reported; -1 not known
+var keys = 0;                // volume keys sent since that report, up less down
+var stepSize = 1;            // how far the receiver moves for one key, as learned
+var learnKeys = 0;           // keys and levels moved over the reports learned from
+var learnMoved = 0;
+var stepWaitMs = STEP_WAIT_MS;
+var stepTimer = null;
 var ino = -1;
 var pos = 0;
 var partial = '';
@@ -84,6 +108,46 @@ function watch() {
   } catch (e) { watcher = null; }
 }
 
+/*
+ * Learns the receiver's step from a report: the levels moved since the last
+ * one, the way the keys sent between them went, over the keys, summed over
+ * every report that followed keys. One key alone says little (a half step may
+ * report as no move, or a whole one), and a report sent while a held key is
+ * still being answered reads short, the rest showing in the next report: the
+ * sums even both out. Reports at either end of the scale, where the receiver
+ * could not move, are left out. Taken once LEARN_FROM keys have been counted.
+ */
+function learn(level) {
+  if (reported < 0 || !keys) return;
+  if (level === 0 || level === 100 || reported === 0 || reported === 100) return;
+  learnKeys += Math.abs(keys);
+  learnMoved += keys > 0 ? level - reported : reported - level;
+  if (learnKeys < LEARN_FROM) return;
+  var ratio = learnMoved / learnKeys;
+  var best = STEPS[0];
+  for (var i = 1; i < STEPS.length; i++) {
+    if (Math.abs(STEPS[i] - ratio) < Math.abs(best - ratio)) best = STEPS[i];
+  }
+  stepSize = best;
+  if (learnKeys > LEARN_KEYS) { learnKeys /= 2; learnMoved /= 2; }
+}
+
+// The level the keys have moved it to, shown no further from the last report than they have moved it in whole steps.
+function shownLevel() {
+  var moved = current - reported;
+  return reported + (moved > 0 ? Math.floor(moved) : Math.ceil(moved));
+}
+
+function cancelStep() {
+  if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
+}
+
+function showStep() {
+  stepTimer = null;
+  if (!keys || reported < 0) return;
+  if (onLevel) onLevel({ level: shownLevel(), muted: false });
+}
+
 function lines(text) {
   text = partial + text;
   var parts = text.split('\n');
@@ -94,12 +158,20 @@ function lines(text) {
     if (!r) continue;
     if (r.step) {
       // Only from a level reported first; the next report corrects any drift.
-      if (current < 0) continue;
-      current = Math.max(0, Math.min(100, current + r.step));
-      r = { level: current, muted: false };
-    } else {
-      current = r.level;
+      if (reported < 0) continue;
+      keys += r.step;
+      current = Math.max(0, Math.min(100, current + r.step * stepSize));
+      if (!stepTimer) {
+        stepTimer = setTimeout(showStep, stepWaitMs);
+        if (stepTimer.unref) stepTimer.unref();
+      }
+      continue;
     }
+    learn(r.level);
+    cancelStep();
+    reported = r.level;
+    current = r.level;
+    keys = 0;
     if (onLevel) onLevel(r);
   }
 }
@@ -149,7 +221,8 @@ function read() {
 }
 
 /*
- * opts.onLevel({ level, muted }) for each report, opts.path the log to follow
+ * opts.onLevel({ level, muted }) for each report, opts.path the log to follow,
+ * opts.stepWaitMs how long a key's level waits for a report (STEP_WAIT_MS)
  * (the TV's own by default). Returns whether there is a log to follow now;
  * where there is none, it is looked for again at each poll.
  */
@@ -161,6 +234,12 @@ function start(opts) {
   following = true;
   partial = '';
   current = -1;
+  reported = -1;
+  keys = 0;
+  stepSize = 1;
+  learnKeys = 0;
+  learnMoved = 0;
+  stepWaitMs = typeof opts.stepWaitMs === 'number' ? opts.stepWaitMs : STEP_WAIT_MS;
   pollTimer = setInterval(read, opts.pollMs || POLL_MS);
   if (pollTimer.unref) pollTimer.unref();
   if (!path) return false;
@@ -181,6 +260,7 @@ function stop() {
   following = false;
   unwatch();
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  cancelStep();
   path = null;
   reading = false;
   again = false;
@@ -191,5 +271,7 @@ module.exports = {
   stop: stop,
   read: read,
   parseLine: parseLine,
+  // The step learned, for tests.
+  stepSize: function () { return stepSize; },
   LOG_PATHS: LOG_PATHS
 };
