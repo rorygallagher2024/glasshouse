@@ -6,6 +6,8 @@ experimental DTS forwarding switch. The web dashboard shows sound settings
 and paired Bluetooth devices while the receiver diagnostics load in the
 background.
 
+**Preferred sound output** can restore an output such as HDMI ARC. It is off by default. If the TV switches output, Glasshouse waits two seconds and checks again before restoring the preference. Select **Off** when you want to switch freely between outputs.
+
 ## Sound
 
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)

@@ -1,4 +1,7 @@
 {
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Tercih edilen ses çıkışı"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "TV iki saniyeden uzun süre başka bir çıkışa geçerse bu çıkışı geri yükler."},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."},
   "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
   "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Kumandayla kapatıldığında TV, kararmak yerine LG'nin Always Ready ekranını (saat veya sanat eseri gibi) gösterir; bu, bir sonraki kapatmadan itibaren geçerlidir. LG C2'de yaklaşık 30 W harcar, açıkken harcadığına yakındır. İlk seferde TV, kumandadan OK ister. Home tuşu TV'yi saatten yeniden açar; güç düğmesi tamamen kapatır."},
   "adv.ambient": {"from": "Ambient Light", "text": "Ortam ışığı"},

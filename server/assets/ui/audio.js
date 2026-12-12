@@ -77,9 +77,11 @@ async function loadAudioSettings(revision, fromPoll) {
     const settings = await audioRequest(null, true);
     if (revision !== audioRevision) return;
     renderAudioSettings(settings, fromPoll);
+    renderAudioOutputPreference(settings);
     showAudioError('audio-settings-error', title, '');
   } catch (e) {
     if (revision !== audioRevision) return;
+    q('audio-output-preference').hidden = true;
     q('audio-sound-head').hidden = true;
     audioSetHtml(box, '');
     showAudioError('audio-settings-error', title, e.message);
@@ -88,6 +90,42 @@ async function loadAudioSettings(revision, fromPoll) {
   }
 }
 
+function renderAudioOutputPreference(st) {
+  const box = q('audio-output-preference');
+  if (!box || !Array.isArray(st.outputPreferenceChoices)) return;
+  const title = t('audio.outputPreference.title', 'Preferred sound output');
+  const options = [{id:'', title:t('common.off', 'Off')}].concat(st.outputPreferenceChoices);
+  const current = st.outputPreference || '';
+  if (current && !options.some(o => o.id === current)) options.push({id:current, title:current});
+  box.hidden = false;
+  audioSetHtml(box, `<div class="prot-row"><div class="prot-main">
+      <div class="prot-title">${esc(title)}</div>
+      <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
+      <div class="prot-status"><select class="pill-sel" data-saved="${esc(current)}" aria-label="${esc(title)}"
+        ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+      </select></div></div>`);
+}
+
+async function saveAudioOutputPreference(select) {
+  audioChanging = true;
+  ++audioRevision;
+  clearTimeout(audioTimer);
+  select.disabled = true;
+  try {
+    await audioRequest({ outputPreference: select.value });
+    audioError('');
+  } catch (e) {
+    audioError(e.message);
+    select.value = select.dataset.saved || '';
+  } finally {
+    audioChanging = false;
+    select.disabled = false;
+    await loadAudio(true);
+  }
+}
+
+// A poll (fromPoll true) leaves the Refresh button and any shown error alone.
 async function loadAudio(fromPoll) {
   if (audioChanging) return;
   clearTimeout(audioTimer);

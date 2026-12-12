@@ -1,4 +1,7 @@
 {
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Sortie audio préférée"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Rétablit cette sortie si le téléviseur en utilise une autre pendant plus de deux secondes."},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Choisissez une sortie audio disponible."},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Toujours actif"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Éteinte avec la télécommande, la TV affiche l'écran Toujours actif de LG, comme une horloge ou une œuvre, au lieu de s'éteindre complètement, dès la prochaine extinction. Consomme environ 30 W sur un LG C2, proche de sa consommation allumée. La première fois, la TV demande OK sur la télécommande. Accueil rallume la TV depuis l'horloge ; le bouton d'alimentation l'éteint complètement."},
  "adv.ambient": {"from": "Ambient Light", "text": "Lumière ambiante"},

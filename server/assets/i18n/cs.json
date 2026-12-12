@@ -1,4 +1,7 @@
 {
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Preferovaný zvukový výstup"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Obnoví tento výstup, pokud televizor přepne na jiný na déle než dvě sekundy."},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Vyberte dostupný zvukový výstup."},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Od příštího vypnutí ovladačem televize místo zhasnutí zobrazí obrazovku LG Always Ready, například hodiny nebo umělecké dílo. Na LG C2 spotřebuje asi 30 W, tedy téměř stejně jako při zapnutí. Poprvé se televize zeptá na potvrzení tlačítkem OK na ovladači. Tlačítko Home televizi z hodin znovu zapne; vypínač ji vypne úplně."},
  "adv.ambient": {"from": "Ambient Light", "text": "Okolní osvětlení"},

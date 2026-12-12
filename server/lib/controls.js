@@ -152,6 +152,7 @@ var toastIconDir = path.join(__dirname, '..', 'toast-icons');
 var tileHidingOffMsg = null;
 var writeSettingsFn = null;
 var pointerChangedFn = function () {};
+var outputPreferenceChangedFn = function () {};
 // Whether LG's on-screen keyboard is up, from the live window list.
 var keyboardVisibleFn = function () { return false; };
 
@@ -680,6 +681,18 @@ function doControl(action, value, cb) {
       }, function (r) {
         telemetry.clearCache();
         cb({ ok: !!(r && r.returnValue) });
+      });
+
+    case 'audioOutputPreference':
+      if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
+        return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
+      }
+      if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
+      return writeSettingsFn({ audioOutputPreference: value }, function (err) {
+        if (err) return cb({ ok: false, error: err.message });
+        config.audioOutputPreference = value;
+        outputPreferenceChangedFn();
+        cb({ ok: true });
       });
 
     case 'sound_output':
@@ -1683,6 +1696,7 @@ function init(opts) {
   if (opts.config) config = opts.config;
   if (opts.writeSettings) writeSettingsFn = opts.writeSettings;
   if (opts.pointerChanged) pointerChangedFn = opts.pointerChanged;
+  if (opts.outputPreferenceChanged) outputPreferenceChangedFn = opts.outputPreferenceChanged;
   if (opts.telemetry) telemetry = opts.telemetry;
   if (opts.oled) oled = opts.oled;
   if (opts.privacy) privacy = opts.privacy;
