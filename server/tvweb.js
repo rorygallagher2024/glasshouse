@@ -2669,7 +2669,8 @@ function onReminderAnswer(ev) {
       var text = ok ? msg('srv.iptv.reminderRecording', '{title} will be recorded to the USB stick', { title: r.title })
         : res && res.error === 'no-stick' ? msg('srv.iptv.reminderNoStick', '{title} is not recorded: no USB stick with room', { title: r.title })
           : msg('srv.iptv.reminderNoRecord', '{title} could not be recorded', { title: r.title });
-      doControl('toast', text, function () {});
+      // In the TV's language: a toast has no page to translate it.
+      doControl('toast', say.forLocale(text, clockFormat.qtLocale()), function () {});
     });
   }
   return true;
