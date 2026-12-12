@@ -5,6 +5,8 @@ report about audio formats, and, on the few TVs it is offered on, the
 experimental DTS forwarding switch. The TV app has the same tab, with the
 same rows in the same order.
 
+**Preferred sound output** can restore an output such as HDMI ARC. It is off by default. If the TV switches output, Glasshouse waits two seconds and checks again before restoring the preference. Select **Off** when you want to switch freely between outputs.
+
 ## Sound
 
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)

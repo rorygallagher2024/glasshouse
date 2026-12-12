@@ -2209,6 +2209,10 @@ function handleRequest(req, res) {
     if (req.method === 'GET') {
       return audioModule.status(function (r) {
         r.writable = !!config.allowControl;
+        r.outputPreference = config.audioOutputPreference || '';
+        r.outputPreferenceChoices = (telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : []).map(function (id) {
+          return { id: id, title: names.soundOutput(id).display };
+        });
         if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
         // The Audio tabs show LG's sound settings beside the readings.
         lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
@@ -2222,7 +2226,12 @@ function handleRequest(req, res) {
     if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     if (!hostAllowed(req)) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.audio.hostRefused', 'Use the TV address to change the DTS override.') }));
     return readJsonBody(req, res, function (body) {
-      audioModule.setOverride(body.enabled, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
+      if (body && body.outputPreference !== undefined) {
+        return controlsModule.doControl('audioOutputPreference', body.outputPreference, function (r) {
+          send(res, r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
+      audioModule.setOverride(body && body.enabled, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
     });
   }
 

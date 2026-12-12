@@ -1,4 +1,7 @@
 {
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Bevorzugte Tonausgabe"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Stellt diese Tonausgabe wieder her, wenn der Fernseher länger als zwei Sekunden eine andere verwendet."},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Wähle eine verfügbare Tonausgabe."},
  "apps.remoteKeys.observedColor": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann in der aktuellen App weiterhin ihre ursprüngliche Aktion ausführen.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},
  "apps.remoteKeys.observedChannel": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann weiterhin den Kanal wechseln.", "from": "Glasshouse must be running for this shortcut. The key may still change the channel."},
  "home.arrange.done": {"text": "Fertig", "from": "Done"},
