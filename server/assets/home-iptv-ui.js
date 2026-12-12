@@ -1378,6 +1378,7 @@
       if (player.catchup && player.catchup.prog.over) rows.push({ act: 'live', label: t('home.tv.menuLive', 'Back to live'), sub: t('home.tv.menuLiveDesc', 'The channel as it is on now') });
       if (canStartOver()) rows.push({ act: 'restart', label: t('home.tv.menuStartOver', 'Start over'), sub: t('home.tv.menuStartOverDesc', 'This programme from its beginning, from the archive') });
       rows.push({ act: 'prev', label: t('home.tv.previous', 'Previous channel'), sub: t('home.tv.menuPrevDesc', 'Back to the channel watched before') });
+      // Previous channel covers the one channel watched before; the list is for more.
       if (recentItems().length > 1) rows.push({ act: 'recent', label: t('home.tv.menuRecent', 'Recent channels'), sub: t('home.tv.menuRecentDesc', 'The channels watched last') });
       rows.push({ act: 'audio', label: t('home.tv.sound', 'Sound'), sub: t('home.tv.menuSoundDesc', 'The language or sound track to hear') });
       rows.push({ act: 'text', label: t('home.tv.subtitles', 'Subtitles'), sub: t('home.tv.menuSubsDesc', 'Subtitles to show, or none') });
@@ -1601,8 +1602,16 @@
     }
 
     // Left and right: presses within a moment add up, then the picture moves there.
+    // Start over is a programme still on: the archive has it only up to a little
+    // before now, so a step forward past that goes back to live.
+    var LIVE_EDGE_S = 10;
     function catchupStep(delta) {
       var cu = player.catchup, len = (cu.prog.end - cu.prog.start) / 1000;
+      if (cu.prog.over) {
+        var edge = (Date.now() - cu.prog.start) / 1000 - LIVE_EDGE_S;
+        if (delta > 0 && catchupAt() + delta >= edge) return backToLive();
+        len = Math.min(len, edge + 5);
+      }
       cu.target = Math.max(0, Math.min(len - 5, catchupAt() + delta));
       showBand(true);
       clearTimeout(cu.timer);
