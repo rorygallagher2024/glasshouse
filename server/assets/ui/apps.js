@@ -850,7 +850,9 @@ function renderRemoteKeys(d) {
   const speakerOn = !!rk.speakerVolumeBar;
   const speaker = rk.speakerBarOffered ? `<div class="rk-grp">${esc(t('apps.remoteKeys.speakerSection', 'Sound system volume'))}</div><div class="prot-table"><div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.speakerBar', 'Show the sound system\'s volume'))}</div>
-        <div class="prot-desc">${esc(t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'))}</div></div>
+        <div class="prot-desc">${esc(rk.speakerBarOverlay
+    ? t('apps.remoteKeys.speakerBarOverlayDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume as it changes, in a bar of Glasshouse\'s own at the right edge. The TV\'s own volume bar is hidden for as long as the sound goes out over ARC.')
+    : t('apps.remoteKeys.speakerBarDesc', 'With a receiver or soundbar on HDMI ARC, shows its volume in the TV\'s volume bar as it changes. The TV\'s own bar may keep showing an old level.'))}</div></div>
       <div class="prot-status">${renderToggle({ cls: speakerOn ? 'good' : 'idle', label: speakerOn ? t('common.on', 'On') : t('common.off', 'Off'),
         on: speakerOn, disabled: !rkWritable, onclick: 'rkSetSpeakerBar(this)' })}</div></div></div>` : '';
   // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for (not webOS 4 or 11).
