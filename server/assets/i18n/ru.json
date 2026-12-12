@@ -4661,5 +4661,16 @@
  "srv.haVoice.notHeard": {"text": "Ничего не услышано", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Думаю…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "Голос Home Assistant недоступен на этом телевизоре", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Голос Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Голос Home Assistant", "from": "Home Assistant voice"},
+ "apps.remoteKeys.speakerBarStyle": {"text": "Вид", "from": "Look"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"text": "Как показывается громкость аудиосистемы: вертикальная капсула у правого края, стеклянная капсула, кольцо в углу, линия по верхнему краю, светящиеся сегменты, уведомление сверху или наполняющийся пузырь.", "from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills."},
+ "apps.remoteKeys.speakerBarStylePill": {"text": "Капсула", "from": "Pill"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"text": "Стекло", "from": "Glass"},
+ "apps.remoteKeys.speakerBarStyleRing": {"text": "Кольцо", "from": "Ring"},
+ "apps.remoteKeys.speakerBarStyleLine": {"text": "Линия", "from": "Line"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"text": "Сегменты", "from": "Segments"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"text": "Уведомление", "from": "Notice"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"text": "Пузырь", "from": "Bubble"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"text": "Вид должен быть одним из {styles}", "from": "The look must be one of {styles}"},
+ "srv.volumeOverlay.soundSystem": {"text": "Аудиосистема", "from": "Sound system"}
 }

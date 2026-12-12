@@ -39,6 +39,26 @@ function launches() {
 var steps = [];
 function step(name, fn) { steps.push({ name: name, fn: fn }); }
 
+step('the look chosen goes with each level, the pill as the app\'s vertical, and the notice with its words', function () {
+  start();
+  var look = 'ring';
+  overlay.init({ luna: luna, stateDir: dir, style: function () { return look; }, label: function () { return 'Ljudsystem'; },
+    installApp: function (action, cb) { installed = true; cb({ ok: true, supported: true, installed: true }); },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  overlay.following(true);
+  overlay.show(40, false);
+  look = 'notice';
+  overlay.show(41, false);
+  look = 'pill';
+  overlay.show(42, false);
+  var shown = launches().filter(function (l) { return l.params; });
+  assert.strictEqual(shown[0].params.style, 'ring');
+  assert.strictEqual(shown[0].params.label, undefined, 'words only for the notice');
+  assert.strictEqual(shown[1].params.style, 'notice');
+  assert.strictEqual(shown[1].params.label, 'Ljudsystem');
+  assert.strictEqual(shown[2].params.style, 'vertical');
+});
+
 step('nothing is drawn, hidden or installed until the sound goes out over ARC', function () {
   start();
   overlay.show(12, false, function (r) { assert.strictEqual(r.ok, false); });

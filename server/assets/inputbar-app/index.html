@@ -101,12 +101,102 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdvp #osd .otrack{position:relative;-webkit-flex:0 0 460px;flex:0 0 460px;width:11px;height:460px}
 .osdvp #osd .ofill{position:absolute;left:0;bottom:0;width:100%;height:0}
 .osdvp #osd .onum{width:3ch;margin:24px 0 0;text-align:center}
+/*
+ * A sound system's volume on webOS 11 (lib/volumeoverlay) in one of the looks
+ * the Remote tab offers beside the upright pill, all from #osx's parts: body
+ * carries osdx and the look's class. The video is a plane of its own under
+ * the window, so nothing here can blur it; the glass is gradients and edges.
+ * They come in over 140 ms and go over 150, inside the 170 before the window closes.
+ */
+#osx{display:none}
+.osdx #osd,.osdx #osdv{display:none}
+.osdx #osx{display:block;position:absolute;left:0;top:0;width:1920px;height:1080px;pointer-events:none}
+#osx .xbox{position:absolute;opacity:0;-webkit-transition:opacity .15s ease-in,-webkit-transform .15s ease-in;transition:opacity .15s ease-in,transform .15s ease-in}
+.osdon #osx .xbox{opacity:1;-webkit-transition:opacity .14s ease-out,-webkit-transform .14s ease-out;transition:opacity .14s ease-out,transform .14s ease-out}
+#osx .xnum{font-weight:600;font-variant-numeric:tabular-nums;color:#fff}
+#osx .xico svg{display:block;width:100%;height:100%}
+#osx .xx,.muted #osx .xw{display:none}
+.muted #osx .xx{display:inline}
+.muted #osx .xfill,.muted #osx .xarc,.muted #osx .xsegs i.on,.muted #osx .xwater{-webkit-filter:grayscale(1) brightness(.55);filter:grayscale(1) brightness(.55)}
+.muted #osx .xnum{opacity:.45}
+#osx .xtrack,#osx .xring,#osx .xsegs,#osx .xlabel,#osx .xblob,#osx .xcap{display:none}
+#osx .xfill{position:absolute;-webkit-transition:width .18s ease-out,height .18s ease-out;transition:width .18s ease-out,height .18s ease-out}
+/*
+ * Glass: an upright capsule at the right edge, a light rim, the fill glowing; it slides in from the edge.
+ * Every look's ground is opaque: at .92 a clock and the text of Glasshouse Home showed through (a C6, webOS 11.1).
+ */
+.xglass #osx .xbox{right:72px;top:50%;width:104px;padding:28px 0 26px;border-radius:52px;
+  -webkit-transform:translate(40px,-50%);transform:translate(40px,-50%);
+  background:-webkit-linear-gradient(top,#5b6478,#2a2f3b 45%,#1d2029);background:linear-gradient(to bottom,#5b6478,#2a2f3b 45%,#1d2029);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.22),0 20px 60px rgba(0,0,0,.45);
+  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center}
+.osdon.xglass #osx .xbox{-webkit-transform:translate(0,-50%);transform:translate(0,-50%)}
+.xglass #osx .xbox>.xnum{-webkit-order:1;order:1;font-size:40px;margin-bottom:22px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.xglass #osx .xtrack{-webkit-order:2;order:2;display:block;position:relative;width:16px;height:440px;border-radius:8px;background:#121419;overflow:hidden}
+.xglass #osx .xfill{left:0;right:0;bottom:0;height:0;border-radius:8px;background:#fff;box-shadow:0 0 18px rgba(255,255,255,.75)}
+.xglass #osx .xbox>.xico{-webkit-order:3;order:3;width:40px;height:40px;margin-top:24px}
+/* Ring: a round gauge in the top right corner, a blue to violet arc with a glow; it grows in. */
+.xring #osx .xbox{right:80px;top:80px;width:220px;height:220px;border-radius:50%;
+  -webkit-transform:scale(.85);transform:scale(.85);background:#14161c;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.osdon.xring #osx .xbox{-webkit-transform:scale(1);transform:scale(1)}
+.xring #osx .xring{display:block;position:absolute;left:0;top:0;width:220px;height:220px;-webkit-transform:rotate(-90deg);transform:rotate(-90deg)}
+.xring #osx .xring circle{fill:none;stroke-width:12}
+.xring #osx .xarc{stroke-linecap:round;-webkit-transition:stroke-dashoffset .2s ease-out;transition:stroke-dashoffset .2s ease-out;-webkit-filter:drop-shadow(0 0 8px rgba(120,200,255,.8));filter:drop-shadow(0 0 8px rgba(120,200,255,.8))}
+.xring #osx .xbox>.xnum{position:absolute;left:0;right:0;top:62px;text-align:center;font-size:64px;line-height:1}
+.xring #osx .xbox>.xico{position:absolute;left:94px;top:140px;width:32px;height:32px;opacity:.7}
+/* Line: a thin light along the top edge, with the level in a tag that rides its end. */
+.xline #osx .xbox{left:0;right:0;top:0;height:8px;background:rgba(0,0,0,.35);-webkit-transform:translateY(-14px);transform:translateY(-14px)}
+.osdon.xline #osx .xbox{-webkit-transform:translateY(0);transform:translateY(0)}
+.xline #osx .xtrack{display:block;position:absolute;left:0;right:0;top:0;bottom:0}
+.xline #osx .xfill{left:0;top:0;bottom:0;width:0;
+  background:-webkit-linear-gradient(left,#7ad3ff,#fff);background:linear-gradient(to right,#7ad3ff,#fff);box-shadow:0 0 22px rgba(160,220,255,.9)}
+.xline #osx .xcap{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;position:absolute;top:22px;height:58px;padding:0 22px;border-radius:29px;
+  -webkit-transform:translateX(-50%);transform:translateX(-50%);background:#12141a;box-shadow:0 10px 30px rgba(0,0,0,.4);
+  -webkit-transition:left .18s ease-out;transition:left .18s ease-out}
+.xline #osx .xcap .xico{width:30px;height:30px;margin-right:12px}
+.xline #osx .xcap .xnum{font-size:34px}
+.xline #osx .xbox>.xico,.xline #osx .xbox>.xnum{display:none}
+/* Segments: twenty bars that light one by one, the top four orange; it rises in low on the screen. */
+.xsegments #osx .xbox{left:50%;bottom:90px;padding:26px 36px;border-radius:28px;background:#0e0f13;
+  -webkit-transform:translate(-50%,30px);transform:translate(-50%,30px);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 20px 50px rgba(0,0,0,.5);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+.osdon.xsegments #osx .xbox{-webkit-transform:translate(-50%,0);transform:translate(-50%,0)}
+.xsegments #osx .xbox>.xico{width:44px;height:44px;margin-right:28px}
+.xsegments #osx .xsegs{display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:64px}
+.xsegments #osx .xsegs i{display:block;width:14px;margin-right:8px;border-radius:4px;background:rgba(255,255,255,.13)}
+.xsegments #osx .xsegs i:last-child{margin-right:0}
+.xsegments #osx .xsegs i.on{background:#fff;box-shadow:0 0 12px rgba(255,255,255,.55)}
+.xsegments #osx .xsegs i.on.hot{background:#ffb35c;box-shadow:0 0 14px rgba(255,170,80,.7)}
+.xsegments #osx .xbox>.xnum{width:3ch;margin-left:28px;text-align:right;font-size:48px}
+/* Notice: a light card at the top, like a phone's, with the words the server sends and a dark bar. */
+.xnotice #osx .xbox{left:50%;top:70px;height:96px;padding:0 34px 0 18px;border-radius:48px;background:#fafafc;
+  -webkit-transform:translate(-50%,-40px);transform:translate(-50%,-40px);box-shadow:0 18px 50px rgba(0,0,0,.35);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;white-space:nowrap}
+.osdon.xnotice #osx .xbox{-webkit-transform:translate(-50%,0);transform:translate(-50%,0)}
+.xnotice #osx .xbox>.xico{width:60px;height:60px;padding:14px;border-radius:50%;background:#111}
+.xnotice #osx .xlabel{display:block;margin-left:20px;font-size:28px;font-weight:600;color:#111}
+.xnotice #osx .xtrack{display:block;position:relative;width:380px;height:12px;margin-left:28px;border-radius:6px;background:#e3e3e8;overflow:hidden}
+.xnotice #osx .xfill{left:0;top:0;bottom:0;width:0;border-radius:6px;background:#111}
+.xnotice #osx .xbox>.xnum{width:2.4ch;margin-left:22px;text-align:right;font-size:36px;font-weight:700;color:#111}
+/* Bubble: a round bubble low at the right that fills with turning water. */
+.xbubble #osx .xbox{right:90px;bottom:110px;width:150px;height:150px;-webkit-transform:translateY(30px);transform:translateY(30px)}
+.osdon.xbubble #osx .xbox{-webkit-transform:translateY(0);transform:translateY(0)}
+.xbubble #osx .xblob{display:block;position:absolute;left:0;top:0;width:150px;height:150px;border-radius:50%;overflow:hidden;
+  background:#0f1116;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 20px 50px rgba(0,0,0,.5)}
+.xbubble #osx .xwater{position:absolute;left:-75px;top:150px;width:300px;height:300px;border-radius:42%;
+  background:-webkit-linear-gradient(top,#8fd8ff,#3b7fd6);background:linear-gradient(to bottom,#8fd8ff,#3b7fd6);
+  -webkit-transition:top .3s ease-out;transition:top .3s ease-out;-webkit-animation:xturn 6s linear infinite;animation:xturn 6s linear infinite}
+@-webkit-keyframes xturn{to{-webkit-transform:rotate(360deg)}}
+@keyframes xturn{to{transform:rotate(360deg)}}
+.xbubble #osx .xbox>.xnum{position:absolute;left:0;right:0;top:47px;text-align:center;font-size:56px;line-height:1;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.xbubble #osx .xbox>.xico{display:none}
 </style>
 </head>
 <body>
 <div id="shade"></div>
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
+<div id="osx"><div class="xbox"><div class="xblob"><div class="xwater" id="xwater"></div></div><svg class="xring" viewBox="0 0 220 220"><defs><linearGradient id="xg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ad3ff"/><stop offset="1" stop-color="#b98cff"/></linearGradient></defs><circle cx="110" cy="110" r="92" stroke="rgba(255,255,255,.12)"/><circle class="xarc" id="xarc" cx="110" cy="110" r="92" stroke="url(#xg)" stroke-dasharray="578" stroke-dashoffset="578"/></svg><div class="xico"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="xw" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="xx" d="M31 19l10 10M41 19l-10 10"/></svg></div><div class="xlabel" id="xlabel"></div><div class="xtrack"><div class="xfill" id="xfill"></div></div><div class="xsegs" id="xsegs"></div><div class="xnum" id="xnum"></div><div class="xcap" id="xcap"><div class="xico"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="xw" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="xx" d="M31 19l10 10M41 19l-10 10"/></svg></div><div class="xnum" id="xcapnum"></div></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
 <script>
 /*
@@ -230,14 +320,46 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var osdVolume = false, osdMuted = false;
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
-    osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
+    osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : OSX_LOOKS.indexOf(style) !== -1 ? 'osdx x' + style : 'osdlg';
   }
   function osdBodyClass() {
     document.body.className = 'osdon ' + osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
+  // The ring's circumference, 2 pi 92, and the segments' count.
+  var OSX_RING = 578, OSX_SEGS = 20;
+  // The looks lib/volumeoverlay can name for a sound system's volume, drawn from #osx.
+  var OSX_LOOKS = ['glass', 'ring', 'line', 'segments', 'notice', 'bubble'];
+  function osxSegments() {
+    var box = $('xsegs');
+    if (box.childNodes.length) return box.childNodes;
+    for (var i = 0; i < OSX_SEGS; i++) {
+      var bar = document.createElement('i');
+      bar.style.height = (22 + Math.round(i * 2.2)) + 'px';
+      box.appendChild(bar);
+    }
+    return box.childNodes;
+  }
+  function osxPaint(look) {
+    var level = osdLevel;
+    var fill = $('xfill').style;
+    fill.width = look === 'line' || look === 'notice' ? level + '%' : '';
+    fill.height = look === 'glass' ? level + '%' : '';
+    $('xnum').textContent = $('xcapnum').textContent = String(level);
+    // The tag keeps clear of the screen's edges.
+    if (look === 'line') $('xcap').style.left = Math.max(4, Math.min(96, level)) + '%';
+    if (look === 'ring') $('xarc').setAttribute('stroke-dashoffset', String(Math.round(OSX_RING * (1 - level / 100))));
+    if (look === 'segments') {
+      var bars = osxSegments(), lit = Math.round(level * OSX_SEGS / 100);
+      for (var i = 0; i < bars.length; i++) bars[i].className = (i < lit ? 'on' : '') + (i >= OSX_SEGS - 4 ? ' hot' : '');
+    }
+    // The water's top is the level's height in the bubble, 150 px.
+    if (look === 'bubble') $('xwater').style.top = Math.round(150 * (1 - level / 100)) + 'px';
+  }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
-    if (osdStyle === 'osdh' || osdStyle === 'osdvp') {
+    if (osdStyle.indexOf('osdx ') === 0) {
+      osxPaint(osdStyle.substring(6));
+    } else if (osdStyle === 'osdh' || osdStyle === 'osdvp') {
       // The fill runs along the track: its width in the horizontal pill, its height in the upright one.
       var fill = $('ofill').style;
       fill.width = osdStyle === 'osdh' ? osdLevel + '%' : '';
@@ -297,6 +419,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdClass(p.style);
     osdVolume = p.what === 'volume';
     osdMuted = !!p.muted;
+    $('xlabel').textContent = typeof p.label === 'string' ? p.label : '';
     osdDraw(level);
     osdBodyClass();
     osdStill();

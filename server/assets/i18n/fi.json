@@ -4675,5 +4675,16 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Mitään ei kuulunut"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Mietin…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistantin puhe ei ole käytettävissä tässä televisiossa"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"},
+ "apps.remoteKeys.speakerBarStyle": {"from": "Look", "text": "Ulkoasu"},
+ "apps.remoteKeys.speakerBarStyleDesc": {"from": "How the sound system's volume shows: an upright pill at the right edge, a glass capsule, a ring in the corner, a line along the top, lit segments, a notice at the top, or a bubble that fills.", "text": "Miten äänijärjestelmän äänenvoimakkuus näkyy: pystykapseli oikeassa reunassa, lasikapseli, rengas kulmassa, viiva yläreunassa, syttyvät palkit, ilmoitus ylhäällä tai täyttyvä kupla."},
+ "apps.remoteKeys.speakerBarStylePill": {"from": "Pill", "text": "Kapseli"},
+ "apps.remoteKeys.speakerBarStyleGlass": {"from": "Glass", "text": "Lasi"},
+ "apps.remoteKeys.speakerBarStyleRing": {"from": "Ring", "text": "Rengas"},
+ "apps.remoteKeys.speakerBarStyleLine": {"from": "Line", "text": "Viiva"},
+ "apps.remoteKeys.speakerBarStyleSegments": {"from": "Segments", "text": "Palkit"},
+ "apps.remoteKeys.speakerBarStyleNotice": {"from": "Notice", "text": "Ilmoitus"},
+ "apps.remoteKeys.speakerBarStyleBubble": {"from": "Bubble", "text": "Kupla"},
+ "srv.remoteKeys.badSpeakerBarStyle": {"from": "The look must be one of {styles}", "text": "Ulkoasun on oltava jokin seuraavista: {styles}"},
+ "srv.volumeOverlay.soundSystem": {"from": "Sound system", "text": "Äänijärjestelmä"}
 }
