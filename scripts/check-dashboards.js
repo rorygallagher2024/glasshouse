@@ -3913,8 +3913,27 @@ async function visitHomeSearch(browser, base, problems) {
   });
   const result = title => ({ ok: true, elsewhere: 0,
     results: [{ id: title, title, kind: 'film', apps: [{ id: 'amazon', title: 'Prime Video' }] }] });
+  let markChecked = false;
   const enterSearch = async () => {
     await page.keyboard.press('ArrowLeft');
+    if (!markChecked) {
+      // Search's bar stands at the top, in the middle and apart from the clock,
+      // lit by Left from a row's first tile, and by Up from the top row.
+      markChecked = true;
+      const markState = () => page.evaluate(() => {
+        const m = document.getElementById('find'), r = m && m.getBoundingClientRect();
+        const st = document.getElementById('stage').getBoundingClientRect();
+        return { top: !!(r && r.width && r.top - st.top < st.height * 0.08 && Math.abs(r.left + r.width / 2 - (st.left + st.width / 2)) < 4),
+          apart: !!(m && !document.getElementById('when').contains(m)), lit: !!(m && m.classList.contains('focus')) };
+      });
+      const mark = await markState();
+      if (!mark.top || !mark.apart) problems.push('Home search: the bar is not at the top in the middle, apart from the clock');
+      if (!mark.lit) problems.push('Home search: Left from the first tile did not light the bar');
+      await page.keyboard.press('ArrowDown');
+      if ((await markState()).lit) problems.push('Home search: Down from the bar did not go back to the row');
+      for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowUp');
+      if (!(await markState()).lit) problems.push('Home search: Up from the top row did not light the bar');
+    }
     await page.keyboard.press('Enter');
     await page.waitForSelector('#stage.typing');
   };
