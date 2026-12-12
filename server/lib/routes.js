@@ -2716,6 +2716,18 @@ function handleRequest(req, res) {
     return oledModule.serviceMenuState(function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
+  if (pathname === '/api/logs/power-timeouts') {
+    if (!logsModule || typeof logsModule.getPowerTimeouts !== 'function') {
+      return send(res, 503, JSON.stringify({ ok: false, error: 'logs module unavailable' }));
+    }
+    return logsModule.getPowerTimeouts({
+      redact: u.query.redact === '1' || u.query.redact === 'true'
+    }, function (err, result) {
+      if (err) return send(res, 500, JSON.stringify({ ok: false, error: err.message }));
+      send(res, 200, JSON.stringify(result));
+    });
+  }
+
   if (pathname === '/api/logs') {
     if (!logsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'logs module unavailable' }));
     var sourcesParam = u.query.sources ? String(u.query.sources).split(',') : null;
