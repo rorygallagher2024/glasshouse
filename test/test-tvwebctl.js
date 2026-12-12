@@ -49,6 +49,8 @@ env.TVWEB_STARTUP_STALE = '4';
 env.FAKE_MODE = MODE;
 // The watchdog's release of LG's Home, without running the TV's on this machine.
 env.TVWEB_RELEASE = 'touch ' + path.join(dir, 'released');
+// The stop's putting back of LG's volume bar, where the server hid it (lib/volumeoverlay).
+env.TVWEB_LUNA_SEND = 'touch ' + path.join(dir, 'volume-bar-back');
 
 // A tvwebctl that does not return would hang the test with nothing said.
 function ctl(cmd) {
@@ -192,6 +194,14 @@ waitFor('the server and its heartbeat', function () { return alive(serverPid()) 
                     ctl('start');
                     if (watchdogs() !== 1) return finish(1, 'a start beside a watchdog left ' + watchdogs());
                     console.log('  ✓ a restart clears an extra watchdog, and a start adds none');
+                    // 6. A stop puts LG's volume bar back where the server hid it, and only then
+                    ctl('stop');
+                    if (fs.existsSync(path.join(dir, 'volume-bar-back'))) return finish(1, 'a stop with LG\'s volume bar not hidden changed it');
+                    fs.writeFileSync(path.join(dir, 'volume-osd-hidden'), '');
+                    ctl('stop');
+                    if (!fs.existsSync(path.join(dir, 'volume-bar-back'))) return finish(1, 'a stop left LG\'s volume bar hidden');
+                    if (fs.existsSync(path.join(dir, 'volume-osd-hidden'))) return finish(1, 'a stop left the marker');
+                    console.log('  ✓ a stop puts LG\'s volume bar back where it was hidden');
                     finish(0);
                   });
                   });

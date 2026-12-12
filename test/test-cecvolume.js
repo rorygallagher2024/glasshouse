@@ -148,6 +148,44 @@ step('a receiver that moves a level for each key keeps a step of 1, though a hel
   });
 });
 
+step('once the step is learned, a key is shown at once where asked, by that step', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  // A wait no test would sit through: a level that arrives was shown without it.
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 60000, learnedWaitMs: 0, onLevel: function (r) { got.push(r.level); } });
+  // A Sonos Beam moves two for each key and reports each.
+  fs.appendFileSync(log, span(0, 10) + span(1, 12) + span(1, 14) + span(1, 16) + span(1, 18));
+  until(got, 5, function () {
+    assert.deepEqual(got, [10, 12, 14, 16, 18], 'nothing ahead of the reports while it learns');
+    assert.strictEqual(cecVolume.stepSize(), 2);
+    fs.appendFileSync(log, span(1) + span(-2));
+    until(got, 8, function () {
+      assert.deepEqual(got.slice(5), [20, 18, 16], 'each key at once, two at a time');
+      done();
+    });
+  });
+});
+
+step('shown at once, a held key\'s late reports do not take the bar back, and the last report settles it', function (done) {
+  fs.writeFileSync(log, '');
+  var got = [];
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 60000, learnedWaitMs: 0, onLevel: function (r) { got.push(r.level); } });
+  fs.appendFileSync(log, span(0, 10) + span(1, 12) + span(1, 14) + span(1, 16) + span(1, 18));
+  until(got, 5, function () {
+    // Held: three keys out, then the reports of the first two, another key, and the reports of the rest.
+    fs.appendFileSync(log, span(3) + span(0, 20) + span(0, 22) + span(1) + span(0, 24) + span(0, 26));
+    until(got, 10, function () {
+      assert.deepEqual(got.slice(5), [20, 22, 24, 26, 26], 'up only, the 20, 22 and 24 held back');
+      // One key too many shown: the receiver stopped at 30, which settles it.
+      fs.appendFileSync(log, span(3) + span(0, 28) + span(0, 30));
+      until(got, 14, function () {
+        assert.deepEqual(got.slice(10), [28, 30, 32, 30], 'the 28 and 30 held, then 30 once the keys stop');
+        done();
+      });
+    });
+  });
+});
+
 step('a key waiting for a report is dropped at the stop', function (done) {
   fs.writeFileSync(log, '');
   var got = [];

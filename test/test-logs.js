@@ -243,6 +243,45 @@ test('getLogs clamps limits and handles filtering', function (done) {
   });
 });
 
+test('the power timeout log is read from its end, in whole lines, and redacted when asked', function (done) {
+  var fs = require('fs'), os = require('os'), path = require('path');
+  var file = path.join(os.tmpdir(), 'glasshouse-power-timeouts-' + process.pid + '.log');
+  var missing = file + '.none';
+  logs.getPowerTimeouts({ path: missing }, function (err, none) {
+    assert.ifError(err);
+    assert.strictEqual(none.ok, true);
+    assert.strictEqual(none.exists, false, 'a TV that never timed out has no file');
+    assert.strictEqual(none.text, undefined);
+
+    fs.writeFileSync(file, '/power clientName: com.example.slow is no response\nfrom 192.168.1.20\n');
+    logs.getPowerTimeouts({ path: file, redact: true }, function (err2, small) {
+      assert.ifError(err2);
+      assert.strictEqual(small.exists, true);
+      assert.strictEqual(small.truncated, false);
+      assert.ok(small.text.indexOf('com.example.slow is no response') !== -1, small.text);
+      assert.ok(small.text.indexOf('192.168.1.20') === -1 && small.text.indexOf('<IP>') !== -1,
+        'addresses come out when Hide private details is on: ' + small.text);
+
+      var big = '';
+      for (var i = 0; big.length < 40 * 1024; i++) big += 'line ' + i + ' clientName: c' + i + ' is no response\n';
+      fs.writeFileSync(file, big);
+      logs.getPowerTimeouts({ path: file }, function (err3, r) {
+        try {
+          assert.ifError(err3);
+          assert.strictEqual(r.truncated, true);
+          assert.ok(r.text.length <= 32 * 1024);
+          assert.ok(/^line \d+ clientName/.test(r.text), 'starts at a whole line: ' + r.text.slice(0, 40));
+          assert.ok(/line \d+ clientName: c\d+ is no response\n$/.test(r.text), 'ends with the last line');
+          assert.ok(r.text.indexOf('line ' + (i - 1) + ' ') !== -1, 'keeps the newest line');
+        } finally {
+          fs.unlinkSync(file);
+        }
+        done();
+      });
+    });
+  });
+});
+
 test('a poll with the cursor gets only what was added, in whole lines', function () {
   var fs = require('fs'), os = require('os'), path = require('path');
   var file = path.join(os.tmpdir(), 'glasshouse-logs-' + process.pid + '.log');
