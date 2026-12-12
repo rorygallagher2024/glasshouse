@@ -47,6 +47,11 @@ var provider = http.createServer(function (req, res) {
   var u = req.url;
   hits[u.split('?')[0]] = (hits[u.split('?')[0]] || 0) + 1;
   var base = 'http://127.0.0.1:' + provider.address().port;
+  if (u === '/lineup.json') return res.end(JSON.stringify([
+    { GuideNumber: '1.2', GuideName: 'HDHR One', URL: base + '/auto/v1.2' },
+    { GuideNumber: '2', GuideName: 'Protected', URL: base + '/auto/v2', DRM: 1 },
+    { GuideNumber: '3', GuideName: 'Other host', URL: 'http://example.invalid:5004/auto/v3' }
+  ]));
   // Radio stations as playlists mark them, in a group of their own and among TV channels.
   if (u === '/radio.m3u') {
     res.writeHead(200);
@@ -652,6 +657,31 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
         assert.equal(iptv.pinAction({ action: 'clear' }, true).ok, true);
         assert.strictEqual(iptv.lineup().channels.filter(function (c) { return c.id === id; })[0].locked, undefined, 'cleared, every channel unlocked');
         done();
+      });
+    });
+  });
+});
+
+step('HDHomeRun imports playable channels for native MPEG-TS playback', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base }, function (r) {
+    assert.ok(r.ok);
+    var id = r.id;
+    wait(function () { return playlistOf(id).ready && idle(); }, function () {
+      iptv.browse(id, null, 0, function (found) {
+        assert.strictEqual(found.channels.length, 1);
+        var c = found.channels[0];
+        assert.strictEqual(c.number, '1.2');
+        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }] }, function (selected) {
+          assert.ok(selected.ok);
+          wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
+            iptv.playUrl(id, c.key, false, function (stream) {
+              assert.strictEqual(stream.format, 'ts');
+              assert.strictEqual(stream.url, base + '/auto/v1.2');
+              assert.strictEqual(stream.relay, undefined);
+              iptv.playlistsAction({ action: 'remove', id: id }, function () { done(); });
+            });
+          });
+        });
       });
     });
   });

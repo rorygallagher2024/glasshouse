@@ -453,11 +453,38 @@ function playlistJob(cb) {
   var src = job.source;
   if (src.kind === 'xtream') return xtreamPlaylist(src, cb);
   if (src.kind === 'enigma2') return enigma2Playlist(src, cb);
+  if (src.kind === 'hdhomerun') return hdhomerunPlaylist(src, cb);
   m3uPlaylist(src, cb);
 }
 
 function m3uPlaylist(src, cb) {
   readM3uFeeds([{ url: src.url }], 'm3u', cb);
+}
+
+function hdhomerunPlaylist(src, cb) {
+  var text = '', host = urlLib.parse(src.server).hostname;
+  download(src.server + '/lineup.json', { maxBytes: 1024 * 1024, timeoutS: 20 }, {
+    push: function (chunk) { text += chunk; }, end: function () {}
+  }, function (err) {
+    if (err) return cb(err);
+    var lineup;
+    try { lineup = JSON.parse(text); } catch (e) { return cb(fail('format')); }
+    if (!Array.isArray(lineup)) return cb(fail('format'));
+    var lines = ['#EXTM3U'], seen = Object.create(null);
+    lineup.forEach(function (channel) {
+      if (!channel || channel.DRM || typeof channel.URL !== 'string' || typeof channel.GuideName !== 'string') return;
+      var number = String(channel.GuideNumber || '');
+      if (!/^\d{1,5}(?:\.\d{1,4})?$/.test(number) || seen[number]) return;
+      var link = urlLib.parse(channel.URL);
+      if (link.protocol !== 'http:' || link.hostname !== host || link.auth ||
+          link.pathname !== '/auto/v' + number) return;
+      var name = channel.GuideName.replace(/[\r\n\t\u0000]/g, ' ').trim();
+      if (!name) return;
+      seen[number] = true;
+      lines.push('#EXTINF:-1 tvg-chno="' + number + '",' + name, link.href);
+    });
+    readM3uFeeds([{ text: lines.join('\n') + '\n' }], 'hdhomerun', cb);
+  });
 }
 
 /*
@@ -490,6 +517,12 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
         e.shift || '', e.url.replace(/[\t\n]/g, '')].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
+    if (feed.text !== undefined) {
+      reader.push(feed.text);
+      reader.end();
+      sawHeader = !!reader.seenHeader;
+      return readFeed();
+    }
     download(feed.url, { maxBytes: CEIL.downloadBytes, timeoutS: 600, auth: feed.auth }, {
       push: function (s) { reader.push(s); },
       end: function () { reader.end(); }

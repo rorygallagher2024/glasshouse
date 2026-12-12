@@ -507,6 +507,9 @@ function renderHomeTv() {
           <span class="iptv-add-title">${esc(t('home.tv.m3u', 'M3U link'))}</span>
           <span class="iptv-add-desc">${esc(t('home.tv.addM3uDesc', 'A playlist URL, with an optional XMLTV link for programme listings.'))}</span>
         </button>
+        <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('hdhomerun')">
+          <span class="iptv-add-title">HDHomeRun</span>
+        </button>
         <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('enigma2')">
           <span class="iptv-add-title">${esc(t('home.tv.enigma2', 'Satellite tuner'))}</span>
           <span class="iptv-add-desc">${esc(t('home.tv.addEnigma2Desc', 'An Enigma2 receiver on your network via OpenWebif, with bouquets and picons.'))}</span>
@@ -550,7 +553,7 @@ function renderHomeTv() {
 
   const sourceCards = pls.map(p => {
     const err = p.loginRefused ? homeTvError({ code: 'login' }) : p.error ? homeTvError(p.error) + (p.ready ? ' ' + t('home.tv.keptOld', 'The list from before is still in use.') : '') : '';
-    const kind = p.kind === 'xtream' ? t('home.tv.xtream', 'Xtream login') : p.kind === 'enigma2' ? t('home.tv.enigma2', 'Satellite tuner') : t('home.tv.m3u', 'M3U link');
+    const kind = p.kind === 'hdhomerun' ? 'HDHomeRun' : p.kind === 'xtream' ? t('home.tv.xtream', 'Xtream login') : p.kind === 'enigma2' ? t('home.tv.enigma2', 'Satellite tuner') : t('home.tv.m3u', 'M3U link');
     const armed = homeTvArmed === p.id;
     const dotCls = p.refreshing || (p.queued && !p.ready) ? 'busy' : (p.loginRefused || p.error) ? 'err' : p.ready ? 'ok' : '';
     return `<div class="iptv-source-card">
@@ -582,6 +585,7 @@ function renderHomeTv() {
       ${homeTvForm ? '' : `<div class="iptv-sec-acts">
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">${esc(t('home.tv.addXtream', 'Add an Xtream login'))}</button>
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('m3u')">${esc(t('home.tv.addM3u', 'Add an M3U link'))}</button>
+        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('hdhomerun')">HDHomeRun</button>
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('enigma2')">${esc(t('home.tv.addEnigma2', 'Add a satellite tuner'))}</button>
       </div>`}
     </div>
@@ -790,7 +794,7 @@ function homeTvFormHtml() {
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
-  const kinds = [['xtream', t('home.tv.xtream', 'Xtream login')], ['m3u', t('home.tv.m3u', 'M3U link')], ['enigma2', t('home.tv.enigma2', 'Satellite tuner')]];
+  const kinds = [['hdhomerun', 'HDHomeRun'], ['xtream', t('home.tv.xtream', 'Xtream login')], ['m3u', t('home.tv.m3u', 'M3U link')], ['enigma2', t('home.tv.enigma2', 'Satellite tuner')]];
   return `<div class="home-tv-form">
     ${editing ? '' : `<div class="btns home-tv-kinds" role="group">${kinds.map(([k, label]) =>
       `<button type="button" class="${f.kind === k ? 'on' : ''}" aria-pressed="${f.kind === k}" onclick="homeTvOpenForm('${k}')">${esc(label)}</button>`).join('')}</div>`}
@@ -814,6 +818,8 @@ function homeTvFormHtml() {
         `<div class="prot-table">${homeTvSwitchHtml('takeOver', t('home.tv.takeOverTitle', 'Switch a tuner to the requested channel'),
           t('home.tv.takeOverDesc', 'When every tuner is busy, a tuner is switched to the requested channel to start the stream.'))}` +
         '</div>'
+      : f.kind === 'hdhomerun'
+      ? field('home-tv-server', t('home.tv.tunerAddress', 'Tuner address'), 'text', keep || '192.168.1.10')
       : f.kind === 'xtream'
       ? field('home-tv-server', t('home.tv.server', 'Server'), 'url', keep || 'http://example.host:8080') +
         field('home-tv-user', t('home.tv.user', 'User name'), 'text', keep) +
@@ -847,7 +853,7 @@ function homeTvOpenForm(kind, id) {
   homeTvForm = { kind, id: id || null };
   iptvSubView = 'settings';
   renderHomeTv();
-  const first = q(id ? 'home-tv-label' : kind === 'xtream' || kind === 'enigma2' ? 'home-tv-server' : 'home-tv-url');
+  const first = q(id ? 'home-tv-label' : kind === 'xtream' || kind === 'enigma2' || kind === 'hdhomerun' ? 'home-tv-server' : 'home-tv-url');
   if (first) first.focus();
 }
 
@@ -866,7 +872,7 @@ async function homeTvSave() {
   const val = id => (q(id) ? q(id).value.trim() : '');
   const body = { action: f.id ? 'edit' : 'add', id: f.id || undefined, kind: f.kind, label: val('home-tv-label') };
   if (f.kind === 'xtream' || (f.kind === 'enigma2' && f.login)) { body.server = val('home-tv-server'); body.user = val('home-tv-user'); body.pass = val('home-tv-pass'); }
-  else if (f.kind === 'enigma2') body.server = val('home-tv-server');
+  else if (f.kind === 'enigma2' || f.kind === 'hdhomerun') body.server = val('home-tv-server');
   else body.url = val('home-tv-url');
   if (f.kind === 'enigma2') {
     body.takeOver = !!f.takeOver;
@@ -887,7 +893,7 @@ async function homeTvSave() {
     homeTvForm = null;
   } catch (e) {
     const why = { url: t('home.tv.bad.url', 'The playlist link must start with http:// or https://.'),
-      server: f.kind === 'enigma2' ? t('home.tv.bad.tuner', 'Enter the tuner’s address, like 192.168.1.10.') : t('home.tv.bad.server', 'The server must start with http:// or https://.'),
+      server: (f.kind === 'enigma2' || f.kind === 'hdhomerun') ? t('home.tv.bad.tuner', 'Enter the tuner’s address, like 192.168.1.10.') : t('home.tv.bad.server', 'The server must start with http:// or https://.'),
       login: t('home.tv.bad.login', 'A user name and password are both needed.'),
       guide: t('home.tv.bad.guide', 'The guide link must start with http:// or https://.'),
       streamPort: t('home.tv.bad.streamPort', 'The stream port must be a number from 1 to 65535.'),
