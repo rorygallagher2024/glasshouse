@@ -58,9 +58,13 @@ var BUTTON_CODES = {
 // IR_KEY_HOME in /usr/share/X11/xkb/keycodes/lg (781) less the 8 xkb adds; the
 // same on a G3 (webOS 9.2) and a B4 (webOS 10.3).
 var HOME_CODE = 773;
+// The microphone (AI) button, reported going down and up too: Home Assistant
+// voice on webOS 11 listens while it is held (lib/havoice).
+var MIC_CODE = 428;
 
 var onButtonFn = null;
 var onHomeKeyFn = null;
+var onMicKeyFn = null;
 // Every key going down, for closing a screen saver tvpower does not know of.
 var onAnyKeyFn = null;
 // The Magic Remote's pointer moving, at most once a second (the Python worker only).
@@ -109,6 +113,15 @@ function findRcuDevices() {
 function handleParsedEvent(type, code, val) {
   if (type === EV_KEY && val === KEY_PRESS && process.argv.indexOf('--worker') === -1 && onAnyKeyFn) {
     onAnyKeyFn(code);
+  }
+  if (type === EV_KEY && code === MIC_CODE && (val === 0 || val === 1)) {
+    if (process.argv.indexOf('--worker') !== -1) {
+      try { process.stdout.write('mic ' + val + '\n'); } catch (e) {}
+    } else if (onMicKeyFn) {
+      onMicKeyFn(val === 1);
+    }
+    // Its press goes on as the voice button's, as before.
+    if (val === 0) return;
   }
   if (type === EV_KEY && code === HOME_CODE && (val === 0 || val === 1)) {
     if (process.argv.indexOf('--worker') !== -1) {
@@ -288,6 +301,10 @@ function start() {
           if (onHomeKeyFn) onHomeKeyFn(parts[1] === '1');
           continue;
         }
+        if (parts[0] === 'mic') {
+          if (onMicKeyFn) onMicKeyFn(parts[1] === '1');
+          continue;
+        }
         if (parts[0] === 'key') {
           if (onAnyKeyFn) onAnyKeyFn(parseInt(parts[1], 10));
           continue;
@@ -332,6 +349,7 @@ function init(opts) {
   opts = opts || {};
   onButtonFn = opts.onButton;
   onHomeKeyFn = opts.onHomeKey || null;
+  onMicKeyFn = opts.onMicKey || null;
   onAnyKeyFn = opts.onAnyKey || null;
   onPointerFn = opts.onPointer || null;
 }
@@ -377,6 +395,7 @@ module.exports = {
   findRcuDevices: findRcuDevices,
   handleParsedEvent: handleParsedEvent,
   HOME_CODE: HOME_CODE,
+  MIC_CODE: MIC_CODE,
   init: init,
   want: want,
   start: start,

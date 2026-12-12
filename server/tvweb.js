@@ -708,7 +708,7 @@ function playingChannel() {
 }
 servicesModule.init({ stateDir: __dirname,
   // The remote's microphone stays on, with LG's voice assistant off, while a key is set to Home Assistant voice.
-  kept: function () { return remoteKeys.haVoiceOn() ? ['voiceinput.service'] : []; } });
+  kept: function () { return remoteKeys.haVoiceOn() || haVoice.micOn() ? ['voiceinput.service'] : []; } });
 preload.init({ luna: luna, stateDir: __dirname });
 doh.init({});
 appDns.init({ luna: luna, stateDir: __dirname, doh: doh });
@@ -878,7 +878,26 @@ clockFormat.init({ luna: luna, onChange: function () { screensavers.restageScree
 // The reads a screen saver's own values come from: the token stays here, in
 // config.json, and the saver only ever sees this server's address.
 haEntity.init({ config: CONFIG });
-haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname });
+haVoice.init({ luna: luna, subscription: lunaTransport.Subscription, ha: haEntity, remoteKeys: remoteKeys, stateDir: __dirname,
+  // webOS 11, with no JS key filter: the microphone button from the remote's
+  // input device, and the card in the input bar's app (lib/havoice).
+  native: function () {
+    return parseInt(telemetry.detectWebosVersion(), 10) >= 11 && !remoteKeys.haVoiceKeyable() && remotebuttons.isSupported();
+  },
+  watchMic: function (on) { remotebuttons.want('havoice', on); servicesModule.applyKept(); },
+  openCard: openVoiceCard });
+
+// The voice card on webOS 11: the input bar's app, put on the TV at the first press if it is not there.
+function openVoiceCard() {
+  var params = { id: 'com.tvweb.inputbar', params: { glasshouse: 'voice' } };
+  luna('com.webos.applicationManager/launch', params, function (r) {
+    if (r && r.returnValue) return;
+    tvApp('install', function (i) {
+      if (i && i.ok) luna('com.webos.applicationManager/launch', params, function () {});
+      else console.log('havoice: the card\'s app could not be put on the TV');
+    }, 'inputbar-app');
+  });
+}
 // Once at the start: the boot may have started the microphone without what it needs beside it.
 servicesModule.applyKept(null, true);
 haBar.init({
@@ -1041,6 +1060,7 @@ remotebuttons.init({
   onHomeKey: function (down) {
     if (glasshouseHome) glasshouseHome.homeKey(down);
   },
+  onMicKey: function (down) { haVoice.micKey(down); },
   onAnyKey: function (code) {
     screensavers.keyPressed(code);
     require('./lib/art').keyPressed(code);
@@ -1051,6 +1071,7 @@ remotebuttons.init({
 });
 
 if (!CLI_MODE) remoteKeys.startColorButtons();
+if (!CLI_MODE) haVoice.start();
 if (!CLI_MODE) remoteKeys.startChannelButtons();
 
 controls.init({

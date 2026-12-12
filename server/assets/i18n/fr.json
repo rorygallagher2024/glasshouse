@@ -4504,6 +4504,8 @@
  "ha.voice.noPipelines": {"from": "Home Assistant did not list its pipelines. Its preferred one is used.", "text": "Home Assistant n’a pas listé ses pipelines. Sa pipeline préférée est utilisée."},
  "ha.voice.offDesc": {"from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it.", "text": "L’activer attribue la voix Home Assistant au bouton micro. La saisie vocale de LG reste lancée pour cela."},
  "ha.voice.onDesc": {"from": "Hold the button, speak, and let go. Turning it off puts back what the button did before.", "text": "Maintenez le bouton, parlez, puis relâchez. La désactiver rend au bouton ce qu’il faisait avant."},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Maintenez le bouton micro ou AI, parlez, puis relâchez."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Activé, le bouton micro ou AI écoute pour Home Assistant. La saisie vocale de LG reste active pour cela."},
  "ha.voice.onOtherKey": {"from": "On another button, set on the Remote tab.", "text": "Sur un autre bouton, réglé dans l’onglet Télécommande."},
  "ha.voice.otherKeys": {"from": "Another button can be set to Home Assistant voice on the", "text": "Un autre bouton peut recevoir la voix Home Assistant dans l’onglet"},
  "ha.voice.pipeline": {"from": "Assist pipeline", "text": "Pipeline Assist"},

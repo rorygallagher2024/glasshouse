@@ -265,4 +265,62 @@ step(function (done) {
   });
 });
 
+// webOS 11: the microphone button from the input device, the remote by its id, the card for the overlay.
+step(function (done) {
+  var watched = [], opened = 0;
+  var devices = { returnValue: true, devices: [{ deviceType: 'mobile', id: 'mobile1' }, { deviceType: 'remote', id: 'remote1', deviceName: 'LGE MR26GC' }] };
+  function nativeLuna(uri, params, cb) {
+    lunaCalls.push({ uri: uri, params: params });
+    setTimeout(function () { cb(uri === 'com.webos.service.voiceinput/getDevices' ? devices : { returnValue: true }); }, 0);
+  }
+  haVoice.init({ luna: nativeLuna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, micRetryMs: 30, stateDir: dir,
+    remoteKeys: { haVoiceKeyable: function () { return false; } },
+    native: function () { return true; },
+    watchMic: function (on) { watched.push(on); },
+    openCard: function () { opened++; } });
+  assert.strictEqual(haVoice.supported(), true, 'offered without a key filter');
+  haVoice.micKey(true);
+  assert.strictEqual(runs.length, 0, 'a press does nothing while the switch is off');
+  haVoice.setOn(true, function (r) {
+    assert.ok(r.ok);
+    assert.deepEqual(watched, [true], 'the button is read once it is on');
+    haVoice.status(function (st) {
+      assert.strictEqual(st.on, true);
+      assert.deepEqual(st.keys, ['voice']);
+      assert.strictEqual(st.micOnly, true);
+      haVoice.micKey(true);
+      haVoice.micKey(true);
+      settle(function () {
+        assert.strictEqual(runs.length, 1, 'one press, though the key was reported down twice');
+        assert.strictEqual(opened, 1, 'the card is opened');
+        assert.strictEqual(lunaCalls.filter(function (c) { return /setConfigs$/.test(c.uri); }).length, 0, 'nothing is written for a filter');
+        assert.strictEqual(haVoice.card().state, 'listening');
+        assert.ok(haVoice.card().labels.listening, 'with its words');
+        assert.deepEqual(subs[0].payload, { id: 'remote1', subscribe: true }, 'the remote by its id');
+        assert.ok(lunaCalls.some(function (c) { return /stopStreaming$/.test(c.uri) && c.params.id === 'remote1'; }));
+        subs[0].handlers.message({ returnValue: true, subscribed: true, socketPath: '/tmp/voiceinput_remote1.soc' });
+        for (var i = 0; i < 10; i++) sockets[0].emit('data', pcm(1600, 5000));
+        settle(function () {
+          assert.ok(haVoice.card().level > 0.5, 'the level reaches the card');
+          haVoice.micKey(false);
+          assert.ok(runs[0].ended, 'the release ends the speech');
+          haVoice.micKey(false);
+          runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'Done it' } } } } } });
+          assert.strictEqual(haVoice.card().state, 'done');
+          assert.strictEqual(haVoice.card().reply, 'Done it');
+          haVoice.setOn(false, function (r2) {
+            assert.ok(r2.ok);
+            assert.deepEqual(watched, [true, false]);
+            haVoice.micKey(true);
+            assert.strictEqual(runs.length, 1, 'off, a press does nothing');
+            fs.unlinkSync(path.join(dir, 'havoice.json'));
+            console.log('  ✓ webOS 11: the microphone button listens, the remote is asked for by its id, and the card is kept for the overlay');
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
 next();

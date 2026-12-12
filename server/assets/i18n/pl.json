@@ -4663,6 +4663,8 @@
  "ha.voice.noPipelines": {"text": "Home Assistant nie podał listy potoków. Używany jest preferowany.", "from": "Home Assistant did not list its pipelines. Its preferred one is used."},
  "ha.voice.offDesc": {"text": "Włączenie ustawia przycisk mikrofonu na głos Home Assistant. Wejście głosowe LG pozostaje do tego uruchomione.", "from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it."},
  "ha.voice.onDesc": {"text": "Przytrzymaj przycisk, mów i puść. Wyłączenie przywraca to, co przycisk robił wcześniej.", "from": "Hold the button, speak, and let go. Turning it off puts back what the button did before."},
+ "ha.voice.onMicOnly": {"text": "Przytrzymaj przycisk mikrofonu lub AI, mów i puść.", "from": "Hold the microphone or AI button, speak, and let go."},
+ "ha.voice.offMicOnly": {"text": "Po włączeniu przycisk mikrofonu lub AI słucha dla Home Assistant. Wejście głosowe LG pozostaje do tego włączone.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
  "ha.voice.onOtherKey": {"text": "Na innym przycisku, ustawionym na karcie Pilot.", "from": "On another button, set on the Remote tab."},
  "ha.voice.otherKeys": {"text": "Inny przycisk można ustawić na głos Home Assistant na karcie", "from": "Another button can be set to Home Assistant voice on the"},
  "ha.voice.pipeline": {"text": "Potok Assist", "from": "Assist pipeline"},

@@ -4652,6 +4652,8 @@
  "ha.voice.noPipelines": {"from": "Home Assistant did not list its pipelines. Its preferred one is used.", "text": "Home Assistant listade inte sina pipelines. Den föredragna används."},
  "ha.voice.offDesc": {"from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it.", "text": "När den slås på sätts mikrofonknappen till Home Assistant-röst. LG:s röstinmatning fortsätter köras för det."},
  "ha.voice.onDesc": {"from": "Hold the button, speak, and let go. Turning it off puts back what the button did before.", "text": "Håll in knappen, tala och släpp. När den slås av får knappen tillbaka det den gjorde förut."},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Håll in mikrofon- eller AI-knappen, prata och släpp."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Påslaget lyssnar mikrofon- eller AI-knappen efter Home Assistant. LG:s röstinmatning hålls igång för det."},
  "ha.voice.onOtherKey": {"from": "On another button, set on the Remote tab.", "text": "På en annan knapp, inställd på fliken Fjärrkontroll."},
  "ha.voice.otherKeys": {"from": "Another button can be set to Home Assistant voice on the", "text": "En annan knapp kan ställas in på Home Assistant-röst på fliken"},
  "ha.voice.pipeline": {"from": "Assist pipeline", "text": "Assist-pipeline"},

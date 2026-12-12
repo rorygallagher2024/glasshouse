@@ -3266,6 +3266,12 @@ function handleRequest(req, res) {
       done({ ok: false, error: 'on or pipeline expected' });
     });
   }
+  // webOS 11: the card's state, for the input bar's app that draws it.
+  if (pathname === '/api/havoice/card' && req.method === 'GET') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    var voiceCard = haVoiceModule.card();
+    return send(res, 200, JSON.stringify({ ok: true, card: voiceCard }));
+  }
   // A key the sound system's volume bar took on webOS 11, sent on to the app under it (lib/volumeoverlay).
   if (pathname === '/api/volumeoverlay/key' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));

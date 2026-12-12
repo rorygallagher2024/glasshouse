@@ -4520,6 +4520,8 @@
  "ha.voice.noPipelines": {"from": "Home Assistant did not list its pipelines. Its preferred one is used.", "text": "Home Assistant không liệt kê các pipeline. Pipeline ưu tiên được dùng."},
  "ha.voice.offDesc": {"from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it.", "text": "Bật lên sẽ đặt nút micrô thành giọng nói Home Assistant. Dịch vụ nhập giọng nói của LG vẫn chạy cho việc này."},
  "ha.voice.onDesc": {"from": "Hold the button, speak, and let go. Turning it off puts back what the button did before.", "text": "Giữ nút, nói rồi thả ra. Tắt đi sẽ trả lại chức năng trước đây của nút."},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Giữ nút micrô hoặc AI, nói rồi thả ra."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Khi bật, nút micrô hoặc AI sẽ nghe cho Home Assistant. Tính năng nhập giọng nói của LG vẫn chạy cho việc này."},
  "ha.voice.onOtherKey": {"from": "On another button, set on the Remote tab.", "text": "Trên một nút khác, được đặt ở thẻ Điều khiển."},
  "ha.voice.otherKeys": {"from": "Another button can be set to Home Assistant voice on the", "text": "Có thể đặt nút khác thành giọng nói Home Assistant ở thẻ"},
  "ha.voice.pipeline": {"from": "Assist pipeline", "text": "Pipeline Assist"},

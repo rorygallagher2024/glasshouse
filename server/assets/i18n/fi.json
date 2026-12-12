@@ -4657,6 +4657,8 @@
  "ha.voice.noPipelines": {"from": "Home Assistant did not list its pipelines. Its preferred one is used.", "text": "Home Assistant ei listannut putkiaan. Ensisijaista käytetään."},
  "ha.voice.offDesc": {"from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it.", "text": "Päälle kytkeminen asettaa mikrofonipainikkeen Home Assistantin puheelle. LG:n puhesyöte pysyy käynnissä tätä varten."},
  "ha.voice.onDesc": {"from": "Hold the button, speak, and let go. Turning it off puts back what the button did before.", "text": "Pidä painiketta, puhu ja päästä irti. Pois kytkeminen palauttaa sen, mitä painike teki ennen."},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Pidä mikrofoni- tai AI-painiketta painettuna, puhu ja päästä irti."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Päällä mikrofoni- tai AI-painike kuuntelee Home Assistantia varten. LG:n puhesyöte pysyy sitä varten käynnissä."},
  "ha.voice.onOtherKey": {"from": "On another button, set on the Remote tab.", "text": "Toisessa painikkeessa, asetettu Kaukosäädin-välilehdellä."},
  "ha.voice.otherKeys": {"from": "Another button can be set to Home Assistant voice on the", "text": "Toisen painikkeen voi asettaa Home Assistantin puheelle välilehdellä"},
  "ha.voice.pipeline": {"from": "Assist pipeline", "text": "Assist-putki"},

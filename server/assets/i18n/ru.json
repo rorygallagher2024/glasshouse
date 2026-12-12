@@ -4643,6 +4643,8 @@
  "ha.voice.noPipelines": {"text": "Home Assistant не показал свои конвейеры. Используется предпочтительный.", "from": "Home Assistant did not list its pipelines. Its preferred one is used."},
  "ha.voice.offDesc": {"text": "При включении кнопка микрофона назначается на голос Home Assistant. Голосовой ввод LG для этого остаётся запущенным.", "from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it."},
  "ha.voice.onDesc": {"text": "Удерживайте кнопку, говорите и отпустите. При выключении кнопке возвращается прежнее действие.", "from": "Hold the button, speak, and let go. Turning it off puts back what the button did before."},
+ "ha.voice.onMicOnly": {"text": "Удерживайте кнопку микрофона или AI, говорите и отпустите.", "from": "Hold the microphone or AI button, speak, and let go."},
+ "ha.voice.offMicOnly": {"text": "Если включено, кнопка микрофона или AI слушает для Home Assistant. Голосовой ввод LG для этого остаётся запущенным.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
  "ha.voice.onOtherKey": {"text": "На другой кнопке, заданной на вкладке «Пульт».", "from": "On another button, set on the Remote tab."},
  "ha.voice.otherKeys": {"text": "Другую кнопку можно назначить на голос Home Assistant на вкладке", "from": "Another button can be set to Home Assistant voice on the"},
  "ha.voice.pipeline": {"text": "Конвейер Assist", "from": "Assist pipeline"},
