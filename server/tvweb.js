@@ -801,10 +801,16 @@ speakerBar.refresh();
 if (!CLI_MODE) {
   // Whether this is webOS 11 is configd's to answer, so the overlay's setting is read again once it has;
   // and LG's bar is put back where a server that was killed left it hidden.
-  remoteKeys.hasNativeFilters(function () {
-    speakerBar.refresh();
-    setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
-  });
+  // configd can refuse while the TV is still starting, which left the overlay off until
+  // the setting was switched off and on: asked again every 10 s until it answers.
+  var nativeTries = 0;
+  (function askNative() {
+    remoteKeys.hasNativeFilters(function () {
+      if (!remoteKeys.nativeFiltersKnown() && ++nativeTries < 30) return setTimeout(askNative, 10000);
+      speakerBar.refresh();
+    });
+  })();
+  setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
 }
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).

@@ -3457,6 +3457,8 @@ module.exports = {
   speakerOverlayOn: speakerOverlayOn,
   speakerBarWanted: speakerBarWanted,
   hasNativeFilters: hasNativeFilters,
+  // Whether configd has answered which kind of key filters this TV has.
+  nativeFiltersKnown: function () { return nativeFilters !== null; },
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,

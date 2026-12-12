@@ -26,7 +26,7 @@ var OSD_KEY = 'com.webos.surfacemanager.volumeOSD';
 var MARKER = 'volume-osd-hidden';
 // The app closes 1.8 s after its last level; loaded again once it has.
 var PRELOAD_AFTER_MS = 2600;
-var INSTALL_RETRY_MS = 30000;
+var INSTALL_RETRY_MS = 15000;
 /*
  * A key pressed while the bar is up reaches the bar's window, not the app
  * under it (YouTube's Back only closed the bar, a C6 on webOS 11.1). The bar
@@ -98,15 +98,23 @@ function preloadIn(ms) {
   if (timer && timer.unref) timer.unref();
 }
 
+/*
+ * The bar's app put on the TV where it is not. As the server starts, it
+ * brings its other apps up to date one at a time, and the installer answers
+ * busy meanwhile (ok false): that is waited out without counting as a try, or
+ * the bar was given up before the installer was free and came back only when
+ * the setting was switched off and on again.
+ */
 function ensureApp() {
   if (installed || installing || !installFn) return;
   installing = true;
   installFn('status', function (s) {
     if (s && s.installed) return done(true);
-    if (!s || s.supported === false) return done(false, true);
-    installFn('install', function (r) { done(!!(r && r.ok)); });
+    if (s && s.supported === false) return done(false, true);
+    if (!s || s.ok === false) return done(false, false, true);
+    installFn('install', function (r) { done(!!(r && r.ok), false, !!(r && r.ok === false && r.error && !r.refreshed && /progress|busy/i.test(r.error))); });
   });
-  function done(ok, never) {
+  function done(ok, never, busy) {
     installing = false;
     installed = ok;
     if (ok) {
@@ -114,8 +122,8 @@ function ensureApp() {
       if (active) preloadIn(PRELOAD_AFTER_MS);
       return;
     }
-    // Another install may hold the installer as the server starts.
-    if (never || ++installTries >= INSTALL_TRIES) return console.log('volumeoverlay: the app could not be put on the TV');
+    if (never) return console.log('volumeoverlay: the app cannot be put on this TV');
+    if (!busy && ++installTries >= INSTALL_TRIES) return console.log('volumeoverlay: the app could not be put on the TV');
     var again = setTimer(function () { if (active) ensureApp(); }, INSTALL_RETRY_MS);
     if (again && again.unref) again.unref();
   }
@@ -130,7 +138,9 @@ function following(on) {
   if (on === active) return;
   active = on;
   if (!lunaFn) return;
+  console.log('volumeoverlay: ' + (on ? 'following the sound system over ARC' : 'LG\'s volume bar back'));
   if (on) {
+    installTries = 0;
     hideLgBar();
     ensureApp();
     if (installed) preloadIn(PRELOAD_AFTER_MS);
@@ -155,11 +165,16 @@ function passKey(domCode, cb) {
 // A level to draw, 0 to 100, muted or not. cb({ ok }).
 function show(level, muted, cb) {
   cb = cb || function () {};
-  if (!active || !installed || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
+  if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
   var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
   if (muted) params.muted = true;
+  // Tried even before the app is known to be there, as it usually is from before;
+  // a launch it refuses has it put on the TV.
   lunaFn('com.webos.applicationManager/launch', { id: APP, params: params }, function (r) {
-    cb({ ok: !!(r && r.returnValue) });
+    var ok = !!(r && r.returnValue);
+    if (ok) installed = true;
+    else { installed = false; ensureApp(); }
+    cb({ ok: ok });
   });
   preloadIn(PRELOAD_AFTER_MS);
 }

@@ -113,8 +113,39 @@ step('an app that will not install is tried again while still wanted, and then g
   var guard = 0;
   while (timers.length && guard++ < 10) timers.shift().fn();
   assert.strictEqual(installs.filter(function (a) { return a === 'install'; }).length, 4);
-  overlay.show(10, false);
-  assert.deepEqual(launches(), []);
+});
+
+step('a busy installer, as the server brings its apps up to date, is waited out without being given up', function () {
+  start();
+  var busyFor = 6, asked = [];
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return true; },
+    installApp: function (action, cb) {
+      asked.push(action);
+      if (busyFor > 0) { busyFor--; return cb({ ok: false, error: 'an install is in progress; try again when it has finished' }); }
+      if (action === 'status') return cb({ ok: true, supported: true, installed: true });
+      cb({ ok: true });
+    },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  overlay.following(true);
+  var guard = 0;
+  while (timers.length && guard++ < 20) timers.shift().fn();
+  assert.strictEqual(asked.filter(function (a) { return a === 'status'; }).length, 7, 'asked again each time, past the four tries');
+  overlay.show(20, false, function (r) { assert.strictEqual(r.ok, true); });
+});
+
+step('a level is tried before the app is known to be there, and a refused launch has it put on the TV', function () {
+  start();
+  var refuse = true;
+  overlay.init({ luna: function (uri, payload, cb) { calls.push({ uri: uri, payload: payload }); cb({ returnValue: !(refuse && /launch$/.test(uri) && payload.params) }); },
+    stateDir: dir, on: function () { return true; },
+    installApp: function (action, cb) { installs.push(action); cb(action === 'status' ? { ok: true, supported: true, installed: false } : { ok: true }); },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  overlay.following(true);
+  installs = [];
+  overlay.show(14, false, function (r) { assert.strictEqual(r.ok, false); });
+  assert.deepEqual(installs, ['status', 'install'], 'put on the TV after the refusal');
+  refuse = false;
+  overlay.show(16, false, function (r) { assert.strictEqual(r.ok, true); });
 });
 
 step('a key the bar took is sent on once its window is gone, and only one that moves or chooses', function () {
