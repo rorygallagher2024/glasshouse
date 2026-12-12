@@ -103,6 +103,10 @@ var HA_ENTITIES = [
   { id: 'sound_output', type: 'select', name: 'Sound Output', cat: 'controls' },
   { id: 'app', type: 'select', name: 'Application', cat: 'controls' },
   { id: 'active_app', type: 'sensor', name: 'Active App', cat: 'controls' },
+  { id: 'display_state', type: 'sensor', name: 'TV Display State', cat: 'controls' },
+  { id: 'last_wake_reason', type: 'sensor', name: 'Last TV Wake Reason', cat: 'diagnostics' },
+  { id: 'iptv_channel', type: 'sensor', name: 'IPTV Channel', cat: 'controls' },
+  { id: 'iptv_programme', type: 'sensor', name: 'IPTV Programme', cat: 'controls' },
   { id: 'play_state', type: 'sensor', name: 'Player State', cat: 'controls' },
   { id: 'sound_format', type: 'sensor', name: 'Sound Format', cat: 'controls' },
   { id: 'volume_up', type: 'button', name: 'Volume Up', cat: 'controls' },
@@ -666,6 +670,28 @@ function mediaPlayerState(pub, iconBaseUrl, channel) {   // channel: { name, log
   return out;
 }
 
+// A channel playing on the TV has its own sensors even with the media player off.
+function tvActivityState(stats, channel) {
+  var power = stats.powerState || {};
+  var displayState = power.label || null;
+  if (stats.tvOff && power.systemOn !== false) displayState = 'Standby';
+  else if (stats.screenSaver && power.systemOn !== false) displayState = 'Screen Saver';
+  var rawReason = power.onReason;
+  var wakeReason = null;
+  if (rawReason) {
+    var label = names.powerOnReason(rawReason).label;
+    wakeReason = label === 'hdmi_cec' ? 'HDMI CEC' : label.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
+  }
+  var playing = !stats.tvOff && power.systemOn !== false && channel;
+  var programme = playing && channel.programme;
+  return {
+    display_state: displayState,
+    wake_reason: wakeReason,
+    iptv_channel: playing && channel.name ? channel.name.slice(0, 255) : 'Idle',
+    iptv_programme: !playing ? 'Idle' : (programme && programme.title ? programme.title.slice(0, 255) : 'No guide data')
+  };
+}
+
 // HH:MM of a time in ms, on the TV's own clock.
 function clock(ms) {
   var d = new Date(ms);
@@ -790,6 +816,44 @@ function buildEntities(opts) {
           state_topic: topic.telemetry,
           value_template: '{{ value_json.emmc.wear }}',
           icon: 'mdi:wrench-clock'
+        }
+      },
+      // A retained telemetry packet from before these entities can lack tvActivity.
+      {
+        type: 'sensor', id: 'display_state',
+        payload: {
+          name: 'TV Display State',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.display_state if value_json.tvActivity else none }}',
+          icon: 'mdi:television'
+        }
+      },
+      {
+        type: 'sensor', id: 'last_wake_reason',
+        payload: {
+          name: 'Last TV Wake Reason',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.wake_reason if value_json.tvActivity else none }}',
+          entity_category: 'diagnostic',
+          icon: 'mdi:power'
+        }
+      },
+      {
+        type: 'sensor', id: 'iptv_channel',
+        payload: {
+          name: 'IPTV Channel',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.iptv_channel if value_json.tvActivity else none }}',
+          icon: 'mdi:television-classic'
+        }
+      },
+      {
+        type: 'sensor', id: 'iptv_programme',
+        payload: {
+          name: 'IPTV Programme',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.iptv_programme if value_json.tvActivity else none }}',
+          icon: 'mdi:television-guide'
         }
       },
       {
@@ -2133,5 +2197,6 @@ module.exports = {
   buildEntities: buildEntities,
   filterWithholds: filterWithholds,
   defaultEntityId: defaultEntityId,
+  tvActivityState: tvActivityState,
   mediaPlayerState: mediaPlayerState
 };

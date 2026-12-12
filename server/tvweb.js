@@ -686,8 +686,7 @@ iconServer.init({ config: CONFIG, apps: appsModule, iptv: iptv });
 // The IPTV channel playing full screen, as the media player shows it.
 // The last channel played, kept while IPTV stays in front after its stream stops.
 var lastPlayedChannel = null;
-function playingChannel() {
-  var c = iptv && iptv.nowPlaying();
+function playingChannel(c) {
   if (c) {
     lastPlayedChannel = { id: c.id, name: c.name, logoUrl: iconServer.logoUrl(c.pl, c.logo), programme: c.programme, at: c.at, pausable: c.pausable };
     return lastPlayedChannel;
@@ -1820,10 +1819,8 @@ function setupHomeAssistant() {
     channelsSig = JSON.stringify(list);
     return list;
   }
-  // IPTV coming to the front or leaving it changes the media player's source and its selector.
-  iptvFrontChanged = function () {
-    if (CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer) setTimeout(publishTelemetry, 300);
-  };
+  // IPTV coming to the front or leaving it affects the channel sensors and media player.
+  iptvFrontChanged = function () { setTimeout(publishTelemetry, 300); };
   iptvLineupChanged = function () {
     if (!iptv || !(CONFIG.mqtt && CONFIG.mqtt.universalMediaPlayer)) return;
     var before = channelsSig;
@@ -2157,10 +2154,12 @@ function setupHomeAssistant() {
        */
       if (pendingInput && (s.app === pendingInput.id || Date.now() > pendingInput.until)) pendingInput = null;
       pub.input_source = pendingInput ? pendingInput.id : s.app;
+      var currentChannel = iptv && iptv.nowPlaying();
+      pub.tvActivity = ha.tvActivityState(s, currentChannel);
       lastPub = pub;
       mqttClient.publish(mqttTopics.telemetry, JSON.stringify(pub), true);
       if (CONFIG.mqtt.universalMediaPlayer) {
-        mqttClient.publish(mqttTopics.state('media_player'), JSON.stringify(ha.mediaPlayerState(pub, iconServer.baseUrl(), playingChannel())), true);
+        mqttClient.publish(mqttTopics.state('media_player'), JSON.stringify(ha.mediaPlayerState(pub, iconServer.baseUrl(), playingChannel(currentChannel))), true);
       }
       MQTT_STATUS.lastPublish = Date.now();
       pusher.finished();

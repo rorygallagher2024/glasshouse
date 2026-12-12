@@ -7,6 +7,37 @@ var ha = require('../server/lib/ha');
 
 console.log('Running test-ha.js ...');
 
+(function testTvActivity() {
+  var tv = { powerState: { label: 'On', systemOn: true, onReason: 'remoteKey' } };
+  var channel = { name: 'BBC ONE East', programme: { title: 'BBC News' } };
+  assert.deepStrictEqual(ha.tvActivityState(tv, channel), {
+    display_state: 'On', wake_reason: 'Remote key',
+    iptv_channel: 'BBC ONE East', iptv_programme: 'BBC News'
+  });
+  assert.strictEqual(ha.tvActivityState(tv, { name: 'BBC ONE East' }).iptv_programme, 'No guide data');
+  assert.strictEqual(ha.tvActivityState(tv, null).iptv_channel, 'Idle');
+  assert.strictEqual(ha.tvActivityState(tv, null).iptv_programme, 'Idle');
+  assert.strictEqual(ha.tvActivityState({}, null).wake_reason, null);
+  tv.screenSaver = true;
+  assert.strictEqual(ha.tvActivityState(tv, null).display_state, 'Screen Saver');
+  tv.screenSaver = false;
+  tv.powerState.label = 'Screen off';
+  assert.strictEqual(ha.tvActivityState(tv, null).display_state, 'Screen off');
+  tv.tvOff = true;
+  assert.strictEqual(ha.tvActivityState(tv, channel).display_state, 'Standby');
+  assert.strictEqual(ha.tvActivityState(tv, channel).iptv_channel, 'Idle');
+  tv.powerState = { label: 'Always Ready', systemOn: false, onReason: 'hdmiCec' };
+  assert.strictEqual(ha.tvActivityState(tv, channel).display_state, 'Always Ready');
+  assert.strictEqual(ha.tvActivityState(tv, channel).wake_reason, 'HDMI CEC');
+
+  var entities = ha.buildEntities({ pfx: 'lgtv' });
+  ['display_state', 'last_wake_reason', 'iptv_channel', 'iptv_programme'].forEach(function (id) {
+    var item = entities.filter(function (ent) { return ent.type === 'sensor' && ent.id === id; })[0];
+    assert.strictEqual(item.payload.state_topic, 'lgtv/telemetry');
+    assert.ok(item.payload.value_template.indexOf('tvActivity') !== -1);
+  });
+})();
+
 // 1. Categories and catalog integrity
 (function testCategoriesIntegrity() {
   assert.strictEqual(Array.isArray(ha.HA_CATEGORIES), true);
