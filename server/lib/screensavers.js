@@ -1335,17 +1335,21 @@ function onPowerChange(rawState) {
   var raw = (rawState && typeof rawState === 'object') ? (rawState.raw || rawState.state || rawState) : rawState;
   var state = power.mapState(raw);
   var isSS = power.isScreenSaver(state);
-  if (previewSession && (!state.screenOn || isSS)) closePreview(function () {});
+  if (previewSession && (isSS ? previewSession.shown : !state.screenOn)) {
+    closePreview(function () {});
+  }
   var now = Date.now();
   if (wasInScreenSaver && !isSS) {
-    var cut = videoSaverCut(now);
+    // Dismissing an idle saver for a preview must not restart its video or
+    // pick a different saver for Random.
+    var cut = !previewSession && videoSaverCut(now);
     saverStartedAt = 0;
     if (watchingVideoSaver && !launchedDirectly) watchKeysFn(false);
     watchingVideoSaver = false;
     if (cut) {
       console.log('screensaver: the TV ended it as its video started, with no key pressed; launching it again directly');
       launchScreensaverApp(function () {});
-    } else if (isRandomEnabled()) {
+    } else if (!previewSession && isRandomEnabled()) {
       advanceRandomSaver();
     }
   }
@@ -1996,9 +2000,13 @@ function switchTo(saver, mode, level, choice, cb) {
 function closeShowing(cb) {
   if (!lunaFn) return cb(false);
   if (launchedDirectly) {
-    return closeLaunched(function () {
-      setLaunched(false);
-      cb(true);
+    return closeLaunched(function (r) {
+      if (r && r.returnValue) return cb(true);
+      screensaverRunning(function (running) {
+        if (running !== false) return cb(true, msg('srv.saver.noClose', 'the TV would not close the screen saver: {error}', { error: (r && r.errorText) || 'no answer' }));
+        setLaunched(false);
+        cb(true);
+      });
     });
   }
   lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
@@ -2270,7 +2278,7 @@ function setLaunched(on) {
     catch (e) { console.error('screensaver: could not record the launched screen saver: ' + e.message); }
   } else {
     unlinkQuiet(LAUNCHED_MARKER);
-    if (was && isRandomEnabled()) {
+    if (was && !previewSession && isRandomEnabled()) {
       advanceRandomSaver();
     }
   }
@@ -2535,19 +2543,21 @@ function preview(saverId, cb) {
     previewSession = null;
     cb({ ok: false, error: error });
   }
-  function checkScreen(done) {
+  function checkScreen(allowSaver, done) {
     lunaFn('com.webos.service.tvpower/power/getPowerState', {}, function (pw) {
       if (session.cancelled) return fail(msg('srv.saver.previewCancelled', 'The preview was cancelled.'));
       var state = power.mapState(pw && pw.state);
-      if (!pw || !pw.returnValue || !state.screenOn || power.isScreenSaver(state) || launchedDirectly ||
-          (pw.processing && pw.processing !== 'Screen On')) {
+      var isSS = power.isScreenSaver(state);
+      var showing = isSS || launchedDirectly;
+      if (!pw || !pw.returnValue || (!state.screenOn && !isSS) ||
+          (showing && !allowSaver) || (!showing && pw.processing && pw.processing !== 'Screen On')) {
         return fail(msg('srv.saver.previewScreenOff', 'Turn on the TV and dismiss the screen saver to preview another one.'));
       }
       done();
     });
   }
   function show() {
-    checkScreen(function () {
+    checkScreen(true, function () {
       try {
         var specs = effectiveSaverEntitySpecs(saver);
         var entities = effectiveFromSpecs(specs);
@@ -2563,21 +2573,27 @@ function preview(saverId, cb) {
         console.error('screensaver: could not stage preview: ' + e.message);
         return fail(msg('srv.saver.previewStageFailed', 'Could not prepare the screen saver preview.'));
       }
-      lunaFn('com.webos.applicationManager/launch', { id: appId }, function (r) {
-        if (!r || !r.returnValue) return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
-        session.shown = true;
-        watchKeysFn(true);
-        watchPointerFn(true);
-        session.timer = setTimeout(function () { closePreview(function () {}); }, PREVIEW_MS);
-        if (session.timer.unref) session.timer.unref();
-        if (session.cancelled) {
-          return closePreview(function () { cb({ ok: true, previewing: null }); });
-        }
-        cb({ ok: true, previewing: saver.id });
+      closeShowing(function (wasShowing, error) {
+        if (error) return fail(error);
+        checkScreen(false, launch);
       });
     });
   }
-  checkScreen(function () {
+  function launch() {
+    lunaFn('com.webos.applicationManager/launch', { id: appId }, function (r) {
+      if (!r || !r.returnValue) return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
+      session.shown = true;
+      watchKeysFn(true);
+      watchPointerFn(true);
+      session.timer = setTimeout(function () { closePreview(function () {}); }, PREVIEW_MS);
+      if (session.timer.unref) session.timer.unref();
+      if (session.cancelled) {
+        return closePreview(function () { cb({ ok: true, previewing: null }); });
+      }
+      cb({ ok: true, previewing: saver.id });
+    });
+  }
+  checkScreen(true, function () {
     if (fs.existsSync(path.join(previewAppDir(appId), 'appinfo.json'))) return show();
     installPreviewAppFn(saver.runtime, function (r) {
       if (r && r.ok && fs.existsSync(path.join(previewAppDir(appId), 'appinfo.json'))) return show();

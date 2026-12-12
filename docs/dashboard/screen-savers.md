@@ -6,7 +6,7 @@ The **Screensaver** tab, `/?tab=screensaver`, provides seventeen alternatives to
 
 *The Screensaver tab in the web dashboard.*
 
-Use **Preview on TV** beneath a gallery card to try it for up to 30 seconds. The saved screen saver and the gallery position stay the same. Press a remote button, move the Magic Remote pointer, or select **Close preview** to end it sooner. On TVs that can install the preview app, the button is available for Glasshouse screen savers and compatible add-on packages.
+Use **Preview on TV** beneath a gallery card to try it for up to 30 seconds. If a screen saver is already showing, the TV dismisses it first. The saved screen saver and the gallery position stay the same. Press a remote button, move the Magic Remote pointer, or select **Close preview** to end it sooner. On TVs that can install the preview app, the button is available for Glasshouse screen savers and compatible add-on packages.
 
 Each mode can be shown from 5% to 100% brightness, designed with deep black backgrounds and continuously drifting or undulating elements to prevent OLED burn-in and image retention. Clocks and the time on Panel vitals automatically format in 12-hour or 24-hour time to match the TV's system settings. At the top of the tab, the active screen saver stage shows a preview of the selected mode alongside **Show it now**, **Power off after**, and the controls for that screen saver; below it sits a visual gallery of preview cards to switch between them, followed by **Community screen savers**.
 

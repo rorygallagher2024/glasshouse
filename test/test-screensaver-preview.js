@@ -45,7 +45,17 @@ screensavers.init({
     calls.push(uri.slice(uri.lastIndexOf('/') + 1) + ' ' + args.id);
     cb({ returnValue: true });
   },
-  watchKeys: function (on) { watched = on; }
+  watchKeys: function (on) { watched = on; },
+  KEY_BACK: 158,
+  injectKey: function (key, cb) {
+    assert.strictEqual(key, 158);
+    assert.strictEqual(tvState, 'Screen Saver');
+    calls.push('back closes idle saver');
+    screensavers.onPowerChange(tvState);
+    tvState = 'Active';
+    screensavers.onPowerChange(tvState);
+    cb(true);
+  }
 });
 
 screensavers.preview('clock', function (r) {
@@ -72,8 +82,21 @@ assert.strictEqual(screensavers.screensaverMode(), source);
 assert.ok(!fs.existsSync(rendered) && !watched);
 assert.deepStrictEqual(calls, ['install qml', 'launch ' + app, 'closeByAppId ' + app]);
 
-fs.readFileSync = read;
-fs.unlinkSync(path.join(installed, 'appinfo.json'));
-fs.rmdirSync(installed);
-fs.rmdirSync(temp);
-console.log('test-screensaver-preview.js passed');
+// The idle saver is closed before the preview runner launches, including
+// when a power event repeats the idle state during dismissal.
+calls = [];
+tvState = 'Screen Saver';
+screensavers.onPowerChange(tvState);
+screensavers.preview('clock', function (r) {
+  assert.strictEqual(r.previewing, 'clock', r.error);
+  assert.deepStrictEqual(calls, ['back closes idle saver', 'launch ' + app]);
+  assert.strictEqual(screensavers.screensaverMode(), source);
+  screensavers.closePreview(function (closed) {
+    assert.ok(closed.ok && !fs.existsSync(rendered) && !watched);
+    fs.readFileSync = read;
+    fs.unlinkSync(path.join(installed, 'appinfo.json'));
+    fs.rmdirSync(installed);
+    fs.rmdirSync(temp);
+    console.log('test-screensaver-preview.js passed');
+  });
+});
