@@ -1,4 +1,7 @@
 {
+ "apps.remoteKeys.passKey": {"from": "Pass button colour to app", "text": "Välitä painikkeen väri sovellukselle"},
+ "apps.remoteKeys.passKeyDesc": {"from": "Lets a compatible app do something different for each colour.", "text": "Yhteensopiva sovellus voi tehdä eri toiminnon kullekin värille."},
+ "srv.remoteKeys.passKeyUnsupported": {"from": "Only colour keys opening an app support this launch option on this TV", "text": "Tällä televisiolla asetus toimii vain sovelluksen avaavilla väripainikkeilla."},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Kun TV sammutetaan kaukosäätimellä, se näyttää LG:n Always Ready -näkymän, kuten kellon tai taideteoksen, sen sijaan että näyttö pimenisi. Asetus tulee voimaan seuraavasta sammutuskerrasta. Kuluttaa LG C2:lla noin 30 W, lähes saman verran kuin päällä ollessaan. Ensimmäisellä kerralla TV pyytää vahvistusta OK-painikkeella. Home-painike herättää TV:n kellonäkymästä; virtapainike sammuttaa sen kokonaan."},
  "adv.ambient": {"from": "Ambient Light", "text": "Taustavalo"},

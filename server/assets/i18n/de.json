@@ -1,4 +1,7 @@
 {
+ "apps.remoteKeys.passKey": {"from": "Pass button colour to app", "text": "Tastenfarbe an die App übergeben"},
+ "apps.remoteKeys.passKeyDesc": {"from": "Lets a compatible app do something different for each colour.", "text": "Eine kompatible App kann für jede Farbe eine andere Aktion ausführen."},
+ "srv.remoteKeys.passKeyUnsupported": {"from": "Only colour keys opening an app support this launch option on this TV", "text": "Diese Startoption wird auf diesem Fernseher nur von Farbtasten unterstützt, die eine App öffnen."},
  "apps.remoteKeys.observedColor": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann in der aktuellen App weiterhin ihre ursprüngliche Aktion ausführen.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},
  "apps.remoteKeys.observedChannel": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann weiterhin den Kanal wechseln.", "from": "Glasshouse must be running for this shortcut. The key may still change the channel."},
  "home.arrange.done": {"text": "Fertig", "from": "Done"},

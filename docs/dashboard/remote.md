@@ -21,6 +21,8 @@ Holding a number key from 1 to 9 opens what it is set to: an app, an HDMI input 
 
 ## Remote keys
 
+On TVs that use Glasshouse’s compositor filter, open a colour key after assigning it to an app and select **Pass button colour to app**. The app receives a `remoteKey` launch parameter such as `green`. An app like HA PIP can use that value to select a camera. The option is saved with the key mapping.
+
 ![Remote keys as tiles in streaming buttons, voice assistant buttons, color keys and other keys, each showing what the key does, with buttons on remotes sold elsewhere folded at the end](../screenshots/apps-remote-keys.png)
 
 Each button is a tile showing what it does now, grouped as **Streaming buttons**, **Voice assistant buttons**, **Channel keys**, **Color keys** and **Other keys**. Choose a tile to see its choices beneath the row. A change applies straight away, on every screen, and lasts across restarts.

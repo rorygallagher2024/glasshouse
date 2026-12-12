@@ -1,4 +1,7 @@
 {
+ "apps.remoteKeys.passKey": {"from": "Pass button colour to app", "text": "Gửi màu nút cho ứng dụng"},
+ "apps.remoteKeys.passKeyDesc": {"from": "Lets a compatible app do something different for each colour.", "text": "Ứng dụng tương thích có thể thực hiện hành động khác nhau cho từng màu."},
+ "srv.remoteKeys.passKeyUnsupported": {"from": "Only colour keys opening an app support this launch option on this TV", "text": "Trên TV này, tuỳ chọn chỉ áp dụng cho nút màu dùng để mở ứng dụng."},
  "apps.pages.browser": {"from": "Open pages in", "text": "Mở trang bằng"},
  "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal và các trình khởi chạy tùy chỉnh mở các trang đã lưu bằng trình duyệt này. Màn hình chính của LG mở chúng bằng trình duyệt của LG."},
  "apps.remote.desc": {"from": "Folds buttons your remote does not have into Buttons on other remotes. Keys you have changed always stay visible.", "text": "Thu gọn các nút không có trên điều khiển của bạn vào «Nút trên các điều khiển khác». Các nút bạn đã đổi luôn được hiển thị."},
