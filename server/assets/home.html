@@ -49,25 +49,25 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 /*
  * Snow (layout.snow): flakes over the wallpaper and its scrim, under everything
  * after them. Each flake is a column as tall as the screen with its flake at
- * the foot, slid from a screen above to just below it, so the fall is a
- * transform the compositor runs without the page's script; the flake inside
- * sways on a slower beat of its own. Nearer flakes are bigger, brighter and
+ * the foot, slid from a screen above to just below it while it sways, in one
+ * transform the compositor runs without the page's script. One animated layer
+ * a flake: a fall and a sway of their own each, 84 layers in all, did not
+ * keep up on a C6 (webOS 11.1). Nearer flakes are bigger, brighter and
  * faster. Held still under the screen saver, and gone while a channel plays.
  */
 #snow{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;display:none}
 .snow #snow{display:block}
 .snow.playing #snow{display:none}
-#snow b{position:absolute;top:0;height:100%;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
-#snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff;
-  -webkit-animation:snowsway ease-in-out infinite alternate;animation:snowsway ease-in-out infinite alternate}
+#snow b{position:absolute;top:0;height:100%;will-change:transform;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
+#snow b.wide{-webkit-animation-name:snowfallwide;animation-name:snowfallwide}
+#snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff}
 #snow i.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
 #snow i.far{background:#dfe8f5}
-#snow i.wide{-webkit-animation-name:snowswaywide;animation-name:snowswaywide}
-.resting #snow b,.resting #snow i{-webkit-animation-play-state:paused;animation-play-state:paused}
-@-webkit-keyframes snowfall{from{-webkit-transform:translate3d(0,-100%,0)}to{-webkit-transform:translate3d(0,2%,0)}}
-@keyframes snowfall{from{transform:translate3d(0,-100%,0)}to{transform:translate3d(0,2%,0)}}
-@-webkit-keyframes snowsway{from{-webkit-transform:translate3d(-14px,0,0)}to{-webkit-transform:translate3d(14px,0,0)}}
-@keyframes snowsway{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,0,0)}}
+.resting #snow b{-webkit-animation-play-state:paused;animation-play-state:paused}
+@-webkit-keyframes snowfall{0%{-webkit-transform:translate3d(0,-100%,0)}20%{-webkit-transform:translate3d(14px,-79%,0)}40%{-webkit-transform:translate3d(-10px,-58%,0)}60%{-webkit-transform:translate3d(12px,-37%,0)}80%{-webkit-transform:translate3d(-14px,-16%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
+@keyframes snowfall{0%{transform:translate3d(0,-100%,0)}20%{transform:translate3d(14px,-79%,0)}40%{transform:translate3d(-10px,-58%,0)}60%{transform:translate3d(12px,-37%,0)}80%{transform:translate3d(-14px,-16%,0)}100%{transform:translate3d(0,4%,0)}}
+@-webkit-keyframes snowfallwide{0%{-webkit-transform:translate3d(0,-100%,0)}25%{-webkit-transform:translate3d(-34px,-74%,0)}50%{-webkit-transform:translate3d(28px,-48%,0)}75%{-webkit-transform:translate3d(-30px,-22%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
+@keyframes snowfallwide{0%{transform:translate3d(0,-100%,0)}25%{transform:translate3d(-34px,-74%,0)}50%{transform:translate3d(28px,-48%,0)}75%{transform:translate3d(-30px,-22%,0)}100%{transform:translate3d(0,4%,0)}}
 /*
  * Snow settling on the tiles (layout.snowSettle): a cap on each app's icon,
  * card or tile, a step deeper (snowd1 to snowd4) for each minute and a bit
@@ -137,8 +137,6 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .cards #rows .tile.app:after{top:167px;width:240px;margin-left:-120px}
 .icy #rows .tile.app:after{-webkit-transform:scaleY(1);transform:scaleY(1);opacity:1}
 .icy #rows .tile.app:nth-child(3n+1):after{-webkit-transform:scaleY(.7);transform:scaleY(.7)}
-@-webkit-keyframes snowswaywide{from{-webkit-transform:translate3d(-34px,0,0)}to{-webkit-transform:translate3d(34px,0,0)}}
-@keyframes snowswaywide{from{transform:translate3d(-34px,0,0)}to{transform:translate3d(34px,0,0)}}
 
 #scrim{position:absolute;left:0;top:0;right:0;bottom:0;
   background:radial-gradient(ellipse 34% 30% at 92% 14%,rgba(0,0,0,.55),rgba(0,0,0,0)),
@@ -3503,7 +3501,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * speed and sway, and started part-way through its fall so the screen is
    * not empty at first.
    */
-  var SNOW_FLAKES = 42;
+  var SNOW_FLAKES = 36;
   // Whether the weather Home shows (Home Assistant's or Open-Meteo's) is snow, or snow and rain.
   var weatherSnows = false;
   // Cold enough for icicles under the snow on the tiles: the weather on Home at or below ICY_BELOW.
@@ -3520,18 +3518,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var depth = Math.random();
       var size = 3 + Math.round(depth * depth * 9);
       var fall = Math.round(26 - depth * 14 + Math.random() * 6);
-      var sway = (2.5 + Math.random() * 3).toFixed(1);
       var col = document.createElement('b');
+      if (Math.random() < 0.35) col.className = 'wide';
       col.style.left = (Math.random() * 100).toFixed(2) + '%';
       col.style.width = size + 'px';
       col.style.webkitAnimationDuration = col.style.animationDuration = fall + 's';
       col.style.webkitAnimationDelay = col.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
       var flake = document.createElement('i');
-      flake.className = (depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '') + (Math.random() < 0.35 ? ' wide' : '');
+      flake.className = depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '';
       flake.style.width = flake.style.height = size + 'px';
       flake.style.opacity = (0.35 + depth * 0.55).toFixed(2);
-      flake.style.webkitAnimationDuration = flake.style.animationDuration = sway + 's';
-      flake.style.webkitAnimationDelay = flake.style.animationDelay = '-' + (Math.random() * sway).toFixed(1) + 's';
       col.appendChild(flake);
       box.appendChild(col);
     }
