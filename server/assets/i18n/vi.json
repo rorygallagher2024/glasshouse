@@ -4538,5 +4538,13 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Không nghe thấy gì"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Đang nghĩ…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Giọng nói Home Assistant không khả dụng trên TV này"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Giọng nói Home Assistant"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Giọng nói Home Assistant"},
+ "home.snow": {"from": "Snow", "text": "Tuyết"},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Những bông tuyết rơi chậm trên Home, mỗi bông một nhịp và một kích cỡ. \"Khi có tuyết\" theo thời tiết trên Home, từ Home Assistant hoặc internet, và dừng khi hết tuyết."},
+ "home.snow.off": {"from": "Off", "text": "Tắt"},
+ "home.snow.december": {"from": "In December", "text": "Vào tháng 12"},
+ "home.snow.on": {"from": "Always", "text": "Luôn luôn"},
+ "home.snow.weather": {"from": "When it snows", "text": "Khi có tuyết"},
+ "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Tuyết đọng trên các ô"},
+ "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Khi tuyết rơi trên Home, một ít tuyết đọng dần trên biểu tượng và các ô trong năm phút, kể cả khi bật trình bảo vệ màn hình, không bao giờ che tên. Tuyết biến mất khi rời Home. Ở −5° hoặc lạnh hơn, các nhũ băng cũng mọc dưới biểu tượng."}
 }

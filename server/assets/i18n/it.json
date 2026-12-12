@@ -4536,5 +4536,13 @@
  "srv.haVoice.notHeard": {"text": "Non si è sentito nulla", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Sto pensando…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "La voce di Home Assistant non è disponibile su questo TV", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Voce di Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Voce di Home Assistant", "from": "Home Assistant voice"},
+ "home.snow": {"text": "Neve", "from": "Snow"},
+ "home.snowDesc": {"text": "Fiocchi di neve scendono lentamente su Home, ognuno con il suo ritmo e la sua dimensione. «Quando nevica» segue il meteo di Home, da Home Assistant o da internet, e si ferma quando smette.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snow.off": {"text": "Disattivata", "from": "Off"},
+ "home.snow.december": {"text": "A dicembre", "from": "In December"},
+ "home.snow.on": {"text": "Sempre", "from": "Always"},
+ "home.snow.weather": {"text": "Quando nevica", "from": "When it snows"},
+ "home.snowSettle": {"text": "La neve si posa sui riquadri", "from": "Snow settles on the tiles"},
+ "home.snowSettleDesc": {"text": "Mentre nevica su Home, un po' di neve si accumula su icone e riquadri in cinque minuti, anche sotto il salvaschermo, mai sui nomi. Sparisce quando si esce da Home. A −5° o meno crescono anche ghiaccioli sotto le icone.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

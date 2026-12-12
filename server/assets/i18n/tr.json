@@ -4676,5 +4676,13 @@
   "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Hiçbir şey duyulmadı"},
   "srv.haVoice.thinking": {"from": "Thinking…", "text": "Düşünüyorum…"},
   "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistant sesi bu TV’de kullanılamıyor"},
-  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant sesi"}
+  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant sesi"},
+  "home.snow": {"from": "Snow", "text": "Kar"},
+  "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Kar taneleri Home üzerine, her biri kendi hızında ve boyutunda yavaşça düşer. \"Kar yağınca\", Home Assistant veya internetten gelen Home hava durumunu izler ve kar durunca durur."},
+  "home.snow.off": {"from": "Off", "text": "Kapalı"},
+  "home.snow.december": {"from": "In December", "text": "Aralıkta"},
+  "home.snow.on": {"from": "Always", "text": "Her zaman"},
+  "home.snow.weather": {"from": "When it snows", "text": "Kar yağınca"},
+  "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Kar kutucuklarda birikir"},
+  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Home'da kar yağarken simgelerin ve kutucukların üzerinde beş dakika içinde biraz kar birikir, ekran koruyucu açıkken de, adlarının üzerine asla. Home'dan çıkınca kaybolur. −5° veya daha soğukta simgelerin altında buz sarkıtları da oluşur."}
 }

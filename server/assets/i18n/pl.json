@@ -4681,5 +4681,13 @@
  "srv.haVoice.notHeard": {"text": "Nic nie usłyszano", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Myślę…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "Głos Home Assistant nie jest dostępny na tym telewizorze", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Głos Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Głos Home Assistant", "from": "Home Assistant voice"},
+ "home.snow": {"text": "Śnieg", "from": "Snow"},
+ "home.snowDesc": {"text": "Płatki śniegu powoli opadają na Home, każdy we własnym tempie i rozmiarze. „Gdy pada śnieg” podąża za pogodą na Home, z Home Assistant lub z internetu, i kończy się, gdy śnieg przestaje padać.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snow.off": {"text": "Wył.", "from": "Off"},
+ "home.snow.december": {"text": "W grudniu", "from": "In December"},
+ "home.snow.on": {"text": "Zawsze", "from": "Always"},
+ "home.snow.weather": {"text": "Gdy pada śnieg", "from": "When it snows"},
+ "home.snowSettle": {"text": "Śnieg osiada na kafelkach", "from": "Snow settles on the tiles"},
+ "home.snowSettleDesc": {"text": "Gdy na Home pada śnieg, przez pięć minut na ikonach i kafelkach osiada trochę śniegu, także pod wygaszaczem ekranu, nigdy na ich nazwach. Znika po wyjściu z Home. Przy −5° lub zimniej pod ikonami rosną też sople.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

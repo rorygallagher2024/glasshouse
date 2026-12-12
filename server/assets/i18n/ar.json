@@ -4522,5 +4522,13 @@
  "srv.haVoice.notHeard": {"text": "لم يُسمع شيء", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "أفكر…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "صوت Home Assistant غير متاح على هذا التلفاز", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"},
+ "home.snow": {"text": "الثلج", "from": "Snow"},
+ "home.snowDesc": {"text": "تتساقط رقاقات الثلج ببطء فوق Home، كلٌّ بسرعته وحجمه. يتبع «عند تساقط الثلج» الطقس في Home، من Home Assistant أو الإنترنت، ويتوقف عند توقف الثلج.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+ "home.snow.off": {"text": "إيقاف", "from": "Off"},
+ "home.snow.december": {"text": "في ديسمبر", "from": "In December"},
+ "home.snow.on": {"text": "دائمًا", "from": "Always"},
+ "home.snow.weather": {"text": "عند تساقط الثلج", "from": "When it snows"},
+ "home.snowSettle": {"text": "يتراكم الثلج على المربعات", "from": "Snow settles on the tiles"},
+ "home.snowSettleDesc": {"text": "أثناء تساقط الثلج في Home، يتراكم قليل من الثلج على الأيقونات والمربعات خلال خمس دقائق، حتى تحت شاشة التوقف، دون أن يغطي أسماءها أبدًا. ويختفي عند مغادرة Home. عند −5° أو أبرد، تنمو أيضًا رقاقات جليدية متدلية تحت الأيقونات.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

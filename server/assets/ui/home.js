@@ -602,6 +602,21 @@ function renderHome() {
     updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
     btn.disabled = !homeWritable();
   });
+  const snowRow = q('home-snow-row');
+  if (snowRow) snowRow.hidden = !st.supported.ok;
+  const snowSel = q('home-snow-sel');
+  if (snowSel) {
+    snowSel.value = (st.layout && st.layout.snow) || 'off';
+    snowSel.disabled = !homeWritable();
+  }
+  const settleRow = q('home-snow-settle-row');
+  if (settleRow) settleRow.hidden = !st.supported.ok || !st.layout || !st.layout.snow || st.layout.snow === 'off';
+  const settleBtn = q('home-snow-settle');
+  if (settleBtn) {
+    const on = !st.layout || st.layout.snowSettle !== false;
+    updateToggle(settleBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off') });
+    settleBtn.disabled = !homeWritable();
+  }
   HOME_MOTION.forEach(key => {
     const btn = q('home-motion-' + key);
     if (!btn) return;
@@ -2547,6 +2562,14 @@ function homeRowsBottom() {
 
 function homeCenterRows() {
   homeSaveLayout({ centerRows: homeLayout.centerRows !== true });
+}
+
+function homeSnow(value) {
+  homeSaveLayout({ snow: value });
+}
+
+function homeSnowSettle() {
+  homeSaveLayout({ snowSettle: !(homeLayout && homeLayout.snowSettle !== false) });
 }
 
 function homeClockPosition(value) {

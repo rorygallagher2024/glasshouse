@@ -4676,5 +4676,13 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Nic nebylo slyšet"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Přemýšlím…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Hlas Home Assistantu na této televizi není k dispozici"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"},
+ "home.snow": {"from": "Snow", "text": "Sníh"},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Sněhové vločky pomalu padají přes Home, každá svým tempem a velikostí. „Když sněží“ se řídí počasím na Home, z Home Assistant nebo z internetu, a skončí, když přestane sněžit."},
+ "home.snow.off": {"from": "Off", "text": "Vypnuto"},
+ "home.snow.december": {"from": "In December", "text": "V prosinci"},
+ "home.snow.on": {"from": "Always", "text": "Vždy"},
+ "home.snow.weather": {"from": "When it snows", "text": "Když sněží"},
+ "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Sníh zůstává na dlaždicích"},
+ "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Když na Home sněží, na ikonách a dlaždicích se během pěti minut usadí trochu sněhu, i pod spořičem obrazovky, nikdy přes jejich názvy. Zmizí po opuštění Home. Při −5° nebo méně pod ikonami narostou i rampouchy."}
 }

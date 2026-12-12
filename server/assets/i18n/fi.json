@@ -4675,5 +4675,13 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Mitään ei kuulunut"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Mietin…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistantin puhe ei ole käytettävissä tässä televisiossa"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"},
+ "home.snow": {"from": "Snow", "text": "Lumi"},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Lumihiutaleet leijailevat hitaasti Homen yli, kukin omaa tahtiaan ja omankokoisena. \"Kun sataa lunta\" seuraa Homen säätä Home Assistantista tai internetistä ja loppuu, kun lumisade loppuu."},
+ "home.snow.off": {"from": "Off", "text": "Pois"},
+ "home.snow.december": {"from": "In December", "text": "Joulukuussa"},
+ "home.snow.on": {"from": "Always", "text": "Aina"},
+ "home.snow.weather": {"from": "When it snows", "text": "Kun sataa lunta"},
+ "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Lumi kertyy ruutuihin"},
+ "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Kun Homessa sataa lunta, kuvakkeisiin ja ruutuihin kertyy vähän lunta viidessä minuutissa, myös näytönsäästäjän aikana, ei koskaan nimien päälle. Se katoaa, kun Homesta poistutaan. −5 asteessa tai kylmemmällä kuvakkeiden alle kasvaa myös jääpuikkoja."}
 }

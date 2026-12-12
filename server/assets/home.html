@@ -46,6 +46,82 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
   font-family:'Manrope',sans-serif;font-size:1.65vw;line-height:1.35;white-space:normal;overflow-wrap:break-word;
   text-shadow:0 2px 8px #000,0 0 18px #000;pointer-events:none}
 
+/*
+ * Snow (layout.snow): flakes over the whole view, the rows included, gone
+ * while a channel, the guide or a panel is up. Each flake is a column as tall
+ * as the screen with its flake at the foot, slid from a screen above to just
+ * below it while it sways, in one transform the compositor runs without the
+ * page's script. Nearer flakes are bigger, brighter and faster. Held still
+ * under the screen saver. Measured on a C6 (webOS 11.1): a fall and a sway
+ * animated apart, 84 layers, stuttered; so did flakes behind the rows once
+ * snow had settled on the tiles, each tile over a moving flake a layer.
+ */
+#snow{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;overflow:hidden;pointer-events:none;display:none}
+.snow #snow{display:block}
+.snow.playing #snow,.snow.guiding #snow,.snow.adding #snow,.snow.finding #snow,.snow.folder #snow,.snow.recents #snow,.snow.arranging #snow{display:none}
+#snow b{position:absolute;top:0;height:100%;will-change:transform;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
+#snow b.wide{-webkit-animation-name:snowfallwide;animation-name:snowfallwide}
+#snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff}
+#snow i.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
+#snow i.far{background:#dfe8f5}
+.resting #snow b{-webkit-animation-play-state:paused;animation-play-state:paused}
+@-webkit-keyframes snowfall{0%{-webkit-transform:translate3d(0,-100%,0)}20%{-webkit-transform:translate3d(14px,-79%,0)}40%{-webkit-transform:translate3d(-10px,-58%,0)}60%{-webkit-transform:translate3d(12px,-37%,0)}80%{-webkit-transform:translate3d(-14px,-16%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
+@keyframes snowfall{0%{transform:translate3d(0,-100%,0)}20%{transform:translate3d(14px,-79%,0)}40%{transform:translate3d(-10px,-58%,0)}60%{transform:translate3d(12px,-37%,0)}80%{transform:translate3d(-14px,-16%,0)}100%{transform:translate3d(0,4%,0)}}
+@-webkit-keyframes snowfallwide{0%{-webkit-transform:translate3d(0,-100%,0)}25%{-webkit-transform:translate3d(-34px,-74%,0)}50%{-webkit-transform:translate3d(28px,-48%,0)}75%{-webkit-transform:translate3d(-30px,-22%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
+@keyframes snowfallwide{0%{transform:translate3d(0,-100%,0)}25%{transform:translate3d(-34px,-74%,0)}50%{transform:translate3d(28px,-48%,0)}75%{transform:translate3d(-30px,-22%,0)}100%{transform:translate3d(0,4%,0)}}
+/*
+ * Snow settling on the tiles (layout.snowSettle): on each app's icon, card
+ * or tile, a step deeper (snowd1 to snowd4) for each minute and a bit it
+ * snows on Home and a step shallower for each minute after (settleSnow): two
+ * small clumps first, then more and bigger ones, which run together into a
+ * cap. A tile's row hides what is more than 6px above it (.wrap), so the snow
+ * sits on an app's icon, inside the tile's padding, and only 5px above any
+ * other tile, reaching 10px into its padding. Every third tile has clumps of
+ * its own. No filter or transform on them: a drop shadow on each made the
+ * falling flakes stutter on a C6 (webOS 11.1).
+ */
+.tile:before{content:'';position:absolute;z-index:2;pointer-events:none;height:15px;top:-5px;left:6px;right:6px;opacity:0;border-radius:8px 8px 1px 1px/100% 100% 1px 1px;
+  -webkit-transition:opacity 3s ease;transition:opacity 3s ease}
+.snowd1 .tile:before,.snowd2 .tile:before,.snowd3 .tile:before,.snowd4 .tile:before{opacity:1}
+/* An app's cap lies on its icon or card, whatever the drift above says (where the tile itself is not drawn). */
+#rows .tile.app:before{left:50%;right:auto;width:118px;margin-left:-59px;height:12px;top:3px}
+.cards #rows .tile.app:before{width:282px;margin-left:-141px;top:1px}
+/* Alternative View draws each app as a tile of its own: its snow lies along the tile's top, as on any other. */
+.alternative #rows .tile.app:before{left:6px;right:6px;width:auto;margin-left:0;top:-5px;height:15px}
+/* Snow comes as a few small clumps, which grow and run together into a cap. */
+.snowd1 .tile:before{background:radial-gradient(ellipse 7% 41% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 7% 48% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
+.snowd2 .tile:before{background:radial-gradient(ellipse 13% 51% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 47% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 57% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd3 .tile:before{background:radial-gradient(ellipse 15% 82% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 13% 83% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 15% 68% at 18% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 66% at 25% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 86% at 74% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 75% at 89% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
+.snowd4 .tile:before{background:radial-gradient(ellipse 22% 91% at 12% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 85% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 98% at 18% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 90% at 25% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 99% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 96% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 90% at 74% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 93% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
+.snowd1 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 10% 37% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 9% 50% at 94% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd2 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 15% 68% at 15% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 12% 62% at 49% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 64% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 69% at 91% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd3 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 14% 77% at 15% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 80% at 46% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 79% at 49% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 73% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 78% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 78% at 94% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
+.snowd4 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 21% 87% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 85% at 46% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 87% at 49% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 98% at 50% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 89% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 93% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 84% at 91% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 97% at 94% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
+.snowd1 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 8% 38% at 30% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 36% at 87% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
+.snowd2 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 10% 61% at 13% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 56% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 12% 69% at 67% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
+.snowd3 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 16% 74% at 13% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 73% at 30% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 87% at 56% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 65% at 67% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 76% at 87% 100%,#fff 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
+.snowd4 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 15% 96% at 13% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 88% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 91% at 19% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 100% at 30% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 87% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 86% at 57% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 80% at 67% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 95% at 87% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
+/*
+ * Icicles (icy): under each app's icon or card once the snow lies two steps
+ * deep and the weather on Home is -5 degrees or colder: a ledge of ice with
+ * thin icicles of uneven length, faded in at its edge, hanging into the gap above
+ * the app's name (12px, 8px in Alternative View), and short of it.
+ */
+#rows .tile.app:after{content:'';position:absolute;z-index:2;pointer-events:none;left:50%;top:126px;width:108px;height:11px;margin-left:-54px;
+  background:-webkit-linear-gradient(top,rgba(240,248,255,.95),rgba(180,214,245,.55));background:linear-gradient(to bottom,rgba(240,248,255,.95),rgba(180,214,245,.55));
+  -webkit-clip-path:polygon(0 0,100% 0,100% 15%,97% 15%,95% 45%,93% 15%,89.8% 15%,87% 90%,84.2% 15%,80.8% 15%,79% 35%,77.2% 15%,72.6% 15%,70% 75%,67.4% 15%,63% 15%,61% 50%,59% 15%,55% 15%,52% 95%,49% 15%,46% 15%,44% 30%,42% 15%,35.5% 15%,33% 80%,30.5% 15%,25.8% 15%,24% 40%,22.2% 15%,17.8% 15%,15% 100%,12.2% 15%,8.2% 15%,6% 55%,3.8% 15%,0 15%);
+  clip-path:polygon(0 0,100% 0,100% 15%,97% 15%,95% 45%,93% 15%,89.8% 15%,87% 90%,84.2% 15%,80.8% 15%,79% 35%,77.2% 15%,72.6% 15%,70% 75%,67.4% 15%,63% 15%,61% 50%,59% 15%,55% 15%,52% 95%,49% 15%,46% 15%,44% 30%,42% 15%,35.5% 15%,33% 80%,30.5% 15%,25.8% 15%,24% 40%,22.2% 15%,17.8% 15%,15% 100%,12.2% 15%,8.2% 15%,6% 55%,3.8% 15%,0 15%);
+  opacity:0;-webkit-transition:opacity 8s ease;transition:opacity 8s ease}
+#rows .tile.app:nth-child(2n):after{
+  -webkit-clip-path:polygon(0 0,100% 0,100% 15%,96.6% 15%,94% 70%,91.4% 15%,87% 15%,85% 50%,83% 15%,78.6% 15%,76% 80%,73.4% 15%,68.8% 15%,67% 40%,65.2% 15%,60.8% 15%,58% 90%,55.2% 15%,51.4% 15%,49% 65%,46.6% 15%,42.8% 15%,41% 30%,39.2% 15%,33% 15%,30% 100%,27% 15%,24% 15%,22% 55%,20% 15%,14.6% 15%,12% 85%,9.4% 15%,6% 15%,4% 40%,2% 15%,0 15%);
+  clip-path:polygon(0 0,100% 0,100% 15%,96.6% 15%,94% 70%,91.4% 15%,87% 15%,85% 50%,83% 15%,78.6% 15%,76% 80%,73.4% 15%,68.8% 15%,67% 40%,65.2% 15%,60.8% 15%,58% 90%,55.2% 15%,51.4% 15%,49% 65%,46.6% 15%,42.8% 15%,41% 30%,39.2% 15%,33% 15%,30% 100%,27% 15%,24% 15%,22% 55%,20% 15%,14.6% 15%,12% 85%,9.4% 15%,6% 15%,4% 40%,2% 15%,0 15%)}
+#rows .tile.app:nth-child(3n):after{-webkit-transition-delay:30s;transition-delay:30s}
+.cards #rows .tile.app:after{top:167px;width:240px;margin-left:-120px}
+/* Alternative View: a 100px icon 12px down, its name 8px under it. */
+.alternative #rows .tile.app:after{top:112px;width:94px;height:7px;margin-left:-47px}
+.alternative.cards #rows .tile.app:after{top:149px;width:220px;margin-left:-110px}
+.icy #rows .tile.app:after{opacity:1}
+
 #scrim{position:absolute;left:0;top:0;right:0;bottom:0;
   background:radial-gradient(ellipse 34% 30% at 92% 14%,rgba(0,0,0,.55),rgba(0,0,0,0)),
     linear-gradient(90deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.35) 38%,rgba(0,0,0,0) 70%),
@@ -729,6 +805,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 <div id="stage" class="no-search no-clock">
   <div id="wall"><canvas id="anim" width="0" height="0"></canvas><div class="layer"></div><div class="layer"></div><video id="wallVideo" muted playsinline></video><div id="wallShade"></div></div>
   <div id="scrim"></div>
+  <div id="snow"></div>
   <div id="wall-caption"></div>
 
   <section id="now">
@@ -2725,6 +2802,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var key = w && typeof w.temp === 'number' ? JSON.stringify([w.condition, w.temp, w.city, w.source]) : '';
     if (key === shownWeather) return;
     shownWeather = key;
+    // Snow set to follow the weather starts and stops with it.
+    var snowing = !!key && (w.condition === 'snowy' || w.condition === 'snowy-rainy');
+    var icy = !!key && w.temp <= ICY_BELOW;
+    if (icy !== weatherIcy) { weatherIcy = icy; if (snowDepth.level >= 2) stageClass(); }
+    if (snowing !== weatherSnows) { weatherSnows = snowing; if (layout && layout.snow === 'weather') stageClass(); }
     if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; return; }
     $('wxIcon').innerHTML = wxIcon(w.condition);
     $('wxTemp').textContent = Math.round(w.temp) + '°';
@@ -3396,6 +3478,80 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
   }
 
+  /*
+   * Snow, as layout.snow asks: 'on', 'december' in December only, or
+   * 'weather' while the weather on Home is snowy. The
+   * flakes are made the first time it falls, each with its own size, place,
+   * speed and sway, and started part-way through its fall so the screen is
+   * not empty at first.
+   */
+  var SNOW_FLAKES = 36;
+  // Whether the weather Home shows (Home Assistant's or Open-Meteo's) is snow, or snow and rain.
+  var weatherSnows = false;
+  // Cold enough for icicles under the snow on the tiles: the weather on Home at or below ICY_BELOW.
+  var ICY_BELOW = -5, weatherIcy = false;
+  function snowFalls() {
+    var mode = layout && layout.snow;
+    return mode === 'on' || (mode === 'december' && new Date().getMonth() === 11) || (mode === 'weather' && weatherSnows);
+  }
+  function makeSnow() {
+    var box = $('snow');
+    if (!box || box.childNodes.length) return;
+    for (var n = 0; n < SNOW_FLAKES; n++) {
+      // depth 0 is far and small, 1 near and big.
+      var depth = Math.random();
+      var size = 3 + Math.round(depth * depth * 9);
+      // 22 to 40 s down the screen: Home draws about 40 frames a second on a C6
+      // (webOS 11.1), many 33 to 67 ms apart with or without snow, and a slow
+      // flake moves too little in one of those to be seen jumping.
+      var fall = Math.round(34 - depth * 12 + Math.random() * 6);
+      var col = document.createElement('b');
+      if (Math.random() < 0.35) col.className = 'wide';
+      col.style.left = (Math.random() * 100).toFixed(2) + '%';
+      col.style.width = size + 'px';
+      col.style.webkitAnimationDuration = col.style.animationDuration = fall + 's';
+      col.style.webkitAnimationDelay = col.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
+      var flake = document.createElement('i');
+      flake.className = depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '';
+      flake.style.width = flake.style.height = size + 'px';
+      flake.style.opacity = (0.35 + depth * 0.55).toFixed(2);
+      col.appendChild(flake);
+      box.appendChild(col);
+    }
+  }
+  /*
+   * How deep the snow lies on the tiles, 0 to SNOW_DEEPEST: a step deeper for
+   * each SNOW_SETTLE_MS it falls on Home, a step shallower for each
+   * SNOW_MELT_MS it does not. It goes on settling under the screen saver,
+   * which an OLED brings up after two minutes without a key, so it is deeper
+   * on the way back; leaving Home for an app, an input or a channel clears it.
+   */
+  var SNOW_DEEPEST = 4, SNOW_SETTLE_MS = 75000, SNOW_MELT_MS = 60000;
+  var snowDepth = { level: 0, at: Date.now() };
+  function settleSnow() {
+    var now = Date.now(), before = snowDepth.level;
+    if (document.hidden) {
+      snowDepth = { level: 0, at: now };
+      return before !== 0;
+    }
+    var settles = snowFalls() && !(layout && layout.snowSettle === false);
+    var step = settles ? SNOW_SETTLE_MS : SNOW_MELT_MS;
+    if (now - snowDepth.at >= step && (settles ? snowDepth.level < SNOW_DEEPEST : snowDepth.level > 0)) {
+      snowDepth.level += settles ? 1 : -1;
+      snowDepth.at = now;
+    }
+    // Neither deeper nor shallower now: the next step counts from here.
+    if (settles ? snowDepth.level === SNOW_DEEPEST : snowDepth.level === 0) snowDepth.at = now;
+    return snowDepth.level !== before;
+  }
+  function snowClass() {
+    settleSnow();
+    var depth = (snowDepth.level ? ' snowd' + snowDepth.level : '') + (weatherIcy && snowDepth.level >= 2 ? ' icy' : '');
+    if (!snowFalls()) return depth;
+    makeSnow();
+    return ' snow' + depth;
+  }
+
   function stageClass() {
     applyTopOrder();
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
@@ -3407,7 +3563,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
       (iptv.adder.open && iptv.adder.typing ? ' adtyping' : '') + (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
-      (newsShown ? ' has-news' : '');
+      (newsShown ? ' has-news' : '') + snowClass();
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
     if (iptvUp !== iptvWasUp) { iptvWasUp = iptvUp; beat(); }
@@ -6975,6 +7131,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }, 60000);
   setInterval(function () { if (!state.arranging) load(); }, 5 * 60000);
   setInterval(driftTick, DRIFT_STEP_MS);
+  setInterval(function () { if (settleSnow()) stageClass(); }, 30000);
+  // Gone from the tiles at once on leaving Home, not melting away on the way back.
+  document.addEventListener('visibilitychange', function () { if (settleSnow()) stageClass(); });
 })();
 </script>
 </body>
