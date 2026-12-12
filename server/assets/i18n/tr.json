@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "TV etkinliği"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Son 24 saatin etkinliği. Glasshouse yeniden başlatıldığında silinir."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Ekran koruyucu başladı"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Ekran koruyucu sona erdi"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Giriş {name} olarak değiştirildi"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "Ön plandaki uygulama: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Henüz etkinlik kaydedilmedi."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "TV etkinliği yüklenemedi."},
   "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
   "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Kumandayla kapatıldığında TV, kararmak yerine LG'nin Always Ready ekranını (saat veya sanat eseri gibi) gösterir; bu, bir sonraki kapatmadan itibaren geçerlidir. LG C2'de yaklaşık 30 W harcar, açıkken harcadığına yakındır. İlk seferde TV, kumandadan OK ister. Home tuşu TV'yi saatten yeniden açar; güç düğmesi tamamen kapatır."},
   "adv.ambient": {"from": "Ambient Light", "text": "Ortam ışığı"},

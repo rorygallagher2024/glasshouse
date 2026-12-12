@@ -169,6 +169,7 @@
     <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
     <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
   </div>
   <div class="col-telemetry" id="metrics-overview" data-metrics-sub="overview">
@@ -257,6 +258,12 @@
         <div class="sub" id="watch-note" hidden></div>
       </div>
     </div>
+  </div>
+
+  <div class="metrics-watch-view" data-metrics-sub="activity">
+    <div class="grp" data-t="metrics.activity.title">TV activity</div>
+    <p class="sub" data-t="metrics.activity.retention">Recent activity from the last 24 hours. Cleared when Glasshouse restarts.</p>
+    <div id="tv-activity-list" class="prot-table"></div>
   </div>
 
   <div class="metrics-perf-view" id="perfblock" data-metrics-sub="performance">
