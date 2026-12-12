@@ -438,6 +438,9 @@ function testCameraWebRtc(done) {
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'session', session_id: 'S1' } }));
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'answer', answer: 'v=0 answer' } }));
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'candidate', candidate: { candidate: 'candidate:1 1 udp 1 10.0.0.1 5000 typ host', sdpMLineIndex: 0 } } }));
+        } else if (m.type === 'camera/capabilities') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: { frontend_stream_types: ['hls', 'web_rtc', 7] } }));
         } else if (m.type === 'camera/webrtc/candidate') {
           assert.strictEqual(m.session_id, 'S1');
           assert.strictEqual(m.candidate.candidate, 'candidate:2');
@@ -457,6 +460,10 @@ function testCameraWebRtc(done) {
       haEntity.cameraWebRtcConfig('camera.ring', function (err, config) {
         assert.strictEqual(err, '');
         assert.strictEqual(config.configuration.iceServers[0].urls, 'stun:stun.example:3478');
+       haEntity.cameraStreamTypes('camera.ring', function (terr, types) {
+        assert.strictEqual(terr, '');
+        assert.deepEqual(types, ['hls', 'web_rtc'], 'the stream types the dashboard has, strings only');
+        console.log('  ✓ a camera\'s stream types, as Home Assistant\'s dashboard reads them');
         var events = [];
         haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { events.push(ev); });
         waitFor(function () { return events.length === 3; }, function () {
@@ -475,6 +482,7 @@ function testCameraWebRtc(done) {
             });
           });
         });
+       });
       });
     });
   });

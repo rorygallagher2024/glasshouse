@@ -578,6 +578,8 @@
     Player: Player,
     // Draws a VideoFrame on canvas: draw(frame, cb(ok)), closing the frame.
     renderer: function (canvas) { return glRenderer(canvas) || canvasRenderer(canvas); },
+    // The VideoDecoder settings for a codec, software first: cb(config or null).
+    decoderConfig: decoderConfig,
     readInit: readInit,
     readFragment: readFragment,
     readMaster: readMaster,
