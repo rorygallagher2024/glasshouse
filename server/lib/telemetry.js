@@ -2394,9 +2394,10 @@ function readSoundAndMediaStats(out, done) {
       out.volume_control = routedVolumeControl(vs, sound);
       if (out.volume_control !== 'level') out.volume = null;
       // Over ARC the TV counts its keys one level each, whatever the sound
-      // system moved (a Sonos Beam moves two): its own level is shown instead.
+      // system moved (a Sonos Beam moves two): its own level goes beside the
+      // TV's, which is what setVolume sets.
       var system = soundSystemLevelFn();
-      if (out.volume_control === 'level' && system >= 0) out.volume = system;
+      if (system >= 0) out.sound_system_volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
