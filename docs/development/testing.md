@@ -754,8 +754,11 @@ against a local provider and a folder for a stick: a programme on now written
 at once, through a dropped download, one at a time; an ended programme, a
 channel without MPEG-TS and a missing stick refused; a second part at the
 size limit; a recording cut by the server stopping kept; one to come started
-half a minute early and a missed one marked; and removing one deleting its
-files. It is skipped where there is no curl.
+half a minute early and a missed one marked; removing one deleting its
+files; the owner's margins, a lead before the start and a tail that keeps the
+next recording off, within their limits; and a series, one for a channel and
+a title, its episodes marked, one taken off not added again, and ended with
+its recordings to come. It is skipped where there is no curl.
 
 `test-iptv-lineup.js` checks the lineup's rules alone: a version 1 selection
 becoming one section of favourites, numbering through sections with a start

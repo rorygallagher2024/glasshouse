@@ -2669,10 +2669,10 @@ function askReminder(r) {
     title: r.title,
     message: r.channel ? msg('srv.iptv.reminderOn', 'Starts at {time} on {channel}', { time: time, channel: r.channel })
       : msg('srv.iptv.reminderAt', 'Starts at {time}', { time: time }),
-    options: [
-      { id: 'watch', label: msg('srv.iptv.reminderWatch', 'Watch') },
-      { id: 'later', label: msg('srv.iptv.reminderNo', 'Not now') }
-    ],
+    // Record only where the channel has the MPEG-TS stream a recording writes.
+    options: [{ id: 'watch', label: msg('srv.iptv.reminderWatch', 'Watch') }]
+      .concat(r.recordable ? [{ id: 'record', label: msg('srv.iptv.reminderRecord', 'Record') }] : [])
+      .concat([{ id: 'later', label: msg('srv.iptv.reminderNo', 'Not now') }]),
     timeout: 120
   }, function (res) {
     if (!res || !res.ok) reminderAsked = null;
@@ -2687,6 +2687,19 @@ function onReminderAnswer(ev) {
   if (r && ev.event_type === 'answer' && ev.choice === 'watch' && glasshouseHome) {
     glasshouseHome.playChannel(r.pl, r.key, function (res) {
       if (!res || !res.ok) console.error('iptv: reminder could not play ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+    });
+  }
+  // Recorded to the USB stick instead, and said in a toast either way: nothing else shows it was taken.
+  if (r && ev.event_type === 'answer' && ev.choice === 'record') {
+    iptv.addRecording({ id: r.id, start: r.start, end: r.end, title: r.title }, function (res) {
+      // Already set to record is as good as set now.
+      var ok = !!(res && (res.ok || res.error === 'already'));
+      if (!ok) console.error('iptv: reminder could not record ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+      var text = ok ? msg('srv.iptv.reminderRecording', '{title} will be recorded to the USB stick', { title: r.title })
+        : res && res.error === 'no-stick' ? msg('srv.iptv.reminderNoStick', '{title} is not recorded: no USB stick with room', { title: r.title })
+          : msg('srv.iptv.reminderNoRecord', '{title} could not be recorded', { title: r.title });
+      // In the TV's language: a toast has no page to translate it.
+      doControl('toast', say.forLocale(text, clockFormat.qtLocale()), function () {});
     });
   }
   return true;
