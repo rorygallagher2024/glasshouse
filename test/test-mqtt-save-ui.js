@@ -99,7 +99,9 @@ function runTest(name, scenario, done) {
       getElementById: function (id) { return dom.getEl(id); },
       addEventListener: function () {}
     },
-    showTab: function () {},
+    showTab: function () { return Promise.resolve(true); },
+    activeTab: "control",
+    loadTabAvailability: function () {},
     // core.js's: the full dashboard, not the remote on its own.
     remoteView: false,
     q: function (id) { return dom.getEl(id); },

@@ -36,7 +36,7 @@ async function waitForServer() {
  * still work, since they are in bookmarks and in the screenshot tooling. Failing
  * both, the last tab this browser used.
  */
-(function initTab() {
+const tabReady = (function initTab() {
   const p = new URLSearchParams(location.search);
   let want = p.get('tab');
   if (!want && p.get('privacy') === '1') want = 'privacy';
@@ -47,22 +47,30 @@ async function waitForServer() {
   if (!want && p.get('open')) want = /^(dpad|pointer|keyboard)$/.test(p.get('open')) ? 'control' : 'metrics';
   if (remoteView) want = 'control';
   if (!want) { try { want = localStorage.getItem('tab'); } catch (e) { /* private window */ } }
-  showTab(want || 'control');
+  if (!remoteView && p.get('tv') === 'channels') want = 'iptv';
+  const ready = showTab(want || 'control');
   if (p.get('expand') === '1') document.querySelectorAll('.pv-d').forEach(d => d.open = true);
+  return ready.then(shown => {
+    if (shown && activeTab === 'iptv' && p.get('tv') === 'channels') tvmOpen();
+    return shown;
+  });
 })();
 
 const openSection = new URLSearchParams(location.search).get('open');
-if (openSection === 'metrics' || openSection === 'system' || openSection === 'info') {
-  if (typeof setMetricsSubView === 'function') setMetricsSubView('advanced');
-} else if (openSection === 'hdmi') {
-  if (typeof setMetricsSubView === 'function') setMetricsSubView('hdmi');
-} else if (openSection === 'storage' || openSection === 'disk') {
-  if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
-} else if (openSection === 'processes' || openSection === 'performance') {
-  if (typeof setMetricsSubView === 'function') setMetricsSubView('performance');
-} else if (openSection === 'watch') {
-  if (typeof setMetricsSubView === 'function') setMetricsSubView('watch');
-}
+tabReady.then(shown => {
+  if (!shown || activeTab !== 'metrics') return;
+  if (openSection === 'metrics' || openSection === 'system' || openSection === 'info') {
+    if (typeof setMetricsSubView === 'function') setMetricsSubView('advanced');
+  } else if (openSection === 'hdmi') {
+    if (typeof setMetricsSubView === 'function') setMetricsSubView('hdmi');
+  } else if (openSection === 'storage' || openSection === 'disk') {
+    if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
+  } else if (openSection === 'processes' || openSection === 'performance') {
+    if (typeof setMetricsSubView === 'function') setMetricsSubView('performance');
+  } else if (openSection === 'watch') {
+    if (typeof setMetricsSubView === 'function') setMetricsSubView('watch');
+  }
+});
 
 // The Control tab's remote sections, named by ?open=, or all three in the remote view.
 ['dpad', 'pointer', 'keyboard'].forEach(name => {
@@ -182,17 +190,18 @@ function stopPolling() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stopPolling();
-    stopCpuPolling();
+    if (typeof stopCpuPolling === 'function') stopCpuPolling();
   } else {
     tick();
     startPolling();
-    if (cpuPanelOpen()) startCpuPolling();
+    if (typeof cpuPanelOpen === 'function' && cpuPanelOpen()) startCpuPolling();
   }
 });
 
 tick();
 startPolling();
 loadUpdate();   // reads what the server already knows; it does not reach GitHub
+loadTabAvailability();
 
 /*
  * Rows in a two-column table go in pairs. Where a run of them ends on one of

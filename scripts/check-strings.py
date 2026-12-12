@@ -288,8 +288,8 @@ for page in PAGES:
     code = ''
     for m in re.finditer(r'<script>([\s\S]*?)</script>', src):
         code += scan_script(page, m.group(1), src.count('\n', 0, m.start(1)) + 1)
-    # The scripts a page loads from assets/ui/, which the server puts back inline.
-    for rel in re.findall(r'<script src="/assets/(ui/[\w-]+\.js)"></script>', src):
+    # The web dashboard’s inline and deferred scripts.
+    for rel in re.findall(r'<script (?:type="text/plain" )?src="/assets/(ui/[\w-]+\.js)"></script>', src):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)
     for rel in LOADED.get(page, []):
         code += scan_script(rel, (ASSETS / rel).read_text(encoding='utf-8'), 1)

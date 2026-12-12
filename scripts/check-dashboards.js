@@ -3642,6 +3642,10 @@ async function visitAudioOverride(browser, base, problems) {
         state.override.enabled = state.override.running = state.override.canDisable = body.enabled;
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, status: state }) });
       }
+      if (new URL(route.request().url()).searchParams.get('with') === 'settings-only') {
+        return route.fulfill({ json: { ok: true, writable: state.writable,
+          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable } });
+      }
       if (failed) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Audio service unavailable' }) });
       if (holdRead) {
         holdRead = false;
@@ -3655,7 +3659,13 @@ async function visitAudioOverride(browser, base, problems) {
     // A TV with no forwarding helper has no forwarding section.
     const offered = state.override;
     state.override = { ...offered, offered: false };
+    const diagnosticsStarted = new Promise(resolve => { readHeld = resolve; });
+    holdRead = true;
     await page.goto(base + '/?tab=audio');
+    await diagnosticsStarted;
+    await page.locator('#audio-settings [data-lgs]').first().waitFor();
+    if (await page.locator('#audio-now').isVisible()) problems.push('Web audio: receiver readings showed before the response');
+    await releaseRead();
     await page.waitForFunction(() => audioState);
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
     state.override = offered;
@@ -3688,7 +3698,7 @@ async function visitAudioOverride(browser, base, problems) {
     await page.locator('#audio-refresh').click();
     await page.waitForFunction(() => !document.querySelector('#audio-error').hidden);
     if (!await page.locator('#audio-override').isDisabled() || await page.locator('#audio-readings').isVisible() ||
-        await page.locator('#audio-settings :enabled').count()) problems.push('Web audio: a failed read left stale controls usable');
+        !(await page.locator('#audio-settings :enabled').count())) problems.push('Web audio: failed diagnostics blocked the independent sound settings');
     failed = false;
     await page.locator('#audio-refresh').click();
     await page.waitForFunction(() => document.querySelector('#audio-error').hidden);
@@ -3716,14 +3726,14 @@ async function visitAudioPollStill(browser, base, problems) {
     const choice = (state.lgSettings || []).find(r => r.section === 'sound' && r.type === 'choice' && r.active !== false &&
       r.choices && r.choices.length > 1);
     if (!choice) return fail('the fake TV reports no sound setting with a choice to change');
-    // Scroll part way down the settings, mark the drawn nodes, then poll.
+    // Scroll to the receiver section below the settings, then poll.
     const mark = () => page.evaluate(() => {
       document.querySelector('#audio-settings [data-lgs]').dataset.still = '1';
       for (const id of ['audio-path', 'audio-formats', 'audio-playback']) if (q(id).firstElementChild) q(id).firstElementChild.dataset.still = '1';
     });
     const kept = id => page.evaluate(id => !!document.querySelector('#' + id + ' [data-still]'), id);
     const poll = () => page.evaluate(() => loadAudio(true));
-    await page.evaluate(() => { const rows = document.querySelectorAll('#audio-settings .prot-row'); rows[rows.length - 1].scrollIntoView({ block: 'end' }); });
+    await page.locator('#audio-more').scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => window.scrollY);
     if (!(y > 0)) fail('the Audio tab is not tall enough to scroll at 1000x500');
     await mark();
@@ -4880,7 +4890,7 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#ns-list [data-ns="icon"].on').waitFor();
     if (await page.locator('#inputs-saver').isVisible()) fail('the saver picker stayed with another screen in use');
     await page.locator('#tab-btn-remote').click();
-    if (await page.evaluate(() => activeTab) !== 'remote') fail('the Remote tab button did not open Remote');
+    await page.waitForFunction(() => activeTab === 'remote');
     if (!await page.locator('#remotepane #disc-remotekeys').isVisible()) fail('Remote keys are not on the Remote tab');
     if (await page.locator('#appspane #disc-remotekeys, #sspane [id*="nosignal"]').count()) fail('remote keys or No Signal remain on their old tabs');
     hasKeys = false;

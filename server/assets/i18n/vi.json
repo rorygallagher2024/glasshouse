@@ -445,6 +445,7 @@
  "audio.playbackTitle": {"text": "Khai báo phát lại của TV", "from": "TV playback declarations"},
  "audio.playbackUnknown": {"text": "TV không cung cấp danh sách khai báo phát lại.", "from": "The TV did not expose a playback declaration list."},
  "audio.readFailed": {"text": "Không thể đọc cài đặt âm thanh và dữ liệu âm thanh của TV.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "Không thể đọc cài đặt âm thanh của TV.", "from": "The TV’s sound settings could not be read."},
  "audio.receiverAdvertises": {"text": "Bộ thu khai báo", "from": "Receiver advertises"},
  "audio.receiverDetectedUnknown": {"text": "TV nhận diện được thiết bị âm thanh HDMI này nhưng không báo loại kết nối ARC/eARC hay định dạng của bộ thu. Hãy kiểm tra phần hiển thị Audio In trên bộ thu để xác nhận tín hiệu.", "from": "The TV identifies this HDMI audio device, but does not report its ARC/eARC link type or receiver formats. Check the receiver’s Audio In display to confirm reception."},
  "audio.receiverKnown": {"text": "Đây là các khai báo của bộ thu. DTS-HD cần eARC; việc có mục DTS-HD không chứng tỏ hỗ trợ DTS:X. Vẫn cần phát thử để xác nhận bộ thu nhận được tín hiệu.", "from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check."},

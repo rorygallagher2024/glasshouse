@@ -522,7 +522,9 @@ function createMockRes(cb) {
   var html = fs.readFileSync(path.join(assets, 'ui.html'), 'utf8');
   var page = routes.inlineUI(html);
   assert.ok(page, 'every part is found');
-  assert.strictEqual(page.indexOf('/assets/ui/'), -1, 'no part is left to fetch');
+  assert.ok(!/<script[^>]+src="\/assets\/ui\//.test(page), 'no tab script is loaded by the HTML');
+  assert.ok(/"game":"\/assets\/ui\/game\.js\?v=[0-9a-f]{40}"/.test(page), 'the Game script has a content URL');
+  assert.ok(page.indexOf('function gamePolling') === -1, 'the Game script is deferred');
   assert.strictEqual(page.split('<style>').length - 1, 1, 'one stylesheet');
   // i18n.js stays a fetch; the parts become one script after it, in order.
   var scripts = page.split('<script>');
@@ -533,7 +535,7 @@ function createMockRes(cb) {
   // As Git for Windows checks it out.
   var crlf = routes.inlineUI(html.replace(/\r?\n/g, '\r\n'));
   assert.ok(crlf, 'a page with CR LF line ends');
-  assert.strictEqual(crlf.indexOf('/assets/ui/'), -1, 'is put inline too, leaving no part to fetch');
+  assert.strictEqual(crlf.replace(/\r\n/g, '\n'), page.replace(/\r\n/g, '\n'), 'same page with CR LF');
 
   gone = 'ui/game.js';
   assert.strictEqual(routes.inlineUI(html), null, 'a missing part means no page');

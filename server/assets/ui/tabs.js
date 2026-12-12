@@ -37,6 +37,50 @@ const TAB_DOCS = {
 };
 let activeTab = null;
 
+const TAB_SCRIPTS = {
+  metrics: 'system history perf storage hdmi sysinfo',
+  apps: 'apps install',
+  home: 'apps install ha-picker home community screensavers',
+  iptv: 'apps install ha-picker home community screensavers iptv tvchannels',
+  inputs: 'apps install ha-picker home community screensavers inputs',
+  remote: 'apps install havoice',
+  oledcare: 'oled',
+  game: 'game',
+  picture: 'picture',
+  audio: 'audio',
+  screensaver: 'ha-picker home community screensavers',
+  privacy: 'privacy',
+  advanced: 'history screentime servicemenu',
+  mqtt: 'ha-picker mqtt habar havoice',
+  server: 'ssh',
+  tools: 'tools',
+};
+const tabScripts = new Map();
+
+function loadTabScript(name) {
+  if (tabScripts.has(name)) return tabScripts.get(name);
+  const loading = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    // Keep each tab's dependencies in order, with their downloads in parallel.
+    script.async = false;
+    script.src = dashboardScripts[name];
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error(name));
+    };
+    document.head.appendChild(script);
+  }).catch(err => {
+    tabScripts.delete(name);
+    throw err;
+  });
+  tabScripts.set(name, loading);
+  return loading;
+}
+
+let tabRequest = 0;
+
+
 /*
  * The Android app puts the menu button in its own top bar, beside its back
  * button, and the page's menu bar hides. The app names itself in the user
@@ -64,13 +108,14 @@ function reportNav() {
 let isOledSet = null;
 let ambientAvailable = null;
 
-function showTab(name) {
+async function showTab(name) {
+  const request = ++tabRequest;
   clearErr();
   // The tab was System for a while, and links and remembered tabs still say so.
   if (name === 'system') name = 'metrics';
   // Service menu moved under System; deep links and remembered tabs follow.
   if (name === 'servicemenu') name = 'advanced';
-  if (!TABS[name] || remoteView) name = 'control';
+  if (!Object.prototype.hasOwnProperty.call(TABS, name) || remoteView) name = 'control';
   /*
    * The panel is about the OLED panel, so an LCD set has no tab for it - but a
    * deep link or a remembered choice can still ask for it.
@@ -84,6 +129,23 @@ function showTab(name) {
   if (name === 'home' && homeAvailable === false) name = 'control';
   if (name === 'iptv' && iptvAvailable === false) name = 'control';
   if (name === 'ambient' && ambientAvailable === false) name = 'control';
+  if (TAB_SCRIPTS[name]) {
+    try {
+      const scripts = TAB_SCRIPTS[name].split(' ');
+      // These panels register with the picker as their scripts run.
+      if (scripts.includes('ha-picker')) await loadTabScript('ha-picker');
+      if (request !== tabRequest) return false;
+      await Promise.all(scripts.map(loadTabScript));
+    } catch (e) {
+      if (request === tabRequest) showErr(t('common.unreachable', 'Can’t reach the TV'));
+      return false;
+    }
+    // A later selection wins, even if this tab's scripts finished last.
+    if (request !== tabRequest) return false;
+    if ((name === 'home' && homeAvailable === false) ||
+        (name === 'iptv' && iptvAvailable === false) ||
+        (name === 'oledcare' && isOledSet === false)) return showTab('control');
+  }
   activeTab = name;
   for (const [key, id] of Object.entries(TABS)) {
     const el = q(id);
@@ -101,9 +163,9 @@ function showTab(name) {
   // The remote view leaves the full dashboard's remembered tab as it was.
   if (!remoteView) { try { localStorage.setItem('tab', name); } catch (e) { /* private window */ } }
   relayout(false);   // the panel just became measurable
-  cfgPollStatus(name === 'mqtt');
+  if (typeof cfgPollStatus === 'function') cfgPollStatus(name === 'mqtt');
   if (name === 'metrics') loadHdmiOnce();
-  watchPolling(name === 'metrics');
+  if (typeof watchPolling === 'function') watchPolling(name === 'metrics');
   if (typeof cpuPanelOpen === 'function') {
     if (cpuPanelOpen()) { loadProcesses(); startCpuPolling(); }
     else stopCpuPolling();
@@ -122,11 +184,11 @@ function showTab(name) {
   if (name === 'iptv') loadIptvTab();
   if (name === 'control') loadControlBluetooth();
   if (name === 'audio') loadAudio();
-  audioPolling(name === 'audio');
+  else if (typeof audioPolling === 'function') audioPolling(false);
   soundbarViewChanged();
   if (name === 'picture') loadPicture();
-  picturePolling(name === 'picture');
-  gamePolling(name === 'game');
+  if (typeof picturePolling === 'function') picturePolling(name === 'picture');
+  if (typeof gamePolling === 'function') gamePolling(name === 'game');
   if (name === 'advanced') { loadAdvSettings(); loadUpdate(); loadScreenTime(); loadServiceMenu(); }
   if (name === 'screensaver') loadScreensavers();
   if (name === 'privacy') loadPrivacy();
@@ -134,6 +196,7 @@ function showTab(name) {
   // Opened at the newest line, wherever it was left scrolled.
   if (name === 'tools') { toolsAutoScroll = true; loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
   else if (typeof scheduleToolsPoll === 'function') { scheduleToolsPoll(); }
+  return true;
 }
 
 document.querySelectorAll('#tabs button').forEach(b =>
@@ -157,10 +220,15 @@ if (tabsNav) {
   });
 }
 // Reveals the Game tab on TVs with LG's Game Optimizer, and Home where Glasshouse Home is offered.
-loadGame();
-checkPictureTab();
-loadHomeAvailable();
-loadRemoteAvailable();
+function loadTabAvailability() {
+  fetch(api('/api/game'), { cache: 'no-store' })
+    .then(r => r.json()).then(d => {
+      if (q('tab-btn-game')) q('tab-btn-game').hidden = !d.available;
+    }).catch(() => {});
+  checkPictureTab();
+  loadHomeAvailable();
+  loadRemoteAvailable();
+}
 
 // The menu bar names the tab on show, in the page's language: the strings are
 // put in at DOMContentLoaded, after the first showTab.
@@ -231,3 +299,63 @@ document.querySelectorAll('[data-sidebar-set]').forEach(b =>
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNav(); });
 // Widened past the drawer while it was open: the sidebar is simply there.
 window.addEventListener('resize', () => { if (!navIsDrawer()) closeNav(); reportNav(); });
+
+// null until the server says; false on a TV Glasshouse Home is not offered on.
+let homeAvailable = null;
+let iptvAvailable = null;
+
+async function homeGet(path) {
+  const r = await (await fetch(api(path))).json();
+  if (!r || r.ok === false) throw new Error((r && r.error) || t('common.unknownError', 'unknown error'));
+  return r;
+}
+
+// The tab, as Game's, only where the server offers Glasshouse Home.
+function setHomeAvailable(st) {
+  homeAvailable = st.available !== false;
+  iptvAvailable = st.available !== false && (!st.supported || !!st.supported.ok || !!st.enabled);
+  homeLauncherActive = !!(st.enabled || (st.bar && st.bar.enabled));
+  if (q('tab-btn-home')) q('tab-btn-home').hidden = !homeAvailable;
+  if (q('tab-btn-iptv')) q('tab-btn-iptv').hidden = !iptvAvailable;
+  if (typeof renderInputs === 'function') renderInputs();
+  if (!homeAvailable && activeTab === 'home') showTab('control');
+  if (!iptvAvailable && activeTab === 'iptv') showTab('control');
+}
+
+async function loadHomeAvailable() {
+  try { setHomeAvailable(await homeGet('/api/home')); } catch (e) {}
+}
+
+// The tab is shown only where the TV offers picture settings, as the Game tab
+// is only where it has a Game Optimizer.
+async function checkPictureTab() {
+  let d;
+  try { d = await (await fetch(api('/api/picture'), { cache: 'no-store' })).json(); } catch (e) { return; }
+  setPictureAvailable(!!(d && d.available));
+}
+
+function setPictureAvailable(on) {
+  if (q('tab-btn-picture')) q('tab-btn-picture').hidden = !on;
+  if (!on && activeTab === 'picture') showTab('control');
+}
+
+let remoteAvailable = null;
+async function loadRemoteAvailable() {
+  try {
+    const r = await fetch(api('/api/remote/available'), { cache: 'no-store' });
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d.ok || typeof d.available !== 'boolean') return;
+    remoteAvailable = d.available;
+    showRemoteTab();
+  } catch (e) { console.error('loadRemoteAvailable failed:', e); }
+}
+
+function showRemoteTab() {
+  const has = typeof appsData !== 'undefined' && appsData ? !!(appsData.quickAccess || appsData.remoteKeys) : remoteAvailable;
+  const btn = q('tab-btn-remote');
+  if (btn) btn.hidden = !has;
+  if (has === false && activeTab === 'remote') showTab('control');
+}
+
+let homeLauncherActive = false;

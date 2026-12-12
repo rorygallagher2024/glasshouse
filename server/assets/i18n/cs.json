@@ -524,6 +524,7 @@
  "audio.playbackTitle": {"from": "TV playback declarations", "text": "Formáty uváděné pro přehrávání na TV"},
  "audio.playbackUnknown": {"from": "The TV did not expose a playback declaration list.", "text": "Televize neposkytla seznam formátů uváděných pro přehrávání."},
  "audio.readFailed": {"from": "The TV’s sound settings and audio readings could not be read.", "text": "Nastavení zvuku a aktuální údaje se z televize nepodařilo načíst."},
+ "audio.settingsReadFailed": {"from": "The TV’s sound settings could not be read.", "text": "Nastavení zvuku se z televize nepodařilo načíst."},
  "audio.receiverAdvertises": {"from": "Receiver advertises", "text": "Uvádí přijímač"},
  "audio.receiverDetectedUnknown": {"from": "The TV identifies this HDMI audio device, but does not report its ARC/eARC link type or receiver formats. Check the receiver’s Audio In display to confirm reception.", "text": "Televize zvukové zařízení HDMI rozpoznala, typ spojení ARC či eARC ani formáty přijímače však neuvádí. Příjem ověřte podle údajů o vstupu na přijímači."},
  "audio.receiverKnown": {"from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check.", "text": "Jde o formáty uváděné přijímačem. DTS-HD vyžaduje eARC a uváděná podpora DTS-HD sama o sobě nepotvrzuje podporu DTS:X. Příjem signálu ověřte při přehrávání."},

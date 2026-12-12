@@ -8,8 +8,6 @@ let installTimer = null;
 let installOwn = false;     // this page started or resumed the job, so it reports how it ended
 let installSideload = null; // whether the server takes URL and upload installs; null until known
 let uploading = false;
-const INSTALL_BUSY = { downloading: 1, verifying: 1, installing: 1, elevating: 1 };
-
 let catalogAgain = false;
 let catalogSeq = 0;
 async function loadCatalog(force) {
@@ -34,13 +32,6 @@ async function loadCatalog(force) {
   }
   if (seq === catalogSeq) renderCatalog();
   if (catalogAgain) { catalogAgain = false; loadCatalog(); }
-}
-
-// Error text starts lower-case; a host name at the start keeps its case.
-function sentence(text) {
-  text = String(text || '');
-  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(?![\w-])/i.test(text)) return text;
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function installIdle() {

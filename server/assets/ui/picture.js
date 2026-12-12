@@ -94,19 +94,6 @@ async function downloadPicture() {
   }
 }
 
-// The tab is shown only where the TV offers picture settings, as the Game tab
-// is only where it has a Game Optimizer.
-async function checkPictureTab() {
-  let d;
-  try { d = await (await fetch(api('/api/picture'), { cache: 'no-store' })).json(); } catch (e) { return; }
-  setPictureAvailable(!!(d && d.available));
-}
-
-function setPictureAvailable(on) {
-  if (q('tab-btn-picture')) q('tab-btn-picture').hidden = !on;
-  if (!on && activeTab === 'picture') showTab('control');
-}
-
 function renderPicture(d, fromPoll) {
   setPictureAvailable(d.available !== false);
   if (d.available === false) return;

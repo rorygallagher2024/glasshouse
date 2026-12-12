@@ -49,8 +49,11 @@ Older Linux kernels and Node 0.12 can encounter process deadlocks or child leaks
 
 ### Serving the dashboard
 
-`ui.html` is served with its stylesheet and scripts put back inline, gzipped
-once at start (about 170 KB). It goes out with `Cache-Control: no-cache` and an
+`ui.html` is served with its stylesheet, shared scripts and Control scripts
+inline, gzipped once at start. The other tabs fetch their scripts the first
+time they are opened. Each script URL includes a hash of its contents so a
+dashboard left open during an update cannot load a script from the new build.
+The page goes out with `Cache-Control: no-cache` and an
 ETag hashed from the page, so a browser keeps it and asks each time, and an
 unchanged page comes back as a 304 with no body. The ETag comes from the content
 rather than the version: a deploy of uncommitted changes keeps the version.

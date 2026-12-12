@@ -1244,8 +1244,3 @@ const TVM_ICON = {
   starOn: '<svg viewBox="0 0 16 16" width="16" height="16"><path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.93L8 11.2l-3.52 1.86.68-3.93L2.3 6.35l3.95-.55z" fill="currentColor"/></svg>',
   grip: '<svg viewBox="0 0 16 16" width="12" height="16"><circle cx="5" cy="4" r="1.1" fill="currentColor"/><circle cx="11" cy="4" r="1.1" fill="currentColor"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="11" cy="12" r="1.1" fill="currentColor"/></svg>'
 };
-
-// Opened again after a reload: the address keeps ?tv=channels while it is open.
-if (new URLSearchParams(location.search).get('tv') === 'channels') {
-  setTimeout(() => { if (typeof showTab === 'function') showTab('iptv'); tvmOpen(); }, 0);
-}

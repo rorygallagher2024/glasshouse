@@ -311,7 +311,7 @@ async function tick() {
     renderKeyboardHint(d);
     glowNoteStats(d);
     const hk = hdmiKey(d);
-    if (lastHdmiKey !== null && hk !== lastHdmiKey && hdmiLoaded) loadHdmi();
+    if (typeof hdmiLoaded !== 'undefined' && hdmiLoaded && lastHdmiKey !== null && hk !== lastHdmiKey) loadHdmi();
     lastHdmiKey = hk;
 
     const model = (d.device && d.device.model) || '';
@@ -477,7 +477,7 @@ async function tick() {
     q('stream-primary').innerHTML = primList.length ? primList.join('  ') : '&mdash;';
 
     if (typeof hdmiStats === 'function') hdmiStats(d);
-    renderHdmiDiag(d.hdmi_diag, d.colorimetry || (d.picture_engine && d.picture_engine.colorimetry) || '');
+    if (typeof renderHdmiDiag === 'function') renderHdmiDiag(d.hdmi_diag, d.colorimetry || (d.picture_engine && d.picture_engine.colorimetry) || '');
 
     // temp is null in two different situations: the sensor is warming up
     // (~80s after boot, file exists but reads 0), or the platform has no
@@ -721,7 +721,7 @@ async function tick() {
     refuseScreensaver(q('btn_ss'), ssTvOff && !d.screenSaver ? SS_TV_OFF : ssOnInput ? SS_ONLY_IN_APPS : '');
     /* Same control on the Screensaver tab, where it says which way it will go:
        there is one command and the TV decides, so the label follows the TV. */
-    if (q('ss-toggle')) {
+    if (typeof ssWritable !== 'undefined' && q('ss-toggle')) {
       const ssOn = !!d.screenSaver;
       // Rewriting the label replaces the text node under the pointer, which
       // costs the tooltip the same way rewriting the title does.

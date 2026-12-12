@@ -541,9 +541,9 @@
     return best;
   }
 
-  function openItem(item) {
+  async function openItem(item) {
     if (!item) return;
-    if (item.tab && typeof showTab === 'function') showTab(item.tab);
+    if (item.tab && typeof showTab === 'function' && !(await showTab(item.tab))) return;
     // One that opens a dialog rather than pointing at a row.
     if (item.run) { closeSearch(false); item.run(); return; }
     if (item.detail) item.detail.open = true;

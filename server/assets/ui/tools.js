@@ -393,31 +393,6 @@ function logLine(e) {
   return `[${e.ts}] [${e.source.toUpperCase()}] [${levelShort(e.level)}] [${proc}] ${msg}`;
 }
 
-function copyToClipboard(text) {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    return navigator.clipboard.writeText(text);
-  }
-  return new Promise((resolve, reject) => {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
-      ta.style.left = '-9999px';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-      if (ok) resolve();
-      else reject(new Error('copy refused'));
-    } catch (err) {
-      reject(err);
-    }
-  });
-}
-
 async function copyToolsLogs() {
   const filtered = getFilteredEntries();
   if (!filtered.length) return;
@@ -532,7 +507,7 @@ function showToolsJump() {
   if (btn) btn.hidden = toolsAutoScroll;
 }
 
-document.addEventListener('DOMContentLoaded', setupToolsScrollListener);
+setupToolsScrollListener();
 
 // Back in view: catch up at once rather than after the next interval.
 document.addEventListener('visibilitychange', () => {

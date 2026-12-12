@@ -73,12 +73,9 @@ def read(path):
         return f.read()
 
 
-# The web dashboard's scripts, which ui.html names and the server puts back
-# inline when it serves the page (inlineUI in lib/routes.js). The package
-# carries them inline already: the Homebrew Channel's compatibility check reads
-# every .js file under the app as code for the TV's own browser, and these run
-# only in a phone's or computer's, so it would mark the app unable to run on
-# webOS 4 when it does.
+# Homebrew's compatibility check reads .js files as TV browser code. Package
+# the web dashboard scripts as data and let routes.js serve them as JavaScript.
+# The page names those files explicitly so an upgrade ignores old .js copies.
 UI_SCRIPT = re.compile(r'^assets/ui/[\w-]+\.js$')
 
 # The translations, each with the English it was made from. The package
@@ -112,21 +109,6 @@ def compact_i18n(data):
             entry['h'] = english_hash(entries[key]['from'])
         out[key] = entry
     return json.dumps(out, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-UI_SCRIPTS_RUN = re.compile(r'(?:<script src="/assets/ui/[\w-]+\.js"></script>\n)+')
-
-
-def inline_ui_scripts(html):
-    """ui.html with its scripts in place, as inlineUI serves it."""
-    def run(m):
-        names = re.findall(r'ui/[\w-]+\.js', m.group(0))
-        return '<script>\n' + ''.join(read(os.path.join(SERVER, 'assets', n)).decode('utf-8')
-                                       for n in names) + '</script>\n'
-    page, n = UI_SCRIPTS_RUN.subn(run, html.decode('utf-8'))
-    if not n:
-        sys.exit('assets/ui.html names no scripts to put inline')
-    return page.encode('utf-8')
-
-
 def stage(app, ver):
     """Lay out the app directory ares-package is given."""
     icons = os.path.join(SERVER, 'assets', 'dashboard-app', 'assets')
@@ -148,14 +130,16 @@ def stage(app, ver):
         put(os.path.join(app, icon), read(os.path.join(icons, icon)), 0o644)
     put(os.path.join(app, 'payload', 'install.sh'), read(os.path.join(HBC, 'install.sh')), 0o755)
 
-    payload = [rel for rel in deploy_files() + ['50-tvweb.sh'] if not UI_SCRIPT.match(rel)]
+    payload = deploy_files() + ['50-tvweb.sh']
     for rel in payload:
         src = os.path.join(SERVER, rel)
         if not os.path.isfile(src):
             sys.exit('deploy.sh lists %s, which does not exist' % rel)
         data = read(src)
         if rel == 'assets/ui.html':
-            data = inline_ui_scripts(data)
+            data = re.sub(rb'(src="/assets/ui/[\w-]+\.js)"', rb'\1.txt"', data)
+        elif UI_SCRIPT.match(rel):
+            rel += '.txt'
         elif I18N_FILE.match(rel):
             data = compact_i18n(data)
         put(os.path.join(app, 'payload', 'server', rel), data,

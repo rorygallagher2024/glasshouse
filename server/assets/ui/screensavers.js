@@ -14,45 +14,6 @@ let ssCommPreviewRequested = false;
 let ssLastData_ = null;
 let ssListKey_ = '';
 
-const SS_SWITCHING = t('ss.switching',
-  'The TV is switching screen savers. The screen may stay dark for up to a minute, then it comes back on its own.');
-const SS_ONLY_IN_APPS = t('ss.onlyInApps',
-  'The screen saver can only be started while a webOS app is running, not from an HDMI input or Live TV.');
-const SS_TV_OFF = t('ss.tvOff', 'The TV is off. Switch it on to start a screen saver.');
-
-/*
- * Marks a button as refused, with the reason. Not `disabled`: a disabled button
- * receives no mouse events, so the browser never shows its title - and the
- * reason it cannot be pressed is the one thing someone hovering it wants.
- */
-function refuseScreensaver(el, why) {
-  if (!el) return;
-  const blocked = !!why;
-  el.classList.toggle('btn-off', blocked);
-  /*
-   * Only write when it changes. The page polls every two seconds, and a browser
-   * cancels the tooltip it was about to show whenever the title is written -
-   * even with the same text - so rewriting it on every tick means the tooltip
-   * never survives long enough to appear.
-   */
-  setIfChanged(el, 'title', why || '');
-  if (blocked) {
-    if (el.getAttribute('aria-disabled') !== 'true') el.setAttribute('aria-disabled', 'true');
-  } else if (el.hasAttribute('aria-disabled')) {
-    el.removeAttribute('aria-disabled');
-  }
-}
-
-function setIfChanged(el, prop, value) {
-  if (el[prop] !== value) el[prop] = value;
-}
-
-function pressScreensaver(id) {
-  const el = q(id);
-  if (el && el.getAttribute('aria-disabled') === 'true') return;
-  sendCommand('screensaver');
-}
-
 // Under a saver added on the TV or an installed app's, who made it, its
 // license and what it does past the screen; under one that cannot be picked,
 // why. Built-in savers carry only their author when one is named.

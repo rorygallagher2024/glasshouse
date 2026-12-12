@@ -687,25 +687,6 @@ function rkDoes(k, kindOf) {
 }
 
 // The Remote tab: there where the TV has Quick Access or remote keys to set.
-let remoteAvailable = null;
-async function loadRemoteAvailable() {
-  try {
-    const r = await fetch(api('/api/remote/available'), { cache: 'no-store' });
-    if (!r.ok) return;
-    const d = await r.json();
-    if (!d.ok || typeof d.available !== 'boolean') return;
-    remoteAvailable = d.available;
-    showRemoteTab();
-  } catch (e) { console.error('loadRemoteAvailable failed:', e); }
-}
-
-function showRemoteTab() {
-  const has = appsData ? !!(appsData.quickAccess || appsData.remoteKeys) : remoteAvailable;
-  const btn = q('tab-btn-remote');
-  if (btn) btn.hidden = !has;
-  if (has === false && activeTab === 'remote') showTab('control');
-}
-
 // One switch inside Remote keys, shown only when every remote in use has a finished
 // button list in the catalogue (canFold); off shows every button again.
 function renderRemoteChoice(rk) {
@@ -763,7 +744,7 @@ function renderRemoteKeys(d) {
   rkWritable = !!d.writable;
   foldQuickAccess(rk.remotes);
   renderRemoteChoice(rk);
-  renderInputs();
+  if (typeof renderInputs === 'function') renderInputs();
   // Left alone while a choice is being made in it.
   if (!list || (rkOpen && list.contains(document.activeElement))) {
     if (list && rkOpen) rkDirty = true;

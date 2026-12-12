@@ -2206,6 +2206,7 @@
  "tv.audio.readFailed": {"text": "Показания звука недоступны", "from": "Audio readings unavailable"},
  "tv.audio.receiverFormat": {"text": "Ресивер: {format}", "from": "Receiver: {format}"},
  "audio.readFailed": {"text": "Не удалось прочитать настройки звука и аудиопоказания телевизора.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "Не удалось прочитать настройки звука телевизора.", "from": "The TV’s sound settings could not be read."},
  "home.hideLgWarn": {"text": "Внимание: если Glasshouse перестанет работать (например, после обновления прошивки, удалившего root), главный экран телевизора останется чёрным, пока его не восстановят через SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.arrange.folder": {"text": "В «Другие приложения» или обратно", "from": "Into or out of More apps"},
  "home.arrange.folderAppsOnly": {"text": "В «Другие приложения» можно поместить только приложения", "from": "Only apps go into More apps"},

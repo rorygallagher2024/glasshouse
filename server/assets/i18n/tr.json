@@ -524,6 +524,7 @@
   "audio.playbackTitle": {"from": "TV playback declarations", "text": "TV oynatma bildirimleri"},
   "audio.playbackUnknown": {"from": "The TV did not expose a playback declaration list.", "text": "TV bir oynatma bildirimi listesi sunmadı."},
   "audio.readFailed": {"from": "The TV’s sound settings and audio readings could not be read.", "text": "TV'nin ses ayarları ve ses ölçümleri okunamadı."},
+ "audio.settingsReadFailed": {"from": "The TV’s sound settings could not be read.", "text": "TV’nin ses ayarları okunamadı."},
   "audio.receiverAdvertises": {"from": "Receiver advertises", "text": "Alıcının bildirdikleri"},
   "audio.receiverDetectedUnknown": {"from": "The TV identifies this HDMI audio device, but does not report its ARC/eARC link type or receiver formats. Check the receiver’s Audio In display to confirm reception.", "text": "TV bu HDMI ses cihazını tanıyor, ancak ARC/eARC bağlantı türünü veya alıcı biçimlerini bildirmiyor. Alımı doğrulamak için alıcının Audio In göstergesini kontrol edin."},
   "audio.receiverKnown": {"from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check.", "text": "Bunlar alıcının bildirimleridir. DTS-HD için eARC gerekir; bir DTS-HD girdisi DTS:X desteğini kanıtlamaz. Alıcının kilitlenmesi için yine de oynatma denemesi gerekir."},

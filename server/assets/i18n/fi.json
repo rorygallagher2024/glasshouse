@@ -509,6 +509,7 @@
  "audio.playbackTitle": {"from": "TV playback declarations", "text": "TV:n toistoilmoitukset"},
  "audio.playbackUnknown": {"from": "The TV did not expose a playback declaration list.", "text": "TV ei antanut toistoilmoitusten luetteloa."},
  "audio.readFailed": {"from": "The TV’s sound settings and audio readings could not be read.", "text": "TV:n ääniasetuksia ja äänilukemia ei voitu lukea."},
+ "audio.settingsReadFailed": {"from": "The TV’s sound settings could not be read.", "text": "Television ääniasetuksia ei voitu lukea."},
  "audio.receiverAdvertises": {"from": "Receiver advertises", "text": "Vahvistin ilmoittaa"},
  "audio.receiverDetectedUnknown": {"from": "The TV identifies this HDMI audio device, but does not report its ARC/eARC link type or receiver formats. Check the receiver’s Audio In display to confirm reception.", "text": "TV tunnistaa tämän HDMI-äänilaitteen, mutta ei ilmoita sen ARC/eARC-yhteyden tyyppiä tai vahvistimen muotoja. Tarkista vahvistimen Audio In -näytöstä, että ääni vastaanotetaan."},
  "audio.receiverKnown": {"from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check.", "text": "Nämä ovat vahvistimen ilmoitukset. DTS-HD vaatii eARC:n; DTS-HD-merkintä ei takaa DTS:X:ää. Vahvistimen lukittuminen on silti tarkistettava toistolla."},

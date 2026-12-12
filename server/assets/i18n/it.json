@@ -341,6 +341,7 @@
  "audio.playbackTitle": {"text": "Dichiarazioni di riproduzione della TV", "from": "TV playback declarations"},
  "audio.playbackUnknown": {"text": "La TV non ha fornito un elenco di dichiarazioni di riproduzione.", "from": "The TV did not expose a playback declaration list."},
  "audio.readFailed": {"text": "Impossibile leggere le impostazioni audio e le letture audio della TV.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "Impossibile leggere le impostazioni audio del televisore.", "from": "The TV’s sound settings could not be read."},
  "audio.receiverAdvertises": {"text": "Il sintoamplificatore dichiara", "from": "Receiver advertises"},
  "audio.receiverKnown": {"text": "Queste sono le dichiarazioni del sintoamplificatore. Il DTS-HD richiede eARC; il DTS:X non è garantito da una voce DTS-HD. L'aggancio del sintoamplificatore va comunque verificato in riproduzione.", "from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check."},
  "audio.receiverNow": {"text": "Canale di ritorno", "from": "Return channel"},

@@ -71,15 +71,6 @@ const CFG_STATE = {
   disabled:   { pill: 'idle', label: t('common.off', 'Off') }
 };
 
-function cfgAge(ms) {
-  if (ms == null) return t('mqtt.age.never', 'not yet');
-  const s = Math.round(ms / 1000);
-  if (s < 5) return t('mqtt.age.now', 'just now');
-  if (s < 60) return t('mqtt.age.seconds', '{n}s ago', { n: s });
-  if (s < 3600) return t('mqtt.age.minutes', '{n}m ago', { n: Math.round(s / 60) });
-  return t('mqtt.age.hours', '{n}h ago', { n: Math.round(s / 3600) });
-}
-
 let cfgLastStatus = null;
 let cfgLastPublishMs = null;
 let cfgDevice = null;

@@ -166,6 +166,31 @@ function requestAsset(urlPath, headers, cb, from) {
   });
 }
 
+// The IPK names its .js.txt copies explicitly, even if an earlier install
+// left an older .js file behind. An open page's older URL cannot load them.
+fs.writeFileSync(path.join(dir, 'ui', 'lazy.js'), 'var lazy = "old";');
+fs.writeFileSync(path.join(dir, 'ui', 'lazy.js.txt'), 'var lazy = "new";');
+fs.writeFileSync(path.join(dir, 'ui.html'), '<script type="text/plain" src="/assets/ui/lazy.js.txt"></script>\n' +
+  '<script src="/assets/ui/a.js.txt"></script>\n');
+fs.writeFileSync(path.join(dir, 'ui', 'a.js.txt'), 'var initial = true;\n');
+routes.loadUI();
+var packedPage = request();
+var scriptUrl = packedPage.body.match(/"lazy":"(\/assets\/ui\/lazy\.js\.txt\?v=[0-9a-f]{40})"/)[1];
+assert.ok(/var initial = true/.test(packedPage.body));
+assert.ok(!/var lazy/.test(packedPage.body));
+requestAsset(scriptUrl, {}, function (script) {
+  assert.strictEqual(script.code, 200);
+  assert.ok(/javascript/.test(script.headers['Content-Type']));
+  assert.strictEqual(script.buf.toString(), 'var lazy = "new";');
+  requestAsset(scriptUrl, { 'if-none-match': script.headers.ETag }, function (cached) {
+    assert.strictEqual(cached.code, 304);
+    requestAsset(scriptUrl.replace(/v=.*/, 'v=old'), {}, function (outdated) {
+      assert.strictEqual(outdated.code, 404);
+      console.log('  ✓ packaged tab scripts are on demand, revalidated, and tied to their contents');
+    });
+  });
+});
+
 // The TV's own page asking first: loopback gets the file as it is, and the
 // network still gets it compressed after.
 requestAsset('/assets/sample.json', { 'accept-encoding': 'gzip' }, function (tvRes) {

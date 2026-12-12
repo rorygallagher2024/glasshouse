@@ -1,7 +1,6 @@
 // The Home tab: Glasshouse Home, a home screen of Glasshouse's own in place of LG's.
 
 let homeStatus = null;
-let homeLauncherActive = false;
 let homeCat = null;      // what the TV's Home lists: apps, devices, picked channels, order
 let homeLayout = null;
 let homeChannels = null; // the TV's whole channel list, for picking
@@ -11,9 +10,6 @@ let homeSaving = false;
 let homeLoadRevision = 0;
 let homeWallTimer = null;
 let homeWallUploading = false;
-// null until the server says; false on a TV Glasshouse Home is not offered on.
-let homeAvailable = null;
-let iptvAvailable = null;
 // The Custom launcher section, shown while one is kept or once its button is pressed.
 let homeLauncherOpen = false;
 let homeLauncherBusy = false;
@@ -28,12 +24,6 @@ const HOME_ROWS = {
   ha: () => t('home.row.ha', 'Home Assistant')
 };
 
-async function homeGet(path) {
-  const r = await (await fetch(api(path))).json();
-  if (!r || r.ok === false) throw new Error((r && r.error) || t('common.unknownError', 'unknown error'));
-  return r;
-}
-
 async function homePost(path, body) {
   const res = await fetch(api(path), {
     method: 'POST',
@@ -43,20 +33,6 @@ async function homePost(path, body) {
   const r = await res.json();
   if (!r || !r.ok) throw new Error((r && r.error) || t('common.unknownError', 'unknown error'));
   return r;
-}
-
-// The tab, as Game's, only where the server offers Glasshouse Home.
-function setHomeAvailable(st) {
-  homeAvailable = st.available !== false;
-  iptvAvailable = st.available !== false && (!st.supported || !!st.supported.ok || !!st.enabled);
-  homeLauncherActive = !!(st.enabled || (st.bar && st.bar.enabled));
-  if (q('tab-btn-home')) q('tab-btn-home').hidden = !homeAvailable;
-  if (q('tab-btn-iptv')) q('tab-btn-iptv').hidden = !iptvAvailable;
-  if (typeof renderInputs === 'function') renderInputs();
-}
-
-async function loadHomeAvailable() {
-  try { setHomeAvailable(await homeGet('/api/home')); } catch (e) {}
 }
 
 async function loadHome(afterSave) {
@@ -70,8 +46,6 @@ async function loadHome(afterSave) {
     homeLayout = st.layout;
   } catch (e) { showErr(e.message); return; }
   setHomeAvailable(homeStatus);
-  if (!homeAvailable && activeTab === 'home') return showTab('control');
-  if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
   renderHome();
   if (typeof renderInputs === 'function') renderInputs();
 }
@@ -1244,36 +1218,6 @@ function homeRenameApp(el) {
 }
 
 function homeResetLayout() { homeSaveLayout({ reset: true }); }
-
-/*
- * A launcher not yet reported working on this TV's webOS (lib/compat): offered,
- * with a note saying so and links to report how it went, pre-filled with the
- * TV's model and versions. Nothing is sent unless the issue is submitted.
- */
-// A warning with links to report how it went: `report` is one feature's
-// { problem, works }, or a list of { name, report } where the note covers several.
-function homeCompatNote(text, report) {
-  // Copy details: the same lines the issue opens with, for someone without a
-  // GitHub account to post elsewhere.
-  const links = (r) => `<a href="${esc(r.problem)}" target="_blank" rel="noopener">${esc(t('compat.reportProblem', 'Report a problem'))}</a>
-    &middot; <a href="${esc(r.works)}" target="_blank" rel="noopener">${esc(t('compat.reportWorks', 'Tell us it works'))}</a>${r.details
-    ? ` &middot; <button type="button" class="link-btn" data-details="${esc(r.details)}" onclick="copyCompatDetails(this)">${esc(t('compat.copyDetails', 'Copy details'))}</button>` : ''}`;
-  const rows = Array.isArray(report)
-    ? report.map((x) => `<span class="home-compat-links">${esc(x.name)}: ${links(x.report)}</span>`).join('')
-    : `<span class="home-compat-links">${links(report)}</span>`;
-  return `<div class="pv-note warn home-compat-note">${esc(text)}${rows}</div>`;
-}
-
-async function copyCompatDetails(btn) {
-  const label = t('compat.copyDetails', 'Copy details');
-  try {
-    await copyToClipboard(btn.dataset.details);
-    btn.textContent = t('compat.copied', 'Copied');
-  } catch (e) {
-    btn.textContent = t('compat.copyFailed', 'Could not copy');
-  }
-  setTimeout(() => { btn.textContent = label; }, 2000);
-}
 
 function renderHomeCompat(st) {
   const box = q('home-compat');

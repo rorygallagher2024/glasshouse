@@ -816,17 +816,10 @@ function preloadWithIcons(cb) {
 }
 
 /*
- * ui.html names its stylesheet and scripts under assets/ui/, and they are put
- * back inline here, so the browser still gets one page in one gzipped response
- * that is never cached apart from it. The scripts become a single <script> in
- * the order listed, so they behave as one script: a function declared in any
- * of them can be called from the others. Returns the page, or null with
- * UI_MISSING set to the part that could not be read.
- *
- * A line may end in CR LF: Git for Windows checks ui.html out that way, and
- * deploy.sh copies it as it is. Matched on LF alone, the page went out with
- * its scripts left as files, which a browser keeps from before an update, so
- * the dashboard showed new controls driven by old script.
+ * Keep the Control scripts and stylesheet inline. Other tabs get URLs tied
+ * to their script contents, so a page left open during an update cannot mix
+ * its controls with scripts from the new version.
+ * Git for Windows can check out the page with CR LF line endings.
  */
 function inlineUI(html, used) {
   var missing = null;
@@ -842,20 +835,24 @@ function inlineUI(html, used) {
   html = html.replace(/<link rel="stylesheet" href="\/assets\/(ui\/[\w-]+\.css)">\r?\n/g, function (m, rel) {
     return '<style>\n' + part(rel) + '</style>\n';
   });
-  html = html.replace(/(?:<script src="\/assets\/ui\/[\w-]+\.js"><\/script>\r?\n)+/g, function (run) {
-    var scripts = run.match(/ui\/[\w-]+\.js/g);
-    return '<script>\n' + scripts.map(part).join('') + '</script>\n';
+  var deferred = {};
+  html = html.replace(/<script type="text\/plain" src="\/assets\/(ui\/([\w-]+)\.js(?:\.txt)?)"><\/script>\r?\n/g, function (m, rel, name) {
+    var hash = crypto.createHash('sha1').update(part(rel), 'utf8').digest('hex');
+    deferred[name] = '/assets/' + rel + '?v=' + hash;
+    return '';
+  });
+  html = html.replace(/(?:<script src="\/assets\/ui\/[\w-]+\.js(?:\.txt)?"><\/script>\r?\n)+/g, function (run) {
+    var scripts = run.match(/ui\/[\w-]+\.js(?:\.txt)?/g);
+    return '<script>\n' + 'const dashboardScripts = ' + JSON.stringify(deferred) + ';\n' +
+      scripts.map(part).join('') + '</script>\n';
   });
   if (missing) { UI_MISSING = missing; return null; }
   return html;
 }
 
 /*
- * The page put together is 1.35 million characters, kept by V8 at two bytes
- * each, and gzipping it took 0.4 s on a B8 (node 0.12) at every start, with
- * 3.7 MB more held for good: node 0.12 keeps its heap at its peak. So the
- * gzipped page is kept on disk, made once for each set of files it is made
- * from, and a start that finds it reads 340 KB and makes nothing.
+ * Older Node versions keep their heap at its peak after compression. Keep
+ * the gzipped page on disk and reuse it while the source files match.
  *
  * The files are told apart by their bytes, read as buffers and never as text,
  * with where each was found, the version and how they are put together.
@@ -2098,9 +2095,11 @@ function handleRequest(req, res) {
   }
 
   if (pathname.indexOf('/assets/') === 0) {
-    var file = assetPath(pathname.slice('/assets/'.length));
+    var rel = pathname.slice('/assets/'.length);
+    var uiScript = /^ui\/[\w-]+\.js(?:\.txt)?$/.test(rel);
+    var file = assetPath(rel);
     if (!file) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
-    var ext = path.extname(file).toLowerCase();
+    var ext = uiScript ? '.js' : path.extname(file).toLowerCase();
     var mime = MIME[ext] || 'application/octet-stream';
     var playlistAsset = ext === '.m3u' || ext === '.m3u8';
     // Node 0.10 has no gzipSync, and there nothing is compressed or varies.
@@ -2112,11 +2111,14 @@ function handleRequest(req, res) {
     // So is the script a custom launcher is given: a launcher written for a
     // newer one calls what an older copy lacks, and the playlist order Home calls.
     // So are IPTV's files, which Home hands its own functions to as it loads them.
-    var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
+    var fresh = uiScript || playlistAsset || ext === '.html' || ext === '.json' ||
       /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui)\.js$|(^|\/)home-iptv\.css$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
+      if (uiScript && u.query.v && etag !== '"' + u.query.v + '"') {
+        return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+      }
       var assetHeaders = { 'ETag': etag, 'Cache-Control': cacheHdr };
       // Packaged TV overlay apps (file://) load bundled fonts over loopback.
       if (ext === '.ttf' && fromTV(req)) assetHeaders['Access-Control-Allow-Origin'] = '*';
@@ -2152,7 +2154,8 @@ function handleRequest(req, res) {
       // A local playlist may change without a release or a server restart.
       // Its length alone cannot distinguish replacement stream addresses.
       var entry = { raw: buf, gz: undefined,
-        etag: playlistAsset ? '"' + crypto.createHash('sha256').update(buf).digest('hex') + '"' : null };
+        etag: uiScript || playlistAsset ?
+          '"' + crypto.createHash(uiScript ? 'sha1' : 'sha256').update(buf).digest('hex') + '"' : null };
       if (!playlistAsset) ASSET_CACHE[file] = entry;
       respondWithEntry(entry);
     });
@@ -2207,15 +2210,22 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
-      return audioModule.status(function (r) {
-        r.writable = !!config.allowControl;
-        if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
-        // The Audio tabs show LG's sound settings beside the readings.
-        lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
-          r.lgSettings = ls.rows;
-          r.inputs = telemetryModule.inputNameMap;
-          send(res, 200, JSON.stringify(r));
+      function sendWithSoundSettings(result) {
+        lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
+          result.lgSettings = settings.rows;
+          result.inputs = telemetryModule.inputNameMap;
+          send(res, 200, JSON.stringify(result));
         });
+      }
+      var writable = !!config.allowControl;
+      // The web dashboard shows settings while the slower ARC read is pending.
+      if (u.query.with === 'settings-only') return sendWithSoundSettings({
+        ok: true, writable: writable, soundTestAvailable: audioModule.soundTestAvailable()
+      });
+      return audioModule.status(function (r) {
+        r.writable = writable;
+        if (u.query.with === 'settings') return sendWithSoundSettings(r);
+        send(res, 200, JSON.stringify(r));
       });
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
