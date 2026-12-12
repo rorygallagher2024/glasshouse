@@ -583,6 +583,7 @@ function renderHome() {
       ? t('home.searchBlockedList', 'Unavailable: the ad blocker\u2019s hosts list blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Take {host} out of the list to use it. This switch keeps its setting.', { host: searchBlocked.host })
       : t('home.searchBlockedLevel', 'Unavailable: the ad blocker\u2019s Everything setting blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Set the ad blocker to Ads & telemetry or off to use it. This switch keeps its setting.', { host: searchBlocked.host });
   }
+  renderHomeJellyfin(st);
   // For webOS 11 only.
   const wakeRow = q('home-reopen-wake-row');
   if (wakeRow) wakeRow.hidden = !st.supported.ok || !(parseInt(st.supported.webos, 10) >= 11);
@@ -2363,6 +2364,58 @@ async function homeNavSoundRemove() {
 
 function homeSearch() {
   homeSaveLayout({ search: homeLayout.search !== true });
+}
+
+let homeJellyfinBusy = false;
+
+// Search's Jellyfin servers: added with the form, listed under it by name and
+// address. Their keys never reach the dashboard.
+function renderHomeJellyfin(st) {
+  const row = q('home-jellyfin-row'), list = q('home-jellyfin-servers');
+  if (!row || !list) return;
+  const jf = st.supported.ok && st.searchJellyfin;
+  row.hidden = !jf;
+  const servers = (jf && jf.servers) || [];
+  const can = homeWritable() && !homeJellyfinBusy;
+  const full = servers.length >= ((jf && jf.max) || 5);
+  const url = q('home-jellyfin-url'), key = q('home-jellyfin-key');
+  [url, key, q('home-jellyfin-save')].forEach(el => { el.disabled = !can || full; });
+  if (full) q('home-jellyfin-note').textContent = t('home.jellyfinFull', 'The most servers there can be are saved. Remove one to add another.');
+  list.innerHTML = servers.length ? servers.map(s => `<div class="home-jellyfin-server">
+      <div class="prot-main">
+        <div class="prot-title" translate="no">${esc(s.name || s.url)}</div>
+        <div class="prot-desc catalog-url" translate="no">${esc(s.url)}</div>
+      </div>
+      <button type="button" class="pill bad" data-jellyfin-url="${esc(s.url)}" onclick="homeJellyfinRemove(this.dataset.jellyfinUrl)" ${can ? '' : 'disabled'}>${esc(t('home.jellyfinRemove', 'Remove'))}</button>
+    </div>`).join('') : `<div class="home-jellyfin-none">${esc(t('home.jellyfinNone', 'None yet. Search shows only LG\u2019s titles.'))}</div>`;
+}
+
+async function homeJellyfinPost(body, busyText, doneText) {
+  if (!homeWritable() || homeJellyfinBusy) return;
+  const note = q('home-jellyfin-note');
+  homeJellyfinBusy = true;
+  note.textContent = busyText;
+  renderHomeJellyfin(homeStatus);
+  try {
+    const r = await homePost('/api/home/search/jellyfin', body);
+    note.textContent = doneText(r);
+  } catch (e) { note.textContent = e.message; }
+  homeJellyfinBusy = false;
+  await loadHome();
+}
+
+function homeJellyfinSave() {
+  const url = q('home-jellyfin-url').value.trim();
+  if (!url) { q('home-jellyfin-note').textContent = t('home.jellyfinNoUrl', 'Type the server’s address first.'); return; }
+  return homeJellyfinPost({ url, key: q('home-jellyfin-key').value.trim() }, t('home.jellyfinChecking', 'Checking the server…'), r => {
+    q('home-jellyfin-url').value = '';
+    q('home-jellyfin-key').value = '';
+    return t('home.jellyfinAdded', 'Added {server}.', { server: (r.added && (r.added.name || r.added.url)) || url });
+  });
+}
+
+function homeJellyfinRemove(url) {
+  return homeJellyfinPost({ remove: url }, '', () => t('home.jellyfinRemoved', 'Removed {server}.', { server: url }));
 }
 
 function homeAlternative() {
