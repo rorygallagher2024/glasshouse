@@ -121,20 +121,23 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .muted #osx .xnum{opacity:.45}
 #osx .xtrack,#osx .xring,#osx .xsegs,#osx .xlabel,#osx .xblob,#osx .xcap{display:none}
 #osx .xfill{position:absolute;-webkit-transition:width .18s ease-out,height .18s ease-out;transition:width .18s ease-out,height .18s ease-out}
-/* Glass: an upright capsule at the right edge, a light rim, the fill glowing; it slides in from the edge. */
+/*
+ * Glass: an upright capsule at the right edge, a light rim, the fill glowing; it slides in from the edge.
+ * Every look's ground is opaque: at .92 a clock and the text of Glasshouse Home showed through (a C6, webOS 11.1).
+ */
 .xglass #osx .xbox{right:72px;top:50%;width:104px;padding:28px 0 26px;border-radius:52px;
   -webkit-transform:translate(40px,-50%);transform:translate(40px,-50%);
-  background:-webkit-linear-gradient(top,rgba(255,255,255,.24),rgba(255,255,255,.09));background:linear-gradient(to bottom,rgba(255,255,255,.24),rgba(255,255,255,.09));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.18),0 20px 60px rgba(0,0,0,.45);
+  background:-webkit-linear-gradient(top,#5b6478,#2a2f3b 45%,#1d2029);background:linear-gradient(to bottom,#5b6478,#2a2f3b 45%,#1d2029);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.22),0 20px 60px rgba(0,0,0,.45);
   display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center}
 .osdon.xglass #osx .xbox{-webkit-transform:translate(0,-50%);transform:translate(0,-50%)}
 .xglass #osx .xbox>.xnum{-webkit-order:1;order:1;font-size:40px;margin-bottom:22px;text-shadow:0 2px 10px rgba(0,0,0,.45)}
-.xglass #osx .xtrack{-webkit-order:2;order:2;display:block;position:relative;width:16px;height:440px;border-radius:8px;background:rgba(0,0,0,.3);overflow:hidden}
+.xglass #osx .xtrack{-webkit-order:2;order:2;display:block;position:relative;width:16px;height:440px;border-radius:8px;background:#121419;overflow:hidden}
 .xglass #osx .xfill{left:0;right:0;bottom:0;height:0;border-radius:8px;background:#fff;box-shadow:0 0 18px rgba(255,255,255,.75)}
 .xglass #osx .xbox>.xico{-webkit-order:3;order:3;width:40px;height:40px;margin-top:24px}
 /* Ring: a round gauge in the top right corner, a blue to violet arc with a glow; it grows in. */
 .xring #osx .xbox{right:80px;top:80px;width:220px;height:220px;border-radius:50%;
-  -webkit-transform:scale(.85);transform:scale(.85);background:rgba(20,22,28,.92);box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  -webkit-transform:scale(.85);transform:scale(.85);background:#14161c;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 .osdon.xring #osx .xbox{-webkit-transform:scale(1);transform:scale(1)}
 .xring #osx .xring{display:block;position:absolute;left:0;top:0;width:220px;height:220px;-webkit-transform:rotate(-90deg);transform:rotate(-90deg)}
 .xring #osx .xring circle{fill:none;stroke-width:12}
@@ -148,13 +151,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .xline #osx .xfill{left:0;top:0;bottom:0;width:0;
   background:-webkit-linear-gradient(left,#7ad3ff,#fff);background:linear-gradient(to right,#7ad3ff,#fff);box-shadow:0 0 22px rgba(160,220,255,.9)}
 .xline #osx .xcap{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;position:absolute;top:22px;height:58px;padding:0 22px;border-radius:29px;
-  -webkit-transform:translateX(-50%);transform:translateX(-50%);background:rgba(18,20,26,.92);box-shadow:0 10px 30px rgba(0,0,0,.4);
+  -webkit-transform:translateX(-50%);transform:translateX(-50%);background:#12141a;box-shadow:0 10px 30px rgba(0,0,0,.4);
   -webkit-transition:left .18s ease-out;transition:left .18s ease-out}
 .xline #osx .xcap .xico{width:30px;height:30px;margin-right:12px}
 .xline #osx .xcap .xnum{font-size:34px}
 .xline #osx .xbox>.xico,.xline #osx .xbox>.xnum{display:none}
 /* Segments: twenty bars that light one by one, the top four orange; it rises in low on the screen. */
-.xsegments #osx .xbox{left:50%;bottom:90px;padding:26px 36px;border-radius:28px;background:rgba(14,15,19,.92);
+.xsegments #osx .xbox{left:50%;bottom:90px;padding:26px 36px;border-radius:28px;background:#0e0f13;
   -webkit-transform:translate(-50%,30px);transform:translate(-50%,30px);box-shadow:0 0 0 1px rgba(255,255,255,.07),0 20px 50px rgba(0,0,0,.5);
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
 .osdon.xsegments #osx .xbox{-webkit-transform:translate(-50%,0);transform:translate(-50%,0)}
@@ -166,7 +169,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .xsegments #osx .xsegs i.on.hot{background:#ffb35c;box-shadow:0 0 14px rgba(255,170,80,.7)}
 .xsegments #osx .xbox>.xnum{width:3ch;margin-left:28px;text-align:right;font-size:48px}
 /* Notice: a light card at the top, like a phone's, with the words the server sends and a dark bar. */
-.xnotice #osx .xbox{left:50%;top:70px;height:96px;padding:0 34px 0 18px;border-radius:48px;background:rgba(250,250,252,.97);
+.xnotice #osx .xbox{left:50%;top:70px;height:96px;padding:0 34px 0 18px;border-radius:48px;background:#fafafc;
   -webkit-transform:translate(-50%,-40px);transform:translate(-50%,-40px);box-shadow:0 18px 50px rgba(0,0,0,.35);
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;white-space:nowrap}
 .osdon.xnotice #osx .xbox{-webkit-transform:translate(-50%,0);transform:translate(-50%,0)}
@@ -179,7 +182,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .xbubble #osx .xbox{right:90px;bottom:110px;width:150px;height:150px;-webkit-transform:translateY(30px);transform:translateY(30px)}
 .osdon.xbubble #osx .xbox{-webkit-transform:translateY(0);transform:translateY(0)}
 .xbubble #osx .xblob{display:block;position:absolute;left:0;top:0;width:150px;height:150px;border-radius:50%;overflow:hidden;
-  background:rgba(15,17,22,.88);box-shadow:0 0 0 3px rgba(255,255,255,.85),0 20px 50px rgba(0,0,0,.5)}
+  background:#0f1116;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 20px 50px rgba(0,0,0,.5)}
 .xbubble #osx .xwater{position:absolute;left:-75px;top:150px;width:300px;height:300px;border-radius:42%;
   background:-webkit-linear-gradient(top,#8fd8ff,#3b7fd6);background:linear-gradient(to bottom,#8fd8ff,#3b7fd6);
   -webkit-transition:top .3s ease-out;transition:top .3s ease-out;-webkit-animation:xturn 6s linear infinite;animation:xturn 6s linear infinite}
