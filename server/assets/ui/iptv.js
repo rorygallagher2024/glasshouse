@@ -920,7 +920,7 @@ async function homeTvSave() {
     body.tvheadendAuth = !!f.login;
     if (f.login) {
       body.user = val('home-tv-user');
-      body.pass = q('home-tv-pass').value;
+      body.pass = val('home-tv-pass');
     }
   }
   if (f.kind === 'enigma2') {
