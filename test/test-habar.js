@@ -21,7 +21,7 @@ console.log('Running test-habar.js ...');
   var say = require('../server/lib/say');
   say.init(path.join(__dirname, '..', 'server', 'assets', 'i18n'));
   var en = haBar.barText('');
-  assert.strictEqual(Object.keys(en).length, 52);
+  assert.strictEqual(Object.keys(en).length, 54);
   // The bar shows the entity card Glasshouse Home does: every word the card
   // asks for comes with the bar's, in the English it asks with.
   var cardSrc = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ha-card.js'), 'utf8');
@@ -201,8 +201,15 @@ var server = http.createServer(function (req, res) {
     if (req.method === 'GET' && req.url.indexOf('/api/history/period/') === 0) {
       historyAsks.push(req.url);
       var histId = decodeURIComponent(/filter_entity_id=([^&]*)/.exec(req.url)[1]);
+      // As Home Assistant answers a period: the state at its start, then each change in it.
+      var from = Date.parse(decodeURIComponent(req.url.slice('/api/history/period/'.length).split('?')[0]));
+      var endMatch = /end_time=([^&]*)/.exec(req.url), to = endMatch ? Date.parse(decodeURIComponent(endMatch[1])) : Infinity;
+      var when = function (e) { return Date.parse(e.last_updated || e.last_changed); };
+      var inPeriod = (histories[histId] || []).filter(function (e) { return when(e) < to; });
+      var before = inPeriod.filter(function (e) { return when(e) <= from; });
+      var answer = (before.length ? [before[before.length - 1]] : []).concat(inPeriod.filter(function (e) { return when(e) > from; }));
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify(histories[histId] ? [histories[histId]] : []));
+      return res.end(JSON.stringify(answer.length ? [answer] : []));
     }
     if (req.method === 'POST' && req.url.indexOf('/api/services/') === 0) {
       var parts = req.url.slice('/api/services/'.length).split('/');
@@ -374,7 +381,8 @@ function testHistory(done) {
     { state: 'on', last_changed: iso(60) },
     { state: 'on', last_changed: iso(50) },
     { state: 'unavailable', last_changed: iso(45) },
-    { state: 'on', last_changed: iso(44.5) },
+    { state: 'off', last_changed: iso(44.9) },
+    { state: 'on', last_changed: iso(44.8) },
     { state: 'off', last_changed: iso(40) }
   ];
   // The room's temperature moves without the state: only last_updated says when.
@@ -393,17 +401,25 @@ function testHistory(done) {
     haBar.history('binary_sensor.door', function (rDoor) {
       assert.strictEqual(rDoor.numeric, false);
       assert.deepEqual(rDoor.points.map(function (p) { return p[1]; }), ['off', 'on', 'off'],
-        'a repeated state is merged, and so is one unavailable for a moment');
+        'a repeated state is merged, and so are a few moments unavailable and off as an integration reconnects');
       haBar.history('climate.living', function (rClim) {
         assert.ok(!/no_attributes/.test(historyAsks[historyAsks.length - 1]), 'a climate entity is asked with its attributes');
+        var pieces = historyAsks.filter(function (u) { return /climate\.living/.test(u); });
+        assert.strictEqual(pieces.length, 4, 'its day read in four six-hour pieces, each a small answer');
+        assert.ok(pieces.every(function (u) { return /end_time=/.test(u); }));
         assert.strictEqual(rClim.numeric, true);
         assert.deepEqual(rClim.points.map(function (p) { return p[1]; }), [21, 21.5, 22.5], 'its room temperature');
         assert.ok(Math.abs(rClim.points[1][0] - (Date.now() - 200 * 60000)) < 6 * 60000, 'when it moved, not when the state last changed');
         assert.deepEqual(rClim.target.map(function (p) { return p[1]; }), [22, 20], 'and the target set');
+      var asksBefore = historyAsks.length;
+      haBar.history('sensor.temp', function (rAgain) {
+        assert.strictEqual(historyAsks.length, asksBefore, 'a day read in the last five minutes is not read again');
+        assert.deepEqual(rAgain.points, r.points);
       haBar.history('light.not_listed', function (rNo) {
         assert.strictEqual(rNo.ok, false, 'only an entity on the bar');
         console.log('  \u2713 the entity card sets one state, a cover\'s position, a fan\'s speed and a climate mode, and reads the day behind it');
         done();
+      });
       });
       });
     });

@@ -22,6 +22,8 @@ var MAX_BYTES = 65536;
 // Every entity with all its attributes: 2.2 MB for one install, under 4 MB for
 // 4,557 entities in another. Parsed whole, so it is held in memory at once.
 var MAX_LIST_BYTES = 8 * 1024 * 1024;
+// A day's history for an entity card, at most: parsed on the TV.
+var HISTORY_MAX_BYTES = 2 * 1024 * 1024;
 var WS_BACKOFF_MS = 2000;
 var WS_MAX_BACKOFF_MS = 30000;
 // How long a watched entity's cache entry is kept once nothing has asked for
@@ -1117,13 +1119,14 @@ function callService(domain, service, data, cb) {
  * with the entity's state at sinceMs and each change after it, oldest first,
  * from Home Assistant's recorder (GET /api/history/period), without
  * attributes. With attributes named, as a climate entity's
- * current_temperature and temperature, it is asked with them and with
- * every update, as Home Assistant otherwise leaves out an attribute's small
- * moves, and series.<name> holds each one's changes the same way. A sensor read every
- * 30 s gives about 2,900 changes a day.
+ * current_temperature and temperature, it is asked with them, Home
+ * Assistant's significant changes only, and series.<name> holds each one's
+ * changes the same way. A sensor read every 30 s gives about 2,900 changes
+ * a day. untilMs, where given, ends the period. An answer over
+ * HISTORY_MAX_BYTES is refused rather than parsed.
  */
-function history(entityId, sinceMs, attributes, cb) {
-  if (typeof attributes === 'function') { cb = attributes; attributes = []; }
+function history(entityId, sinceMs, attributes, cb, untilMs) {
+  if (typeof attributes === 'function') { untilMs = cb; cb = attributes; attributes = []; }
   cb = cb || function () {};
   attributes = Array.isArray(attributes) ? attributes : [];
   if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) {
@@ -1137,8 +1140,9 @@ function history(entityId, sinceMs, attributes, cb) {
   }
   var start = new Date(sinceMs).toISOString();
   requestHaJson(cfg.url + '/api/history/period/' + encodeURIComponent(start) +
-    '?filter_entity_id=' + encodeURIComponent(entityId) + (attributes.length ? '&significant_changes_only=0' : '&minimal_response&no_attributes'), cfg.token, {
-    maxBytes: MAX_LIST_BYTES,
+    '?filter_entity_id=' + encodeURIComponent(entityId) + (attributes.length ? '' : '&minimal_response&no_attributes') +
+    (untilMs ? '&end_time=' + encodeURIComponent(new Date(untilMs).toISOString()) : ''), cfg.token, {
+    maxBytes: HISTORY_MAX_BYTES,
     label: entityId + ' history',
     entityId: entityId
   }, function (r) {
@@ -1168,10 +1172,40 @@ function history(entityId, sinceMs, attributes, cb) {
   });
 }
 
+/*
+ * statistics(entityId, sinceMs, cb) - a reading's 5-minute means from Home
+ * Assistant's long-term statistics (recorder/statistics_during_period, over
+ * the socket): cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
+ * where history() would bring every reading. Only an entity with a
+ * state_class has them: cb({ ok: false }) otherwise, and without the socket.
+ */
+function statistics(entityId, sinceMs, cb) {
+  cb = cb || function () {};
+  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not an entity id' });
+  wsCommand({
+    type: 'recorder/statistics_during_period',
+    start_time: new Date(sinceMs).toISOString(),
+    statistic_ids: [entityId],
+    period: '5minute',
+    types: ['mean']
+  }, function (err, result) {
+    var rows = !err && result && Array.isArray(result[entityId]) ? result[entityId] : [];
+    var changes = [];
+    for (var i = 0; i < rows.length; i++) {
+      // start is milliseconds from Home Assistant 2023.3 on, a time before.
+      var at = typeof rows[i].start === 'number' ? rows[i].start : Date.parse(rows[i].start);
+      if (!isFinite(at) || typeof rows[i].mean !== 'number') continue;
+      changes.push([Math.max(at, sinceMs), String(rows[i].mean)]);
+    }
+    cb(changes.length ? { ok: true, changes: changes } : { ok: false, error: err || 'no statistics' });
+  });
+}
+
 module.exports = {
   init: init,
   read: read,
   history: history,
+  statistics: statistics,
   readMany: readMany,
   list: list,
   callService: callService,

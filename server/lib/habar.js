@@ -54,6 +54,10 @@ var AIR_DIRECTION_PRESETS = ['none', 'off', 'even', 'direct', 'indirect'];
 var COVER_SET_POSITION = 4, COVER_STOP = 8;
 // The entity card's history: a day, drawn in at most this many points.
 var HISTORY_MS = 24 * 3600 * 1000, HISTORY_POINTS = 288, BLIP_MS = 60000;
+// A card's day is read from Home Assistant at most this often per entity:
+// each read is parsed on the TV, and a card is opened and closed often.
+var HISTORY_CACHE_MS = 5 * 60 * 1000;
+var historyCache = {};
 // The mode each climate entity was in when the bar switched it off, so switching
 // it on again goes back to it (Dry, say) rather than to the first mode it lists.
 var lastHvacModes = {};
@@ -427,6 +431,8 @@ function tileFor(item, ent, err) {
         ? formatTemp(tile.targetLow, '') + '\u2013' + formatTemp(tile.targetHigh, tile.tempUnit)
         : (tile.currentTemp !== null ? formatTemp(tile.currentTemp, tile.tempUnit) : '');
     var modeText = hvacModeText(rawState);
+    // The mode as a state alone, for the entity card's heading.
+    tile.modeText = modeText;
     if (tempText && modeText) tile.valueText = msg('srv.habar.tempMode', '{temp} \u00b7 {mode}', { temp: tempText, mode: modeText });
     else tile.valueText = tempText || modeText;
     tile.hvacModeLabels = tile.hvacModes.map(hvacModeButton);
@@ -518,7 +524,10 @@ function barText(locale) {
     'habar.light.brightness': say.textForLocale('habar.light.brightness', 'Brightness', locale),
     'habar.light.white': say.textForLocale('habar.light.white', 'White', locale),
     'habar.light.colour': say.textForLocale('habar.light.colour', 'Colour', locale),
-    'habar.light.hint': say.textForLocale('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close', locale),
+    'home.ha.card.hintArrows': say.textForLocale('home.ha.card.hintArrows', 'Arrows to choose', locale),
+    'home.ha.card.hintOk': say.textForLocale('home.ha.card.hintOk', 'OK to apply', locale),
+    'home.ha.card.control': say.textForLocale('home.ha.card.control', 'Control', locale),
+    'home.row.haHintAdjust': say.textForLocale('home.row.haHintAdjust', 'CH Up/Down to adjust', locale),
     'habar.light.controls': say.textForLocale('habar.light.controls', 'Light colour and warmth', locale),
     'home.ha.increase': say.textForLocale('home.ha.increase', 'Increase', locale),
     'home.ha.decrease': say.textForLocale('home.ha.decrease', 'Decrease', locale),
@@ -554,7 +563,6 @@ function barText(locale) {
     'home.ha.card.unlock': say.textForLocale('home.ha.card.unlock', 'Unlock', locale),
     'home.ha.card.activate': say.textForLocale('home.ha.card.activate', 'Activate', locale),
     'home.ha.card.run': say.textForLocale('home.ha.card.run', 'Run', locale),
-    'home.ha.card.since': say.textForLocale('home.ha.card.since', 'Since {time}', locale),
     'home.ha.card.on': say.textForLocale('home.ha.card.on', 'On', locale),
     'home.ha.card.off': say.textForLocale('home.ha.card.off', 'Off', locale),
     'home.ha.card.stateOpen': say.textForLocale('home.ha.card.stateOpen', 'Open', locale),
@@ -1008,7 +1016,7 @@ function act(entityId, action, value, prevState, cb) {
  * climate entity target, its target temperature the same way. A reading
  * in numbers comes as at most HISTORY_POINTS averages, null where it was
  * unavailable; anything else as the state from each change on, merged
- * where it repeats.
+ * where it repeats. Kept HISTORY_CACHE_MS per entity.
  */
 function history(entityId, cb) {
   cb = cb || function () {};
@@ -1017,23 +1025,92 @@ function history(entityId, cb) {
   }
   var item = findConfigured(String(entityId || ''));
   if (!item) return cb({ ok: false, error: msg('srv.habar.notListed', 'entity is not on the Home Assistant bar') });
+  var held = historyCache[item.id];
+  if (held && Date.now() - held.at < HISTORY_CACHE_MS) return cb(held.result);
   var until = Date.now(), since = until - HISTORY_MS;
+  var keep = function (result) {
+    if (result.ok) historyCache[item.id] = { at: Date.now(), result: result };
+    cb(result);
+  };
+  var domain = domainOf(item.id);
   // A climate entity's day is its room's temperature and the target set,
   // as Home Assistant's card draws them.
-  var climate = domainOf(item.id) === 'climate';
-  haEntityFn.history(item.id, since, climate ? ['current_temperature', 'temperature', 'target_temp_low', 'target_temp_high'] : [], function (r) {
-    if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
-    if (!climate) return cb(historyPoints(r.changes, since, until));
-    var out = historyPoints(r.series.current_temperature, since, until);
-    // A setting is a step, never between two: each stretch keeps the last one set.
-    var target = historyPoints(r.series.temperature, since, until, true);
-    if (target.numeric) out.target = target.points;
-    var low = historyPoints(r.series.target_temp_low, since, until, true);
-    var high = historyPoints(r.series.target_temp_high, since, until, true);
-    if (low.numeric) out.targetLow = low.points;
-    if (high.numeric) out.targetHigh = high.points;
-    cb(out);
+  if (domain === 'climate') {
+    return climateSeries(item.id, since, until, function (r) {
+      if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
+      var out = historyPoints(r.series.current_temperature, since, until);
+      // A setting is a step, never between two: each stretch keeps the last one set.
+      var target = historyPoints(r.series.temperature, since, until, true);
+      if (target.numeric) out.target = target.points;
+      var low = historyPoints(r.series.target_temp_low, since, until, true);
+      var high = historyPoints(r.series.target_temp_high, since, until, true);
+      if (low.numeric) out.targetLow = low.points;
+      if (high.numeric) out.targetHigh = high.points;
+      keep(out);
+    });
+  }
+  var fromHistory = function () {
+    haEntityFn.history(item.id, since, function (r) {
+      if (!r || !r.ok) return cb({ ok: false, error: (r && r.error) || 'no history' });
+      keep(historyPoints(r.changes, since, until));
+    });
+  };
+  // A sensor with long-term statistics: their 5-minute means, a few
+  // kilobytes where its every reading can be far more.
+  if (domain !== 'sensor' || !haEntityFn.statistics) return fromHistory();
+  haEntityFn.statistics(item.id, since, function (r) {
+    if (!r || !r.ok) return fromHistory();
+    keep(historyPoints(r.changes, since, until));
   });
+}
+
+/*
+ * A climate entity's day with its attributes, which a thermostat that
+ * reports every few seconds makes megabytes of (over 2 MB of significant
+ * changes for a PLC thermostat in a day). Read in HISTORY_CHUNK_MS pieces,
+ * each its own request, and kept: the next read asks only for what came
+ * since, and drops what is older than the day.
+ */
+var CLIMATE_ATTRS = ['current_temperature', 'temperature', 'target_temp_low', 'target_temp_high'];
+var HISTORY_CHUNK_MS = 6 * 3600 * 1000;
+var climateHeld = {};
+function climateSeries(id, since, until, cb) {
+  var held = climateHeld[id];
+  var series = {}, from = since, a;
+  if (held && held.until > since) {
+    series = held.series;
+    from = held.until;
+  } else {
+    for (a = 0; a < CLIMATE_ATTRS.length; a++) series[CLIMATE_ATTRS[a]] = [];
+  }
+  (function next(start) {
+    if (start >= until) {
+      for (a = 0; a < CLIMATE_ATTRS.length; a++) series[CLIMATE_ATTRS[a]] = dropBefore(series[CLIMATE_ATTRS[a]], since);
+      climateHeld[id] = { until: until, series: series };
+      return cb({ ok: true, series: series });
+    }
+    var end = Math.min(until, start + HISTORY_CHUNK_MS);
+    haEntityFn.history(id, start, CLIMATE_ATTRS, function (r) {
+      if (!r || !r.ok) return cb(r);
+      for (a = 0; a < CLIMATE_ATTRS.length; a++) {
+        var into = series[CLIMATE_ATTRS[a]], add = r.series[CLIMATE_ATTRS[a]] || [];
+        // Each piece starts with the value it opens on: kept only where it changed.
+        for (var i = 0; i < add.length; i++) {
+          if (!into.length || into[into.length - 1][1] !== add[i][1]) into.push(add[i]);
+        }
+      }
+      next(end);
+    }, end);
+  })(from);
+}
+
+// The changes from since on, the one in force at since moved to it.
+function dropBefore(changes, since) {
+  var i = 0;
+  while (i + 1 < changes.length && changes[i + 1][0] <= since) i++;
+  var out = changes.slice(i);
+  if (out.length && out[0][0] < since) out[0] = [since, out[0][1]];
+  return out;
 }
 
 function historyPoints(changes, since, until, lastInBucket) {
@@ -1047,12 +1124,14 @@ function historyPoints(changes, since, until, lastInBucket) {
   var points = [];
   if (!numeric) {
     for (i = 0; i < changes.length; i++) {
-      var cur = changes[i], next = changes[i + 1];
-      // A moment unavailable between the same state, as a reconnecting
-      // integration gives, would split one band in two.
-      if ((cur[1] === 'unavailable' || cur[1] === 'unknown') && next && next[0] - cur[0] < BLIP_MS &&
-          points.length && points[points.length - 1][1] === next[1]) { i++; continue; }
-      if (!points.length || points[points.length - 1][1] !== cur[1]) points.push(cur);
+      // A few moments between the same state, as a reconnecting integration
+      // gives (on, a second unavailable, a second off, on again), would cut
+      // one band in pieces: a run of changes each under BLIP_MS that ends
+      // where it began is left out.
+      var j = i;
+      while (j + 1 < changes.length && changes[j + 1][0] - changes[j][0] < BLIP_MS) j++;
+      if (j > i && points.length && j < changes.length && points[points.length - 1][1] === changes[j][1] && i > 0) { i = j; continue; }
+      if (!points.length || points[points.length - 1][1] !== changes[i][1]) points.push(changes[i]);
     }
     return { ok: true, since: since, until: until, numeric: false, points: points };
   }

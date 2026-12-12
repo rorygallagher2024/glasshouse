@@ -56,4 +56,16 @@ function check(extension, done) {
     });
   });
 }
-check('.m3u', function () { check('.m3u8', function () {}); });
+// The entity card Home and the Home Assistant bar load is checked each time
+// too: held a day, an older card met a newer page.
+function checkCard(file, done) {
+  fs.writeFileSync(path.join(root, file), '/* card */');
+  get('/assets/' + file, null, function (r) {
+    assert.strictEqual(r.headers['Cache-Control'], 'no-cache', file + ' is checked each time');
+    console.log('PASS: ' + file + ' is checked each time');
+    done();
+  });
+}
+check('.m3u', function () { check('.m3u8', function () {
+  checkCard('ha-card.js', function () { checkCard('ha-card.css', function () {}); });
+}); });

@@ -1,13 +1,13 @@
 /*
  * The entity card of a Home Assistant tile, opened by holding OK on it: its
- * state and since when, its day from Home Assistant's history, and every
+ * state, its day from Home Assistant's history, and every
  * choice the entity offers. Shared by Glasshouse Home (home.html) and the
  * Home Assistant bar (habar.html), each giving it its own actions and clock
  * through create(), and its words through the page's global t(): Home's
  * from i18n.js, the bar's from the server. Styled by ha-card.css.
  *
- *   var card = HaCard.create({ el, keys, esc, hm, dateText, iconSvg, tint,
- *     findTile, act, isBusy, getJson, tick, onChange });
+ *   var card = HaCard.create({ el, keys, esc, hm, iconSvg, tint, findTile,
+ *     act, isBusy, getJson, tick, onChange, showHints, skin });
  *
  * Strict ES5: the TV's own browser runs it.
  */
@@ -15,7 +15,6 @@
   function create(o) {
     var KEY = o.keys;
     var esc = o.esc, hm = o.hm;
-    function dateText(d) { return o.dateText ? o.dateText(d) : d.toLocaleDateString(); }
     function haIconSvg(domain, deviceClass) { return o.iconSvg(domain, deviceClass); }
     function haTileTint(h) { return o.tint ? o.tint(h) : ''; }
     function findHaTile(id) { return o.findTile(id); }
@@ -34,8 +33,49 @@
       if (k <= 5500) return '#edf5ff';
       return '#d4e8ff';
     }
+    var HA_BRI_PRESETS = [10, 25, 50, 75, 100];
+    var HA_KELVIN_PRESETS = [2200, 2700, 3200, 4000, 5000, 6500];
+    var HA_COLOR_PRESETS = [
+      [255, 59, 48], [255, 138, 0], [255, 200, 36], [255, 240, 80], [48, 209, 88],
+      [32, 201, 176], [50, 210, 255], [45, 125, 255], [160, 80, 255], [255, 64, 155]
+    ];
+    // The white presets within the bulb's range, with its ends where they lie apart.
+    function haKelvinChoices(h) {
+      var minK = typeof h.minKelvin === 'number' && h.minKelvin > 0 ? h.minKelvin : 2000;
+      var maxK = typeof h.maxKelvin === 'number' && h.maxKelvin > 0 ? h.maxKelvin : 6500;
+      var out = [];
+      for (var i = 0; i < HA_KELVIN_PRESETS.length; i++) {
+        if (HA_KELVIN_PRESETS[i] >= minK && HA_KELVIN_PRESETS[i] <= maxK) out.push(HA_KELVIN_PRESETS[i]);
+      }
+      if (!out.length) {
+        out.push(minK);
+        if (maxK > minK) out.push(maxK);
+      } else {
+        if (out[0] - minK >= 300) out.unshift(minK);
+        if (maxK - out[out.length - 1] >= 300) out.push(maxK);
+      }
+      return out;
+    }
+    function haClosestIdx(list, val) {
+      var best = -1, bestD = Infinity;
+      for (var i = 0; i < list.length; i++) {
+        var d = Math.abs(list[i] - val);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      return best;
+    }
+    function haClosestRgbIdx(rgb) {
+      var best = -1, bestD = Infinity;
+      for (var i = 0; i < HA_COLOR_PRESETS.length; i++) {
+        var c = HA_COLOR_PRESETS[i];
+        var d = (c[0] - rgb[0]) * (c[0] - rgb[0]) + (c[1] - rgb[1]) * (c[1] - rgb[1]) + (c[2] - rgb[2]) * (c[2] - rgb[2]);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      return best;
+    }
     var haCard = { open: false, id: '', rows: [], r: 0, c: 0, hist: null, histTimer: null, live: {}, sendTimer: null, held: 0, lastMove: 0 };
-    var HA_HISTORY_REFRESH_MS = 60000;
+    // As often as the server reads the day again (lib/habar.js HISTORY_CACHE_MS).
+    var HA_HISTORY_REFRESH_MS = 300000;
     var haCardLastHtml = '';
     // The rows of choices an entity card offers, by what the entity is.
     function buildHaCardRows(h) {
@@ -44,19 +84,32 @@
       var d = h.domain;
       var onOff = function () {
         // What the buttons do, where the day's bands name the state.
-        return { kind: 'power', label: '', items: ['on', 'off'], names: [t('home.ha.card.turnOn', 'Turn on'), t('home.ha.card.turnOff', 'Turn off')] };
+        return { kind: 'power', label: t('home.ha.card.control', 'Control'), items: ['on', 'off'], names: [t('home.ha.card.turnOn', 'Turn on'), t('home.ha.card.turnOff', 'Turn off')] };
       };
       if (d === 'light') {
-        // As a climate device's card: brightness and saturation tall on the
-        // left; the day, the colour and on and off to their right.
-        var tallLight = function (row) { row.vertical = true; rows.push(row); };
-        if (h.adjustable) tallLight(haSlider('brightness', t('habar.light.brightness', 'Brightness'), 0, 100, 1));
-        if (h.hasColor) tallLight(haSlider('saturation', t('home.ha.card.saturation', 'Saturation'), 0, 100, 1));
-        if (h.hasColor) rows.push(haSlider('hue', t('habar.light.colour', 'Colour'), 0, 359, 2));
+        // As a climate device's card: brightness tall on the left with - and
+        // + under it; the day, the colour, saturation and white, each with its
+        // presets, and on and off to its right.
+        if (h.adjustable) {
+          var briRow = haSlider('brightness', t('habar.light.brightness', 'Brightness'), 0, 100, 1);
+          briRow.vertical = true;
+          briRow.steps = true;
+          briRow.items = [0, -1, 1];
+          rows.push(briRow);
+        }
+        // Beside each slider its presets, one press each, as a remote suits.
+        if (h.adjustable) rows.push({ kind: 'preset_bri', action: 'brightness', label: t('habar.light.brightness', 'Brightness'), items: HA_BRI_PRESETS });
+        if (h.hasColor) {
+          rows.push(haSlider('hue', t('habar.light.colour', 'Colour'), 0, 359, 2));
+          rows.push({ kind: 'preset_col', action: 'color', label: '', items: HA_COLOR_PRESETS });
+          rows.push(haSlider('saturation', t('home.ha.card.saturation', 'Saturation'), 0, 100, 1));
+          rows.push({ kind: 'preset_sat', action: 'hs', label: '', items: [0, 25, 50, 75, 100] });
+        }
         if (h.hasTemp) {
           rows.push(haSlider('color_temp', t('habar.light.white', 'White'),
             typeof h.minKelvin === 'number' && h.minKelvin > 0 ? h.minKelvin : 2000,
             typeof h.maxKelvin === 'number' && h.maxKelvin > 0 ? h.maxKelvin : 6500, 50));
+          rows.push({ kind: 'preset_ct', action: 'color_temp', label: '', items: haKelvinChoices(h) });
         }
         rows.push(onOff());
       } else if (d === 'switch' || d === 'input_boolean' || d === 'media_player') {
@@ -72,6 +125,9 @@
         var tall = function (kind, label) {
           var row = haSlider(kind, label, tMin, tMax, tStep);
           row.vertical = true;
+          row.steps = true;
+          // The slider, - and + are three places for the arrows (haCardKey).
+          row.items = [0, -1, 1];
           row.unit = h.tempUnit || '\u00b0';
           rows.push(row);
         };
@@ -115,13 +171,16 @@
         if (h.canPosition) {
           var posRow = haSlider('position', t('home.ha.card.position', 'Position'), 0, 100, 1);
           posRow.vertical = true;
+          posRow.steps = true;
+          posRow.items = [0, -1, 1];
           rows.push(posRow);
+          rows.push({ kind: 'preset_pos', action: 'position', label: t('home.ha.card.position', 'Position'), items: [0, 25, 50, 75, 100] });
         }
-        rows.push({ kind: 'cover', label: '', items: acts, names: names });
+        rows.push({ kind: 'cover', label: t('home.ha.card.control', 'Control'), items: acts, names: names });
       } else if (d === 'lock') {
-        rows.push({ kind: 'power', label: '', items: ['on', 'off'], names: [t('home.ha.card.lock', 'Lock'), t('home.ha.card.unlock', 'Unlock')] });
+        rows.push({ kind: 'power', label: t('home.ha.card.control', 'Control'), items: ['on', 'off'], names: [t('home.ha.card.lock', 'Lock'), t('home.ha.card.unlock', 'Unlock')] });
       } else if (haIsOneShot(d)) {
-        rows.push({ kind: 'toggle', label: '', items: [null], names: [d === 'scene' ? t('home.ha.card.activate', 'Activate') : t('home.ha.card.run', 'Run')] });
+        rows.push({ kind: 'toggle', label: t('home.ha.card.control', 'Control'), items: [null], names: [d === 'scene' ? t('home.ha.card.activate', 'Activate') : t('home.ha.card.run', 'Run')] });
       }
       return rows;
     }
@@ -219,18 +278,17 @@
       if (row.kind === 'hvac_mode') return row.items.indexOf(h.state);
       if (row.current !== undefined) return row.items.indexOf(row.current);
       if (row.kind === 'cover') return h.state === 'opening' ? 0 : h.state === 'closing' ? row.items.length - 1 : -1;
+      if (!h.active) return -1;
+      if (row.kind === 'preset_pos') return typeof h.pct === 'number' ? row.items.indexOf(h.pct) : -1;
+      if (row.kind === 'preset_sat') return h.colorMode !== 'color_temp' && h.hs ? haClosestIdx(row.items, h.hs[1]) : -1;
+      if (row.kind === 'preset_bri') return typeof h.pct === 'number' ? haClosestIdx(row.items, h.pct) : -1;
+      if (row.kind === 'preset_ct') return h.colorMode === 'color_temp' && h.kelvin ? haClosestIdx(row.items, h.kelvin) : -1;
+      if (row.kind === 'preset_col') return h.colorMode !== 'color_temp' && h.rgb ? haClosestRgbIdx(h.rgb) : -1;
       return -1;
     }
     // A camera's card is its picture, which OK opens.
     function haHasCard(h) { return !!(h && h.id && h.domain && h.domain !== 'camera'); }
     function haHasHistory(h) { return !!(h && !h.error && !haIsOneShot(h.domain) && h.domain !== 'camera'); }
-    function haSinceText(iso) {
-      var d = iso ? new Date(iso) : null;
-      if (!d || !isFinite(d.getTime())) return '';
-      var today = new Date();
-      var when = d.toDateString() === today.toDateString() ? hm(d) : dateText(d) + ' ' + hm(d);
-      return t('home.ha.card.since', 'Since {time}', { time: when });
-    }
     // A state in words where the card knows it, for the day's bands.
     function haStateWord(h, st) {
       if (st === 'on') return t('home.ha.card.on', 'On');
@@ -243,10 +301,34 @@
     var HA_GRAPH_W = 980, HA_GRAPH_H = 75, HA_BAND_H = 36;
     // The day before the card opened: a line for a reading in numbers, bands of
     // state for anything else.
+    // A reading's unit, from its tile: a climate device's, or what follows a sensor's state.
+    function haUnit(h) {
+      if (h.domain === 'climate') return h.tempUnit || '\u00b0';
+      return h.state && h.valueText && h.valueText.indexOf(h.state) === 0 ? h.valueText.slice(h.state.length) : '';
+    }
+    /*
+     * The graph's legend, from the tile, not the history: there as the card
+     * opens, so that the card keeps its width when the history comes.
+     */
+    function haLegend(h) {
+      var unit = haUnit(h), out = '';
+      var num = function (val) { return String(Math.round(val * 10) / 10) + unit; };
+      var nowVal = h.domain === 'climate' ? (typeof h.currentTemp === 'number' ? h.currentTemp : null)
+        : (h.domain === 'sensor' && isFinite(parseFloat(h.state)) ? parseFloat(h.state) : null);
+      if (nowVal !== null) out += '<span class="hc-key"><i class="hc-solid"></i>' + esc(t('home.ha.card.now', 'Now')) + ' ' + esc(num(nowVal)) + '</span>';
+      if (h.domain !== 'climate') return out;
+      var key = function (cls, label, val) {
+        if (typeof val === 'number') out += '<span class="hc-key ' + cls + '"><i class="hc-dash"></i>' + esc(label + ' ' + num(val)) + '</span>';
+      };
+      key('tgt', t('home.ha.card.targetLabel', 'Target'), h.targetTemp);
+      key('tgt', t('home.ha.card.heatTo', 'Heat to'), h.targetLow);
+      key('tgt hi', t('home.ha.card.coolTo', 'Cool to'), h.targetHigh);
+      return out;
+    }
     function haGraphHtml(h) {
       var hist = haCard.hist;
       if (!haHasHistory(h)) return '';
-      var body;
+      var body, legend = haLegend(h);
       // The hours under the graph, there from the start, so that the card
       // keeps its size when the history comes.
       var axisHtml = function (since, span) {
@@ -262,7 +344,7 @@
         var span = hist.until - hist.since;
         var x = function (ms) { return Math.round((ms - hist.since) / span * HA_GRAPH_W * 10) / 10; };
         var svg = '<svg viewBox="0 0 ' + HA_GRAPH_W + ' ' + HA_GRAPH_H + '" preserveAspectRatio="none" aria-hidden="true">';
-        var labels = '', legend = '', scale = '';
+        var labels = '', scale = '';
         var i;
         if (hist.numeric) {
           var lo = Infinity, hi = -Infinity;
@@ -287,7 +369,9 @@
             if (v < lo) lo = v;
             if (v > hi) hi = v;
           }
-          if (hi === lo) { hi += 1; lo -= 1; }
+          // A reading that never moved: one value, drawn mid-way.
+          var flat = hi === lo;
+          if (flat) { hi += 1; lo -= 1; }
           var pad = (hi - lo) * 0.14;
           var top = hi + pad, bottom = lo - pad;
           var y = function (val) { return Math.round((top - val) / (top - bottom) * HA_GRAPH_H * 10) / 10; };
@@ -320,25 +404,22 @@
             if (targetLine) svg += '<path class="hc-target' + (/hi/.test(targets[ti].cls) ? ' hi' : '') + '" d="' + targetLine + '" vector-effect="non-scaling-stroke"/>';
           }
           svg += '<path class="hc-line" d="' + line + '" vector-effect="non-scaling-stroke"/>';
-          var unit = h.domain === 'climate' ? (h.tempUnit || '\u00b0')
-            : h.state && h.valueText && h.valueText.indexOf(h.state) === 0 ? h.valueText.slice(h.state.length) : '';
+          var unit = haUnit(h);
           var num = function (val) { return String(Math.round(val * 10) / 10) + unit; };
-          var hiVal = hi === lo + 2 ? hi - 1 : hi, loVal = hi === lo + 2 ? lo + 1 : lo;
+          var hiVal = flat ? hi - 1 : hi, loVal = flat ? lo + 1 : lo;
           // The scale, left of the graph, level with the highest and lowest values.
           scale = '<span style="top:' + y(hiVal) + 'px">' + esc(num(hiVal)) + '</span>' +
             '<span style="top:' + y(loVal) + 'px">' + esc(num(loVal)) + '</span>';
           // The value now at the end of each line, the upper one's above it and
           // the lower one's below, so the two never cover each other.
           var nowY = nowVal === null ? null : y(nowVal);
-          // A dot where each line ends; their values go in the legend above
-          // the graph, where no line crosses them.
+          // A dot where each line ends; their values are in the legend above
+          // the graph (haLegend), where no line crosses them.
           if (nowY !== null) {
             labels += '<i class="hc-dot" style="top:' + nowY + 'px"></i>';
-            legend += '<span class="hc-key"><i class="hc-dot"></i>' + esc(t('home.ha.card.now', 'Now')) + ' ' + esc(num(nowVal)) + '</span>';
           }
           for (ti = 0; ti < targets.length; ti++) {
             labels += '<i class="hc-dot ' + targets[ti].cls + '" style="top:' + y(targets[ti].val) + 'px"></i>';
-            legend += '<span class="hc-key ' + targets[ti].cls + '"><i class="hc-dash"></i>' + esc(targets[ti].label + ' ' + num(targets[ti].val)) + '</span>';
           }
         } else {
           for (i = 0; i < hist.points.length; i++) {
@@ -354,7 +435,8 @@
         svg += '</svg>';
         var axis = axisHtml(hist.since, span);
         body = '<div class="hc-body' + (scale ? ' scaled' : '') + '">' + (scale ? '<div class="hc-scale">' + scale + '</div>' : '') +
-          '<div class="hc-plot">' + svg + labels + '</div></div><div class="hc-axis' + (scale ? ' scaled' : '') + '">' + axis + '</div>';
+          // The lines start right of the scale, which sits inside the graph at its left.
+          '<div class="hc-plot">' + (scale ? '<div class="hc-lines">' + svg + '</div>' : svg) + labels + '</div></div><div class="hc-axis' + (scale ? ' scaled' : '') + '">' + axis + '</div>';
       }
       return '<div class="hc-graph"><div class="hc-slhead"><span class="hl-lbl">' + esc(t('home.ha.card.history', 'Last 24 hours')) + '</span>' +
         (legend ? '<span class="hc-legend">' + legend + '</span>' : '') + '</div>' + body + '</div>';
@@ -368,17 +450,24 @@
       if (haCard.r >= haCard.rows.length) haCard.r = Math.max(0, haCard.rows.length - 1);
       if (haCard.rows.length && haCard.c >= haCard.rows[haCard.r].items.length) haCard.c = haCard.rows[haCard.r].items.length - 1;
       var tint = haTileTint(h);
-      var since = haSinceText(h.changed);
-      // What a climate device is doing, and the room's humidity, beside its reading.
-      var sub = [];
-      if (h.actionText) sub.push(h.actionText);
-      if (h.subText) sub.push(h.subText);
-      if (typeof h.currentHumidity === 'number') sub.push(Math.round(h.currentHumidity) + '%');
-      // The domain's colours, as its tile has them: Home's accent is the owner's to set.
-      if (el.className !== 'open dom-' + h.domain) el.className = 'open dom-' + h.domain;
+      var value = h.valueText || '', sub = [];
+      if (h.domain === 'climate') {
+        // A climate device's state now: the room's temperature and what it is
+        // doing. Its target is on the slider and beside the graph.
+        var now = [];
+        if (typeof h.currentTemp === 'number') now.push(Math.round(h.currentTemp * 10) / 10 + (h.tempUnit || '\u00b0'));
+        if (h.actionText || h.modeText) now.push(h.actionText || h.modeText);
+        if (now.length) value = now.join(' \u00b7 ');
+        if (typeof h.currentHumidity === 'number') sub.push(Math.round(h.currentHumidity) + '%');
+      } else if (h.subText) {
+        sub.push(h.subText);
+      }
+      // The domain's colours, as its tile has them, on the page's own ground (skin).
+      var cls = 'open dom-' + h.domain + (o.skin ? ' ' + o.skin : '') + (haCard.wide ? ' wide' : '');
+      if (el.className !== cls) el.className = cls;
       var html = '<div class="hc-head"><div class="hc-ico' + (h.active ? ' on' : '') + '"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + haIconSvg(h.domain, h.deviceClass) + '</div>' +
-        '<div class="hc-title"><div class="hl-name">' + esc(h.label || h.id) + '</div>' + (since ? '<div class="hc-since">' + esc(since) + '</div>' : '') + '</div>' +
-        '<div class="hc-state"><div class="hc-val">' + esc(h.valueText || '') + '</div>' + (sub.length ? '<div class="hc-sub">' + esc(sub.join('  \u00b7  ')) + '</div>' : '') + '</div></div>';
+        '<div class="hc-title"><div class="hl-name"><span>' + esc(h.label || h.id) + '</span></div></div>' +
+        '<div class="hc-state"><div class="hc-val">' + esc(value) + '</div>' + (sub.length ? '<div class="hc-sub">' + esc(sub.join('  \u00b7  ')) + '</div>' : '') + '</div></div>';
       var graph = haGraphHtml(h), split = false;
       if (!(haCard.rows[0] && haCard.rows[0].vertical)) html += graph;
       for (var r = 0; r < haCard.rows.length; r++) {
@@ -389,11 +478,15 @@
         if (row.vertical) {
           var vv = haSliderValue(h, row), vpos = (vv - row.slider.min) / ((row.slider.max - row.slider.min) || 1) * 100;
           if (!r || !haCard.rows[r - 1].vertical) html += '<div class="hc-split">';
-          // A light's sliders fill in its own colour: its tint, and the hue chosen.
-          var fill = row.kind === 'brightness' && haTileTint(h) ? ';background:' + haTileTint(h)
-            : row.kind === 'saturation' ? ';background:hsl(' + haSliderValue(h, haCard.rows[haCardRowOf('hue')] || row) + ',100%,50%)' : '';
-          html += '<div class="hc-vslider ' + row.kind + (r === haCard.r ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="0">' +
-            '<i style="height:' + vpos + '%' + fill + '"></i><span class="hc-vtext"><b>' + esc(haSliderText(row, vv)) + '</b>' + esc(row.label) + '</span></div>';
+          // A light's brightness fills in its own colour.
+          var fill = row.kind === 'brightness' && haTileTint(h) ? ';background:' + haTileTint(h) : '';
+          // - and + under a tall slider, one step each.
+          var minus = '<button type="button" class="hl-chip hc-step' + (r === haCard.r && haCard.c === 1 ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="1" data-hcstep="-1">\u2212</button>';
+          var plus = '<button type="button" class="hl-chip hc-step' + (r === haCard.r && haCard.c === 2 ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="2" data-hcstep="1">+</button>';
+          var steps = row.steps ? '<div class="hc-vsteps">' + minus + plus + '</div>' : '';
+          var sliderFocus = r === haCard.r && (!row.steps || haCard.c === 0);
+          html += '<div class="hc-vcol"><div class="hc-vslider ' + row.kind + (sliderFocus ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="0">' +
+            '<i style="height:' + vpos + '%' + fill + '"></i><span class="hc-vtext"><b>' + esc(haSliderText(row, vv)) + '</b>' + esc(row.label) + '</span></div>' + steps + '</div>';
           if (!haCard.rows[r + 1] || !haCard.rows[r + 1].vertical) { html += '<div class="hc-main">' + graph; split = true; }
           continue;
         }
@@ -412,18 +505,126 @@
           var foc = r === haCard.r && c === haCard.c;
           var state = (c === activeIdx ? ' active' : '') + (foc ? ' focus' : '');
           var at = ' data-hlr="' + r + '" data-hlc="' + c + '"';
-          html += '<button type="button" class="hl-chip' + (row.kind === 'step' ? ' hc-step' : '') + state + '"' + at + '>' + esc(row.names[c]) + '</button>';
+          if (row.kind === 'preset_ct') {
+            html += '<button type="button" class="hl-kelvin' + state + '" style="background:' + haKelvinColor(row.items[c]) + '"' + at + '>' + row.items[c] + 'K</button>';
+          } else if (row.kind === 'preset_col') {
+            var rgb = row.items[c];
+            html += '<button type="button" class="hl-swatch' + state + '" style="background:rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')"' + at + '></button>';
+          } else {
+            var name = row.kind === 'preset_bri' || row.kind === 'preset_pos' || row.kind === 'preset_sat' ? row.items[c] + '%' : row.names[c];
+            html += '<button type="button" class="hl-chip' + (row.kind === 'step' ? ' hc-step' : '') + state + '"' + at + '>' + esc(name) + '</button>';
+          }
         }
         html += '</div></div>';
       }
       if (split) html += '</div></div>';
-      html += '<div class="hl-hint">' + esc(haCard.rows.length
-        ? t('habar.light.hint', 'Arrows to choose  ·  OK to apply  ·  Back to close')
-        : t('habar.hint.close', 'Back to close')) + '</div>';
-      if (html !== haCardLastHtml) {
-        el.innerHTML = html;
-        haCardLastHtml = html;
+      // The page's Button hints setting holds here too.
+      if (!o.showHints || o.showHints()) {
+        var hints = [];
+        if (haCard.rows.length) hints.push(t('home.ha.card.hintArrows', 'Arrows to choose'), t('home.ha.card.hintOk', 'OK to apply'));
+        // A slider moves with the channel keys too, as it does without a pointer.
+        for (var hr = 0; hr < haCard.rows.length; hr++) {
+          if (haCard.rows[hr].slider) { hints.push(t('home.row.haHintAdjust', 'CH Up/Down to adjust')); break; }
+        }
+        hints.push(t('habar.hint.close', 'Back to close'));
+        html += '<div class="hl-hint"><span>' + esc(hints.join('  \u00b7  ')) + '</span></div>';
       }
+      if (html === haCardLastHtml) return;
+      el.innerHTML = html;
+      haCardLastHtml = html;
+      // Wider where a row of choices would take more than two lines, as an
+      // air conditioner's ten vane positions do, once for each opening.
+      el.style.width = '';
+      if (!haCard.wide && haRowLines(el) > 2) {
+        haCard.wide = true;
+        el.className = cls + ' wide';
+      }
+      haFitWidth(el);
+      // Measured again once the fonts are in: before, on the TV, a bold font
+      // still on its way left the text narrower, and a row then wrapped.
+      // A symbol from the system's fonts (the cover's arrows) can come later still.
+      var shown = haCardLastHtml;
+      var refit = function () {
+        if (!haCard.open || haCardLastHtml !== shown) return;
+        el.style.width = '';
+        haFitWidth(el);
+      };
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(refit);
+      setTimeout(refit, HA_REFIT_MS);
+    }
+    /*
+     * The card as wide as what it holds: its right edge as far from the
+     * choice that reaches furthest as its left edge is from the start, and
+     * no narrower than its heading, the graph's heading and legend, and its
+     * hint, each on one line. Only ever narrower than the width set.
+     */
+    var HA_CARD_MIN_WIDTH = 720, HA_FIT_SLACK = 4, HA_REFIT_MS = 600;
+    function haFitWidth(el) {
+      if (!window.getComputedStyle) return;
+      var cs = window.getComputedStyle(el);
+      var padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+      var bordL = parseFloat(cs.borderLeftWidth) || 0, bordR = parseFloat(cs.borderRightWidth) || 0;
+      // Where a node ends from the card's padding edge, as laid out: a choice
+      // in focus is scaled up, and that must not widen the card.
+      var rightOf = function (node) {
+        var x = node.offsetWidth;
+        while (node && node !== el) { x += node.offsetLeft; node = node.offsetParent; }
+        return node === el ? x : 0;
+      };
+      var need = 0;
+      var reach = function (right) { if (right - padL > need) need = right - padL; };
+      var rows = el.querySelectorAll('.hl-row');
+      for (var i = 0; i < rows.length; i++) {
+        for (var j = 0; j < rows[i].children.length; j++) reach(rightOf(rows[i].children[j]));
+      }
+      var steps = el.querySelectorAll('.hc-vsteps');
+      for (i = 0; i < steps.length; i++) reach(rightOf(steps[i]));
+      // Text that must stay on one line: its own width from where it starts.
+      var gap = 24;
+      var name = el.querySelector('.hl-name span'), state = el.querySelector('.hc-state');
+      if (name) reach(rightOf(name) + (state ? gap + state.offsetWidth : 0));
+      var head = el.querySelector('.hc-graph .hc-slhead');
+      if (head && head.children.length) {
+        var legend = head.children[1];
+        reach(rightOf(head.children[0]) + (legend ? gap + legend.offsetWidth : 0));
+      }
+      var hint = el.querySelector('.hl-hint span');
+      if (hint) reach(rightOf(hint));
+      // A few pixels over: offsetWidth rounds a choice's width, which a row of them can outgrow.
+      var fit = Math.max(HA_CARD_MIN_WIDTH, Math.ceil(need + padL + padR + bordL + bordR) + HA_FIT_SLACK);
+      var full = el.offsetWidth;
+      if (fit >= full) return;
+      // Never at the cost of a row's line: widened back until each row has the lines it had.
+      var before = haLinesEach(el);
+      el.style.width = fit + 'px';
+      while (fit < full && haMoreLines(before, haLinesEach(el))) {
+        fit = Math.min(full, fit + 16);
+        el.style.width = fit + 'px';
+      }
+    }
+    function haLinesEach(el) {
+      var out = [], rows = el.querySelectorAll('.hl-row');
+      for (var i = 0; i < rows.length; i++) {
+        var tops = [], kids = rows[i].children;
+        for (var j = 0; j < kids.length; j++) if (tops.indexOf(kids[j].offsetTop) === -1) tops.push(kids[j].offsetTop);
+        out.push(tops.length);
+      }
+      return out;
+    }
+    function haMoreLines(before, after) {
+      for (var i = 0; i < before.length; i++) if (after[i] > before[i]) return true;
+      return false;
+    }
+    function haRowLines(el) {
+      var most = 1, rows = el.querySelectorAll('.hl-row');
+      for (var i = 0; i < rows.length; i++) {
+        var tops = [], kids = rows[i].children;
+        for (var j = 0; j < kids.length; j++) {
+          if (tops.indexOf(kids[j].offsetTop) === -1) tops.push(kids[j].offsetTop);
+        }
+        if (tops.length > most) most = tops.length;
+      }
+      return most;
     }
     function loadHaHistory(id) {
       clearTimeout(haCard.histTimer);
@@ -447,6 +648,7 @@
       haCard.c = haCard.rows.length ? Math.max(0, haCardActive(h, haCard.rows[0])) : 0;
       haCard.hist = null;
       haCard.live = {};
+      haCard.wide = false;
       renderHaCard();
       stageClass();
       if (haHasHistory(h)) loadHaHistory(h.id);
@@ -464,23 +666,65 @@
       haCardLastHtml = '';
       o.el.innerHTML = '';
       o.el.className = '';
+      o.el.style.width = '';
       stageClass();
     }
     function haCardKey(k) {
       var row = haCard.rows[haCard.r];
       if (k === KEY.ok && !row) return closeHaCard();
       if (!row) return;
+      // On a slider, or its - and +, the channel keys move it: a remote
+      // without a pointer or a wheel has no other way to set it finely.
+      if (row.slider && (k === KEY.chUp || k === KEY.chDown) && KEY.chUp) {
+        var chTile = findHaTile(haCard.id);
+        if (!chTile) return;
+        var chAt = Date.now();
+        haCard.held = chAt - haCard.lastMove < 250 ? haCard.held + 1 : 0;
+        haCard.lastMove = chAt;
+        return haSliderMove(chTile, row, (k === KEY.chUp ? 1 : -1) * (haCard.held > 10 ? 5 : 1));
+      }
       // The tall slider on the left: Right leaves it for the buttons, Left
       // from the first button comes back.
+      /*
+       * A tall slider with - and + under it: three places, and the arrows
+       * only move between them, Down from the slider to -, Up from either
+       * back to it, Left and Right between - and +. - and + change it with
+       * OK, the slider with the wheel or the pointer.
+       */
+      if (row.vertical && row.steps) {
+        var moveTo = -1;
+        if (k === KEY.down && haCard.c === 0) moveTo = 1;
+        else if (k === KEY.up && haCard.c > 0) moveTo = 0;
+        else if (k === KEY.right && haCard.c === 1) moveTo = 2;
+        else if (k === KEY.left && haCard.c === 2) moveTo = 1;
+        if (moveTo >= 0) { haCard.c = moveTo; navTick(); return renderHaCard(); }
+        if (k === KEY.up || k === KEY.down) return;
+        if (k === KEY.ok) {
+          var stepTile = findHaTile(haCard.id);
+          if (stepTile && haCard.c > 0) haSliderMove(stepTile, row, row.items[haCard.c]);
+          return;
+        }
+      }
       var tall = 0;
       while (haCard.rows[tall] && haCard.rows[tall].vertical) tall++;
-      var sideTo = -1;
-      if (row.vertical && k === KEY.right && haCard.rows[haCard.r + 1]) sideTo = haCard.r + 1;
-      else if (row.vertical && k === KEY.left && haCard.r > 0) sideTo = haCard.r - 1;
-      else if (!row.vertical && !row.slider && k === KEY.left && haCard.c === 0 && tall) sideTo = tall - 1;
+      /*
+       * Across, as the card lies: from - and + at the foot of a tall slider
+       * to the bottom row on the right and back, from the slider to the rows
+       * above it and back.
+       */
+      var last = haCard.rows.length - 1, sideTo = -1, sideC = 0;
+      var atFoot = row.vertical && row.steps && haCard.c > 0;
+      if (row.vertical && k === KEY.right && haCard.rows[haCard.r + 1]) {
+        sideTo = atFoot && haCard.r + 1 === tall ? last : haCard.r + 1;
+      } else if (row.vertical && k === KEY.left && haCard.r > 0) {
+        sideTo = haCard.r - 1;
+      } else if (!row.vertical && !row.slider && k === KEY.left && haCard.c === 0 && tall) {
+        sideTo = tall - 1;
+        if (haCard.r === last && haCard.rows[sideTo].steps) sideC = 2;
+      }
       if (sideTo >= 0) {
         haCard.r = sideTo;
-        haCard.c = 0;
+        haCard.c = sideC;
         navTick();
         return renderHaCard();
       }
@@ -497,7 +741,8 @@
       }
       if (k === KEY.left && haCard.c > 0) { haCard.c--; navTick(); renderHaCard(); }
       else if (k === KEY.right && haCard.c < row.items.length - 1) { haCard.c++; navTick(); renderHaCard(); }
-      else if (k === KEY.up && haCard.r > 0) {
+      // The tall sliders on the left are reached across, with Left, never up from a row beside them.
+      else if (k === KEY.up && haCard.r > 0 && !haCard.rows[haCard.r - 1].vertical) {
         var fracU = row.items.length > 1 ? haCard.c / (row.items.length - 1) : 0;
         haCard.r--;
         haCard.c = Math.round(fracU * (haCard.rows[haCard.r].items.length - 1));
@@ -514,7 +759,9 @@
         if (!tile || row.slider) return;
         // Choosing the state it is in already would wait for a change that never comes.
         if ((row.kind === 'power' || row.kind === 'hvac_mode' || row.current !== undefined) && haCardActive(tile, row) === haCard.c) return;
-        actHa(tile, row.kind, row.items[haCard.c]);
+        // A saturation preset keeps the colour chosen.
+      if (row.kind === 'preset_sat') return actHa(tile, 'hs', [haSliderValue(tile, haCard.rows[haCardRowOf('hue')]), row.items[haCard.c]]);
+      actHa(tile, row.action || row.kind, row.items[haCard.c]);
       }
     }
     // The wheel on an entity card moves the slider under the pointer, and
@@ -553,6 +800,11 @@
       haCard.r = +pick.getAttribute('data-hlr');
       haCard.c = +pick.getAttribute('data-hlc');
       var row = haCard.rows[haCard.r], tile = findHaTile(haCard.id);
+      var step = pick.getAttribute('data-hcstep');
+      if (step && row && row.slider && tile) {
+        haSliderMove(tile, row, Number(step));
+        return true;
+      }
       if (row && row.slider && tile) {
         var rect = pick.getBoundingClientRect(), sl = row.slider;
         var frac = Math.max(0, Math.min(1, row.vertical

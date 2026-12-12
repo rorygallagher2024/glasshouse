@@ -2109,9 +2109,11 @@ function handleRequest(req, res) {
     // longer has, or miss text it now does.
     // So is the script a custom launcher is given: a launcher written for a
     // newer one calls what an older copy lacks, and the playlist order Home calls.
-    // So are IPTV's files, which Home hands its own functions to as it loads them.
+    // So are IPTV's files, which Home hands its own functions to as it loads them,
+    // and the entity card Home and the Home Assistant bar build from their own:
+    // held a day, an older card met a newer page and its sliders took half the card.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
-      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui)\.js$|(^|\/)home-iptv\.css$/.test(file);
+      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|ha-card)\.js$|(^|\/)(home-iptv|ha-card)\.css$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';

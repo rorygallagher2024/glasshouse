@@ -82,14 +82,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 /* The entity card (ha-card.css) over a darker screen. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
 </style>
-<link rel="stylesheet" href="/assets/ha-card.css">
+<!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
+<link rel="stylesheet" href="/assets/ha-card.css?r=2">
 </head>
 <body>
 <div id="shade"></div>
 <section id="haCard" role="dialog" aria-modal="true"></section>
 <div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
 <div id="bar"><div id="row"></div></div>
-<script src="/assets/ha-card.js"></script>
+<script src="/assets/ha-card.js?r=2"></script>
 <script>
 /*
  * Home Assistant control bar (lib/habar.js): shows configured Home Assistant
@@ -98,7 +99,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * Back/Escape closes. Strict ES5: the TV's own browser runs it.
  */
 (function () {
-  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8, esc: 27 };
+  var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8, esc: 27, chUp: 33, chDown: 34 };
   var ROOM = 1920 - 96 * 2;
   var tiles = [];
   var focus = 0;
@@ -280,7 +281,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     act: function (tile, action, value) { sendAction(action, value, tile.id); },
     isBusy: function (id) { return busyId === id; },
     getJson: function (url, cb) { request('GET', url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), null, cb); },
-    onChange: function (open) { $('shade').className = open ? 'card-open' : ''; }
+    onChange: function (open) { $('shade').className = open ? 'card-open' : ''; },
+    showHints: function () { return showHints; },
+    // The bar's own neutral greys, not Home's warm ones (ha-card.css).
+    skin: 'bar'
   });
   function updateHint() {
     if (!tiles.length || tiles[0].empty) {
@@ -649,7 +653,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         card.close();
         return;
       }
-      if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down) {
+      if (k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down || k === KEY.chUp || k === KEY.chDown) {
         e.preventDefault();
         card.key(k);
       }

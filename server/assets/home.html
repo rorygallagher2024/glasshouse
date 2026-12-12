@@ -783,7 +783,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
 <script src="/assets/i18n.js"></script>
 <script src="/assets/devicons.js"></script>
-<script src="/assets/ha-card.js"></script>
+<!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
+<script src="/assets/ha-card.js?r=2"></script>
 <script src="/assets/video-order.js"></script>
 <script>
 /*
@@ -1725,9 +1726,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var HA_HOLD_MS = 450;
   // The card a held OK opens on a tile (ha-card.js, shared with the bar).
   var haCard = HaCard.create({
-    el: $('haCard'), keys: KEY, esc: esc, hm: hm, dateText: dateText, iconSvg: haIconSvg, tint: haTileTint,
+    el: $('haCard'), keys: KEY, esc: esc, hm: hm, iconSvg: haIconSvg, tint: haTileTint,
     findTile: findHaTile, act: actHa, isBusy: function (id) { return !!haBusy[id]; }, getJson: getJson,
-    tick: navTick, onChange: stageClass
+    tick: navTick, showHints: function () { return haShowHints; },
+    // Opened, the card takes the channel keys from the server (syncHaKeys).
+    onChange: function () { stageClass(); syncHaKeys(); }
   });
   var haInnerCache = {};
   var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
@@ -1842,6 +1845,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function haKeysWanted() {
     if (!haRowActive() || document.hidden || document.documentElement.classList.contains('resting')) return '';
     if (state.arranging || state.bar >= 0 || state.rail || rowKey() !== 'ha') return '';
+    // The card takes the channel keys for its slider in focus (ha-card.js).
+    if (haCard && haCard.isOpen()) return '';
     var it = items('ha')[colOf('ha')];
     return it && it.adjustable ? it.id : '';
   }
@@ -6208,7 +6213,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var haCardLook = '';
   (function loadHaCardLook() {
     var req = new XMLHttpRequest();
-    req.open('GET', '/assets/ha-card.css', true);
+    req.open('GET', '/assets/ha-card.css?r=2', true);
     req.onload = function () {
       if (req.status < 200 || req.status >= 300) return;
       haCardLook = req.responseText || '';
