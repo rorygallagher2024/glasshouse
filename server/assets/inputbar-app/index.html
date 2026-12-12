@@ -310,6 +310,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }, OSD_POLL_MS);
   }
   function osdShow(p) {
+    // A level over the voice card takes its place.
+    if (voiceOpen) { clearInterval(voicePoll); voicePoll = null; clearTimeout(voiceTimer); voiceOpen = false; }
     var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
     if (isNaN(level)) return osdClose();
     clearTimeout(switchTimer);
