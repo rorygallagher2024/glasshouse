@@ -4657,6 +4657,8 @@
  "ha.voice.noPipelines": {"text": "A Home Assistant nem sorolta fel a folyamatait. Az előnyben részesített lesz használva.", "from": "Home Assistant did not list its pipelines. Its preferred one is used."},
  "ha.voice.offDesc": {"text": "Bekapcsolva a mikrofongomb Home Assistant hangra áll. Az LG hangbevitele ehhez futva marad.", "from": "Turning it on sets the microphone button to Home Assistant voice. LG's voice input stays running for it."},
  "ha.voice.onDesc": {"text": "Tartsd lenyomva a gombot, beszélj, majd engedd el. Kikapcsolva a gomb azt csinálja, amit előtte.", "from": "Hold the button, speak, and let go. Turning it off puts back what the button did before."},
+ "ha.voice.onMicOnly": {"text": "Tartsa nyomva a mikrofon vagy AI gombot, beszéljen, majd engedje el.", "from": "Hold the microphone or AI button, speak, and let go."},
+ "ha.voice.offMicOnly": {"text": "Bekapcsolva a mikrofon vagy AI gomb a Home Assistantnak hallgat. Az LG hangbevitele ehhez futva marad.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."},
  "ha.voice.onOtherKey": {"text": "Egy másik gombon, a Távirányító lapon beállítva.", "from": "On another button, set on the Remote tab."},
  "ha.voice.otherKeys": {"text": "Egy másik gomb is beállítható Home Assistant hangra a", "from": "Another button can be set to Home Assistant voice on the"},
  "ha.voice.pipeline": {"text": "Assist folyamat", "from": "Assist pipeline"},

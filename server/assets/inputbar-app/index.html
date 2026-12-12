@@ -96,9 +96,47 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdvp #osd .otrack{position:relative;-webkit-flex:0 0 460px;flex:0 0 460px;width:11px;height:460px}
 .osdvp #osd .ofill{position:absolute;left:0;bottom:0;width:100%;height:0}
 .osdvp #osd .onum{width:3ch;margin:24px 0 0;text-align:center}
+/*
+ * Home Assistant voice's card on webOS 11 (lib/havoice), where no key filter
+ * draws lib/voicecard's: the same capsule at the top of the screen, with a
+ * badge in Home Assistant's blue, seven bars that follow the microphone, and a
+ * word; then what was heard, and the answer below it over a shade.
+ */
+#vshade{position:absolute;left:0;right:0;top:0;height:620px;opacity:0;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,.78),rgba(0,0,0,.55) 55%,rgba(0,0,0,0));background:linear-gradient(to bottom,rgba(0,0,0,.78),rgba(0,0,0,.55) 55%,rgba(0,0,0,0));
+  -webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+#vc{position:absolute;left:50%;top:56px;height:84px;padding:0 16px;border-radius:42px;opacity:0;
+  -webkit-transform:translate(-50%,-30px);transform:translate(-50%,-30px);
+  background:rgba(34,34,36,.94);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 12px 36px rgba(0,0,0,.45);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;white-space:nowrap;
+  -webkit-transition:opacity .2s ease-out,-webkit-transform .2s ease-out;transition:opacity .2s ease-out,transform .2s ease-out}
+.voiceon #vc{opacity:1;-webkit-transform:translate(-50%,0);transform:translate(-50%,0)}
+.voiceon.answered #vshade{opacity:1}
+#vbadge{position:relative;width:52px;height:52px;border-radius:50%;background:#18BCF2;-webkit-flex:0 0 auto;flex:0 0 auto}
+#vhalo{position:absolute;left:-8px;top:-8px;right:-8px;bottom:-8px;border-radius:50%;background:#18BCF2;
+  opacity:.25;-webkit-transition:-webkit-transform .12s linear;transition:transform .12s linear}
+.answered #vhalo{display:none}
+.verror #vbadge{background:#4A4A4E}
+#vbadge svg{position:absolute;left:12px;top:12px;width:28px;height:28px}
+#vbadge .vtick,#vbadge .valert,.vdone #vbadge .vmic,.verror #vbadge .vmic{display:none}
+.vdone #vbadge .vtick,.verror #vbadge .valert{display:block}
+#vbars{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:42px;margin-left:20px}
+#vbars i{display:block;width:6px;height:6px;margin-right:7px;border-radius:3px;background:#fff;-webkit-transition:height .12s linear;transition:height .12s linear}
+#vbars i:last-child{margin-right:0}
+#vlabel{margin:0 10px 0 20px;font-size:28px;color:#fff}
+.answered #vbars,.answered #vlabel{display:none}
+#vwords{position:absolute;left:50%;top:176px;width:1500px;margin-left:-750px;text-align:center;opacity:0;-webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+.voiceon #vwords{opacity:1}
+#vheard{font-size:40px;color:#fff;line-height:1.25}
+.answered #vheard{font-size:30px;color:#B4B4B8}
+#vreply{margin-top:18px;font-size:40px;color:#fff;line-height:1.25;max-height:400px;overflow:hidden}
+.voiceon #vc,.voiceon #vwords,.voiceon.answered #vshade{-webkit-transition:none;transition:none}
 </style>
 </head>
 <body>
+<div id="vshade"></div>
+<div id="vc"><div id="vbadge"><div id="vhalo"></div><svg class="vmic" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="10" y="3" width="8" height="14" rx="4" fill="#fff" stroke="none"/><path d="M6 13a8 8 0 0 0 16 0M14 21v4"/></svg><svg class="vtick" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5l5 5L22 8.5"/></svg><svg class="valert" viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M14 6v10"/><circle cx="14" cy="21.5" r="1.6" fill="#fff" stroke="none"/></svg></div><div id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="vlabel"></div></div>
+<div id="vwords"><div id="vheard"></div><div id="vreply"></div></div>
 <div id="shade"></div>
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
@@ -285,6 +323,84 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     osdStill();
     osdFollow();
   }
+  /*
+   * Home Assistant voice's card (webOS 11): opened at the press, it asks the
+   * server for the state every VOICE_POLL_MS while listening and thinking, and
+   * stays with the answer for a time that grows with its length. Keys reach
+   * the page while it is up: they are left alone until the answer shows, and
+   * then close it.
+   */
+  var VOICE_POLL_MS = 120, VOICE_SHAPE = [0.55, 0.8, 0.95, 1, 0.95, 0.8, 0.55];
+  var voiceOpen = false, voiceAnswered = false, voicePoll = null, voiceTimer = null, voicePhase = 0, voiceSession = 0, voiceCloseTimer = null;
+  function voiceBody(mode) {
+    document.body.className = 'voiceon v' + mode + (mode === 'done' || mode === 'error' ? ' answered' : '');
+  }
+  function voiceBars(mode, level) {
+    var bars = $('vbars').children;
+    voicePhase += 0.5;
+    for (var i = 0; i < bars.length; i++) {
+      var wave = 0.5 + 0.5 * Math.sin(voicePhase - i * 0.85);
+      var amount = mode === 'thinking' ? 0.16 + 0.34 * wave : Math.max(0.14, level * VOICE_SHAPE[i] * (0.75 + 0.25 * wave));
+      bars[i].style.height = Math.max(6, Math.round(42 * amount)) + 'px';
+    }
+    var halo = 'scale(' + (1 + (mode === 'listening' ? 0.12 + 0.3 * level : 0)) + ')';
+    $('vhalo').style.webkitTransform = halo;
+    $('vhalo').style.transform = halo;
+  }
+  function voiceDraw(c) {
+    var mode = c.state === 'thinking' || c.state === 'done' || c.state === 'error' ? c.state : 'listening';
+    var labels = c.labels || {};
+    $('vlabel').textContent = mode === 'thinking' ? (labels.thinking || 'Thinking…') : (labels.listening || 'Listening…');
+    $('vheard').textContent = c.heard || '';
+    $('vreply').textContent = mode === 'done' || mode === 'error' ? (c.reply || '') : '';
+    voiceBody(mode);
+    voiceBars(mode, typeof c.level === 'number' ? c.level : 0);
+    if ((mode === 'done' || mode === 'error') && !voiceAnswered) {
+      voiceAnswered = true;
+      clearInterval(voicePoll);
+      voicePoll = null;
+      var len = ((c.heard || '') + (c.reply || '')).length;
+      voiceTimer = setTimeout(voiceClose, Math.min(20000, 4000 + 60 * len));
+    }
+  }
+  function voiceAsk() {
+    getJson(BASE + '/api/havoice/card', function (j) {
+      if (!voiceOpen || voiceAnswered || !j || !j.card) return;
+      if (j.card.session < voiceSession) return;
+      voiceSession = j.card.session;
+      voiceDraw(j.card);
+    });
+  }
+  function voiceShow() {
+    clearTimeout(switchTimer);
+    clearTimeout(idle);
+    clearTimeout(osdCloseTimer);
+    clearTimeout(voiceCloseTimer);
+    clearTimeout(voiceTimer);
+    clearInterval(osdPoll);
+    osdPoll = null;
+    osdOpen = false;
+    closing = false;
+    voiceOpen = true;
+    voiceAnswered = false;
+    voiceSession = 0;
+    $('vheard').textContent = '';
+    $('vreply').textContent = '';
+    voiceBody('listening');
+    voiceBars('listening', 0);
+    voiceAsk();
+    clearInterval(voicePoll);
+    voicePoll = setInterval(voiceAsk, VOICE_POLL_MS);
+  }
+  function voiceClose() {
+    clearTimeout(voiceTimer);
+    clearInterval(voicePoll);
+    voicePoll = null;
+    voiceOpen = false;
+    document.body.className = document.body.className.replace(/\bvoiceon\b/, '');
+    clearTimeout(voiceCloseTimer);
+    voiceCloseTimer = setTimeout(function () { window.close(); }, 220);
+  }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
     var p = e && e.detail;
@@ -380,6 +496,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    // The voice card: held while it listens and thinks, closed by a key once it has answered.
+    if (voiceOpen) {
+      if (voiceAnswered) voiceClose();
+      e.preventDefault();
+      return;
+    }
     if (k === KEY.right) setFocus(focus + 1, true);
     else if (k === KEY.left) setFocus(focus - 1, true);
     else if (k === KEY.down && list.length >= 6) {
@@ -511,6 +633,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
+    if (p.glasshouse === 'voice') { idleUntilOpened = false; return voiceShow(); }
     // The Input key pressed while the level bar is up: the level bar goes, the input bar opens.
     clearTimeout(osdCloseTimer);
     if (osdOpen) {
@@ -528,6 +651,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   if (firstParams.glasshouse === 'osd') {
     idleUntilOpened = false;
     osdShow(firstParams);
+  } else if (firstParams.glasshouse === 'voice') {
+    idleUntilOpened = false;
+    voiceShow();
   } else if (idleUntilOpened) {
     // Only the icons, so the first open draws at once.
     var icons = document.createElement('script');

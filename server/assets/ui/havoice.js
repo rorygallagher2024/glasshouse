@@ -36,7 +36,11 @@ function renderHaVoice() {
   const note = q('ha-voice-note');
   if (note) {
     let text;
-    if (st.on && !st.micKey) text = t('ha.voice.onOtherKey', 'On another button, set on the Remote tab.');
+    // webOS 11: the microphone (AI) button only, read from the remote itself.
+    if (st.micOnly) text = st.on
+      ? t('ha.voice.onMicOnly', 'Hold the microphone or AI button, speak, and let go.')
+      : t('ha.voice.offMicOnly', 'Turning it on has the microphone or AI button listen for Home Assistant. LG\'s voice input stays running for it.');
+    else if (st.on && !st.micKey) text = t('ha.voice.onOtherKey', 'On another button, set on the Remote tab.');
     else if (st.on) text = t('ha.voice.onDesc', 'Hold the button, speak, and let go. Turning it off puts back what the button did before.');
     else text = t('ha.voice.offDesc', 'Turning it on sets the microphone button to Home Assistant voice. LG\'s voice input stays running for it.');
     note.textContent = text;

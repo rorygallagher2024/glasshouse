@@ -20,6 +20,14 @@
  * heard, reply, at }, which the filter follows to draw the card
  * (lib/voicecard): listening with the microphone's level, thinking with what
  * was heard, then done with the answer, or error.
+ *
+ * webOS 11 loads no JS key filter, so there the microphone button alone is
+ * used: its press and release are read from the remote's input device
+ * (lib/remotebuttons, code 428), and the card is drawn by the input bar's app
+ * in an overlay, which asks for the state (card()) while it is up. LG's voice
+ * input there answers startStreaming with deviceType alone with errorCode
+ * 10000, and takes the remote by its id from getDevices (a C6, webOS 11.1,
+ * with an MR26GC; the stream is the same 16 kHz PCM).
  */
 var fs = require('fs');
 var net = require('net');
@@ -55,6 +63,16 @@ var settingsFile = '';
 var MIC_KEY = 'voice';
 var session = null;
 var sessionNo = 0;
+// webOS 11 (nativeFn): the microphone button read from the input device, the
+// card drawn by the overlay (openCardFn), the remote asked for by its id.
+var nativeFn = function () { return false; };
+/** @type {function(boolean): void} */
+var watchMicFn = function () {};
+var openCardFn = function () {};
+var micPress = 0;
+var micDown = false;
+var remoteId = '';
+var card = null;
 var writing = false;
 var pending = null;
 
@@ -70,8 +88,20 @@ function init(opts) {
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
   keys = opts.remoteKeys || null;
   settingsFile = opts.stateDir ? path.join(opts.stateDir, 'havoice.json') : '';
+  nativeFn = typeof opts.native === 'function' ? opts.native : function () { return false; };
+  watchMicFn = typeof opts.watchMic === 'function' ? opts.watchMic : function () {};
+  openCardFn = typeof opts.openCard === 'function' ? opts.openCard : function () {};
   writing = false;
   pending = null;
+  micPress = 0;
+  micDown = false;
+  remoteId = '';
+  card = null;
+}
+
+// webOS 11: the button is read while the switch is on and voice can work there.
+function start() {
+  if (nativeFn()) watchMicFn(readSettings().mic && available());
 }
 
 /*
@@ -81,7 +111,7 @@ function init(opts) {
  */
 function supported() {
   if (!fs.existsSync(inputBin)) return false;
-  return !keys || !keys.haVoiceKeyable || keys.haVoiceKeyable();
+  return !keys || !keys.haVoiceKeyable || keys.haVoiceKeyable() || nativeFn();
 }
 
 // Where it can work: LG's voice input on the TV and Home Assistant set up.
@@ -96,11 +126,12 @@ function available() {
  * null for LG's own, '' for nothing, or an id).
  */
 function readSettings() {
-  var out = { pipeline: '', before: null, hasBefore: false };
+  var out = { pipeline: '', before: null, hasBefore: false, mic: false };
   if (!settingsFile) return out;
   try {
     var j = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
     if (j && typeof j.pipeline === 'string') out.pipeline = j.pipeline;
+    out.mic = !!(j && j.mic === true);
     if (j && j.before && Object.prototype.hasOwnProperty.call(j.before, 'action')) {
       out.hasBefore = true;
       out.before = typeof j.before.action === 'string' ? j.before.action : null;
@@ -113,6 +144,7 @@ function writeSettings(v) {
   if (!settingsFile) return;
   var out = { pipeline: v.pipeline || '' };
   if (v.hasBefore) out.before = { action: v.before };
+  if (v.mic) out.mic = true;
   var tmp = settingsFile + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(out));
   fs.renameSync(tmp, settingsFile);
@@ -125,7 +157,8 @@ function writeSettings(v) {
  */
 function status(cb) {
   var st = readSettings();
-  var names = keys && keys.haVoiceKeys ? keys.haVoiceKeys() : [];
+  var native = nativeFn();
+  var names = native ? (st.mic ? [MIC_KEY] : []) : keys && keys.haVoiceKeys ? keys.haVoiceKeys() : [];
   var out = {
     ok: true,
     supported: supported(),
@@ -133,6 +166,8 @@ function status(cb) {
     on: names.length > 0 && available(),
     keys: names,
     micKey: names.indexOf(MIC_KEY) !== -1,
+    // webOS 11: only the microphone button, and no other key can be set to it.
+    micOnly: native,
     pipeline: st.pipeline,
     pipelines: [],
     preferred: '',
@@ -152,8 +187,18 @@ function status(cb) {
  * Home Assistant voice back to LG's own. cb({ ok, error }).
  */
 function setOn(on, cb) {
-  if (!keys) return cb({ ok: false, error: 'no remote keys' });
   var st = readSettings();
+  if (nativeFn()) {
+    if (on && !available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
+    st.mic = !!on;
+    try { writeSettings(st); } catch (e) {
+      return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
+    }
+    watchMicFn(st.mic);
+    if (!st.mic) stopSession();
+    return cb({ ok: true });
+  }
+  if (!keys) return cb({ ok: false, error: 'no remote keys' });
   if (on) {
     if (!available()) return cb({ ok: false, error: msg('srv.haVoice.unavailable', 'Home Assistant voice is not available on this TV') });
     var now = keys.keyAction(MIC_KEY);
@@ -211,6 +256,9 @@ function setPipeline(id, cb) {
  */
 function show(state) {
   state.at = Date.now();
+  card = state;
+  // webOS 11: the overlay asks for it (card()); there is no filter to follow glasshouse.voice.
+  if (nativeFn()) return;
   pending = state;
   if (writing || !lunaFn) return;
   var next = pending;
@@ -279,6 +327,38 @@ function press(n, cb) {
   cb({ ok: true });
 }
 
+/*
+ * webOS 11: the microphone button going down or up on the remote's input
+ * device. A press while the switch is off, or a release with no press, is left
+ * alone. The overlay opens on the press.
+ */
+function micKey(down) {
+  if (!nativeFn()) return;
+  if (down) {
+    if (micDown || !readSettings().mic || !available()) return;
+    micDown = true;
+    micPress++;
+    press(micPress, function (r) { if (r && r.ok) openCardFn(); });
+  } else if (micDown) {
+    micDown = false;
+    release(micPress);
+  }
+}
+
+// webOS 11: whether the switch has the microphone button listening, which keeps LG's voice input running.
+function micOn() {
+  return nativeFn() && readSettings().mic && available();
+}
+
+// webOS 11: the card's state, for the overlay that draws it.
+function cardState() {
+  var out = { state: 'none', session: 0 };
+  var k;
+  if (card) for (k in card) out[k] = card[k];
+  out.labels = { listening: msg('srv.haVoice.listening', 'Listening\u2026'), thinking: msg('srv.haVoice.thinking', 'Thinking\u2026') };
+  return out;
+}
+
 // The key came up: what was said so far is all Home Assistant gets.
 function release(n, cb) {
   cb = cb || function () {};
@@ -302,13 +382,30 @@ function openMic(s) {
   s.tries = (s.tries || 0) + 1;
   s.opening = true;
   if (!lunaFn) return startMic(s);
-  lunaFn(VOICE_INPUT + '/stopStreaming', { deviceType: 'remote' }, function () { startMic(s); });
+  if (nativeFn() && !remoteId) {
+    return lunaFn(VOICE_INPUT + '/getDevices', {}, function (r) {
+      var list = r && Array.isArray(r.devices) ? r.devices : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].deviceType === 'remote' && typeof list[i].id === 'string') { remoteId = list[i].id; break; }
+      }
+      if (!remoteId) { s.opening = false; return micRetry(s, 'no remote among the voice devices'); }
+      lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); });
+    });
+  }
+  lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () { startMic(s); });
+}
+
+// The remote, as LG's voice input takes it: by its id on webOS 11, by its type before.
+function micTarget() {
+  return nativeFn() && remoteId ? { id: remoteId } : { deviceType: 'remote' };
 }
 
 function startMic(s) {
   s.opening = false;
   if (session !== s || !s.listening || s.sock || s.sub) return;
-  var sub = s.sub = new SubscriptionCtor(VOICE_INPUT + '/startStreaming', { deviceType: 'remote', subscribe: true }, null, {
+  var params = micTarget();
+  params.subscribe = true;
+  var sub = s.sub = new SubscriptionCtor(VOICE_INPUT + '/startStreaming', params, null, {
     message: function (r) { if (s.sub === sub) micMessage(s, r); },
     close: function () { if (s.sub === sub && session === s && s.listening && !s.sock) micRetry(s, 'closed'); }
   });
@@ -318,6 +415,8 @@ function startMic(s) {
 // Not yet: asked again while there is time, as the remote's link may still be coming up.
 function micRetry(s, why) {
   if (s.sub) { s.sub.stop(); s.sub = null; }
+  // A remote paired again has another id: looked for afresh.
+  if (nativeFn()) remoteId = '';
   if (Date.now() + micRetryMs > s.micUntil) return micFailed(s, why);
   later(s, micRetryMs, function () { if (s.listening && !s.sock && !s.sub && !s.opening) openMic(s); });
 }
@@ -358,7 +457,7 @@ function micMessage(s, r) {
 function closeMic(s) {
   if (s.sub) { s.sub.stop(); s.sub = null; }
   if (s.sock) { try { s.sock.destroy(); } catch (e) {} s.sock = null; }
-  if (lunaFn) lunaFn(VOICE_INPUT + '/stopStreaming', { deviceType: 'remote' }, function () {});
+  if (lunaFn) lunaFn(VOICE_INPUT + '/stopStreaming', micTarget(), function () {});
 }
 
 function stopListening(s) {
@@ -426,6 +525,10 @@ function stopSession() {
 
 module.exports = {
   init: init,
+  start: start,
+  micKey: micKey,
+  micOn: micOn,
+  card: cardState,
   available: available,
   supported: supported,
   status: status,
