@@ -683,6 +683,8 @@ a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
+`test-iptv.js` reads an HDHomeRun lineup from a stand-in tuner. The test keeps the channel number, filters protected and off-device entries, and checks that the chosen channel goes directly to the native MPEG-TS player.
+
 `test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a
 connection's PES packets pass in order. A PES cut short by the close comes whole
