@@ -44,6 +44,10 @@ var LEARN_KEYS = 40;
 // Keys counted before a step is taken from them.
 var LEARN_FROM = 4;
 var MAX_READ = 65536;
+// Where each key is shown at once: a report behind what is shown, in the way
+// the keys are going, answers a key already passed, and is held back until
+// SETTLE_MS after the last key or report, when the last report is shown.
+var SETTLE_MS = 700;
 // A received <Report Audio Status> to the TV (0) or to all (F): RX, from, to, 7A, the status byte.
 var REPORT_RE = /\[CECMSG\] TM\d+ RX[0-9A-F]([0F])7A([0-9A-F]{2})/i;
 // The TV's <User Control Pressed> Volume Up (41) or Down (42) to the audio system (5).
@@ -62,6 +66,9 @@ var learnMoved = 0;
 var stepWaitMs = STEP_WAIT_MS;
 var learnedWaitMs = STEP_WAIT_MS; // the same wait once the step has been learned, unless given
 var stepTimer = null;
+var settleTimer = null;
+var lastShown = -1;        // the level last handed on
+var lastDir = 0;           // the way the last key went, 1 or -1
 var ino = -1;
 var pos = 0;
 var partial = '';
@@ -143,10 +150,34 @@ function cancelStep() {
   if (stepTimer) { clearTimeout(stepTimer); stepTimer = null; }
 }
 
+function cancelSettle() {
+  if (settleTimer) { clearTimeout(settleTimer); settleTimer = null; }
+}
+
+function emit(level, muted) {
+  lastShown = level;
+  if (onLevel) onLevel({ level: level, muted: muted });
+}
+
+// The keys have stopped: the receiver's last report is what it is at.
+function settle() {
+  settleTimer = null;
+  if (reported < 0) return;
+  current = reported;
+  keys = 0;
+  if (reported !== lastShown) emit(reported, false);
+}
+
+function armSettle() {
+  cancelSettle();
+  settleTimer = setTimeout(settle, SETTLE_MS);
+  if (settleTimer.unref) settleTimer.unref();
+}
+
 function showStep() {
   stepTimer = null;
   if (!keys || reported < 0) return;
-  if (onLevel) onLevel({ level: shownLevel(), muted: false });
+  emit(shownLevel(), false);
 }
 
 function lines(text) {
@@ -161,24 +192,39 @@ function lines(text) {
       // Only from a level reported first; the next report corrects any drift.
       if (reported < 0) continue;
       keys += r.step;
+      lastDir = r.step;
       current = Math.max(0, Math.min(100, current + r.step * stepSize));
       // A learned step is the receiver's own, so its level can be shown without the wait where asked.
       var wait = learnKeys >= LEARN_FROM ? learnedWaitMs : stepWaitMs;
       if (wait <= 0) {
         // Each key, one back to the reported level among them, which the timer has no need to show.
         cancelStep();
-        if (onLevel) onLevel({ level: shownLevel(), muted: false });
+        if (settleTimer) armSettle();
+        emit(shownLevel(), false);
       } else if (!stepTimer) {
         stepTimer = setTimeout(showStep, wait);
         if (stepTimer.unref) stepTimer.unref();
       }
       continue;
     }
-    learn(r.level);
     cancelStep();
+    var immediate = learnKeys >= LEARN_FROM && learnedWaitMs <= 0;
+    if (immediate && !r.muted && keys && lastShown >= 0 && (lastShown - r.level) * lastDir > 0) {
+      // Behind the keys already shown: the bar does not go back. The keys it
+      // has not answered yet are counted from it, to the level shown. Nothing
+      // is learned from it: it answers fewer keys than were sent.
+      reported = r.level;
+      current = lastShown;
+      keys = Math.round((lastShown - r.level) / stepSize);
+      armSettle();
+      continue;
+    }
+    learn(r.level);
+    cancelSettle();
     reported = r.level;
     current = r.level;
     keys = 0;
+    lastShown = r.level;
     if (onLevel) onLevel(r);
   }
 }
@@ -249,6 +295,8 @@ function start(opts) {
   learnKeys = 0;
   learnMoved = 0;
   stepWaitMs = typeof opts.stepWaitMs === 'number' ? opts.stepWaitMs : STEP_WAIT_MS;
+  lastShown = -1;
+  lastDir = 0;
   learnedWaitMs = typeof opts.learnedWaitMs === 'number' ? opts.learnedWaitMs : stepWaitMs;
   pollTimer = setInterval(read, opts.pollMs || POLL_MS);
   if (pollTimer.unref) pollTimer.unref();
@@ -271,6 +319,7 @@ function stop() {
   unwatch();
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   cancelStep();
+  cancelSettle();
   path = null;
   reading = false;
   again = false;

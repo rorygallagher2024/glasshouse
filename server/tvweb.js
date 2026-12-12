@@ -928,6 +928,8 @@ nosignal.init({ luna: luna, config: CONFIG, inputNames: telemetry.inputNameMap,
   skipSavers: Object.keys(screensavers.RENAMED).concat(screensavers.RETIRED_BUILTINS) });
 nosignal.apply();
 telemetry.init({
+  // The sound system's own level in place of the TV's count, while it is followed.
+  soundSystemLevel: function () { return speakerBar.level(); },
   luna: luna,
   lunaFirst: lunaTransport.callFirst,
   lunaCached: lunaCached,

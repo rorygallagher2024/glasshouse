@@ -31,17 +31,20 @@ var learnedWaitFn = function () { return undefined; };
 var sub = null;
 var arc = false;
 var running = false;
+var lastLevel = -1;        // the receiver's level last handed on over ARC, -1 none
 
 function isArc(output) {
   return ARC_OUTPUTS.indexOf(output) !== -1;
 }
 
 function clearLevel() {
+  lastLevel = -1;
   setLevelFn(-1);
 }
 
 function onReport(r) {
   if (!arc) return;
+  lastLevel = r.level;
   if (r.muted) return mutedFn(r.level);
   setLevelFn(r.level);
 }
@@ -49,6 +52,7 @@ function onReport(r) {
 function setArc(now) {
   var was = arc;
   arc = now;
+  if (!now) lastLevel = -1;
   if (was !== now) followingFn(now);
 }
 
@@ -123,8 +127,14 @@ function shutdown() {
   clearLevel();
 }
 
+// The receiver's level while it is followed over ARC, for the dashboards; -1 otherwise.
+function level() {
+  return running && arc ? lastLevel : -1;
+}
+
 module.exports = {
   init: init,
+  level: level,
   refresh: refresh,
   stop: stop,
   shutdown: shutdown,

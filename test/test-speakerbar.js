@@ -157,5 +157,23 @@ step('going onto and off ARC is told, and a muted report handed over, where aske
   assert.deepEqual(told, [true, false, true, false], 'switched off counts as leaving it');
 });
 
+step('the receiver\'s level is kept for the dashboards only while followed over ARC', function () {
+  start();
+  assert.strictEqual(speakerBar.level(), -1);
+  output('external_arc');
+  report(16);
+  assert.strictEqual(speakerBar.level(), 16);
+  report(16, true);
+  assert.strictEqual(speakerBar.level(), 16, 'muted, the level stays');
+  output('tv_speaker');
+  assert.strictEqual(speakerBar.level(), -1);
+  output('external_arc');
+  assert.strictEqual(speakerBar.level(), -1, 'not until it reports again');
+  report(18);
+  on = false;
+  speakerBar.refresh();
+  assert.strictEqual(speakerBar.level(), -1);
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-speakerbar.js passed');

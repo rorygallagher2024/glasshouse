@@ -258,6 +258,7 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  soundSystemLevelFn = typeof opts.soundSystemLevel === 'function' ? opts.soundSystemLevel : function () { return -1; };
   onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
   siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
   siliconRetryMs = typeof opts.siliconInfoRetryMs === 'number' ? opts.siliconInfoRetryMs : SILICON_INFO_RETRY_MS;
@@ -2372,6 +2373,10 @@ function readAlwaysOnAndDisplayStats(out, done) {
   });
 }
 
+// A sound system's own level over ARC, where Show the sound system's volume
+// follows it (lib/speakerbar.js); -1 where it does not.
+var soundSystemLevelFn = function () { return -1; };
+
 function readSoundAndMediaStats(out, done) {
   lunaCachedFn('com.webos.audio/getSoundOut', {}, 10000, function (sound) {
     if (sound) {
@@ -2388,6 +2393,10 @@ function readSoundAndMediaStats(out, done) {
       if (sound || vs) out.audio_output = audioOutput(vs, sound);
       out.volume_control = routedVolumeControl(vs, sound);
       if (out.volume_control !== 'level') out.volume = null;
+      // Over ARC the TV counts its keys one level each, whatever the sound
+      // system moved (a Sonos Beam moves two): its own level is shown instead.
+      var system = soundSystemLevelFn();
+      if (out.volume_control === 'level' && system >= 0) out.volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
