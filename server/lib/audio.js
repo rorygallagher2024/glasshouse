@@ -833,6 +833,55 @@ function setOverride(on, cb) {
   }, true);
 }
 
+// Refresh the preferred output only after a real change has had time to settle.
+var outputPreference = null;
+var outputTimer = null;
+var outputApplying = false;
+
+function preferredMismatch() {
+  var o = outputPreference;
+  var target = o && o.config.audioOutputPreference;
+  if (!target || !o.config.allowControl) return '';
+  var snap = o.state.state.snapshot();
+  var current = snap.audio && snap.audio.output;
+  if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return '';
+  return current === target || current === names.soundOutput(target).display ? '' : target;
+}
+
+function schedulePreferredOutput() {
+  clearTimeout(outputTimer);
+  outputTimer = null;
+  if (outputApplying || !preferredMismatch()) return;
+  outputTimer = setTimeout(function () {
+    outputTimer = null;
+    var target = preferredMismatch();
+    if (!target) return;
+    outputApplying = true;
+    outputPreference.control('soundOutput', target, function (result) {
+      outputApplying = false;
+      if (result && result.ok) console.log('audio: restored preferred output ' + target);
+      else console.warn('audio: could not restore preferred output ' + target);
+      // A new selection made during the command can still take effect.
+      if (outputPreference.config.audioOutputPreference !== target) schedulePreferredOutput();
+    });
+  }, 2000);
+  if (outputTimer.unref) outputTimer.unref();
+}
+
+function refreshOutputPreference() {
+  if (outputPreference.config.audioOutputPreference) outputPreference.state.startGroup('audio');
+  schedulePreferredOutput();
+}
+
+function initOutputPreference(opts) {
+  outputPreference = opts;
+  opts.state.state.onChange(function (ev) {
+    if ((ev.group === 'audio' && ev.key === 'output') ||
+        (ev.group === 'power' && ev.key === 'systemOn')) schedulePreferredOutput();
+  });
+  refreshOutputPreference();
+}
+
 function init(opts) {
   luna = opts.luna;
   cached = opts.lunaCached;
@@ -841,4 +890,4 @@ function init(opts) {
   lastAaudioBitrate = null;
 }
 
-module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+module.exports = { init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

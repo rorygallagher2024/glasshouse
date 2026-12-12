@@ -66,6 +66,41 @@ async function audioRequest(body) {
   return r;
 }
 
+function renderAudioOutputPreference(st) {
+  const box = q('audio-output-preference');
+  if (!box || !Array.isArray(st.outputPreferenceChoices)) return;
+  const title = t('audio.outputPreference.title', 'Preferred sound output');
+  const options = [{id:'', title:t('common.off', 'Off')}].concat(st.outputPreferenceChoices);
+  const current = st.outputPreference || '';
+  if (current && !options.some(o => o.id === current)) options.push({id:current, title:current});
+  box.hidden = false;
+  audioSetHtml(box, `<div class="prot-row"><div class="prot-main">
+      <div class="prot-title">${esc(title)}</div>
+      <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
+      <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
+        ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
+        ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
+      </select></div></div>`);
+}
+
+async function saveAudioOutputPreference(select) {
+  audioChanging = true;
+  ++audioRevision;
+  clearTimeout(audioTimer);
+  select.disabled = true;
+  try {
+    await audioRequest({ outputPreference: select.value });
+    audioError('');
+  } catch (e) {
+    audioError(e.message);
+    if (audioState) select.value = audioState.outputPreference || '';
+  } finally {
+    audioChanging = false;
+    select.disabled = false;
+    await loadAudio(true);
+  }
+}
+
 // A poll (fromPoll true) leaves the Refresh button and any shown error alone.
 async function loadAudio(fromPoll) {
   if (audioChanging) return;
@@ -82,6 +117,7 @@ async function loadAudio(fromPoll) {
     q('audio-readings').hidden = false;
     renderAudio();
     renderAudioSettings(st.lgSettings || [], fromPoll === true);
+    renderAudioOutputPreference(st);
     if (fromPoll !== true) {
       if (!audioChanging) audioError('');
       loadAudioBluetooth();
@@ -89,6 +125,7 @@ async function loadAudio(fromPoll) {
   } catch (e) {
     if (revision === audioRevision) {
       audioState = null;
+      q('audio-output-preference').hidden = true;
       audioArmed = false;
       clearTimeout(audioArmTimer);
       q('audio-override').disabled = true;
