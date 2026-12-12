@@ -713,6 +713,8 @@ function homeTvOwnHtml() {
   if (!o || (!o.lists.length && !o.reminders.length && !o.recordings.length && !o.series.length)) return '';
   const usable = iptvWritable() ? '' : 'disabled';
   const when = ms => new Date(ms).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  // The programme's start and the end the guide gives it.
+  const span = (start, end) => when(start) + (end > start ? '\u2013' + new Date(end).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
   const line = (text, buttons) => `<div class="prot-desc" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 240px" translate="no">${esc(text)}</span>${buttons}</div>`;
   const btn = (label, call) => `<button type="button" class="pill idle" ${usable} onclick="${call}">${esc(label)}</button>`;
   const section = (title, desc, lines) => lines.length ? `<div class="prot-row"><div class="prot-main"><div class="prot-title">${esc(title)}</div>
@@ -725,9 +727,9 @@ function homeTvOwnHtml() {
         (o.lists.length > 1 ? `<button type="button" class="pill idle" ${usable || (i ? '' : 'disabled')} onclick="homeTvOwnAct('list-up', '${jsq(l.id)}')">${esc(t('home.tv.own.up', 'Up'))}</button><button type="button" class="pill idle" ${usable || (i < o.lists.length - 1 ? '' : 'disabled')} onclick="homeTvOwnAct('list-down', '${jsq(l.id)}')">${esc(t('home.tv.own.down', 'Down'))}</button>` : '') +
         btn(t('home.tv.own.rename', 'Rename'), `homeTvOwnAct('list-name', '${jsq(l.id)}')`) + btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('list-remove', '${jsq(l.id)}')`)))) +
     section(t('home.tv.own.reminders', 'Reminders'), t('home.tv.own.remindersDesc', 'The TV asks a minute before each starts, with Watch.'),
-      o.reminders.map((r, i) => line(`${when(r.start)}  ${r.title}${o.names[r.id] ? ', ' + o.names[r.id] : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('reminder', ${i})`)))) +
+      o.reminders.map((r, i) => line(`${span(r.start, r.end)}  ${r.title}${o.names[r.id] ? ', ' + o.names[r.id] : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('reminder', ${i})`)))) +
     section(t('home.tv.recordings', 'Recordings'), t('home.tv.own.recordingsDesc', 'On the USB stick in the TV, in the folder Glasshouse recordings. Removing one deletes its file.'),
-      o.recordings.map(r => line(`${when(r.start)}  ${r.title}, ${r.channel}: ${state(r)}${r.bytes ? ', ' + size(r.bytes) : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('recording', '${jsq(r.rid)}')`)))) +
+      o.recordings.map(r => line(`${span(r.start, r.end)}  ${r.title}, ${r.channel}: ${state(r)}${r.bytes ? ', ' + size(r.bytes) : ''}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('recording', '${jsq(r.rid)}')`)))) +
     section(t('home.tv.own.series', 'Series to record'), t('home.tv.own.seriesDesc', 'Every episode of each is recorded as the guide lists it, set from the guide\u2019s menu on Glasshouse Home. Removing one takes off its recordings still to come; those made stay.'),
       o.series.map(x => line(`${x.title}, ${x.channel}`, btn(t('home.tv.remove', 'Remove'), `homeTvOwnAct('series', '${jsq(x.sid)}')`)))) +
     (o.margins ? homeTvMarginsHtml(o.margins, usable) : '');
