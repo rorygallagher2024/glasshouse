@@ -4538,5 +4538,11 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Không nghe thấy gì"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Đang nghĩ…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Giọng nói Home Assistant không khả dụng trên TV này"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Giọng nói Home Assistant"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Giọng nói Home Assistant"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Định dạng âm thanh do Sonos báo cáo"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Âm thanh ban đêm"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Tăng cường lời thoại"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Bù âm lượng"},
+ "audio.sonos.other": {"from": "Another source", "text": "Nguồn khác"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Không nhận diện được loa thanh Sonos được hỗ trợ tại địa chỉ này."}
 }

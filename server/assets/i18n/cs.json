@@ -4676,5 +4676,11 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Nic nebylo slyšet"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Přemýšlím…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Hlas Home Assistantu na této televizi není k dispozici"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Formát zvuku hlášený systémem Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Noční zvuk"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Zvýraznění řeči"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Fyziologická korekce hlasitosti"},
+ "audio.sonos.other": {"from": "Another source", "text": "Jiný zdroj"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Na této adrese nebyl rozpoznán podporovaný soundbar Sonos."}
 }

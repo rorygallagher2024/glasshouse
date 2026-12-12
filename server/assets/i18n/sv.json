@@ -4670,5 +4670,11 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Inget hördes"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Tänker…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistant-röst är inte tillgänglig på den här TV:n"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant-röst"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant-röst"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Ljudformat som rapporteras av Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Nattljud"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Talförbättring"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Loudness"},
+ "audio.sonos.other": {"from": "Another source", "text": "Annan källa"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ingen Sonos-soundbar som stöds hittades på den här adressen."}
 }

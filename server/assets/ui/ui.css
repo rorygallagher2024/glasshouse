@@ -2452,7 +2452,7 @@ button.tools-jump:active{background:var(--w80)}
 .soundbar-range input{width:100%;min-width:0;margin:0;height:28px}
 .soundbar-range .num{min-width:3ch;font-variant-numeric:tabular-nums}
 .soundbar-connect{display:grid;gap:8px;max-width:24rem;padding:8px 0 2px}
-#audio-bar-host{min-width:0;width:100%;padding:9px 12px;font:inherit;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
+#audio-bar-host,#audio-sonos-host{min-width:0;width:100%;padding:9px 12px;font:inherit;color:var(--w100);background:var(--bg);border:1px solid var(--edge);border-radius:var(--r-sm)}
 .soundbar-actions{margin-top:4px}
 .soundbar-actions .pill,.soundbar-head .pill{min-width:0;padding-inline:16px;min-height:36px}
 .audio-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:0 0 18px}

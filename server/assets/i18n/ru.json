@@ -4661,5 +4661,11 @@
  "srv.haVoice.notHeard": {"text": "Ничего не услышано", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Думаю…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "Голос Home Assistant недоступен на этом телевизоре", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Голос Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Голос Home Assistant", "from": "Home Assistant voice"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Формат аудио, определённый Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Ночной режим"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Улучшение разборчивости речи"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Тонкомпенсация"},
+ "audio.sonos.other": {"from": "Another source", "text": "Другой источник"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "По этому адресу не обнаружена поддерживаемая звуковая панель Sonos."}
 }

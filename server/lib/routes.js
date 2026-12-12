@@ -28,6 +28,9 @@ var nosignal = require('./nosignal');
 /** @type {typeof import('./soundbar')} */
 var soundbar = require('./soundbar');
 var soundbarChanging = false;
+/** @type {typeof import('./sonos')} */
+var sonos = require('./sonos');
+var sonosChanging = false;
 
 var HA_CATEGORIES = ha.HA_CATEGORIES;
 var HA_ENTITIES = ha.HA_ENTITIES;
@@ -381,6 +384,53 @@ function handleSoundbar(req, res) {
       done(err, current);
     });
   });
+}
+
+function handleSonos(req, res) {
+  function reply(status, reason, device) {
+    var paired = config.sonos || {};
+    send(res, status, JSON.stringify({ ok: !reason, reason: reason || null,
+      host: paired.host || '', id: paired.id || '', writable: !!config.allowControl, device: device || null }));
+  }
+  function status(target) {
+    if (!target.id) return reply(200);
+    sonos.status(target, function (err, device) {
+      if (target !== config.sonos) return reply(409, 'busy');
+      reply(err ? 502 : 200, err, device);
+    });
+  }
+  if (req.method === 'GET') return status(config.sonos || {});
+  if (req.method !== 'POST') return reply(405, 'method');
+  if (!config.allowControl || !hostAllowed(req)) return reply(403, 'disabled');
+  return readJsonBody(req, res, function (body) {
+    var target = config.sonos || {};
+    if (body.id !== (target.id || '') || sonosChanging) return reply(409, 'busy');
+    function save(next) {
+      sonosChanging = true;
+      writeSettings({ sonos: next }, function (err) {
+        sonosChanging = false;
+        if (err) return reply(500, 'save');
+        config.sonos = next;
+        status(next || {});
+      });
+    }
+    if (body.action === 'forget') return save(null);
+    if (body.action === 'connect') {
+      sonosChanging = true;
+      return sonos.identify(body.host, function (err, info) {
+        if (!err) return save({ host: info.host, id: info.id });
+        sonosChanging = false;
+        reply(err === 'address' ? 400 : 502, err);
+      });
+    }
+    if (body.action !== 'set' || !target.id) return reply(400, 'invalid');
+    sonosChanging = true;
+    sonos.setMode(target, body.mode, body.enabled, function (err) {
+      sonosChanging = false;
+      if (err) return reply(err === 'invalid' ? 400 : 502, err);
+      status(target);
+    });
+  }, 512);
 }
 
 // The No Signal screen's state, with a picture for each installed screen:
@@ -2202,6 +2252,7 @@ function handleRequest(req, res) {
     });
   }
 
+  if (pathname === '/api/audio/sonos') return handleSonos(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
@@ -2214,6 +2265,13 @@ function handleRequest(req, res) {
         lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
           r.lgSettings = ls.rows;
           r.inputs = telemetryModule.inputNameMap;
+          var target = config.sonos;
+          if (u.query.sonos === '1' && target && target.id) {
+            return sonos.status(target, function (err, device) {
+              if (target === config.sonos) r.sonos = { id: target.id, device: err ? null : device };
+              send(res, 200, JSON.stringify(r));
+            });
+          }
           send(res, 200, JSON.stringify(r));
         });
       });

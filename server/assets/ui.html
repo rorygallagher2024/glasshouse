@@ -785,6 +785,43 @@
     </div>
   </details>
 
+  <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
+    <summary><span id="audio-sonos-model" translate="no">Sonos</span></summary>
+    <div class="soundbar-head">
+      <p class="sub" id="audio-sonos-status" role="status"></p>
+      <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+    </div>
+    <div class="soundbar-grid">
+      <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
+        <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
+        <p class="sub" id="audio-sonos-format"></p>
+        <div class="soundbar-row">
+          <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
+          <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
+        </div>
+        <div class="soundbar-row">
+          <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
+          <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
+        </div>
+        <div class="soundbar-row">
+          <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
+          <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
+        </div>
+      </section>
+      <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
+        <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
+        <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
+          <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
+          <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
+          <div class="soundbar-actions">
+            <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
+            <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </details>
+
   <details class="pv-d audio-more" id="audio-more">
   <summary><span class="audio-fold"><span data-t="audio.pathTitle">Soundbar and receiver</span><span class="pv-sub" data-t="audio.pathDesc">Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through.</span></span></summary>
   <div class="audio-head">
@@ -3537,6 +3574,7 @@
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
+<script src="/assets/ui/sonos.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
 <script src="/assets/ui/picture.js"></script>
 <script src="/assets/ui/servicemenu.js"></script>

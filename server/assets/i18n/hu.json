@@ -4682,5 +4682,11 @@
  "srv.haVoice.notHeard": {"text": "Semmit nem hallottam", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "Gondolkodom…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "A Home Assistant hang ezen a TV-n nem érhető el", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "Home Assistant hang", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "Home Assistant hang", "from": "Home Assistant voice"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "A Sonos által jelzett hangformátum"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Éjszakai hang"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Beszédkiemelés"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Hangerő-kompenzáció"},
+ "audio.sonos.other": {"from": "Another source", "text": "Másik forrás"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ezen a címen nem található támogatott Sonos hangprojektor."}
 }

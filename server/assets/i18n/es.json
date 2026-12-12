@@ -4522,5 +4522,11 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "No se oyó nada"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Pensando…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "La voz de Home Assistant no está disponible en este televisor"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Voz de Home Assistant"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Voz de Home Assistant"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Formato de audio que informa Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Sonido nocturno"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Mejora de voz"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Sonoridad"},
+ "audio.sonos.other": {"from": "Another source", "text": "Otra fuente"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "No se reconoció una barra de sonido Sonos compatible en esta dirección."}
 }

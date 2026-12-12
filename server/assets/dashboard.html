@@ -424,7 +424,7 @@ var TABS = [
   { key: 'oled',    label: t('tab.oledCare', 'OLED Care'),    url: '/api/oledcare',    build: oledRows, optional: true },
   { key: 'game',    label: t('tab.game', 'Game'),         url: '/api/game',        build: gameRows, optional: true },
   { key: 'picture', label: t('tab.picture', 'Picture'),      url: '/api/picture',     build: pictureRows, poll: 5000, optional: true },
-  { key: 'audio',   label: t('tab.audio', 'Audio'),        url: '/api/audio?with=settings', build: audioRows, poll: 8000 },
+  { key: 'audio',   label: t('tab.audio', 'Audio'),        url: '/api/audio?with=settings&sonos=1', build: audioRows, poll: 8000 },
   { key: 'ambient', label: t('adv.ambient', 'Ambient Light'), url: '/api/stats', build: ambientRows, poll: 5000, optional: true },
   { key: 'saver',   label: t('tv.tab.screenSaver', 'Screen Saver'), url: '/api/screensaver', build: saverRows, optional: true },
   { key: 'home',    label: t('tab.home', 'Home'),         url: '/api/home?with=catalogue,channels,lghome', build: homeRows, optional: true },
@@ -2503,6 +2503,27 @@ function audioRows(d) {
   r.push(head(t('adv.sound', 'Sound')));
   ls.forEach(function (g) { if (g.section === 'sound') r.push(lgRow(g)); });
   ls.forEach(function (g) { if (g.column === 'audioFormat') r.push(lgRow(g)); });
+  if (d.sonos) {
+    var bar = d.sonos.device;
+    r.push(head(bar ? bar.model : 'Sonos'));
+    r.push({ label: t('audio.sonos.signal', 'Audio format reported by Sonos'),
+      value: bar && bar.source === 'tv' && bar.format ? bar.format :
+        bar && bar.source === 'other' ? t('audio.sonos.other', 'Another source') :
+        bar && bar.source === 'idle' ? t('audio.noInput', 'No audio') :
+        t('audio.unavailable', 'Unavailable') });
+    if (bar) {
+      [['night', t('audio.sonos.night', 'Night Sound')],
+        ['speech', t('audio.sonos.speech', 'Speech Enhancement')],
+        ['loudness', t('audio.sonos.loudness', 'Loudness')]].forEach(function (entry) {
+        var value = bar.modes[entry[0]];
+        if (typeof value !== 'boolean') return;
+        r.push({ label: entry[1], value: value ? t('common.on', 'On') : t('common.off', 'Off'),
+          cls: value ? 'on' : 'off', act: d.writable ? 'sonosMode' : null, key: entry[0],
+          on: value, deviceId: d.sonos.id,
+          press: value ? t('tv.press.switchOff', 'Press OK to switch off') : t('tv.press.switchOn', 'Press OK to switch on') });
+      });
+    }
+  }
   if (d.soundTestAvailable) r.push({ label: t('audio.soundTest', 'Sound test'),
     value: t('audio.soundTestRun', 'Run on TV'), cls: 'act', act: d.writable !== false ? 'soundTest' : null,
     press: t('tv.audio.soundTestPress', 'Press OK to open LG’s speaker test'),
@@ -3584,6 +3605,8 @@ function activate() {
   switch (r.act) {
     case 'audioRefresh':
       return fetchTab(true);
+    case 'sonosMode':
+      return sendPost('/api/audio/sonos', { action: 'set', id: r.deviceId, mode: r.key, enabled: !r.on });
     case 'soundTest':
       return send({ action: 'soundTest' });
     case 'audioOverride':

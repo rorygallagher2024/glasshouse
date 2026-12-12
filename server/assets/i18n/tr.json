@@ -4676,5 +4676,11 @@
   "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Hiçbir şey duyulmadı"},
   "srv.haVoice.thinking": {"from": "Thinking…", "text": "Düşünüyorum…"},
   "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistant sesi bu TV’de kullanılamıyor"},
-  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant sesi"}
+  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistant sesi"},
+  "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Sonos’un bildirdiği ses biçimi"},
+  "audio.sonos.night": {"from": "Night Sound", "text": "Gece Sesi"},
+  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Konuşma İyileştirme"},
+  "audio.sonos.loudness": {"from": "Loudness", "text": "Ses Yüksekliği"},
+  "audio.sonos.other": {"from": "Another source", "text": "Başka bir kaynak"},
+  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Bu adreste desteklenen bir Sonos soundbar algılanmadı."}
 }

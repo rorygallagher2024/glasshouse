@@ -4675,5 +4675,11 @@
  "srv.haVoice.notHeard": {"from": "Nothing was heard", "text": "Mitään ei kuulunut"},
  "srv.haVoice.thinking": {"from": "Thinking…", "text": "Mietin…"},
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistantin puhe ei ole käytettävissä tässä televisiossa"},
- "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"}
+ "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "Sonosin ilmoittama äänimuoto"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "Yöääni"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Puheen korostus"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "Äänenvoimakkuuden kompensointi"},
+ "audio.sonos.other": {"from": "Another source", "text": "Muu lähde"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Tästä osoitteesta ei tunnistettu tuettua Sonos-äänipalkkia."}
 }

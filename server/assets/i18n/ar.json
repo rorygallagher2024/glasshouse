@@ -4522,5 +4522,11 @@
  "srv.haVoice.notHeard": {"text": "لم يُسمع شيء", "from": "Nothing was heard"},
  "srv.haVoice.thinking": {"text": "أفكر…", "from": "Thinking…"},
  "srv.haVoice.unavailable": {"text": "صوت Home Assistant غير متاح على هذا التلفاز", "from": "Home Assistant voice is not available on this TV"},
- "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"}
+ "srv.remoteKeys.haVoice": {"text": "صوت Home Assistant", "from": "Home Assistant voice"},
+ "audio.sonos.signal": {"from": "Audio format reported by Sonos", "text": "تنسيق الصوت الذي أبلغ عنه Sonos"},
+ "audio.sonos.night": {"from": "Night Sound", "text": "الصوت الليلي"},
+ "audio.sonos.speech": {"from": "Speech Enhancement", "text": "تحسين وضوح الحوار"},
+ "audio.sonos.loudness": {"from": "Loudness", "text": "جهارة الصوت"},
+ "audio.sonos.other": {"from": "Another source", "text": "مصدر آخر"},
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "لم يتم التعرّف على مكبّر صوت شريطي من Sonos مدعوم على هذا العنوان."}
 }

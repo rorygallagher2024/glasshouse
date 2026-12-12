@@ -177,3 +177,16 @@ capture from a G5 or evidence of DTS reaching a receiver.
 
 A failed reading removes the web tab's controls until a successful refresh.
 Readings started before a forwarding change cannot replace its result.
+
+## Sonos soundbars
+
+Open **Sonos** under Audio in the web dashboard and enter the soundbar's
+private IPv4 address. Local UPnP access must be enabled on the soundbar.
+Glasshouse recognizes the Arc, Arc SL, Arc Ultra, Beam and Ray. It saves the
+address and checks the device identity before each command.
+
+Both dashboards show the TV audio format the soundbar reports. **Night Sound**,
+**Speech Enhancement** and **Loudness** appear when the device reports an
+on/off value. Use the Sonos app for the Arc Ultra's four speech levels.
+
+Use **Connect** again if the address changes. **Remove** forgets the connection.
