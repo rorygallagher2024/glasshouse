@@ -96,6 +96,7 @@ var PREVIEW_SIZES = ['small', 'medium', 'large'];
 // Where the clock sits in the top strip: auto is each view's own place (left, or
 // right in Alternative View).
 var CLOCK_POSITIONS = ['auto', 'left', 'center', 'right'];
+var CLOCK_GAPS = ['off', 'small', 'medium', 'large'];
 // The outline of the apps' icons: auto is Glasshouse Home's own rounded square.
 var ICON_SHAPES = ['auto', 'square', 'squircle', 'circle', 'leaf', 'arch', 'drop'];
 // Each kind of motion on the view, on unless switched off: the wallpaper's
@@ -740,6 +741,8 @@ function defaults() {
     rowsBottom: false,
     // The tiles of a row that fits on screen centred across it, rather than from the left.
     centerRows: false,
+    // One of CLOCK_GAPS: rows too tall for the screen start this far below the top strip rather than right under it.
+    clockGap: 'off',
     // One of CLOCK_POSITIONS.
     clockPosition: 'auto',
     // One of ICON_SHAPES.
@@ -884,6 +887,7 @@ function normalise(raw) {
   d.newsStyle = raw.newsStyle === 'scroll' ? 'scroll' : 'flip';
   d.rowsBottom = raw.rowsBottom === true;
   d.centerRows = raw.centerRows === true;
+  d.clockGap = CLOCK_GAPS.indexOf(raw.clockGap) !== -1 ? raw.clockGap : 'off';
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
   /*
@@ -1141,6 +1145,7 @@ function setLayout(body, cb) {
     showClock: typeof body.showClock === 'boolean' ? body.showClock : c.showClock,
     rowsBottom: typeof body.rowsBottom === 'boolean' ? body.rowsBottom : c.rowsBottom,
     centerRows: typeof body.centerRows === 'boolean' ? body.centerRows : c.centerRows,
+    clockGap: CLOCK_GAPS.indexOf(body.clockGap) !== -1 ? body.clockGap : c.clockGap,
     clockPosition: body.clockPosition !== undefined ? body.clockPosition : c.clockPosition,
     iconShape: body.iconShape !== undefined ? body.iconShape : c.iconShape,
     view: body.view !== undefined ? body.view : c.view,
@@ -1322,7 +1327,7 @@ function layoutOf(c) {
     searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
     fade: c.fade, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
-    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
+    darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockGap: c.clockGap, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
     showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
