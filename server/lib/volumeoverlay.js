@@ -27,6 +27,14 @@ var MARKER = 'volume-osd-hidden';
 // The app closes 1.8 s after its last level; loaded again once it has.
 var PRELOAD_AFTER_MS = 2600;
 var INSTALL_RETRY_MS = 30000;
+/*
+ * A key pressed while the bar is up reaches the bar's window, not the app
+ * under it (YouTube's Back only closed the bar, a C6 on webOS 11.1). The bar
+ * closes at once and the key is sent on to the TV once its window is gone:
+ * the remote's keys that move or choose, by the network input's codes.
+ */
+var PASS_KEYS = { 38: 103, 40: 108, 37: 105, 39: 106, 13: 28, 461: 412 };
+var PASS_AFTER_MS = 250;
 var INSTALL_TRIES = 4;
 
 var lunaFn = null;
@@ -133,6 +141,17 @@ function following(on) {
   }
 }
 
+// A key the bar's window took, by its DOM key code, sent on to what is under it. cb({ ok }).
+function passKey(domCode, cb) {
+  cb = cb || function () {};
+  var code = PASS_KEYS[domCode];
+  if (!code || !lunaFn) return cb({ ok: false });
+  var t = setTimer(function () {
+    lunaFn('com.webos.service.networkinput/test/sendKeyCode', { keyCode: code }, function (r) { cb({ ok: !!(r && r.returnValue) }); });
+  }, PASS_AFTER_MS);
+  if (t && t.unref) t.unref();
+}
+
 // A level to draw, 0 to 100, muted or not. cb({ ok }).
 function show(level, muted, cb) {
   cb = cb || function () {};
@@ -169,6 +188,7 @@ module.exports = {
   init: init,
   following: following,
   show: show,
+  passKey: passKey,
   showLgBar: showLgBar,
   isActive: function () { return active; },
   restoreLgBar: restoreLgBar,

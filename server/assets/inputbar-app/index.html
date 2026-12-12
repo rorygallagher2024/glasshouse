@@ -163,6 +163,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
+  function postKey(code) {
+    var x = new XMLHttpRequest();
+    x.open('POST', BASE + '/api/volumeoverlay/key', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.send(JSON.stringify({ keyCode: code }));
+  }
   function getJson(url, cb) {
     var x = new XMLHttpRequest();
     x.open('GET', url, true);
@@ -393,8 +399,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
-    // The volume's bar is up for whatever is on the screen, which the key was meant for: it goes at once.
-    if (osdOpen && osdVolume) return osdClose();
+    // The volume's bar is up for whatever is on the screen, which the key was meant
+    // for: it goes at once, and the server sends the key on once its window is gone.
+    if (osdOpen && osdVolume) {
+      osdClose();
+      postKey(k);
+      e.preventDefault();
+      return;
+    }
     if (k === KEY.right) setFocus(focus + 1, true);
     else if (k === KEY.left) setFocus(focus - 1, true);
     else if (k === KEY.down && list.length >= 6) {

@@ -117,5 +117,20 @@ step('an app that will not install is tried again while still wanted, and then g
   assert.deepEqual(launches(), []);
 });
 
+step('a key the bar took is sent on once its window is gone, and only one that moves or chooses', function () {
+  start();
+  var answers = [];
+  overlay.passKey(461, function (r) { answers.push(r.ok); });
+  assert.deepEqual(calls, [], 'not while the window closes');
+  timers.shift().fn();
+  assert.deepEqual(calls[0], { uri: 'com.webos.service.networkinput/test/sendKeyCode', payload: { keyCode: 412 } }, 'Back');
+  overlay.passKey(13);
+  timers.shift().fn();
+  assert.strictEqual(calls[1].payload.keyCode, 28, 'OK');
+  overlay.passKey(415, function (r) { answers.push(r.ok); });
+  assert.strictEqual(timers.length, 0, 'a key it has no code for is dropped');
+  assert.deepEqual(answers, [true, false]);
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-volumeoverlay.js passed');
