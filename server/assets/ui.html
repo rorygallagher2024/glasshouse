@@ -2261,7 +2261,8 @@
     <div class="prot-row home-gh-row" id="home-jellyfin-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.jellyfin">Jellyfin servers</div>
-        <div class="prot-desc" data-t="home.jellyfinDesc">Films and series on the Jellyfin servers saved here join the results, opened in Litefin at the title. Make an API key for each in Jellyfin’s dashboard, under API keys.</div>
+        <div class="prot-desc" data-t="home.jellyfinDesc">Films and series on the Jellyfin servers saved here join the results, opened in Litefin at the title, so Litefin is needed on the TV. Make an API key for each in Jellyfin’s dashboard, under API keys.</div>
+        <div class="pv-note warn" id="home-jellyfin-noapp" hidden data-t="home.jellyfinNoApp">Litefin isn’t installed on this TV, so nothing from these servers shows in Search. Install Litefin on the TV first.</div>
         <form class="toast-form home-jellyfin-form" onsubmit="event.preventDefault();homeJellyfinSave();">
           <input type="text" id="home-jellyfin-url" placeholder="http://192.168.1.10:8096" translate="no" maxlength="300" autocomplete="off" spellcheck="false" aria-label="Server address" data-t-aria-label="home.jellyfinUrl">
           <input type="password" id="home-jellyfin-key" placeholder="API key" data-t-placeholder="home.jellyfinKey" maxlength="64" autocomplete="new-password" spellcheck="false">

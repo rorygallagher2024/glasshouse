@@ -1512,14 +1512,18 @@ function handleHomeRoute(req, res, u, pathname) {
         st.launcherUpload = sideloadVia(req) !== null;
         // What the Home pane draws its colour previews' clock as.
         st.clockHour12 = clockHour12();
-        // Search's Jellyfin server: its address and whether a key is set, never the key.
-        st.searchJellyfin = homeModule.search.jellyfin.settings();
         // The Home tab also holds LG's Home's layout and hidden system apps, so
         // it is there wherever either is, Glasshouse Home or not (a B8).
         st.lgHomeAvailable = lgHomeLayoutAvailable() || tileHidingAvailable();
         // Open Home at power-on is on the Home tab too, wherever LG has it.
         if (st.lgHomeAvailable || st.homeAutoLaunch !== undefined) st.available = true;
-        withLgHome(function () {
+        // Search's Jellyfin servers: their addresses and names, never their keys,
+        // and whether the TV has the app their titles open in.
+        homeModule.search.jellyfinSettings(function (jf) {
+          st.searchJellyfin = jf;
+          withLgHome(afterLgHome);
+        });
+        function afterLgHome() {
           if (wants.indexOf('catalogue') === -1) return reply(st);
           homeModule.catalogue(function (c) {
             st.catalogue = c;
@@ -1529,7 +1533,7 @@ function handleHomeRoute(req, res, u, pathname) {
               reply(st);
             });
           });
-        });
+        }
         function withLgHome(next) {
           if (wants.indexOf('lghome') === -1 || !st.lgHomeAvailable) return next();
           lgHomeOptions(st.enabled, function (lg) {

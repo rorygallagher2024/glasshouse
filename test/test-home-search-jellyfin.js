@@ -30,6 +30,9 @@ function request(url, headers, ms, cb) {
   var other = url.indexOf(OTHER) === 0;
   var reply = /\/System\/Info$/.test(url) ? (other ? server.otherInfo : server.info)
     : /\/Items\?/.test(url) ? (other ? server.otherItems : server.items) : null;
+  if (server.certificate) return process.nextTick(function () { cb(null, 'certificate'); });
+  // A server asleep: it answers only long after LG has.
+  if (server.slowMs && /\/Items\?/.test(url)) return setTimeout(function () { cb(reply); }, server.slowMs);
   process.nextTick(function () { cb(reply); });
 }
 
@@ -62,7 +65,8 @@ function setUp(installed) {
     Subscription: FakeSubscription,
     apps: function (cb) { cb(installed.map(function (id) { return { id: id, title: id }; })); },
     opened: function (id) { calls.opened = id; },
-    jellyfin: { stateDir: dir, request: request }
+    jellyfin: { stateDir: dir, request: request },
+    jellyfinGraceMs: 50
   });
 }
 
@@ -204,6 +208,56 @@ var tests = [
         assert.equal(dune.minutes, 156);
         assert.equal(dune.genre, 'Science Fiction, Adventure');
         assert.equal(dune.poster, SERVER + '/Items/a1b2c3d4e5f60718293a4b5c6d7e8f90/Images/Primary?maxHeight=360&tag=tag1');
+        done();
+      });
+    });
+  },
+
+  function doesNotHoldLgsTitlesForASleepingServer(done) {
+    setUp(['amazon', 'org.litefin.app']);
+    saved(function () {
+      server.slowMs = 400;
+      var started = Date.now();
+      search.find('Dune', function (r) {
+        var took = Date.now() - started;
+        assert.ok(r.ok);
+        assert.ok(took < 300, 'LG\'s titles waited ' + took + ' ms');
+        assert.ok(r.results.length > 0, 'LG\'s titles are shown');
+        assert.ok(!r.results.some(function (t) { return t.title === 'Dune Home Videos'; }), 'the late server is left out');
+        // Its answer, when it comes, changes nothing.
+        setTimeout(done, 450);
+      });
+    });
+  },
+
+  function saysWhenTheCertificateWasRefused(done) {
+    setUp([]);
+    try { fs.unlinkSync(path.join(dir, 'home-jellyfin.json')); } catch (e) {}
+    server.certificate = true;
+    jellyfin.save({ url: 'https://jellyfin.example.net', key: KEY }, function (r) {
+      assert.ok(!r.ok);
+      assert.ok(/certificate/.test(r.error), r.error);
+      server.certificate = false;
+      jellyfin.save({ url: SERVER, key: '00000000000000000000000000000000' }, function (other) {
+        // Not to be confused with a server that does not answer.
+        server.info = null;
+        jellyfin.save({ url: SERVER, key: KEY }, function (silent) {
+          assert.ok(!/certificate/.test(silent.error), silent.error);
+          assert.ok(other.ok);
+          done();
+        });
+      });
+    });
+  },
+
+  function saysWhetherLitefinIsInstalled(done) {
+    setUp(['amazon']);
+    search.jellyfinSettings(function (without) {
+      assert.strictEqual(without.app, false);
+      setUp(['amazon', 'org.litefin.app']);
+      search.jellyfinSettings(function (withApp) {
+        assert.strictEqual(withApp.app, true);
+        assert.ok(Object.prototype.toString.call(withApp.servers) === '[object Array]');
         done();
       });
     });

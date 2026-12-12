@@ -30,7 +30,9 @@
  *
  * Where a Jellyfin server is set (lib/home-search-jellyfin), it is asked the
  * same query beside LG, and its films and series join LG's titles on the
- * Jellyfin app, a title on both as one.
+ * Jellyfin app, a title on both as one. LG's titles wait for the servers at
+ * most JELLYFIN_GRACE_MS after they come, so a server that is asleep or off
+ * delays a search by that, not by its whole timeout.
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -42,6 +44,9 @@ var DETAIL = 'com.webos.service.sdx/send';
 // LG's Search asks for 24 a category; it took under a second on a G3.
 var MAX_RESULTS = 24;
 var SEARCH_TIMEOUT_MS = 10000;
+// How long LG's titles wait for the Jellyfin servers once they have come.
+var JELLYFIN_GRACE_MS = 1000;
+var graceMs = JELLYFIN_GRACE_MS;
 var MAX_QUERY = 80;
 // The sdx services search and item detail use, whose host is looked up.
 var HOST_SERVICES = ['sdp_nlp', 'sdp_onnow'];
@@ -71,6 +76,7 @@ function init(opts) {
   enabledFn = opts.enabled || function () { return true; };
   appInfoLaunchFn = opts.appInfoLaunch || function () { return false; };
   blockedByFn = opts.blockedBy || function () { return null; };
+  graceMs = opts.jellyfinGraceMs || JELLYFIN_GRACE_MS;
   jellyfin.init(opts.jellyfin);
   listed = {};
   hosts = {};
@@ -246,6 +252,7 @@ function stopCurrent() {
   var c = current;
   current = null;
   clearTimeout(c.timer);
+  clearTimeout(c.graceTimer);
   c.sub.stop();
 }
 
@@ -262,7 +269,7 @@ function find(query, cb) {
     was({ ok: false, superseded: true });
   }
   // answered: the titles came, and are being matched to the TV's apps.
-  var mine = { cb: cb, timer: null, sub: null, answered: false, jellyfin: null, afterJellyfin: null };
+  var mine = { cb: cb, timer: null, sub: null, answered: false, jellyfin: null, afterJellyfin: null, graceTimer: null };
   function finish(r) {
     if (current !== mine) return;
     stopCurrent();
@@ -308,10 +315,34 @@ function find(query, cb) {
   mine.sub.start();
 }
 
-// cb once the Jellyfin server has answered, which it always does, if only with nothing.
+// cb once the Jellyfin servers have answered, or JELLYFIN_GRACE_MS on, whichever is first.
 function withJellyfin(mine, cb) {
   if (mine.jellyfin) return cb();
-  mine.afterJellyfin = cb;
+  var called = false;
+  function go() {
+    if (called) return;
+    called = true;
+    clearTimeout(mine.graceTimer);
+    // Too late: this search goes on without the servers' titles.
+    if (!mine.jellyfin) mine.jellyfin = [];
+    cb();
+  }
+  mine.afterJellyfin = go;
+  mine.graceTimer = setTimeout(go, graceMs);
+}
+
+/*
+ * Search's Jellyfin section, for the dashboards: the saved servers, and
+ * whether the TV has an app that opens their titles (app), as without one
+ * nothing from them shows.
+ */
+function jellyfinSettings(cb) {
+  var s = jellyfin.settings();
+  appsFn(function (apps) {
+    // null where the TV's app list could not be read: not said to be missing.
+    s.app = apps ? apps.some(function (a) { return a && jellyfin.handles(a.id); }) : null;
+    cb(s);
+  });
 }
 
 function answer(query, reply, mine, cb) {
@@ -495,5 +526,6 @@ module.exports = {
   find: find,
   open: open,
   blocked: blocked,
-  jellyfin: jellyfin
+  jellyfin: jellyfin,
+  jellyfinSettings: jellyfinSettings
 };

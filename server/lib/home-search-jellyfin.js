@@ -16,6 +16,7 @@
  *
  * Strict ES5: runs on node 0.12.
  */
+var fs = require('fs');
 var path = require('path');
 var http = require('http');
 var https = require('https');
@@ -33,6 +34,16 @@ var KEY_RE = /^[0-9a-f]{32}$/i;
 var ID_RE = /^[A-Za-z0-9-]{1,64}$/;
 
 var MAX_SERVERS = 5;
+
+/*
+ * Root certificates for a TV whose own list is too old for the server's
+ * certificate: webOS 4's Node 0.12 predates Let's Encrypt's ISRG Root X1. A
+ * request that fails the certificate check is tried once more with these, as
+ * lib/fetch does.
+ */
+var caFile = path.join(__dirname, 'ca-roots.pem');
+var caPem = null;
+var CERT_RE = /CERT|certificate|SELF_SIGNED|UNABLE_TO_(?:VERIFY|GET)|unable to (?:verify|get)/i;
 
 var stateDir = '/var/lib/tvweb';
 var requestFn = null;
@@ -104,7 +115,10 @@ function save(body, cb) {
   if (same === -1 && servers.length >= MAX_SERVERS) {
     return cb({ ok: false, error: msg('srv.home.jellyfinFull', 'at most {n} servers can be saved', { n: MAX_SERVERS }) });
   }
-  ask(url, key, '/System/Info', function (info) {
+  ask(url, key, '/System/Info', function (info, why) {
+    if (!info && why === 'certificate') {
+      return cb({ ok: false, error: msg('srv.home.jellyfinCert', 'the server\u2019s HTTPS certificate was not accepted: one it signed itself cannot be checked, so use http:// or a certificate from a public authority such as Let\u2019s Encrypt') });
+    }
     if (!info) return cb({ ok: false, error: msg('srv.home.jellyfinNoAnswer', 'the Jellyfin server did not answer with that address and key') });
     var server = { url: url, key: key, name: typeof info.ServerName === 'string' ? info.ServerName.slice(0, 80) : '' };
     // Read again: another save may have finished while this server answered.
@@ -134,13 +148,38 @@ function ask(base, key, pathQuery, cb) {
   requestFn(base + pathQuery, { Authorization: 'MediaBrowser Client="Glasshouse", Token="' + key + '"', Accept: 'application/json' }, timeoutMs, cb);
 }
 
-// cb(parsed JSON) for a 200 answer, cb(null) for anything else.
+function bundledRoots() {
+  if (caPem === null) {
+    try { caPem = fs.readFileSync(caFile, 'utf8'); } catch (e) { caPem = ''; }
+  }
+  return caPem;
+}
+
+/*
+ * cb(parsed JSON) for a 200 answer, cb(null, why) for anything else, where why
+ * is 'certificate' when the HTTPS certificate was refused, with Glasshouse's
+ * own root certificates too.
+ */
 function get(address, headers, ms, cb) {
+  request(address, headers, ms, null, function (v, err) {
+    if (v || !err || !CERT_RE.test(String(err.code || '') + ' ' + String(err.message || ''))) return cb(v);
+    var roots = bundledRoots();
+    if (!roots) return cb(null, 'certificate');
+    request(address, headers, ms, roots, function (again, err2) {
+      if (again) return cb(again);
+      cb(null, err2 && CERT_RE.test(String(err2.code || '') + ' ' + String(err2.message || '')) ? 'certificate' : undefined);
+    });
+  });
+}
+
+// cb(parsed JSON) for a 200 answer, cb(null, error) for anything else.
+function request(address, headers, ms, ca, cb) {
   var done = false;
-  function finish(v) { if (!done) { done = true; cb(v); } }
+  function finish(v, err) { if (!done) { done = true; cb(v, err); } }
   /** @type {any} */
   var opts = urlLib.parse(address);
   opts.headers = headers;
+  if (ca) opts.ca = [ca];
   var req;
   try {
     req = (opts.protocol === 'https:' ? https : http).get(opts, function (res) {
@@ -157,8 +196,8 @@ function get(address, headers, ms, cb) {
       });
       res.on('error', function () { finish(null); });
     });
-  } catch (e) { return finish(null); }
-  req.on('error', function () { finish(null); });
+  } catch (e) { return finish(null, e); }
+  req.on('error', function (e) { finish(null, e); });
   req.setTimeout(ms, function () { req.abort(); finish(null); });
 }
 

@@ -2378,6 +2378,8 @@ function renderHomeJellyfin(st) {
   const servers = (jf && jf.servers) || [];
   const can = homeWritable() && !homeJellyfinBusy;
   const full = servers.length >= ((jf && jf.max) || 5);
+  // Without the app, the servers' titles never show: false only where the TV's app list was read.
+  q('home-jellyfin-noapp').hidden = !jf || jf.app !== false;
   const url = q('home-jellyfin-url'), key = q('home-jellyfin-key');
   [url, key, q('home-jellyfin-save')].forEach(el => { el.disabled = !can || full; });
   if (full) q('home-jellyfin-note').textContent = t('home.jellyfinFull', 'The most servers there can be are saved. Remove one to add another.');

@@ -223,7 +223,10 @@ servers saved under **Search** on the web dashboard, up to five, are kept with
 their addresses and API keys in `/var/lib/tvweb/home-jellyfin.json` (readable
 by root only), the keys never sent back to the dashboards, and each query also
 goes to every saved server's `/Items`; a title found there opens Litefin
-(`org.litefin.app`) with the item's Jellyfin id as its launch parameter.
+(`org.litefin.app`) with the item's Jellyfin id as its launch parameter. LG's
+titles wait at most a second for the servers after they arrive. An `https://`
+server whose certificate fails the TV's own check is tried once more with
+`lib/ca-roots.pem`, as `lib/fetch.js` does.
 
 Aborted package uploads close their staging file even when the abort arrives
 before the file opens on Node 0.12, then remove the file.
