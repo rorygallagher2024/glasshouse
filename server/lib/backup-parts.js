@@ -276,14 +276,17 @@ var PARTS = [
     action: 'remoteKey',
     valid: function (v) {
       return isObject(v) && Object.keys(v).every(function (k) {
-        return v[k] === null || (typeof v[k] === 'string' && v[k].length <= 200);
+        var target = v[k];
+        return target === null || (typeof target === 'string' && target.length <= 200) ||
+          (/^(red|green|yellow|blue)$/.test(k) && isObject(target) &&
+            typeof target.id === 'string' && target.id.length > 0 && target.id.length <= 200 && target.passKey === true);
       });
     },
     read: function (cb) {
       remoteKeys.getRemoteKeys(function (r) {
         if (!r || !r.supported) return cb(undefined);
         var out = {};
-        (r.keys || []).forEach(function (k) { out[k.key] = k.action === 'lg' ? null : k.action === 'nothing' ? '' : k.id; });
+        (r.keys || []).forEach(function (k) { out[k.key] = k.action === 'lg' ? null : k.action === 'nothing' ? '' : k.passKey ? { id: k.id, passKey: true } : k.id; });
         cb(out);
       });
     },
@@ -294,15 +297,18 @@ var PARTS = [
     },
     // A key set to an app this TV lacks is refused by setRemoteKey, and named.
     write: function (v, cb, current) {
-      var keys = Object.keys(v).filter(function (k) { return v[k] !== current[k]; });
+      var keys = Object.keys(v).filter(function (k) {
+        return v[k] !== current[k] && !(isObject(v[k]) && isObject(current[k]) && v[k].id === current[k].id);
+      });
       var failed = [];
       (function next(i) {
         if (i >= keys.length) return cb({ ok: !failed.length, error: failed.length ? failed.join(', ') : undefined });
-        var to = v[keys[i]];
+        var target = v[keys[i]];
+        var to = isObject(target) ? target.id : target;
         remoteKeys.setRemoteKey(keys[i], to === null ? 'lg' : to === '' ? 'nothing' : 'open', to || '', function (r) {
           if (!r || !r.ok) failed.push(keys[i]);
           next(i + 1);
-        });
+        }, isObject(target));
       })(0);
     }
   },

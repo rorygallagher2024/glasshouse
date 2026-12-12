@@ -222,6 +222,26 @@ step(function (next) {
 });
 
 step(function (next) {
+  var app = 'youtube.leanback.v4';
+  rk.setRemoteKey('red', 'open', app, guard(function (result) {
+    assert.strictEqual(result.ok, true);
+    rk.getRemoteKeys(guard(function (remote) {
+      var red = remote.keys.filter(function (key) { return key.key === 'red'; })[0];
+      assert.strictEqual(red.passKey, true);
+      var filter = loadFilter();
+      assert.strictEqual(filter.handle(1004, true, false), 'accepted');
+      assert.deepEqual(filter.launched, [{ id: app, params: '{"remoteKey":"red"}' }]);
+      rk.setRemoteKey('red', 'lg', '', guard(function (reset) {
+        assert.strictEqual(reset.ok, true);
+        assert.strictEqual(tv.keys.launchKeys, undefined);
+        console.log('  \u2713 a colour shortcut can pass the pressed colour to an app');
+        next();
+      }));
+    }));
+  }), true);
+});
+
+step(function (next) {
   var f = loadFilter();
   rk.setRemoteKey('guide', 'nothing', '', guard(function (s) {
     assert.strictEqual(s.ok, true);

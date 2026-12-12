@@ -1,4 +1,7 @@
 {
+ "apps.remoteKeys.passKey": {"from": "Pass button colour to app", "text": "Enviar el color del botón a la aplicación"},
+ "apps.remoteKeys.passKeyDesc": {"from": "Lets a compatible app do something different for each colour.", "text": "Permite que una aplicación compatible realice una acción diferente para cada color."},
+ "srv.remoteKeys.passKeyUnsupported": {"from": "Only colour keys opening an app support this launch option on this TV", "text": "En este televisor, esta opción solo está disponible para los botones de color que abren una aplicación."},
  "apps.pages.browser": {"from": "Open pages in", "text": "Abrir las páginas en"},
  "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal y los lanzadores propios abren las páginas guardadas en este navegador. La pantalla de inicio de LG las abre en el navegador de LG."},
  "apps.remoteKeys.observedColor": {"text": "Glasshouse debe estar en ejecución para usar este acceso directo. La tecla puede seguir realizando su acción original en la aplicación actual.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},

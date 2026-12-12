@@ -1,4 +1,7 @@
 {
+ "apps.remoteKeys.passKey": {"from": "Pass button colour to app", "text": "Skicka knappens färg till appen"},
+ "apps.remoteKeys.passKeyDesc": {"from": "Lets a compatible app do something different for each colour.", "text": "En kompatibel app kan göra olika saker för olika färger."},
+ "srv.remoteKeys.passKeyUnsupported": {"from": "Only colour keys opening an app support this launch option on this TV", "text": "På den här TV:n gäller alternativet bara färgknappar som öppnar en app."},
  "apps.pages.browser": {"from": "Open pages in", "text": "Öppna sidor i"},
  "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal och anpassade startskärmar öppnar sparade sidor i den här webbläsaren. LG:s hemskärm öppnar dem i LG:s webbläsare."},
  "apps.remote.desc": {"from": "Hides buttons your remote does not have. Off, the Buttons on other remotes section comes back. Keys you have changed always stay visible.", "text": "Döljer knappar som din fjärrkontroll saknar. Av kommer avsnittet Knappar på andra fjärrkontroller tillbaka. Knappar du har ändrat syns alltid."},
