@@ -3501,7 +3501,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // depth 0 is far and small, 1 near and big.
       var depth = Math.random();
       var size = 3 + Math.round(depth * depth * 9);
-      var fall = Math.round(26 - depth * 14 + Math.random() * 6);
+      // 22 to 40 s down the screen: Home draws about 40 frames a second on a C6
+      // (webOS 11.1), many 33 to 67 ms apart with or without snow, and a slow
+      // flake moves too little in one of those to be seen jumping.
+      var fall = Math.round(34 - depth * 12 + Math.random() * 6);
       var col = document.createElement('b');
       if (Math.random() < 0.35) col.className = 'wide';
       col.style.left = (Math.random() * 100).toFixed(2) + '%';
