@@ -425,7 +425,9 @@ function testLsmReadyHeldOverReload() {
   services.toggleService('voice', true, function (r0) {
     assert.strictEqual(r0.ok, true);
     assert.strictEqual(atReload.length, 1, 'one reload');
-    assert.deepStrictEqual(atReload[0], { flag: false, conf: null }, 'no drop-in or flag without lsm-ready');
+    // Node 0.10 and 0.12 (webOS 4) have no deepStrictEqual.
+    assert.strictEqual(atReload[0].flag, false, 'no flag without lsm-ready');
+    assert.strictEqual(atReload[0].conf, null, 'no drop-in without lsm-ready');
     // The boot hook checks for the unit itself, as it runs before the server.
     var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
     var reload = hook.indexOf('systemctl daemon-reload');
