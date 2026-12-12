@@ -101,7 +101,7 @@ Multiple channels and groups can be selected across searches and filters:
 
 ## Full-screen player and controls
 
-When opening a channel from the IPTV row or live preview, playback opens full screen:
+Opening a channel from the IPTV row or a live preview fills the screen in every clock position, including the centred clock in the **Bottom Dock** layout.
 
 * **Remote navigation:**
     * **OK:** Shows the programme band at the bottom, and hides it again. It has the channel's logo, number and name, the programme on now with its times above its progress bar, what is next under it, and one line along the screen's bottom with the channel's place in its group, the stream's format and the keys' hints, each as the key and what it does ("Green: Sound track").
