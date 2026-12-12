@@ -4678,7 +4678,7 @@
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Hlas Home Assistantu na této televizi není k dispozici"},
  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Hlas Home Assistantu"},
  "home.snow": {"from": "Snow", "text": "Sníh"},
- "home.snowDesc": {"from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Sněhové vločky pomalu padají přes tapetu, za řadami, každá svým tempem a velikostí. „Když sněží“ se řídí počasím na Home, z Home Assistant nebo z internetu, a skončí, když přestane sněžit."},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Sněhové vločky pomalu padají přes Home, každá svým tempem a velikostí. „Když sněží“ se řídí počasím na Home, z Home Assistant nebo z internetu, a skončí, když přestane sněžit."},
  "home.snow.off": {"from": "Off", "text": "Vypnuto"},
  "home.snow.december": {"from": "In December", "text": "V prosinci"},
  "home.snow.on": {"from": "Always", "text": "Vždy"},

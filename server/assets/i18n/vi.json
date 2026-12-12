@@ -4540,7 +4540,7 @@
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Giọng nói Home Assistant không khả dụng trên TV này"},
  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Giọng nói Home Assistant"},
  "home.snow": {"from": "Snow", "text": "Tuyết"},
- "home.snowDesc": {"from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Những bông tuyết rơi chậm trên hình nền, phía sau các hàng, mỗi bông một nhịp và một kích cỡ. \"Khi có tuyết\" theo thời tiết trên Home, từ Home Assistant hoặc internet, và dừng khi hết tuyết."},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Những bông tuyết rơi chậm trên Home, mỗi bông một nhịp và một kích cỡ. \"Khi có tuyết\" theo thời tiết trên Home, từ Home Assistant hoặc internet, và dừng khi hết tuyết."},
  "home.snow.off": {"from": "Off", "text": "Tắt"},
  "home.snow.december": {"from": "In December", "text": "Vào tháng 12"},
  "home.snow.on": {"from": "Always", "text": "Luôn luôn"},

@@ -47,17 +47,18 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
   text-shadow:0 2px 8px #000,0 0 18px #000;pointer-events:none}
 
 /*
- * Snow (layout.snow): flakes over the wallpaper and its scrim, under everything
- * after them. Each flake is a column as tall as the screen with its flake at
- * the foot, slid from a screen above to just below it while it sways, in one
- * transform the compositor runs without the page's script. One animated layer
- * a flake: a fall and a sway of their own each, 84 layers in all, did not
- * keep up on a C6 (webOS 11.1). Nearer flakes are bigger, brighter and
- * faster. Held still under the screen saver, and gone while a channel plays.
+ * Snow (layout.snow): flakes over the whole view, the rows included, gone
+ * while a channel, the guide or a panel is up. Each flake is a column as tall
+ * as the screen with its flake at the foot, slid from a screen above to just
+ * below it while it sways, in one transform the compositor runs without the
+ * page's script. Nearer flakes are bigger, brighter and faster. Held still
+ * under the screen saver. Measured on a C6 (webOS 11.1): a fall and a sway
+ * animated apart, 84 layers, stuttered; so did flakes behind the rows once
+ * snow had settled on the tiles, each tile over a moving flake a layer.
  */
-#snow{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;pointer-events:none;display:none}
+#snow{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;overflow:hidden;pointer-events:none;display:none}
 .snow #snow{display:block}
-.snow.playing #snow{display:none}
+.snow.playing #snow,.snow.guiding #snow,.snow.adding #snow,.snow.finding #snow,.snow.folder #snow,.snow.recents #snow,.snow.arranging #snow{display:none}
 #snow b{position:absolute;top:0;height:100%;will-change:transform;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
 #snow b.wide{-webkit-animation-name:snowfallwide;animation-name:snowfallwide}
 #snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff}

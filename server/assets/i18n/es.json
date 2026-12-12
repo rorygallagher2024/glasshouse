@@ -4524,7 +4524,7 @@
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "La voz de Home Assistant no está disponible en este televisor"},
  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Voz de Home Assistant"},
  "home.snow": {"from": "Snow", "text": "Nieve"},
- "home.snowDesc": {"from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Copos de nieve caen despacio sobre el fondo de pantalla, detrás de las filas, cada uno a su ritmo y tamaño. «Cuando nieva» sigue el tiempo de Home, de Home Assistant o de internet, y se detiene cuando deja de nevar."},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Copos de nieve caen despacio sobre Home, cada uno a su ritmo y tamaño. «Cuando nieva» sigue el tiempo de Home, de Home Assistant o de internet, y se detiene cuando deja de nevar."},
  "home.snow.off": {"from": "Off", "text": "Desactivada"},
  "home.snow.december": {"from": "In December", "text": "En diciembre"},
  "home.snow.on": {"from": "Always", "text": "Siempre"},

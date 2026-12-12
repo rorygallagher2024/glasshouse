@@ -4677,7 +4677,7 @@
  "srv.haVoice.unavailable": {"from": "Home Assistant voice is not available on this TV", "text": "Home Assistantin puhe ei ole käytettävissä tässä televisiossa"},
  "srv.remoteKeys.haVoice": {"from": "Home Assistant voice", "text": "Home Assistantin puhe"},
  "home.snow": {"from": "Snow", "text": "Lumi"},
- "home.snowDesc": {"from": "Snowflakes drift slowly down over the wallpaper, behind the rows, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Lumihiutaleet leijailevat hitaasti taustakuvan yli rivien takana, kukin omaa tahtiaan ja omankokoisena. \"Kun sataa lunta\" seuraa Homen säätä Home Assistantista tai internetistä ja loppuu, kun lumisade loppuu."},
+ "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Lumihiutaleet leijailevat hitaasti Homen yli, kukin omaa tahtiaan ja omankokoisena. \"Kun sataa lunta\" seuraa Homen säätä Home Assistantista tai internetistä ja loppuu, kun lumisade loppuu."},
  "home.snow.off": {"from": "Off", "text": "Pois"},
  "home.snow.december": {"from": "In December", "text": "Joulukuussa"},
  "home.snow.on": {"from": "Always", "text": "Aina"},
