@@ -4950,6 +4950,7 @@ Measured on 12 December 2026 on an OLED77C64LA with an LGE MR26GC Magic Remote, 
 - The socket carries 16 kHz, 16-bit mono PCM: 3.7 s in 4 s while the button was held, speech peaking at about half of full scale.
 - `setting/getActivation` answers `activationState: false` and `micSwitchStatus: "high"`; the stream opens all the same.
 - `tv.sh capture` over HDMI 1 captured the HDMI picture, not black.
+- An overlay web app takes the remote's keys while it is up: Back pressed in YouTube with an overlay up reached the overlay, and YouTube saw nothing.
 
 ## Voice control services and dynamic helpers (C2, webOS 9.2.2)
 
