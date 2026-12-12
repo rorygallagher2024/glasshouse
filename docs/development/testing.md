@@ -683,6 +683,8 @@ a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
 
+`test-iptv.js` checks the Tvheadend login from the playlist request through native MPEG-TS playback. It verifies that the relay omits credentials after a redirect and passes through the upstream bytes. `test-home-iptv.js` checks that a still first frame does not dismiss the connecting screen until the playback clock advances.
+
 `test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a
 connection's PES packets pass in order. A PES cut short by the close comes whole
