@@ -88,7 +88,12 @@ function init(opts) {
 
 // Starts or stops following, as the setting is. Called at start and at each switch.
 function refresh() {
-  if (enabledFn()) return start();
+  if (enabledFn()) {
+    // Already following, as the filter's bar was offered before configd said this is webOS 11:
+    // told again, so the overlay takes over now rather than at the next change of output.
+    if (running) followingFn(arc);
+    return start();
+  }
   if (running) {
     stop();
     clearLevel();
