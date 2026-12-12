@@ -261,7 +261,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(osdPoll);
     osdPoll = null;
     osdOpen = false;
-    document.body.className = '';
+    // Only osdon goes: without its style's class, an upright bar would fade out
+    // from the horizontal one's place, low on the screen.
+    document.body.className = osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
     // Not closed for real if a press shows the bar again while it fades (osdShow).
     clearTimeout(osdCloseTimer);
     osdCloseTimer = setTimeout(function () { window.close(); }, 170);
