@@ -6833,11 +6833,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   $('newsRun').addEventListener('animationiteration', newsRunEnded);
   setInterval(function () {
     renderNow(); updateWall(); if (!document.hidden) refreshPicture();
-    if (iptv.guide.open) {
-      // Left open, it reads the schedule afresh now and then.
-      if (Date.now() - iptv.guide.loadedAt > iptv.GUIDE_CACHE_MS) iptv.clearGuideCache();
-      iptv.renderGuide();
-    }
+    // Back from playback can reuse a recent schedule. Release older listings even while closed.
+    if (iptv.guide.loadedAt && Date.now() - iptv.guide.loadedAt >= iptv.GUIDE_CACHE_MS) iptv.clearGuideCache();
+    if (iptv.guide.open) iptv.renderGuide();
   }, 15000);
   // The programmes' progress bars move on every minute, whatever the replies.
   setInterval(function () {
