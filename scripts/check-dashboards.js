@@ -5424,6 +5424,10 @@ async function visitSaverEntitySlots(browser, base, problems) {
     await list1.locator('.ha-pk-search').press('Escape');
     if (!(await page.locator('.ha-pk-modal').isHidden())) fail('Escape did not close the open entity picker');
     if (await page.locator('#ha-modal').isHidden()) fail('Escape closed the parent modal instead of only the entity picker');
+    if (await page.locator('.ha-pk-modal .ha-pk-opt').count()) fail('closed picker kept its result rows');
+    await page.locator('button[onclick*="ssHaToggle"][onclick*="sensor_1"]').click();
+    await list1.locator('.ha-pk-opt[data-entity="sensor.living_room"]').waitFor({ timeout: 3000 });
+    await list1.locator('.ha-pk-search').press('Escape');
   } catch (e) {
     fail(e.message);
   } finally {

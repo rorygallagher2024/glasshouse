@@ -420,7 +420,16 @@ function haPickerCloseAll(focusBack) {
   const cfg = key && haPickerConfigs[key];
   const inp = cfg && cfg.inputId ? document.getElementById(cfg.inputId) : null;
   if (inp) inp.setAttribute('aria-expanded', 'false');
-  if (haPickerModal) haPickerModal.hidden = true;
+  if (haPickerModal) {
+    haPickerModal.hidden = true;
+    // Scrolling can leave thousands of rows in the shared dialog. Reopening rebuilds them.
+    haPickerModal.querySelector('.ha-pk-body').textContent = '';
+    haPickerModal.querySelector('.ha-pk-areas').textContent = '';
+    haPickerModal.querySelector('.ha-pk-chips').textContent = '';
+  }
+  haPickerState.matches = [];
+  haPickerState.domainCounts = Object.create(null);
+  haPickerState.areaCounts = Object.create(null);
   document.documentElement.classList.remove('ha-pk-lock');
   haPickerState.key = '';
   haPickerState.kbIndex = -1;
