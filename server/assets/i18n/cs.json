@@ -1469,6 +1469,7 @@
  "home.tv.noPlaylists": {"from": "Add a playlist on the dashboard’s IPTV tab first.", "text": "Nejprve přidejte playlist na kartě IPTV v ovládacím panelu."},
  "home.tv.noPrevious": {"from": "No other channel watched yet", "text": "Zatím nebyl sledován žádný jiný kanál"},
  "home.tv.noStream": {"from": "This channel isn’t playing", "text": "Tento kanál se nepřehrává"},
+ "home.tv.tunerBusy": {"text": "Všechny tunery jsou obsazené", "from": "All tuners are busy"},
  "home.tv.noSubtitles": {"from": "This channel has no subtitles here", "text": "Tento kanál tady nemá titulky"},
  "home.tv.notReady": {"from": "Your playlist is still being read. Try again in a minute.", "text": "Váš playlist se ještě načítá. Zkuste to za minutu."},
  "home.tv.nothing": {"from": "Nothing matches.", "text": "Nic neodpovídá."},

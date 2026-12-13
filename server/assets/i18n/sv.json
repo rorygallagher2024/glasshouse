@@ -1204,6 +1204,7 @@
  "home.tv.noPause": {"from": "This channel can’t pause now", "text": "Den här kanalen kan inte pausas nu"},
  "home.tv.noPlaylists": {"text": "Lägg först till en spellista under fliken IPTV i panelen.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"from": "This channel isn’t playing", "text": "Den här kanalen spelas inte"},
+ "home.tv.tunerBusy": {"text": "Alla mottagare är upptagna", "from": "All tuners are busy"},
  "home.tv.notReady": {"from": "Your playlist is still being read. Try again in a minute.", "text": "Din spellista läses fortfarande. Försök igen om en minut."},
  "home.tv.nothing": {"from": "Nothing matches.", "text": "Inget matchar."},
  "home.tv.onNow": {"from": "On now", "text": "Visas nu"},

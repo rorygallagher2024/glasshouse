@@ -1204,6 +1204,7 @@
  "home.tv.noPause": {"text": "Hiện không thể tạm dừng kênh này", "from": "This channel can’t pause now"},
  "home.tv.noPlaylists": {"text": "Trước tiên hãy thêm danh sách phát trên tab IPTV của bảng điều khiển.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"text": "Kênh này hiện không phát", "from": "This channel isn’t playing"},
+ "home.tv.tunerBusy": {"text": "Tất cả bộ thu đều đang bận", "from": "All tuners are busy"},
  "home.tv.notReady": {"text": "Danh sách phát của bạn vẫn đang được đọc. Hãy thử lại sau ít phút.", "from": "Your playlist is still being read. Try again in a minute."},
  "home.tv.nothing": {"text": "Không có kết quả phù hợp.", "from": "Nothing matches."},
  "home.tv.onNow": {"text": "Đang phát", "from": "On now"},

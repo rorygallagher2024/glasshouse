@@ -2875,6 +2875,7 @@
  "home.tv.noNumber": {"text": "Нет канала {n}", "from": "No channel {n}"},
  "home.tv.noPlaylists": {"text": "Сначала добавьте плейлист на вкладке «IPTV» панели управления.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"text": "Этот канал не воспроизводится", "from": "This channel isn’t playing"},
+ "home.tv.tunerBusy": {"text": "Все тюнеры заняты", "from": "All tuners are busy"},
  "home.tv.notReady": {"text": "Плейлист ещё читается. Повторите попытку через минуту.", "from": "Your playlist is still being read. Try again in a minute."},
  "home.tv.nothing": {"text": "Совпадений нет.", "from": "Nothing matches."},
  "home.tv.onNow": {"text": "Сейчас в эфире", "from": "On now"},

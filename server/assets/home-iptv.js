@@ -683,7 +683,7 @@
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
       var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + sound, function (r) {
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r) {
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;

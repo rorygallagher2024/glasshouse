@@ -47,8 +47,13 @@ var provider = http.createServer(function (req, res) {
   var u = req.url;
   hits[u.split('?')[0]] = (hits[u.split('?')[0]] || 0) + 1;
   var base = 'http://127.0.0.1:' + provider.address().port;
+  if (u === '/auto/v1.2') {
+    res.writeHead(503, { 'X-HDHomeRun-Error': '805 All Tuners In Use' });
+    return res.end();
+  }
   if (u === '/lineup.json') return res.end(JSON.stringify([
-    { GuideNumber: '1.2', GuideName: 'HDHR One', URL: base + '/auto/v1.2' },
+    { GuideNumber: '1.2', GuideName: 'HDHR One', VideoCodec: 'H264', URL: base + '/auto/v1.2' },
+    { GuideNumber: '4', GuideName: 'HDHR SD', VideoCodec: 'MPEG2', URL: base + '/auto/v4' },
     { GuideNumber: '2', GuideName: 'Protected', URL: base + '/auto/v2', DRM: 1 },
     { GuideNumber: '3', GuideName: 'Other host', URL: 'http://example.invalid:5004/auto/v3' }
   ]));
@@ -662,24 +667,49 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
   });
 });
 
-step('HDHomeRun imports playable channels for native MPEG-TS playback', function (done) {
+step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a fresh tune', function (done) {
   iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base }, function (r) {
     assert.ok(r.ok);
     var id = r.id;
     wait(function () { return playlistOf(id).ready && idle(); }, function () {
       iptv.browse(id, null, 0, function (found) {
-        assert.strictEqual(found.channels.length, 1);
-        var c = found.channels[0];
+        assert.strictEqual(found.channels.length, 2);
+        var c = found.channels[0], sd = found.channels[1];
         assert.strictEqual(c.number, '1.2');
-        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }] }, function (selected) {
+        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }] }, function (selected) {
           assert.ok(selected.ok);
           wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
             iptv.playUrl(id, c.key, false, function (stream) {
               assert.strictEqual(stream.format, 'ts');
-              assert.strictEqual(stream.url, base + '/auto/v1.2');
-              assert.strictEqual(stream.relay, undefined);
-              iptv.playlistsAction({ action: 'remove', id: id }, function () { done(); });
-            });
+              var relay = '/api/iptv/relay?pl=' + id + '&key=';
+              assert.strictEqual(stream.url, relay + c.key + '&audio=42');
+              assert.strictEqual(stream.relay, stream.url);
+              assert.strictEqual(stream.tracks, 'relay');
+              iptv.playUrl(id, sd.key, true, function (native) {
+                assert.strictEqual(native.url, relay + sd.key);
+                assert.strictEqual(native.relay, undefined);
+                assert.strictEqual(native.tracks, 'relay');
+              });
+              var server = http.createServer(function (req, res) {
+                iptv.relay(id, c.key, req, res);
+              });
+              server.listen(0, '127.0.0.1', function () {
+                http.get({ host: '127.0.0.1', port: server.address().port, path: stream.url, agent: false }, function (res) {
+                  assert.strictEqual(res.statusCode, 503);
+                  res.resume();
+                  res.on('end', function () {
+                    server.close();
+                    iptv.playUrl(id, c.key, true, function (busy) {
+                      assert.strictEqual(busy.error, 'tuner-busy');
+                    }, '', null, true);
+                    iptv.playUrl(id, c.key, true, function (fresh) {
+                      assert.strictEqual(fresh.url, relay + c.key);
+                      iptv.playlistsAction({ action: 'remove', id: id }, function () { done(); });
+                    });
+                  });
+                });
+              });
+            }, '', { audio: 42 });
           });
         });
       });

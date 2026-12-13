@@ -2892,6 +2892,7 @@
  "home.tv.noNumber": {"text": "Brak kanału {n}", "from": "No channel {n}"},
  "home.tv.noPlaylists": {"text": "Najpierw dodaj listę odtwarzania na karcie IPTV w panelu.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"text": "Ten kanał się nie odtwarza", "from": "This channel isn’t playing"},
+ "home.tv.tunerBusy": {"text": "Wszystkie tunery są zajęte", "from": "All tuners are busy"},
  "home.tv.notReady": {"text": "Lista odtwarzania jest jeszcze odczytywana. Spróbuj ponownie za chwilę.", "from": "Your playlist is still being read. Try again in a minute."},
  "home.tv.nothing": {"text": "Brak dopasowań.", "from": "Nothing matches."},
  "home.tv.onNow": {"text": "Teraz na antenie", "from": "On now"},

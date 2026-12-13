@@ -2875,6 +2875,7 @@
  "home.tv.noNumber": {"text": "Não existe o canal {n}", "from": "No channel {n}"},
  "home.tv.noPlaylists": {"text": "Adicione primeiro uma lista no separador IPTV do painel.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"text": "Este canal não está a ser reproduzido", "from": "This channel isn’t playing"},
+ "home.tv.tunerBusy": {"text": "Todos os sintonizadores estão ocupados", "from": "All tuners are busy"},
  "home.tv.notReady": {"text": "A sua lista ainda está a ser lida. Tente novamente dentro de um minuto.", "from": "Your playlist is still being read. Try again in a minute."},
  "home.tv.nothing": {"text": "Sem correspondências.", "from": "Nothing matches."},
  "home.tv.onNow": {"text": "A dar agora", "from": "On now"},

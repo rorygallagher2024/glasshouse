@@ -2876,6 +2876,7 @@
  "home.tv.noNumber": {"text": "لا توجد قناة برقم {n}", "from": "No channel {n}"},
  "home.tv.noPlaylists": {"text": "أضف قائمة تشغيل أولاً من علامة تبويب IPTV في لوحة التحكّم.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"text": "هذه القناة لا تعمل", "from": "This channel isn’t playing"},
+ "home.tv.tunerBusy": {"text": "جميع الموالفات مشغولة", "from": "All tuners are busy"},
  "home.tv.notReady": {"text": "ما زالت قراءة قائمة التشغيل جارية. حاول مجدداً بعد دقيقة.", "from": "Your playlist is still being read. Try again in a minute."},
  "home.tv.nothing": {"text": "لا توجد نتائج مطابقة.", "from": "Nothing matches."},
  "home.tv.onNow": {"text": "يُعرض الآن", "from": "On now"},

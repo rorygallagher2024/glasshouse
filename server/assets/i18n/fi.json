@@ -1443,6 +1443,7 @@
  "home.tv.noPause": {"from": "This channel can’t pause now", "text": "Tätä kanavaa ei voi nyt pysäyttää"},
  "home.tv.noPlaylists": {"text": "Lisää ensin soittolista hallintapaneelin IPTV-välilehdellä.", "from": "Add a playlist on the dashboard’s IPTV tab first."},
  "home.tv.noStream": {"from": "This channel isn’t playing", "text": "Tämä kanava ei toistu"},
+ "home.tv.tunerBusy": {"text": "Kaikki virittimet ovat käytössä", "from": "All tuners are busy"},
  "home.tv.notReady": {"from": "Your playlist is still being read. Try again in a minute.", "text": "Soittolistaasi luetaan vielä. Yritä uudelleen minuutin kuluttua."},
  "home.tv.nothing": {"from": "Nothing matches.", "text": "Ei osumia."},
  "home.tv.onNow": {"from": "On now", "text": "Nyt menossa"},
