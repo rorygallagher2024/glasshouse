@@ -1327,7 +1327,8 @@ measurements behind each choice are in
 The Home Assistant bar's app (`assets/habar-app/`) carries no page of its
 own: it loads `assets/habar.html` from the server once, as it starts, and a
 preloaded copy outlives a server restart. So `lib/habar.js` names the page
-it serves by a hash of its text, in `/api/ha/bar/state` and in
+it serves by a hash of its text and of the entity card it loads
+(`assets/ha-card.js` and `ha-card.css`, shared with Glasshouse Home), in `/api/ha/bar/state` and in
 `/api/ha/bar/page`, which the hidden page reads each minute without Home
 Assistant being asked. Where the hash differs from the one the page first
 saw, the page loads itself again as preloaded: at once while hidden, else

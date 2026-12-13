@@ -16,6 +16,11 @@
  * the top of the screen. It goes after a time that grows with the answer's
  * length, up to 20 s.
  *
+ * Where the compositor gives the filter no view to draw in (webOS 4, a B8 on
+ * 4.4.3: its filters get LG's views only as stand-ins, with no parent), the
+ * press opens the input bar's app instead, which draws the same card in its
+ * page from the server's /api/havoice/card (assets/inputbar-app).
+ *
  * Its words come from the server: the labels in glasshouse.remoteKeys
  * (voiceLabels) and everything else in glasshouse.voice, so they are in the
  * TV's language.
@@ -286,7 +291,7 @@ var CARD_QML = [
  * The filter's part: the card made once beside LG's volume view, the press
  * and release posted to the server, and glasshouse.voice followed.
  */
-function filterSource(port) {
+function filterSource(port, appId) {
   return [
     'var glasshouseVoiceCard = null;',
     'var glasshouseVoicePress = 0;',
@@ -325,6 +330,10 @@ function filterSource(port) {
     '    if (pressed) {',
     '        var card = glasshouseVoiceMake();',
     '        if (card) card.listen(glasshouseVoiceLabels.listening || "");',
+    // webOS 4 gives its filters no view to draw in (a B8, 4.4.3): the input bar's app draws the card instead.
+    '        else if (' + JSON.stringify(!!appId) + ') {',
+    '            try { applicationManager.launch(' + JSON.stringify(appId || '') + ', JSON.stringify({ "glasshouse": "voice" })); } catch (e) {}',
+    '        }',
     '        glasshouseVoicePost({ "press": ++glasshouseVoicePress });',
     '    } else {',
     '        glasshouseVoicePost({ "release": glasshouseVoicePress });',

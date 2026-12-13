@@ -822,7 +822,9 @@ function levelBarShown() {
 // Whether a key set to id needs the bar's app: it opens the bar, or shows a
 // level bar, which only a TV offered the input bar shows (not webOS 11).
 function needsBarApp(id) {
-  return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable());
+  return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable()) ||
+    // webOS 4's filter cannot draw the voice card, so the bar's app does (lib/voicecard).
+    (id === HA_VOICE && webosMajor === 4);
 }
 
 /*
@@ -950,7 +952,7 @@ function filterSource() {
     'var glasshouseGuideApp = "";',
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
-    voiceCard.filterSource(serverPort),
+    voiceCard.filterSource(serverPort, INPUT_BAR),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',

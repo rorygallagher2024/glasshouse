@@ -28,15 +28,25 @@
  * than asking LG and failing. The saved Search setting is kept, so search
  * comes back when the blocker changes.
  *
+ * Where a Jellyfin server is set (lib/home-search-jellyfin), it is asked the
+ * same query beside LG, and its films and series join LG's titles on the
+ * Jellyfin app, a title on both as one. LG's titles wait for the servers at
+ * most JELLYFIN_GRACE_MS after they come, so a server that is asleep or off
+ * delays a search by that, not by its whole timeout.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var msg = require('./say').msg;
+var jellyfin = require('./home-search-jellyfin');
 
 var SEARCH = 'com.webos.service.nlpmanager/search';
 var DETAIL = 'com.webos.service.sdx/send';
 // LG's Search asks for 24 a category; it took under a second on a G3.
 var MAX_RESULTS = 24;
 var SEARCH_TIMEOUT_MS = 10000;
+// How long LG's titles wait for the Jellyfin servers once they have come.
+var JELLYFIN_GRACE_MS = 1000;
+var graceMs = JELLYFIN_GRACE_MS;
 var MAX_QUERY = 80;
 // The sdx services search and item detail use, whose host is looked up.
 var HOST_SERVICES = ['sdp_nlp', 'sdp_onnow'];
@@ -66,6 +76,8 @@ function init(opts) {
   enabledFn = opts.enabled || function () { return true; };
   appInfoLaunchFn = opts.appInfoLaunch || function () { return false; };
   blockedByFn = opts.blockedBy || function () { return null; };
+  graceMs = opts.jellyfinGraceMs || JELLYFIN_GRACE_MS;
+  jellyfin.init(opts.jellyfin);
   listed = {};
   hosts = {};
   hostsAsked = 0;
@@ -240,6 +252,7 @@ function stopCurrent() {
   var c = current;
   current = null;
   clearTimeout(c.timer);
+  clearTimeout(c.graceTimer);
   c.sub.stop();
 }
 
@@ -256,34 +269,80 @@ function find(query, cb) {
     was({ ok: false, superseded: true });
   }
   // answered: the titles came, and are being matched to the TV's apps.
-  var mine = { cb: cb, timer: null, sub: null, answered: false };
+  var mine = { cb: cb, timer: null, sub: null, answered: false, jellyfin: null, afterJellyfin: null, graceTimer: null };
   function finish(r) {
     if (current !== mine) return;
     stopCurrent();
     if (r.ok && !r.results.length) listed = {};
     cb(r);
   }
+  // No titles from LG, as r says: what the Jellyfin server found is still offered.
+  function withoutLg(r) {
+    if (mine.answered) return;
+    mine.answered = true;
+    withJellyfin(mine, function () {
+      if (mine.jellyfin.length) answer(query, null, mine, finish);
+      else finish(r);
+    });
+  }
+  jellyfin.find(query, function (entries) {
+    mine.jellyfin = entries;
+    if (mine.afterJellyfin) mine.afterJellyfin();
+  });
   mine.sub = new SubscriptionType(SEARCH, {
     subscribe: true, query: query, start_index: 1, max_results: MAX_RESULTS,
     category_name: 'movie,tvshow', suggestion_keywords: false
   }, null, {
     message: function (r) {
-      if (r.returnValue === false || r.event === 'error' || r.event === 'exceptionResult') return finish(failure(r));
+      if (r.returnValue === false || r.event === 'error' || r.event === 'exceptionResult') return withoutLg(failure(r));
       if (r.event === 'searchResult') {
         if (mine.answered) return;
         mine.answered = true;
-        return answer(query, r, mine, finish);
+        return withJellyfin(mine, function () { answer(query, r, mine, finish); });
       }
       // LG ends the session straight after the titles, before the app list
       // has been read where it is not cached.
-      if (r.event === 'sessionEnd' && !mine.answered) finish({ ok: true, query: query, results: [], elsewhere: 0 });
+      if (r.event === 'sessionEnd') withoutLg({ ok: true, query: query, results: [], elsewhere: 0 });
     },
     // luna-send ends without an answer where the service is missing.
-    close: function () { if (!mine.answered) finish(failure(null)); }
+    close: function () { withoutLg(failure(null)); }
   });
-  mine.timer = setTimeout(function () { finish(failure(null)); }, SEARCH_TIMEOUT_MS);
+  mine.timer = setTimeout(function () {
+    if (mine.answered) finish(failure(null));
+    else withoutLg(failure(null));
+  }, SEARCH_TIMEOUT_MS);
   current = mine;
   mine.sub.start();
+}
+
+// cb once the Jellyfin servers have answered, or JELLYFIN_GRACE_MS on, whichever is first.
+function withJellyfin(mine, cb) {
+  if (mine.jellyfin) return cb();
+  var called = false;
+  function go() {
+    if (called) return;
+    called = true;
+    clearTimeout(mine.graceTimer);
+    // Too late: this search goes on without the servers' titles.
+    if (!mine.jellyfin) mine.jellyfin = [];
+    cb();
+  }
+  mine.afterJellyfin = go;
+  mine.graceTimer = setTimeout(go, graceMs);
+}
+
+/*
+ * Search's Jellyfin section, for the dashboards: the saved servers, and
+ * whether the TV has an app that opens their titles (app), as without one
+ * nothing from them shows.
+ */
+function jellyfinSettings(cb) {
+  var s = jellyfin.settings();
+  appsFn(function (apps) {
+    // null where the TV's app list could not be read: not said to be missing.
+    s.app = apps ? apps.some(function (a) { return a && jellyfin.handles(a.id); }) : null;
+    cb(s);
+  });
 }
 
 function answer(query, reply, mine, cb) {
@@ -294,7 +353,9 @@ function answer(query, reply, mine, cb) {
     (apps || []).forEach(function (a) { byId[a.id] = a; });
     var gen = ++generation, out = [], elsewhere = 0;
     listed = {};
-    rank(group(documents(reply).map(entry).filter(Boolean)), query).forEach(function (t) {
+    // A server's title is not one "on apps the TV does not have" where its app is missing.
+    var own = (mine.jellyfin || []).filter(function (e) { return byId[e.app]; });
+    rank(group(documents(reply).map(entry).filter(Boolean).concat(own)), query).forEach(function (t) {
       var on = [], items = {};
       for (var app in t.items) {
         if (!byId[app]) continue;
@@ -303,7 +364,7 @@ function answer(query, reply, mine, cb) {
       }
       if (!on.length) { elsewhere++; return; }
       var id = gen + '.' + out.length;
-      listed[id] = { kind: t.kind, apps: items };
+      listed[id] = { kind: t.kind, title: t.title, apps: items };
       out.push({ id: id, title: t.title, kind: t.kind, year: t.year, minutes: t.minutes, genre: t.genre, rating: t.rating,
         poster: t.poster, apps: on });
     });
@@ -415,6 +476,7 @@ function open(body, cb) {
   if (no) return cb(no);
   var title = listed.hasOwnProperty(id) ? listed[id] : null;
   if (!title || !title.apps.hasOwnProperty(app)) return cb({ ok: false, error: msg('srv.home.searchGone', 'that is no longer in the results') });
+  if (jellyfin.handles(app)) return openOnJellyfin(app, title, cb);
   target(title.kind, app, title.apps[app], function (to) {
     var no = refusal();
     if (no) return cb(no);
@@ -424,6 +486,17 @@ function open(body, cb) {
       openedFn(app);
       cb({ ok: true });
     });
+  });
+}
+
+// A Jellyfin app opens at the server's own id, with nothing to look up at LG.
+function openOnJellyfin(app, title, cb) {
+  var itemId = title.apps[app];
+  console.log('home: search opens ' + app + ' at Jellyfin item ' + itemId);
+  luna('com.webos.applicationManager/launch', { id: app, params: jellyfin.launchParams(itemId, title.title) }, function (r) {
+    if (!r || !r.returnValue) return cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') });
+    openedFn(app);
+    cb({ ok: true });
   });
 }
 
@@ -452,5 +525,7 @@ module.exports = {
   init: init,
   find: find,
   open: open,
-  blocked: blocked
+  blocked: blocked,
+  jellyfin: jellyfin,
+  jellyfinSettings: jellyfinSettings
 };
