@@ -670,10 +670,12 @@ function mediaPlayerState(pub, iconBaseUrl, channel) {   // channel: { name, log
   return out;
 }
 
-// A channel playing on the TV has its own sensors even with the media player off.
+// Keep the discovery options stable even if a TV reports an unfamiliar power state.
+var DISPLAY_STATES = ['On', 'Screen off', 'Screen Saver', 'Always Ready', 'Standby', 'Off', 'Starting up'];
 function tvActivityState(stats, channel) {
   var power = stats.powerState || {};
-  var displayState = power.label || null;
+  var displayState = names.powerState(power.raw).display;
+  if (DISPLAY_STATES.indexOf(displayState) === -1) displayState = null;
   if (stats.tvOff && power.systemOn !== false) displayState = 'Standby';
   else if (stats.screenSaver && power.systemOn !== false) displayState = 'Screen Saver';
   var rawReason = power.onReason;
@@ -687,8 +689,8 @@ function tvActivityState(stats, channel) {
   return {
     display_state: displayState,
     wake_reason: wakeReason,
-    iptv_channel: playing && channel.name ? channel.name.slice(0, 255) : 'Idle',
-    iptv_programme: !playing ? 'Idle' : (programme && programme.title ? programme.title.slice(0, 255) : 'No guide data')
+    iptv_channel: playing && channel.name ? channel.name.slice(0, 255) : null,
+    iptv_programme: programme && programme.title ? programme.title.slice(0, 255) : null
   };
 }
 
@@ -823,6 +825,8 @@ function buildEntities(opts) {
         type: 'sensor', id: 'display_state',
         payload: {
           name: 'TV Display State',
+          device_class: 'enum',
+          options: DISPLAY_STATES.slice(),
           state_topic: topic.telemetry,
           value_template: '{{ value_json.tvActivity.display_state if value_json.tvActivity else none }}',
           icon: 'mdi:television'
@@ -2175,6 +2179,11 @@ function filterWithholds(entities, opts) {
     console.log('mqtt: user configuration withheld ' + userWithheld + ' entities');
   }
 
+  // The optional player already carries the channel and guide listing. Clear
+  // retained sensor discovery only when the player itself will be published.
+  if (entities.some(function (e) { return e.id === 'media_player'; })) {
+    withhold(byId('iptv_channel', 'iptv_programme'));
+  }
   return entities;
 }
 
