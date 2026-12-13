@@ -2151,6 +2151,23 @@ async function visitHomeMotion(browser, base, problems) {
     return d;
   }, from);
   const show = d => d.map(v => v.toFixed(1)).join(', ');
+  /*
+   * The row's speed in px/s at the start of its movement from a mark, and at
+   * its end, each over at least ms: a frame's own step is too uneven where
+   * frames come at uneven times, and at 120 Hz is half the 60 Hz one.
+   */
+  const speeds = (from, ms) => page.evaluate(([from, ms]) => {
+    const xs = window.xs, times = window.glideTimes;
+    let first = -1, last = -1;
+    for (let i = from + 1; i < xs.length; i++) if (xs[i] !== xs[i - 1]) { if (first < 0) first = i - 1; last = i; }
+    if (first < 0) return { start: 0, end: 0 };
+    let a = first + 1;
+    while (a < last && times[a] - times[first] < ms) a++;
+    let b = last - 1;
+    while (b > first && times[last] - times[b] < ms) b--;
+    const rate = (i, j) => times[j] > times[i] ? 1000 * (xs[j] - xs[i]) / (times[j] - times[i]) : 0;
+    return { start: rate(first, a), end: rate(b, last) };
+  }, [from, ms]);
   try {
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.row[data-key="app"] .tile');
@@ -2173,7 +2190,11 @@ async function visitHomeMotion(browser, base, problems) {
     await page.waitForTimeout(400);
     let d = await steps(at);
     if (d.length < 3) problems.push('Home motion: a flick to the screen\'s side did not glide the row');
-    else if (d[0] > 10 || d[1] > 14) problems.push('Home motion: a glide started at full speed (' + show(d.slice(0, 3)) + ' px a frame)');
+    else {
+      // At 60 Hz, 10 and 14 px in the first two frames: 720 px/s over them.
+      const s = await speeds(at, 33);
+      if (s.start > 720) problems.push('Home motion: a glide started at full speed (' + s.start.toFixed(0) + ' px/s over its first 33 ms)');
+    }
     await page.waitForFunction(() => { const xs = window.xs, n = xs.length; return n > 12 && xs[n - 1] > 1000 && xs[n - 1] === xs[n - 12]; }, null, { timeout: 10000 });
     d = await steps(at);
     const end = await page.evaluate(() => { const w = document.querySelector('.row[data-key="app"] .wrap'); return w.querySelector('.track').scrollWidth - (w.clientWidth - 44); });
@@ -2193,14 +2214,18 @@ async function visitHomeMotion(browser, base, problems) {
       return speed;
     }, at);
     if (peak < 1080) problems.push('Home motion: the glide never reached its speed (' + peak.toFixed(1) + ' px/s)');
-    if (Math.max.apply(null, d.slice(-3)) > 12) problems.push('Home motion: the row ran into its end (' + show(d.slice(-3)) + ' px a frame)');
+    // At 60 Hz, at most 12 px a frame over the last three: 720 px/s over 50 ms.
+    const intoEnd = (await speeds(at, 50)).end;
+    if (intoEnd > 720) problems.push('Home motion: the row ran into its end (' + intoEnd.toFixed(0) + ' px/s over its last 50 ms)');
     await page.mouse.move(20, rowY);
     await page.waitForTimeout(700);
     at = await mark();
     await page.mouse.move(900, rowY);
     await page.waitForFunction(from => { const xs = window.xs, n = xs.length; return n > from + 10 && xs[n - 1] === xs[n - 6]; }, at, { timeout: 5000 });
     d = await steps(at);
-    if (d.length < 6 || Math.abs(d[d.length - 1]) > 3) problems.push('Home motion: the glide stopped dead when the pointer left the end (' + show(d) + ')');
+    // At 60 Hz, at least six frames of it and 3 px in the last: 180 px/s over 50 ms.
+    const easing = Math.abs((await speeds(at, 50)).end);
+    if (d.length < 6 || easing > 180) problems.push('Home motion: the glide stopped dead when the pointer left the end (' + show(d) + ' px, ' + easing.toFixed(0) + ' px/s over its last 50 ms)');
   } finally { await page.close(); }
 }
 
