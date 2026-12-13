@@ -44,6 +44,7 @@ Home, Back, volume, mute and power cannot be changed.
 | **Home Assistant** | Does nothing on the TV, and leaves the button to your [Home Assistant automations](../HOME-ASSISTANT-REMOTE-BUTTONS.md). |
 | **Home Assistant voice** | Hold the button and speak to ask Home Assistant's Assist, with its answer shown at the top of the screen. See [Home Assistant voice](../HOME-ASSISTANT.md#home-assistant-voice). Offered where Home Assistant is connected and the TV can read the remote's microphone. |
 | **Input switcher** | Opens LG's quick input picker, where the TV has one (such as a C5 on webOS 11). |
+| **Screenshot** | Saves a picture of the screen in the chosen mode and size. Offered for keys with a known evdev code on TVs that use the compositor key filter, once screenshots are switched on in [Tools](tools.md#screenshots). A press on a recognized IR or Magic Remote takes one while the server runs, and the TV shows a notice. |
 
 Home Assistant hears the streaming buttons, the color keys, the microphone and Google Assistant as [remote button events](../HOME-ASSISTANT-REMOTE-BUTTONS.md) whatever they are set to, while MQTT is on.
 

@@ -1,12 +1,12 @@
 /*
  * lib/remotekeys.js - what the remote's keys do: a key opens an app or an
- * input, sends a media key, does nothing, or stays as LG has it
+ * input, sends a media key, takes a screenshot, does nothing, or stays as LG has it
  *
  * The compositor (surface-manager) turns remote keys into actions through a
  * chain of JavaScript filters named by the configd key
  * com.webos.surfacemanager.keyFilters: an ordered list of { file, handler }
- * pairs, with LG's own in /usr/lib/qt5/qml/KeyFilters/. Each handler is called
- * with the key, whether it is pressed, and whether it is auto-repeating, and
+ * pairs, with LG's own in /usr/lib/qt5/qml/KeyFilters/. Each handler receives
+ * the key, pressed/repeat flags and, where supported, the device id. It
  * returns KeyPolicy.NextPolicy to let the next filter see the key, Accepted to
  * consume it, or NotAccepted to pass it to the app in front. The Netflix and
  * Prime Video buttons, Guide, Input, Live TV and the rest are those filters'
@@ -201,7 +201,8 @@ var HOME_GUIDE = 'action:homeGuide';
  * Home Assistant is set up.
  */
 var HA_VOICE = 'action:haVoice';
-var reportedButtons = require('./remotebuttons').buttonNames;
+var remoteButtons = require('./remotebuttons');
+var reportedButtons = remoteButtons.buttonNames;
 
 // webOS 11's native key filters; see the header.
 var NATIVE_FILTERS_KEY = 'com.webos.surfacemanager.keyFiltersCpp';
@@ -482,6 +483,12 @@ var homeIsGlasshouseFn = function () { return false; };
 // PicCap installed on webOS 3+: Ambient light toggle is a key's choice.
 /** @type {function(): boolean} */
 var piccapOn = function () { return false; };
+var screenshotsOn = function () { return false; };
+var takeScreenshot = function (id) {};
+/** @type {function(boolean): void} */
+var watchScreenshotKeys = function () {};
+var screenshotCodes = null;
+var screenshotTargets = {};
 var piccapToggleFn = null;
 // The server's port, for the filter to ask it to toggle PicCap.
 var serverPort = 8080;
@@ -553,6 +560,12 @@ function init(opts) {
   homeGuidePrepareFn = opts.prepareHomeGuide || function (cb) { cb(true); };
   homeIsGlasshouseFn = opts.homeIsGlasshouse || function () { return false; };
   piccapOn = typeof opts.piccap === 'function' ? opts.piccap : function () { return false; };
+  // Screenshots are off until switched on on the Tools tab (lib/screenshots.js).
+  screenshotsOn = typeof opts.screenshots === 'function' ? opts.screenshots : function () { return false; };
+  takeScreenshot = opts.takeScreenshot || function () {};
+  watchScreenshotKeys = opts.watchScreenshotKeys || function () {};
+  screenshotCodes = null;
+  screenshotTargets = {};
   piccapToggleFn = typeof opts.togglePiccap === 'function' ? opts.togglePiccap : null;
   serverPort = parseInt(opts.port, 10) || 8080;
   webosMajor = parseInt(opts.webosVersion, 10) || 0;
@@ -619,6 +632,50 @@ function readKeyTable(file) {
     if (m) out[m[1]] = { code: parseInt(m[2], 10), qt: m[3] };
   });
   return out;
+}
+
+function screenshotKeyCodes() {
+  if (screenshotCodes) return screenshotCodes;
+  var codes = {}, table = readKeyTable();
+  Object.keys(remoteButtons.BUTTON_CODES).forEach(function (code) {
+    if (+code <= 65535) codes[code] = remoteButtons.BUTTON_CODES[code];
+  });
+  KEYS.forEach(function (key) {
+    // KEY_1 through KEY_0 are 2 through 11 in evdev. LG's XKB table adds 8.
+    if (key.number) codes[(Number(key.key.slice(3)) + 9) % 10 + 2] = key.key;
+    if (table[key.lg] && table[key.lg].qt === qtName(key.symbol) && table[key.lg].code >= 8) {
+      codes[table[key.lg].code - 8] = key.key;
+    }
+  });
+  screenshotCodes = codes;
+  return codes;
+}
+
+function isScreenshot(id) {
+  return typeof id === 'string' && id.indexOf('capture:') === 0;
+}
+
+function canCaptureKey(key) {
+  var codes = screenshotKeyCodes();
+  return Object.keys(codes).some(function (code) { return codes[code] === key; });
+}
+
+function followScreenshotKeys(map) {
+  screenshotTargets = {};
+  if (screenshotsOn() && Object.keys(map).some(function (key) { return isScreenshot(map[key]); })) {
+    var codes = screenshotKeyCodes();
+    Object.keys(codes).forEach(function (code) {
+      if (isScreenshot(map[codes[code]])) screenshotTargets[code] = codes[code];
+    });
+  }
+  watchScreenshotKeys(Object.keys(screenshotTargets).length > 0);
+}
+
+function handleScreenshotKey(code) {
+  var key = screenshotTargets[code];
+  if (!key || !screenshotsOn()) return;
+  var id = readMap()[key];
+  if (isScreenshot(id)) takeScreenshot(id);
 }
 
 function keysOnTv() {
@@ -1333,8 +1390,8 @@ function filterSource() {
     '        } else if (id === ' + JSON.stringify(HA_VOICE) + ') {',
     '            if (pressed && !autoRepeat) console.info("glasshouse keyfilter: key", key, "listens for Home Assistant");',
     '            glasshouseVoiceKey(pressed, autoRepeat);',
-    '        } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ') {',
-    '            // Nothing on the TV: Glasshouse reads the press from the remote itself.',
+    '        } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ' || id.indexOf("capture:") === 0) {',
+    '            // Glasshouse reads the press from the remote itself.',
     '        } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
     '            if (pressed && !autoRepeat) {',
     '                console.info("glasshouse keyfilter: key", key, "opens Glasshouse Home\'s guide");',
@@ -1448,6 +1505,7 @@ function inEffect(map) {
       if (piccap === null) piccap = piccapOn();
       if (!piccap) continue;
     }
+    if (isScreenshot(map[k]) && (!screenshotsOn() || !canCaptureKey(k))) continue;
     out[k] = map[k];
   }
   return out;
@@ -1515,7 +1573,10 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn()) return applyFilterTable(function () { cb(true); });
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn()) {
+      followScreenshotKeys(map);
+      return applyFilterTable(function () { cb(true); });
+    }
     var src = filterSource();
     var current = null;
     try { current = fs.readFileSync(filterFile(), 'utf8'); } catch (e) {}
@@ -1543,6 +1604,8 @@ function apply(cb) {
       var full = [{ file: filterFile(), handler: HANDLER }].concat(rest);
       // LG's list of streaming buttons follows; a failure there is logged, and does not undo the filter.
       var withTable = function (ok2) {
+        // Start evdev capture only once the old capture code is out of the chain.
+        if (ok2) followScreenshotKeys(readMap());
         applyFilterTable(function (okTable) {
           if (!okTable) console.log('remotekeys: LG\'s list of streaming buttons could not be set');
           cb(ok2);
@@ -2731,6 +2794,24 @@ function dropHomeBarIfUnused(hadBar) {
   });
 }
 
+function captureChoices() {
+  if (!screenshotsOn()) return [];
+  var titles = {
+    DISPLAY: msg('tools.screenshots.display', 'Full screen'),
+    VIDEO: msg('tools.screenshots.video', 'Video only'),
+    GRAPHIC: msg('tools.screenshots.graphic', 'Graphics only')
+  };
+  var choices = [];
+  ['1920x1080', '3840x2160', '960x540'].forEach(function (resolution) {
+    Object.keys(titles).forEach(function (method) {
+      choices.push({ id: 'capture:' + method + ':' + resolution, kind: 'capture',
+        title: msg('srv.remoteKeys.screenshotResolution', 'Screenshot · {method} · {resolution}',
+          { method: titles[method], resolution: resolution.replace('x', '×') }) });
+    });
+  });
+  return choices;
+}
+
 // Home Assistant bar's app, removed once no key or Glasshouse Bar shortcut opens it.
 function dropHaBarIfUnused(hadBar) {
   if (!hadBar || opensHaBar() || !haBarAppFn || haBarKeptFn()) return;
@@ -2875,14 +2956,14 @@ function describeKeys(keys, inChain, cb, native) {
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
       var inputs = inputChoices();
-      var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices());
+      var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices(), captureChoices());
       var cc = country();
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
-      switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
+      switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
       var out = keys.map(function (k) {
         var set = Object.prototype.hasOwnProperty.call(map, k.key);
         var id = set ? map[k.key] : null;
@@ -2911,6 +2992,7 @@ function describeKeys(keys, inChain, cb, native) {
         // The Input key's launch holds an id of so many characters, and cannot do nothing or send a media key.
         if (key.nativeInput) { key.noNothing = true; key.maxIdLength = guidePatch.MAX_ID; }
         if (!native && homeAssistantOn() && reported(k.key)) key.homeAssistant = true;
+        if (!native && screenshotsOn() && !canCaptureKey(k.key)) key.noCapture = true;
         return key;
       });
       withDetectedRemotes(function (found) {
@@ -2975,7 +3057,7 @@ function describeKeys(keys, inChain, cb, native) {
 /*
  * Sets a key: action 'lg' puts it back as LG has it, 'nothing' makes it do
  * nothing, 'open' opens id, an input, an app on the Home screen or LG's input
- * switcher, or sends a media control or turns the TV or screen off where the
+ * switcher, sends a media control, takes a screenshot or turns the TV or screen off where the
  * JavaScript filter runs. It takes
  * effect at once, through the filter's configd subscription or, on webOS 11,
  * LG's own values. cb({ ok, error }).
@@ -3017,7 +3099,9 @@ function setOfferedKey(def, action, id, kind, cb) {
   switcherChoices(function (switchers) {
     listApps(function (apps) {
       if (!apps) return cb({ ok: false, error: msg('srv.remoteKeys.noApps', 'Could not read the TV\'s apps. Try again in a moment.') });
-      var media = kind === 'filter' ? actionChoices().concat(mediaChoices()) : (SCREEN_OFF_BUTTONS[def.key] || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [];
+      var media = kind === 'filter'
+        ? actionChoices().concat(mediaChoices(), screenshotsOn() && canCaptureKey(def.key) ? captureChoices() : [])
+        : (SCREEN_OFF_BUTTONS[def.key] || (def.blockCode && !channelObservedOnly)) ? loggedActionChoices() : [];
       // On webOS 11 the Input key opens an app, an input or the input bar, by an id its launch can hold.
       var nativeInputOk = nativeInput && guidePatch.validId(id) &&
         inputChoices().concat(appChoices(apps), nativeChoices(def, true)).some(function (c) { return c.id === id; });
@@ -3085,6 +3169,26 @@ function save(map, cb, home, starting) {
     haVoiceChangedFn(haVoiceOn());
     if (!ok) return cb({ ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
     cb({ ok: true });
+  });
+}
+
+/*
+ * Switching off stops the listener and puts screenshot keys back as LG has
+ * them. cb(result).
+ */
+function screenshotsChanged(on, cb) {
+  cb = cb || function () {};
+  if (!on) {
+    followScreenshotKeys({});
+    var map = readMap();
+    var dropped = false;
+    Object.keys(map).forEach(function (k) {
+      if (isScreenshot(map[k])) { delete map[k]; dropped = true; }
+    });
+    if (dropped) return save(map, cb);
+  }
+  applyAny(function (ok) {
+    cb(ok ? { ok: true } : { ok: false, error: msg('srv.remoteKeys.chainFailed', 'The TV did not take the change') });
   });
 }
 
@@ -3406,6 +3510,7 @@ function restoreKeys(done, native) {
 
 function restoreFilter(cb) {
   try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') return cb(false); }
+  followScreenshotKeys({});
   writeKeys({}, function (okKeys) {
     readChain(function (list) {
       if (!list) return cb(false);
@@ -3462,6 +3567,7 @@ function opensHaBar() {
 
 module.exports = {
   init: init,
+  screenshotsChanged: screenshotsChanged,
   opensInputBar: opensInputBar,
   nativeInputBar: function () { return guidePatch.status().supported; },
   // Glasshouse Bar through the Home key of webOS 11, where the library is one lib/guidepatch lists.
@@ -3475,6 +3581,7 @@ module.exports = {
   keyTitles: keyTitles,
   startColorButtons: startColorButtons,
   handleColorButton: handleColorButton,
+  handleScreenshotKey: handleScreenshotKey,
   startChannelButtons: startChannelButtons,
   handleChannelButton: handleChannelButton,
   isSupported: isSupported,
@@ -3501,6 +3608,8 @@ module.exports = {
   speakerOverlayOn: speakerOverlayOn,
   speakerBarWanted: speakerBarWanted,
   hasNativeFilters: hasNativeFilters,
+  // Whether configd has answered which kind of key filters this TV has.
+  nativeFiltersKnown: function () { return nativeFilters !== null; },
   getBrightness: levelBar.getBrightness,
   setSpeakerVolume: setSpeakerVolume,
   brightnessFromFilter: brightnessFromFilter,

@@ -2157,6 +2157,95 @@ rebooted, through a night in standby. lginput2's luna methods include
 `enableLoggingMotion`, `getSensorData` and `enablePrintRfStatus`, none of which
 Glasshouse calls; `getConnectionStatus` and `getDeviceInfo` left it at 0%.
 
+## Magic Remote input and firmware (webOS 10.3.1)
+
+An MR24N and an MR25GA (`AKB76046605`) were tested on the same TV running
+firmware 33.31.69.
+
+### Pairing and button reports
+
+LG documents a limit of one paired Magic Remote per TV.
+[LG's pairing guide](https://www.lg.com/in/support/product-support/troubleshoot/help-library/cs-CT20150070-1429188161269/)
+With the MR25GA paired, the MR24N sent **Down** as keycode `108` through
+the generic IR device `LGE RCU` (`event0`). The IR events carry neither
+the model nor the firmware version.
+
+After 60 s idle, the paired MR25GA's Bluetooth link was down. A **Down** press
+with the remote lying flat brought the link back. The HCI log showed the key
+report 110 ms later, before the pointer appeared. That press and a second
+after shaking both reached `LGE M-RCU - Builtin [0]` (`event2`).
+
+With each remote paired in turn, the Bluetooth button bytes arrived on ATT
+handle `0x0022` for the MR24N and `0x0034` for the MR25GA:
+
+| Button | MR24N bytes → evdev | MR25GA bytes → evdev |
+| --- | --- | --- |
+| Mic / AI | `80 8b 00` → `428` | `80 8b 00` → `428` |
+| Alexa | `80 0c 00` → `1086` | `80 8b 00` → `428` |
+
+The MR25GA's AI and Alexa buttons also both logged as `KEY_VOICE` in
+`lginput2` and `Key_webOS_Voice` in the compositor, including after re-pairing.
+Glasshouse therefore runs the Microphone assignment for both. The
+[webOS 11.2.0 trace](#native-key-filters-c5-webos-1120) recorded
+`KEY_ALEXAVOICE` on another MR25GA whose part number and remote firmware are
+unknown. LG sells multiple MR25GA part numbers. The cause of the difference
+remains open.
+[LG's AKB76046605 listing](https://www.lg.com/mx/accesorios/televisores/control-remoto/akb76046605/)
+· [LG's AKB76046602 listing](https://www.lg.com/ca_en/care-accessories/tvs/remote-controller/akb76046602/)
+
+The tested `AKB76046605` has **MOVIES** in the Sling TV button position.
+The [MR25GA in the remote catalogue](remotes.md#mr25ga) sent `IR_KEY_RAKUTENTV`
+from that position.
+
+On the same TV, **Right** on either unpaired remote reached `LGE RCU` as
+keycode `106`. Two presses each of **Mic** and **Alexa** on the unpaired
+MR24N produced no key events on the remote input devices. The same held for
+**AI**, **Alexa** and **?** on the unpaired MR25GA. With the MR25GA paired,
+**?** reached `event2` as `1124`. Covering the IR emitter stopped **Right**
+from the unpaired MR24N. With the same cover in place on the paired MR25GA,
+**AI** and **Alexa** still reached `event2` as `428`.
+
+### Pointer movement with Wheel (OK) held
+
+Both remotes sent the same Wheel (OK) marker, `0x8044`. The MR24N kept flag
+`1` while held. In one trace, all 364 reports went to MotionEngine and webOS
+emitted 466 X/Y events on `event2`. The MR25GA switched to flag `2`. Its
+reports still contained changing sensor bytes, but `lginput2` decoded 359
+reports as button-only and forwarded zero motion samples. X/Y events resumed
+on release when the flag returned to `1`.
+
+`com.webos.service.mrcu/cursor/setSlideMode` accepted `all` and passed
+suppression mode `0` to MotionEngine. The cursor still froze during the hold
+because `interpret_ble_motion_packet` selects the button-only path before
+MotionEngine receives any samples. The decoder is native ARM code in
+`/usr/sbin/lginput2` on the read-only `/usr` overlay. The binary calls it
+directly, so `LD_PRELOAD` cannot intercept that call by symbol name.
+
+### Firmware selection and comparison
+
+Both remotes reported `23.51(H).02.1.0.192.7.1.0.62.1` while connected over
+Bluetooth. The MR25GA's live `getDeviceInfo` showed an all-zero `fwVer`
+while idle, then the saved version after waking. The live reply formats the
+revision `02` as `2`.
+
+The `lginput2` executable code and `.rodata` matched between the extracted
+33.31.68 firmware and the installed 33.31.69 firmware. The newer 43.21.96
+(webOS 11.2.0) binary retains the flag `1` motion and flag `2` button-only
+paths. In both extracted builds, `F9 01` activates motion reporting. The
+inspected pairing and setup paths request firmware and calibration data.
+The effect of sending `F9 01` during an OK hold remains untested.
+
+Firmware builds 33.31.69 and 33.31.68 shipped the same 28 MR25-family images
+under `/usr/share/mrcu`. Build 43.21.96 kept 27 and replaced
+`rtl8762ekAPP_mr25_24.209.03.bin` with revision `24.209.02`. `lginput2`
+selects a family using the reported version bytes. The tested MR25GA's
+`23.51(H).02` gives major `23` and zone `81` (`0x51`), so its lookup prefix
+is `rtl8762ekAPP_mr24_23.81.`. Neither 33.31.69 nor 43.21.96 has a matching
+image.
+The normal Bluetooth updater checks battery level and requires a strictly
+higher revision within the same family, so a remote already on `24.209.03`
+would skip the bundled `24.209.02`.
+
 ## The ?, 123 and Home Hub buttons in the key filters (C5, webOS 10.3.0)
 
 On an OLED48C56LB (webOS 10.3.0) with an MR25GA, LG's `appLaunch.js` in
@@ -2298,6 +2387,29 @@ app in front. Remote Keys puts its own filter first.
   `com.webos.service.networkinput/test/sendKeyCode` with a Linux key code (the
   `IR_KEY_*` value in `/usr/share/X11/xkb/keycodes/lg` less 8: Blue 401, TV 377)
   reached a mapped key's filter like the remote's own press.
+  Without a source check, a paired SSAP WebSocket controller's input socket
+  also triggered a Blue screenshot mapping with `type:button` / `name:BLUE`,
+  producing a complete 960×540 PNG without calling a capture API.
+- **LG's filters can check the input source.** The inspected compositor passes
+  a fourth `deviceId` argument. LG's `preProcess.js` calls
+  `global.getDeviceType(deviceId)` and permits long-press handling only for
+  `RCU` and `MRCU`, rejecting device ID `-1`. IR Blue presses reported `RCU`
+  (device ID `1`); Magic Remote presses reported `MRCU` (device ID `2`). Each
+  of two IR and two Magic Remote Blue presses produced a complete 960×540 PNG
+  through the deployed filter. Four paired WebSocket presses (empty device
+  type, device ID `10`) reached the TV's button listener but produced no
+  screenshots. Device IDs are observations, not constants to match. Older
+  compositor versions remain untested.
+- **Evdev distinguishes the three Blue inputs on webOS 10.** Two presses each
+  from the IR remote, Magic Remote and a paired WebSocket controller all sent
+  code `401`. The devices were `LGE RCU`, `LGE M-RCU - Builtin [0]` and
+  `Smart Remote RCU Input`, respectively. All three appeared under the virtual
+  input tree in sysfs. The paired controller's events appeared only on its own
+  device.
+- **The second 4K capture sampled a later frame.** On webOS 10.3.1, two
+  `executeOneShot` requests for 3840×2160 `DISPLAY` PNGs started 53 ms apart.
+  The clock drawn on the second captured frame was 96 ms later than the first
+  request's successful reply. Both PNGs were complete.
 - **A filter can send keys over the network.** On a C3 (webOS 10.2.2) the
   filter's own `lunaCall.send` to `networkinput/test/sendKeyCode` with play
   207, pause 119, stop 128, rewind 168, fast forward 208, volume up 115, volume
@@ -5001,3 +5113,13 @@ Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
 Three minutes later, with the install done, the same launch opened it. An app
 that is not installed answers -101 "not exist", so -102 says the app is still
 there.
+
+## Consent flags (49UF850V, webOS 2.2.3)
+
+`eulaStatus` holds `acrAllowed`, `additionalDataAllowed`, `cookiesAllowed`,
+`customAdAllowed`, `customadsAllowed`, `generalTermsAllowed`,
+`networkAllowed`, `remoteDiagAllowed` and `voiceAllowed`. There is no
+`eulaInfoNetwork`: `getSystemSettings` for it answers `returnValue: false`,
+"There is no matched result from DB". `setSystemSettings` with the whole
+`eulaStatus` and one flag changed is accepted, reads back changed, and kept
+across a reboot.

@@ -166,6 +166,8 @@ var sshKeysModule = null;
 var screentimeModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
+/** @type {typeof import('./screenshots')} */
+var screenshotsModule = null;
 var fromHbcFn = null;
 var tileHidingOffMsg = '';
 var assetPathFn = null;
@@ -2218,15 +2220,22 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
-      return audioModule.status(function (r) {
-        r.writable = !!config.allowControl;
-        if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
-        // The Audio tabs show LG's sound settings beside the readings.
-        lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
-          r.lgSettings = ls.rows;
-          r.inputs = telemetryModule.inputNameMap;
-          send(res, 200, JSON.stringify(r));
+      function sendWithSoundSettings(result) {
+        lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
+          result.lgSettings = settings.rows;
+          result.inputs = telemetryModule.inputNameMap;
+          send(res, 200, JSON.stringify(result));
         });
+      }
+      var writable = !!config.allowControl;
+      // The web dashboard shows settings while the slower ARC read is pending.
+      if (u.query.with === 'settings-only') return sendWithSoundSettings({
+        ok: true, writable: writable, soundTestAvailable: audioModule.soundTestAvailable()
+      });
+      return audioModule.status(function (r) {
+        r.writable = writable;
+        if (u.query.with === 'settings') return sendWithSoundSettings(r);
+        send(res, 200, JSON.stringify(r));
       });
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
@@ -2763,6 +2772,61 @@ function handleRequest(req, res) {
       if (err) return send(res, 500, JSON.stringify({ ok: false, error: err.message }));
       send(res, 200, JSON.stringify(result));
     });
+  }
+
+  if (pathname === '/api/screenshots' || pathname === '/api/screenshots/image') {
+    if (!screenshotsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'screenshots module unavailable' }));
+    var shotsOn = screenshotsModule.isEnabled();
+    /*
+     * A screenshot shows what was on the TV, perhaps someone else's: it is seen
+     * on the TV itself, or elsewhere only with the dashboard's token set (the
+     * /api/ gate above has checked it). Never by anyone who can reach the port.
+     */
+    var shotsHere = fromTV(req) || !!config.token;
+    if (pathname === '/api/screenshots' && req.method === 'POST') {
+      return readJsonBody(req, res, function (body) {
+        if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+        if (!shotsHere) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
+        function done(r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); }
+        if (body && body.action === 'enable') return screenshotsModule.setEnabled(body.on === true, done);
+        if (!screenshotsModule.isEnabled()) return done({ ok: false, error: msg('srv.screenshots.off', 'Screenshots are switched off') });
+        if (body && body.action === 'delete') return screenshotsModule.remove(body.id, done);
+        if (body && body.action === 'clear') return screenshotsModule.clear(done);
+        done({ ok: false, error: 'enable, delete or clear expected' });
+      });
+    }
+    if (pathname === '/api/screenshots' && req.method === 'GET' && (!shotsOn || !shotsHere)) {
+      return send(res, 200, JSON.stringify({ ok: true, enabled: shotsOn, supported: true, here: shotsHere,
+        disablePending: shotsHere && screenshotsModule.isDisablePending(), writable: shotsHere && !!config.allowControl, screenshots: [] }));
+    }
+    if (!shotsOn || !shotsHere) return send(res, shotsOn ? 403 : 404, JSON.stringify({ ok: false, error: shotsOn ? msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') : msg('srv.screenshots.off', 'Screenshots are switched off') }));
+    if (pathname === '/api/screenshots/image' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return screenshotsModule.openImage(u.query.id, function (image) {
+        if (!image.ok) return send(res, 404, JSON.stringify(image));
+        if (res.finished || (req.connection && req.connection.destroyed)) return fs.close(image.fd, function () {});
+        var headers = {
+          'Content-Type': 'image/png', 'Content-Length': image.size,
+          'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer'
+        };
+        if (req.method === 'HEAD') return fs.close(image.fd, function () { res.writeHead(200, headers); res.end(); });
+        var stream = fs.createReadStream(image.path, { fd: image.fd, autoClose: true });
+        stream.on('error', function () { res.destroy(); });
+        res.on('close', function () { stream.destroy(); });
+        res.writeHead(200, headers);
+        stream.pipe(res);
+      });
+    }
+    if (pathname === '/api/screenshots' && req.method === 'GET') {
+      return screenshotsModule.list(function (r) {
+        r.writable = !!config.allowControl;
+        r.enabled = true;
+        r.supported = true;
+        r.here = true;
+        send(res, r.ok ? 200 : 500, JSON.stringify(r));
+      });
+    }
+    return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
   }
 
   // First-run setup and the TV's own settings. The TV only: see fromTV.
@@ -3885,6 +3949,7 @@ function init(opts) {
   if (opts.appsChanged) appsChangedFn = opts.appsChanged;
   if (opts.version) versionStr = displayVersionStr = opts.version;
   if (opts.displayVersion) displayVersionStr = opts.displayVersion;
+  if (opts.screenshots) screenshotsModule = opts.screenshots;
 
   return {
     handleRequest: handleRequest,
