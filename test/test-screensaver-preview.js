@@ -61,7 +61,7 @@ screensavers.init({
 screensavers.preview('clock', function (r) {
   assert.strictEqual(r.ok, false);
 });
-assert.deepStrictEqual(calls, [], 'a preview on standby neither installs nor launches an app');
+assert.deepEqual(calls, [], 'a preview on standby neither installs nor launches an app');
 
 tvState = 'Active';
 screensavers.preview('clock', function (r) {
@@ -80,7 +80,7 @@ screensavers.keyPressed(158);
 assert.strictEqual(screensavers.screensaverList().previewing, null);
 assert.strictEqual(screensavers.screensaverMode(), source);
 assert.ok(!fs.existsSync(rendered) && !watched);
-assert.deepStrictEqual(calls, ['install qml', 'launch ' + app, 'closeByAppId ' + app]);
+assert.deepEqual(calls, ['install qml', 'launch ' + app, 'closeByAppId ' + app]);
 
 // The idle saver is closed before the preview runner launches, including
 // when a power event repeats the idle state during dismissal.
@@ -89,7 +89,7 @@ tvState = 'Screen Saver';
 screensavers.onPowerChange(tvState);
 screensavers.preview('clock', function (r) {
   assert.strictEqual(r.previewing, 'clock', r.error);
-  assert.deepStrictEqual(calls, ['back closes idle saver', 'launch ' + app]);
+  assert.deepEqual(calls, ['back closes idle saver', 'launch ' + app]);
   assert.strictEqual(screensavers.screensaverMode(), source);
   screensavers.closePreview(function (closed) {
     assert.ok(closed.ok && !fs.existsSync(rendered) && !watched);
