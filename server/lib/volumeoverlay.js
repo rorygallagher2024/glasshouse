@@ -36,6 +36,8 @@ var INSTALL_RETRY_MS = 15000;
 var PASS_KEYS = { 38: 103, 40: 108, 37: 105, 39: 106, 13: 28, 461: 412 };
 var PASS_AFTER_MS = 250;
 var INSTALL_TRIES = 4;
+// A busy installer, or a status call that fails, is waited out for 10 minutes (40 waits of INSTALL_RETRY_MS).
+var BUSY_TRIES = 40;
 
 var lunaFn = null;
 var installFn = null;      // (action, cb): the input bar app's install script
@@ -46,6 +48,7 @@ var active = false;        // the sound goes out over ARC with the setting on
 var installed = false;
 var installing = false;
 var installTries = 0;
+var busyTries = 0;
 var timer = null;
 
 function markerFile(dir) {
@@ -103,7 +106,8 @@ function preloadIn(ms) {
  * brings its other apps up to date one at a time, and the installer answers
  * busy meanwhile (ok false): that is waited out without counting as a try, or
  * the bar was given up before the installer was free and came back only when
- * the setting was switched off and on again.
+ * the setting was switched off and on again. The wait has a limit of its own,
+ * BUSY_TRIES, so an installer that never frees up is not asked for ever.
  */
 function ensureApp() {
   if (installed || installing || !installFn) return;
@@ -119,11 +123,13 @@ function ensureApp() {
     installed = ok;
     if (ok) {
       installTries = 0;
+      busyTries = 0;
       if (active) preloadIn(PRELOAD_AFTER_MS);
       return;
     }
     if (never) return console.log('volumeoverlay: the app cannot be put on this TV');
     if (!busy && ++installTries >= INSTALL_TRIES) return console.log('volumeoverlay: the app could not be put on the TV');
+    if (busy && ++busyTries >= BUSY_TRIES) return console.log('volumeoverlay: the installer stayed busy for 10 minutes; the app was not put on the TV');
     var again = setTimer(function () { if (active) ensureApp(); }, INSTALL_RETRY_MS);
     if (again && again.unref) again.unref();
   }
@@ -141,6 +147,7 @@ function following(on) {
   console.log('volumeoverlay: ' + (on ? 'following the sound system over ARC' : 'LG\'s volume bar back'));
   if (on) {
     installTries = 0;
+    busyTries = 0;
     hideLgBar();
     ensureApp();
     if (installed) preloadIn(PRELOAD_AFTER_MS);
@@ -197,6 +204,7 @@ function init(opts) {
   installed = false;
   installing = false;
   installTries = 0;
+  busyTries = 0;
 }
 
 module.exports = {

@@ -133,6 +133,23 @@ step('a busy installer, as the server brings its apps up to date, is waited out 
   overlay.show(20, false, function (r) { assert.strictEqual(r.ok, true); });
 });
 
+step('an installer busy for good, or a status call that keeps failing, is given up after 10 minutes', function () {
+  start();
+  var asked = 0, logged = [], log = console.log;
+  overlay.init({ luna: luna, stateDir: dir, on: function () { return true; },
+    installApp: function (action, cb) { asked++; cb(asked % 2 ? { ok: false, error: 'an install is in progress' } : null); },
+    setTimeout: function (fn, ms) { var t = { fn: fn, ms: ms }; timers.push(t); return t; } });
+  console.log = function (line) { logged.push(line); };
+  try {
+    overlay.following(true);
+    var guard = 0;
+    while (timers.length && guard++ < 100) timers.shift().fn();
+  } finally { console.log = log; }
+  assert.strictEqual(asked, 40, 'forty waits of 15 s');
+  assert.strictEqual(timers.length, 0, 'and no more');
+  assert.ok(logged.some(function (l) { return /stayed busy for 10 minutes/.test(l); }), 'with a line in the log');
+});
+
 step('a level is tried before the app is known to be there, and a refused launch has it put on the TV', function () {
   start();
   var refuse = true;
