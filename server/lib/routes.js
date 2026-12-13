@@ -2737,8 +2737,8 @@ function handleRequest(req, res) {
   }
 
   if (pathname === '/api/ha/bar/open' && req.method === 'POST' && haBarModule) {
-    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    if (!config.allowControl) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!fromTV(req) && !config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
     return haBarModule.open(function (r) {

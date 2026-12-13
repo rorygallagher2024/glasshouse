@@ -189,8 +189,33 @@ behind them may change.
     `cb(err, { key: value })`. Up to 256 KB in all, for this launcher only.
     Kept when a new version of the launcher is uploaded, and removed with it.
 
+`Glasshouse.weather(cb)`
+:   The TV's cached weather from Glasshouse Home's weather setting, as
+    `{ condition, temp, city }`, or `null` when weather is not configured or has
+    not been fetched yet.
+
+`Glasshouse.ha.entities(cb)`
+:   The Home Assistant entities the owner added to the Home Assistant bar, as a
+    list of `{ id, name, domain, state, active, valueText, subText, adjustable,
+    readOnly, pct, currentTemp, targetTemp, tempUnit, minTemp, maxTemp, step,
+    hasTemp, hasColor, kelvin, minKelvin, maxKelvin, deviceClass, error }`, or
+    an empty list when Home Assistant is not configured. Entities are strictly
+    scoped to those configured in Glasshouse; credentials never leave the TV
+    server.
+
+`Glasshouse.ha.act(id, [action], [value], cb)`
+:   Controls a configured Home Assistant entity. `action` defaults to
+    `'toggle'` (also accepts `'set_pct'`, `'step_pct'`, `'set_temp'`,
+    `'set_kelvin'` and `'set_rgb'` for adjustable lights and thermostats).
+    View-only entities and entities not listed in Glasshouse are refused by the
+    server.
+
+`Glasshouse.ha.openBar(cb)`
+:   Opens Glasshouse's native Home Assistant control bar overlay on the TV.
+
 `Glasshouse.version`
-:   2: `storage` was added in 2. Raised if a call is added.
+:   3: `storage` was added in 2, and `weather` and `ha` in 3. Raised if a call
+    is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work
