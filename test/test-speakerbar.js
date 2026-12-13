@@ -175,5 +175,18 @@ step('the receiver\'s level is kept for the dashboards only while followed over 
   assert.strictEqual(speakerBar.level(), -1);
 });
 
+step('a refresh while following tells again whether the sound goes out over ARC', function () {
+  var told = [];
+  subs = []; levels = []; on = true;
+  speakerBar.init({ cecVolume: cec, subscription: FakeSub, setLevel: function (l) { levels.push(l); }, enabled: function () { return on; },
+    following: function (now) { told.push(now); } });
+  speakerBar.refresh();
+  output('external_arc');
+  assert.deepEqual(told, [true]);
+  speakerBar.refresh();
+  assert.deepEqual(told, [true, true], 'so a change in what it is followed for takes effect');
+  assert.strictEqual(subs.length, 1, 'without starting again');
+});
+
 steps.forEach(function (s) { s.fn(); console.log('  ✓ ' + s.name); });
 console.log('test-speakerbar.js passed');
