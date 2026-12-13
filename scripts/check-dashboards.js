@@ -6009,9 +6009,48 @@ async function visitRemoteThenMenu(browser, base, problems) {
   }
 }
 
+// Disabled buttons still receive the pointer for titles and to keep clicks off the row beneath.
+async function visitDisabledButtons(browser, base, problems) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(base + '/?tab=control');
+    await page.addStyleTag({ content: 'button,button::before{transition:none!important}' });
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.id = 'disabled-test';
+      row.style.cssText = 'position:fixed;top:100px;left:100px;z-index:99999';
+      row.innerHTML = '<button disabled>Save</button><button class="pill pill-toggle good" disabled>On</button>' +
+        '<button class="pill iptv-primary" disabled>Add</button><button class="subtab" disabled>Sources</button>' +
+        '<button class="chip" disabled>All</button><button>Refresh</button>';
+      row.onclick = () => { row.dataset.clicked = 'yes'; };
+      document.body.appendChild(row);
+    });
+    for (const btn of await page.locator('#disabled-test button').all()) {
+      const colours = () => btn.evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.color, s.borderColor, s.backgroundColor, s.transform].join('|');
+      });
+      await page.mouse.move(1, 1);
+      const before = await colours();
+      const disabled = await btn.isDisabled();
+      await btn.hover();
+      const hover = await colours();
+      await page.mouse.down();
+      const pressed = await colours();
+      await page.mouse.up();
+      if (disabled && (before !== hover || before !== pressed || await page.locator('#disabled-test').getAttribute('data-clicked'))) {
+        problems.push('Disabled button reacted to the pointer: ' + await btn.textContent());
+      }
+      if (!disabled && before === hover) problems.push('Enabled button lost hover feedback');
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 function groups(web, tv) {
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

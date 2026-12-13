@@ -167,7 +167,7 @@ header{display:flex;justify-content:space-between;align-items:flex-start;gap:24p
 .src-menu button{appearance:none;display:flex;align-items:center;gap:10px;width:100%;min-height:0;
   padding:9px 12px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--w80);
   font:500 13px/1.2 'Manrope';letter-spacing:.02em;text-transform:none;text-align:left;cursor:pointer}
-.src-menu button:hover{color:var(--w100);background:var(--w06)}
+.src-menu button:where(:enabled):hover{color:var(--w100);background:var(--w06)}
 .src-menu button.on{color:var(--w100);background:var(--w06);font-weight:600}
 .src-menu button::after{content:'';width:6px;height:6px;border-radius:50%;margin-left:auto;flex:none;background:transparent}
 .src-menu button.on::after{background:var(--green);box-shadow:0 0 6px color-mix(in srgb,var(--green) 65%,transparent)}
@@ -203,7 +203,7 @@ header .hdr-status{align-self:center}
   padding:0 20px 0 16px;border:1px solid var(--w12);border-radius:22px;background:transparent;color:var(--w70);
   font:500 12.5px/1 'Manrope';letter-spacing:.10em;text-transform:uppercase;cursor:pointer;
   transition:border-color .15s,background .15s,color .15s}
-.hdr-remote:hover{border-color:var(--w40);background:var(--w06);color:var(--w100)}
+.hdr-remote:where(:not(:disabled)):hover{border-color:var(--w40);background:var(--w06);color:var(--w100)}
 .hdr-remote:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 .hdr-remote-ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 /* Already the remote there. */
@@ -390,7 +390,7 @@ html.remote-view .hdr-remote,html.remote-view .hdr-vol{display:none}
    language where the browser can, and broken anywhere as a last resort. */
 .tabs button>span{min-width:0;white-space:normal;overflow-wrap:anywhere;hyphens:auto;line-height:1.35}
 .tabs button[hidden]{display:none}
-.tabs button:hover{color:var(--w90);background:var(--w06)}
+.tabs button:where(:enabled):hover{color:var(--w90);background:var(--w06)}
 .tabs button:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 .tabs button[aria-selected="true"]{color:var(--w100);background:var(--w10)}
 .tabs button[aria-selected="true"]::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:2px;background:var(--w100)}
@@ -600,8 +600,8 @@ html.nav-hidden body.nav-open{overflow:hidden}
 #soundouts button.on{
   color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100);font-weight:500;
 }
-#soundouts button:hover,#soundouts select.so-more:hover{color:var(--w100);border-color:var(--w70)}
-#soundouts button.on:hover{color:var(--btn-on-fg);border-color:var(--w100)}
+#soundouts button:where(:enabled):hover,#soundouts select.so-more:where(:enabled):hover{color:var(--w100);border-color:var(--w70)}
+#soundouts button.on:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
 #soundouts .span-full{grid-column:1 / -1}
 #soundouts .span-center{grid-column:1 / -1;justify-self:center;width:calc(50% - 4px)}
 /* The paired Bluetooth device chooser in Sound: the shared select, as wide and tall as the output buttons. */
@@ -621,7 +621,7 @@ html.nav-hidden body.nav-open{overflow:hidden}
 #inputs button.on{
   color:var(--w100);background:var(--w06);border-color:var(--w80);font-weight:600;
 }
-#inputs button.on:hover{color:var(--w100);border-color:var(--w100)}
+#inputs button.on:where(:enabled):hover{color:var(--w100);border-color:var(--w100)}
 #inputs button.on::before{
   content:'';width:6px;height:6px;border-radius:50%;flex:none;
   background:var(--green);
@@ -670,7 +670,7 @@ html.nav-hidden body.nav-open{overflow:hidden}
   color:var(--w60);background:transparent;border:1px dashed var(--edge);
   padding:10px 12px;min-height:38px;width:100%;cursor:pointer;transition:.16s ease;
 }
-.sub-btn:hover{color:var(--w100);border-color:var(--w70)}
+.sub-btn:where(:not(:disabled)):hover{color:var(--w100);border-color:var(--w70)}
 .toast-form{display:flex;gap:8px;margin-top:11px}
 .toast-form input{
   flex:1;min-width:0;
@@ -693,16 +693,16 @@ button{
   padding:16px 10px;min-height:48px;cursor:pointer;
   transition:color .16s ease,border-color .16s ease,background-color .16s ease;
 }
-button:hover{color:var(--w100);border-color:var(--w70)}
-button:active{background-color:var(--w10)}
+/* Keep disabled controls still without changing selector specificity or blocking their tooltips. */
+button:where(:enabled):hover{color:var(--w100);border-color:var(--w70)}
+button:where(:enabled):active{background-color:var(--w10)}
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 /* Selected, not "good". Green means healthy headroom elsewhere in this UI, so
    selection is shown by inversion instead of by borrowing that meaning. */
 button.on{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100);font-weight:500}
 
-button.on:hover{color:var(--btn-on-fg);border-color:var(--w100)}
+button.on:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
 button[disabled]{opacity:.28;cursor:not-allowed}
-button[disabled]:hover{color:var(--w60);border-color:var(--w12)}
 /* Refused rather than disabled: a disabled button takes no mouse events, so the
    browser never shows its title, and the reason it cannot be pressed is exactly
    what someone hovering it wants. */
@@ -896,10 +896,10 @@ button.ss-card:hover:not([disabled]):not(.on){transform:translateY(-2px);backgro
   box-shadow:0 8px 22px rgba(0,0,0,.09)}
 button.ss-card:active:not([disabled]):not(.on){transform:translateY(0)}
 button.ss-card[disabled]{cursor:default;opacity:.48}
-button.ss-card.on,button.ss-card.on:hover{background:rgba(var(--fg),.05);color:inherit;font-weight:400;
+button.ss-card.on,button.ss-card.on:where(:enabled):hover{background:rgba(var(--fg),.05);color:inherit;font-weight:400;
   border-color:var(--green);cursor:default;opacity:1;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 55%,transparent),0 8px 24px color-mix(in srgb,var(--green) 14%,transparent)}
-[data-theme="light"] button.ss-card.on,[data-theme="light"] button.ss-card.on:hover{background:#fff;
+[data-theme="light"] button.ss-card.on,[data-theme="light"] button.ss-card.on:where(:enabled):hover{background:#fff;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--green) 45%,transparent),0 6px 18px color-mix(in srgb,var(--green) 14%,transparent)}
 .ss-thumb{position:relative;width:100%;aspect-ratio:16/9;background:#000;
   border-bottom:1px solid var(--w10);overflow:hidden;flex:none}
@@ -990,7 +990,7 @@ button.ha-pk-reset,button.ha-pk-done{
   font:500 12px/1 'Manrope',sans-serif;letter-spacing:.06em;text-transform:uppercase
 }
 button.ha-pk-reset{border:1px solid var(--w12);color:var(--w70);background:transparent}
-button.ha-pk-reset:hover{color:var(--w100);border-color:var(--w40)}
+button.ha-pk-reset:where(:enabled):hover{color:var(--w100);border-color:var(--w40)}
 button.ha-pk-done{color:var(--btn-on-fg);background:var(--w100);border:1px solid var(--w100)}
 .ha-pk-rail{display:flex;flex-direction:column;gap:18px;min-height:0;overflow-y:auto;overscroll-behavior:contain;
   padding:16px 14px 20px 20px;border-right:1px solid var(--w12)}
@@ -1010,9 +1010,9 @@ button.ha-pk-chip{
   border-radius:999px;border:1px solid var(--w12);background:transparent;color:var(--w70);
   font:500 12px/1 'Manrope',sans-serif;letter-spacing:.01em;text-transform:none;white-space:nowrap
 }
-button.ha-pk-chip:hover{color:var(--w100);border-color:var(--w40);background:rgba(var(--fg),.05)}
+button.ha-pk-chip:where(:enabled):hover{color:var(--w100);border-color:var(--w40);background:rgba(var(--fg),.05)}
 button.ha-pk-chip.on{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
-button.ha-pk-chip.on:hover{color:var(--btn-on-fg);border-color:var(--w100)}
+button.ha-pk-chip.on:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
 button.ha-pk-chip.ha-pk-chip-unit{border-style:dashed}
 button.ha-pk-chip.ha-pk-chip-unit.on{border-style:solid}
 .ha-pk-chip-n{font-size:11px;opacity:.72;font-variant-numeric:tabular-nums}
@@ -1022,7 +1022,7 @@ button.ha-pk-area-opt{
   border:0;border-radius:var(--r-sm);background:transparent;color:var(--w80);text-align:left;
   font:500 13.5px/1.25 'Manrope',sans-serif;letter-spacing:.01em;text-transform:none
 }
-button.ha-pk-area-opt:hover{background:rgba(var(--fg),.06);color:var(--w100)}
+button.ha-pk-area-opt:where(:enabled):hover{background:rgba(var(--fg),.06);color:var(--w100)}
 button.ha-pk-area-opt.on{background:var(--w10);color:var(--w100);box-shadow:inset 3px 0 0 var(--w100)}
 .ha-pk-area-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ha-pk-body{
@@ -1086,7 +1086,7 @@ button.ha-pk-more{
   border:1px dashed var(--w25);border-radius:var(--r-sm);background:transparent;
   color:var(--w80);font:500 12.5px/1.2 'Manrope',sans-serif;letter-spacing:.02em;text-transform:none
 }
-button.ha-pk-more:hover{color:var(--w100);border-color:var(--w60);background:rgba(var(--fg),.04)}
+button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60);background:rgba(var(--fg),.04)}
 /* A phone: the whole screen, the filters above the list as rows that scroll sideways. */
 @media (max-width:760px){
   .ha-pk-modal{padding:0}
@@ -1248,7 +1248,7 @@ select optgroup option{color:var(--w100);font-weight:400}
 button.pill, button.pill-toggle{background:transparent;font-family:'Manrope';cursor:pointer}
 button.pill:hover:not([disabled]), button.pill-toggle:hover:not([disabled]){background:rgba(var(--fg),.08)}
 button.pill.on, button.pill.active{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
-button.pill.on:hover, button.pill.active:hover{color:var(--btn-on-fg);border-color:var(--w100)}
+button.pill.on:where(:enabled):hover, button.pill.active:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
 button.pill[disabled], button.pill-toggle[disabled]{cursor:default;opacity:.45}
 /* An app's own button carries what is happening to it: a busy one fills like
    the update bar as its install goes on, and an outcome holds for a moment.
@@ -1256,9 +1256,6 @@ button.pill[disabled], button.pill-toggle[disabled]{cursor:default;opacity:.45}
 button.pill.busy{color:var(--w100);border-color:var(--w40);
   background:linear-gradient(90deg,var(--w20) var(--p,0%),transparent var(--p,0%))}
 button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default}
-button.pill.busy[disabled]:hover{color:var(--w100);border-color:var(--w40)}
-button.pill.flash.good[disabled]:hover{color:var(--green);border-color:var(--green)}
-button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)}
 .prot-desc.row-err{color:var(--warn,#e5534b)}
 /* A flag the panel will not write keeps its colour - the value still matters -
    but has to read as inert next to 19 rows that respond to a click. */
@@ -1445,7 +1442,7 @@ button.pill.flash.idle[disabled]:hover{color:var(--w60);border-color:var(--edge)
 #apps-preload-list .qa-note{max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;border-radius:var(--r-sm);padding:3px 9px}
 @media(prefers-reduced-motion:reduce){
   .catalog-card{transition:none}
-  .catalog-card:hover{transform:none}
+  .catalog-card:where(:not(:disabled)):hover{transform:none}
 }
 
 /* A group on a tab with no lists to open, as the Inputs tab's. */
@@ -1852,8 +1849,8 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .stor-tile.zoom{cursor:zoom-in}
 .stor-tile.thin{padding:0;min-width:0}
 .stor-tile.thin,.stor-tile.thin::before,.stor-tile.thin::after{border-radius:3px}
-.stor-tile:hover::before,.stor-tile:focus-visible::before{opacity:.62}
-.stor-tile.sys:hover::before,.stor-tile.sys:focus-visible::before{background:var(--w25);opacity:1}
+.stor-tile:where(:not(:disabled)):hover::before,.stor-tile:focus-visible::before{opacity:.62}
+.stor-tile.sys:where(:not(:disabled)):hover::before,.stor-tile.sys:focus-visible::before{background:var(--w25);opacity:1}
 .stor-tile:focus-visible{outline:2px solid var(--w100);outline-offset:-2px}
 .stor-tile-ico{position:absolute;top:10px;left:10px;width:32px;height:32px;border-radius:8px;object-fit:contain}
 .stor-tile-name{max-width:100%;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.35)}
@@ -2158,16 +2155,16 @@ button.subtab{flex:none;display:inline-flex;align-items:baseline;gap:6px;height:
   border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--w60);
   font:500 14px 'Manrope',sans-serif;text-transform:none;letter-spacing:0;white-space:nowrap;cursor:pointer;
   transition:color .15s ease,border-color .15s ease}
-button.subtab:hover{color:var(--w90);background:transparent;border-bottom-color:var(--w25)}
-button.subtab.on,button.subtab.on:hover{color:var(--w100);border-bottom-color:var(--w100);background:transparent;font-weight:600}
+button.subtab:where(:enabled):hover{color:var(--w90);background:transparent;border-bottom-color:var(--w25)}
+button.subtab.on,button.subtab.on:where(:enabled):hover{color:var(--w100);border-bottom-color:var(--w100);background:transparent;font-weight:600}
 button.subtab:focus-visible{outline:2px solid var(--w80);outline-offset:-2px}
 button.subtab[hidden]{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 button.chip,.tools-seg button{display:inline-flex;align-items:center;gap:6px;height:30px;min-height:0;padding:0 13px;
   border:1px solid var(--w25);border-radius:999px;background:transparent;color:var(--w80);
   font:500 13px 'Manrope',sans-serif;letter-spacing:0;text-transform:none;white-space:nowrap;cursor:pointer;transition:.15s ease}
-button.chip:hover,.tools-seg button:hover{color:var(--w100);border-color:var(--w50);background:transparent}
-button.chip.on,button.chip.on:hover,.tools-seg button.on,.tools-seg button.active,.tools-seg button.on:hover,.tools-seg button.active:hover{
+button.chip:where(:enabled):hover,.tools-seg button:where(:enabled):hover{color:var(--w100);border-color:var(--w50);background:transparent}
+button.chip.on,button.chip.on:where(:enabled):hover,.tools-seg button.on,.tools-seg button.active,.tools-seg button.on:where(:enabled):hover,.tools-seg button.active:where(:enabled):hover{
   color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
 button.chip:focus-visible,.tools-seg button:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 button.chip[hidden]{display:none}
@@ -2200,9 +2197,9 @@ button.chip[hidden]{display:none}
 button.tools-switch{display:inline-flex;align-items:center;gap:8px;height:32px;min-height:0;padding:0 10px;background:transparent;
   border:1px solid transparent;border-radius:var(--r-sm);color:var(--w60);font:500 12px 'Manrope';letter-spacing:.08em;
   text-transform:uppercase;cursor:pointer;transition:.16s ease}
-button.tools-switch:hover{color:var(--w100);border-color:var(--edge)}
+button.tools-switch:where(:enabled):hover{color:var(--w100);border-color:var(--edge)}
 button.tools-switch.on{color:var(--w100);background:transparent;border-color:transparent}
-button.tools-switch.on:hover{border-color:var(--edge)}
+button.tools-switch.on:where(:enabled):hover{border-color:var(--edge)}
 .live-dot{width:7px;height:7px;border-radius:50%;background:#30DE61;display:inline-block;flex:none;
   box-shadow:0 0 6px rgba(48,222,97,.6);animation:livePulse 2s infinite}
 .live-dot.paused{background:var(--w40);box-shadow:none;animation:none}
@@ -2218,8 +2215,8 @@ button.tools-switch.on:hover{border-color:var(--edge)}
 .tools-jump{position:absolute;left:50%;transform:translateX(-50%);top:46px;z-index:1;height:32px;padding:0 16px;border-radius:16px;border:0;
   background:var(--w100);color:var(--btn-on-fg);font:600 12px 'Manrope';letter-spacing:.06em;text-transform:uppercase;
   cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-button.tools-jump:hover{color:var(--btn-on-fg);background:var(--w90)}
-button.tools-jump:active{background:var(--w80)}
+button.tools-jump:where(:enabled):hover{color:var(--btn-on-fg);background:var(--w90)}
+button.tools-jump:where(:enabled):active{background:var(--w80)}
 .tools-jump[hidden]{display:none}
 .tools-term-empty{padding:48px 20px;text-align:center;color:var(--w50);font-family:'Manrope';font-size:14px}
 
@@ -2318,7 +2315,7 @@ button.tools-jump:active{background:var(--w80)}
 .qa-title{font:500 15px/1.3 'Manrope';color:var(--w100);max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .rk-key.qa-zero-tile .qa-title{color:var(--w80);font-weight:400}
 .qa-empty{font-size:22px;font-weight:300;line-height:1;color:var(--w35)}
-.qa-key-tile:hover .qa-empty{color:var(--w80)}
+.qa-key-tile:where(:not(:disabled)):hover .qa-empty{color:var(--w80)}
 .qa-note{font:500 12px/1.2 'Manrope';color:var(--w70);padding:3px 8px;border-radius:999px;border:1px solid var(--w12);max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:560px){
   .qa-pad-frame{padding:10px;border-radius:var(--r-lg)}
@@ -2357,7 +2354,7 @@ button.tools-jump:active{background:var(--w80)}
 /* An app's card in its row, in its icon's place: a button that opens its card icon dialog. */
 .home-card-btn{position:relative;width:64px;height:36px;padding:0;border-radius:7px;background:#000;border:1px solid var(--w25);
   flex:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;margin-right:2px}
-.home-card-btn:hover,.home-card-btn:focus-visible{border-color:var(--w80)}
+.home-card-btn:where(:not(:disabled)):hover,.home-card-btn:focus-visible{border-color:var(--w80)}
 .home-card-btn:disabled{cursor:default}
 .home-card-btn img{width:100%;height:100%;object-fit:contain}
 .home-card-btn img.home-card-own,.home-card-modal-preview img.home-card-own{width:44%;height:auto;max-height:70%}
@@ -2411,9 +2408,9 @@ button.tools-jump:active{background:var(--w80)}
 .catalog-card{display:flex;flex-direction:column;gap:11px;padding:15px 16px;border:1px solid var(--w12);border-radius:var(--r-lg);
   background:rgba(var(--fg),.03);min-width:0;transition:transform .18s ease,border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
 [data-theme="light"] .catalog-card{background:#fff;border-color:rgba(var(--fg),.11);box-shadow:0 1px 4px rgba(0,0,0,.045)}
-.catalog-card:hover{transform:translateY(-1px);border-color:var(--w30);background:rgba(var(--fg),.05);
+.catalog-card:where(:not(:disabled)):hover{transform:translateY(-1px);border-color:var(--w30);background:rgba(var(--fg),.05);
   box-shadow:0 8px 22px rgba(0,0,0,.28)}
-[data-theme="light"] .catalog-card:hover{background:#fff;border-color:rgba(var(--fg),.26);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+[data-theme="light"] .catalog-card:where(:not(:disabled)):hover{background:#fff;border-color:rgba(var(--fg),.26);box-shadow:0 6px 18px rgba(0,0,0,.08)}
 .catalog-card.is-installed{border-color:color-mix(in srgb,var(--green) 40%,var(--w12))}
 [data-theme="light"] .catalog-card.is-installed{border-color:color-mix(in srgb,var(--green) 42%,rgba(var(--fg),.11))}
 .catalog-card.has-update{border-color:color-mix(in srgb,var(--cand) 48%,var(--w12))}
@@ -2439,8 +2436,8 @@ button.tools-jump:active{background:var(--w80)}
   gap:8px;flex-wrap:wrap}
 .catalog-card .prot-status .pill{flex:1 1 auto;min-width:0;padding:0 10px;text-align:center}
 .catalog-source{white-space:nowrap;text-align:center;text-decoration:none;transition:.16s ease}
-.catalog-source:hover{background:rgba(var(--fg),.08)}
-.catalog-source:active{background:var(--w10)}
+.catalog-source:where(:not(:disabled)):hover{background:rgba(var(--fg),.08)}
+.catalog-source:where(:not(:disabled)):active{background:var(--w10)}
 .catalog-source:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 /* An error under a row, styled as the page's own error banner (#offline). */
 .err-note, .page-add-msg{font-size:14px;border-left:2px solid var(--red);padding:9px 13px;background:var(--w06);color:var(--w90);margin-top:8px;max-width:64ch;overflow-wrap:anywhere}
@@ -2558,7 +2555,7 @@ button.tools-jump:active{background:var(--w80)}
 .pic-tick{position:absolute;top:calc(50% + 5px);left:calc(8px + var(--at) * (100% - 16px));width:14px;height:12px;
   margin:0 0 0 -7px;padding:0;border:0;background:none;cursor:pointer}
 .pic-tick::after{content:'';position:absolute;left:6px;top:0;width:2px;height:7px;border-radius:1px;background:var(--w40)}
-button.pic-tick:hover::after,button.pic-tick:focus-visible::after{background:var(--w100)}
+button.pic-tick:where(:enabled):hover::after,button.pic-tick:focus-visible::after{background:var(--w100)}
 button.pic-tick:focus-visible{outline:2px solid var(--w100);outline-offset:1px;border-radius:2px}
 span.pic-tick{cursor:default}
 .pic-def-note{white-space:nowrap}
@@ -2698,7 +2695,7 @@ span.pic-tick{cursor:default}
 @media (max-width:560px){.hm-grid,.hm-grid.hm-grid-2,.hm-grid.hm-grid-3,.hm-grid.hm-grid-4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 button.hm-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;min-height:0;padding:0;
   border:0;background:none;color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400}
-button.hm-card:hover,button.hm-card:active,button.hm-card.on,button.hm-card.on:hover,button.hm-card.warn{
+button.hm-card:where(:enabled):hover,button.hm-card:where(:enabled):active,button.hm-card.on,button.hm-card.on:where(:enabled):hover,button.hm-card.warn{
   background:none;border:0;color:inherit;font-weight:400}
 button.hm-card:focus-visible{outline:2px solid var(--w90);outline-offset:6px}
 button.hm-card[disabled]{opacity:.45;cursor:not-allowed}
@@ -2994,7 +2991,7 @@ button.wall-link:hover:not(:disabled){color:var(--w100);text-decoration:underlin
 .home-looks{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0 10px}
 button.home-look{display:flex;flex-direction:column;gap:6px;padding:0;min-height:0;background:none;border:0;color:inherit;cursor:pointer;text-align:left;
   min-width:0;width:auto;font:inherit;letter-spacing:normal;text-transform:none}
-button.home-look:active{background:none}
+button.home-look:where(:enabled):active{background:none}
 .home-look-screen{position:relative;display:block;width:132px;aspect-ratio:16/9;border-radius:var(--r-md);background:#000;
   outline:2px solid transparent;outline-offset:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden}
 .home-look.picked .home-look-screen{outline-color:var(--look-text)}
@@ -3046,7 +3043,7 @@ h3.pv-g{margin:0 0 2px}
 button.set-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 0;
   border:0;border-bottom:1px solid var(--w06);border-radius:0;background:transparent;cursor:pointer;
   font:600 var(--h-row) 'Manrope',sans-serif;letter-spacing:.02em;text-transform:none;text-align:left;color:var(--w90)}
-button.set-item:hover{color:var(--w100)}
+button.set-item:where(:enabled):hover{color:var(--w100)}
 .set-chev{font-size:20px;line-height:1;color:var(--w60)}
 .set-modal .prot-status .pill-sel{min-width:150px}
 .set-modal .ss-art-pics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 12px;margin-top:14px}
@@ -3166,7 +3163,7 @@ button.set-item:hover{color:var(--w100)}
 .iptv-hero-desc{margin-top:6px;font-size:14.5px;line-height:1.5;color:var(--w70);max-width:64ch}
 .iptv-hero-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:2px}
 button.pill.iptv-primary{background:var(--w100);color:var(--btn-on-fg);border-color:var(--w100);font-weight:600}
-button.pill.iptv-primary:hover{background:var(--w90);border-color:var(--w90);color:var(--btn-on-fg)}
+button.pill.iptv-primary:where(:enabled):hover{background:var(--w90);border-color:var(--w90);color:var(--btn-on-fg)}
 button.pill.iptv-primary:disabled{opacity:.4;cursor:not-allowed}
 .iptv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--w10)}
 .iptv-stat{padding:14px clamp(16px,2.2vw,24px);display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -3189,11 +3186,11 @@ button.iptv-add-card{display:flex;flex-direction:column;align-items:flex-start;g
   border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.02);
   color:inherit;text-align:left;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;
   transition:border-color .16s ease,background-color .16s ease}
-button.iptv-add-card:hover{border-color:var(--w40);background:var(--w06)}
+button.iptv-add-card:where(:enabled):hover{border-color:var(--w40);background:var(--w06)}
 button.iptv-add-card:focus-visible{outline:2px solid var(--w90);outline-offset:3px}
 button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 [data-theme="light"] button.iptv-add-card{background:rgba(var(--fg),.015)}
-[data-theme="light"] button.iptv-add-card:hover{background:rgba(var(--fg),.04)}
+[data-theme="light"] button.iptv-add-card:where(:enabled):hover{background:rgba(var(--fg),.04)}
 .iptv-add-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:17px;line-height:1.25;color:var(--w100)}
 .iptv-add-desc{font-size:13.5px;line-height:1.5;color:var(--w60)}
 .iptv-sec-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
@@ -3352,9 +3349,9 @@ html.tvm-on, html.tvm-on body{overflow:hidden}
 .tvm-link:hover{text-decoration-color:var(--w100)}
 /* Small square buttons for a row's actions. */
 .tvm-ib{width:32px;height:32px;padding:0;display:inline-grid;place-items:center;border-color:transparent;color:var(--w60);flex:none}
-.tvm-ib:hover{border-color:var(--edge);color:var(--w100)}
+.tvm-ib:where(:not(:disabled)):hover{border-color:var(--edge);color:var(--w100)}
 .tvm-textbtn{border:0;padding:6px 0;font-size:13px;color:var(--w60);background:none;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w25)}
-.tvm-textbtn:hover{color:var(--w100);text-decoration-color:var(--w60)}
+.tvm-textbtn:where(:not(:disabled)):hover{color:var(--w100);text-decoration-color:var(--w60)}
 .tvm-textbtn.warn{color:var(--red);text-decoration-color:var(--red)}
 
 /* Selection, shown by inversion as elsewhere on the dashboard: a filled box
@@ -3421,7 +3418,7 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-c-in.fav{color:var(--green)}
 .tvm-quick{border:1px solid var(--w25);padding:5px 10px;font-size:12.5px;color:var(--w80);opacity:0;min-width:72px}
 .tvm-c:hover .tvm-quick,.tvm-quick:focus-visible{opacity:1}
-.tvm-quick.out:hover{color:var(--red);border-color:var(--red)}
+.tvm-quick.out:where(:not(:disabled)):hover{color:var(--red);border-color:var(--red)}
 @media (pointer:coarse){.tvm-quick{opacity:1}}
 .tvm-c-main{min-width:0;display:flex;flex-direction:column}
 .tvm-c-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3454,7 +3451,7 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-sec-acts .tvm-textbtn{margin-inline-start:14px}
 .tvm-sec-acts .tvm-ib{color:var(--w50)}
 .tvm-count{display:inline-flex;align-items:center;gap:6px;border:0;padding:6px 0;font-size:12.5px;color:var(--w60);margin-inline-end:auto;background:none}
-.tvm-count:hover{color:var(--w100)}
+.tvm-count:where(:not(:disabled)):hover{color:var(--w100)}
 .tvm-sec.wait .tvm-range{color:var(--w50)}
 .tvm-sec.flash{animation:tvmFlash 1.4s ease-out}
 @keyframes tvmFlash{from{background:var(--w10)}to{background:transparent}}
@@ -3527,7 +3524,7 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-dock-n{font:400 15px 'Outfit','Onest',sans-serif;margin-inline-end:10px;white-space:nowrap}
 .tvm-dock-acts{display:flex;flex-wrap:wrap;gap:6px}
 .tvm .tvm-dock-btn{border:1px solid rgba(128,128,128,.45);color:var(--btn-on-fg);background:transparent;padding:9px 14px;font-size:13.5px;font-weight:500;white-space:nowrap}
-.tvm .tvm-dock-btn:hover{border-color:var(--btn-on-fg);color:var(--btn-on-fg)}
+.tvm .tvm-dock-btn:where(:not(:disabled)):hover{border-color:var(--btn-on-fg);color:var(--btn-on-fg)}
 .tvm .tvm-dock-btn.primary{background:var(--btn-on-fg);color:var(--w100);border-color:var(--btn-on-fg)}
 .tvm .tvm-dock-btn[aria-expanded="true"]{background:rgba(128,128,128,.2)}
 .tvm-dock-x{border:0;width:36px;height:36px;padding:0;display:grid;place-items:center;color:var(--btn-on-fg);background:none;margin-inline-start:4px}
@@ -3536,7 +3533,7 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-menu{position:absolute;bottom:calc(100% + 10px);inset-inline-start:0;min-width:260px;width:max-content;max-width:min(420px,90vw);max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--w25);
   box-shadow:0 12px 36px rgba(0,0,0,.5);display:flex;flex-direction:column;padding:4px 0}
 .tvm-menu button{border:0;text-align:start;padding:10px 14px;font-size:14px;color:var(--w80);display:flex;gap:12px;align-items:baseline}
-.tvm-menu button:hover{background:var(--w06);color:var(--w100)}
+.tvm-menu button:where(:enabled):hover{background:var(--w06);color:var(--w100)}
 .tvm-menu .num{font:300 16px 'Outfit','Onest',sans-serif;color:var(--w60);min-width:36px;text-align:end}
 
 /* The grid follows the page's direction; its number ruler must follow too. */
@@ -3658,8 +3655,8 @@ html.remote-view.remote-inputs .rp-body,html.remote-view:not(.remote-mode-button
 .rp svg,.rp-modes svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .rp button{appearance:none;min-height:0;margin:0;border:1px solid var(--w12);background:transparent;color:var(--w80);cursor:pointer;
   -webkit-tap-highlight-color:transparent;transition:background .12s,border-color .12s,color .12s,transform .08s}
-.rp button:hover{border-color:var(--w35);color:var(--w100)}
-.rp button:active,.rp button.key-hit{background:var(--w10);transform:scale(.97)}
+.rp button:where(:enabled):hover{border-color:var(--w35);color:var(--w100)}
+.rp button:where(:enabled):active,.rp button.key-hit{background:var(--w10);transform:scale(.97)}
 .rp button:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 .rp-top{display:grid;grid-template-columns:1.3fr 1fr auto;gap:10px;margin:4px 0 22px}
 .rp-pill{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 12px;border-radius:22px;white-space:nowrap;

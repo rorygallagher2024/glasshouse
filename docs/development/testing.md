@@ -464,6 +464,8 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
+The web dashboard check moves the pointer over disabled buttons and presses them. Their colours and position must stay fixed, the row underneath must receive no click, and enabled buttons must still respond to hover.
+
 A check that finds a problem runs once more on its own before the run fails:
 one that passes the second time is listed as `flaky:` with what it first found,
 and does not fail the run, while one that fails twice does. CI's runners are
