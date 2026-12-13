@@ -23,17 +23,8 @@ function setAppsSubView(view) {
     for (let i = 0; i < btns.length; i++) {
       const on = btns[i].getAttribute('data-apps-view') === appsSubView;
       btns[i].classList.toggle('on', on);
-      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
-  }
-  const kpiGrid = q('apps-kpi-grid');
-  if (kpiGrid && typeof kpiGrid.querySelectorAll === 'function') {
-    const kpis = kpiGrid.querySelectorAll('button[data-apps-kpi]');
-    for (let i = 0; i < kpis.length; i++) {
-      const on = kpis[i].getAttribute('data-apps-kpi') === appsSubView;
-      kpis[i].classList.toggle('on', on);
-      kpis[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
 }
@@ -1685,6 +1676,7 @@ function renderAppDns(d) {
   if (!disc) return;
   disc.hidden = !apps;
   if (q('apps-sub-net')) q('apps-sub-net').hidden = !apps;
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('apps-subnav'));
   if (q('apps-kpi-net')) q('apps-kpi-net').hidden = !apps;
   if (!apps) {
     if (appsSubView === 'network') setAppsSubView('installed');

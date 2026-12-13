@@ -25,8 +25,8 @@ function setToolsSubView(view) {
   document.querySelectorAll('#tools-subnav button[data-tools-view]').forEach(b => {
     const on = b.getAttribute('data-tools-view') === toolsSubView;
     b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('tools-subnav'));
   if (toolsSubView === 'logs' && activeTab === 'tools') { toolsAutoScroll = true; loadLogs(); }
   scheduleToolsPoll();
   if (typeof updateScreenshots === 'function') updateScreenshots();

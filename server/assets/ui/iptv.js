@@ -74,8 +74,8 @@ function syncIptvSubView() {
     for (let i = 0; i < btns.length; i++) {
       const on = btns[i].getAttribute('data-iptv-view') === effective;
       btns[i].classList.toggle('on', on);
-      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
     }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
 }
 
@@ -201,8 +201,8 @@ function renderIptvWatchChips() {
   lists.forEach(l => chips.push({ id: 'list:' + l.id, label: l.name, count: l.ids.length, raw: true }));
   if (secs.length > 1) secs.forEach(s => chips.push({ id: 'sec:' + s.id, label: iptvSectionLabel(s), count: s.count, raw: s.kind === 'group' }));
   if (!chips.some(c => c.id === iptvWatchFilter)) iptvWatchFilter = 'all';
-  box.innerHTML = chips.map(c => `<button type="button" class="iptv-ftab${iptvWatchFilter === c.id ? ' on' : ''}" aria-pressed="${iptvWatchFilter === c.id ? 'true' : 'false'}" onclick="iptvWatchSetFilter('${jsq(c.id)}')">
-    <span${c.raw ? ' translate="no"' : ''}>${esc(c.label)}</span><span class="iptv-ftab-n num">${esc(c.count.toLocaleString())}</span></button>`).join('');
+  box.innerHTML = chips.map(c => `<button type="button" class="chip${iptvWatchFilter === c.id ? ' on' : ''}" aria-pressed="${iptvWatchFilter === c.id ? 'true' : 'false'}" onclick="iptvWatchSetFilter('${jsq(c.id)}')">
+    <span${c.raw ? ' translate="no"' : ''}>${esc(c.label)}</span><span class="chip-n num">${esc(c.count.toLocaleString())}</span></button>`).join('');
 }
 
 function renderIptvWatchGrid() {
@@ -278,7 +278,7 @@ function iptvWatchSectionHtml() {
   return `<div class="iptv-watch" data-iptv-sub="watch">
     <div class="pv-note" id="iptv-standby-note" ${iptvTvStandby() ? '' : 'hidden'}>${esc(t('home.tv.watchStandby', 'The TV is in standby. Switch it on to watch a channel.'))}</div>
     <div class="iptv-watch-bar">
-      <div class="iptv-ftabs" id="iptv-watch-chips" role="group"></div>
+      <div class="chips iptv-chips" id="iptv-watch-chips" role="group"></div>
       <div class="iptv-search-wrap">
         <svg class="iptv-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
         <input type="text" id="iptv-watch-q" value="${esc(iptvWatchQuery)}" placeholder="${esc(t('home.tv.watchSearch', 'Search channels or programmes…'))}" autocomplete="off" spellcheck="false" oninput="iptvWatchSearch(this.value)">
@@ -617,9 +617,9 @@ function renderHomeTv() {
   </div>` : '';
 
   const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
-  const subnavHtml = hasLineup ? `<div class="catalog-seg home-subnav iptv-subnav" id="iptv-subnav" role="group" aria-label="${esc(t('tab.iptv', 'IPTV'))}">
-    <button type="button" class="home-sub-btn" data-iptv-view="watch" aria-pressed="false" onclick="setIptvSubView('watch')">${esc(t('home.tv.subWatch', 'Watch'))}</button>
-    <button type="button" class="home-sub-btn" data-iptv-view="settings" aria-pressed="false" onclick="setIptvSubView('settings')">${esc(t('home.tv.subSettings', 'Settings'))}</button>
+  const subnavHtml = hasLineup ? `<div class="subtabs iptv-subnav" id="iptv-subnav" role="tablist" aria-label="${esc(t('tab.iptv', 'IPTV'))}">
+    <button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="watch" onclick="setIptvSubView('watch')">${esc(t('home.tv.subWatch', 'Watch'))}</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="settings" onclick="setIptvSubView('settings')">${esc(t('home.tv.subSettings', 'Settings'))}</button>
   </div>` : '';
   const watchHtml = iptvWatchSectionHtml();
   const settingsHtml = `<div data-iptv-sub="settings">${sourcesSec}${openingSec}${playbackSec}${ownSec}</div>`;
