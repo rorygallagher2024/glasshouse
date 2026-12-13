@@ -757,7 +757,7 @@ function renderRemoteKeys(d) {
   renderRemoteChoice(rk);
   renderInputs();
   // Left alone while a choice is being made in it.
-  if (!list || rkOpen) {
+  if (!list || (rkOpen && list.contains(document.activeElement))) {
     if (list && rkOpen) rkDirty = true;
     return;
   }
@@ -1030,8 +1030,7 @@ async function chooseRemoteKey(btn) {
   const v = btn.dataset.value;
   const body = v === 'lg' || v === 'nothing' ? { key, action: v } : { key, action: 'open', id: v };
   if (btn.dataset.passKey !== undefined) body.passKey = btn.dataset.passKey === 'true';
-  const picker = btn.closest('.rk-pick');
-  if (picker) picker.querySelectorAll('.rk-opt, [data-pass-key]').forEach(b => { b.disabled = true; });
+  document.querySelectorAll('#apps-rk-list .rk-pick .rk-opt, #apps-rk-list .rk-pick [data-pass-key]').forEach(b => { b.disabled = true; });
   btn.classList.add('busy');
   let error = null;
   try {
@@ -1046,37 +1045,26 @@ async function chooseRemoteKey(btn) {
     error = e.message;
   }
   const rk = appsData ? await fetchRemoteKeys() : null;
-  const list = q('apps-rk-list');
-  const stillOpen = rkOpen === key && list && list.contains(picker);
-  if (rk && appsData) {
-    appsData.remoteKeys = rk.supported ? rk : null;
-    if (stillOpen) {
-      const scroll = window.scrollY;
-      rkDirty = false;
-      closeRemoteKeyPicker(false, false);
-      renderRemoteKeys(appsData);
-      const fresh = list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
-      if (fresh && !fresh.disabled) {
-        toggleRemoteKey(fresh);
-        const toggle = body.passKey !== undefined && list.querySelector('.rk-pick [data-pass-key]');
-        if (toggle) toggle.focus({ preventScroll: true });
-        window.scrollTo(window.scrollX, scroll);
-      }
-    } else if (rkOpen) {
-      // The user opened another key while this save was in flight.
-      rkDirty = true;
-    } else {
-      renderRemoteKeys(appsData);
-    }
-    showRemoteTab();
-  } else if (stillOpen) {
-    picker.querySelectorAll('.rk-opt, [data-pass-key]').forEach(b => { b.disabled = false; });
-    btn.classList.remove('busy');
-    btn.focus({ preventScroll: true });
+  if (rkOpen === key) {
+    // Skip flushing the pre-change appsData when fresh keys are about to render.
+    if (rk && appsData) rkDirty = false;
+    closeRemoteKeyPicker(false, !(rk && appsData));
   }
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
   // The Home Assistant tab's Voice switch follows a key set to it, or set away from it, here.
   if (typeof loadHaVoice === 'function') loadHaVoice();
+  if (rk && appsData) {
+    appsData.remoteKeys = rk.supported ? rk : null;
+    renderRemoteKeys(appsData);
+    showRemoteTab();
+    if (!rkOpen) {
+      const list = q('apps-rk-list');
+      const fresh = list && list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
+      if (fresh) fresh.focus();
+    }
+  } else {
+    await loadApps();
+  }
 }
 
 async function rkSetBrightnessStep(value) {
