@@ -17,6 +17,7 @@ var mockEnv = require('./mocks/mock-env');
 var APP = '/usr/palm/applications/com.webos.app.screensaver';
 var STOCK_TYPE_FILE = '/var/lib/tvweb/screensaver-stock-type';
 var STAGED_MAIN = '/var/lib/tvweb/screensaver/qml/main.qml';
+var STAGED_SAVER = '/var/lib/tvweb/screensaver/qml/glasshouse-saver.qml';
 var STOCK = '{"id":"com.webos.app.screensaver","type":"native_builtin","main":"screensaver"}';
 
 var restarts = 0;
@@ -68,25 +69,30 @@ var samrescan = require('../server/lib/samrescan');
 
 console.log('Running test-screensaver-webos2.js ...');
 
-var config = { port: 8080, allowControl: true };
+var config = { port: 8080, allowControl: true, allowExperimentalScreensavers: false };
 samrescan.init({ luna: env.mockLuna, nudgeMs: 1, pollMs: 1 });
 screensavers.init({ luna: env.mockLuna, config: config, webosVersion: '2.2.3' });
 
 process.nextTick(function () {
-  assert.strictEqual(screensavers.heldBack(), false, 'not held back');
-  assert.strictEqual(screensavers.experimental(), false, 'not experimental');
-  console.log('  ✓ custom screen savers are on by default on webOS 2');
+  assert.strictEqual(screensavers.experimental(), true, 'experimental');
+  assert.strictEqual(screensavers.heldBack(), true, 'held back without the switch');
+  config.allowExperimentalScreensavers = true;
+  assert.strictEqual(screensavers.heldBack(), false, 'not held back with it');
+  console.log('  ✓ custom screen savers on webOS 2 are behind the experimental switch');
 
   screensavers.setScreensaver('clock', 'dim', function (r) {
     assert.strictEqual(r.ok, true, r.error);
     assert.ok(mounted, 'ours is mounted over the app');
     assert.strictEqual(restarts, 1, 'sam restarted once');
     assert.strictEqual(samType, 'qml', 'sam took the QML runner');
-    var staged = String(env.files[STAGED_MAIN]);
+    var staged = String(env.files[STAGED_SAVER]);
+    var wrapper = String(env.files[STAGED_MAIN]);
+    assert.ok(/Qt\.createComponent\("glasshouse-saver\.qml"\)/.test(wrapper), 'main.qml is the wrapper that loads the saver');
+    assert.ok(/^import QtQuick 2\.0$/m.test(wrapper), 'the wrapper loads on Qt 5.2');
     assert.ok(/^import QtQuick 2\.2$/m.test(staged), 'QtQuick put down to 2.2');
     assert.ok(!/^import QtQuick 2\.[3-9]/m.test(staged), 'no newer QtQuick left');
     assert.ok(/^import Eos\.Window 0\.1$/m.test(staged), 'other imports left alone');
-    console.log('  ✓ switching to one restarts sam and stages QtQuick 2.2');
+    console.log('  ✓ switching to one restarts sam and stages it, at QtQuick 2.2, under a wrapper with a fallback');
 
     screensavers.setScreensaver('stock', 'dim', function (s) {
       assert.strictEqual(s.ok, true, s.error);
@@ -97,7 +103,7 @@ process.nextTick(function () {
 
       screensavers.init({ luna: env.mockLuna, config: config, webosVersion: '4.4.3' });
       env.files[STOCK_TYPE_FILE] = 'native_builtin';
-      assert.strictEqual(screensavers.onByDefault(), false, 'only webOS 2 among non-QML stock savers before 10');
+      assert.strictEqual(screensavers.onByDefault(), false, 'non-QML stock savers before 10 are experimental');
       console.log('  ✓ other versions with a non-QML stock saver are left as they were');
       env.restore();
     });

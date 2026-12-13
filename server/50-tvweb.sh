@@ -423,9 +423,7 @@ if [ -n "$stock_type" ] && [ "$stock_type" != "qml" ]; then
   luna-send -n 1 luna://com.webos.applicationManager/releaseBlockSystemApp '{"id":"com.webos.app.screensaver"}' >/dev/null 2>&1 || true
 fi
 held=0
-# webOS 2's stock screen saver is a native program, not Flutter: custom ones are
-# applied there, with a sam restart (below), which that version takes safely.
-if [ -n "$stock_type" ] && [ "$stock_type" != "qml" ] && [ "$webos_major" != "10" ] && [ "$webos_major" != "11" ] && [ "$webos_major" != "2" ]; then
+if [ -n "$stock_type" ] && [ "$stock_type" != "qml" ] && [ "$webos_major" != "10" ] && [ "$webos_major" != "11" ]; then
   if grep -Eq '"(allowExperimentalScreensavers|allowOnWebos10)"[[:space:]]*:[[:space:]]*true' /var/lib/tvweb/config.json 2>/dev/null; then
     echo "$(date): allowExperimentalScreensavers set - custom screen saver not held back"
   else

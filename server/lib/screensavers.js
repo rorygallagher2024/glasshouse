@@ -1087,19 +1087,25 @@ function heldBack() {
 }
 
 function onByDefault() {
-  return slowSwitch() && (/^1[01]\./.test(String(webosVersion || '')) || webos2());
+  return slowSwitch() && /^1[01]\./.test(String(webosVersion || ''));
 }
 
 /*
  * webOS 2 (a 49UF850V on 2.2.3): LG's screen saver is a native program
  * ("native_builtin"), not Flutter, and sam can neither block and release one
- * app nor be nudged, so it is restarted to take a change of runner, which it
- * has always taken there without the trouble #366 saw on webOS 10. Its Qt is
- * 5.2: QtQuick 2.2 at most, so newer imports are put down to that (oldQt).
+ * app nor be nudged, so it is restarted to take a change of runner, also at
+ * boot. It has always taken that there without the trouble #366 saw on
+ * webOS 10, but on one TV only, so custom ones stay experimental there. Its Qt
+ * is 5.2: QtQuick 2.2 at most, so newer imports are put down to that (oldQt).
  */
 function webos2() {
   return parseInt(String(webosVersion || ''), 10) === 2;
 }
+
+// On webOS 2 the saver is staged under this name, and main.qml is a wrapper
+// that loads it and shows a plain clock where it fails to load.
+var WRAPPED_SAVER_FILE = 'glasshouse-saver.qml';
+var SAVER_FALLBACK_FILE = path.join(__dirname, '..', 'assets', 'screensaver-fallback-webos2.qml');
 
 var NEWER_QTQUICK = /^([ \t]*import[ \t]+QtQuick)[ \t]+2\.(?:[3-9]|[1-9][0-9])\b/mg;
 
@@ -1682,7 +1688,11 @@ function stageSaverFiles(e, level, choice) {
     mkdirp(path.dirname(webMain));
     fs.writeFileSync(webMain, fillSaverWeb(e, mainSource, level));
   }
-  else fs.writeFileSync(path.join(qmlDir, 'main.qml'), oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList)));
+  else if (webos2()) {
+    fs.writeFileSync(path.join(qmlDir, WRAPPED_SAVER_FILE), oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList)));
+    fs.writeFileSync(path.join(qmlDir, 'main.qml'), fs.readFileSync(SAVER_FALLBACK_FILE));
+  }
+  else fs.writeFileSync(path.join(qmlDir, 'main.qml'), fillSaverQml(e, mainSource, level, choice, effEnts, entityList));
   // The web screen saver plays video, as a QML one importing QtMultimedia does.
   setVideoMode(e.runtime === 'web' || saverPlaysVideo(e, mainSource, files));
   fs.writeFileSync(path.join(SCREENSAVER_DIR, SCREENSAVER_LEVEL_MARKER), String(level));
@@ -2081,7 +2091,7 @@ function restageScreensaver(playlistChanged) {
   try {
     var staged = saver.runtime === 'web'
       ? path.join(SCREENSAVER_DIR, saver.main)
-      : path.join(SCREENSAVER_DIR, 'qml', 'main.qml');
+      : path.join(SCREENSAVER_DIR, 'qml', webos2() ? WRAPPED_SAVER_FILE : 'main.qml');
     var before = fs.existsSync(staged) ? fs.readFileSync(staged, 'utf8') : '';
     stageSaverFiles(saver, screensaverBrightness(), screensaverChoice(saver));
     // An old id stored is written again as the one it now is.

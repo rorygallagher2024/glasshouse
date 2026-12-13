@@ -5165,10 +5165,20 @@ After it, with `"type": "qml"` and `"main": "qml/main.qml"`, a launch runs
   shows only as the process ending. `Qt.createComponent(...).errorString()`
   posted over `XMLHttpRequest` to a listener on the TV gave the reasons above.
 - Launched with `applicationManager/launch`, the screen saver closed on the
-  remote's OK button and not on Back.
-- tvpowerd reads `screenSaverTimeout` from the settings service only when it
-  starts: setting it (300, then 5) and switching `screenSaverEnabled` off and
-  on changed nothing in 25 minutes, and its `power/turnOnScreenSaver` answered
-  `returnValue: true` without starting one. The TV's own idle screen saver
-  starts after about an hour, past the 15-minute no-input switch-off
-  (`autoOff15Min` in the `time` category) when that is on.
+  remote's OK button and not on Back. Started by the TV after its idle delay,
+  LG's own and a custom one both closed on Back.
+- A saver that fails to load still leaves tvpower in `Screen Saver`, with
+  nothing drawn: the app under it stays on screen as it was until a key is
+  pressed. A `main.qml` importing only QtQuick 2.0 that loads the saver with
+  `Qt.createComponent` and `createObject(null)` showed the saver's own window
+  when it loaded, and stayed running to show its own when it did not.
+- The idle start is tvpowerd's no-operation policy `[POLICY]ScreenSaver` in
+  `/etc/palm/nop-conf.json`: after `screenSaverTimeout` minutes without a key,
+  read from `com.webos.service.tv.systemproperty/getSystemInfo` (60 on this
+  TV), it calls `tvpower/power/turnOnScreenSaver`. tvpowerd reads both when it
+  starts. With that timer bind-mounted to a 2-minute constant and
+  `initctl restart tvpowerd`, the TV started the chosen custom saver by itself
+  2 minutes after the last key, and LG's the same way. The settings service's
+  `screenSaverTimeout` is not the one it reads. Past the 15-minute no-input
+  switch-off (`autoOff15Min` in the `time` category), when that is on, the
+  screen saver never comes.
