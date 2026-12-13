@@ -11,7 +11,6 @@ import select
 import struct
 import signal
 import errno
-import json
 try:
     import fcntl
 except ImportError:
@@ -74,6 +73,23 @@ signal.signal(signal.SIGINT, handle_sigterm)
 SYS_INPUT = '/sys/class/input'
 
 
+def quote_device_name(name):
+    # The B7's Python lacks json. Keep each event on one ASCII line even
+    # when the device name contains control characters or non-ASCII text.
+    parts = []
+    for char in name:
+        code = ord(char)
+        if 32 <= code < 127 and char not in '"\\':
+            parts.append(chr(code))
+        elif code <= 0xffff:
+            parts.append('\\u%04x' % code)
+        else:
+            # JSON represents characters above U+FFFF as a surrogate pair.
+            code -= 0x10000
+            parts.append('\\u%04x\\u%04x' % (0xd800 + (code >> 10), 0xdc00 + (code & 1023)))
+    return '"' + ''.join(parts) + '"'
+
+
 def open_devices(devs):
     # webOS makes /dev/input/event0 to event15 or more whether or not a device
     # is behind each. Opening one with none makes the kernel run modprobe for
@@ -99,7 +115,7 @@ def open_devices(devs):
                 name = fcntl.ioctl(fd, 0x81004506, b'\0' * 256).split(b'\0', 1)[0].decode('utf-8', 'replace')
             except (IOError, OSError):
                 pass
-        devs[fd] = (path, name)
+        devs[fd] = (path, quote_device_name(name) if name else '')
 
 
 def main():
@@ -207,7 +223,7 @@ def main():
                 if type_ == 1 and val == 1:
                     name = devs[fd][1]
                     if name:
-                        sys.stdout.write('evdev %d %s\n' % (code, json.dumps(name)))
+                        sys.stdout.write('evdev %d %s\n' % (code, name))
                         sys.stdout.flush()
                     color = BUTTON_CODES.get(code)
                     if color:
