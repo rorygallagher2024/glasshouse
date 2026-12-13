@@ -2102,7 +2102,11 @@ While a job is in a running state, `restartSelf` in `tvweb.js` refuses, which co
 `appinfo.json`. There `removeLaunchPoint` on `<id>_default` makes sam delete a
 removable preinstalled app's tile itself and add it to
 `deletedSystemAppList.json`, which holds across reboots, so nothing below is
-mounted. Showing it takes it out of that list and restarts sam. Told apart by
+mounted. Showing it takes it out of that list, which sam reads only when it
+starts: the tile comes back at the next restart of the TV, or straight away
+with `allowTileHiding` on, which restarts sam. The ids Glasshouse removed are
+kept in `/var/lib/tvweb/launch_points_removed`, and showing all brings back
+only those, so an app deleted with LG's own menu stays deleted. Told apart by
 sam's schemas (`lib/apps.js`, `launchPointHiding`).
 
 Home screen bloatware tile hiding allows built-in or preloaded system apps (which lack uninstallation mechanisms on the Luna bus) to be removed from the launcher view without modifying the read-only rootfs (`/`).

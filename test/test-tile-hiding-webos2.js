@@ -14,6 +14,7 @@ var mockEnv = require('./mocks/mock-env');
 var SCHEMAS = '/etc/palm/schemas/sam/';
 var DELETED = '/var/preferences/com.webos.applicationManager/deletedSystemAppList.json';
 var HIDDEN = '/var/lib/tvweb/hidden_apps';
+var REMOVED = '/var/lib/tvweb/launch_points_removed';
 
 var restarts = [];
 child.execFile = function (file, args, opts, cb) {
@@ -29,6 +30,7 @@ files[SCHEMAS + 'applicationManager.removeLaunchPoint.schema'] = '{}';
 files[SCHEMAS + 'applicationManager.blockSystemApp.schema'] = null;
 files[DELETED] = '{"deletedList":["bbc"]}';
 files[HIDDEN] = null;
+files[REMOVED] = null;
 
 // sam as webOS 2.2.3 answers: removeLaunchPoint on a removable app's default
 // launch point puts the app in the deleted list; the app then leaves listApps.
@@ -85,14 +87,38 @@ apps.hideTile('netflix', function (r) {
     assert.ok(!apps.readHiddenAppsList()['com.webos.app.tvguide']);
     console.log('  ✓ a tile sam will not remove is reported, not recorded');
 
-    (function (r3cb) { r3cb(); })(function () {
-      apps.unhideTile('netflix', function (r4) {
-        assert.ok(r4.ok, JSON.stringify(r4));
-        assert.deepEqual(JSON.parse(fs.readFileSync(DELETED, 'utf8')).deletedList, ['bbc']);
-        assert.ok(!apps.readHiddenAppsList().netflix, 'no longer recorded as hidden');
-        assert.strictEqual(r4.samRestarted, true, 'sam asked to read its list again');
-        console.log('  ✓ showing it again takes it out of the deleted list and has sam reread it');
-        env.uninstall && env.uninstall();
+    assert.deepEqual(fs.readFileSync(REMOVED, 'utf8'), 'netflix\n', 'only the app Glasshouse removed is its own');
+
+    apps.unhideTile('netflix', function (r4) {
+      assert.ok(r4.ok, JSON.stringify(r4));
+      assert.deepEqual(JSON.parse(fs.readFileSync(DELETED, 'utf8')).deletedList, ['bbc']);
+      assert.ok(!apps.readHiddenAppsList().netflix, 'no longer recorded as hidden');
+      assert.strictEqual(r4.samRestarted, false, 'sam not restarted without the experimental switch');
+      assert.strictEqual(r4.afterRestart, true, 'back after the next restart');
+      assert.strictEqual(restarts.length, 0, JSON.stringify(restarts));
+      console.log('  ✓ showing it takes it out of the deleted list, for the next restart, with no sam restart');
+
+      apps.hideTile('netflix', function (r5) {
+        assert.ok(r5.ok, JSON.stringify(r5));
+        apps.unhideAllTiles(function (r6) {
+          assert.ok(r6.ok, JSON.stringify(r6));
+          assert.strictEqual(r6.restoredCount, 1);
+          assert.deepEqual(JSON.parse(fs.readFileSync(DELETED, 'utf8')).deletedList, ['bbc'],
+            'the app deleted with LG\'s menu stays deleted');
+          assert.deepEqual(apps.readHiddenAppsList(), {});
+          console.log('  ✓ showing all brings back only the apps Glasshouse hid');
+
+          config.allowTileHiding = true;
+          apps.hideTile('netflix', function () {
+            apps.unhideTile('netflix', function (r7) {
+              assert.ok(r7.ok, JSON.stringify(r7));
+              assert.strictEqual(r7.afterRestart, false);
+              assert.strictEqual(r7.samRestarted, true, 'sam asked to read its list again');
+              console.log('  ✓ with the experimental switch on, showing restarts sam straight away');
+              env.uninstall && env.uninstall();
+            });
+          });
+        });
       });
     });
   });

@@ -44,6 +44,10 @@ var SAM_SCHEMA_DIR = '/etc/palm/schemas/sam';
 var DELETED_SYSTEM_APPS_FILE = '/var/preferences/com.webos.applicationManager/deletedSystemAppList.json';
 var samSchemaDir = SAM_SCHEMA_DIR;
 var deletedSystemAppsFile = DELETED_SYSTEM_APPS_FILE;
+// The apps Glasshouse itself took off with removeLaunchPoint, one id a line.
+// Showing them all brings back only these: an app already in sam's list was
+// deleted with LG's own menu, and stays deleted.
+var LAUNCH_POINTS_REMOVED_FILE = '/var/lib/tvweb/launch_points_removed';
 
 function launchPointHiding() {
   return fs.existsSync(path.join(samSchemaDir, 'deletedSystemAppList.schema')) &&
@@ -71,6 +75,20 @@ function undeleteSystemApps(ids) {
   return true;
 }
 
+function readRemovedLaunchPoints() {
+  try {
+    return fs.readFileSync(LAUNCH_POINTS_REMOVED_FILE, 'utf8').split('\n')
+      .map(function (l) { return l.trim(); }).filter(Boolean);
+  } catch (e) {
+    return [];
+  }
+}
+
+function writeRemovedLaunchPoints(ids) {
+  mkdirp(path.dirname(LAUNCH_POINTS_REMOVED_FILE));
+  fs.writeFileSync(LAUNCH_POINTS_REMOVED_FILE, ids.length ? ids.sort().join('\n') + '\n' : '');
+}
+
 function hideByLaunchPoint(appId, cb) {
   function hidden() {
     var hiddenMap = readHiddenAppsList();
@@ -84,9 +102,32 @@ function hideByLaunchPoint(appId, cb) {
     if (!(r && r.returnValue)) {
       return cb({ ok: false, error: (r && r.errorText) || 'the TV would not remove the tile' });
     }
+    var removedIds = readRemovedLaunchPoints();
+    if (removedIds.indexOf(appId) === -1) writeRemovedLaunchPoints(removedIds.concat([appId]));
     hidden();
   });
 }
+/*
+ * Takes ids out of sam's deleted list. sam reads that list only when it
+ * starts, so the tiles come back at the next restart of the TV, or straight
+ * away with tile hiding's experimental switch (allowTileHiding) on, which restarts sam: that
+ * restart has been tried on one webOS 2 TV only (#366).
+ */
+function unhideByLaunchPoint(ids, cb) {
+  try { undeleteSystemApps(ids); } catch (e) {
+    return cb({ ok: false, error: 'could not update ' + deletedSystemAppsFile + ': ' + e.message });
+  }
+  var hiddenMap = readHiddenAppsList();
+  ids.forEach(function (id) { delete hiddenMap[id]; });
+  writeHiddenAppsList(hiddenMap);
+  writeRemovedLaunchPoints(readRemovedLaunchPoints().filter(function (id) { return ids.indexOf(id) === -1; }));
+  if (!ids.length) return cb({ ok: true, restored: 0, samRestarted: false, afterRestart: false });
+  if (!(configObj && configObj.allowTileHiding === true)) return cb({ ok: true, restored: ids.length, samRestarted: false, afterRestart: true });
+  restartSamShared(function (rescanned) {
+    cb({ ok: true, restored: ids.length, samRestarted: rescanned, afterRestart: false });
+  }, visibleAs(ids, true));
+}
+
 var TILES_HELD_ERROR = msg('srv.apps.tilesHeld', 'Hiding system apps is turned off on this TV for now. On webOS 10 and later it can leave the picture, the sound and HDMI control off until the TV is unplugged. Apps already hidden come back after the TV is next fully restarted.');
 var TILES_NOT_TAKEN_ERROR = msg('srv.apps.tilesNotTaken', 'The TV did not take the change to its apps, so it was undone.');
 
@@ -325,6 +366,11 @@ function setTileHidingEnabled(enabled, cb) {
       mkdirp(path.dirname(TILE_HIDING_FLAG_FILE));
       fs.writeFileSync(TILE_HIDING_FLAG_FILE, '0\n', 'utf8');
     } catch (e) {}
+    if (launchPointHiding()) {
+      return unhideAllTiles(function (r) {
+        if (cb) cb(r.ok ? { ok: true, tileHidingEnabled: false, samRestarted: r.samRestarted, afterRestart: r.afterRestart } : r);
+      });
+    }
     var hiddenMap = readHiddenAppsList();
     var ids = Object.keys(hiddenMap);
     var i = 0;
@@ -1273,11 +1319,9 @@ function unhideTile(appId, cb) {
     return cb({ ok: false, error: 'Invalid app ID format' });
   }
 
-  if (launchPointHiding()) {
-    try { undeleteSystemApps([appId]); } catch (e) {
-      return cb({ ok: false, error: 'could not update ' + deletedSystemAppsFile + ': ' + e.message });
-    }
-  }
+  if (launchPointHiding()) return unhideByLaunchPoint([appId], function (r) {
+    cb(r.ok ? { ok: true, id: appId, hidden: false, samRestarted: r.samRestarted, afterRestart: r.afterRestart } : r);
+  });
   var ovr = path.join(OVERRIDE_DIR, appId + '.json');
   unmountAllForApp(appId, function () {
     unlinkQuiet(ovr);
@@ -1310,9 +1354,12 @@ function unhideAllTiles(cb) {
   var allIds = Object.keys(hiddenMap);
   var ids = allIds.slice();
   if (launchPointHiding()) {
-    try { undeleteSystemApps(allIds); } catch (e) {
-      return cb({ ok: false, error: 'could not update ' + deletedSystemAppsFile + ': ' + e.message });
-    }
+    var removedIds = readRemovedLaunchPoints();
+    return unhideByLaunchPoint(allIds.filter(function (id) { return removedIds.indexOf(id) !== -1; }), function (r) {
+      if (!r.ok) return cb(r);
+      writeHiddenAppsList({});
+      cb({ ok: true, restoredCount: r.restored, samRestarted: r.samRestarted, afterRestart: r.afterRestart });
+    });
   }
 
   var unmountAllRemaining = function () {
