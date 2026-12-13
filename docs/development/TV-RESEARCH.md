@@ -5001,3 +5001,13 @@ Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
 Three minutes later, with the install done, the same launch opened it. An app
 that is not installed answers -101 "not exist", so -102 says the app is still
 there.
+
+## Consent flags (49UF850V, webOS 2.2.3)
+
+`eulaStatus` holds `acrAllowed`, `additionalDataAllowed`, `cookiesAllowed`,
+`customAdAllowed`, `customadsAllowed`, `generalTermsAllowed`,
+`networkAllowed`, `remoteDiagAllowed` and `voiceAllowed`. There is no
+`eulaInfoNetwork`: `getSystemSettings` for it answers `returnValue: false`,
+"There is no matched result from DB". `setSystemSettings` with the whole
+`eulaStatus` and one flag changed is accepted, reads back changed, and kept
+across a reboot.
