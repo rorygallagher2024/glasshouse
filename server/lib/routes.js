@@ -1517,7 +1517,13 @@ function handleHomeRoute(req, res, u, pathname) {
         st.lgHomeAvailable = lgHomeLayoutAvailable() || tileHidingAvailable();
         // Open Home at power-on is on the Home tab too, wherever LG has it.
         if (st.lgHomeAvailable || st.homeAutoLaunch !== undefined) st.available = true;
-        withLgHome(function () {
+        // Search's Jellyfin servers: their addresses and names, never their keys,
+        // and whether the TV has the app their titles open in.
+        homeModule.search.jellyfinSettings(function (jf) {
+          st.searchJellyfin = jf;
+          withLgHome(afterLgHome);
+        });
+        function afterLgHome() {
           if (wants.indexOf('catalogue') === -1) return reply(st);
           homeModule.catalogue(function (c) {
             st.catalogue = c;
@@ -1527,7 +1533,7 @@ function handleHomeRoute(req, res, u, pathname) {
               reply(st);
             });
           });
-        });
+        }
         function withLgHome(next) {
           if (wants.indexOf('lghome') === -1 || !st.lgHomeAvailable) return next();
           lgHomeOptions(st.enabled, function (lg) {
@@ -1708,6 +1714,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/search') return homeModule.search.find(body && body.query, reply);
       if (pathname === '/api/home/search/open') return homeModule.search.open(body, reply);
+      if (pathname === '/api/home/search/jellyfin') return homeModule.search.jellyfin.save(body, reply);
       if (pathname === '/api/home/recents') {
         var recentApps = homeModule.recentApps, recentId = body && typeof body.id === 'string' ? body.id : '';
         if (body && body.action === 'open') return recentApps.open(recentId, reply);
