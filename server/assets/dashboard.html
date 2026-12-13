@@ -3654,7 +3654,6 @@ function activate() {
   if (adjustInFlight && (r.act === 'huesync' || r.act === 'huesyncSetting' || r.act === 'huesyncAdjust')) return;
   switch (r.act) {
     case 'screenshotSwitch':
-      if (r.on && confirmFirst(r, t('tools.screenshots.confirmClear', 'Press again to delete all screenshots'))) return;
       return sendPost('/api/screenshots', { action: 'enable', on: !r.on && !r.pending });
     case 'screenshotRefresh':
       return fetchTab(true);

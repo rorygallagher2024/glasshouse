@@ -4,7 +4,6 @@ let screenshotsOn = false, screenshotsHere = true;
 let screenshotsDisablePending = false;
 let screenshotTimer = null, screenshotListController = null, screenshotImageController = null;
 let screenshotVersion = '', screenshotUrls = new Map();
-const SCREENSHOT_SWITCH_OFF = 'off';
 let screenshotDeleteId = '', screenshotDeleteUntil = 0, screenshotDeleteTimer = null;
 let screenshotViewerOpener = null;
 
@@ -211,7 +210,7 @@ async function loadScreenshots(clearMessage = false) {
     q('screenshots-nothere').hidden = true;
     const images = result.screenshots || [];
     const target = screenshotDeleteId;
-    const canConfirm = target === SCREENSHOT_SWITCH_OFF || (target === '*' ? images.length > 0 : images.some(image => image.id === target));
+    const canConfirm = (target === '*' ? images.length > 0 : images.some(image => image.id === target));
     if (target && (!screenshotWritable || !canConfirm)) clearScreenshotDelete();
     screenshotControls();
     const total = images.reduce((sum, image) => sum + image.size, 0);
@@ -230,18 +229,13 @@ async function loadScreenshots(clearMessage = false) {
 // The switch: On or Off, and whether this dashboard may change it.
 function renderScreenshotsAllowed() {
   const btn = q('btn_screenshots');
-  const confirming = screenshotDeleteId === SCREENSHOT_SWITCH_OFF;
-  btn.textContent = confirming ? t('tools.screenshots.pressAgain', 'Press again')
-    : screenshotsDisablePending ? t('tv.apps.install.retry', 'Retry') : screenshotsOn ? t('common.on', 'On') : t('common.off', 'Off');
-  btn.className = 'pill ' + (confirming ? 'warn' : screenshotsOn ? 'good' : 'idle');
-  if (confirming) btn.setAttribute('aria-label', t('tools.screenshots.confirmClear', 'Press again to delete all screenshots'));
-  else btn.removeAttribute('aria-label');
+  btn.textContent = screenshotsDisablePending ? t('tv.apps.install.retry', 'Retry') : screenshotsOn ? t('common.on', 'On') : t('common.off', 'Off');
+  btn.className = 'pill ' + (screenshotsOn ? 'good' : 'idle');
   btn.disabled = screenshotBusy || !screenshotWritable;
 }
 
 async function toggleScreenshotsAllowed() {
   if (!screenshotWritable || screenshotBusy || !screenshotsVisible()) return;
-  if (screenshotsOn && !confirmScreenshotDelete(SCREENSHOT_SWITCH_OFF)) return;
   const on = !screenshotsOn && !screenshotsDisablePending;
   clearScreenshotDelete();
   screenshotBusy = true;

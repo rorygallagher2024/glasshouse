@@ -389,30 +389,9 @@ function checkSwitch() {
     ui.here = true;
     return load(ui);
   }).then(function () {
-    toggle();
-    assert.strictEqual(ui.writes.length, 0, 'first switch-off press never writes');
-    assert.strictEqual(switchButton.textContent, 'Press again');
-    assert.strictEqual(switchButton['aria-label'], 'Press again to delete all screenshots');
-    ui.tick(5000);
     assert.strictEqual(switchButton.textContent, 'On');
-    toggle();
-    assert.strictEqual(ui.writes.length, 0, 'switch-off confirmation expires');
-    ui.context.document.hidden = true;
-    ui.listeners.visibilitychange();
-    ui.context.document.hidden = false;
-    return load(ui);
-  }).then(function () {
-    toggle();
-    assert.strictEqual(ui.writes.length, 0, 'hiding cancels switch-off confirmation');
-    ui.context.deleteScreenshot(ui.q('screenshots-clear'));
-    assert.strictEqual(switchButton.textContent, 'On', 'clear all cancels switch-off confirmation');
-    toggle();
-    assert.strictEqual(ui.q('screenshots-clear').textContent, 'Clear all', 'switch-off cancels clear-all confirmation');
-    return load(ui);
-  }).then(function () {
-    assert.strictEqual(switchButton.textContent, 'Press again', 'polling keeps switch-off confirmation');
     var done = toggle();
-    assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false });
+    assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false }, 'one press switches off');
     ui.enabled = false;
     ui.pending.shift().resolve(reply(true, { ok: true, enabled: false }));
     return done.then(flush);
@@ -438,7 +417,7 @@ function checkSwitch() {
   }).then(function () {
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
     assert.strictEqual(ui.q('screenshots-switch-message').hidden, true);
-    console.log('  ✓ the switch confirms deletion, shows errors and can retry switching off');
+    console.log('  ✓ one press switches off; the switch shows errors and can retry switching off');
   });
 }
 checkSwitch().then(checkGallery).then(checkViewer).then(checkDeletion).then(checkDownloads).then(function () {
