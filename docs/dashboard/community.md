@@ -8,7 +8,7 @@ People write screen savers, home screens and No Signal screens for Glasshouse an
 | **Launchers** (home screens) | [Home](launchers.md#custom-launcher) tab, under **Custom → Community launchers** | Example launcher, Glasshouse's own starting point |
 | **No Signal screens** | [Inputs](inputs.md) tab, under **No Signal screen → Community No Signal screens** | DVD style |
 
-Each listing shows what it looks like, who made it, its licence and version, and a link to its source. Each list's summary says how many installed add-ons have an update, and an **Update to** button on the add-on installs it.
+Each listing shows what it looks like, who made it, its licence and version, and a link to its source. Add-ons that require a newer webOS version or audio capture are hidden on TVs that do not support them. Each list's summary says how many installed add-ons have an update, and an **Update to** button on the add-on installs it.
 
 ## How safe they are
 

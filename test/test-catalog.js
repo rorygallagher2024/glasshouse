@@ -392,5 +392,73 @@ run([
         next();
       });
     });
+  },
+  function (next) {
+    // Compatibility requirements hide unsupported entries from the catalog and
+    // refuse direct installs, while keeping already-installed items visible.
+    jsonMap[CAT_URL].items.push({
+      id: 'webgl2-home', kind: 'launcher',
+      name: { en: 'WebGL2 Home' }, description: { en: 'Needs webOS 5' },
+      author: 'Carol', license: 'MIT', version: '1.0.0',
+      sourceUrl: 'https://github.com/example/webgl2-home',
+      downloadUrl: LAUNCHER_URL, sha256: sha256Hex(launcherZip), size: launcherZip.length,
+      requires: { webos: 5 }
+    });
+    jsonMap[CAT_URL].items.push({
+      id: 'music-vis', kind: 'screensaver',
+      name: { en: 'Music Vis' }, description: { en: 'Needs audio capture' },
+      author: 'Dave', license: 'MIT', version: '1.0.0',
+      sourceUrl: 'https://github.com/example/music-vis',
+      downloadUrl: PIGS_URL, sha256: sha256Hex(saverV1Zip), size: saverV1Zip.length,
+      requires: { audio: true }
+    });
+    var audioAvailable = false;
+    var audioMock = { available: function () { return audioAvailable; } };
+    function reinit(ver) {
+      catalog.init({
+        config: cfg,
+        fetch: fetchMock,
+        screensavers: screensavers,
+        homeLauncher: homeLauncher,
+        nosignal: nosignal,
+        audioLevels: audioMock,
+        webosVersion: ver,
+        stateDir: stateDir,
+        userSaversDir: userSaversDir,
+        userNoSignalsDir: userNoSignalsDir,
+        now: function () { return nowMs; }
+      });
+    }
+    reinit('4.4.0');
+    catalog.list({ refresh: true }, function (l4) {
+      assert.strictEqual(l4.items.filter(function (x) { return x.id === 'webgl2-home'; }).length, 0);
+      assert.strictEqual(l4.items.filter(function (x) { return x.id === 'music-vis'; }).length, 0);
+      catalog.installFromCatalog('launcher', 'webgl2-home', function (r1) {
+        assert.strictEqual(r1.ok, false);
+        assert.ok(/webOS 5/.test(r1.error), r1.error);
+        catalog.installFromCatalog('screensaver', 'music-vis', function (r2) {
+          assert.strictEqual(r2.ok, false);
+          assert.ok(/audio/i.test(r2.error), r2.error);
+          // On webOS 5+ with audio capture, both appear.
+          audioAvailable = true;
+          reinit('5.4.0');
+          catalog.list({ refresh: true }, function (l5) {
+            assert.strictEqual(l5.items.filter(function (x) { return x.id === 'webgl2-home'; }).length, 1);
+            assert.strictEqual(l5.items.filter(function (x) { return x.id === 'music-vis'; }).length, 1);
+            // An already-installed item remains listed even if requirements no longer match.
+            catalog.installFromCatalog('launcher', 'webgl2-home', function (r3) {
+              assert.strictEqual(r3.ok, true, r3.error);
+              reinit('4.4.0');
+              catalog.list({ kind: 'launcher', refresh: true }, function (lInstalled) {
+                var kept = lInstalled.items.filter(function (x) { return x.id === 'webgl2-home'; })[0];
+                assert.ok(kept && kept.installed, 'installed item should stay visible');
+                console.log('  ✓ filters catalog entries by requires.webos and requires.audio');
+                next();
+              });
+            });
+          });
+        });
+      });
+    });
   }
 ], 0);
