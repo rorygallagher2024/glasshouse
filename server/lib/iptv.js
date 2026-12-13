@@ -1163,7 +1163,6 @@ function publicPlaylist(p) {
     takeOver: p.kind === 'enigma2' && p.takeOver === true,
     // Whether a tuner's login is saved (never the login itself).
     login: p.kind === 'enigma2' && !!p.user,
-    tvheadendAuth: p.kind === 'm3u' && p.tvheadendAuth !== false && !!urlLib.parse(p.url || '').auth,
     streamPort: p.kind === 'enigma2' ? p.streamPort || 0 : 0,
     transcodePort: p.kind === 'enigma2' ? p.transcodePort || 0 : 0,
     hls: p.kind === 'enigma2' && !!hlsOf(p.id),
@@ -1237,20 +1236,6 @@ function playlistsAction(body, cb) {
     if (kind === 'm3u') {
       next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === 'm3u' ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
-      if (typeof body.tvheadendAuth === 'boolean') next.tvheadendAuth = body.tvheadendAuth;
-      else if (p && typeof p.tvheadendAuth === 'boolean') next.tvheadendAuth = p.tvheadendAuth;
-      if (body.tvheadendAuth === true) {
-        var source = urlLib.parse(next.url);
-        var saved = p && p.kind === 'm3u' ? urlLib.parse(p.url) : null;
-        var previous = source.auth || (saved && saved.protocol === source.protocol && saved.host === source.host ? saved.auth : '');
-        var colon = previous ? previous.indexOf(':') : -1;
-        var user = str(body.user, 200);
-        var pass = str(body.pass, 200);
-        if (!user) user = colon >= 0 ? previous.slice(0, colon) : previous;
-        if (!pass && colon >= 0 && user === previous.slice(0, colon)) pass = previous.slice(colon + 1);
-        if (!source.hostname || !user || !pass || user.indexOf(':') !== -1) return cb({ ok: false, error: 'login' });
-        next.url = source.protocol + '//' + encodeURIComponent(user) + ':' + encodeURIComponent(pass) + '@' + source.host + source.path;
-      }
       if (!label) next.label = hostOf(next.url);
     } else if (kind === 'hdhomerun') {
       next.server = body.server ? enigma2Server(body.server) : p && p.kind === kind ? p.server : '';
@@ -1627,7 +1612,7 @@ function logoPath(id, logoId) {
 
 // Tvheadend's pass profile serves MPEG-TS at extensionless channel URLs.
 function tvheadendLogin(p, link) {
-  if (!p || p.kind !== 'm3u' || !p.url || p.tvheadendAuth === false) return null;
+  if (!p || p.kind !== 'm3u' || !p.url) return null;
   var source = urlLib.parse(p.url), target = urlLib.parse(link, true);
   if (!source.auth || target.auth || !source.hostname || source.protocol !== target.protocol ||
       source.hostname !== target.hostname || (source.port || '') !== (target.port || '')) return null;
