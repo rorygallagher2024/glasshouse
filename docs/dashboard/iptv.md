@@ -134,6 +134,8 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
+Moving the highlight within the visible rows updates the programme and preview in place. Scrolling brings the next channels into view.
+
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if no channels are currently starred):
 
 ![The guide on a C2: BBC News on BBC Two in focus and previewing at the top, and the lineup's channels with their logos down the left over two and a half hours](../screenshots/iptv-home-guide.jpg)
