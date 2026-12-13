@@ -1316,7 +1316,8 @@ async function homeChooseBar(on) {
   homeShowUpdating(on ? q('home-mode-bar') : q('home-mode-lg'));
   try { await homePost('/api/home/bar', { on }); } catch (e) { showErr(e.message); }
   homeLauncherBusy = false;
-  loadHome();
+  await loadHome();
+  homeRefreshCommunityLaunchers();
 }
 
 function homeChooseMode(wantOn) {
@@ -1349,7 +1350,14 @@ async function homeSwitch() {
     await homePost(want === 'on' ? '/api/home/enable' : '/api/home/disable');
   } catch (e) { showErr(e.message); }
   homeLauncherBusy = false;
-  loadHome();
+  await loadHome();
+  homeRefreshCommunityLaunchers();
+}
+
+function homeRefreshCommunityLaunchers() {
+  if (typeof commState === 'object' && commState.launcher && commState.launcher.loaded && typeof loadCommunity === 'function') {
+    return loadCommunity('launcher', false);
+  }
 }
 
 /*
@@ -1368,7 +1376,7 @@ function homeChooseLauncher() {
 
 function homeLauncherUse(id) {
   if (!homeWritable() || homeLauncherBusy) return;
-  if (id !== 'own') homeLauncherOpen = false;
+  if (id === 'minimal' || id === false) homeLauncherOpen = false;
   if (homeLauncherOn() && homeStatus.launchers.chosen === id) return;
   homeLauncherChoose(id);
 }
@@ -1376,13 +1384,21 @@ function homeLauncherUse(id) {
 async function homeLauncherChoose(id) {
   homeLauncherBusy = true;
   renderHome();
-  homeShowUpdating(id === 'minimal' ? q('home-mode-minimal') : id === 'own' ? q('home-mode-launcher') : q('home-switch'));
+  const commNote = q('home-community-note');
+  const isCommunity = typeof id === 'string' && id.indexOf('community-') === 0;
+  if (isCommunity && commNote) commNote.textContent = t('apps.service.updating', 'Updating…');
+  if (typeof renderCommunity === 'function' && typeof commState === 'object' && commState.launcher && commState.launcher.loaded) {
+    renderCommunity('launcher');
+  }
+  homeShowUpdating(id === 'minimal' ? q('home-mode-minimal') : id ? q('home-mode-launcher') : q('home-switch'));
   try {
     await homePost('/api/home/launcher', { choose: id });
     if (id !== false && !homeStatus.enabled) await homePost('/api/home/enable');
   } catch (e) { showErr(e.message); }
   homeLauncherBusy = false;
   await loadHome();
+  if (isCommunity && commNote) commNote.textContent = '';
+  await homeRefreshCommunityLaunchers();
 }
 
 function homeLauncherDesc(l) {
@@ -1489,6 +1505,7 @@ async function homeLauncherRemove(id) {
   } catch (e) { q('home-launcher-note').textContent = e.message; }
   homeLauncherBusy = false;
   await loadHome();
+  await homeRefreshCommunityLaunchers();
 }
 
 async function homeKeepLgAuto() {
