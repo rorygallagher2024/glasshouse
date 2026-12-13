@@ -1376,6 +1376,8 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 #appspane[data-apps-view="catalog"] [data-apps-sub]:not([data-apps-sub="catalog"]),
 #appspane[data-apps-view="background"] [data-apps-sub]:not([data-apps-sub="background"]),
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
+#toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
+#toolspane[data-tools-view="screenshots"] [data-tools-sub]:not([data-tools-sub="screenshots"]){display:none !important}
 .apps-sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;
   border-radius:999px;font:700 11px/1 'Manrope',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;
   background:var(--cand);color:#161002}

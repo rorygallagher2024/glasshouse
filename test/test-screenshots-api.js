@@ -280,7 +280,7 @@ step(function clearAll(next) {
     });
   });
 });
-// A tokenless network dashboard may see the switch state but cannot change it.
+// A tokenless network dashboard may use the switch, which shows nothing, but not see or delete images.
 step(function notHere(next) {
   var token = config.token;
   config.token = '';
@@ -289,22 +289,19 @@ step(function notHere(next) {
   request('GET', '', null, function (res, result) {
     assert.strictEqual(result.enabled, true);
     assert.strictEqual(result.here, false);
-    assert.strictEqual(result.writable, false);
+    assert.strictEqual(result.writable, true, 'the switch follows controls');
     assert.deepEqual(result.screenshots, []);
     request('GET', '/image?id=' + manualId, null, function (res2) {
       assert.strictEqual(res2.statusCode, 403, 'no image off the TV without a token');
-      request('POST', '', { action: 'enable', on: false }, function (disabled) {
-        assert.strictEqual(disabled.statusCode, 403, 'the switch cannot bypass the gallery access check');
-        assert.ok(screenshots.isEnabled());
+      request('POST', '', { action: 'delete', id: manualId }, function (deleted) {
+        assert.strictEqual(deleted.statusCode, 403, 'no deleting off the TV without a token');
         assert.ok(fs.existsSync(path.join(directory, manualId)));
-        remoteAddress = '127.0.0.1';
-        request('POST', '', { action: 'enable', on: false }, function (local, changed) {
-          assert.strictEqual(local.statusCode, 200);
+        request('POST', '', { action: 'enable', on: false }, function (off, changed) {
+          assert.strictEqual(off.statusCode, 200);
           assert.strictEqual(changed.enabled, false);
-          assert.strictEqual(fs.existsSync(path.join(directory, manualId)), false);
-          remoteAddress = '192.0.2.1';
+          assert.strictEqual(fs.existsSync(path.join(directory, manualId)), false, 'switching off still deletes the images');
           config.token = token;
-          console.log('  ✓ without a dashboard token, only the TV itself can read or switch off screenshots');
+          console.log('  ✓ without a dashboard token, images stay on the TV, and the switch works like other controls');
           next();
         }, headers);
       }, headers);

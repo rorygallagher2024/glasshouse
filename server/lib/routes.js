@@ -2774,14 +2774,16 @@ function handleRequest(req, res) {
      * A screenshot shows what was on the TV, perhaps someone else's: it is seen
      * on the TV itself, or elsewhere only with the dashboard's token set (the
      * /api/ gate above has checked it). Never by anyone who can reach the port.
+     * The switch itself shows nothing, so it follows controls like any other.
      */
     var shotsHere = fromTV(req) || !!config.token;
     if (pathname === '/api/screenshots' && req.method === 'POST') {
       return readJsonBody(req, res, function (body) {
         if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
-        if (!shotsHere) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
         function done(r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); }
+        // The switch shows nothing, so any dashboard with controls may change it.
         if (body && body.action === 'enable') return screenshotsModule.setEnabled(body.on === true, done);
+        if (!shotsHere) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
         if (!screenshotsModule.isEnabled()) return done({ ok: false, error: msg('srv.screenshots.off', 'Screenshots are switched off') });
         if (body && body.action === 'delete') return screenshotsModule.remove(body.id, done);
         if (body && body.action === 'clear') return screenshotsModule.clear(done);
@@ -2790,7 +2792,7 @@ function handleRequest(req, res) {
     }
     if (pathname === '/api/screenshots' && req.method === 'GET' && (!shotsOn || !shotsHere)) {
       return send(res, 200, JSON.stringify({ ok: true, enabled: shotsOn, supported: true, here: shotsHere,
-        disablePending: shotsHere && screenshotsModule.isDisablePending(), writable: shotsHere && !!config.allowControl, screenshots: [] }));
+        disablePending: screenshotsModule.isDisablePending(), writable: !!config.allowControl, screenshots: [] }));
     }
     if (!shotsOn || !shotsHere) return send(res, shotsOn ? 403 : 404, JSON.stringify({ ok: false, error: shotsOn ? msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') : msg('srv.screenshots.off', 'Screenshots are switched off') }));
     if (pathname === '/api/screenshots/image' && (req.method === 'GET' || req.method === 'HEAD')) {

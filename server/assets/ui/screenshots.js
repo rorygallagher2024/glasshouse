@@ -9,7 +9,7 @@ let screenshotDeleteId = '', screenshotDeleteUntil = 0, screenshotDeleteTimer = 
 let screenshotViewerOpener = null;
 
 function screenshotsVisible() {
-  return activeTab === 'tools' && q('disc-screenshots').open && !document.hidden;
+  return activeTab === 'tools' && typeof toolsSubView !== 'undefined' && toolsSubView === 'screenshots' && !document.hidden;
 }
 
 function clearScreenshotGallery() {
@@ -200,8 +200,8 @@ async function loadScreenshots(clearMessage = false) {
     screenshotsHere = result.here !== false;
     if (!screenshotsOn || !screenshotsHere) {
       q('screenshots-body').hidden = true;
-      q('screenshots-nothere').hidden = screenshotsHere;
-      q('screenshots-summary').textContent = screenshotsOn ? '' : t('common.off', 'Off');
+      // Only once they are on: while off there are no images to see.
+      q('screenshots-nothere').hidden = screenshotsHere || !screenshotsOn;
       clearScreenshotDelete();
       renderScreenshotsAllowed();
       clearScreenshotGallery();
@@ -214,7 +214,6 @@ async function loadScreenshots(clearMessage = false) {
     const canConfirm = target === SCREENSHOT_SWITCH_OFF || (target === '*' ? images.length > 0 : images.some(image => image.id === target));
     if (target && (!screenshotWritable || !canConfirm)) clearScreenshotDelete();
     screenshotControls();
-    q('screenshots-summary').textContent = t('tools.screenshots.count', '{n} saved', { n: images.length });
     const total = images.reduce((sum, image) => sum + image.size, 0);
     q('screenshots-storage').textContent = (fmtSize(total) || t('apps.install.kb', '{n} KB', { n: 0 })) + ' / ' + fmtSize(result.maxBytes);
     if (clearMessage || JSON.stringify(images) !== screenshotVersion) renderScreenshots(images);
@@ -324,5 +323,4 @@ async function downloadScreenshot(button) {
   } finally { button.disabled = false; }
 }
 
-q('disc-screenshots').addEventListener('toggle', updateScreenshots);
 document.addEventListener('visibilitychange', updateScreenshots);
