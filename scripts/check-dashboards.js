@@ -899,7 +899,7 @@ async function visitHaBar(browser, base, problems) {
           showHints: showHints,
           tiles: [
             { id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: pct, valueText: pct + '%', subText: '' },
-            { id: 'climate.living', domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: '22°C · heat', subText: 'Now 20.1°C' },
+            { id: 'climate.living', domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: 'heat · 20.1°C', subText: 'Target 22°C' },
             { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' }
           ]
         }
@@ -915,7 +915,7 @@ async function visitHaBar(browser, base, problems) {
       if (body.id === 'scene.movie') {
         return route.fulfill({ json: { ok: true, tile: { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' } } });
       }
-      return route.fulfill({ json: { ok: true, tile: { id: body.id, domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: '21.5°C · heat', subText: 'Now 20.1°C' } } });
+      return route.fulfill({ json: { ok: true, tile: { id: body.id, domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: 'heat · 20.1°C', subText: 'Target 21.5°C' } } });
     }
     return route.fulfill({ json: {} });
   });
@@ -936,9 +936,9 @@ async function visitHaBar(browser, base, problems) {
     await page.waitForFunction(() => document.querySelector('.tile.focus .val').textContent === '60%');
     await page.keyboard.press('ArrowRight');
     const climSub = await page.textContent('.tile.focus .sub');
-    if (climSub !== 'Now 20.1°C') fail('climate subText mismatch: ' + climSub);
+    if (climSub !== 'Target 22°C') fail('climate subText mismatch: ' + climSub);
     await page.click('.tile.focus .step-btn[data-step="-1"]');
-    await page.waitForFunction(() => document.querySelector('.tile.focus .val').textContent.indexOf('21.5') === 0);
+    await page.waitForFunction(() => document.querySelector('.tile.focus .sub').textContent === 'Target 21.5°C');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.tile.focus .val').textContent === 'Activated');

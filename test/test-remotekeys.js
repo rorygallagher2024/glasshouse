@@ -1721,6 +1721,15 @@ step(function (next) {
   next();
 });
 
+// webOS 4's filter reaches no view to draw the voice card in, so the press opens the input bar's app for it.
+step(function (next) {
+  var src = rk.filterSource();
+  assert.ok(src.indexOf('applicationManager.launch("com.tvweb.inputbar", JSON.stringify({ "glasshouse": "voice" }))') !== -1,
+    'with no card made, the press opens the bar\'s app to draw it');
+  console.log('  \u2713 where no voice card can be made, the press opens the input bar\'s app for it');
+  next();
+});
+
 // webOS 11 has no JavaScript filters. A TV whose keys come from the WebOS module
 // alone still has keys to set, but none of the F-keys: there is no filter of
 // Glasshouse's for a keyboard key to be taken by.

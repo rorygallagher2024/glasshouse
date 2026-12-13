@@ -1517,7 +1517,13 @@ function handleHomeRoute(req, res, u, pathname) {
         st.lgHomeAvailable = lgHomeLayoutAvailable() || tileHidingAvailable();
         // Open Home at power-on is on the Home tab too, wherever LG has it.
         if (st.lgHomeAvailable || st.homeAutoLaunch !== undefined) st.available = true;
-        withLgHome(function () {
+        // Search's Jellyfin servers: their addresses and names, never their keys,
+        // and whether the TV has the app their titles open in.
+        homeModule.search.jellyfinSettings(function (jf) {
+          st.searchJellyfin = jf;
+          withLgHome(afterLgHome);
+        });
+        function afterLgHome() {
           if (wants.indexOf('catalogue') === -1) return reply(st);
           homeModule.catalogue(function (c) {
             st.catalogue = c;
@@ -1527,7 +1533,7 @@ function handleHomeRoute(req, res, u, pathname) {
               reply(st);
             });
           });
-        });
+        }
         function withLgHome(next) {
           if (wants.indexOf('lghome') === -1 || !st.lgHomeAvailable) return next();
           lgHomeOptions(st.enabled, function (lg) {
@@ -1708,6 +1714,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/search') return homeModule.search.find(body && body.query, reply);
       if (pathname === '/api/home/search/open') return homeModule.search.open(body, reply);
+      if (pathname === '/api/home/search/jellyfin') return homeModule.search.jellyfin.save(body, reply);
       if (pathname === '/api/home/recents') {
         var recentApps = homeModule.recentApps, recentId = body && typeof body.id === 'string' ? body.id : '';
         if (body && body.action === 'open') return recentApps.open(recentId, reply);
@@ -1897,6 +1904,8 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/record') {
         if (body && body.action === 'remove') return reply(iptvModule.removeRecording(body));
         if (body && body.action === 'stop') return reply(iptvModule.stopRecording(body));
+        if (body && body.action === 'series') return iptvModule.setSeries(body, reply);
+        if (body && body.action === 'margins') return reply(iptvModule.setRecordMargins(body));
         return iptvModule.addRecording(body, reply);
       }
       // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.
@@ -2111,9 +2120,11 @@ function handleRequest(req, res) {
     // longer has, or miss text it now does.
     // So is the script a custom launcher is given: a launcher written for a
     // newer one calls what an older copy lacks, and the playlist order Home calls.
-    // So are IPTV's files, which Home hands its own functions to as it loads them.
+    // So are IPTV's files, which Home hands its own functions to as it loads them,
+    // and the entity card Home and the Home Assistant bar build from their own:
+    // held a day, an older card met a newer page and its sliders took half the card.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
-      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui)\.js$|(^|\/)home-iptv\.css$/.test(file);
+      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|ha-card)\.js$|(^|\/)(home-iptv|ha-card)\.css$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
@@ -2696,6 +2707,13 @@ function handleRequest(req, res) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return remoteKeysModule.piccapFromFilter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
+  // The day behind an entity card's graph, for an entity on the bar.
+  if (pathname === '/api/ha/bar/history' && req.method === 'GET' && haBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return haBarModule.history(String(u.query.id || ''), function (r) {
+      send(res, r && r.ok ? 200 : 502, JSON.stringify(r || { ok: false, error: 'failed' }));
+    });
+  }
   if (pathname === '/api/ha/bar/act' && req.method === 'POST' && haBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     if (!fromTV(req) && !config.allowControl) {
@@ -3272,6 +3290,11 @@ function handleRequest(req, res) {
     return readJsonBody(req, res, function (body) {
       volumeOverlayModule.passKey(body && body.keyCode, function (r) { send(res, 200, JSON.stringify(r)); });
     });
+  }
+  // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).
+  if (pathname === '/api/havoice/card' && req.method === 'GET') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return send(res, 200, JSON.stringify(haVoiceModule.cardState()));
   }
   if (pathname === '/api/havoice' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
