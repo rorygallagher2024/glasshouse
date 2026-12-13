@@ -31,6 +31,11 @@ var soundbarChanging = false;
 /** @type {typeof import('./sonos')} */
 var sonos = require('./sonos');
 var sonosChanging = false;
+// The Sonos part of the TV's Audio page, from the last read. A poll answers
+// with it at once and starts the next read, so a bar that is off the network
+// never holds up the TV's readings.
+var sonosLast = null;
+var sonosReading = false;
 
 var HA_CATEGORIES = ha.HA_CATEGORIES;
 var HA_ENTITIES = ha.HA_ENTITIES;
@@ -388,6 +393,21 @@ function handleSoundbar(req, res) {
   });
 }
 
+function keepSonos(target, err, device) {
+  if (target === config.sonos) sonosLast = { id: target.id, device: err ? null : device };
+}
+
+// One read at a time; a caller that finds one running is not waited for.
+function readSonos(target, done) {
+  if (sonosReading) return done && done();
+  sonosReading = true;
+  sonos.status(target, function (err, device) {
+    sonosReading = false;
+    keepSonos(target, err, device);
+    if (done) done();
+  });
+}
+
 function handleSonos(req, res) {
   function reply(status, reason, device) {
     var paired = config.sonos || {};
@@ -398,6 +418,7 @@ function handleSonos(req, res) {
     if (!target.id) return reply(200);
     sonos.status(target, function (err, device) {
       if (target !== config.sonos) return reply(409, 'busy');
+      keepSonos(target, err, device);
       reply(err ? 502 : 200, err, device);
     });
   }
@@ -2278,10 +2299,15 @@ function handleRequest(req, res) {
           result.inputs = telemetryModule.inputNameMap;
           var target = config.sonos;
           if (u.query.sonos === '1' && target && target.id) {
-            return sonos.status(target, function (err, device) {
-              if (target === config.sonos) result.sonos = { id: target.id, device: err ? null : device };
-              send(res, 200, JSON.stringify(result));
-            });
+            // Only the first read after pairing is waited for.
+            if (!sonosLast || sonosLast.id !== target.id) {
+              return readSonos(target, function () {
+                if (sonosLast && sonosLast.id === target.id) result.sonos = sonosLast;
+                send(res, 200, JSON.stringify(result));
+              });
+            }
+            result.sonos = sonosLast;
+            readSonos(target);
           }
           send(res, 200, JSON.stringify(result));
         });

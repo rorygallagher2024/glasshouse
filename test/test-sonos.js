@@ -7,7 +7,7 @@ var sonos = require('../server/lib/sonos');
 var id = 'uuid:RINCON_AABBCCDDEEFF01400';
 var target = {host: '192.168.1.6', id: id};
 var original = http.request, steps = [], complete = false;
-var model, reads, writes, settings, ignoreWrite, format, source;
+var model, reads, writes, settings, ignoreWrite, format, source, described, held;
 
 ['10.0.0.2', '172.16.0.3', '172.31.255.4', '192.168.1.6'].forEach(function (host) {
   assert(sonos.validHost(host));
@@ -25,6 +25,9 @@ function setup(name) {
   ignoreWrite = false;
   format = '84934658';
   source = 'x-sonos-htastream:tv';
+  described = 0;
+  held = null;
+  sonos.forget();
 }
 
 http.request = function (options, onResponse) {
@@ -35,6 +38,7 @@ http.request = function (options, onResponse) {
   req.end = function (data) {
     var body, action = options.headers.SOAPACTION;
     if (options.path === '/xml/device_description.xml') {
+      described++;
       body = '<root><device><UDN>' + id + '</UDN><modelName>' + model + '</modelName></device></root>';
     } else if (/#GetZoneInfo/.test(action)) {
       body = '<HTAudioIn>' + format + '</HTAudioIn>';
@@ -60,7 +64,10 @@ http.request = function (options, onResponse) {
     var res = new EventEmitter();
     res.statusCode = 200;
     res.setEncoding = function () {};
-    process.nextTick(function () { onResponse(res); res.emit('data', body); res.emit('end'); });
+    function answer() { onResponse(res); res.emit('data', body); res.emit('end'); }
+    // A held bar answers only when the test lets it, like one that is slow or gone.
+    if (held) held.push(answer);
+    else process.nextTick(answer);
   };
   return req;
 };
@@ -178,6 +185,68 @@ attempt(false, 'http://127.0.0.1', id, 403);
 attempt(true, 'https://untrusted.example', id, 403);
 attempt(true, 'http://127.0.0.1', 'old pairing', 409);
 attempt(true, 'http://127.0.0.1', id, 400);
+
+// Reads check the bar's identity once a minute; a change checks it every time.
+steps.push(function (next) {
+  setup('Sonos Arc');
+  sonos.status(target, function (err) {
+    assert.ifError(err);
+    sonos.status(target, function (again) {
+      assert.ifError(again);
+      assert.strictEqual(described, 1);
+      sonos.setMode(target, 'night', true, function (setError) {
+        assert.ifError(setError);
+        assert.strictEqual(described, 2);
+        next();
+      });
+    });
+  });
+});
+
+// The TV's Audio page waits for the first Sonos read only. After that it is
+// answered from the last read while the next one runs, however long that takes.
+function audioPage(done) {
+  var req = new PassThrough(), code;
+  req.url = '/api/audio?with=settings&sonos=1';
+  req.method = 'GET';
+  req.headers = {host: '127.0.0.1'};
+  req.connection = {remoteAddress: '127.0.0.1'};
+  routes.handleRequest(req, {
+    writeHead: function (status) { code = status; },
+    end: function (body) { assert.strictEqual(code, 200); done(JSON.parse(body)); }
+  });
+  req.end();
+}
+steps.push(function (next) {
+  setup('Sonos Arc');
+  routes.init({
+    config: {allowControl: true, token: '', port: 8080, sonos: target},
+    audio: {status: function (cb) { cb({ok: true}); }, soundTestAvailable: function () { return false; }},
+    lgSettings: {collect: function (groups, cb) { cb({rows: []}); }},
+    telemetry: {inputNameMap: {}}
+  });
+  audioPage(function (first) {
+    assert.strictEqual(first.sonos.id, id);
+    assert.strictEqual(first.sonos.device.model, 'Sonos Arc');
+    held = [];
+    format = '33554434';
+    audioPage(function (second) {
+      assert.strictEqual(second.sonos.device.format, 'Multichannel PCM 5.1');
+      setImmediate(function () {
+        assert(held.length > 0, 'the next read was started and is still waiting');
+        var release = held;
+        held = null;
+        release.forEach(function (answer) { answer(); });
+        setImmediate(function () {
+          audioPage(function (third) {
+            assert.strictEqual(third.sonos.device.format, 'Stereo PCM');
+            next();
+          });
+        });
+      });
+    });
+  });
+});
 
 function run() {
   if (steps.length) return steps.shift()(run);

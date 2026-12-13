@@ -84,10 +84,22 @@ function identify(host, done) {
   });
 }
 
-function resolve(target, done) {
+// Reading the bar's state trusts a check of its identity for a minute, so a
+// poll is five requests, not six. A change always checks again first.
+var IDENTITY_MS = 60000;
+var known = {};
+
+function resolve(target, fresh, done) {
+  var hit = known[target.host];
+  if (!fresh && hit && hit.device.id === target.id && Date.now() - hit.at < IDENTITY_MS) {
+    return process.nextTick(function () { done(null, hit.device); });
+  }
   identify(target.host, function (error, device) {
-    if (error) return done(error);
-    if (device.id !== target.id) return done('identity');
+    if (error || device.id !== target.id) {
+      delete known[target.host];
+      return done(error || 'identity');
+    }
+    known[target.host] = {device: device, at: Date.now()};
     done(null, device);
   });
 }
@@ -130,7 +142,7 @@ function supportsMode(model, mode) {
 }
 
 function getStatus(config, done) {
-  resolve(config, function (error, device) {
+  resolve(config, false, function (error, device) {
     if (error) return done(error);
     var host = device.host;
     var result = {model: device.model, modes: {night: null, speech: null, loudness: null},
@@ -157,7 +169,7 @@ function setMode(config, mode, enabled, done) {
   if (modes.indexOf(mode) === -1 || typeof enabled !== 'boolean') {
     return done('invalid');
   }
-  resolve(config, function (error, device) {
+  resolve(config, true, function (error, device) {
     if (error) return done(error);
     if (!supportsMode(device.model, mode)) return done('invalid');
     var host = device.host;
@@ -182,3 +194,5 @@ exports.validHost = validHost;
 exports.identify = identify;
 exports.status = getStatus;
 exports.setMode = setMode;
+// Drops the identities checked so far, for the tests' simulated bars.
+exports.forget = function () { known = {}; };
