@@ -305,7 +305,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .clock-center #plate,.clock-center #info,.clock-center #board{-webkit-flex-shrink:1;flex-shrink:1;min-width:0;overflow:hidden}
 .clock-center #plate div,.clock-center #info .info-line{overflow:hidden;text-overflow:ellipsis}
 .clock-center #wxLine{max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.clock-center #now #preview,.clock-center #now #preview.info{max-width:492px;margin-left:56px}
+.clock-center #now #preview:not(.full){max-width:492px;margin-left:56px}
 .clock-center #preview.info #pvInfo{display:none}
 /* Centred rows: the room left in a row that fits is shared on both sides. A
    row longer than the screen starts at the left and scrolls as before, as an
