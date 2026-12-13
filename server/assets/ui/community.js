@@ -70,7 +70,7 @@ function renderCommunity(kind) {
       : '';
   }
 
-  const locked = !d.writable || st.busy;
+  const locked = !d.writable || st.busy || (kind === 'launcher' && typeof homeLauncherBusy === 'boolean' && homeLauncherBusy);
   const urlOff = q(ids.off);
   const urlBtn = q(ids.btn);
   const urlIn = q(ids.url);
