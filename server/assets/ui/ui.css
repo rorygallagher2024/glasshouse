@@ -2671,6 +2671,20 @@ span.pic-tick{cursor:default}
 .hm-s-gh.cards .hm-gh-tile:not(.inp):not(.focus){opacity:.58}
 .hm-s-gh.pulse .hm-gh-tile.focus{box-shadow:0 0 0 1px var(--look-accent,#e9ad55),0 0 8px color-mix(in srgb,var(--look-accent,#e9ad55) 55%,transparent)}
 .home-group+.home-group .pv-g,#home-more>.pv-g{margin:34px 0 6px}
+#homepane[data-home-top="launchers"] [data-home-top-panel]:not([data-home-top-panel="launchers"]),
+#homepane[data-home-top="community"] [data-home-top-panel]:not([data-home-top-panel="community"]){display:none !important}
+.home-top-subnav{margin-bottom:20px}
+.home-comm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding-bottom:12px;border-bottom:1px solid var(--w25);margin-bottom:14px}
+.home-comm-head .pv-sec{margin:0;padding:0;border:0}
+.home-comm-head .pv-sub{margin:4px 0 0}
+.home-launcher-grid{margin-top:4px}
+.home-launcher-grid .ss-thumb .hm-s{padding:10px}
+.home-launcher-grid .ss-thumb .hm-gh-clock{font-size:21px}
+.home-launcher-grid .ss-card.warn{border-color:var(--cand);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--cand) 55%,transparent)}
+.home-launcher-grid .ss-card.warn .ss-name{color:var(--cand)}
+.home-launcher-grid .ss-card.warn .ss-card-badge{border-color:color-mix(in srgb,var(--cand) 60%,rgba(255,255,255,.16))}
 #homepane[data-home-view="rows"] [data-home-sub]:not([data-home-sub="rows"]),
 #homepane[data-home-view="appearance"] [data-home-sub]:not([data-home-sub="appearance"]),
 #homepane[data-home-view="behavior"] [data-home-sub]:not([data-home-sub="behavior"]){display:none !important}

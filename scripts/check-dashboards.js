@@ -3479,11 +3479,11 @@ async function visitHomeLauncher(browser, base, problems) {
   try {
     await page.goto(base + '/?tab=home');
     await page.waitForFunction(() => {
-      const name = document.querySelector('#home-mode-minimal .hm-name');
+      const name = document.querySelector('#home-mode-minimal .ss-name');
       return typeof homeStatus !== 'undefined' && homeStatus && name && name.textContent === 'Glasshouse Minimal';
     });
     // Those shown: Glasshouse Bar is offered only where the input bar is.
-    const names = await page.locator('#home-mode-btns button:not([hidden]) .hm-name').allTextContents();
+    const names = await page.locator('#home-mode-btns button:not([hidden]) .ss-name').allTextContents();
     if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Custom') problems.push('Home launcher: the choices read ' + names.join());
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
     // Custom with none set up opens its settings, and chooses nothing.

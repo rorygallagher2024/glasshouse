@@ -590,7 +590,9 @@ function installLauncherArchive(id, archivePath, meta, cb) {
       version: meta.version || '',
       author: meta.author || '',
       license: meta.license || '',
+      description: meta.description || '',
       sourceUrl: meta.sourceUrl || '',
+      previewUrl: meta.previewUrl || '',
       unlisted: !!meta.unlisted,
       installedAt: clock()
     };
@@ -648,6 +650,7 @@ function installFromCatalog(kind, id, cb) {
     if (reqErr) return finish({ ok: false, error: reqErr });
     downloadAndInstall(kind, id, entry.downloadUrl, entry.sha256, {
       title: entry.title,
+      description: entry.description || '',
       author: entry.author,
       version: entry.version,
       license: entry.license,
@@ -778,23 +781,36 @@ function remove(kind, id, cb) {
   wipeFolder();
 }
 
-function previewUrl(kind, id) {
-  if (!KINDS[kind] || !ID_RE.test(String(id || ''))) return '';
+function entryInfo(kind, id) {
+  var out = { previewUrl: '', description: '' };
+  if (!KINDS[kind] || !ID_RE.test(String(id || ''))) return out;
   var rec = readMeta()[kind] && readMeta()[kind][id];
-  if (rec && rec.previewUrl) return rec.previewUrl;
-  if (cache && Object.prototype.toString.call(cache.items) === '[object Array]') {
+  if (rec) {
+    if (rec.previewUrl) out.previewUrl = rec.previewUrl;
+    if (rec.description) out.description = rec.description;
+  }
+  if ((!out.previewUrl || !out.description) && cache && Object.prototype.toString.call(cache.items) === '[object Array]') {
     for (var i = 0; i < cache.items.length; i++) {
       var it = cache.items[i];
-      if (it && it.kind === kind && it.id === id && it.previewUrl) return it.previewUrl;
+      if (it && it.kind === kind && it.id === id) {
+        if (!out.previewUrl && it.previewUrl) out.previewUrl = it.previewUrl;
+        if (!out.description && it.description) out.description = it.description;
+        break;
+      }
     }
   }
-  return '';
+  return out;
+}
+
+function previewUrl(kind, id) {
+  return entryInfo(kind, id).previewUrl;
 }
 
 module.exports = {
   init: init,
   list: list,
   previewUrl: previewUrl,
+  entryInfo: entryInfo,
   installFromCatalog: installFromCatalog,
   installFromUrl: installFromUrl,
   remove: remove,
