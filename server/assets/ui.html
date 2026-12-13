@@ -163,13 +163,13 @@
 
 <main id="panels">
 <section class="panel" id="tab-metrics" role="tabpanel" data-metrics-view="overview" hidden>
-  <div class="catalog-seg home-subnav metrics-subnav" id="metrics-subnav" role="tablist">
-    <button type="button" class="home-sub-btn on" data-metrics-view="overview" aria-pressed="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="performance" aria-pressed="false" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="storage" aria-pressed="false" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="hdmi" aria-pressed="false" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
-    <button type="button" class="home-sub-btn" id="metrics-sub-watch" data-metrics-view="watch" aria-pressed="false" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="advanced" aria-pressed="false" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
+  <div class="subtabs metrics-subnav" id="metrics-subnav" role="tablist" aria-label="Metrics" data-t-aria-label="tab.metrics">
+    <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="performance" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
+    <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
   </div>
   <div class="col-telemetry" id="metrics-overview" data-metrics-sub="overview">
     <div class="col-sec" data-t="metrics.system">System</div>
@@ -261,10 +261,10 @@
 
   <div class="metrics-perf-view" id="perfblock" data-metrics-sub="performance">
     <div class="perf-head">
-      <div class="catalog-seg perf-range" id="perf-range" role="group" aria-label="Time range" data-t-aria-label="metrics.perf.range">
-        <button type="button" class="home-sub-btn on" data-range="5m" aria-pressed="true" data-t="metrics.perf.5m">5 min</button>
-        <button type="button" class="home-sub-btn" data-range="1h" aria-pressed="false" data-t="metrics.perf.1h">1 hour</button>
-        <button type="button" class="home-sub-btn" data-range="24h" aria-pressed="false" data-t="metrics.perf.24h">24 hours</button>
+      <div class="chips perf-range" id="perf-range" role="group" aria-label="Time range" data-t-aria-label="metrics.perf.range">
+        <button type="button" class="chip on" data-range="5m" aria-pressed="true" data-t="metrics.perf.5m">5 min</button>
+        <button type="button" class="chip" data-range="1h" aria-pressed="false" data-t="metrics.perf.1h">1 hour</button>
+        <button type="button" class="chip" data-range="24h" aria-pressed="false" data-t="metrics.perf.24h">24 hours</button>
       </div>
       <div class="perf-note" id="perf-note"></div>
     </div>
@@ -331,7 +331,7 @@
   <div class="metrics-stor-view" id="storblock" data-metrics-sub="storage">
     <div class="perf-head">
       <div class="perf-note" id="stor-note"></div>
-      <div class="catalog-seg"><button type="button" class="home-sub-btn" id="stor-rescan" data-t="metrics.stor.rescan">Look again</button></div>
+      <button type="button" class="pill idle" id="stor-rescan" data-t="metrics.stor.rescan">Look again</button>
     </div>
     <div class="stor-vols" id="stor-vols"></div>
     <div class="perf-grid">
@@ -349,7 +349,7 @@
       <div class="perf-card perf-wide">
         <div class="perf-top"><div class="grp" data-t="metrics.stor.appsTitle">Apps by space used</div></div>
         <ol class="stor-apps" id="stor-apps"></ol>
-        <button type="button" class="home-sub-btn stor-apps-more" id="stor-apps-more" hidden></button>
+        <button type="button" class="pill idle stor-apps-more" id="stor-apps-more" hidden></button>
       </div>
     </div>
   </div>
@@ -1292,33 +1292,33 @@
   </div>
 
   <div class="apps-kpi-grid" id="apps-kpi-grid">
-    <button type="button" class="apps-kpi on" id="apps-kpi-installed" data-apps-kpi="installed" aria-pressed="true" onclick="setAppsSubView('installed')">
+    <div class="apps-kpi" id="apps-kpi-installed" data-apps-kpi="installed">
       <span class="apps-kpi-lbl" data-t="apps.sub.installed">Installed</span>
       <span class="apps-kpi-val num" id="apps-kpi-installed-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-installed-sub">&mdash;</span>
-    </button>
-    <button type="button" class="apps-kpi" id="apps-kpi-catalog" data-apps-kpi="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')">
+    </div>
+    <div class="apps-kpi" id="apps-kpi-catalog" data-apps-kpi="catalog">
       <span class="apps-kpi-lbl" data-t="apps.sub.catalog">Catalog</span>
       <span class="apps-kpi-val num" id="apps-kpi-catalog-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-catalog-sub">&mdash;</span>
-    </button>
-    <button type="button" class="apps-kpi" id="apps-kpi-bg" data-apps-kpi="background" aria-pressed="false" onclick="setAppsSubView('background')">
+    </div>
+    <div class="apps-kpi" id="apps-kpi-bg" data-apps-kpi="background">
       <span class="apps-kpi-lbl" data-t="apps.group.bg">Background</span>
       <span class="apps-kpi-val num" id="apps-kpi-bg-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-bg-sub">&mdash;</span>
-    </button>
-    <button type="button" class="apps-kpi" id="apps-kpi-net" data-apps-kpi="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden>
+    </div>
+    <div class="apps-kpi" id="apps-kpi-net" data-apps-kpi="network" hidden>
       <span class="apps-kpi-lbl" data-t="apps.dns">DNS app configuration</span>
       <span class="apps-kpi-val num" id="apps-kpi-net-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-net-sub">&mdash;</span>
-    </button>
+    </div>
   </div>
 
-  <div class="catalog-seg home-subnav apps-subnav" id="apps-subnav" role="group" aria-label="Apps" data-t-aria-label="apps.group.apps">
-    <button type="button" class="home-sub-btn on" data-apps-view="installed" aria-pressed="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
-    <button type="button" class="home-sub-btn" data-apps-view="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
-    <button type="button" class="home-sub-btn" data-apps-view="background" aria-pressed="false" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
-    <button type="button" class="home-sub-btn" id="apps-sub-net" data-apps-view="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
+  <div class="subtabs apps-subnav" id="apps-subnav" role="tablist" aria-label="Apps" data-t-aria-label="apps.group.apps">
+    <button type="button" class="subtab on" role="tab" data-apps-view="installed" aria-selected="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
+    <button type="button" class="subtab" role="tab" data-apps-view="catalog" aria-selected="false" tabindex="-1" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" data-apps-view="background" aria-selected="false" tabindex="-1" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
+    <button type="button" class="subtab" role="tab" id="apps-sub-net" data-apps-view="network" aria-selected="false" tabindex="-1" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
   </div>
 
   <div id="install-modal" class="modal-backdrop" hidden onclick="if(event.target===this)cancelInstall()">
@@ -1433,14 +1433,14 @@
       </div>
       <div class="pv-sub apps-sec-desc" data-t="apps.install.desc">Apps from the Homebrew Channel catalog.</div>
       <div class="apps-catalog-toolbar">
-        <div class="catalog-seg" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
-          <button type="button" class="catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
-          <button type="button" class="catalog-cat-btn" id="catalog-cat-updates" data-cat="updates" onclick="setCatalogCategory('updates')" hidden data-t="apps.cat.updates">Updates</button>
-          <button type="button" class="catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
-          <button type="button" class="catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
-          <button type="button" class="catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
-          <button type="button" class="catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
-          <button type="button" class="catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
+        <div class="chips" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
+          <button type="button" class="chip catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
+          <button type="button" class="chip catalog-cat-btn" id="catalog-cat-updates" data-cat="updates" onclick="setCatalogCategory('updates')" hidden data-t="apps.cat.updates">Updates</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
         </div>
         <form class="apps-catalog-search" onsubmit="event.preventDefault();">
           <input type="search" id="catalog-search" class="apps-filter-in" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
@@ -1812,10 +1812,10 @@
     <div class="pv-sub home-presets-desc" data-t="home.presets.desc">Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are.</div>
     <div class="hm-grid home-preset-grid" id="home-preset-grid" role="group" aria-label="Starting layouts" data-t-aria-label="home.presets.heading"></div>
   </div>
-  <div class="catalog-seg home-subnav" id="home-subnav" role="group" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
-    <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
-    <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
-    <button type="button" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
+  <div class="subtabs home-subnav" id="home-subnav" role="tablist" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
+    <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
   </div>
   <div class="home-group" id="home-g-start" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.start">Starting up</div>
@@ -3292,9 +3292,9 @@
 </section>
 
 <section class="panel" id="toolspane" role="tabpanel" data-tools-view="logs" hidden>
-  <div class="catalog-seg home-subnav tools-subnav" id="tools-subnav" role="group" aria-label="Tools" data-t-aria-label="tab.tools">
-    <button type="button" class="home-sub-btn on" data-tools-view="logs" aria-pressed="true" onclick="setToolsSubView('logs')" data-t="tools.title">System logs</button>
-    <button type="button" class="home-sub-btn" data-tools-view="screenshots" aria-pressed="false" onclick="setToolsSubView('screenshots')" data-t="tools.screenshots.title">Screenshots</button>
+  <div class="subtabs tools-subnav" id="tools-subnav" role="tablist" aria-label="Tools" data-t-aria-label="tab.tools">
+    <button type="button" class="subtab on" role="tab" data-tools-view="logs" aria-selected="true" onclick="setToolsSubView('logs')" data-t="tools.title">System logs</button>
+    <button type="button" class="subtab" role="tab" data-tools-view="screenshots" aria-selected="false" tabindex="-1" onclick="setToolsSubView('screenshots')" data-t="tools.screenshots.title">Screenshots</button>
   </div>
 
   <div id="tools-screenshots" data-tools-sub="screenshots">

@@ -63,6 +63,7 @@ function watchName(key, titles) {
 function renderWatchTime(d) {
   const block = q('watchblock');
   if (q('metrics-sub-watch')) q('metrics-sub-watch').hidden = !d.enabled;
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('metrics-subnav'));
   if (!d.enabled && typeof metricsSubView !== 'undefined' && metricsSubView === 'watch' && typeof setMetricsSubView === 'function') {
     setMetricsSubView('overview');
   }

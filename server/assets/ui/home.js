@@ -261,6 +261,7 @@ function syncHomeSubView() {
     for (let i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].getAttribute('data-home-view') === homeSubView);
     }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (pane) {
     if (useSubnav) pane.setAttribute('data-home-view', homeSubView);

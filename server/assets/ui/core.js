@@ -141,3 +141,39 @@ function fillGalleryHero(pfx, o) {
     empty.hidden = false;
   }
 }
+
+/*
+ * A page's sub-tabs (.subtabs, role tablist): the one marked .on is selected
+ * and the only one Tab reaches; the arrow keys, Home and End move between
+ * the rest and open the one they land on.
+ */
+function syncSubtabs(nav) {
+  if (!nav || typeof nav.querySelectorAll !== 'function') return;
+  nav.querySelectorAll('[role="tab"]').forEach(tab => {
+    const on = tab.classList.contains('on');
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+    // On a phone the row scrolls: the selected tab is kept in sight.
+    if (on && nav.scrollWidth > nav.clientWidth) {
+      if (tab.offsetLeft < nav.scrollLeft) nav.scrollLeft = tab.offsetLeft;
+      else if (tab.offsetLeft + tab.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = tab.offsetLeft + tab.offsetWidth - nav.clientWidth;
+    }
+  });
+}
+
+document.addEventListener('keydown', e => {
+  const tab = e.target && e.target.closest && e.target.closest('.subtabs [role="tab"]');
+  if (!tab || e.altKey || e.ctrlKey || e.metaKey) return;
+  const tabs = Array.from(tab.parentNode.querySelectorAll('[role="tab"]')).filter(b => !b.hidden);
+  const at = tabs.indexOf(tab);
+  const rtl = getComputedStyle(tab).direction === 'rtl';
+  const next = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
+  let to = null;
+  if (next) to = tabs[(at + next + tabs.length) % tabs.length];
+  else if (e.key === 'Home') to = tabs[0];
+  else if (e.key === 'End') to = tabs[tabs.length - 1];
+  if (!to) return;
+  e.preventDefault();
+  to.focus();
+  to.click();
+});

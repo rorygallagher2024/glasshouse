@@ -135,6 +135,9 @@ function showTab(name) {
   if (name === 'tools') { toolsAutoScroll = true; if (toolsSubView === 'logs') loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
   else if (typeof scheduleToolsPoll === 'function') { scheduleToolsPoll(); }
   updateScreenshots();
+  // A row of sub-tabs measured while its page was hidden scrolls to its tab now.
+  const shownPane = q(TABS[name]);
+  if (shownPane) shownPane.querySelectorAll('.subtabs').forEach(syncSubtabs);
 }
 
 document.querySelectorAll('#tabs button').forEach(b =>
