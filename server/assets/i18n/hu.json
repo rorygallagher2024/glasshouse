@@ -2214,6 +2214,7 @@
  "tv.audio.readFailed": {"text": "A hangadatok nem érhetők el", "from": "Audio readings unavailable"},
  "tv.audio.receiverFormat": {"text": "Erősítő: {format}", "from": "Receiver: {format}"},
  "audio.readFailed": {"text": "A TV hangbeállításai és hangadatai nem olvashatók.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "A TV hangbeállításai nem olvashatók.", "from": "The TV’s sound settings could not be read."},
  "home.hideLgWarn": {"text": "Figyelem: ha a Glasshouse leáll (például egy rootot eltávolító firmware-frissítés után), a TV kezdőképernyője fekete marad, amíg SSH-n keresztül vissza nem állítják.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.arrange.folder": {"text": "Be a További alkalmazásokba vagy ki onnan", "from": "Into or out of More apps"},
  "home.arrange.folderAppsOnly": {"text": "Csak alkalmazások kerülhetnek a További alkalmazásokba", "from": "Only apps go into More apps"},

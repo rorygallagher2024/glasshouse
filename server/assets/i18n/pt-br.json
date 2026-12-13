@@ -415,6 +415,7 @@
  "audio.playbackTitle": {"text": "Declarações de reprodução da TV", "from": "TV playback declarations"},
  "audio.playbackUnknown": {"text": "A TV não expôs uma lista de declarações de reprodução.", "from": "The TV did not expose a playback declaration list."},
  "audio.readFailed": {"text": "Não foi possível ler as configurações de som e as leituras de áudio da TV.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "Não foi possível ler as configurações de som da TV.", "from": "The TV’s sound settings could not be read."},
  "audio.receiverAdvertises": {"text": "O receiver anuncia", "from": "Receiver advertises"},
  "audio.receiverDetectedUnknown": {"text": "A TV identifica este dispositivo de áudio HDMI, mas não informa o tipo de link ARC/eARC nem os formatos do receiver. Verifique o visor Audio In do receiver para confirmar a recepção.", "from": "The TV identifies this HDMI audio device, but does not report its ARC/eARC link type or receiver formats. Check the receiver’s Audio In display to confirm reception."},
  "audio.receiverKnown": {"text": "Estas são as declarações do receiver. O DTS-HD requer eARC; o DTS:X não é garantido por uma entrada DTS-HD. O travamento do receiver ainda precisa de um teste de reprodução.", "from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check."},

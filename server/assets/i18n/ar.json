@@ -341,6 +341,7 @@
  "audio.playbackTitle": {"text": "صيغ التشغيل المدعومة في التلفاز", "from": "TV playback declarations"},
  "audio.playbackUnknown": {"text": "لم يكشف التلفاز عن قائمة صيغ التشغيل المدعومة.", "from": "The TV did not expose a playback declaration list."},
  "audio.readFailed": {"text": "تعذرت قراءة إعدادات ومؤشرات الصوت في التلفاز.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "تعذرت قراءة إعدادات صوت التلفاز.", "from": "The TV’s sound settings could not be read."},
  "audio.receiverAdvertises": {"text": "يدعمه الرسيفر", "from": "Receiver advertises"},
  "audio.receiverKnown": {"text": "هذه هي الصيغ التي أعلن الرسيفر عن دعمها. صيغة DTS-HD تتطلب eARC؛ وجود DTS-HD لا يعني بالضرورة دعم DTS:X.", "from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check."},
  "audio.receiverNow": {"text": "قناة إرجاع الصوت (ARC/eARC)", "from": "Return channel"},

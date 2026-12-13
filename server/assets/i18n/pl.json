@@ -346,6 +346,7 @@
  "audio.playbackTitle": {"text": "Deklaracje odtwarzania telewizora", "from": "TV playback declarations"},
  "audio.playbackUnknown": {"text": "Telewizor nie udostępnił listy deklaracji odtwarzania.", "from": "The TV did not expose a playback declaration list."},
  "audio.readFailed": {"text": "Nie udało się odczytać ustawień dźwięku ani odczytów audio telewizora.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "Nie udało się odczytać ustawień dźwięku telewizora.", "from": "The TV’s sound settings could not be read."},
  "audio.receiverAdvertises": {"text": "Amplituner deklaruje", "from": "Receiver advertises"},
  "audio.receiverKnown": {"text": "To są deklaracje amplitunera. DTS-HD wymaga eARC. Wpis DTS-HD nie oznacza obsługi DTS:X. Zablokowanie amplitunera na formacie nadal wymaga sprawdzenia przy odtwarzaniu.", "from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check."},
  "audio.receiverNotInUse": {"text": "Formaty amplitunera pojawiają się tutaj, gdy dźwięk jest przesyłany do niego przez HDMI ARC lub eARC.", "from": "A receiver’s formats show here when the sound goes to one over HDMI ARC or eARC."},

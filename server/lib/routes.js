@@ -2218,15 +2218,22 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
-      return audioModule.status(function (r) {
-        r.writable = !!config.allowControl;
-        if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
-        // The Audio tabs show LG's sound settings beside the readings.
-        lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
-          r.lgSettings = ls.rows;
-          r.inputs = telemetryModule.inputNameMap;
-          send(res, 200, JSON.stringify(r));
+      function sendWithSoundSettings(result) {
+        lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
+          result.lgSettings = settings.rows;
+          result.inputs = telemetryModule.inputNameMap;
+          send(res, 200, JSON.stringify(result));
         });
+      }
+      var writable = !!config.allowControl;
+      // The web dashboard shows settings while the slower ARC read is pending.
+      if (u.query.with === 'settings-only') return sendWithSoundSettings({
+        ok: true, writable: writable, soundTestAvailable: audioModule.soundTestAvailable()
+      });
+      return audioModule.status(function (r) {
+        r.writable = writable;
+        if (u.query.with === 'settings') return sendWithSoundSettings(r);
+        send(res, 200, JSON.stringify(r));
       });
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));

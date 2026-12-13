@@ -2110,6 +2110,7 @@
  "tv.audio.readFailed": {"text": "Lecturas de audio no disponibles", "from": "Audio readings unavailable"},
  "tv.audio.receiverFormat": {"text": "Receptor: {format}", "from": "Receiver: {format}"},
  "audio.readFailed": {"text": "No se pudieron leer los ajustes de sonido ni las lecturas de audio de la TV.", "from": "The TV’s sound settings and audio readings could not be read."},
+ "audio.settingsReadFailed": {"text": "No se pudieron leer los ajustes de sonido del televisor.", "from": "The TV’s sound settings could not be read."},
  "home.hideLgWarn": {"text": "Aviso: si Glasshouse deja de funcionar (por ejemplo, tras una actualización de firmware que quite el root), el Inicio del televisor se quedará en negro hasta restaurarlo por SSH.", "from": "Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH."},
  "home.wall.add": {"text": "Añadir una imagen", "from": "Add a picture"},
  "home.wall.choose": {"text": "Elegir una imagen para {name}", "from": "Choose a picture for {name}"},

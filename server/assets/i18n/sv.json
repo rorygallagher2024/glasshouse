@@ -445,6 +445,7 @@
  "audio.playbackTitle": {"from": "TV playback declarations", "text": "TV:ns uppspelningsdeklarationer"},
  "audio.playbackUnknown": {"from": "The TV did not expose a playback declaration list.", "text": "TV:n visade ingen lista över uppspelningsdeklarationer."},
  "audio.readFailed": {"from": "The TV’s sound settings and audio readings could not be read.", "text": "TV:ns ljudinställningar och ljudvärden kunde inte läsas."},
+ "audio.settingsReadFailed": {"from": "The TV’s sound settings could not be read.", "text": "Det gick inte att läsa TV:ns ljudinställningar."},
  "audio.receiverAdvertises": {"from": "Receiver advertises", "text": "Mottagaren annonserar"},
  "audio.receiverDetectedUnknown": {"from": "The TV identifies this HDMI audio device, but does not report its ARC/eARC link type or receiver formats. Check the receiver’s Audio In display to confirm reception.", "text": "TV:n identifierar den här HDMI-ljudenheten, men rapporterar inte dess ARC/eARC-länktyp eller mottagarens format. Kontrollera mottagarens Audio In-visning för att bekräfta mottagningen."},
  "audio.receiverKnown": {"from": "These are the receiver’s declarations. DTS-HD needs eARC; DTS:X is not established by a DTS-HD entry. Receiver lock still needs a playback check.", "text": "Detta är mottagarens deklarationer. DTS-HD kräver eARC; DTS:X fastställs inte av en DTS-HD-post. Att mottagaren låser på signalen kräver fortfarande en uppspelningskontroll."},
