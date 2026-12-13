@@ -100,6 +100,28 @@ Home.
 large images, video and timers that keep running cost every app the TV opens.
 `Glasshouse.onCovered` says when to stop.
 
+## WebGL and 3D launchers
+
+Custom launchers can render with WebGL (`<canvas>`) for smooth GPU-driven
+transitions, 3D scenes and shaders without DOM reflow.
+[Prism 3D](https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/prism-3d)
+in the community catalog is a single-file WebGL 1 example alongside
+`example-launcher.html`.
+
+- **WebGL 1 vs WebGL 2:** webOS 4's browser only supports WebGL 1; WebGL 2
+  starts on webOS 5. If your launcher requires WebGL 2 without a WebGL 1
+  fallback, set `"requires": { "webos": 5 }` in `launcher.json` or its
+  `registry.json` entry so older TVs do not list it.
+- **Stop rendering when idle or covered:** cancel `requestAnimationFrame` as
+  soon as animations settle, and pause immediately on `Glasshouse.onCovered`
+  and `visibilitychange`. A launcher stays alive behind every open app.
+- **Keep GPU work lean for older TVs:** avoid `antialias: true`, `discard` in
+  fragment shaders, per-frame object/typed-array allocations and heavy
+  full-screen per-pixel fragment effects on webOS 4. Use power-of-two textures
+  (such as `256×256`) so WebGL 1 can generate hardware mipmaps
+  (`LINEAR_MIPMAP_LINEAR`), and size icons close to LG's native `130×130` app
+  icons rather than upscaling them across large quads.
+
 ## `window.Glasshouse`
 
 Each call takes a callback in Node's style, `function (err, result)`. These
