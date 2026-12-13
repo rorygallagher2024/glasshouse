@@ -4188,6 +4188,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Как написать заставку"},
  "community.submit": {"from": "Submit to the catalog", "text": "Добавить в каталог"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: поле main должно указывать на файл .qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Этот телевизор не поддерживает аудиовизуализации."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Нужна webOS {need} или новее."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Установка экранов «Нет сигнала» недоступна."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Этот пакет не является корректным экраном «Нет сигнала»."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Это дополнение сообщества удалено из соображений безопасности."},

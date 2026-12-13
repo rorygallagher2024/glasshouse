@@ -4239,6 +4239,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Pisanie wygaszacza ekranu"},
  "community.submit": {"from": "Submit to the catalog", "text": "Zgłoś do katalogu"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: pole main musi wskazywać plik .qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Ten telewizor nie obsługuje wizualizacji dźwięku."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Wymaga webOS {need} lub nowszego."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Instalacja ekranów Brak sygnału jest niedostępna."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Ten pakiet nie jest prawidłowym ekranem Brak sygnału."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Ten dodatek społecznościowy został usunięty ze względów bezpieczeństwa."},

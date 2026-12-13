@@ -2916,6 +2916,8 @@
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Tento balíček není platná obrazovka bez signálu."},
  "srv.community.invalidSaver": {"from": "This package is not a valid screen saver.", "text": "Tento balíček není platný spořič obrazovky."},
  "srv.community.launcherUnavailable": {"from": "Launcher installation is not available.", "text": "Instalace spouštěčů není k dispozici."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Tato televize nepodporuje zvukové vizualizace."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Vyžaduje webOS {need} nebo novější."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Instalace obrazovek bez signálu není k dispozici."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Tento komunitní doplněk byl z bezpečnostních důvodů odebrán."},
  "srv.community.saverUnavailable": {"from": "Screen saver installation is not available.", "text": "Instalace spořičů obrazovky není k dispozici."},

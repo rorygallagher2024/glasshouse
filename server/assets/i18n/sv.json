@@ -4168,6 +4168,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Skriva en skärmsläckare"},
  "community.submit": {"from": "Submit to the catalog", "text": "Skicka till katalogen"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: main måste ange en .qml-fil."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Den här TV:n stöder inte ljudvisualiseringar."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Kräver webOS {need} eller senare."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Installation av Ingen signal-skärmar är inte tillgänglig."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Paketet är inte en giltig Ingen signal-skärm."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Detta gemenskapstillägg har tagits bort av säkerhetsskäl."},

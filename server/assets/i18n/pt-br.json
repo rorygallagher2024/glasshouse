@@ -4174,6 +4174,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Escrever um protetor de tela"},
  "community.submit": {"from": "Submit to the catalog", "text": "Enviar para o catálogo"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: main deve indicar um arquivo .qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Esta TV não suporta visualizações de áudio."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Requer o webOS {need} ou posterior."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "A instalação de telas Sem sinal não está disponível."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Este pacote não é uma tela Sem sinal válida."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Este complemento da comunidade foi removido por motivos de segurança."},

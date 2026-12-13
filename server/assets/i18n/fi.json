@@ -2813,6 +2813,8 @@
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Tämä paketti ei ole kelvollinen No Signal -näkymä."},
  "srv.community.invalidSaver": {"from": "This package is not a valid screen saver.", "text": "Tämä paketti ei ole kelvollinen näytönsäästäjä."},
  "srv.community.launcherUnavailable": {"from": "Launcher installation is not available.", "text": "Käynnistimen asennus ei ole käytettävissä."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Tämä televisio ei tue äänivisualisointeja."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Vaatii webOS {need}:n tai uudemman."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "No Signal -näkymän asennus ei ole käytettävissä."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Tämä yhteisön lisäosa on poistettu turvallisuussyistä."},
  "srv.community.saverUnavailable": {"from": "Screen saver installation is not available.", "text": "Näytönsäästäjän asennus ei ole käytettävissä."},

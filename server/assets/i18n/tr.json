@@ -2916,6 +2916,8 @@
   "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Bu paket geçerli bir Sinyal Yok ekranı değil."},
   "srv.community.invalidSaver": {"from": "This package is not a valid screen saver.", "text": "Bu paket geçerli bir ekran koruyucu değil."},
   "srv.community.launcherUnavailable": {"from": "Launcher installation is not available.", "text": "Başlatıcı yüklemesi kullanılamıyor."},
+  "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Bu TV ses görselleştirmelerini desteklemiyor."},
+  "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "webOS {need} veya üstü gerekir."},
   "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Sinyal Yok ekranı yüklemesi kullanılamıyor."},
   "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Bu topluluk eklentisi güvenlik nedeniyle kaldırıldı."},
   "srv.community.saverUnavailable": {"from": "Screen saver installation is not available.", "text": "Ekran koruyucu yüklemesi kullanılamıyor."},

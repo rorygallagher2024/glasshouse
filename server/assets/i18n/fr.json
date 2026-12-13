@@ -4174,6 +4174,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Écrire un économiseur d’écran"},
  "community.submit": {"from": "Submit to the catalog", "text": "Proposer au catalogue"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file} : main doit désigner un fichier .qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Ce téléviseur ne prend pas en charge les visualisations audio."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Nécessite webOS {need} ou ultérieur."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "L’installation d’écrans Aucun signal n’est pas disponible."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Ce paquet n’est pas un écran Aucun signal valide."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Ce module communautaire a été retiré pour des raisons de sécurité."},

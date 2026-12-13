@@ -4174,6 +4174,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "كتابة شاشة توقف"},
  "community.submit": {"from": "Submit to the catalog", "text": "إرسال إلى الكتالوج"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: يجب أن يشير main إلى ملف ‎.qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "لا يدعم هذا التلفزيون المؤثرات البصرية الصوتية."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "يتطلب نظام webOS {need} أو أحدث."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "تثبيت شاشات عدم وجود إشارة غير متاح."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "هذه الحزمة ليست شاشة عدم وجود إشارة صالحة."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "تمت إزالة إضافة المجتمع هذه لأسباب أمنية."},

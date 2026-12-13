@@ -4174,6 +4174,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Escribir un salvapantallas"},
  "community.submit": {"from": "Submit to the catalog", "text": "Enviar al catálogo"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: main debe indicar un archivo .qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Este televisor no admite visualizaciones de audio."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Necesita webOS {need} o posterior."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "La instalación de pantallas Sin señal no está disponible."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Este paquete no es una pantalla Sin señal válida."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Este complemento de la comunidad se ha retirado por motivos de seguridad."},
