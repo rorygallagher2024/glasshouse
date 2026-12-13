@@ -5123,3 +5123,16 @@ there.
 "There is no matched result from DB". `setSystemSettings` with the whole
 `eulaStatus` and one flag changed is accepted, reads back changed, and kept
 across a reboot.
+
+## Qt 5 image format plugins on webOS 4 vs webOS 9 (B8, C2)
+
+Checked `/usr/lib/qt5/plugins/imageformats/` on an OLED65B8SLC (webOS 4.4) and
+an OLED42C24LA (webOS 9.2):
+
+- **webOS 4.4 (B8):** ships only `libqgif.so`, `libqico.so` and `libqjpeg.so`
+  (plus Qt's built-in PNG and BMP decoders). There is no `libqwebp.so`, so QML
+  `Image` elements pointing at `.webp` files fail silently and draw nothing.
+- **webOS 9.2 (C2):** ships `libqgif.so`, `libqicns.so`, `libqjpeg.so`,
+  `libqtga.so`, `libqtiff.so`, `libqwbmp.so` and `libqwebp.so`.
+
+Web launchers are unaffected because Chromium/WebKit decodes WebP itself.
