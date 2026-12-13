@@ -359,6 +359,16 @@ function homePreviewTiles(count) {
 function renderLauncherPreview(kind, st) {
   const clock = st && st.clockHour12 ? '9:40' : '21:40';
   if (kind === 'lg') {
+    const webosMajor = parseInt(String((st && st.supported && st.supported.webos) || ''), 10) || 0;
+    if (webosMajor > 0 && webosMajor <= 5) {
+      return `<span class="hm-s hm-s-lg-ribbon">
+        <span class="hm-bar-scene"></span>
+        <span class="hm-bar-shade"></span>
+        <span class="hm-lg-rib-row">
+          <i class="r1 on"></i><i class="r2"></i><i class="r3"></i><i class="r4"></i><i class="r5"></i><i class="r6"></i><i class="r7"></i>
+        </span>
+      </span>`;
+    }
     return `<span class="hm-s hm-s-lg">
       <span class="hm-lg-top"><i></i><i></i><i></i></span>
       <span class="hm-lg-hero"><span></span><span></span></span>

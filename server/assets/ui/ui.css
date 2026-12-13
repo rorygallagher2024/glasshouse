@@ -2679,8 +2679,39 @@ span.pic-tick{cursor:default}
 .home-comm-head .pv-sec{margin:0;padding:0;border:0}
 .home-comm-head .pv-sub{margin:4px 0 0}
 .home-launcher-grid{margin-top:4px}
-.home-launcher-grid .ss-thumb .hm-s{padding:10px}
-.home-launcher-grid .ss-thumb .hm-gh-clock{font-size:21px}
+.home-launcher-grid .ss-thumb .hm-s{padding:12px 14px}
+.home-launcher-grid .ss-thumb .hm-s-bar,
+.home-launcher-grid .ss-thumb .hm-s-lg-ribbon{padding:0}
+.home-launcher-grid .ss-thumb .hm-gh-clock{font-size:28px}
+.home-launcher-grid .ss-thumb .hm-s-gh.alt .hm-gh-clock{font-size:24px}
+.home-launcher-grid .ss-thumb .hm-gh-rows{gap:4.5px}
+.home-launcher-grid .ss-thumb .hm-gh-lbl{font-size:8.5px}
+.home-launcher-grid .ss-thumb .hm-gh-row{gap:8px}
+.home-launcher-grid .ss-thumb .hm-gh-tile{width:52px;height:32px;border-radius:6px}
+.home-launcher-grid .ss-thumb .hm-gh-tile img{width:22px;height:22px;border-radius:4px}
+.home-launcher-grid .ss-thumb .hm-gh-glyph{width:15px;height:15px;border-radius:3.5px}
+.home-launcher-grid .ss-thumb .hm-gh-tile.inp{height:21px}
+.home-launcher-grid .ss-thumb .hm-gh-tile.inp i{width:22px;height:3.5px;border-radius:1.5px}
+.home-launcher-grid .ss-thumb .hm-s-minimal{padding:16px 18px;gap:9px}
+.home-launcher-grid .ss-thumb .hm-min-clock{font-size:24px}
+.home-launcher-grid .ss-thumb .hm-min-tabs{gap:15px;font-size:11px;margin-top:2px}
+.home-launcher-grid .ss-thumb .hm-min-list{gap:8px;width:66%;margin-top:4px}
+.home-launcher-grid .ss-thumb .hm-min-list i{height:5.5px;border-radius:2.5px}
+.home-launcher-grid .ss-thumb .hm-bar-clock{right:12px;bottom:58px;font-size:13px}
+.home-launcher-grid .ss-thumb .hm-bar-dock{left:12px;right:12px;bottom:12px;gap:7px}
+.home-launcher-grid .ss-thumb .hm-bar-tile{width:38px;height:40px;border-radius:6px}
+.home-launcher-grid .ss-thumb .hm-bar-tile img{width:23px;height:23px;border-radius:4px}
+.home-launcher-grid .ss-thumb .hm-bar-tile i{width:17px;height:17px;border-radius:3px}
+.home-launcher-grid .ss-thumb .hm-bar-gap{width:5px}
+.home-launcher-grid .ss-thumb .hm-bar-tile.inp{width:50px}
+.home-launcher-grid .ss-thumb .hm-bar-tile.inp i{width:24px;height:4px;border-radius:2px}
+.home-launcher-grid .ss-thumb .hm-bar-tile.now::after{bottom:-7.5px;width:5.5px;height:5.5px;margin-left:-2.75px}
+.home-launcher-grid .ss-thumb .hm-cus-bar{height:14px;padding:0 8px;gap:4px}
+.home-launcher-grid .ss-thumb .hm-cus-bar i{width:4.5px;height:4.5px}
+.home-launcher-grid .ss-thumb .hm-cus-tag{font-size:12px}
+.home-launcher-grid .ss-thumb .hm-s-custom:not(.has) .hm-cus-tag{font-size:14px}
+.home-launcher-grid .ss-thumb .hm-cus-blocks{gap:6px}
+.home-launcher-grid .ss-thumb .hm-cus-blocks i{height:16px;border-radius:3px}
 .home-launcher-grid .ss-card.warn{border-color:var(--cand);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--cand) 55%,transparent)}
 .home-launcher-grid .ss-card.warn .ss-name{color:var(--cand)}
@@ -2755,6 +2786,19 @@ button.hm-card.warn .hm-name{color:var(--cand)}
 .hm-lg-apps .a4{background:#188587}
 .hm-lg-apps .a5{background:#4f586b}
 .hm-lg-apps .a6{background:#a65923}
+
+/* LG Home classic ribbon (webOS 2 to 5) */
+.hm-s-lg-ribbon{padding:0;background:#0d1118}
+.hm-lg-rib-row{position:absolute;left:12px;right:12px;bottom:10px;display:flex;align-items:flex-end;gap:6px}
+.hm-lg-rib-row i{flex:1;height:38px;border-radius:4px;transform:skewX(-11deg);box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.hm-lg-rib-row i.on{height:46px;outline:1.5px solid rgba(255,255,255,.88)}
+.hm-lg-rib-row .r1{background:#cf1750}
+.hm-lg-rib-row .r2{background:#c5282f}
+.hm-lg-rib-row .r3{background:#1d74c2}
+.hm-lg-rib-row .r4{background:#188587}
+.hm-lg-rib-row .r5{background:#2f855a}
+.hm-lg-rib-row .r6{background:#6b46c1}
+.hm-lg-rib-row .r7{background:#b7791f}
 
 /* Glasshouse Home */
 .hm-s-gh{justify-content:space-between;background:radial-gradient(circle at 18% 18%,color-mix(in srgb,var(--look-accent,#e9ad55) 14%,transparent),transparent 62%),#000}
