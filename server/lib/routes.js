@@ -3280,6 +3280,49 @@ function handleRequest(req, res) {
     return;
   }
 
+  if (pathname === '/api/local-connectivity') {
+    var localCheck = require('./local-connectivity');
+    if (!localCheck.supported) return send(res, req.method === 'GET' ? 200 : 405, '{"supported":false}');
+    if (req.method === 'GET' && u.query.details === '1') {
+      return localCheck.connectionDetails().then(function (service) {
+        send(res, 200, JSON.stringify({service:service}));
+      });
+    }
+    function localReply() {
+      localCheck.readNetwork().then(function (network) {
+        send(res, 200, JSON.stringify(Object.assign({ writable: !!config.allowControl, network: network }, localCheck.status())));
+      });
+    }
+    if (req.method === 'GET') return localReply();
+    if (req.method !== 'POST') return send(res, 405, '{}');
+    if (!config.allowControl) return send(res, 403, '{}');
+    return readJsonBody(req, res, function (body) {
+      if (Object.keys(body).length === 1 && ('testUrl' in body || 'customUrl' in body)) {
+        if (!localCheck.customSupported) return send(res, 405, '{}');
+        var test = 'testUrl' in body;
+        var url;
+        try { url = localCheck.checkedUrl(test ? body.testUrl : body.customUrl); }
+        catch (_) { return send(res, 400, JSON.stringify({ok:false,reason:'url'})); }
+        if (test) return localCheck.testUrl(url).then(function (result) {
+          send(res, 200, JSON.stringify(result));
+        }).catch(function () { send(res, 502, '{}'); });
+        try { localCheck.set(true, url); }
+        catch (_) { return send(res, 500, '{}'); }
+        return localReply();
+      }
+      if (body.check === true && Object.keys(body).length === 1) {
+        return localCheck.forceCheck().then(function (code) {
+          if (code === 200) return localReply();
+          send(res, code, '{}');
+        }).catch(function () { send(res, 502, '{}'); });
+      }
+      if (typeof body.enabled !== 'boolean' || Object.keys(body).length !== 1) return send(res, 400, '{}');
+      try { localCheck.set(body.enabled); }
+      catch (e) { return send(res, 500, JSON.stringify({error:e.message})); }
+      localReply();
+    }, 4096);
+  }
+
   if (pathname === '/api/privacy') {
     return privacyModule.collectPrivacy(function (pv) { send(res, 200, JSON.stringify(pv)); });
   }

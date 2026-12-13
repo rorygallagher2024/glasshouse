@@ -4,6 +4,14 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
+
+On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4
+check in `/etc/connman/main.conf`. With internet access blocked at the router,
+AirPlay reported that it needed a network connection after a restart.
+A local HTTP 200 response with `X-ConnMan-Status: online` let ConnMan report
+online and AirPlay screen mirroring worked over the LAN.
+
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
 A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker status requests on TCP port 9741 from a computer on the LAN. It advertised itself as an S90T over Google Cast and identified itself as DS90TR in the local control protocol. Its settings included Night mode, woofer, center, side, height and rear levels, bass, midrange and treble. Its woofer value was 19 with a reported range of −15 to +6. The local protocol counts levels from the minimum, giving +4. The bar also reported a calibration status.
