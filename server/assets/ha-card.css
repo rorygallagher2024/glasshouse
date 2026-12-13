@@ -1,10 +1,9 @@
 /*
  * The entity card of a Home Assistant tile (ha-card.js), on Glasshouse Home
- * and the Home Assistant bar. Home loads it into a style element of its own
- * so that its chosen text colour applies here too (home.html swapColours).
- * On Home it takes Home's warm ground, on the bar (.bar) the bar's neutral
- * greys, and in both its colours are the tile's: green, yellow for a light,
- * blue for a climate device. No text is under 20px, read from across a room.
+ * and the Home Assistant bar. Both open it with the bar's neutral greys (.bar),
+ * so it looks the same from either; Home's chosen colours are not swapped in.
+ * The rules without .bar are its base. Its colours are the tile's: green,
+ * white for a light, blue for a climate device. No text is under 20px, read from across a room.
  * Its text is the page's own Manrope, as the tiles it opens from have it.
  * Its ground and border stay the same whatever the entity is doing, red
  * only where it failed; on, its icon's symbol takes the domain's colour.
