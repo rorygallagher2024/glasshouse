@@ -348,7 +348,7 @@ function portNumber(v) {
 }
 
 function validStored(p) {
-  return p && typeof p.id === 'string' && /^p[0-9a-f]{6,12}$/.test(p.id) && (p.kind === 'm3u' || p.kind === 'xtream' || p.kind === 'enigma2');
+  return p && typeof p.id === 'string' && /^p[0-9a-f]{6,12}$/.test(p.id) && (p.kind === 'm3u' || p.kind === 'xtream' || p.kind === 'enigma2' || p.kind === 'hdhomerun');
 }
 
 function hostOf(u) {
@@ -568,6 +568,7 @@ function hasRoom(job, cb) {
 function stamp() { return nowMs().toString(36) + crypto.randomBytes(2).toString('hex'); }
 
 function sourceOf(p) {
+  if (p.kind === 'hdhomerun') return { kind: p.kind, server: p.server };
   if (p.kind === 'enigma2') return { kind: 'enigma2', server: p.server, user: p.user || '', pass: p.pass || '' };
   return p.kind === 'xtream' ? { kind: 'xtream', server: p.server, user: p.user, pass: p.pass } : { kind: 'm3u', url: p.url };
 }
@@ -1227,7 +1228,7 @@ function playlistsAction(body, cb) {
     var p = action === 'edit' ? playlist(body.id) : null;
     if (action === 'edit' && !p) return cb({ ok: false, error: 'no-playlist' });
     if (action === 'add' && config.playlists.length >= MAX_PLAYLISTS) return cb({ ok: false, error: 'too-many' });
-    var kind = body.kind === 'xtream' ? 'xtream' : body.kind === 'enigma2' ? 'enigma2' : body.kind === 'm3u' ? 'm3u' : (p && p.kind);
+    var kind = body.kind === 'xtream' ? 'xtream' : body.kind === 'enigma2' ? 'enigma2' : body.kind === 'm3u' ? 'm3u' : body.kind === 'hdhomerun' ? 'hdhomerun' : (p && p.kind);
     if (!kind) return cb({ ok: false, error: 'kind' });
     var label = str(body.label, 40) || (p && p.label) || '';
     var next = { id: p ? p.id : newId(), kind: kind, label: label, generation: p ? (p.generation || 0) + 1 : 1,
@@ -1236,6 +1237,11 @@ function playlistsAction(body, cb) {
       next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === 'm3u' ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
       if (!label) next.label = hostOf(next.url);
+    } else if (kind === 'hdhomerun') {
+      next.server = body.server ? enigma2Server(body.server) : p && p.kind === kind ? p.server : '';
+      var tunerUrl = urlLib.parse(next.server || '');
+      if (tunerUrl.protocol !== 'http:' || !tunerUrl.hostname) return cb({ ok: false, error: 'server' });
+      if (!label) next.label = 'HDHomeRun';
     } else if (kind === 'enigma2') {
       /*
        * A receiver's OpenWebif asks for a login only when its owner has set
@@ -1649,7 +1655,7 @@ function streamUrl(id, key, as) {
     if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, format: /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+    return { url: url, mpeg2: a.mpeg2, format: p.kind === 'hdhomerun' ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
       account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
 }
@@ -1904,6 +1910,9 @@ var RELAY_REJOIN_LOGS = 20;
  * last read them from its PMT (lib/iptv-tsaudio): { audio: [{ pid, lang,
  * codec, ad }], chosen: PID or -1, text: [{ page, lang, hoh }] }.
  */
+// The native player hides HTTP errors. Keep only the last tuner refusal for
+// Home's automatic retry. A fresh OK press always tries the stream again.
+var tunerBusy = null;
 var soundTracks = {};
 function tracksOf(id, key) {
   var t = soundTracks[id + ':' + key];
@@ -2131,7 +2140,7 @@ function relayStream(id, key, req, res, as, pick) {
   // Transcoding no longer offered (the tuner says it cannot): the channel's MPEG-TS, never its HLS.
   if (s && s.output === 'hls') s = streamUrl(id, key, 'ts');
   if (!p || !s) return refuse(404, 'no-stream');
-  var tuner = p.kind === 'enigma2';
+  var tuner = p.kind === 'enigma2' || p.kind === 'hdhomerun';
   if (tuner) {
     var target = urlLib.parse(s.url), own = urlLib.parse(p.server || '');
     if (!target.hostname || target.protocol !== 'http:' || target.hostname.toLowerCase() !== String(own.hostname || '').toLowerCase()) return refuse(403, 'forbidden');
@@ -2140,7 +2149,7 @@ function relayStream(id, key, req, res, as, pick) {
   var splice = tuner ? null : new Splice();
   // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
   // The encoder's stream has a program of its own (1), not the channel's.
-  var sound = tuner ? new TsAudio(pick, s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
+  var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
   // A radio station goes out with a black picture, which the TV's player takes where it refuses one with no video.
   var radio = tuner && s.radio ? new RadioMux(sound) : null;
@@ -2220,6 +2229,10 @@ function relayStream(id, key, req, res, as, pick) {
       }
       if (up.statusCode !== 200) {
         up.resume();
+        if (p.kind === 'hdhomerun' && up.statusCode === 503 && /^805\b/.test(up.headers['x-hdhomerun-error'] || '')) {
+          if (!closed) tunerBusy = { channel: id + ':' + key, until: nowMs() + 5000 };
+          return done(503, 'tuner-busy');
+        }
         console.log('iptv: relay for ' + id + ' answered ' + up.statusCode);
         return done(502, up.statusCode === 401 || up.statusCode === 403 ? 'login' : 'http');
       }
@@ -2314,12 +2327,17 @@ function relayStream(id, key, req, res, as, pick) {
  * own segments. A preview of the channel being recorded plays the recording
  * too; any other channel's play ends it. cb(stream or null).
  */
-function playUrl(id, key, full, cb, as, pick) {
+function playUrl(id, key, full, cb, as, pick, retry) {
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
   if (as) s.as = as;
   s.pick = soundPick(pick);
   var owner = playlist(id);
+  if (owner && owner.kind === 'hdhomerun' && tunerBusy && tunerBusy.channel === id + ':' + key) {
+    var busy = retry && nowMs() < tunerBusy.until;
+    tunerBusy = null;
+    if (busy) return cb({ error: 'tuner-busy' });
+  }
   if (owner && owner.kind === 'enigma2' && owner.takeOver === true) {
     return enigma2Free(owner, s.tsUrl || s.url, function () { deliverStream(id, key, full, s, cb); });
   }
@@ -2373,9 +2391,20 @@ function deliverStream(id, key, full, s, cb) {
   if (local) { s.url = local; s.timeshift = true; return cb(s); }
   // Home's own player reads MPEG-TS through the relay (relayStream); the TV's player takes s.url.
   if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
-  if (!full || config.timeshift !== true || s.format !== 'ts') return cb(s);
+  function live() {
+    if (owner && owner.kind === 'hdhomerun') {
+      // Use one relay for either player. MPEG-2 needs the native decoder from the start.
+      s.url = s.relay + soundQuery(s.pick);
+      s.tracks = 'relay';
+      if (s.mpeg2) delete s.relay;
+      else s.relay = s.url;
+    }
+    cb(s);
+  }
+  if (!full || config.timeshift !== true || s.format !== 'ts') return live();
   timeshift.open(at, s.url, function (r) {
-    if (r) { s.url = r.url; s.timeshift = true; delete s.relay; }
+    if (!r) return live();
+    s.url = r.url; s.timeshift = true; delete s.relay;
     cb(s);
   });
 }
