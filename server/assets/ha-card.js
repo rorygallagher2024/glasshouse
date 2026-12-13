@@ -118,16 +118,13 @@
         rows.push(onOff());
         if (h.adjustable) rows.push(haSlider('percentage', t('home.ha.card.speed', 'Speed'), 0, 100, 1));
       } else if (d === 'climate') {
-        // The target as Home Assistant's card sets it: a tall slider on the
-        // left, in the entity's own steps and range, or two for a range.
+        // The target in the entity's own steps and range, or two for a range:
+        // its value between - and +, which Left and Right also step.
         var tMin = typeof h.minTemp === 'number' ? h.minTemp : 15, tMax = typeof h.maxTemp === 'number' ? h.maxTemp : 30;
         var tStep = h.step > 0 ? h.step : 0.5;
         var tall = function (kind, label) {
           var row = haSlider(kind, label, tMin, tMax, tStep);
-          row.vertical = true;
-          row.steps = true;
-          // The slider, - and + are three places for the arrows (haCardKey).
-          row.items = [0, -1, 1];
+          row.stepper = true;
           row.unit = h.tempUnit || '\u00b0';
           rows.push(row);
         };
@@ -298,7 +295,11 @@
       var i = h.hvacModes ? h.hvacModes.indexOf(st) : -1;
       return i !== -1 && h.hvacModeLabels ? h.hvacModeLabels[i] : '';
     }
-    var HA_GRAPH_W = 980, HA_GRAPH_H = 75, HA_BAND_H = 36;
+    var HA_GRAPH_W = 980, HA_GRAPH_H = 84, HA_BAND_H = 36;
+    // A day of states is one band, which needs less height than a line with its scale.
+    var HA_BANDS_H = 60;
+    // How far the scale's labels keep from the graph's top and bottom edges.
+    var HA_SCALE_INSET = 16;
     // The day before the card opened: a line for a reading in numbers, bands of
     // state for anything else.
     // A temperature always with its tenth, 24.0 as 24.5, so that it keeps its width.
@@ -346,7 +347,7 @@
       } else {
         var span = hist.until - hist.since;
         var x = function (ms) { return Math.round((ms - hist.since) / span * HA_GRAPH_W * 10) / 10; };
-        var svg = '<svg viewBox="0 0 ' + HA_GRAPH_W + ' ' + HA_GRAPH_H + '" preserveAspectRatio="none" aria-hidden="true">';
+        var svg = '<svg viewBox="0 0 ' + HA_GRAPH_W + ' ' + (hist.numeric ? HA_GRAPH_H : HA_BANDS_H) + '" preserveAspectRatio="none" aria-hidden="true">';
         var labels = '', scale = '';
         var i;
         if (hist.numeric) {
@@ -411,8 +412,10 @@
           var num = function (val) { return haIsTemp(h) ? haTemp(val, unit) : String(Math.round(val * 10) / 10) + unit; };
           var hiVal = flat ? hi - 1 : hi, loVal = flat ? lo + 1 : lo;
           // The scale, left of the graph, level with the highest and lowest values.
-          scale = '<span style="top:' + y(hiVal) + 'px">' + esc(num(hiVal)) + '</span>' +
-            '<span style="top:' + y(loVal) + 'px">' + esc(num(loVal)) + '</span>';
+          // Held clear of the graph's top and bottom edges, where a label would touch them.
+          var inGraph = function (py) { return Math.max(HA_SCALE_INSET, Math.min(HA_GRAPH_H - HA_SCALE_INSET, py)); };
+          scale = '<span style="top:' + inGraph(y(hiVal)) + 'px">' + esc(num(hiVal)) + '</span>' +
+            '<span style="top:' + inGraph(y(loVal)) + 'px">' + esc(num(loVal)) + '</span>';
           // The value now at the end of each line, the upper one's above it and
           // the lower one's below, so the two never cover each other.
           var nowY = nowVal === null ? null : y(nowVal);
@@ -430,7 +433,7 @@
             var sx = x(hist.points[i][0]), ex = i + 1 < hist.points.length ? x(hist.points[i + 1][0]) : HA_GRAPH_W;
             var cls = st === 'unavailable' || st === 'unknown' ? 'hc-gone'
               : (st === 'off' || st === 'closed' || st === 'locked' || st === 'idle' || st === 'standby' || st === 'not_home') ? 'hc-off' : 'hc-on';
-            svg += '<rect class="' + cls + '" x="' + sx + '" y="' + (HA_GRAPH_H - HA_BAND_H) / 2 + '" width="' + Math.max(1, ex - sx) + '" height="' + HA_BAND_H + '"/>';
+            svg += '<rect class="' + cls + '" x="' + sx + '" y="' + (HA_BANDS_H - HA_BAND_H) / 2 + '" width="' + Math.max(1, ex - sx) + '" height="' + HA_BAND_H + '"/>';
             var word = haStateWord(h, st);
             if (word && ex - sx > 110) labels += '<span class="hc-band' + (cls === 'hc-on' ? ' on' : '') + '" style="left:' + (sx / HA_GRAPH_W * 100) + '%;width:' + ((ex - sx) / HA_GRAPH_W * 100) + '%">' + esc(word) + '</span>';
           }
@@ -439,10 +442,14 @@
         var axis = axisHtml(hist.since, span);
         body = '<div class="hc-body' + (scale ? ' scaled' : '') + '">' + (scale ? '<div class="hc-scale">' + scale + '</div>' : '') +
           // The lines start right of the scale, which sits inside the graph at its left.
-          '<div class="hc-plot">' + (scale ? '<div class="hc-lines">' + svg + '</div>' : svg) + labels + '</div></div><div class="hc-axis' + (scale ? ' scaled' : '') + '">' + axis + '</div>';
+          '<div class="hc-plot' + (hist.numeric ? '' : ' bands') + '">' + (scale ? '<div class="hc-lines">' + svg + '</div>' : svg) + labels + '</div></div><div class="hc-axis' + (scale ? ' scaled' : '') + '">' + axis + '</div>';
       }
       return '<div class="hc-graph"><div class="hc-slhead"><span class="hl-lbl">' + esc(t('home.ha.card.history', 'Last 24 hours')) + '</span>' +
         (legend ? '<span class="hc-legend">' + legend + '</span>' : '') + '</div>' + body + '</div>';
+    }
+    // "On · 52%" with room either side of the dot, which a plain space leaves tight.
+    function haParts(text) {
+      return String(text).split(/\s*\u00b7\s*/).map(esc).join('<span class="hc-sep">\u00b7</span>');
     }
     function renderHaCard() {
       var el = o.el;
@@ -471,20 +478,9 @@
       var cls = 'open dom-' + h.domain + (o.skin ? ' ' + o.skin : '') + (haCard.wide ? ' wide' : '') +
         (h.error ? ' err' : h.active ? ' is-on' : '');
       if (el.className !== cls) el.className = cls;
-      // A bar pulsing under the icon while Home Assistant is asked: a choice
-      // on its way, or the day's history coming.
-      // Shown at least HA_ASK_MIN_MS, as a quick answer would show only a
-      // flicker, and in step with time, as a render makes it anew.
-      var nowMs = Date.now();
-      if (o.isBusy(h.id) || haCard.fetching) haCard.askUntil = Math.max(haCard.askUntil || 0, nowMs + HA_ASK_MIN_MS);
-      var asking = nowMs < (haCard.askUntil || 0);
-      clearTimeout(haCard.askTimer);
-      if (asking) haCard.askTimer = setTimeout(renderHaCard, haCard.askUntil - nowMs + 20);
-      var askPhase = asking ? ' style="-webkit-animation-delay:-' + (nowMs % HA_PULSE_MS) + 'ms;animation-delay:-' + (nowMs % HA_PULSE_MS) + 'ms"' : '';
-      var html = '<div class="hc-head"><div class="hc-ico' + (h.active ? ' on' : '') + '"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + haIconSvg(h.domain, h.deviceClass) +
-        '<i class="hc-asking' + (asking ? ' on' : '') + '"' + askPhase + '></i></div>' +
+      var html = '<div class="hc-head"><div class="hc-ico' + (h.active ? ' on' : '') + '"' + (tint ? ' style="color:' + tint + '"' : '') + '>' + haIconSvg(h.domain, h.deviceClass) + '</div>' +
         '<div class="hc-title"><div class="hl-name"><span>' + esc(h.label || h.id) + '</span></div></div>' +
-        '<div class="hc-state"><div class="hc-val">' + esc(value) + '</div>' + (sub.length ? '<div class="hc-sub">' + esc(sub.join('  \u00b7  ')) + '</div>' : '') + '</div></div>';
+        '<div class="hc-state"><div class="hc-val">' + haParts(value) + '</div>' + (sub.length ? '<div class="hc-sub">' + haParts(sub.join(' \u00b7 ')) + '</div>' : '') + '</div></div>';
       var graph = haGraphHtml(h), split = false;
       if (!(haCard.rows[0] && haCard.rows[0].vertical)) html += graph;
       for (var r = 0; r < haCard.rows.length; r++) {
@@ -505,6 +501,15 @@
           html += '<div class="hc-vcol"><div class="hc-vslider ' + row.kind + (sliderFocus ? ' focus' : '') + '" data-hlr="' + r + '" data-hlc="0">' +
             '<i style="height:' + vpos + '%' + fill + '"></i><span class="hc-vtext"><b>' + esc(haSliderText(row, vv)) + '</b>' + esc(row.label) + '</span></div>' + steps + '</div>';
           if (!haCard.rows[r + 1] || !haCard.rows[r + 1].vertical) { html += '<div class="hc-main">' + graph; split = true; }
+          continue;
+        }
+        if (row.stepper) {
+          var stv = haSliderValue(h, row), stAt = ' data-hlr="' + r + '" data-hlc="0"';
+          html += '<div class="hl-sec"><div class="hl-lbl">' + esc(row.label) + '</div>' +
+            '<div class="hc-stepper' + (r === haCard.r ? ' focus' : '') + '"' + stAt + '>' +
+            '<button type="button" class="hl-chip hc-step"' + stAt + ' data-hcstep="-1">\u2212</button>' +
+            '<span class="hc-stval">' + esc(haSliderText(row, stv)) + '</span>' +
+            '<button type="button" class="hl-chip hc-step"' + stAt + ' data-hcstep="1">+</button></div></div>';
           continue;
         }
         if (row.slider) {
@@ -582,7 +587,6 @@
      * no narrower than its heading, the graph's heading and legend, and its
      * hint, each on one line. Only ever narrower than the width set.
      */
-    var HA_ASK_MIN_MS = 1200, HA_PULSE_MS = 600;
     var HA_CARD_MIN_WIDTH = 720, HA_FIT_SLACK = 4, HA_REFIT_MS = 600;
     function haFitWidth(el) {
       if (!window.getComputedStyle) return;
@@ -693,8 +697,6 @@
       haCard.rows = [];
       haCard.hist = null;
       haCard.fetching = false;
-      haCard.askUntil = 0;
-      clearTimeout(haCard.askTimer);
       haCardLastHtml = '';
       o.el.innerHTML = '';
       o.el.className = '';
