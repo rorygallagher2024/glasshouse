@@ -738,12 +738,9 @@
 
 <section class="priv panel" id="audiopane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.audio">Audio</div>
-  <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
-  <div class="audio-now" id="audio-now" hidden>
-    <ol class="audio-path" id="audio-path"></ol>
-  </div>
+  <div class="err-note audio-error" id="audio-settings-error" role="alert" hidden></div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
-  <div id="audio-settings" data-reload="loadAudio"></div>
+  <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -785,12 +782,16 @@
     </div>
   </details>
 
+  <div class="audio-now" id="audio-now" hidden>
+    <ol class="audio-path" id="audio-path"></ol>
+  </div>
   <details class="pv-d audio-more" id="audio-more">
   <summary><span class="audio-fold"><span data-t="audio.pathTitle">Soundbar and receiver</span><span class="pv-sub" data-t="audio.pathDesc">Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through.</span></span></summary>
   <div class="audio-head">
     <div><div class="prot-title" id="audio-summary" role="status"><span data-t="audio.loading">Reading audio capabilities…</span></div><div class="prot-desc" id="audio-identity"></div></div>
     <button type="button" class="pill idle" id="audio-refresh" onclick="loadAudio()" data-t="audio.refresh">Refresh</button>
   </div>
+  <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
   <div id="audio-readings" aria-busy="true">
     <div class="audio-formats-wrap">
       <table class="audio-formats">

@@ -153,9 +153,10 @@ are gone from the TV app's System tab, experimental forwarding asks for a
 second OK to enable and stops in one, and unsupported, read-only and
 failed-read states offer no override. Helper writes are intercepted in the
 browser; this does not qualify forwarding on hardware. Both tabs render C9
-source channel metadata separately from incoming audio. The web tab also
-rejects a late pre-change snapshot, removes stale controls after a failed read
-and restores them after a successful retry.
+source channel metadata separately from incoming audio. The web tab check holds the receiver
+response while sound settings load. It checks that a failed diagnostics read
+leaves those settings usable, that a retry restores the readings and that a
+late response cannot overwrite a newer change.
 
 `test-lgsettings.js` checks that picture writes refuse hidden settings and
 inactive choices, alongside locked rows and values outside the TV's range, and
