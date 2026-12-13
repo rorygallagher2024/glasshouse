@@ -34,6 +34,9 @@ var screensaversModule = null;
 var homeLauncherModule = null;
 /** @type {typeof import('./nosignal') | null} */
 var nosignalModule = null;
+/** @type {typeof import('./audiolevels') | null} */
+var audioLevelsModule = null;
+var webosVersion = '';
 var stateDir = '/var/lib/tvweb';
 var userSaversDir = '/var/lib/tvweb/screensavers';
 var userNoSignalsDir = '/var/lib/tvweb/nosignals';
@@ -50,6 +53,8 @@ function init(opts) {
   if (opts.screensavers) screensaversModule = opts.screensavers;
   if (opts.homeLauncher) homeLauncherModule = opts.homeLauncher;
   if (opts.nosignal) nosignalModule = opts.nosignal;
+  audioLevelsModule = opts.audioLevels || null;
+  webosVersion = opts.webosVersion || '';
   if (opts.stateDir) stateDir = opts.stateDir;
   userSaversDir = opts.userSaversDir || (screensaversModule && screensaversModule.USER_SAVERS_DIR) || '/var/lib/tvweb/screensavers';
   userNoSignalsDir = opts.userNoSignalsDir || (nosignalModule && nosignalModule.USER_NOSIGNALS_DIR) || '/var/lib/tvweb/nosignals';
@@ -276,6 +281,21 @@ function installedNoSignalMap() {
   return out;
 }
 
+function requirementProblem(entry) {
+  var req = entry && entry.requires;
+  if (!req || typeof req !== 'object') return null;
+  if (typeof req.webos === 'number' && req.webos > 0) {
+    var have = parseInt(String(webosVersion || ''), 10);
+    if (have && have < req.webos) {
+      return msg('srv.community.needsWebos', 'Needs webOS {need} or later.', { need: String(req.webos) });
+    }
+  }
+  if (req.audio === true && audioLevelsModule && !audioLevelsModule.available()) {
+    return msg('srv.community.needsAudio', 'This TV does not support audio visualisations.');
+  }
+  return null;
+}
+
 function mergeItems(catalogItems, kindFilter, revokedMap) {
   var meta = readMeta();
   var savers = installedSaverMap();
@@ -358,6 +378,10 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
   for (var i = 0; i < catalogItems.length; i++) {
     var it = catalogItems[i];
     if (kindFilter && it.kind !== kindFilter) continue;
+    var isInstalled = (it.kind === 'screensaver' && !!savers[it.id] && fs.existsSync(path.join(userSaversDir, it.id)))
+      || (it.kind === 'nosignal' && !!nosignals[it.id] && fs.existsSync(path.join(userNoSignalsDir, it.id)))
+      || (it.kind === 'launcher' && !!launchers[it.id]);
+    if (!isInstalled && requirementProblem(it)) continue;
     seen[it.kind + ':' + it.id] = true;
     out.push(build(it, false));
   }
@@ -620,6 +644,8 @@ function installFromCatalog(kind, id, cb) {
       if (snap.items[i].kind === kind && snap.items[i].id === id) { entry = snap.items[i]; break; }
     }
     if (!entry) return finish({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
+    var reqErr = requirementProblem(entry);
+    if (reqErr) return finish({ ok: false, error: reqErr });
     downloadAndInstall(kind, id, entry.downloadUrl, entry.sha256, {
       title: entry.title,
       author: entry.author,
