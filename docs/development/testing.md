@@ -699,7 +699,7 @@ and the resolving of a master playlist's first variant.
 
 `test-iptv.js` reads an HDHomeRun lineup from a stand-in tuner. The test keeps the channel number, filters protected and off-device entries, and checks the relay URL, audio selection, native MPEG-2 playback path and handling of an 805 All Tuners In Use response.
 
-`test-iptv.js` checks the Tvheadend login from the playlist request through native MPEG-TS playback. It verifies that the relay omits credentials after a redirect and passes through the upstream bytes. `test-home-iptv.js` checks that a still first frame does not dismiss the connecting screen until the playback clock advances.
+`test-iptv.js` checks the Tvheadend login from the playlist request through native MPEG-TS playback. It checks the Basic authorization header on both the playlist and stream requests, verifies that a redirect drops credentials and compares the relayed bytes with the original stream. `test-home-iptv.js` checks that a still first frame does not dismiss the connecting screen until the playback clock advances.
 
 `test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a

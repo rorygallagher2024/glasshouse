@@ -59,11 +59,11 @@ var provider = http.createServer(function (req, res) {
   ]));
 
   if (u === '/tvheadend.m3u') {
-    assert.strictEqual(req.headers.authorization, 'Basic ' + Buffer.from('viewer:p@ss').toString('base64'));
+    assert.strictEqual(req.headers.authorization, 'Basic ' + toBuffer('viewer:p@ss', 'utf8').toString('base64'));
     return res.end('#EXTM3U\n#EXTINF:-1,TVH One\n' + base + '/stream/channelid/321?profile=pass\n');
   }
   if (u === '/stream/channelid/321?profile=pass') {
-    assert.strictEqual(req.headers.authorization, 'Basic ' + Buffer.from('viewer:p@ss').toString('base64'));
+    assert.strictEqual(req.headers.authorization, 'Basic ' + toBuffer('viewer:p@ss', 'utf8').toString('base64'));
     res.writeHead(302, { Location: '/tvh-redirect' });
     return res.end();
   }
