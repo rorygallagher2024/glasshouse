@@ -2298,6 +2298,7 @@ function handleRequest(req, res) {
           result.lgSettings = settings.rows;
           result.inputs = telemetryModule.inputNameMap;
           result.outputPreference = config.audioOutputPreference || '';
+          result.pauseHeadphones = config.audioPauseHeadphones === true;
           result.outputPreferenceChoices = (telemetryModule && telemetryModule.getSoundOutputs ? telemetryModule.getSoundOutputs() : []).map(function (id) {
             return { id: id, title: names.soundOutput(id).display };
           });
@@ -2331,8 +2332,9 @@ function handleRequest(req, res) {
     if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     if (!hostAllowed(req)) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.audio.hostRefused', 'Use the TV address to change the DTS override.') }));
     return readJsonBody(req, res, function (body) {
-      if (body && body.outputPreference !== undefined) {
-        return controlsModule.doControl('audioOutputPreference', body.outputPreference, function (r) {
+      if (body && (body.outputPreference !== undefined || body.pauseHeadphones !== undefined)) {
+        var pause = body.pauseHeadphones !== undefined;
+        return controlsModule.doControl(pause ? 'audioPauseHeadphones' : 'audioOutputPreference', pause ? body.pauseHeadphones : body.outputPreference, function (r) {
           send(res, r.ok ? 200 : 400, JSON.stringify(r));
         });
       }

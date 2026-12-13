@@ -849,6 +849,7 @@ function preferredMismatch() {
   var snap = o.state.state.snapshot();
   var current = snap.audio && snap.audio.output;
   if (!snap.power || snap.power.systemOn !== true || !current || /^(unknown|unavailable|null|undefined)$/i.test(current)) return null;
+  if (o.config.audioPauseHeadphones === true && names.headphoneOutput(current)) return null;
   return current === target || current === names.soundOutput(target).display ? null : { from: current, target: target };
 }
 

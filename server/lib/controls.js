@@ -684,14 +684,19 @@ function doControl(action, value, cb, verifyRouting) {
         cb({ ok: !!(r && r.returnValue) });
       });
 
+    case 'audioPauseHeadphones':
     case 'audioOutputPreference':
-      if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
+      if (action === 'audioPauseHeadphones') {
+        if (typeof value !== 'boolean') return cb({ ok: false, error: 'expected a boolean' });
+      } else if (typeof value !== 'string' || (value && telemetry.getSoundOutputs().indexOf(value) === -1)) {
         return cb({ ok: false, error: msg('srv.audio.outputPreferenceInvalid', 'Choose an available sound output.') });
       }
       if (!writeSettingsFn) return cb({ ok: false, error: 'no writeSettings handler configured' });
-      return writeSettingsFn({ audioOutputPreference: value }, function (err) {
+      var preference = {};
+      preference[action] = value;
+      return writeSettingsFn(preference, function (err) {
         if (err) return cb({ ok: false, error: err.message });
-        config.audioOutputPreference = value;
+        config[action] = value;
         outputPreferenceChangedFn();
         cb({ ok: true });
       });
@@ -750,7 +755,10 @@ function doControl(action, value, cb, verifyRouting) {
         };
       };
       return routing(function (before, originalOutput) {
-        if (verifyRouting && matchesOutput(originalOutput)) return cb({ ok: true });
+        // The route may have changed since the restore timer fired. Manual
+        // output changes are always allowed, including leaving headphones.
+        if (verifyRouting && (matchesOutput(originalOutput) ||
+            (config.audioPauseHeadphones === true && names.headphoneOutput(originalOutput)))) return cb({ ok: true });
         var done = settled(before, originalOutput);
         setOut(sOut, function (ok) {
           if (ok || !sAlias) return done(ok);

@@ -403,6 +403,13 @@ var PARTS = [
     write: function (v, cb) { control('screensaverMode', v, cb); }
   },
   {
+    id: 'audioPauseHeadphones',
+    action: 'audioPauseHeadphones',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.audioPauseHeadphones === true); },
+    write: function (v, cb) { control('audioPauseHeadphones', v, cb); }
+  },
+  {
     id: 'audioOutputPreference',
     action: 'audioOutputPreference',
     valid: function (v) { return typeof v === 'string' && (v === '' || /^[a-z0-9_]{1,80}$/.test(v)); },

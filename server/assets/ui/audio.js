@@ -96,33 +96,48 @@ function renderAudioOutputPreference(st) {
   const title = t('audio.outputPreference.title', 'Preferred sound output');
   const options = [{id:'', title:t('common.off', 'Off')}].concat(st.outputPreferenceChoices);
   const current = st.outputPreference || '';
+  const pause = st.pauseHeadphones === true;
+  const label = t('audio.outputPreference.pause', 'Pause while using headphones');
   if (current && !options.some(o => o.id === current)) options.push({id:current, title:current});
   box.hidden = false;
   audioSetHtml(box, `<div class="prot-row"><div class="prot-main">
       <div class="prot-title">${esc(title)}</div>
       <div class="prot-desc">${esc(t('audio.outputPreference.desc', 'Restore this output if the TV switches to another one for more than two seconds.'))}</div></div>
-      <div class="prot-status"><select class="pill-sel" data-saved="${esc(current)}" aria-label="${esc(title)}"
+      <div class="prot-status"><select class="pill-sel" aria-label="${esc(title)}"
         ${st.writable ? '' : 'disabled'} onchange="saveAudioOutputPreference(this)">
         ${options.map(o => `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.title)}</option>`).join('')}
-      </select></div></div>`);
+      </select></div></div>
+    <div class="prot-row">
+      <div class="prot-main"><div class="prot-title">${esc(label)}</div>
+        <div class="prot-desc">${esc(t('audio.outputPreference.pauseDesc', 'Wait while sound goes to wired headphones or Bluetooth audio, including speakers.'))}</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill pill-toggle ${pause ? 'good' : 'idle'}"
+        role="switch" aria-label="${esc(label)}" aria-checked="${pause}" ${st.writable && current ? '' : 'disabled'}
+        onclick="saveAudioOutputPreference(this)">${esc(pause ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+    </div>`);
 }
 
-async function saveAudioOutputPreference(select) {
+async function saveAudioOutputPreference(control) {
+  if (audioChanging) return;
+  const toggle = control.getAttribute('role') === 'switch';
+  const body = toggle ? { pauseHeadphones: control.getAttribute('aria-checked') !== 'true' } : { outputPreference: control.value };
   audioChanging = true;
   ++audioRevision;
   clearTimeout(audioTimer);
-  select.disabled = true;
+  const box = q('audio-output-preference');
+  box.querySelectorAll('select,button').forEach(el => { el.disabled = true; });
   try {
-    await audioRequest({ outputPreference: select.value });
-    audioError('');
+    await audioRequest(body);
   } catch (e) {
-    audioError(e.message);
-    select.value = select.dataset.saved || '';
+    showAudioError('audio-settings-error', t('mqtt.saveFailed', 'Save failed'), e.message);
+    box.innerHTML = box.audioHtml;
+    return;
   } finally {
     audioChanging = false;
-    select.disabled = false;
-    await loadAudio(true);
+    audioPolling(activeTab === 'audio');
   }
+  box.audioHtml = '';
+  await loadAudio(true);
 }
 
 // A poll (fromPoll true) leaves the Refresh button and any shown error alone.

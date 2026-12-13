@@ -103,3 +103,74 @@ setTimeout(function () {
     }, true);
   }, true);
 }, 11510);
+
+// A paired device alone never suspends the preference. Only the route matters.
+setTimeout(function () {
+  events.length = 0;
+  var start = clock.now();
+  output('Bluetooth');
+  setTimeout(function () {
+    assert.deepEqual(events, [[start - since + 2000, 'soundOutput', 'external_arc']], 'off by default');
+    config.audioPauseHeadphones = true;
+    audio.refreshOutputPreference();
+    output('TV Speaker');
+  }, 2100);
+  setTimeout(function () { output('bt_soundbar'); }, 3900);
+  ['Bluetooth', 'Headphone / AUX', 'tv_speaker_headphone', 'TV Speaker + Bluetooth', 'tv_speaker_bt_surround'].forEach(function (name, i) {
+    setTimeout(function () { output(name); }, 6100 + i * 2500);
+  });
+  setTimeout(function () {
+    assert.strictEqual(events.length, 1);
+    output('HDMI ARC');
+  }, 18600);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 1);
+    output('TV Speaker');
+  }, 21000);
+  setTimeout(function () { assert.strictEqual(events.length, 1); }, 22999);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 2);
+    assert.strictEqual(events[1][0] + since - start, 23000);
+    output('Bluetooth');
+    config.audioPauseHeadphones = false;
+    audio.refreshOutputPreference();
+  }, 23001);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 3);
+    assert.strictEqual(events[2][0] + since - start, 25001);
+    console.log('Headphone routes pause automatic restores only when enabled.');
+  }, 25002);
+}, 18000);
+
+setTimeout(function () {
+  var saved = {}, updates = 0, writes = 0, state = { allowControl: true };
+  controls.init({
+    config: state,
+    writeSettings: function (patch, cb) { saved = patch; cb(null); },
+    outputPreferenceChanged: function () { updates++; },
+    luna: function (uri, data, cb) {
+      if (/setSystemSettings$/.test(uri)) { writes++; return cb({ returnValue: true }); }
+      cb({ volumeStatus: { soundOutput: writes ? 'ext_speaker_arc' : 'bt_soundbar' } });
+    }
+  });
+  var backup = require('../server/lib/backup-parts');
+  backup.init({ config: state, control: controls.doControl });
+  var part = backup.PARTS.filter(function (item) { return item.id === 'audioPauseHeadphones'; })[0];
+  assert.strictEqual(part.valid('true'), false);
+  part.read(function (v) { assert.strictEqual(v, false); });
+  controls.doControl('audioPauseHeadphones', 'false', function (r) { assert.strictEqual(r.ok, false); });
+  assert.strictEqual(updates, 0);
+  part.write(true, function (r) { assert.strictEqual(r.ok, true); });
+  assert.strictEqual(updates, 1);
+  assert.strictEqual(saved.audioPauseHeadphones, true);
+  part.read(function (v) { assert.strictEqual(v, true); });
+  // A late Bluetooth route between the timer and the final audio read wins.
+  controls.doControl('soundOutput', 'external_arc', function (r) {
+    assert.deepEqual(r, { ok: true });
+    assert.strictEqual(writes, 0);
+  }, true);
+  controls.doControl('soundOutput', 'external_arc', function (r) {
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(writes, 1, 'manual changes remain available');
+  });
+}, 45000);
