@@ -499,21 +499,19 @@ function renderHomeTv() {
       </ul>
       ${homeTvForm ? '' : `<div class="iptv-add-lead">${esc(t('home.tv.addLead', 'Add the M3U link, Xtream login or satellite tuner your IPTV app uses. A login stays on the TV: this page never shows it again.'))}</div>
       <div class="iptv-add-cards">
-        <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">
-          <span class="iptv-add-title">${esc(t('home.tv.xtream', 'Xtream login'))}</span>
-          <span class="iptv-add-desc">${esc(t('home.tv.addXtreamDesc', 'Server address, user name and password. Includes the TV guide automatically.'))}</span>
-        </button>
         <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('m3u')">
           <span class="iptv-add-title">${esc(t('home.tv.m3u', 'M3U link'))}</span>
           <span class="iptv-add-desc">${esc(t('home.tv.addM3uDesc', 'A playlist URL, with an optional XMLTV link for programme listings.'))}</span>
         </button>
-        <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('hdhomerun')">
-          <span class="iptv-add-title">HDHomeRun</span>
+        <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">
+          <span class="iptv-add-title">${esc(t('home.tv.xtream', 'Xtream login'))}</span>
+          <span class="iptv-add-desc">${esc(t('home.tv.addXtreamDesc', 'Server address, user name and password. Includes the TV guide automatically.'))}</span>
         </button>
-        <button type="button" class="iptv-add-card" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('enigma2')">
-          <span class="iptv-add-title">${esc(t('home.tv.enigma2', 'Satellite tuner'))}</span>
-          <span class="iptv-add-desc">${esc(t('home.tv.addEnigma2Desc', 'An Enigma2 receiver on your network via OpenWebif, with bouquets and picons.'))}</span>
-        </button>
+      </div>
+      <div class="iptv-add-tuners">
+        <span>${esc(t('home.tv.tunerLead', 'Have a tuner on your network?'))}</span>
+        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('enigma2')">${esc(t('home.tv.enigma2', 'Satellite tuner'))}</button>
+        <button type="button" class="pill idle" translate="no" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('hdhomerun')">HDHomeRun</button>
       </div>
       <div class="iptv-free">
         <div class="iptv-free-text">
@@ -583,10 +581,9 @@ function renderHomeTv() {
     <div class="iptv-sec-head">
       <div class="pv-sec">${esc(t('home.tv.secSources', 'Sources'))}</div>
       ${homeTvForm ? '' : `<div class="iptv-sec-acts">
-        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">${esc(t('home.tv.addXtream', 'Add an Xtream login'))}</button>
         <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('m3u')">${esc(t('home.tv.addM3u', 'Add an M3U link'))}</button>
-        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('hdhomerun')">HDHomeRun</button>
-        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('enigma2')">${esc(t('home.tv.addEnigma2', 'Add a satellite tuner'))}</button>
+        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('xtream')">${esc(t('home.tv.addXtream', 'Add an Xtream login'))}</button>
+        <button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvOpenForm('tuner')">${esc(t('home.tv.addTuner', 'Add a tuner'))}</button>
       </div>`}
     </div>
     ${sourceCards ? `<div class="iptv-sources">${sourceCards}</div>` : ''}
@@ -821,10 +818,22 @@ function homeTvFormHtml() {
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
-  const kinds = [['hdhomerun', 'HDHomeRun'], ['xtream', t('home.tv.xtream', 'Xtream login')], ['m3u', t('home.tv.m3u', 'M3U link')], ['enigma2', t('home.tv.enigma2', 'Satellite tuner')]];
+  // The common sources first; the two tuner boxes share one choice, then say which.
+  const isTuner = f.kind === 'tuner' || f.kind === 'enigma2' || f.kind === 'hdhomerun';
+  const kinds = [['m3u', t('home.tv.m3u', 'M3U link'), f.kind === 'm3u'], ['xtream', t('home.tv.xtream', 'Xtream login'), f.kind === 'xtream'],
+    ['tuner', t('home.tv.tuner', 'Tuner on your network'), isTuner]];
+  const tuners = [['enigma2', t('home.tv.enigma2', 'Satellite tuner')], ['hdhomerun', 'HDHomeRun']];
+  const kindsHtml = editing ? '' : `<div class="btns home-tv-kinds" role="group">${kinds.map(([k, label, on]) =>
+      `<button type="button" class="${on ? 'on' : ''}" aria-pressed="${on}" onclick="homeTvOpenForm('${k}')">${esc(label)}</button>`).join('')}</div>
+    ${isTuner ? `<div class="home-tv-tuners"><span class="home-tv-tuners-q" id="home-tv-tuners-q">${esc(t('home.tv.tunerWhich', 'Which tuner?'))}</span>
+      <div class="chips" role="group" aria-labelledby="home-tv-tuners-q">${tuners.map(([k, label]) =>
+        `<button type="button" class="chip${f.kind === k ? ' on' : ''}"${k === 'hdhomerun' ? ' translate="no"' : ''} aria-pressed="${f.kind === k}" onclick="homeTvOpenForm('${k}')">${esc(label)}</button>`).join('')}</div></div>` : ''}`;
+  if (f.kind === 'tuner') return `<div class="home-tv-form">${kindsHtml}
+    <div class="wall-foot-btns" style="margin-top:12px">
+      <button type="button" class="pill idle" onclick="homeTvForm = null; renderHomeTv()">${esc(t('common.cancel', 'Cancel'))}</button></div>
+  </div>`;
   return `<div class="home-tv-form">
-    ${editing ? '' : `<div class="btns home-tv-kinds" role="group">${kinds.map(([k, label]) =>
-      `<button type="button" class="${f.kind === k ? 'on' : ''}" aria-pressed="${f.kind === k}" onclick="homeTvOpenForm('${k}')">${esc(label)}</button>`).join('')}</div>`}
+    ${kindsHtml}
     ${editing ? `<div class="prot-title">${esc(t('home.tv.editTitle', 'Edit {name}', { name: p ? p.label : '' }))}</div>` : ''}
     ${field('home-tv-label', t('home.tv.label', 'Name on the row'), 'text', p ? p.label : t('home.tv.labelPhAuto', 'Optional: the server’s name if left blank'))}
     ${f.kind === 'enigma2'
@@ -880,7 +889,8 @@ function homeTvOpenForm(kind, id) {
   homeTvForm = { kind, id: id || null };
   iptvSubView = 'settings';
   renderHomeTv();
-  const first = q(id ? 'home-tv-label' : kind === 'xtream' || kind === 'enigma2' || kind === 'hdhomerun' ? 'home-tv-server' : 'home-tv-url');
+  const first = kind === 'tuner' ? document.querySelector('.home-tv-tuners .chip')
+    : q(id ? 'home-tv-label' : kind === 'xtream' || kind === 'enigma2' || kind === 'hdhomerun' ? 'home-tv-server' : 'home-tv-url');
   if (first) first.focus();
 }
 
