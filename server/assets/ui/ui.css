@@ -694,20 +694,19 @@ button{
   transition:color .16s ease,border-color .16s ease,background-color .16s ease;
 }
 /* Keep disabled controls still without changing selector specificity or blocking their tooltips. */
-button:where(:enabled):hover{color:var(--w100);border-color:var(--w70)}
-button:where(:enabled):active{background-color:var(--w10)}
+button:where(:enabled:not([aria-disabled="true"])):hover{color:var(--w100);border-color:var(--w70)}
+button:where(:enabled:not([aria-disabled="true"])):active{background-color:var(--w10)}
 button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible{outline:2px solid var(--w80);outline-offset:2px}
 /* Selected, not "good". Green means healthy headroom elsewhere in this UI, so
    selection is shown by inversion instead of by borrowing that meaning. */
 button.on{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100);font-weight:500}
 
-button.on:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
+button.on:where(:enabled:not([aria-disabled="true"])):hover{color:var(--btn-on-fg);border-color:var(--w100)}
 button[disabled]{opacity:.28;cursor:not-allowed}
 /* Refused rather than disabled: a disabled button takes no mouse events, so the
    browser never shows its title, and the reason it cannot be pressed is exactly
    what someone hovering it wants. */
 button.btn-off{opacity:.28;cursor:not-allowed}
-button.btn-off:hover{color:var(--w60);border-color:var(--w12);background:transparent}
 
 /* Micro-loading / busy state: an action is executing in the background.
    Keeps the button legible and active with a breathing pulse and subtle shimmer,

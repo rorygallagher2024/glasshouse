@@ -6023,6 +6023,11 @@ async function visitDisabledButtons(browser, base, problems) {
         '<button class="pill iptv-primary" disabled>Add</button><button class="subtab" disabled>Sources</button>' +
         '<button class="chip" disabled>All</button><button>Refresh</button>';
       row.onclick = () => { row.dataset.clicked = 'yes'; };
+      // Screensaver keeps native pointer events so its title can explain the refusal.
+      const saver = document.createElement('button');
+      saver.textContent = 'Screensaver';
+      refuseScreensaver(saver, 'TV off');
+      row.appendChild(saver);
       document.body.appendChild(row);
     });
     for (const btn of await page.locator('#disabled-test button').all()) {
@@ -6038,7 +6043,10 @@ async function visitDisabledButtons(browser, base, problems) {
       await page.mouse.down();
       const pressed = await colours();
       await page.mouse.up();
-      if (disabled && (before !== hover || before !== pressed || await page.locator('#disabled-test').getAttribute('data-clicked'))) {
+      const refused = await btn.getAttribute('aria-disabled') === 'true';
+      if (refused && await btn.getAttribute('title') !== 'TV off') problems.push('Missing screen saver tooltip');
+      if (disabled && (before !== hover || before !== pressed ||
+          (!refused && await page.locator('#disabled-test').getAttribute('data-clicked')))) {
         problems.push('Disabled button reacted to the pointer: ' + await btn.textContent());
       }
       if (!disabled && before === hover) problems.push('Enabled button lost hover feedback');
