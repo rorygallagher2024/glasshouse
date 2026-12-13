@@ -4168,6 +4168,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Viết trình bảo vệ màn hình"},
  "community.submit": {"from": "Submit to the catalog", "text": "Gửi lên danh mục"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: trường main phải chỉ tới một tệp .qml."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "TV này không hỗ trợ hiệu ứng hình ảnh theo âm thanh."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Yêu cầu webOS {need} trở lên."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Không thể cài đặt màn hình Không có tín hiệu."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Gói này không phải màn hình Không có tín hiệu hợp lệ."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Tiện ích cộng đồng này đã bị gỡ bỏ vì lý do an toàn."},

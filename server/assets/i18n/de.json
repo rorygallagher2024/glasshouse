@@ -978,6 +978,8 @@
  "community.ss.docs": {"from": "Writing a screen saver", "text": "Bildschirmschoner schreiben"},
  "community.submit": {"from": "Submit to the catalog", "text": "Zum Katalog hinzufügen"},
  "srv.nosignal.badMain": {"from": "{file}: main must name a .qml file.", "text": "{file}: main muss eine .qml-Datei angeben."},
+ "srv.community.needsAudio": {"from": "This TV does not support audio visualisations.", "text": "Dieser Fernseher unterstützt keine Audiovisualisierungen."},
+ "srv.community.needsWebos": {"from": "Needs webOS {need} or later.", "text": "Benötigt webOS {need} oder neuer."},
  "srv.community.nosignalUnavailable": {"from": "No Signal screen installation is not available.", "text": "Installation von Kein-Signal-Bildschirmen ist nicht verfügbar."},
  "srv.community.invalidNoSignal": {"from": "This package is not a valid No Signal screen.", "text": "Dieses Paket ist kein gültiger Kein-Signal-Bildschirm."},
  "srv.community.revoked": {"from": "This community add-on has been removed for safety reasons.", "text": "Diese Community-Erweiterung wurde aus Sicherheitsgründen entfernt."},
