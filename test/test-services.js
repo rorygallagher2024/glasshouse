@@ -28,9 +28,9 @@ console.log('Running test-services.js ...');
     assert.strictEqual(!ids[item.id], true, 'item id must be unique: ' + item.id);
     ids[item.id] = true;
 
-    // A systemd unit, an upstart job, the program a stub is mounted over, or a name for LG's block list
-    var hasTarget = !!(item.unit || item.upstart || item.stub || item.blocked);
-    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, upstart, stub or blocked');
+    // A systemd unit (or list of units), an upstart job, the program a stub is mounted over, or a name for LG's block list
+    var hasTarget = !!(item.unit || (Array.isArray(item.units) && item.units.length) || item.upstart || item.stub || item.blocked);
+    assert.strictEqual(hasTarget, true, 'service ' + item.id + ' must declare unit, units, upstart, stub or blocked');
   }
 
   assert.strictEqual('mycar' in ids, true);
@@ -245,6 +245,210 @@ function testStopIgnoresSigterm(dir, tDir, initDir) {
     assert.strictEqual(pids.length, 0);
     services.init({ systemctl: null, running: null, kill: null, stopWaitMs: 500 });
     console.log('  ✓ a service that ignores SIGTERM is killed, and the switch answers in seconds');
+    testMultiUnitVoiceAndSharedHold();
+  });
+}
+
+// Multi-unit Voice Control & Microphone masks only present units, deduplicates the boot hook,
+// and coordinates shared voiceconductor.service with Remote keys' hidden voiceconductor entry.
+function testMultiUnitVoiceAndSharedHold() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-voice-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
+  // Simulate webOS 5-8: voiceinput + voiceconductor exist, microphone unit does not.
+  fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
+  fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
+  var cmds = [], killed = [], procs = { voiceinput: [101], voiceconductor: [102] };
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    systemctl: '/fake/systemctl', stopWaitMs: 5,
+    run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return procs; },
+    kill: function (pid, sig) {
+      killed.push(pid + ':' + sig);
+      Object.keys(procs).forEach(function (k) { procs[k] = procs[k].filter(function (p) { return p !== pid; }); });
+    }
+  });
+  assert.strictEqual(services.available('voice'), true, 'voice is available when its units exist');
+  services.toggleService('voice', true, function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceinput.service')), true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'com.webos.service.microphone.service')), false, 'absent unit is not masked');
+    assert.ok(cmds.indexOf('/fake/systemctl stop --no-block voiceinput.service voiceconductor.service') !== -1, cmds.join('; '));
+    assert.strictEqual(killed.length, 2, 'stops both voice processes');
+
+    // Remote keys also disables hidden voiceconductor; boot hook must list voiceconductor.service only once.
+    services.switchHidden('voiceconductor', true, function (r2) {
+      assert.strictEqual(r2.ok, true);
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      assert.strictEqual(hook.split('ln -sf /dev/null "/run/systemd/transient/voiceconductor.service"').length - 1, 1, 'deduplicated in boot hook');
+      // Masked, reloaded, then stopped, so a unit the boot started cannot start again unmasked.
+      assert.ok(hook.lastIndexOf('ln -sf /dev/null') < hook.indexOf('systemctl daemon-reload'), 'every mask before the reload');
+      assert.ok(hook.indexOf('systemctl daemon-reload') < hook.indexOf('systemctl stop --no-block'), 'the reload before any stop');
+      // The hub's voice helpers are no units: ended by name after the stops.
+      assert.ok(/killall -q [^\n]*"voiceinput_sound"/.test(hook), hook);
+      assert.ok(hook.lastIndexOf('systemctl stop --no-block') < hook.indexOf('killall -q'), 'helpers ended after the stops');
+      // One that ignores SIGTERM is killed, rather than left to systemd's 90 s stop timeout.
+      assert.ok(hook.indexOf('systemctl kill -s KILL "voiceinput.service"') > hook.lastIndexOf('systemctl stop --no-block'), hook);
+      assert.ok(hook.indexOf('sleep 3') < hook.indexOf('systemctl kill -s KILL'), 'a moment to stop first');
+
+      // Remote keys releases voiceconductor (AI key back to Default), while voice stays off: voiceconductor must stay masked.
+      cmds = [];
+      services.switchHidden('voiceconductor', false, function (r3) {
+        assert.strictEqual(r3.ok, true);
+        assert.strictEqual(r3.running, false);
+        assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), true, 'still masked while voice is off');
+        assert.strictEqual(cmds.length, 0, 'not restarted while voice holds it');
+
+        // Re-hold voiceconductor via Remote keys, then turn voice back on: voiceinput starts, voiceconductor stays masked.
+        services.switchHidden('voiceconductor', true, function () {
+          cmds = [];
+          services.toggleService('voice', false, function (r4) {
+            assert.strictEqual(r4.ok, true);
+            assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceinput.service')), false, 'voiceinput unmasked');
+            assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), true, 'voiceconductor still held by Remote keys');
+            assert.ok(cmds.indexOf('/fake/systemctl start voiceinput.service') !== -1, cmds.join('; '));
+            assert.strictEqual(cmds.join('; ').indexOf('start voiceconductor.service'), -1, 'voiceconductor not started');
+
+            // Finally release voiceconductor: now it unmasks and starts.
+            cmds = [];
+            services.switchHidden('voiceconductor', false, function (r5) {
+              assert.strictEqual(r5.ok, true);
+              assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceconductor.service')), false, 'voiceconductor unmasked');
+              assert.ok(cmds.indexOf('/fake/systemctl start voiceconductor.service') !== -1, cmds.join('; '));
+              services.init({ stubRoot: '', systemctl: null, running: null, kill: null, stopWaitMs: 500 });
+              console.log('  ✓ multi-unit Voice Control masks present units and shares voiceconductor safely with Remote keys');
+              testKeptForHaVoice();
+            });
+          });
+        });
+      });
+    });
+  });
+}
+
+// Home Assistant voice keeps voiceinput running though Voice Control & Microphone
+// is switched off, started beside voiceconductor for a moment, and lets it go again.
+function testKeptForHaVoice() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-kept-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir].forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
+  fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
+  var cmds = [], kept = [], procs = { voiceinput: [], voiceconductor: [] };
+  // applyKept's settle timer is unref'd, so that alone would let node exit mid-test.
+  var hold = setTimeout(function () { assert.fail('applyKept never answered'); }, 5000);
+  services.init({
+    stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+    systemctl: '/fake/systemctl', stopWaitMs: 5, keepSettleMs: 5,
+    run: function (cmd, args, cb) { cmds.push([cmd].concat(args).join(' ')); setImmediate(function () { cb(null, '', ''); }); },
+    running: function () { return procs; },
+    kill: function () {},
+    kept: function () { return kept; }
+  });
+  services.toggleService('voice', true, function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.strictEqual(fs.existsSync(path.join(tDir, 'voiceinput.service')), true);
+    // A key set to Home Assistant voice: voiceinput is kept.
+    kept = ['voiceinput.service'];
+    cmds = [];
+    services.applyKept(function () {
+      var masked = function (u) { try { fs.lstatSync(path.join(tDir, u)); return true; } catch (e) { return false; } };
+      assert.strictEqual(masked('voiceinput.service'), false, 'voiceinput unmasked while kept');
+      assert.strictEqual(masked('voiceconductor.service'), true, 'voiceconductor masked again after the start');
+      var order = cmds.join('; ');
+      assert.ok(order.indexOf('start voiceconductor.service') !== -1, order);
+      assert.ok(order.indexOf('start voiceconductor.service') < order.indexOf('restart voiceinput.service'), 'voiceconductor first: ' + order);
+      assert.ok(order.indexOf('restart voiceinput.service') < order.indexOf('stop --no-block voiceconductor.service'), 'then stopped: ' + order);
+      var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+      assert.strictEqual(hook.indexOf('"/run/systemd/transient/voiceinput.service"'), -1, 'the boot hook leaves a kept unit alone');
+      assert.strictEqual(/killall -q [^\n]*"voiceinput_sound"/.test(hook), false, 'nor ends its helpers');
+      // Run again with nothing changed: nothing to do.
+      cmds = [];
+      services.applyKept(function () {
+        assert.strictEqual(cmds.length, 0, cmds.join('; '));
+        // The key set to something else: voiceinput is switched off again.
+        kept = [];
+        services.applyKept(function () {
+          assert.strictEqual(masked('voiceinput.service'), true, 'voiceinput masked again');
+          assert.ok(cmds.indexOf('/fake/systemctl stop --no-block voiceinput.service') !== -1, cmds.join('; '));
+          clearTimeout(hold);
+          services.init({ stubRoot: '', systemctl: null, running: null, kill: null, kept: null, stopWaitMs: 500 });
+          console.log('  ✓ Home Assistant voice keeps voiceinput, started beside voiceconductor, and lets it go');
+          testLsmReadyHeldOverReload();
+        });
+      });
+    });
+  });
+}
+
+// #2080: LG's lsm-ready.service restarts WebAppMgr at a daemon-reload after
+// boot-done. Each reload is made with a drop-in that skips it while a flag is
+// up, and the flag stays up for a while after the reload returns.
+function testLsmReadyHeldOverReload() {
+  var dir = path.join(os.tmpdir(), 'tvweb-services-lsm-' + process.pid);
+  var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
+  [dir, root, root + '/etc', root + '/etc/systemd', root + '/etc/systemd/system', tDir, initDir, dir + '/run'].forEach(function (d) { fs.mkdirSync(d); });
+  fs.writeFileSync(root + '/etc/systemd/system/voiceinput.service', '[Unit]\n');
+  fs.writeFileSync(root + '/etc/systemd/system/voiceconductor.service', '[Unit]\n');
+  var lsmUnit = path.join(dir, 'lsm-ready.service');
+  var dropInDir = path.join(dir, 'run', 'systemd', 'system', 'lsm-ready.service.d');
+  var flag = path.join(dir, 'run', 'tvweb-daemon-reload');
+  var atReload = [];
+  function setup() {
+    services.init({
+      stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
+      systemctl: '/fake/systemctl', stopWaitMs: 5,
+      lsmUnitPaths: [lsmUnit], lsmDropInDir: dropInDir, reloadFlag: flag, reloadHoldMs: 30,
+      run: function (cmd, args, cb) {
+        if (args[0] === 'daemon-reload') {
+          var conf = null;
+          try { conf = fs.readFileSync(path.join(dropInDir, 'tvweb.conf'), 'utf8'); } catch (e) {}
+          atReload.push({ flag: fs.existsSync(flag), conf: conf });
+        }
+        setImmediate(function () { cb(null, '', ''); });
+      },
+      running: function () { return {}; },
+      kill: function () {}
+    });
+  }
+  function done() {
+    services.init({ stubRoot: '', systemctl: null, running: null, kill: null, stopWaitMs: 500,
+      lsmUnitPaths: ['/etc/systemd/system/lsm-ready.service', '/lib/systemd/system/lsm-ready.service'],
+      lsmDropInDir: '/run/systemd/system/lsm-ready.service.d', reloadFlag: '/run/tvweb-daemon-reload', reloadHoldMs: 15000 });
     console.log('ALL test-services.js assertions passed!\n');
+  }
+
+  // A TV without LG's unit: nothing written.
+  setup();
+  services.toggleService('voice', true, function (r0) {
+    assert.strictEqual(r0.ok, true);
+    assert.strictEqual(atReload.length, 1, 'one reload');
+    // Node 0.10 and 0.12 (webOS 4) have no deepStrictEqual.
+    assert.strictEqual(atReload[0].flag, false, 'no flag without lsm-ready');
+    assert.strictEqual(atReload[0].conf, null, 'no drop-in without lsm-ready');
+    // The boot hook checks for the unit itself, as it runs before the server.
+    var hook = fs.readFileSync(path.join(initDir, '20-tvweb-services'), 'utf8');
+    var reload = hook.indexOf('systemctl daemon-reload');
+    assert.ok(hook.indexOf('touch "' + flag + '"') !== -1 && hook.indexOf('touch "' + flag + '"') < reload, 'the boot hook raises the flag first: ' + hook);
+    assert.ok(hook.indexOf('[ -e "' + lsmUnit + '" ]') !== -1 && hook.indexOf('[ -e "' + lsmUnit + '" ]') < reload, 'only where LG has the unit');
+    assert.ok(hook.indexOf('rm -f "' + flag + '"') > reload, 'and lowers it after');
+    assert.ok(hook.indexOf("'ConditionPathExists=!" + flag + "'") !== -1, hook);
+
+    fs.writeFileSync(lsmUnit, '[Unit]\n');
+    atReload = [];
+    services.toggleService('voice', false, function (r1) {
+      assert.strictEqual(r1.ok, true);
+      assert.strictEqual(atReload.length, 1);
+      assert.strictEqual(atReload[0].flag, true, 'the flag is up during the reload');
+      assert.ok(/^ConditionPathExists=!.*tvweb-daemon-reload$/m.test(atReload[0].conf), atReload[0].conf);
+      assert.strictEqual(fs.existsSync(flag), true, 'and still up just after it');
+      setTimeout(function () {
+        assert.strictEqual(fs.existsSync(flag), false, 'down once the hold is over');
+        console.log('  ✓ LG\'s lsm-ready is held off while a reload of ours settles (#2080)');
+        done();
+      }, 80);
+    });
   });
 }

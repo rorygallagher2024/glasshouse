@@ -899,7 +899,7 @@ async function visitHaBar(browser, base, problems) {
           showHints: showHints,
           tiles: [
             { id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: pct, valueText: pct + '%', subText: '' },
-            { id: 'climate.living', domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: '22°C · heat', subText: 'Now 20.1°C' },
+            { id: 'climate.living', domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: 'heat · 20.1°C', subText: 'Target 22°C' },
             { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' }
           ]
         }
@@ -915,7 +915,7 @@ async function visitHaBar(browser, base, problems) {
       if (body.id === 'scene.movie') {
         return route.fulfill({ json: { ok: true, tile: { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' } } });
       }
-      return route.fulfill({ json: { ok: true, tile: { id: body.id, domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: '21.5°C · heat', subText: 'Now 20.1°C' } } });
+      return route.fulfill({ json: { ok: true, tile: { id: body.id, domain: 'climate', label: 'Thermostat', state: 'heat', active: true, adjustable: true, pct: null, valueText: 'heat · 20.1°C', subText: 'Target 21.5°C' } } });
     }
     return route.fulfill({ json: {} });
   });
@@ -923,7 +923,7 @@ async function visitHaBar(browser, base, problems) {
     await page.goto(base + '/assets/habar.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 3 && document.body.className === 'on');
     const hintOn = await page.textContent('#hint');
-    if (hintOn.indexOf('OK toggle') === -1) fail('expected hint text when showHints=true, got ' + hintOn);
+    if (hintOn.indexOf('OK to toggle') === -1) fail('expected hint text when showHints=true, got ' + hintOn);
     const focusStyle = await page.evaluate(() => {
       const el = document.querySelector('.tile.focus.active.dom-light');
       const cs = el ? getComputedStyle(el) : null;
@@ -936,9 +936,9 @@ async function visitHaBar(browser, base, problems) {
     await page.waitForFunction(() => document.querySelector('.tile.focus .val').textContent === '60%');
     await page.keyboard.press('ArrowRight');
     const climSub = await page.textContent('.tile.focus .sub');
-    if (climSub !== 'Now 20.1°C') fail('climate subText mismatch: ' + climSub);
+    if (climSub !== 'Target 22°C') fail('climate subText mismatch: ' + climSub);
     await page.click('.tile.focus .step-btn[data-step="-1"]');
-    await page.waitForFunction(() => document.querySelector('.tile.focus .val').textContent.indexOf('21.5') === 0);
+    await page.waitForFunction(() => document.querySelector('.tile.focus .sub').textContent === 'Target 21.5°C');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.tile.focus .val').textContent === 'Activated');
@@ -2151,6 +2151,23 @@ async function visitHomeMotion(browser, base, problems) {
     return d;
   }, from);
   const show = d => d.map(v => v.toFixed(1)).join(', ');
+  /*
+   * The row's speed in px/s at the start of its movement from a mark, and at
+   * its end, each over at least ms: a frame's own step is too uneven where
+   * frames come at uneven times, and at 120 Hz is half the 60 Hz one.
+   */
+  const speeds = (from, ms) => page.evaluate(([from, ms]) => {
+    const xs = window.xs, times = window.glideTimes;
+    let first = -1, last = -1;
+    for (let i = from + 1; i < xs.length; i++) if (xs[i] !== xs[i - 1]) { if (first < 0) first = i - 1; last = i; }
+    if (first < 0) return { start: 0, end: 0 };
+    let a = first + 1;
+    while (a < last && times[a] - times[first] < ms) a++;
+    let b = last - 1;
+    while (b > first && times[last] - times[b] < ms) b--;
+    const rate = (i, j) => times[j] > times[i] ? 1000 * (xs[j] - xs[i]) / (times[j] - times[i]) : 0;
+    return { start: rate(first, a), end: rate(b, last) };
+  }, [from, ms]);
   try {
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.row[data-key="app"] .tile');
@@ -2159,33 +2176,56 @@ async function visitHomeMotion(browser, base, problems) {
     await page.waitForTimeout(200);
     await page.evaluate(() => {
       window.xs = [];
+      window.glideTimes = [];
       const track = document.querySelector('.row[data-key="app"] .track');
-      (function read() {
+      requestAnimationFrame(function read(time) {
+        window.glideTimes.push(time);
         const m = /translateX\((-?[\d.]+)px\)/.exec(track.style.transform || '');
         window.xs.push(m ? -parseFloat(m[1]) : 0);
         requestAnimationFrame(read);
-      })();
+      });
     });
     let at = await mark();
     await page.mouse.move(1880, rowY);
     await page.waitForTimeout(400);
     let d = await steps(at);
     if (d.length < 3) problems.push('Home motion: a flick to the screen\'s side did not glide the row');
-    else if (d[0] > 10 || d[1] > 14) problems.push('Home motion: a glide started at full speed (' + show(d.slice(0, 3)) + ' px a frame)');
+    else {
+      // At 60 Hz, 10 and 14 px in the first two frames: 720 px/s over them.
+      const s = await speeds(at, 33);
+      if (s.start > 720) problems.push('Home motion: a glide started at full speed (' + s.start.toFixed(0) + ' px/s over its first 33 ms)');
+    }
     await page.waitForFunction(() => { const xs = window.xs, n = xs.length; return n > 12 && xs[n - 1] > 1000 && xs[n - 1] === xs[n - 12]; }, null, { timeout: 10000 });
     d = await steps(at);
     const end = await page.evaluate(() => { const w = document.querySelector('.row[data-key="app"] .wrap'); return w.querySelector('.track').scrollWidth - (w.clientWidth - 44); });
     const rest = await page.evaluate(() => window.xs[window.xs.length - 1]);
     if (Math.abs(rest - end) > 1) problems.push('Home motion: the glide stopped at ' + rest + ' px, not at the row\'s end, ' + end);
-    if (Math.max.apply(null, d) < 18) problems.push('Home motion: the glide never reached its speed (' + Math.max.apply(null, d).toFixed(1) + ' px a frame)');
-    if (Math.max.apply(null, d.slice(-3)) > 12) problems.push('Home motion: the row ran into its end (' + show(d.slice(-3)) + ' px a frame)');
+    // At 120 Hz even a 1400 px/s glide moves less than 12 px a frame.
+    // Keep the 18 px at 60 Hz threshold and measure over at least 100 ms.
+    const peak = await page.evaluate(from => {
+      const xs = window.xs, times = window.glideTimes;
+      let speed = 0, start = from;
+      for (let i = from + 1; i < xs.length; i++) {
+        const elapsed = times[i] - times[start];
+        if (elapsed < 100) continue;
+        speed = Math.max(speed, 1000 * (xs[i] - xs[start]) / elapsed);
+        start = i;
+      }
+      return speed;
+    }, at);
+    if (peak < 1080) problems.push('Home motion: the glide never reached its speed (' + peak.toFixed(1) + ' px/s)');
+    // At 60 Hz, at most 12 px a frame over the last three: 720 px/s over 50 ms.
+    const intoEnd = (await speeds(at, 50)).end;
+    if (intoEnd > 720) problems.push('Home motion: the row ran into its end (' + intoEnd.toFixed(0) + ' px/s over its last 50 ms)');
     await page.mouse.move(20, rowY);
     await page.waitForTimeout(700);
     at = await mark();
     await page.mouse.move(900, rowY);
     await page.waitForFunction(from => { const xs = window.xs, n = xs.length; return n > from + 10 && xs[n - 1] === xs[n - 6]; }, at, { timeout: 5000 });
     d = await steps(at);
-    if (d.length < 6 || Math.abs(d[d.length - 1]) > 3) problems.push('Home motion: the glide stopped dead when the pointer left the end (' + show(d) + ')');
+    // At 60 Hz, at least six frames of it and 3 px in the last: 180 px/s over 50 ms.
+    const easing = Math.abs((await speeds(at, 50)).end);
+    if (d.length < 6 || easing > 180) problems.push('Home motion: the glide stopped dead when the pointer left the end (' + show(d) + ' px, ' + easing.toFixed(0) + ' px/s over its last 50 ms)');
   } finally { await page.close(); }
 }
 
@@ -3028,6 +3068,17 @@ async function visitHomeOrder(browser, base, problems) {
       problems.push('Home order: right to left, dropping on a card\'s left half did not put the app after it: ' + JSON.stringify(rtlDragged));
     }
 
+    // With Apps as cards, a card's icon opens its window on Rows and tiles itself, not only once another sub-tab is shown (#2054).
+    layout.appCards = true;
+    await page.goto(base + '/?tab=home');
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    const cardBtn = page.locator('#home-rows .home-row[data-kind="app"] .home-card-btn:not(:disabled)').first();
+    await cardBtn.waitFor();
+    await cardBtn.click();
+    if (!await page.locator('#home-card-modal').isVisible()) problems.push('Home order: a card icon\'s window stayed hidden on Rows and tiles');
+    await page.locator('#home-card-modal-close').click();
+    delete layout.appCards;
+
     layout.folder = ['two'];
     layout.hiddenRows = ['ch'];
     await page.goto(base + '/assets/dashboard.html?tab=home');
@@ -3428,11 +3479,11 @@ async function visitHomeLauncher(browser, base, problems) {
   try {
     await page.goto(base + '/?tab=home');
     await page.waitForFunction(() => {
-      const name = document.querySelector('#home-mode-minimal .hm-name');
+      const name = document.querySelector('#home-mode-minimal .ss-name');
       return typeof homeStatus !== 'undefined' && homeStatus && name && name.textContent === 'Glasshouse Minimal';
     });
     // Those shown: Glasshouse Bar is offered only where the input bar is.
-    const names = await page.locator('#home-mode-btns button:not([hidden]) .hm-name').allTextContents();
+    const names = await page.locator('#home-mode-btns button:not([hidden]) .ss-name').allTextContents();
     if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Custom') problems.push('Home launcher: the choices read ' + names.join());
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
     // Custom with none set up opens its settings, and chooses nothing.
@@ -3631,6 +3682,10 @@ async function visitAudioOverride(browser, base, problems) {
         state.override.enabled = state.override.running = state.override.canDisable = body.enabled;
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, status: state }) });
       }
+      if (new URL(route.request().url()).searchParams.get('with') === 'settings-only') {
+        return route.fulfill({ json: { ok: true, writable: state.writable,
+          lgSettings: state.lgSettings, soundTestAvailable: state.soundTestAvailable } });
+      }
       if (failed) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'Audio service unavailable' }) });
       if (holdRead) {
         holdRead = false;
@@ -3644,7 +3699,13 @@ async function visitAudioOverride(browser, base, problems) {
     // A TV with no forwarding helper has no forwarding section.
     const offered = state.override;
     state.override = { ...offered, offered: false };
+    const diagnosticsStarted = new Promise(resolve => { readHeld = resolve; });
+    holdRead = true;
     await page.goto(base + '/?tab=audio');
+    await diagnosticsStarted;
+    await page.locator('#audio-settings [data-lgs]').first().waitFor();
+    if (await page.locator('#audio-now').isVisible()) problems.push('Web audio: receiver readings showed before the response');
+    await releaseRead();
     await page.waitForFunction(() => audioState);
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
     state.override = offered;
@@ -3677,7 +3738,7 @@ async function visitAudioOverride(browser, base, problems) {
     await page.locator('#audio-refresh').click();
     await page.waitForFunction(() => !document.querySelector('#audio-error').hidden);
     if (!await page.locator('#audio-override').isDisabled() || await page.locator('#audio-readings').isVisible() ||
-        await page.locator('#audio-settings :enabled').count()) problems.push('Web audio: a failed read left stale controls usable');
+        !(await page.locator('#audio-settings :enabled').count())) problems.push('Web audio: failed diagnostics blocked the independent sound settings');
     failed = false;
     await page.locator('#audio-refresh').click();
     await page.waitForFunction(() => document.querySelector('#audio-error').hidden);
@@ -3705,14 +3766,14 @@ async function visitAudioPollStill(browser, base, problems) {
     const choice = (state.lgSettings || []).find(r => r.section === 'sound' && r.type === 'choice' && r.active !== false &&
       r.choices && r.choices.length > 1);
     if (!choice) return fail('the fake TV reports no sound setting with a choice to change');
-    // Scroll part way down the settings, mark the drawn nodes, then poll.
+    // Scroll to the receiver section below the settings, then poll.
     const mark = () => page.evaluate(() => {
       document.querySelector('#audio-settings [data-lgs]').dataset.still = '1';
       for (const id of ['audio-path', 'audio-formats', 'audio-playback']) if (q(id).firstElementChild) q(id).firstElementChild.dataset.still = '1';
     });
     const kept = id => page.evaluate(id => !!document.querySelector('#' + id + ' [data-still]'), id);
     const poll = () => page.evaluate(() => loadAudio(true));
-    await page.evaluate(() => { const rows = document.querySelectorAll('#audio-settings .prot-row'); rows[rows.length - 1].scrollIntoView({ block: 'end' }); });
+    await page.locator('#audio-more').scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => window.scrollY);
     if (!(y > 0)) fail('the Audio tab is not tall enough to scroll at 1000x500');
     await mark();
@@ -4253,6 +4314,71 @@ async function visitTvPictureWrites(browser, base, problems) {
   }
 }
 
+async function visitTvScreenshots(browser, base, problems) {
+  const page = await browser.newPage();
+  page.on('pageerror', e => problems.push('TV screenshots: ' + e.message));
+  const id = 'capture_test.png', otherId = 'capture_other.png';
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  let enabled = false;
+  let screenshots = [];
+  try {
+    await page.route('**/api/screenshots', route => {
+      const write = route.request().method() === 'POST';
+      if (write) enabled = route.request().postDataJSON().on;
+      return route.fulfill({ json: { ok: true, enabled, supported: true, here: true, writable: true,
+        screenshots: enabled ? screenshots : [] } });
+    });
+    const imageRequests = [];
+    await page.route('**/api/screenshots/image?*', route => {
+      imageRequests.push(new URL(route.request().url()).searchParams.get('id'));
+      return route.fulfill({ contentType: 'image/png', body: png });
+    });
+    await page.goto(base + '/assets/dashboard.html?tab=screenshots');
+    const prompt = page.locator('#hintAct'), preview = page.locator('#hintScreenshot');
+    await page.locator('#rows .sel .val').getByText('Off', { exact: true }).waitFor();
+    await prompt.getByText('Press OK to switch on', { exact: true }).waitFor();
+    await page.keyboard.press('Enter');
+    await page.locator('#rows .lbl').getByText('Screenshots', { exact: true }).waitFor();
+    await prompt.getByText('Press OK to switch off', { exact: true }).waitFor();
+    const undefinedValue = page.locator('#rows .val').filter({ hasText: /^undefined$/ });
+    if (await undefinedValue.count()) problems.push('TV screenshots: undefined value in the empty gallery');
+    const refresh = page.locator('#rows .row').filter({ has: page.getByText('Refresh', { exact: true }) });
+    await refresh.locator('.val').getByText('0 saved', { exact: true }).waitFor();
+
+    screenshots = [
+      { id, modified: '2026-01-01T00:00:00Z', size: 1572864 },
+      { id: otherId, modified: '2025-12-31T00:00:00Z', size: 524288 }
+    ];
+    await page.keyboard.press('ArrowDown');
+    await prompt.getByText('Press OK to refresh', { exact: true }).waitFor();
+    await page.keyboard.press('Enter');
+    await refresh.locator('.val').getByText('2 saved', { exact: true }).waitFor();
+    if (imageRequests.length) problems.push('TV screenshots: images loaded before a screenshot was focused');
+    const capture = page.locator('#rows .row').filter({ has: page.getByText('Screenshot from', { exact: false }) });
+    await capture.locator('.val').getByText('1.5 MB', { exact: true }).waitFor();
+    await page.keyboard.press('ArrowDown');
+    await prompt.getByText('Press OK to open', { exact: true }).waitFor();
+    await preview.waitFor({ state: 'visible' });
+    const aboveTitle = await preview.evaluate(image =>
+      image.getBoundingClientRect().bottom <= document.getElementById('hintTitle').getBoundingClientRect().top);
+    if (!aboveTitle) problems.push('TV screenshots: the preview is not above the title');
+    if (imageRequests.join() !== id) problems.push('TV screenshots: preview did not load just the focused screenshot');
+
+    await page.keyboard.press('ArrowDown');
+    await preview.and(page.locator('img[src$="' + otherId + '"]')).waitFor({ state: 'visible' });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.getElementById('shot-image').naturalWidth === 1);
+    await page.keyboard.press('Escape');
+    await page.locator('#shot-viewer').waitFor({ state: 'hidden' });
+    if (await page.locator('#shot-image').getAttribute('src')) problems.push('TV screenshots: closing holds the image source');
+    await refresh.click();
+    await preview.waitFor({ state: 'hidden' });
+    if (await preview.getAttribute('src')) problems.push('TV screenshots: leaving a screenshot holds the preview source');
+  } finally {
+    await page.close();
+  }
+}
+
 async function visitTvNonOled(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV non-OLED: ' + e.message));
@@ -4382,11 +4508,11 @@ async function visitHomeInternetTv(browser, base, problems) {
     if (!/full/.test(await page.locator('#preview').getAttribute('class'))) fail('OK did not grow the preview to the player');
     if (streams.length !== 1) fail('the preview grown to the player opened the stream again');
     if (!await waitUntil(page, () => leases.some(l => l.full === true))) fail('the player did not say it is full screen');
-    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: play as MPEG-TS'));
+    await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: Play as MPEG-TS'));
     await otherFormat();
     await page.waitForFunction(() => /x1\.ts/.test(document.getElementById('pvVideo').getAttribute('src')));
     await playing();
-    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
+    if (!(await page.locator('#bdFmt').textContent()).includes('Yellow: Play as HLS')) fail('Yellow did not switch the adopted preview to MPEG-TS');
 
     refuseOutput = true;
     const beforeRefused = streams.length;
@@ -4543,6 +4669,52 @@ async function visitHomeInternetTv(browser, base, problems) {
  * time on a phone, and the TV app's lists from the
  * remote. Each edit is the POST the server would get.
  */
+// A first visit with no source: Free-TV is added in one click, and with a playlist read but no lineup yet the
+// tab offers Pick channels alone, leaving out the settings that act on channels.
+async function visitIptvFirstRun(browser, base, problems) {
+  const fail = m => problems.push('IPTV first run: ' + m);
+  const posts = [];
+  let playlists = [];
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.on('pageerror', e => fail(e.message));
+  await page.route('**/api/iptv/**', r => {
+    const url = new URL(r.request().url());
+    const reply = body => r.fulfill({ json: body });
+    if (r.request().method() === 'POST' && url.pathname.endsWith('/playlists')) {
+      const body = JSON.parse(r.request().postData() || '{}');
+      posts.push(body);
+      playlists = [{ id: 'p1', kind: 'm3u', label: body.label, ready: true, channels: 2182, groups: 97 }];
+      return reply({ ok: true });
+    }
+    if (url.pathname.endsWith('/playlists')) return reply({ ok: true, writable: true, canOpen: true, lineup: 0, playlists });
+    if (url.pathname.endsWith('/lineup')) return reply({ ok: true, channels: [], sections: [], favourites: [], lists: [] });
+    if (url.pathname.endsWith('/reminders')) return reply({ ok: true, reminders: [] });
+    if (url.pathname.endsWith('/recordings')) return reply({ ok: true, recordings: [] });
+    return reply({ ok: true });
+  });
+  try {
+    await page.goto(base + '/?tab=iptv');
+    const free = page.locator('#iptvpane .iptv-free button');
+    await free.waitFor();
+    await free.click();
+    await page.waitForSelector('#iptvpane .iptv-hero button.iptv-primary:has-text("Pick channels")');
+    const added = posts[0] || {};
+    if (added.action !== 'add' || added.kind !== 'm3u' || added.label !== 'Free-TV' || !/^https:\/\/raw\.githubusercontent\.com\/Free-TV\//.test(added.url || '')) {
+      fail('Add Free-TV sent ' + JSON.stringify(added));
+    }
+    const heads = await page.locator('#iptvpane .pv-sec').allTextContents();
+    if (heads.some(h => /Opening IPTV|Guide and playback/.test(h))) fail('settings for channels were shown with an empty lineup: ' + JSON.stringify(heads));
+    if (await page.locator('#iptvpane button:has-text("Open guide on TV")').count()) fail('Open guide on TV was offered with an empty lineup');
+    // The add form switches between the three kinds of source without going back.
+    await page.locator('#iptvpane button:has-text("Add an M3U link")').click();
+    await page.locator('.home-tv-kinds button:has-text("Xtream login")').click();
+    if (!await page.locator('#home-tv-user').isVisible()) fail('the form did not switch to an Xtream login');
+  } catch (e) {
+    fail(e.message);
+  }
+  await page.close();
+}
+
 async function visitIptvChannels(browser, base, problems) {
   const fail = m => problems.push('IPTV channels: ' + m);
   const posts = [];
@@ -4735,7 +4907,9 @@ async function visitInputsAndRemote(browser, base, problems) {
   const page = await browser.newPage();
   const fail = message => problems.push('Inputs and Remote: ' + message);
   page.on('pageerror', error => fail(error.message));
-  const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false };
+  const noSignal = { ok: true, available: true, on: false, mode: 'lg', applied: false, restartPending: false,
+    savers: [{ id: 'saver-bokeh', saver: 'bokeh', label: 'Bokeh', preview: '/assets/screensaver-previews/bokeh.jpg' },
+      { id: 'saver-veils', saver: 'veils', label: 'Veils', preview: '/assets/screensaver-previews/veils.jpg' }] };
   const layout = { hidden: { dev: [] }, hideUnused: false, deviceNames: {} };
   const devices = [{ id: 'TV', name: 'Live TV', tuner: true }, { id: 'HDMI_1', name: 'Console', port: 1 }, { id: 'HDMI_2', name: 'HDMI 2', port: 2, unused: true }];
   const keys = [{ key: 'input', title: 'Input', action: 'lg' }, { key: 'netflix', title: 'Netflix', action: 'open', id: 'com.tvweb.inputbar', opens: 'Input bar' }];
@@ -4780,7 +4954,7 @@ async function visitInputsAndRemote(browser, base, problems) {
       const command = route.request().postDataJSON();
       writes.push(command);
       if (command.action === 'plainNoSignal') {
-        noSignal.mode = command.value === 'icon' ? 'icon' : (command.value === 'plain' || command.value === true ? 'plain' : 'lg');
+        noSignal.mode = command.value === 'icon' ? 'icon' : /^saver-/.test(command.value) ? command.value : (command.value === 'plain' || command.value === true ? 'plain' : 'lg');
         noSignal.on = noSignal.mode !== 'lg';
       }
       await route.fulfill({ json: Object.assign({ ok: true }, noSignal) });
@@ -4827,6 +5001,18 @@ async function visitInputsAndRemote(browser, base, problems) {
     await page.locator('#ns-list [data-ns="icon"]').click();
     await page.locator('#ns-list [data-ns="icon"].on').waitFor();
     if (writes[writes.length - 1].action !== 'plainNoSignal' || writes[writes.length - 1].value !== 'icon') fail('the No Signal icon card did not send icon');
+    // A screen saver: one card, Veils to start with, and which one picked beside the stage.
+    await page.locator('#ns-list [data-ns="saver-veils"]').click();
+    await page.locator('#ns-list [data-ns="saver-veils"].on').waitFor();
+    if (writes[writes.length - 1].value !== 'saver-veils') fail('the screen saver card did not send Veils');
+    if (await page.locator('#ns-list [data-ns^="saver-"]').count() !== 1) fail('the screen savers were not one card');
+    await page.locator('#ns-saver-sel').selectOption('saver-bokeh');
+    await page.locator('#ns-list [data-ns="saver-bokeh"].on').waitFor();
+    if (writes[writes.length - 1].value !== 'saver-bokeh') fail('picking Bokeh did not send it');
+    if (!(await page.locator('#ns-hero-meta').textContent()).includes('Bokeh')) fail('the stage did not name the saver in use');
+    await page.locator('#ns-list [data-ns="icon"]').click();
+    await page.locator('#ns-list [data-ns="icon"].on').waitFor();
+    if (await page.locator('#inputs-saver').isVisible()) fail('the saver picker stayed with another screen in use');
     await page.locator('#tab-btn-remote').click();
     if (await page.evaluate(() => activeTab) !== 'remote') fail('the Remote tab button did not open Remote');
     if (!await page.locator('#remotepane #disc-remotekeys').isVisible()) fail('Remote keys are not on the Remote tab');
@@ -5227,15 +5413,26 @@ async function visitSaverEntitySlots(browser, base, problems) {
     await label.press('Tab');
     await page.keyboard.type('xyz');
     await page.waitForTimeout(900);
-    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
-    if (!focused || !focused.startsWith('ss-')) fail('focus left the fields after a save: ' + focused);
-    const typed = await page.evaluate(id => document.getElementById(id) && document.getElementById(id).value, focused);
+    // Typing in an entity field opens the picker with what was typed, in its search.
+    const focused = await page.evaluate(() => {
+      const a = document.activeElement;
+      return a ? { id: a.id, picker: a.classList.contains('ha-pk-search'), value: a.value } : {};
+    });
+    if (!focused.picker && !(focused.id || '').startsWith('ss-')) fail('focus left the fields after a save: ' + focused.id);
     if (slots.sensor_1.label !== 'Lounge') fail('the label was not saved');
-    if (focused && focused.indexOf('ss-ent-') === 0 && !/xyz$/.test(typed || '')) fail('what was typed in the next field was lost: ' + typed);
+    if ((focused.picker || (focused.id || '').indexOf('ss-ent-') === 0) && !/xyz$/.test(focused.value || '')) {
+      fail('what was typed in the next field was lost: ' + focused.value);
+    }
+    if (focused.picker) {
+      await page.waitForTimeout(400);
+      if (slots.sensor_2.entity !== 'sensor.office') fail('opening the picker saved what was typed as the entity: ' + slots.sensor_2.entity);
+      await page.keyboard.press('Escape');
+      await page.locator('.ha-pk-modal').waitFor({ state: 'hidden', timeout: 3000 });
+    }
 
     // Open the reusable entity picker, filter by type, and ensure Escape closes only the picker.
     await page.locator('button[onclick*="ssHaToggle"][onclick*="sensor_1"]').click();
-    const list1 = page.locator('#ss-ha-list-sensor_1:not([hidden])');
+    const list1 = page.locator('.ha-pk-modal:not([hidden])');
     await list1.waitFor({ timeout: 3000 });
     await list1.locator('.ha-pk-chip', { hasText: 'Weather' }).click();
     const weatherOpt = list1.locator('.ha-pk-opt[data-entity="weather.home"]');
@@ -5244,7 +5441,7 @@ async function visitSaverEntitySlots(browser, base, problems) {
       fail('domain filter chip did not filter out sensor entities');
     }
     await list1.locator('.ha-pk-search').press('Escape');
-    if (!(await page.locator('#ss-ha-list-sensor_1').isHidden())) fail('Escape did not close the open entity picker');
+    if (!(await page.locator('.ha-pk-modal').isHidden())) fail('Escape did not close the open entity picker');
     if (await page.locator('#ha-modal').isHidden()) fail('Escape closed the parent modal instead of only the entity picker');
   } catch (e) {
     fail(e.message);
@@ -5831,16 +6028,63 @@ async function visitRemoteThenMenu(browser, base, problems) {
   }
 }
 
+// Disabled buttons still receive the pointer for titles and to keep clicks off the row beneath.
+async function visitDisabledButtons(browser, base, problems) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(base + '/?tab=control');
+    await page.addStyleTag({ content: 'button,button::before{transition:none!important}' });
+    await page.evaluate(() => {
+      const row = document.createElement('div');
+      row.id = 'disabled-test';
+      row.style.cssText = 'position:fixed;top:100px;left:100px;z-index:99999';
+      row.innerHTML = '<button disabled>Save</button><button class="pill pill-toggle good" disabled>On</button>' +
+        '<button class="pill iptv-primary" disabled>Add</button><button class="subtab" disabled>Sources</button>' +
+        '<button class="chip" disabled>All</button><button>Refresh</button>';
+      row.onclick = () => { row.dataset.clicked = 'yes'; };
+      // Screensaver keeps native pointer events so its title can explain the refusal.
+      const saver = document.createElement('button');
+      saver.textContent = 'Screensaver';
+      refuseScreensaver(saver, 'TV off');
+      row.appendChild(saver);
+      document.body.appendChild(row);
+    });
+    for (const btn of await page.locator('#disabled-test button').all()) {
+      const colours = () => btn.evaluate(el => {
+        const s = getComputedStyle(el);
+        return [s.color, s.borderColor, s.backgroundColor, s.transform].join('|');
+      });
+      await page.mouse.move(1, 1);
+      const before = await colours();
+      const disabled = await btn.isDisabled();
+      await btn.hover();
+      const hover = await colours();
+      await page.mouse.down();
+      const pressed = await colours();
+      await page.mouse.up();
+      const refused = await btn.getAttribute('aria-disabled') === 'true';
+      if (refused && await btn.getAttribute('title') !== 'TV off') problems.push('Missing screen saver tooltip');
+      if (disabled && (before !== hover || before !== pressed ||
+          (!refused && await page.locator('#disabled-test').getAttribute('data-clicked')))) {
+        problems.push('Disabled button reacted to the pointer: ' + await btn.textContent());
+      }
+      if (!disabled && before === hover) problems.push('Enabled button lost hover feedback');
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 function groups(web, tv) {
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
-      visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync] },
+      visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },
     { job: 'home', tabs: [], visits: [visitHomeArrangement, visitHomeVisibility, visitHomeColours, visitHomeInputsEditor, visitHomeEditor,
       visitHomeRecentsHidden, visitHomeSaverWake, visitHomeUploads, visitHomeShuffle, visitHomeLauncher, visitHomeReadiness, visitAudioOverride, visitAudioPollStill, visitHomeRecents, visitHomeGuide,
       visitHomeFadeAndInputs, visitHomeReturnOnce] },
-    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels] },
+    { job: 'home', tabs: [], visits: [visitHomeInternetTv, visitIptvChannels, visitIptvFirstRun] },
     /*
      * Scrolling and motion read the row's place frame by frame, and missed
      * frames with the other groups sharing CI's four cores: 3 of 15 runs

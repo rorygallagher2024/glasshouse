@@ -17,7 +17,7 @@ function commIds(kind) {
       note: 'ns-community-note', url: 'ns-community-url', btn: 'ns-community-url-btn',
       off: 'ns-community-url-off', refresh: 'ns-community-refresh' };
   }
-  return { disc: 'disc-home-community', summary: 'home-community-summary', list: 'home-community-list',
+  return { disc: '', summary: 'home-community-summary', list: 'home-community-list',
     note: 'home-community-note', url: 'home-community-url', btn: 'home-community-url-btn',
     off: 'home-community-url-off', refresh: 'home-community-refresh' };
 }
@@ -57,8 +57,16 @@ function renderCommunity(kind) {
   const items = Array.isArray(d.items) ? d.items : [];
   if (kind === 'screensaver' && typeof ssSyncCommunityPreviews === 'function') ssSyncCommunityPreviews(items);
   if (kind === 'nosignal' && typeof nsSyncCommunityPreviews === 'function') nsSyncCommunityPreviews(items);
+  if (kind === 'launcher' && typeof homeSyncCommunityPreviews === 'function') homeSyncCommunityPreviews(items);
   const installedCount = items.filter(x => x.installed).length;
   const updateCount = items.filter(x => x.updateAvailable && !x.revoked).length;
+  if (kind === 'launcher') {
+    const badge = q('home-comm-updates');
+    if (badge) {
+      badge.textContent = updateCount ? String(updateCount) : '';
+      badge.hidden = !updateCount;
+    }
+  }
   const sum = q(ids.summary);
   if (sum) {
     sum.textContent = items.length
@@ -70,7 +78,7 @@ function renderCommunity(kind) {
       : '';
   }
 
-  const locked = !d.writable || st.busy;
+  const locked = !d.writable || st.busy || (kind === 'launcher' && typeof homeLauncherBusy === 'boolean' && homeLauncherBusy);
   const urlOff = q(ids.off);
   const urlBtn = q(ids.btn);
   const urlIn = q(ids.url);

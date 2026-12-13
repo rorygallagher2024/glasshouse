@@ -209,11 +209,10 @@ function setMetricsSubView(view) {
   if (pane) pane.setAttribute('data-metrics-view', metricsSubView);
   const nav = q('metrics-subnav');
   if (nav) {
-    nav.querySelectorAll('.home-sub-btn').forEach(btn => {
-      const on = btn.getAttribute('data-metrics-view') === metricsSubView;
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-pressed', String(on));
+    nav.querySelectorAll('[role="tab"]').forEach(btn => {
+      btn.classList.toggle('on', btn.getAttribute('data-metrics-view') === metricsSubView);
     });
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (metricsSubView === 'overview' && typeof relayout === 'function') relayout(false);
   if (cpuPanelOpen()) {

@@ -224,6 +224,10 @@ TsAudio.prototype.readPmt = function (sec) {
     if (codec) tracks.push({ pid: esPid, lang: lang, codec: codec, ad: ad });
     k = next;
   }
+  // For a radio station's own PMT (RadioMux): its PCR's PID and each track's entry as listed.
+  this.pcrPid = pcrPid;
+  var esOf = this.esOf = {};
+  entries.forEach(function (e) { if (e.audio) esOf[e.pid] = sec.slice(e.from, e.to); });
   this.learn(tracks, subs);
   if (this.chosen < 0 || tracks.length < 2) return null;
 
@@ -309,7 +313,178 @@ function alignment(data, from) {
   return -1;
 }
 
+/*
+ * A radio station as a channel the TV's player takes: its sound with a black
+ * picture. On webOS 11.2 the player refuses MPEG-TS with no video (error 4,
+ * MEDIA_ERR_SRC_NOT_SUPPORTED), and plays MPEG audio layer II sent alone
+ * without a sound (MP3 and AAC alone were heard), where layer II beside an
+ * H.264 picture is. So: a PAT and PMT of its own (program 1, the chosen
+ * track as the station's PMT lists it, its PCR where the station sends it,
+ * and H.264 on BLACK_PID), every packet of the track and of its PCR as they
+ * come, and one black frame (640x360, SPS, PPS and an IDR, 750 bytes made
+ * with x264) 25 times a second along the track's PTS, sent up to BLACK_AHEAD
+ * before the sound it goes with. At 2 frames a second the player took 6 s to
+ * start, or did not in 12, and then stalled the sound waiting for pictures.
+ */
+var BLACK_FRAME = (function () {
+  var b64 =
+  'AAAAAWdCwB7cCgL/lwEQAAADABAAAAMDIPFi+AAAAAFozg8sgAAAAWWIhAS8mKAAOKMnJycnJycnJycnJycnJycnJycnJycn' +
+  'JycnJycnJycnJycnJycnJydddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd' +
+  'ddddddddddddddddddddddddddddddddddddddeA';
+  return Buffer.from && Buffer.from !== Uint8Array.from ? Buffer.from(b64, 'base64') : new Buffer(b64, 'base64');
+})();
+var RADIO_PMT_PID = 0x1000, BLACK_PID = 0x1ff0, BLACK_EVERY = 3600, BLACK_AHEAD = 18000, TABLES_EVERY = 64;
+
+var PTS_WRAP = 8589934592;
+
+function RadioMux(sound) {
+  this.sound = sound;
+  this.pid = -1;
+  this.tables = null;
+  this.cc = { pat: 0, pmt: 0, video: 0 };
+  this.sinceTables = TABLES_EVERY;
+  // The PTS of the next black frame, -1 until the track's first.
+  this.nextBlack = -1;
+}
+
+// Whole packets in (TsAudio's output); the station's packets out, or null before its PMT.
+RadioMux.prototype.feed = function (ts) {
+  var s = this.sound, i;
+  if (this.pid < 0) {
+    if (!s.tracks || !s.tracks.length || !s.esOf) return null;
+    var t = null;
+    for (i = 0; i < s.tracks.length && !t; i++) if (s.tracks[i].pid === s.chosen) t = s.tracks[i];
+    for (i = 0; i < s.tracks.length && !t; i++) if (!s.tracks[i].ad) t = s.tracks[i];
+    t = t || s.tracks[0];
+    this.pid = t.pid;
+    this.pcr = s.pcrPid;
+    this.tables = radioTables(s.esOf[t.pid], this.pcr === t.pid || this.pcr === 0x1fff ? t.pid : this.pcr);
+  }
+  var out = [];
+  for (var at = 0; at + PACKET <= ts.length; at += PACKET) {
+    var p = ts.slice(at, at + PACKET), pid = ((p[1] & 0x1f) << 8) | p[2];
+    if (pid !== this.pid && pid !== this.pcr) continue;
+    if (this.sinceTables++ >= TABLES_EVERY) {
+      this.sinceTables = 1;
+      out.push(stamp(this.tables[0], this.cc.pat++), stamp(this.tables[1], this.cc.pmt++));
+    }
+    if (pid === this.pid && (p[1] & 0x40)) {
+      var pts = pesPts(p);
+      // A jump of over a second either way (a new start, a gap): the frames go on from this sound.
+      if (pts >= 0 && (this.nextBlack < 0 || Math.abs(ptsAfter(this.nextBlack, pts)) > 90000)) this.nextBlack = pts;
+      while (pts >= 0 && ptsAfter(this.nextBlack, pts) <= BLACK_AHEAD) {
+        out = out.concat(this.black(this.nextBlack));
+        this.nextBlack = (this.nextBlack + BLACK_EVERY) % PTS_WRAP;
+      }
+    }
+    out.push(p);
+  }
+  return out.length ? Buffer.concat(out) : null;
+};
+
+// The black frame as a video PES at pts, in packets of BLACK_PID, the last filled out with stuffing.
+RadioMux.prototype.black = function (pts) {
+  var head = [0, 0, 1, 0xe0, 0, 0, 0x80, 0x80, 5,
+    0x21 | ((pts / 536870912) & 0x0e), (pts >> 22) & 0xff, ((pts >> 14) & 0xfe) | 1, (pts >> 7) & 0xff, ((pts << 1) & 0xfe) | 1];
+  var pes = Buffer.concat([bytes(head), BLACK_FRAME]), packets = [];
+  for (var at = 0; at < pes.length;) {
+    var room = Math.min(184, pes.length - at), p = allocBuffer(PACKET), fill = 184 - room;
+    p[0] = 0x47;
+    p[1] = (at === 0 ? 0x40 : 0) | (BLACK_PID >> 8);
+    p[2] = BLACK_PID & 0xff;
+    p[3] = (fill ? 0x30 : 0x10) | (this.cc.video++ & 15);
+    var data = 4;
+    if (fill) {
+      // An adaptation field of stuffing: its length, then flags and 0xff up to the payload.
+      p[4] = fill - 1;
+      if (fill > 1) p[5] = 0;
+      for (var k = 6; k < 4 + fill; k++) p[k] = 0xff;
+      data = 4 + fill;
+    }
+    pes.copy(p, data, at, at + room);
+    packets.push(p);
+    at += room;
+  }
+  return packets;
+};
+
+// A PAT naming program 1 on RADIO_PMT_PID, and its PMT: H.264 on BLACK_PID and the station's own entry for its track.
+function radioTables(entry, pcrPid) {
+  var pat = section(0, [0x00, 0, 0, 0, 1, 0xc1, 0, 0, 0, 1, 0xe0 | (RADIO_PMT_PID >> 8), RADIO_PMT_PID & 0xff]);
+  var pmtBody = [0x02, 0, 0, 0, 1, 0xc1, 0, 0, 0xe0 | (pcrPid >> 8), pcrPid & 0xff, 0xf0, 0,
+    0x1b, 0xe0 | (BLACK_PID >> 8), BLACK_PID & 0xff, 0xf0, 0].concat(Array.prototype.slice.call(entry));
+  return [pat, section(RADIO_PMT_PID, pmtBody)];
+}
+
+// A section in one packet of pid, with its length and CRC filled in.
+function section(pid, body) {
+  var p = allocBuffer(PACKET);
+  p.fill(0xff);
+  p[0] = 0x47;
+  p[1] = 0x40 | (pid >> 8);
+  p[2] = pid & 0xff;
+  p[3] = 0x10;
+  p[4] = 0;
+  var b = body.slice(), length = b.length - 3 + 4;
+  b[1] = 0xb0 | (length >> 8);
+  b[2] = length & 0xff;
+  for (var i = 0; i < b.length; i++) p[5 + i] = b[i];
+  var crc = crc32(p, 5, 5 + b.length);
+  p.writeUInt32BE(crc >>> 0, 5 + b.length);
+  return p;
+}
+
+function stamp(packet, cc) {
+  var p = allocBuffer(PACKET);
+  packet.copy(p);
+  p[3] = (p[3] & 0xf0) | (cc & 15);
+  return p;
+}
+
+function bytes(list) {
+  var b = allocBuffer(list.length);
+  for (var i = 0; i < list.length; i++) b[i] = list[i];
+  return b;
+}
+
+// How far PTS a is after b, across the 33-bit wrap: negative where it is before.
+function ptsAfter(a, b) {
+  var d = (a - b + PTS_WRAP) % PTS_WRAP;
+  return d > PTS_WRAP / 2 ? d - PTS_WRAP : d;
+}
+
+// A packet's PES PTS, where it starts one with a PTS; else -1.
+function pesPts(p) {
+  var at = payloadAt(p);
+  if (at < 0 || at + 14 > PACKET || p[at] !== 0 || p[at + 1] !== 0 || p[at + 2] !== 1 || !(p[at + 7] & 0x80)) return -1;
+  return ((p[at + 9] & 0x0e) * 536870912) + (p[at + 10] << 22) + ((p[at + 11] & 0xfe) << 14) + (p[at + 12] << 7) + (p[at + 13] >> 1);
+}
+
+// Seven null packets (PID 0x1fff), a datagram's worth, which a player drops.
+var NULLS = (function () {
+  var p = allocBuffer(PACKET * 7);
+  p.fill(0xff);
+  for (var at = 0; at < p.length; at += PACKET) {
+    p[at] = 0x47;
+    p[at + 1] = 0x1f;
+    p[at + 2] = 0xff;
+    p[at + 3] = 0x10;
+  }
+  return p;
+})();
+
 module.exports = {
   TsAudio: TsAudio,
+  RadioMux: RadioMux,
+  NULLS: NULLS,
+  BLACK_PID: BLACK_PID,
   crc32: crc32
 };

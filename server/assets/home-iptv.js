@@ -476,7 +476,7 @@
       seekTo: null, seekTarget: null, seekTimer: null, kept: null,
       // engine: 'mse' (Home's own player, mpegts.js) or 'native' (the TV's); mse: the mpegts.js player.
       engine: '', mse: null,
-      pastCache: false, account: false, switchable: false, output: '', outputs: [], boost: 0, boostAt: 0, starved: false, trickleAt: 0,
+      pastCache: false, account: false, switchable: false, output: '', outputs: [], radio: false, boost: 0, boostAt: 0, starved: false, trickleAt: 0,
       slowSince: 0, gapMax: 0, as: '', drops: [], swaps: [], swapFrom: '', noSwap: false, halfSwitched: false,
       // catchup: a programme from the archive playing, { start, end, title, base }; base: seconds into it the address starts at.
       catchup: null,
@@ -644,6 +644,7 @@
       tvStream.switchable = false;
       tvStream.output = '';
       tvStream.outputs = [];
+      tvStream.radio = false;
       tvStream.serverTracks = false;
       tvStream.serverAudio = null;
       tvStream.audioPick = 0;
@@ -682,7 +683,7 @@
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
       var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + sound, function (r) {
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r) {
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;
@@ -690,6 +691,8 @@
         // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
         tvStream.output = r.output || '';
         tvStream.outputs = r.outputs || [];
+        // A tuner's radio station: sound with a black picture, over which Home shows the station's logo.
+        tvStream.radio = r.radio === true;
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
         // A new recording starts at the live point.
@@ -735,8 +738,25 @@
           arrivals = [];
           return rate;
         };
+        // The CX reports playing on the first still, then waits at time zero.
+        // Keep Connecting over the native Tvheadend relay until its clock moves.
+        var waitForMotion = tvStream.full && !tvStream.everPlayed && !tvStream.serverTracks &&
+          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0;
+        if (waitForMotion && deps.holdEl) {
+          var cover = deps.holdEl();
+          if (cover) {
+            cover.width = cover.height = 1;
+            var ink = cover.getContext('2d');
+            if (ink) { ink.fillRect(0, 0, 1, 1); cover.className = 'on'; }
+          }
+        }
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
+          if (waitForMotion && !(v.currentTime > 0 && v.readyState >= 2)) {
+            v.ontimeupdate = v.onplaying;
+            return;
+          }
+          if (waitForMotion) v.ontimeupdate = null;
           tvStream.playing = true;
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);
@@ -1199,6 +1219,7 @@
       tvStream.switchable = false;
       tvStream.output = '';
       tvStream.outputs = [];
+      tvStream.radio = false;
       // A recording (prog.url, a file on the stick) always opens at its start.
       var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
       tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };

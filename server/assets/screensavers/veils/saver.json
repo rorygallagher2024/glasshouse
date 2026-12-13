@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Veils",
+    "cs": "Závoje",
     "es": "Velos",
     "fi": "Hunnut",
     "hu": "Fátylak",
@@ -12,10 +13,12 @@
     "pt-br": "Véus",
     "ru": "Вуали",
     "sv": "Slöjor",
+    "tr": "Tüller",
     "vi": "Dải lụa"
   },
   "description": {
     "en": "Translucent ribbons of light rippling slowly across black.",
+    "cs": "Průsvitné stuhy světla, které se pomalu vlní po černém pozadí.",
     "es": "Cintas de luz translúcidas que ondulan despacio sobre negro.",
     "fi": "Läpikuultavia valonauhoja, jotka aaltoilevat hitaasti mustan taustan halki.",
     "hu": "Áttetsző fényszalagok hullámzanak lassan a fekete háttéren.",
@@ -25,6 +28,7 @@
     "pt-br": "Fitas translúcidas de luz que ondulam lentamente sobre o preto.",
     "ru": "Полупрозрачные ленты света медленно колышутся на чёрном фоне.",
     "sv": "Genomskinliga ljusband som böljar långsamt över svart.",
+    "tr": "Siyah üzerinde yavaşça dalgalanan yarı saydam ışık şeritleri.",
     "vi": "Những dải sáng trong mờ gợn sóng nhẹ nhàng trên nền đen."
   },
   "license": "MIT",

@@ -137,6 +137,49 @@ function checkInputTitles(done) {
   }));
 }
 
+/*
+ * Glasshouse Home's app mounted over LG's hides LG's files: an empty app
+ * folder stands for it, and the bind of the folder above for a link to LG's.
+ */
+function checkUnderMount() {
+  var apps = path.join(root, 'apps');
+  var hiddenHome = path.join(apps, 'com.webos.app.home', 'qml');
+  var lgApp = path.join(root, 'lg-apps', 'com.webos.app.home');
+  var view = path.join(root, 'lg-apps-view');
+  var mountinfo = path.join(root, 'mountinfo');
+  mkdirp(hiddenHome);
+  mkdirp(path.join(lgApp, 'qml', 'UserInterfaceLayer', 'Containers'));
+  fs.writeFileSync(path.join(lgApp, 'qml', 'UserInterfaceLayer', 'home_layoutShelfView.xml'), LG_LAYOUT);
+  fs.writeFileSync(path.join(lgApp, 'qml', 'UserInterfaceLayer', 'Containers', 'MainView_M.qml'),
+    'property var xmlResources: ({ path: "' + layoutDir + '/", defaultPath: "../" })\n');
+  fs.rmdirSync(hiddenHome);
+  var runs = [];
+  function runSync(file, args) {
+    runs.push(path.basename(file) + ' ' + args.join(' '));
+    if (/mount$/.test(file) && !/umount$/.test(file)) fs.symlinkSync(lgApp, path.join(view, 'com.webos.app.home'));
+    else fs.unlinkSync(path.join(view, 'com.webos.app.home'));
+  }
+  function setupHidden(mounted) {
+    fs.writeFileSync(mountinfo, mounted ?
+      '1223 56 179:55 /var/lib/tvweb/home-takeover ' + path.dirname(hiddenHome) + ' rw,nosuid,relatime shared:39 - ext4 /dev/mmcblk0p55 rw\n' : '');
+    hs.init({ luna: luna, inputNames: {}, stateDir: stateDir, webosVersion: '9.2.2', homeDir: hiddenHome,
+              layoutDir: layoutDir, checkpointDirs: checkpoints, lgAppsView: view, mountinfoPath: mountinfo, runSync: runSync });
+  }
+  ['home_layoutShelfView.xml', 'home_layout.xml'].forEach(function (f) { try { fs.unlinkSync(path.join(layoutDir, f)); } catch (e) {} });
+
+  setupHidden(false);
+  assert.strictEqual(hs.supported(), false, 'no home app to read');
+  assert.deepEqual(runs, [], 'and nothing mounted where nothing of ours hides it');
+
+  setupHidden(true);
+  assert.strictEqual(hs.supported(), true, 'LG\'s home app read from under the mount');
+  assert.deepEqual(runs, ['mount --bind ' + apps + ' ' + view, 'umount ' + view], 'the bind taken off after the read');
+  assert.ok(!fs.existsSync(view), 'and its folder removed');
+  hs.supported();
+  assert.strictEqual(runs.length, 2, 'read once');
+  console.log('  ✓ under Glasshouse Home\'s mount, LG\'s home app is read through a bind of the folder above, taken off again');
+}
+
 setup('4.4.3');
 hs.getHomeScreen(checked(function (none) {
   assert.strictEqual(none, null, 'webOS 4 has no Home screen section');
@@ -208,7 +251,27 @@ hs.getHomeScreen(checked(function (none) {
                       hs.restore(checked(function () {
                         assert.strictEqual(ourLayout(), LG_LAYOUT, 'LG\'s file untouched');
                         console.log('  ✓ a layout of LG\'s own in that folder is left alone, and the section is not offered');
-                        console.log('ALL test-homescreen.js assertions passed!\n');
+
+                        // Glasshouse Home's empty start layout in both files, as a
+                        // server started while the TV was in standby finds them.
+                        var starting = require('../server/lib/home-takeover').BLANK_MARK;
+                        ['home_layoutShelfView.xml', 'home_layout.xml'].forEach(function (f) {
+                          fs.writeFileSync(path.join(layoutDir, f), '<home>' + starting + '</home>');
+                        });
+                        setup('9.2.2');
+                        assert.strictEqual(hs.supported(), true, 'the start layout is Glasshouse\'s own');
+                        // Glasshouse Home puts back what it kept aside: here, LG's own.
+                        ['home_layoutShelfView.xml', 'home_layout.xml'].forEach(function (f) {
+                          fs.writeFileSync(path.join(layoutDir, f), LG_LAYOUT);
+                        });
+                        hs.setPart('banner', false, checked(function (lgBack) {
+                          assert.strictEqual(lgBack.ok, false, 'LG\'s file put back is checked again');
+                          assert.strictEqual(ourLayout(), LG_LAYOUT, 'and left alone');
+                          console.log('  ✓ Glasshouse Home\'s start layout leaves the section offered, and what it puts back is checked again');
+
+                          checkUnderMount();
+                          console.log('ALL test-homescreen.js assertions passed!\n');
+                        }));
                       }));
                     }));
                   }));

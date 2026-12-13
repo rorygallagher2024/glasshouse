@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Filament",
+    "cs": "Vlákna",
     "es": "Filamento",
     "fi": "Filamentti",
     "hu": "Izzószál",
@@ -12,10 +13,12 @@
     "pt-br": "Filamento",
     "ru": "Нити",
     "sv": "Glödtråd",
+    "tr": "Filaman",
     "vi": "Sợi sáng"
   },
   "description": {
     "en": "Swarms of light circling and trailing across black, slowly changing color.",
+    "cs": "Roje světla, které na černém pozadí kroužou, zanechávají stopy a pomalu mění barvu.",
     "es": "Enjambres de luz que giran y dejan estelas sobre negro, cambiando de color poco a poco.",
     "fi": "Valoparvia, jotka kiertävät ja jättävät vanan mustalle taustalle hitaasti väriä vaihtaen.",
     "hu": "Fényrajok köröznek és húznak csíkot a fekete háttéren, lassan változó színnel.",
@@ -25,6 +28,7 @@
     "pt-br": "Enxames de luz que circulam e deixam rastros sobre o preto, mudando de cor lentamente.",
     "ru": "Рои света кружат и тянутся по чёрному фону, медленно меняя цвет.",
     "sv": "Ljussvärmar som cirklar och drar spår över svart, med långsamt skiftande färg.",
+    "tr": "Siyah üzerinde dönüp iz bırakan, rengi yavaşça değişen ışık sürüleri.",
     "vi": "Những luồng sáng xoay vòng và kéo vệt trên nền đen, chậm rãi chuyển màu."
   },
   "license": "MIT",

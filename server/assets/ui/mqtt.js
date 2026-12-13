@@ -701,6 +701,7 @@ async function loadSettings(keepMsg) {
       checkHaStatus(false);
     }
     if (typeof loadHaBar === 'function') loadHaBar();
+    if (typeof loadHaVoice === 'function') loadHaVoice();
 
     if (m.entities) cfgEntities = m.entities;
     if (m.categories) cfgCategories = m.categories;
@@ -902,6 +903,7 @@ async function toggleHaEnabled() {
     if (typeof resetHaEntitiesCache === 'function') resetHaEntitiesCache();
     if (typeof loadScreensavers === 'function') loadScreensavers();
     if (typeof loadHaBar === 'function') loadHaBar();
+    if (typeof loadHaVoice === 'function') loadHaVoice();
     if (!cfgHaEnabled) {
       renderHaStatus(j.status || { state: 'disabled' });
       setHaFeedback('');
@@ -1095,6 +1097,7 @@ async function saveHaSettings() {
     if (typeof resetHaEntitiesCache === 'function') resetHaEntitiesCache();
     if (typeof loadScreensavers === 'function') loadScreensavers();
     if (typeof loadHaBar === 'function') loadHaBar();
+    if (typeof loadHaVoice === 'function') loadHaVoice();
 
     if (!j.url && !j.tokenSet) {
       renderHaStatus(null);

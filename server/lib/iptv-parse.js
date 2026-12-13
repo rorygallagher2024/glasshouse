@@ -103,12 +103,17 @@ function parseAttrs(s) {
   return out;
 }
 
+// A radio station, as playlists mark one: Kodi's radio="true", or tvg-type="radio".
+function isRadio(attrs) {
+  return /^(true|1|yes)$/i.test(attrs.radio || '') || /^radio$/i.test(attrs['tvg-type'] || '');
+}
+
 var NOT_LIVE = /\/(movie|movies|series)\//i;
 var NOT_LIVE_EXT = /\.(mp4|mkv|avi|mov|wmv|m4v)(\?|$)/i;
 
 /*
  * An M3U reader. onEntry gets { name, group, tvgId, tvgName, logo, number,
- * shift, url, headers, drm }; headers and drm mark channels a <video> cannot
+ * shift, url, headers, drm, radio }; radio marks a radio station; headers and drm mark channels a <video> cannot
  * play (it sends no User-Agent or Referer of its own, and LG's engine has
  * no licence path for these). Films and series in the live list are left
  * out. Header guide links go to onGuide.
@@ -152,7 +157,8 @@ M3uReader.prototype.line = function (line) {
       number: p.attrs['tvg-chno'] || p.attrs['channel-number'] || p.attrs['tvg-num'] || '',
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
       headers: false,
-      drm: false
+      drm: false,
+      radio: isRadio(p.attrs)
     };
     return;
   }
@@ -171,7 +177,7 @@ M3uReader.prototype.line = function (line) {
   }
   if (t.charAt(0) === '#') return;
   // A URL line: the entry it ends, or a bare URL with no #EXTINF.
-  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, headers: false, drm: false };
+  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, headers: false, drm: false, radio: false };
   this.pending = null;
   var url = t;
   var bar = url.indexOf('|');

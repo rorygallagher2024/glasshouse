@@ -34,6 +34,9 @@ var PNG = toBuffer('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAEklEQVR4nGP8
 var USER = 'root', PASS = 'canary-pass';
 var POLSKIE = '1:7:1:0:0:0:0:0:0:0:FROM BOUQUET "userbouquet.pl.tv" ORDER BY bouquet';
 var SPORT = '1:7:1:0:0:0:0:0:0:0:FROM BOUQUET "userbouquet.sport.tv" ORDER BY bouquet';
+// A radio bouquet: OpenWebif names it 1:7:1 like a TV one, its services are radio (1:0:2:).
+var RADIO = '1:7:1:0:0:0:0:0:0:0:FROM BOUQUET "userbouquet.radio.radio" ORDER BY bouquet';
+var RMF = '1:0:2:1C98:1CE8:71:82AF9C:0:0:0:';
 var TVP_HD = '1:0:1:1138:2AF8:13E:820000:0:0:0:';
 var TVN = '1:0:1:2B1:3E8:13E:820000:0:0:0:';
 var SPORT_ONE = '1:0:1:3390:2BC0:71:820000:0:0:0:';
@@ -96,6 +99,10 @@ var streamer = http.createServer(function (req, res) {
     return res.end();
   }
   res.writeHead(200, { 'Content-Type': 'video/MP2T' });
+  if (req.url === '/' + RMF) {
+    res.write(RADIO_BYTES);
+    return liveStreams.push(res);
+  }
   // A null packet alone: a relay that has not read the channel's PMT.
   if (silentStreams) {
     var nul = toBuffer('47' + '1fff10' + new Array(185).join('ff'), 'hex');
@@ -108,6 +115,18 @@ var streamer = http.createServer(function (req, res) {
 });
 var liveStreams = [], silentStreams = null;
 var streamBase = '';
+
+// RMF FM as the receiver streams it: its program (the service ID, 0x1C98) with MPEG audio and no video.
+var RADIO_PMT = 0x56, RADIO_AUDIO = 0x2d6;
+var RADIO_PACKETS = [
+  tsPacket(0, true, 0, tsSection([0, 0, 0, 0, 1, 0xc1, 0, 0, 0x1c, 0x98, 0xe0 | (RADIO_PMT >> 8), RADIO_PMT & 0xff])),
+  tsPacket(RADIO_PMT, true, 0, tsSection([2, 0, 0, 0x1c, 0x98, 0xc1, 0, 0, 0xe0 | (RADIO_AUDIO >> 8), RADIO_AUDIO & 0xff, 0xf0, 0,
+    0x03, 0xe0 | (RADIO_AUDIO >> 8), RADIO_AUDIO & 0xff, 0xf0, 0])),
+  // A PES start: its header (with a PTS) taken off, the rest is sound; then a packet of sound alone.
+  tsPacket(RADIO_AUDIO, true, 0, [0, 0, 1, 0xc0, 0, 0, 0x80, 0x80, 5, 0x21, 0, 1, 0, 1, 0x41, 0x41]),
+  tsPacket(RADIO_AUDIO, false, 1, [0x42, 0x42])
+];
+var RADIO_BYTES = Buffer.concat(RADIO_PACKETS);
 
 /*
  * The tuner's encoder on its transcoding port:
@@ -149,6 +168,14 @@ var receiver = http.createServer(function (req, res) {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     return res.end('<script>playerObj.setup(\'\', \'8001\', \'' + (webtvHls ? 'http://127.0.0.1:8090/stream.m3u8' : '') + '\', {"x": "y"});</script>');
   }
+  if (/^\/api\/getservices\?sRef=/.test(u)) {
+    // The radio bouquets, under the radio root.
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    var root = decodeURIComponent(u.split('sRef=')[1]);
+    return res.end(JSON.stringify({ result: true, services: root.indexOf('"bouquets.radio"') !== -1 ? [
+      { servicename: 'Box - Radio channels', servicereference: RADIO }
+    ] : [] }));
+  }
   if (u === '/api/getservices') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ result: true, services: [
@@ -169,6 +196,7 @@ var receiver = http.createServer(function (req, res) {
         '#EXTINF:-1 tvg-id="1:64:1:0:0:0:0:0:0:0:",--- News ---\n' + streamBase + '/1:64:1:0:0:0:0:0:0:0:\n' +
         '#EXTINF:-1 tvg-id="' + TVN + '" tvg-logo="' + base + '/picon/tvn.png",TVN\n' + streamBase + '/' + TVN + '\n');
     }
+    if (ref === RADIO) return res.end('#EXTM3U \n#EXTINF:-1 tvg-id="' + RMF + '",RMF FM\n' + streamBase + '/' + RMF + '\n');
     return res.end('#EXTM3U \n#EXTINF:-1 tvg-id="' + SPORT_ONE + '" tvg-logo="' + base + '/picon/sport one.png",Sport One\n' + streamBase + '/' + SPORT_ONE + '\n');
   }
   if (/^\/picon\//.test(u)) {
@@ -293,10 +321,10 @@ step('a receiver with a login is read: its bouquets are the groups, a bare host:
       var p = playlistOf(pl);
       assert.equal(p.kind, 'enigma2');
       assert.equal(p.host, '127.0.0.1');
-      // TVP HD and TVN, and Sport One: the marker is no channel, and a service that is no bouquet is not one.
-      assert.equal(p.channels, 3);
-      assert.equal(p.groups, 2);
-      assert.deepEqual(hits.m3u.sort(), [POLSKIE, SPORT].sort(), 'each bouquet read once');
+      // TVP HD and TVN, Sport One, and RMF FM on the radio: the marker is no channel, and a service that is no bouquet is not one.
+      assert.equal(p.channels, 4);
+      assert.equal(p.groups, 3);
+      assert.deepEqual(hits.m3u.sort(), [POLSKIE, SPORT, RADIO].sort(), 'each bouquet read once, the radio ones too');
       assert.equal(fs.statSync(path.join(stateDir, 'iptv', 'config.json')).mode & 511, 384, 'its login is in a 0600 file');
       done();
     });
@@ -307,7 +335,8 @@ step('no reply carries the address, user or password', function (done) {
   var text = JSON.stringify([iptv.status(), iptv.rowItems(), iptv.rowStatus(), iptv.nowNext(), iptv.lineup()]);
   assert.ok(text.indexOf(PASS) === -1 && text.indexOf('root') === -1 && text.indexOf(address) === -1);
   iptv.groups(pl, function (g) {
-    assert.deepEqual(g.groups.map(function (x) { return x.name; }).sort(), ['Polskie', 'Sport']);
+    assert.deepEqual(g.groups.map(function (x) { return x.name + ' / ' + x.band; }).sort(), ['Box Radio / radio', 'Polskie / tv', 'Sport / tv'],
+      'the radio bouquets apart from the TV ones, named for their provider and Radio');
     assert.ok(JSON.stringify(g).indexOf(PASS) === -1);
     done();
   });
@@ -723,6 +752,37 @@ step('a tuner whose OpenWebif says it cannot transcode is not offered it, and it
           assert.equal(iptv.streamUrl(pl, tvp.key).output, 'transcode', 'offered again, the channel\'s choice kept');
           assert.equal(iptv.setOutput({ pl: pl, key: tvp.key, output: 'ts' }).ok, true);
           done();
+        });
+      });
+    });
+  });
+});
+
+step('a radio station plays through the relay with a black picture, and null packets while the receiver is silent', function (done) {
+  iptv.search(pl, 'rmf', '', function (s) {
+    var c = s.channels[0];
+    assert.equal(c.name, 'RMF FM');
+    iptv.setSelection({ action: 'add', channels: [{ pl: pl, key: c.key, name: c.name, group: c.group }] }, function (r) {
+      assert.equal(r.ok, true);
+      wait(function () { return idle() && iptv.streamUrl(pl, c.key); }, function () {
+        var su = iptv.streamUrl(pl, c.key);
+        assert.deepEqual([su.radio, su.outputs, su.switchable], [true, ['ts'], false], 'nothing to transcode');
+        var path = '/api/iptv/relay?pl=' + encodeURIComponent(pl) + '&key=' + encodeURIComponent(c.key);
+        http.get({ host: '127.0.0.1', port: relayServer.address().port, path: path, agent: false }, function (res) {
+          assert.equal(res.statusCode, 200);
+          assert.equal(res.headers['content-type'], 'video/MP2T');
+          var chunks = [];
+          var count = function (pid) { return pidCount(Buffer.concat(chunks), pid); };
+          res.on('data', function (d) { chunks.push(d); });
+          res.on('end', function () {
+            var body = Buffer.concat(chunks), sound = [];
+            for (var i = 0; i + 188 <= body.length; i += 188) if (pidCount(body.slice(i, i + 188), RADIO_AUDIO)) sound.push(body.slice(i, i + 188));
+            assert.equal(Buffer.concat(sound).toString('hex'), Buffer.concat(RADIO_PACKETS.slice(2)).toString('hex'), 'its sound as it came');
+            assert.ok(count(tsaudio.BLACK_PID) > 0, 'with a black picture');
+            done();
+          });
+          // The receiver sends nothing more: the relay keeps the player's connection with null packets.
+          wait(function () { return count(RADIO_AUDIO) === 2 && count(0x1fff) >= 7; }, function () { liveStreams.pop().end(); });
         });
       });
     });

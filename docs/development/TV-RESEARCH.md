@@ -783,6 +783,56 @@ video variant alone failed the same way, and both TVs' OpenSSL verified
 `live.rte.ie`'s certificate (GlobalSign ECC Root CA - R5, in both TVs' store).
 Their other Irish channels in the list carried no key.
 
+## A radio station in a web page (C3, webOS 11.2.0)
+
+Measured on 7 December 2026 on an OLED48C31LA from Glasshouse Home's page,
+with radio stations from a satellite receiver's stream port (Enigma2, MPEG-1
+audio layer II at 192 kbit/s, 48 kHz, its PCR on the sound's PID):
+
+- MPEG-TS with a sound track and no video fails at once in the `<video>`
+  (`MEDIA_ERR_SRC_NOT_SUPPORTED`, 4).
+- The same layer II sound sent alone as `audio/mpeg` plays (`playing`, the
+  time moves, the pipeline holds an `ADEC`) and is not heard. The same
+  station as MP3 or as AAC (ADTS) sent alone is heard.
+- Layer II beside an H.264 picture in MPEG-TS is heard. Black 640x360 frames
+  (SPS, PPS and an IDR each, 750 bytes) at 2 a second took 6 s to start, or
+  not within 12, and stalled the sound; at 25 a second it plays.
+- The receiver sends a station in bursts of 64 KB, about 3 s of it, the
+  first 3.5 s after the request. `starfish-media-pipeline` found the type in
+  0.9 s on a TV channel and 3.3 s on a station, then spent 0.85 s on a TV
+  channel and 9 s on a station in `Getting TS file duration` (both ending in
+  `Failed to get file duration!!!`), and asked again, with no User-Agent,
+  whenever 3 s passed with nothing. Null packets sent whenever 100 ms pass
+  with nothing kept it on one request: stations then started 3.6 to 3.7 s
+  after they were asked for.
+- Neither null packets at 8 Mbit/s, nor 22 KB of filler NAL units a frame,
+  nor the PCR moved a second earlier shortened that 9 s.
+- mpegts.js has no layer II (Home's MSE player gave up with `mp3`), and the
+  receiver's encoder (its transcoding port) sent nothing for a radio service.
+- The TV's web browser plays no MPEG-TS in a `<video>` at all, with video or
+  without, so it cannot stand in for Home's page in such tests.
+
+## Video in an overlay window, and WebCodecs frames (C3, webOS 11.2.0)
+
+Found while putting a Home Assistant camera's HLS stream in the camera card, an overlay web app (`defaultWindowType: overlay`, `transparent: true`), on an OLED65C31LA. The browser is Chrome 132.
+
+- **`<video>` in an overlay covers the screen.** HLS (fMP4, H.265 or H.264) played smoothly in the card, but once it ran everything under the overlay window turned black: Glasshouse Home, and Glasshouse IPTV playing in Home, whose sound went on. All came back when the card closed. The picture is put on the video plane at the element's box, unclipped: `object-fit: cover` and `border-radius` do not reach it, and a 16:9 stream in a 4:3 box spilled out to the sides.
+- **WebCodecs decodes H.264, not H.265.** `VideoDecoder.isConfigSupported` answered true for `avc1.4d401f`, `avc1.640028` and `avc1.4d002a`, false for `hvc1`/`hev1` at levels 120 and 150. Software H.264 (`hardwareAcceleration: 'prefer-software'`) is there too.
+- **Hardware-decoded frames cannot be read.** With the default or `prefer-hardware`, frames come out as `NV12`, 1920x1080, `colorSpace` matrix `null`, with `copyTo` reporting planes at offset 0 and 2,073,600, stride 1920. A raw `copyTo` of one shows the decoded picture at other places in the buffer: the top of the picture at the end of the luma plane, its bottom at the start, bands of another row width between. `drawImage` and a `copyTo` into WebGL textures both show green and magenta streaks. Annex B samples with no `description`, in place of avcC, make no difference.
+- **Software-decoded frames are fine.** `I420`, coded 1920x1088, visible 1920x1080, `bt470bg` full range. Copied out with `copyTo` and drawn through WebGL they show the camera as it is, over Live TV or IPTV with nothing turning black, at about 1.2 cores of `WebAppMgr` for 1080p at 25 frames a second.
+- **Home Assistant's HLS** gzips its playlists whether `Accept-Encoding` asked for it or not, and holds `master_playlist.m3u8` until the stream's first segment exists: 8.2 s for a camera with a 2 s keyframe interval. Its parts are about a second (`#EXT-X-PART`, `segment/<msn>.<part>.m4s`).
+
+## WebRTC in the camera card (C2, webOS 9.2.2; B8, webOS 4.4.3)
+
+Found while playing a Ring doorbell's live view in the camera card, on 10 December 2026, with Home Assistant's Ring integration and a Ring Doorbell Pro 2.
+
+- **Ring's live view has no HLS stream.** Its `camera.*_live_view` entity has `supported_features` 2 (stream), yet `camera/stream` with `format: hls` answers "does not support streaming": Home Assistant plays it only over WebRTC (`camera/webrtc/offer`). Its `camera.*` entity without `_live_view` is the last recording, with no stream at all.
+- **Home Assistant's WebRTC signalling** over the websocket: `camera/webrtc/get_client_config` gives the ICE servers; `camera/webrtc/offer` (`entity_id`, `offer`, the SDP) is a subscription whose events are `session` (`session_id`), `answer` (`answer`), `candidate` (`candidate`, with `sdpMLineIndex`) and `error`; the client's candidates go with `camera/webrtc/candidate` (`entity_id`, `session_id`, `candidate`). With Ring the answer came about a second after the offer, the connection about 0.3 s after that, and the first frame about half a second later.
+- **The C2's browser** (Chrome 108) has `RTCPeerConnection`, receives H.264, VP8, VP9 and AV1, and has `MediaStreamTrackProcessor`, so the track's frames can be read as `VideoFrame`s and drawn through WebGL like the HLS player's, without a `<video>`, which covers the screen in an overlay window (above). The Ring picture (1536x1536) drew with the right colours; the card's web process used about 6 to 50% of a core.
+- **The B8's browser** (Chrome 53) has only `webkitRTCPeerConnection`, no `RTCRtpReceiver` and no `MediaStreamTrackProcessor` or `VideoDecoder`: frames could only be shown through `<video>`. It keeps the stills.
+- **A Ring camera's stills stop once its live view starts**: the card's picture went black for about two seconds between the two, until the card held the last still instead.
+- **A Generic camera with only a stream URL** (an RTSP feed of the same Ring cameras) gives a still from `camera_proxy` in about 3.7 s, but `camera_proxy_stream` (MJPEG) ends at once with no frames, so its card shows no picture on a TV without video.
+
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
 Read on 29 October 2026 from the office OLED55G36LA, during an existing
@@ -1202,6 +1252,14 @@ Measured from bootd's log and each process's start time in `/proc/<pid>/stat`:
 - bootd signals `core-boot-done` at 16.1 s and Live TV is in front at 18 s, but the Homebrew Channel's service, which its `core-boot-done` activity starts, was started only at 27.5 s, and its `startup.sh` at about 29 s. It sleeps 2 s, then runs `init.d` with `run-parts`, one hook after the other.
 - `20-tvweb-services` took 7.2 s, almost all of it `systemctl daemon-reload`. With another hook that sleeps 5 s before its own work, `50-tvweb` started at about 50 s and Glasshouse Home was in front at 53.5 s.
 - With both hooks doing their work in the background, `50-tvweb` started at 32 s, Glasshouse Home was in place at 35 s, and bootd had it in front at 43.7 s.
+
+### A daemon-reload closes every web app (55QNED82B, webOS 11; C2, webOS 9.2.2)
+
+LG's `lsm-ready.path` (`PathExists=/tmp/lsm-ready`) starts `lsm-ready.target`, which wants `lsm-ready.service`: a oneshot with `RemainAfterExit=yes` and `ConditionPathExists=/tmp/boot-done` that stops and starts `webapp-mgr.service`, `booster.service` and `maliit-server.service`, closing every web app. systemd checks the path unit again at each `daemon-reload`, and `/tmp/lsm-ready` exists from about 15 s, so each reload starts the service again unless it is already active.
+
+- On a 55QNED82B (#2080), after a remote power-on it had been skipped at boot (no boot-done yet), so every reload after boot-done ran it. That closed the dashboard on each service switch, and about 60 s into a boot when the boot hook's reload finished after boot-done.
+- On an OLED42C24LA it had run at about 31 s into its last boot and stayed active, so reloads did nothing. After `systemctl stop lsm-ready.service` (no ExecStop, so only its state changes), a reload ran it and WebAppMgr's pid changed.
+- A runtime drop-in with `ConditionPathExists=!/run/tvweb-daemon-reload` skipped it when the flag was there as the start job ran: 20 ms after `daemon-reload` returned, so a flag removed as soon as the reload returned was too late. Written before a reload, the drop-in is loaded by that same reload.
 
 ## Replacing LG's Home under its id (webOS 9.2.2, G3)
 
@@ -1983,6 +2041,14 @@ Entering Suspend (`setPowerState`) clears the timer. When `rebootByOnRegular` oc
 
 The refresh threshold is managed in memory via `luna://com.webos.service.qbd/getResetTime` and `com.webos.service.qbd/setResetTime {"timeMin": min}` (which forwards to `com.webos.service.aos`). Both answer `timeMin: 1440` by default. Raising `timeMin` dynamically pushes the threshold so that the reboot only fires during the nightly power-down window, avoiding daytime drops to Power Off (#1288).
 
+## When a suspend times out (C2, webOS 9.2.2 and 11)
+
+When tvpowerd asks its clients to get ready for Suspend and one does not answer in time, it restarts the TV instead, and the power-on reason is `rebootByTimeout`. The strings in tvpowerd on an OLED42C24LA name the client (`/power clientName: %s is no response`, `/power2 clientName: %s is no response`, `Prepare Suspend/Prepare Always Ready Timeout! Reboot To Suspend`) and the file it writes, `/mnt/lg/cmn_data/tvpower/timeout.log`. That is on flash, so it outlives the restart, which empties `/var/log/messages`. A C2 that had never timed out had no such file. `webos_offhistory` in the same folder records each switch-off time.
+
+On an OLED55C21LA on webOS 11 (#1995), with Stay connected and a 01:00 to 06:00 power-down window, this happened at 01:00 every night and, now and then, a few minutes after a switch-off. The TV was then fully off through the window, booted from scratch into Active Standby at 06:00 (reason `alwaysOn`, about 40 s up), and the 4-hour forced power-off timer above cut power just after 10:00. On the two mornings it was switched on and off again before 10:00 there was no power cut. An OLED42C24LA on webOS 9.2.2 with the same window suspended at 01:00 and resumed at 06:05 with its uptime intact, so no timer started.
+
+In tvpowerd, `startActiveStandbyForcedOffTimer` skips when it already knows Stay connected is on, but that skip leaves a running timer alone. `setPowerState` clears it on the way to Active (the TV switched on), and entering Suspend clears it. The `com.webos.service.qbd` test interface's `activeStandbyTime` only sets the length of the next timer, which starts about 10 s into boot. If the timer fires while the TV is not in Active Standby, it does nothing (`timer expired when state is not 'active standby'`).
+
 ## The TV's time zone (C5, webOS 10.3.1)
 
 `com.webos.service.systemservice/time/getSystemTime` gives the time zone with
@@ -2090,6 +2156,95 @@ temperature and gyro, beside a `ManualDevice-<remote MAC>-rawInput.dsf`. A new
 rebooted, through a night in standby. lginput2's luna methods include
 `enableLoggingMotion`, `getSensorData` and `enablePrintRfStatus`, none of which
 Glasshouse calls; `getConnectionStatus` and `getDeviceInfo` left it at 0%.
+
+## Magic Remote input and firmware (webOS 10.3.1)
+
+An MR24N and an MR25GA (`AKB76046605`) were tested on the same TV running
+firmware 33.31.69.
+
+### Pairing and button reports
+
+LG documents a limit of one paired Magic Remote per TV.
+[LG's pairing guide](https://www.lg.com/in/support/product-support/troubleshoot/help-library/cs-CT20150070-1429188161269/)
+With the MR25GA paired, the MR24N sent **Down** as keycode `108` through
+the generic IR device `LGE RCU` (`event0`). The IR events carry neither
+the model nor the firmware version.
+
+After 60 s idle, the paired MR25GA's Bluetooth link was down. A **Down** press
+with the remote lying flat brought the link back. The HCI log showed the key
+report 110 ms later, before the pointer appeared. That press and a second
+after shaking both reached `LGE M-RCU - Builtin [0]` (`event2`).
+
+With each remote paired in turn, the Bluetooth button bytes arrived on ATT
+handle `0x0022` for the MR24N and `0x0034` for the MR25GA:
+
+| Button | MR24N bytes → evdev | MR25GA bytes → evdev |
+| --- | --- | --- |
+| Mic / AI | `80 8b 00` → `428` | `80 8b 00` → `428` |
+| Alexa | `80 0c 00` → `1086` | `80 8b 00` → `428` |
+
+The MR25GA's AI and Alexa buttons also both logged as `KEY_VOICE` in
+`lginput2` and `Key_webOS_Voice` in the compositor, including after re-pairing.
+Glasshouse therefore runs the Microphone assignment for both. The
+[webOS 11.2.0 trace](#native-key-filters-c5-webos-1120) recorded
+`KEY_ALEXAVOICE` on another MR25GA whose part number and remote firmware are
+unknown. LG sells multiple MR25GA part numbers. The cause of the difference
+remains open.
+[LG's AKB76046605 listing](https://www.lg.com/mx/accesorios/televisores/control-remoto/akb76046605/)
+· [LG's AKB76046602 listing](https://www.lg.com/ca_en/care-accessories/tvs/remote-controller/akb76046602/)
+
+The tested `AKB76046605` has **MOVIES** in the Sling TV button position.
+The [MR25GA in the remote catalogue](remotes.md#mr25ga) sent `IR_KEY_RAKUTENTV`
+from that position.
+
+On the same TV, **Right** on either unpaired remote reached `LGE RCU` as
+keycode `106`. Two presses each of **Mic** and **Alexa** on the unpaired
+MR24N produced no key events on the remote input devices. The same held for
+**AI**, **Alexa** and **?** on the unpaired MR25GA. With the MR25GA paired,
+**?** reached `event2` as `1124`. Covering the IR emitter stopped **Right**
+from the unpaired MR24N. With the same cover in place on the paired MR25GA,
+**AI** and **Alexa** still reached `event2` as `428`.
+
+### Pointer movement with Wheel (OK) held
+
+Both remotes sent the same Wheel (OK) marker, `0x8044`. The MR24N kept flag
+`1` while held. In one trace, all 364 reports went to MotionEngine and webOS
+emitted 466 X/Y events on `event2`. The MR25GA switched to flag `2`. Its
+reports still contained changing sensor bytes, but `lginput2` decoded 359
+reports as button-only and forwarded zero motion samples. X/Y events resumed
+on release when the flag returned to `1`.
+
+`com.webos.service.mrcu/cursor/setSlideMode` accepted `all` and passed
+suppression mode `0` to MotionEngine. The cursor still froze during the hold
+because `interpret_ble_motion_packet` selects the button-only path before
+MotionEngine receives any samples. The decoder is native ARM code in
+`/usr/sbin/lginput2` on the read-only `/usr` overlay. The binary calls it
+directly, so `LD_PRELOAD` cannot intercept that call by symbol name.
+
+### Firmware selection and comparison
+
+Both remotes reported `23.51(H).02.1.0.192.7.1.0.62.1` while connected over
+Bluetooth. The MR25GA's live `getDeviceInfo` showed an all-zero `fwVer`
+while idle, then the saved version after waking. The live reply formats the
+revision `02` as `2`.
+
+The `lginput2` executable code and `.rodata` matched between the extracted
+33.31.68 firmware and the installed 33.31.69 firmware. The newer 43.21.96
+(webOS 11.2.0) binary retains the flag `1` motion and flag `2` button-only
+paths. In both extracted builds, `F9 01` activates motion reporting. The
+inspected pairing and setup paths request firmware and calibration data.
+The effect of sending `F9 01` during an OK hold remains untested.
+
+Firmware builds 33.31.69 and 33.31.68 shipped the same 28 MR25-family images
+under `/usr/share/mrcu`. Build 43.21.96 kept 27 and replaced
+`rtl8762ekAPP_mr25_24.209.03.bin` with revision `24.209.02`. `lginput2`
+selects a family using the reported version bytes. The tested MR25GA's
+`23.51(H).02` gives major `23` and zone `81` (`0x51`), so its lookup prefix
+is `rtl8762ekAPP_mr24_23.81.`. Neither 33.31.69 nor 43.21.96 has a matching
+image.
+The normal Bluetooth updater checks battery level and requires a strictly
+higher revision within the same family, so a remote already on `24.209.03`
+would skip the bundled `24.209.02`.
 
 ## The ?, 123 and Home Hub buttons in the key filters (C5, webOS 10.3.0)
 
@@ -2232,6 +2387,29 @@ app in front. Remote Keys puts its own filter first.
   `com.webos.service.networkinput/test/sendKeyCode` with a Linux key code (the
   `IR_KEY_*` value in `/usr/share/X11/xkb/keycodes/lg` less 8: Blue 401, TV 377)
   reached a mapped key's filter like the remote's own press.
+  Without a source check, a paired SSAP WebSocket controller's input socket
+  also triggered a Blue screenshot mapping with `type:button` / `name:BLUE`,
+  producing a complete 960×540 PNG without calling a capture API.
+- **LG's filters can check the input source.** The inspected compositor passes
+  a fourth `deviceId` argument. LG's `preProcess.js` calls
+  `global.getDeviceType(deviceId)` and permits long-press handling only for
+  `RCU` and `MRCU`, rejecting device ID `-1`. IR Blue presses reported `RCU`
+  (device ID `1`); Magic Remote presses reported `MRCU` (device ID `2`). Each
+  of two IR and two Magic Remote Blue presses produced a complete 960×540 PNG
+  through the deployed filter. Four paired WebSocket presses (empty device
+  type, device ID `10`) reached the TV's button listener but produced no
+  screenshots. Device IDs are observations, not constants to match. Older
+  compositor versions remain untested.
+- **Evdev distinguishes the three Blue inputs on webOS 10.** Two presses each
+  from the IR remote, Magic Remote and a paired WebSocket controller all sent
+  code `401`. The devices were `LGE RCU`, `LGE M-RCU - Builtin [0]` and
+  `Smart Remote RCU Input`, respectively. All three appeared under the virtual
+  input tree in sysfs. The paired controller's events appeared only on its own
+  device.
+- **The second 4K capture sampled a later frame.** On webOS 10.3.1, two
+  `executeOneShot` requests for 3840×2160 `DISPLAY` PNGs started 53 ms apart.
+  The clock drawn on the second captured frame was 96 ms later than the first
+  request's successful reply. Both PNGs were complete.
 - **A filter can send keys over the network.** On a C3 (webOS 10.2.2) the
   filter's own `lunaCall.send` to `networkinput/test/sendKeyCode` with play
   207, pause 119, stop 128, rewind 168, fast forward 208, volume up 115, volume
@@ -3083,6 +3261,14 @@ app. eplmanager has no getter for the app info it holds. The C2 on the same
 webOS starts its screen saver; whether it reports no OSD capture support was
 not checked.
 
+A B4 (webOS 10.3.2) refused the same way, 3 minutes after an app was opened
+from a custom launcher on Home and Home came back. Home handed over at a
+1-minute delay, `turnOnScreenSaver` still left it Active 1.5 s later. With Home
+in front and no app change logged, no screen saver came for the next 72
+minutes; after a later app change, the idle request 3 minutes on (tvpower's
+`[TIMER]ScreenSaver:180` expiring) went through. Why the lifted request and
+the idle requests in between were refused was not found.
+
 ## Home's snapshot (webOS 5.6.2, CX)
 
 The webOS 9 entries above describe the home app's CRIU checkpoint. On a CX:
@@ -3143,6 +3329,12 @@ Reported on an OLED77B46LA, webOS 10.3.2 (33.31.75), Glasshouse 0.146.2, with Gl
 - With `/var/lib/tvweb/home-takeover` bind-mounted over `/usr/palm/applications/com.webos.app.home`, `com.webos.service.sm/crypto/checkSeStore` with `{"id":["esn","widevine"]}` reported both keys with `isOk: true`, and TV Information showed an ESN and a Widevine ID rather than "UNKNOWN", which it shows for a key that call does not return.
 - With the same mount on 0.143.1, Netflix, Prime Video and the Apple TV app played (#1315).
 - sam took the change through `blockSystemApp` and `releaseBlockSystemApp`, never a restart. Where the CX above (webOS 5.6.2) lost both keys with the mount, this TV kept them.
+
+## Tvheadend MPEG-TS startup on an LG CX
+
+On an OLED55CX6LA (webOS SDK 5.6.2, firmware 04.64.00), the native player reported `playing` with its clock still at zero, then emitted `waiting`. Channel 4 delivered data throughout the wait. In one tune the wait lasted about 3.1 seconds before the clock advanced. Glasshouse keeps **Connecting** visible until the clock first moves.
+
+The native video plane also followed the CSS width limit of the preview element. Applying the limit only to the small preview gave the full-screen player a 3840 × 2160 output rectangle on the same panel.
 
 ## IPTV after Active Standby (webOS 5.6.2, CX)
 
@@ -4233,7 +4425,27 @@ re-wrote that input's EDID and hot-plugged it, and the app stayed in front.
   `/dev/uinput` is there (`crw-------`, root). Taking Home before the ribbon
   would need `EVIOCGRAB` on these and every other key written back through
   uinput; the TV's Python is a stripped 2.7 with no `fcntl` module, and node
-  has no `ioctl`, so it would need a native program. Not tried.
+  has no `ioctl`, so it would need a native program.
+- The Magic Remote is two devices with the same capabilities, `LGE M-RCU -
+  Builtin [0]` and `[1]` (a 60UJ6519-ZA and a 49UJ6200-UA, #1522; a B8 on
+  webOS 4.4.3 too). Home Helper's relay holds `[0]` with `EVIOCGRAB` and
+  writes every other event into `[1]`, with no `/dev/uinput`: on the
+  60UJ6519-ZA, Home then opened Glasshouse Home with no ribbon, and the
+  pointer, D-pad and volume kept working (#1222). `native/homerelay` is
+  Glasshouse's adaptation of it.
+- The standard IR remote (`LGE RCU`, Home = 773) has no sibling of its own, and
+  `surface-manager` ignores both `CHECK INPUT` and newly created `/dev/uinput`
+  devices. `LGE Simple Premium` (present on both the 60UJ6519-ZA and the
+  49UJ6200-UA) is read by `surface-manager` from boot and carries nearly every
+  IR key including OK (28), missing 33 keys (mostly teletext/service keys,
+  `QMENU` 793, `FLASHBACK` 772 and `PIP` 794). Grabbing `LGE RCU` and writing
+  supported events into `LGE Simple Premium` — briefly dropping the grab and
+  re-injecting unsupported keys into `LGE RCU` until key-up — lets the IR
+  remote open Glasshouse Home without LG's ribbon too (#1222).
+- After waking from Quick Start+ suspend on webOS 3.9.3, `homerelay` could hit
+  its 2 s keepalive timeout before Node sent the next `P` (`EXIT 20`), leaving
+  Home ungrabbed for ~3 s until restarted; detecting a >1 s jump in
+  `CLOCK_BOOTTIME` between loop turns grants a 10 s grace window (#1222).
 - `/usr/lib/qml` does not exist; `/usr/lib/qt5/qml` has `WebOSCompositor`,
   `FavoriteChannels` (whose `SuperRibbon` names the ribbon) and LG's other QML
   modules.
@@ -4466,6 +4678,9 @@ until the TV was unplugged. On a C2 (webOS 9.2.2) they are in
 moves a command into a transient scope of its own.
 
 ## The No Signal screen (B8, webOS 4.4.3; C2, webOS 9.2.2)
+
+- On a C2 (webOS 9.2.2) each input (`com.webos.app.hdmi2`, `livetv`, ...) runs in its own `com.webos.app.inputcommon` process, restored by sam from the input app's CRIU checkpoint (`/tmp/checkpoint/com.webos.app.inputcommon`, from the copy in `/mnt/lg/cmn_data/checkpoint`). The checkpoint is of the launch about 5 s into boot (`parameters: {"snapshot": true}`, still in each restored process's `/proc/<pid>/cmdline`), before anything is mounted, so it holds LG's `Screensaver.qml`. A restore's `/proc/<pid>/stat` start time is when it was restored, so a process restored after the mount looks newer than it but draws LG's No Signal screen. A killed input is restored from the checkpoint again (seen for live TV: same pid, `stats-restore` touched). Going to Home and back to the input showed the mounted screen.
+- A MacBook asleep on a C2's HDMI 2 keeps the HDMI link up (`/proc/lg/hdmi20/port2/status`: PHY Lock 1, signal 0x0), so `com.webos.service.eim/getAllInputStatus` reports HDMI 2 with `activate: true` while the TV draws No Signal. `hdmiSignalExist` is false then, and true while the MacBook sends a picture. `com.webos.service.videooutput/getStatus` agrees: source 0x0, frame rate 0, muted.
 
 An input with nothing coming in shows a screen drawn by the input app,
 `com.webos.app.inputcommon`, a native QML app, in `Screensaver.qml`: under
@@ -4706,6 +4921,35 @@ Not yet confirmed on a TV: that a stored upload changes the file each time.
 The prefix is the mode name for SDR (`filmMaker`) and snake case for HDR
 (`hdr_cinema`, while the app sends `hdrCinema`).
 
+### Calibration storage on the C9 (webOS 4.10.2, firmware 05.50.00)
+
+On OLED65C9PUA, the picture settings service reads the selected picture mode
+using `input` and `dynamicRange`. Read its adjustment values with `input`,
+`pictureMode` and `_3dStatus` (`2d` in the tested modes). The settings service
+uses names such as `hdrCinema` and `dolbyHdrCinema`, while stored calibration
+files use underscore names such as `hdr_cinema`. A request that named an
+unavailable key failed as a whole. Reading the picture category and checking
+the dimensions echoed in the reply returned 30 contexts across the default
+input and HDMI 1–4, covering two modes each for SDR, HDR10 and Dolby Vision.
+
+The capture found LUTs, matrices and flags in
+`/mnt/lg/cmn_data/external_pqldb` and a Dolby Vision user display configuration
+in `/mnt/lg/cmn_data/dolby`. These files are separate from the picture settings
+returned by the settings service and the factory white balance returned by the
+system property service.
+
+Two reads of the software-declared 32 KiB physical EEPROM extent matched byte
+for byte, and all 18 factory white-balance values agreed with that image. Two
+reads of the 8 MiB eMMC NVM partition also matched each other. A read-only
+comparison before and after capture found the stored calibration files, factory
+white balance and OLED protection settings unchanged.
+
+Recovery after a factory reset remains untested. A restore would need to
+identify the TV and panel, determine which records survive a reset, and verify
+the order in which values and calibration files are reapplied and reloaded.
+Repeated reads establish that those bytes were captured consistently. A
+restore still needs measurement on a separate C9 with its own calibration.
+
 ## HDMI audio capability reporting on the C4 (webOS 10.3.1)
 
 On OLED77C47LA.DVSQLJP firmware 33.31.68 with an SN8Y over HDMI 2 eARC,
@@ -4760,6 +5004,22 @@ presses were each reported. Pressing a volume key on the remote, or calling
 What the TV sends is logged as `TX`
 (its `<Device Vendor ID>` broadcast, `TX0F8700E091`, every 14 s). The log also
 holds LG's own state dumps between the messages, and is rotated.
+
+## A sound system's volume on webOS 11 (C6, webOS 11.1, Sonos Beam)
+
+Measured on 12 December 2026 on an OLED77C64LA with a Sonos Beam on eARC.
+
+- LG's CEC log is there as on webOS 10: `/var/log/cecmessages`, with
+  `/tmp/var/log/cecmessages` the same file. Each volume press is a
+  `TX054441` or `TX054442` and a `TX0545`, and the Beam answers with a
+  `<Report Audio Status>` (`RX507A` and the level) within half a second. One
+  press moves the Beam's level by one or two.
+- `com.webos.surfacemanager.volumeOSD` is read by webOS 11's surface-manager
+  too: `setConfigs` with `false` removed LG's volume bar at once, with nothing
+  restarted. `getConfigs` gave `true` before it was set.
+- A launch of an overlay web app that is already loaded, carrying the level
+  as its parameters, was answered in 40 to 100 ms, thirty in a row while a
+  volume key was held, and the bar followed the level.
 
 ## The pointer, input splashes and the volume bar's colour (C2, webOS 9.2.2; B8, webOS 4.4.3)
 
@@ -4830,3 +5090,55 @@ press and the release without waiting for an answer
 (`/api/remotekeys/brightness/hold`), and the server writes each step, repeats
 it while the key is held and opens the level bar's app. On webOS 5 to 10 the
 filter keeps doing this itself.
+
+## Voice control services and dynamic helpers (C2, webOS 9.2.2)
+
+Observed on an OLED42C24LA (webOS 9.2.2) when adding the Voice Control & Microphone
+switch (#1797):
+
+- Three `Type=static` Luna services run as standalone systemd units with no reverse
+  dependencies beyond `webos-cbd.target` and `webos-mbd.target`:
+  `voiceinput.service` (1.2 MB), `voiceconductor.service` (3.6 MB) and
+  `com.webos.service.microphone.service` (0.5 MB; 2024 LG header, absent on older
+  webOS versions). None of these units exist on a B8 (webOS 4.4.3).
+- While running, the voice stack also launches `Type=dynamic` helper daemons under
+  `ls-hubd`: `voiceinput_sound` (5.5 MB RSS), `voiceinput_preprocessor` (6.0 MB),
+  `voiceinput_hidraw` (4.6 MB, holding `/dev/hidraw0` open) and `voiceclick`
+  (8.4 MB), plus `voiceinput_network` when used.
+- Masking and stopping only the three systemd units mid-session leaves those dynamic
+  helpers running until reboot. Sending `SIGTERM` to them after masking the three
+  units stops them cleanly and nothing else on the TV respawns them; unmasking and
+  starting the three units restores them cleanly.
+
+## Launching an app while it updates (B4, webOS 10.3.2)
+
+Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
+1.1.25 to 1.1.26: the install closed the running app, and
+`com.webos.applicationManager/launch` for it answered `returnValue: false`,
+`errorCode: -102`, `errorText: "app is locked"`, still so 10 seconds later.
+Three minutes later, with the install done, the same launch opened it. An app
+that is not installed answers -101 "not exist", so -102 says the app is still
+there.
+
+## Consent flags (49UF850V, webOS 2.2.3)
+
+`eulaStatus` holds `acrAllowed`, `additionalDataAllowed`, `cookiesAllowed`,
+`customAdAllowed`, `customadsAllowed`, `generalTermsAllowed`,
+`networkAllowed`, `remoteDiagAllowed` and `voiceAllowed`. There is no
+`eulaInfoNetwork`: `getSystemSettings` for it answers `returnValue: false`,
+"There is no matched result from DB". `setSystemSettings` with the whole
+`eulaStatus` and one flag changed is accepted, reads back changed, and kept
+across a reboot.
+
+## Qt 5 image format plugins on webOS 4 vs webOS 9 (B8, C2)
+
+Checked `/usr/lib/qt5/plugins/imageformats/` on an OLED65B8SLC (webOS 4.4) and
+an OLED42C24LA (webOS 9.2):
+
+- **webOS 4.4 (B8):** ships only `libqgif.so`, `libqico.so` and `libqjpeg.so`
+  (plus Qt's built-in PNG and BMP decoders). There is no `libqwebp.so`, so QML
+  `Image` elements pointing at `.webp` files fail silently and draw nothing.
+- **webOS 9.2 (C2):** ships `libqgif.so`, `libqicns.so`, `libqjpeg.so`,
+  `libqtga.so`, `libqtiff.so`, `libqwbmp.so` and `libqwebp.so`.
+
+Web launchers are unaffected because Chromium/WebKit decodes WebP itself.

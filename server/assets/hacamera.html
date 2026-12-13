@@ -17,7 +17,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #card.bottom-right{right:64px;bottom:72px;-webkit-transform:translateX(40px);transform:translateX(40px)}
 #card.bottom-left{left:64px;bottom:72px;-webkit-transform:translateX(-40px);transform:translateX(-40px)}
 .on #card{opacity:1;-webkit-transform:none;transform:none}
-#cam{display:block;width:680px;height:510px;border-radius:16px;background:#000;object-fit:cover;margin-bottom:22px}
+#cam,#live{display:block;width:680px;height:510px;border-radius:16px;background:#000;object-fit:cover;margin-bottom:22px}
+#live{display:none}
+#wait{position:absolute;display:none;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;pointer-events:none}
+#wait.on{display:-webkit-flex;display:flex}
+#wait i{display:block;width:56px;height:56px;border-radius:50%;border:5px solid rgba(255,255,255,.22);border-top-color:#fff;
+  -webkit-animation:spin .9s linear infinite;animation:spin .9s linear infinite}
+.compact #wait i{width:30px;height:30px;border-width:4px}
+@-webkit-keyframes spin{to{-webkit-transform:rotate(360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 #title{font-size:36px;font-weight:600;line-height:1.2;padding:0 8px}
 #title:empty{display:none}
 #message{font-size:26px;color:#c8c8c8;margin-top:8px;line-height:1.3;padding:0 8px}
@@ -28,11 +36,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:#2c2c2e;color:#e0e0e0;border:2px solid #3a3a3c;overflow:hidden;text-overflow:ellipsis;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.08);transform:scale(1.08)}
+.btn.again{padding:16px 22px;vertical-align:top}
+.btn.again svg{display:block;width:30px;height:30px;margin:2px 0}
 #bar{position:absolute;left:20px;right:20px;bottom:12px;height:6px;border-radius:3px;background:#333;overflow:hidden}
 #left{height:100%;width:100%;background:#8e8e93}
 #card.compact{width:700px;padding:16px 28px 26px 16px;border-radius:24px;
   display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end}
-.compact #cam{-webkit-flex:none;flex:none;width:240px;height:180px;margin:0 26px 0 0;border-radius:14px}
+.compact #cam,.compact #live{-webkit-flex:none;flex:none;width:240px;height:180px;margin:0 26px 0 0;border-radius:14px}
 .compact #text{-webkit-flex:1;flex:1;min-width:0;-webkit-align-self:stretch;align-self:stretch;
   display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;padding-top:6px}
 .compact #title,.compact #message{padding:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -42,18 +52,38 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .compact #buttons{margin-top:auto;padding:6px 0 0;white-space:normal;text-align:right}
 .compact .btn{min-width:88px;max-width:calc(100% - 10px);margin:8px 0 0 10px;padding:0 22px;height:40px;line-height:40px;border:0;border-radius:20px;
   font-size:18px;font-weight:600;text-align:center;white-space:nowrap;background:rgba(255,255,255,.1);color:#e6e6e6}
+.compact .btn.again{min-width:0;padding:0 12px}
+.compact .btn.again svg{width:20px;height:20px;margin:10px 0}
 .compact .btn.focus{background:#fff;color:#111;-webkit-transform:none;transform:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .compact #bar{left:16px;right:16px;bottom:10px;height:4px}
 #card.bare{padding-bottom:32px}
-.bare #cam{margin-bottom:0}
+.bare #cam,.bare #live{margin-bottom:0}
 .bare #text{display:none}
 #card.compact.bare{width:auto;padding:16px 16px 26px}
-.compact.bare #cam{margin:0}
+.compact.bare #cam,.compact.bare #live{margin:0}
+/* Full screen: the picture fills it at its own shape, the title over its top. */
+#card.full{left:0;top:0;width:1920px;height:1080px;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;
+  -webkit-transform:none;transform:none}
+.full #cam,.full #live{width:1920px;height:1080px;margin:0;border-radius:0;object-fit:contain;background:#000}
+.full #text{position:absolute;left:0;top:0;right:0;padding:44px 64px 80px;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,.7),rgba(0,0,0,0));background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
+.full #title{padding:0;font-size:40px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.full #message{padding:0}
+.full #buttons{text-align:left;padding:0}
+.full #wait i{width:80px;height:80px;border-width:6px}
+.full #bar{left:0;right:0;bottom:0;height:5px;border-radius:0;background:rgba(255,255,255,.15)}
+.full #left{background:rgba(255,255,255,.5)}
+/* A camera opened to watch closes itself unseen, after ten minutes: no countdown. */
+.watch #bar{display:none}
+#card.watch{padding-bottom:30px}
+#card.full.watch{padding-bottom:0}
 </style>
 </head>
 <body>
 <div id="card" class="top-right">
   <img id="cam" alt="">
+  <canvas id="live"></canvas>
+  <div id="wait"><i></i></div>
   <div id="text">
     <div id="title"></div>
     <div id="message"></div>
@@ -61,11 +91,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   </div>
   <div id="bar"><div id="left"></div></div>
 </div>
+<script src="/assets/hacamera-live.js"></script>
+<script src="/assets/hacamera-webrtc.js"></script>
 <script>
 /*
  * A Home Assistant camera (lib/hacamera.js) in a corner over the picture,
  * as for a doorbell: its live picture, an MJPEG stream the server relays
- * from Home Assistant for this page's token, with a title, a message and a
+ * from Home Assistant for this page's token, then Home Assistant's HLS video
+ * in its place once that plays (assets/hacamera-live.js, where the TV can
+ * decode it), with a title, a message and a
  * button for each option under it, or beside it in a compact card. Left and Right move, OK answers, Back
  * dismisses, and it closes itself when its time runs out; without buttons,
  * OK dismisses too. The pointer works as well. It asks the server every
@@ -79,6 +113,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 (function () {
   var KEY = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 461, backspace: 8 };
   var CHECK_MS = 1000;
+  // A circular arrow: the card's time starts again.
+  var AGAIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
+  // Home Assistant starts a camera's HLS stream in a few seconds; one that
+  // has not played by then leaves the stills up.
+  var LIVE_WAIT_MS = 30000;
+  var liveWait = null, live = null;
+  // Video is being tried for the card: the spinner stays until its first
+  // frame, as a still can be black (a Ring live view's) or stale.
+  var liveTrying = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
@@ -88,10 +132,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
     });
   }
-  function request(method, url, body, cb) {
+  function request(method, url, body, cb, timeoutMs) {
     var x = new XMLHttpRequest();
     x.open(method, url, true);
-    x.timeout = 4000;
+    x.timeout = timeoutMs || 4000;
     if (body) x.setRequestHeader('Content-Type', 'application/json');
     x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j); };
     x.onerror = x.ontimeout = function () { cb(null); };
@@ -106,21 +150,157 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   // Emptying src ends the stream, so the server stops reading Home Assistant's.
-  function stopCamera() {
+  function stopStills() {
     var img = $('cam');
     if (img.getAttribute('src')) img.removeAttribute('src');
   }
-  function startCamera() {
+  function stopLive() {
+    clearTimeout(liveWait);
+    if (live) live.stop();
+    live = null;
+    $('live').style.display = 'none';
+  }
+  /*
+   * A spinner over the picture's box while it has nothing in it: before the
+   * first still, or the first frame of video where the stills have none.
+   */
+  function showWait() {
+    var img = $('cam'), w = $('wait');
+    if (img.style.display === 'none') return;
+    w.style.left = img.offsetLeft + 'px';
+    w.style.top = img.offsetTop + 'px';
+    w.style.width = img.offsetWidth + 'px';
+    w.style.height = img.offsetHeight + 'px';
+    w.className = 'on';
+  }
+  function hideWait() { $('wait').className = ''; }
+  // No video is coming: the spinner goes if a still is up, or failed.
+  function liveOver() {
+    liveTrying = false;
+    var img = $('cam');
+    if (img.naturalWidth > 0 || img.style.visibility === 'hidden' || img.style.display === 'none') hideWait();
+  }
+  function stopCamera() {
+    liveTrying = false;
+    hideWait();
+    stopLive();
+    stopStills();
+  }
+  /*
+   * The video in the stills' place once its first frame is drawn. Where it
+   * cannot be had or fails, before or after, the stills come back: a stream
+   * Home Assistant cannot start, a codec the TV's WebCodecs will not decode.
+   */
+  function startLive(seq) {
+    var CameraLive = window.CameraLive;
+    if (!CameraLive || !CameraLive.available()) return startWebRtc(seq);
+    liveTrying = true;
+    request('GET', '/api/hacamera/hls-start?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
+      if (closing || !c || c.seq !== seq) return;
+      // No HLS stream (a Ring live view, say): WebRTC where the TV has it.
+      if (!j || !j.ok) return startWebRtc(seq);
+      playLive(seq, CameraLive.Player, { base: j.url.replace(/[^\/]*$/, '') });
+    }, 15000);
+  }
+  // Home Assistant's WebRTC session, on a TV with WebRTC and frame access.
+  function startWebRtc(seq) {
+    var CameraWebRtc = window.CameraWebRtc;
+    if (!CameraWebRtc || !CameraWebRtc.available()) return liveOver();
+    liveTrying = true;
+    holdStill();
+    playLive(seq, CameraWebRtc.Player, { token: token });
+  }
+  /*
+   * The stills' last picture kept, and their stream ended, while a WebRTC
+   * session starts: a Ring camera's stills stop once its live view begins,
+   * which left the picture black until the first frame of video.
+   */
+  function holdStill() {
+    var img = $('cam');
+    if (!img.getAttribute('src') || !(img.naturalWidth > 0)) return;
+    try {
+      var copy = document.createElement('canvas');
+      copy.width = img.naturalWidth;
+      copy.height = img.naturalHeight;
+      copy.getContext('2d').drawImage(img, 0, 0);
+      img.onerror = null;
+      img.src = copy.toDataURL('image/jpeg', 0.9);
+    } catch (e) {}
+  }
+  // A video player (HLS or WebRTC) in the stills' place once it draws a frame.
+  function playLive(seq, Player, opts) {
+    var canvas = $('live');
+    opts.canvas = canvas;
+    opts.onSize = function (w, h) {
+      // Full screen: the video's own size, up to the screen's; CSS fits it.
+      if (c && c.size === 'full') {
+        var scale = Math.min(1, 1920 / w, 1080 / h);
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        return;
+      }
+      var width = c && c.size === 'compact' ? 240 : 680;
+      canvas.width = width;
+      canvas.height = Math.round(width * h / w);
+    };
+    opts.onFirstFrame = function () {
+      if (closing || !c || c.seq !== seq) return;
+      clearTimeout(liveWait);
+      liveTrying = false;
+      hideWait();
+      fitPicture(canvas.width, canvas.height);
+      canvas.style.display = 'block';
+      $('cam').style.display = 'none';
+      stopStills();
+    };
+    // The stills back after the video failed, or where holdStill froze them.
+    function backToStills(shown) {
+      var held = /^data:/.test($('cam').getAttribute('src') || '');
+      liveTrying = false;
+      if ((shown || held) && !closing && c && c.seq === seq) return startCamera(true);
+      liveOver();
+    }
+    opts.onFail = function () {
+      var shown = canvas.style.display === 'block';
+      live = null;
+      stopLive();
+      backToStills(shown);
+    };
+    live = new Player(opts);
+    liveWait = setTimeout(function () {
+      if (canvas.style.display === 'block') return;
+      stopLive();
+      backToStills(false);
+    }, LIVE_WAIT_MS);
+  }
+  // The picture's box to the camera's own shape, at the card's width.
+  function fitPicture(w, h) {
+    // Full screen keeps the screen's box, and the picture fits inside it.
+    if (!(w > 0 && h > 0) || !c || c.size === 'full') return;
+    var width = c.size === 'compact' ? 240 : 680;
+    var height = Math.round(width * h / w) + 'px';
+    $('cam').style.height = height;
+    $('live').style.height = height;
+    if ($('wait').className) showWait();
+  }
+  // stillsOnly: the video failed once already for this card.
+  function startCamera(stillsOnly) {
+    stopLive();
     var img = $('cam');
     img.style.display = '';
     img.style.visibility = 'visible';
     // A compact card with text is a banner: a picture that fails gives its
     // place to the text rather than leave a hole in it.
     img.onerror = function () {
+      // Still waiting on the video: the spinner stays.
+      if (!liveTrying) hideWait();
       if (c && c.size === 'compact' && hasText(c)) img.style.display = 'none';
       else img.style.visibility = 'hidden';
     };
+    img.onload = function () { if (!liveTrying) hideWait(); fitPicture(img.naturalWidth, img.naturalHeight); };
     img.src = '/api/hacamera/stream?token=' + encodeURIComponent(token) + '&s=' + c.seq;
+    showWait();
+    if (!stillsOnly) startLive(c.seq);
   }
 
   function close() {
@@ -147,13 +327,33 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
 
+  // The restart button, before the options on a card with a picture and
+  // options: its timeout starts again, to keep watching.
+  function hasRestart(card) {
+    return !!(card && card.picture && card.options.length);
+  }
+  // i: an option's index, or -1 for the restart button.
   function setFocus(i) {
     if (!c) return;
     var n = c.options.length;
     if (!n) return;
-    focus = (i + n) % n;
+    var first = hasRestart(c) ? -1 : 0, slots = n - first;
+    focus = ((i - first) % slots + slots) % slots + first;
     var btns = $('buttons').childNodes;
-    for (var k = 0; k < btns.length; k++) btns[k].className = 'btn' + (k === focus ? ' focus' : '');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].className = 'btn' + (btns[k].getAttribute('data-i') === '-1' ? ' again' : '') +
+        (+btns[k].getAttribute('data-i') === focus ? ' focus' : '');
+    }
+  }
+  function restartTime() {
+    if (!c || answered || closing) return;
+    deadline = Date.now() + c.timeout * 1000;
+    countdown();
+    request('POST', '/api/hacamera/restart', { token: token }, function () {});
+  }
+  function press(i) {
+    if (i === -1) return restartTime();
+    report(c.options[i].id);
   }
   function countdown() {
     var total = c.timeout * 1000;
@@ -166,16 +366,21 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
-    $('card').className = (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare');
+    $('card').className = (c.size === 'full' ? 'full' + (hasText(c) ? '' : ' bare')
+      : (c.position || 'top-right') + (c.size === 'compact' ? ' compact' : '') + (hasText(c) ? '' : ' bare')) +
+      (c.watch ? ' watch' : '');
+    // A box fitted to an earlier card's camera, or size, starts again.
+    $('cam').style.height = '';
+    $('live').style.height = '';
     $('title').textContent = c.title || '';
     $('message').textContent = c.message || '';
-    var html = '';
+    var html = hasRestart(c) ? '<div class="btn again" data-i="-1">' + AGAIN_ICON + '</div>' : '';
     c.options.forEach(function (o, i) {
       html += '<div class="btn" data-i="' + i + '">' + esc(o.label) + '</div>';
     });
     $('buttons').innerHTML = html;
     setFocus(c.focus || 0);
-    if (c.picture) startCamera();
+    if (c.picture) startCamera(false);
     else { stopCamera(); $('cam').style.display = 'none'; }
     deadline = Date.now() + c.timeout * 1000;
     clearInterval(tick);
@@ -213,7 +418,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
     else if (k === KEY.left || k === KEY.up) setFocus(focus - 1);
-    else if (k === KEY.ok) report(c.options[focus].id);
+    else if (k === KEY.ok) press(focus);
     else return;
     e.preventDefault();
   }, true);
@@ -225,7 +430,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   $('buttons').addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
-    if (el && el !== this && c) report(c.options[+el.getAttribute('data-i')].id);
+    if (el && el !== this && c) press(+el.getAttribute('data-i'));
   });
   // A new card while one is up reaches the page as a relaunch, with its own
   // token.

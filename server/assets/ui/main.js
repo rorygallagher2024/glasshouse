@@ -62,6 +62,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setMetricsSubView === 'function') setMetricsSubView('performance');
 } else if (openSection === 'watch') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('watch');
+} else if (openSection === 'screenshots') {
+  if (typeof setToolsSubView === 'function') setToolsSubView('screenshots');
 }
 
 // The Control tab's remote sections, named by ?open=, or all three in the remote view.
@@ -202,7 +204,7 @@ loadUpdate();   // reads what the server already knows; it does not reach GitHub
  */
 const PAIRED_TABLES = '#advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#audiopane .prot-table,' +
   '#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid),#picpane .prot-table,' +
-  '#homepane .home-custom-table,#hw-specs';
+  '#homepane .home-custom-table,#iptvpane .prot-table,#hw-specs';
 function pairRows() {
   document.querySelectorAll(PAIRED_TABLES).forEach(tbl => {
     let run = [];

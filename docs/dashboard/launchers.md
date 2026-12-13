@@ -4,18 +4,19 @@ The **Home** tab chooses what opens when you press **Home** (or **Back** at the 
 
 ## Choose your launcher
 
-Preview cards at the top of the **Home** tab switch between five launcher options on a single click:
+Preview cards on the **Home** tab's **Launchers** sub-tab switch between the built-in launchers, any installed community launchers, and your own custom launcher on a single click:
 
 | Launcher | How it works | Availability |
 | :--- | :--- | :--- |
 | **LG Home** | Restores LG's built-in Home screen (`com.webos.app.home`) and hands the Home key back to it. | Every TV |
-| **[Glasshouse Home](home.md#what-is-on-screen)** | Full-screen replacement with live preview, wallpapers, clock, weather, and customisable rows for Apps, Recommended, Inputs, Channels, and IPTV. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
+| **[Glasshouse Home](home.md#what-is-on-screen)** | Full-featured replacement with live preview, wallpapers, clock, weather, Home Assistant controls, IPTV guide, and customisable rows for Apps, Recommended, Inputs, and Channels. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
 | **[Glasshouse Minimal](#glasshouse-minimal)** | Distraction-free two-column text list of your apps and inputs plus a pixel-shifting clock on pure black. | Same as Glasshouse Home |
-| **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, with your apps, inputs, and optional Home Assistant controls, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **Installed community launchers** | Third-party launchers installed from the **Community** sub-tab appear directly alongside the built-ins as selectable cards. | Same as Glasshouse Home (filtered by `requires`) |
 | **[Custom](#custom-launcher)** | Replaces LG's Home with an uploaded `.ipk`/`.zip`/`.html` app or a full-screen web URL (such as Home Assistant). | Same as Glasshouse Home |
 
 > [!NOTE]
-> On webOS 2 and 3, which have no remote key filters, Glasshouse Home reads the Home press from the remote itself and opens straight after, so LG's ribbon shows for about a second first, each time Home is pressed, even with Glasshouse Home already open (a 60UJ6519, webOS 3.9.3). Taking the press before LG's ribbon sees it would need a native program on the TV; see [why](../tested-tvs.md#why-some-versions-are-not-offered).
+> On webOS 2 and 3, which have no remote key filters, Glasshouse takes the Home press before LG sees it on both the Magic Remote and (where the TV has `LGE Simple Premium`) the standard IR remote, so Home opens Glasshouse Home straight away (a 60UJ6519, webOS 3.9.3). Holding Home still opens LG's ribbon, and three quick presses give the remotes back to LG until Glasshouse Home is switched off and on again or Glasshouse restarts. On a TV without `LGE Simple Premium`, the standard remote opens Glasshouse Home just after LG's ribbon; see [why](../tested-tvs.md#why-some-versions-are-not-offered).
 >
 > On webOS 4 (tried on a B8), LG's launcher is an in-compositor ribbon and Glasshouse Home runs as a standalone app (`com.tvweb.home`) launched by the remote key filter, so **Back** dismisses it. On webOS 5 and 6 (tried on a CX, C1 and B1), running standalone avoids app-manager restarts that break DRM/audio on takeover mounts, though switching the launcher itself or holding Home for LG's Home restarts the app manager and closes open apps. On webOS 7, 9, 10 and 11, Glasshouse Home is bind-mounted over LG's Home without modifying the root filesystem.
 
@@ -27,17 +28,21 @@ Under **Choose your launcher** on the web dashboard's **Home** tab, preview card
 * **Reaching LG's Home without turning Glasshouse Home off:**
   * Select the **LG Home** tile at the end of the Apps row, unless it has been hidden.
   * Hold the remote's **Home** button for 1 second (a short press on LG's Home returns to Glasshouse Home).
-  * Stop the Glasshouse server: if Glasshouse Home stops answering or the server is stopped/uninstalled, LG's Home automatically takes its place back.
+  * Stop the Glasshouse server: if Glasshouse Home stops answering or the server is stopped/uninstalled, LG's Home automatically takes its place back. On webOS 11 with **Hide LG's Home while the TV starts** on, that happens at the next restart.
   * Glasshouse Home not opening: if a short press of **Home** brings nothing from Glasshouse Home, LG's Home opens instead. Where the TV's web app manager, which runs Glasshouse Home, has stopped, this is decided after five seconds, and the web app manager is started again first and Glasshouse Home given one more try. Where it is running, Glasshouse Home may only be slow to load, as on the first press after a reboot, so it is given 20 seconds. An app opened from Glasshouse Home is given 30 seconds to show its window before Glasshouse Home counts as not answering, as some, such as Nuvio, show LG's loading screen for several seconds first. A press of **Home** that only ends the screen saver opens nothing, as on LG's own Home, and is not taken for one that should open Glasshouse Home.
 * **Apps with an update waiting:** Opening one from Glasshouse Home brings up the TV's own question about the update, as LG's Home does, with Glasshouse Home under it. Answering No leaves the app unopened; it is asked again the next time. To have apps update by themselves, switch on **Update apps automatically** on the [Advanced tab](advanced.md#system-updates).
 * **Cold boot & standby:** [Open Home at power-on](home.md#open-home-at-power-on) controls whether the TV opens the Home screen when switched on or stays on the last input (LG's Home Auto Launch). With Quick Start+ (Active Standby) on, Glasshouse Home opens immediately on wake (on webOS 5 and 6 also over LG's Home, which the TV opens after some wakes in place of the last input and shows for about two seconds; and on TVs like the C4 on webOS 10.3.1 that start on their last input anyway, Glasshouse Home is opened over it when Open Home at power-on is on). On a cold boot (Quick Start+ off), Glasshouse Home takes over about 25–40 seconds after power-on; pressing Home during startup keeps the TV on the current input with a brief notice until ready.
 * **Unresponsive remote control after a wake (webOS 11):** Refocus Home by default, including on a TV that had Reopen Home before 0.166.0, as almost every TV did without choosing it; choose Reopen Home again where it is needed. Refocus Home opens a blank window just after the TV wakes and closes it a moment later, without closing Home, to hand the keyboard back. It is skipped while a question or camera card from Home Assistant is on screen, which it would otherwise close. Reopen Home closes Glasshouse Home a few seconds after the TV wakes and opens it again, which brought the remote control back on a C5 where it stopped answering after a wake. It shows as Home going away and coming back. Off leaves Home as it is, for a TV whose remote control answers after a wake without either fix.
-* **Hide LG's Home while the TV starts (webOS 9 optional setting):** Replaces LG's Home layout with a blank screen during the first seconds of a cold boot so LG's launcher never flashes on screen.
+* **Hide LG's Home while the TV starts (webOS 9 and 11 optional setting):** Keeps LG's Home off the screen after a cold boot. On webOS 9 its layout is replaced with a blank screen for the first seconds, until Glasshouse Home takes its place. On webOS 11 a copy of Glasshouse Home's app is put where the TV's app manager looks when it starts, so Glasshouse Home is the TV's Home from the first second. On webOS 11, switching this setting or Glasshouse Home off takes effect after the next restart, and LG's Home can't be opened from Glasshouse Home while the copy is in use.
 
 > [!WARNING]
-> **If `Hide LG's Home while the TV starts` is enabled** and Glasshouse is removed manually without choosing **LG Home** or running `tvwebctl restore-glasshouse-home` (for example, if a firmware update removes root), LG's Home will remain blank until its layout cache is cleared over SSH:
+> **If `Hide LG's Home while the TV starts` is enabled** and Glasshouse is removed manually without choosing **LG Home** or running `tvwebctl restore-glasshouse-home` (for example, if a firmware update removes root), the TV's Home will remain blank until it is put back over SSH. On webOS 9, clear LG's Home's layout cache:
 > ```sh
 > rm -rf /mnt/lg/cmn_data/manifest /tmp/checkpoint/*com.webos.app.home* /mnt/lg/cmn_data/checkpoint/*com.webos.app.home* && reboot
+> ```
+> On webOS 11, remove the copy of Glasshouse Home's app, if it is Glasshouse's:
+> ```sh
+> [ -f /media/system/apps/usr/palm/applications/com.webos.app.home/.glasshouse-home ] && rm -rf /media/system/apps/usr/palm/applications/com.webos.app.home && reboot
 > ```
 
 ## Glasshouse Minimal
@@ -58,7 +63,7 @@ Its app, `com.tvweb.homebar`, has no tile of its own. It is kept loaded in the b
 
 The Home button on the web dashboard's remote opens it too. A phone remote app that opens LG's Home directly, rather than pressing Home, opens LG's Home, as Glasshouse Bar leaves it in place. With the Magic Remote, a notch of the scroll wheel moves the row a tile, and resting the pointer near either end of the row steps it along, as on Glasshouse Home. **Smooth scrolling**, under Animations on the Home tab, applies to the Bar too: off, the row jumps rather than glides.
 
-When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar).
+**Clock**, under **Glasshouse Bar** on the Home tab and in the TV app, switches the time above the right end of Glasshouse Bar and the Home Assistant bar on or off (on by default). When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar).
 
 ![Glasshouse Bar along the bottom of the TV screen with the focused Home Assistant shortcut tile at the end and the matching clock above](../screenshots/home-bar-ha.png)
 
@@ -66,9 +71,10 @@ When the Home Assistant control bar has at least one entity, **Home Assistant ba
 
 A home screen of your own can take Glasshouse Home's place: a launcher you have written or downloaded, or a web page such as a Home Assistant dashboard. Everything above still applies to it. The Home and Back buttons open it, it opens when the TV wakes on Home, holding **Home** opens LG's Home, and if it stops working, LG's Home takes its place by itself.
 
-Under **Choose your launcher** on the web dashboard's **Home** tab, choose **Custom**. Its settings open below it, to set one up, either:
+Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) are browsed and installed on the **Home** tab's **Community** sub-tab (including installing an unlisted GitHub or `.zip` link when **Install app from a URL or file** is enabled). Once installed, each community launcher appears as its own card under **Choose your launcher** on the **Launchers** sub-tab.
 
-* **Community launchers:** Install third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (or test one from an `https://` GitHub repository or `.zip` link when **Install app from a URL or file** is enabled). Each listing names its author, licence, version, and source repository. The first is Glasshouse's own **Example launcher**, a simple home screen of the TV's apps and inputs as tiles with a clock, to use as it is or as a starting point. See [Writing a launcher](../development/WRITING-LAUNCHERS.md) to build and submit one.
+Under **Choose your launcher**, **Custom** is dedicated to your own upload or web page. Clicking it opens its settings below:
+
 * **Upload a launcher:** a web app as an `.ipk` package, a `.zip` of its folder, or a single `.html` file, up to 50 MB. Native apps can't be used. As with installing an app from a file, this needs **Install app from a URL or file** switched on on the [Apps tab](apps.md#install-app-from-a-url-or-file), or a token.
 * **Or open a web page:** an address starting with `http://` or `https://`, shown full screen. Some sites refuse to be shown inside another page; Home Assistant does unless it is told to allow it ([Writing a launcher](../development/WRITING-LAUNCHERS.md#a-web-page) has the setting).
 

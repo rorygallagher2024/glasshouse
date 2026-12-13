@@ -401,12 +401,12 @@ function xtreamStreamUrl(src, id, ext) {
 /*
  * index.tsv, one live channel a line:
  *   key group name number epgId logo flags dupe shift archive
- * flags: h needs headers, d DRM, u not http(s). dupe: "2/3" where entries
+ * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
  * provider keeps (catch-up), on Xtream.
  */
 function indexLine(e) {
-  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '');
+  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
     parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || ''].join('\t');
 }
@@ -418,10 +418,16 @@ function readIndexLine(line) {
     archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0) };
 }
 
-function Groups() { this.order = []; this.counts = {}; }
-Groups.prototype.add = function (g) {
-  if (!this.counts.hasOwnProperty(g)) { this.counts[g] = 0; this.order.push(g); }
+function Groups() { this.order = []; this.counts = {}; this.radio = {}; }
+Groups.prototype.add = function (g, radio) {
+  if (!this.counts.hasOwnProperty(g)) { this.counts[g] = 0; this.radio[g] = 0; this.order.push(g); }
   this.counts[g]++;
+  if (radio) this.radio[g]++;
+};
+// The groups of radio stations only, for the dashboard to list apart from the TV ones.
+Groups.prototype.radioNames = function (max) {
+  var self = this;
+  return this.order.filter(function (g) { return self.radio[g] > 0 && self.radio[g] === self.counts[g]; }).slice(0, max);
 };
 Groups.prototype.list = function (max) {
   var self = this;
@@ -447,11 +453,40 @@ function playlistJob(cb) {
   var src = job.source;
   if (src.kind === 'xtream') return xtreamPlaylist(src, cb);
   if (src.kind === 'enigma2') return enigma2Playlist(src, cb);
+  if (src.kind === 'hdhomerun') return hdhomerunPlaylist(src, cb);
   m3uPlaylist(src, cb);
 }
 
 function m3uPlaylist(src, cb) {
   readM3uFeeds([{ url: src.url }], 'm3u', cb);
+}
+
+function hdhomerunPlaylist(src, cb) {
+  var text = '', host = urlLib.parse(src.server).hostname;
+  download(src.server + '/lineup.json', { maxBytes: 1024 * 1024, timeoutS: 20 }, {
+    push: function (chunk) { text += chunk; }, end: function () {}
+  }, function (err) {
+    if (err) return cb(err);
+    var lineup;
+    try { lineup = JSON.parse(text); } catch (e) { return cb(fail('format')); }
+    if (!Array.isArray(lineup)) return cb(fail('format'));
+    var lines = ['#EXTM3U'], seen = Object.create(null);
+    lineup.forEach(function (channel) {
+      if (!channel || channel.DRM || typeof channel.URL !== 'string' || typeof channel.GuideName !== 'string') return;
+      var number = String(channel.GuideNumber || '');
+      if (!/^\d{1,5}(?:\.\d{1,4})?$/.test(number) || seen[number]) return;
+      var link = urlLib.parse(channel.URL);
+      if (link.protocol !== 'http:' || link.hostname !== host || link.auth ||
+          link.pathname !== '/auto/v' + number) return;
+      var name = channel.GuideName.replace(/[\r\n\t\u0000]/g, ' ').trim();
+      if (!name) return;
+      seen[number] = channel.VideoCodec === 'MPEG2' ? 'mpeg2' : 'other';
+      lines.push('#EXTINF:-1 tvg-chno="' + number + '",' + name, link.href);
+    });
+    readM3uFeeds([{ text: lines.join('\n') + '\n', fix: function (e) {
+      e.mpeg2 = seen[e.number] === 'mpeg2';
+    } }], 'hdhomerun', cb);
+  });
 }
 
 /*
@@ -480,10 +515,16 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var digest = parse.urlDigest(e.url), hint = parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : ''),
+        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
         e.shift || '', e.url.replace(/[\t\n]/g, '')].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
+    if (feed.text !== undefined) {
+      reader.push(feed.text);
+      reader.end();
+      sawHeader = !!reader.seenHeader;
+      return readFeed();
+    }
     download(feed.url, { maxBytes: CEIL.downloadBytes, timeoutS: 600, auth: feed.auth }, {
       push: function (s) { reader.push(s); },
       end: function () { reader.end(); }
@@ -520,11 +561,11 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var key = keys[i++];
       var total = dupeCount[p[2]];
       var e = { key: key, group: p[4], name: p[5], number: p[6], tvgId: p[7], logo: p[8],
-        headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1,
+        headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1, mpeg2: p[9].indexOf('2') !== -1,
         dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10] };
       if (e.headers) flagged.headers++;
       if (e.drm) flagged.drm++;
-      groups.add(e.group);
+      groups.add(e.group, e.radio);
       index.line(indexLine(e));
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
@@ -534,6 +575,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
     if (guides.length) writeLimited(path.join(tmp, 'guides.txt'), guides.join('\n'), 16384);
     var meta = { kind: kind, at: Date.now(), channels: count, dropped: dropped, groupsTotal: groups.order.length,
       groups: groups.list(200), headers: flagged.headers, drm: flagged.drm, guideInPlaylist: guides.length > 0 };
+    var radioGroups = groups.radioNames(200);
+    if (radioGroups.length) meta.radioGroups = radioGroups;
     if (extraMeta) Object.keys(extraMeta).forEach(function (k) { meta[k] = extraMeta[k]; });
     writeMeta(tmp, meta);
     writeGroups(tmp, groups);
@@ -585,7 +628,7 @@ function xtreamPlaylist(src, cb) {
         var dupeId = parse.sha1([e.name, e.group, e.tvgId].join('\u0001')).slice(0, 16);
         e.ord = dupeCount[dupeId] = (dupeCount[dupeId] || 0) + 1;
         e.dupeId = dupeId;
-        groups.add(e.group);
+        groups.add(e.group, e.radio);
         index.line(indexLine(e));
         urls.line(e.key + '\t' + xtreamStreamUrl(src, id, ext));
         if (++count % 20000 === 0) say({ progress: { entries: count } });
@@ -609,6 +652,8 @@ function xtreamPlaylist(src, cb) {
           groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false,
           account: { expires: acct.expires, maxConnections: acct.maxConnections, activeConnections: acct.activeConnections,
             trial: acct.trial, format: ext, formats: acct.formats, utcOffset: acct.utcOffset } };
+        var radioGroups = groups.radioNames(200);
+        if (radioGroups.length) meta.radioGroups = radioGroups;
         writeMeta(tmp, meta);
         writeGroups(tmp, groups);
         cb(null, { channels: count, groups: groups.order.length });
@@ -672,22 +717,39 @@ function encodeUrlChars(u) {
 }
 
 /*
- * The receiver's TV bouquets, [{ref, name}]: services whose reference starts
- * 1:7:, the rest being channels. Also the check that the address and login
- * are right, which a 401 answers as a login refused.
+ * The receiver's bouquets, [{ref, name}]: its TV bouquets, then its radio
+ * ones ("<provider> - <anything>" named "<provider> Radio", whatever
+ * language the receiver gave), services whose reference starts 1:7:, the rest being channels. OpenWebif
+ * lists the TV ones with no reference asked, the radio ones under the radio
+ * root, and names a radio bouquet 1:7:1 like a TV one; its M3U still gives its
+ * radio services (1:0:2:), which stream from the same port. The TV list is
+ * also the check that the address and login are right, which a 401 answers
+ * as a login refused; radio bouquets that cannot be read are left out.
  */
+var ENIGMA2_RADIO_ROOT = '1:7:2:0:0:0:0:0:0:0:FROM BOUQUET "bouquets.radio" ORDER BY bouquet';
 function enigma2Bouquets(src, cb) {
   var list = [];
-  var reader = new parse.JsonArrayReader(function (s) {
-    if (!s || typeof s !== 'object') return;
-    var ref = String(s.servicereference || ''), name = String(s.servicename || '');
-    if (!/^1:7:/.test(ref) || !name || list.length >= ENIGMA2_BOUQUETS_MAX) return;
-    list.push({ ref: ref, name: name });
-  });
-  download(enigma2Url(src, '/api/getservices'), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, reader, function (err) {
+  function reader(radio) {
+    return new parse.JsonArrayReader(function (s) {
+      if (!s || typeof s !== 'object') return;
+      var ref = String(s.servicereference || ''), name = String(s.servicename || '');
+      if (!/^1:7:/.test(ref) || !name || list.length >= ENIGMA2_BOUQUETS_MAX) return;
+      // A radio bouquet is named for its provider and Radio: "CANAL+ - Kanały radiowe" is "CANAL+ Radio",
+      // with no dash, which the dashboard and Home would read as a prefix. One with no provider in its name
+      // ("Favourites (Radio)") keeps it.
+      if (radio && name.indexOf(' - ') > 0) name = name.slice(0, name.indexOf(' - ')) + ' Radio';
+      list.push(radio ? { ref: ref, name: name, radio: true } : { ref: ref, name: name });
+    });
+  }
+  var tv = reader(false);
+  download(enigma2Url(src, '/api/getservices'), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, tv, function (err) {
     if (err) return cb(err);
-    if (reader.notArray() !== null) return cb(fail('format', { detail: 'bouquets' }));
-    cb(null, list);
+    if (tv.notArray() !== null) return cb(fail('format', { detail: 'bouquets' }));
+    var count = list.length, radio = reader(true);
+    download(enigma2Url(src, '/api/getservices?sRef=' + encodeURIComponent(ENIGMA2_RADIO_ROOT)), { maxBytes: 2 * MB, timeoutS: 60, auth: enigma2Auth(src) }, radio, function (err2) {
+      if (err2 || radio.notArray() !== null) list.length = count;
+      cb(null, list);
+    });
   });
 }
 
@@ -752,6 +814,9 @@ function enigma2Playlist(src, cb) {
           if (/^1:64:/.test(e.tvgId)) return false;
           // The number of the channel in its bouquet, as the receiver lists it.
           e.number = String(++position);
+          // A radio service: its reference's service type, 2 or 0xA (radio with AAC).
+          var type = parseInt(String(e.tvgId).split(':')[2], 16);
+          if (type === 2 || type === 10) e.radio = true;
           // A receiver with a login puts a session (-sid:token@) into every address, new on each read: the
           // channel's key would move with it and the logo would be refused. The login is sent apart instead.
           e.url = withoutUserInfo(e.url);
@@ -763,7 +828,9 @@ function enigma2Playlist(src, cb) {
     say({ progress: { bouquets: bouquets.length } });
     enigma2Hls(src, function (hls) {
       enigma2Transcoding(src, function (transcoding) {
-        readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls, transcoding: transcoding });
+        // The radio bouquets' names, for the dashboard to list them apart from the TV ones.
+        var radio = bouquets.filter(function (b) { return b.radio; }).map(function (b) { return b.name; });
+        readM3uFeeds(feeds, 'enigma2', cb, { bouquets: bouquets.length, hls: hls, transcoding: transcoding, radioGroups: radio });
       });
     });
   });
@@ -865,6 +932,8 @@ function selectJob(cb) {
       logo: null, headers: e.flags.indexOf('h') !== -1, drm: e.flags.indexOf('d') !== -1,
       unsupported: e.flags.indexOf('u') !== -1, dupe: e.dupe, shift: e.shift || 0 };
     if (e.archive) channels[k].archive = e.archive;
+    if (e.flags.indexOf('r') !== -1) channels[k].radio = true;
+    if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
   });
   (job.favs || []).forEach(logoFor);
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });

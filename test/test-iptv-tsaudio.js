@@ -239,4 +239,50 @@ assert.equal(fs4.videoPid, VIDEO);
 r = run(null, Buffer.concat([Buffer.from ? Buffer.from([1, 2, 3]) : new Buffer([1, 2, 3]), input]));
 assert.equal(r.out.toString('hex'), input.toString('hex'));
 
+// A radio station as the TV's player takes it: its sound with a black picture.
+var RADIO = 0x2d6;
+function pesStart(pid, cc, pts, fill) {
+  var b = blank();
+  header(b, pid, true, cc);
+  // 00 00 01, stream id C0, no length, flags with a PTS, a 5-byte header, then the sound.
+  var head = [0, 0, 1, 0xc0, 0, 0, 0x80, 0x80, 5, 0x21 | ((pts / 536870912) & 0x0e), (pts >> 22) & 0xff, ((pts >> 14) & 0xfe) | 1, (pts >> 7) & 0xff, ((pts << 1) & 0xfe) | 1];
+  for (var i = 0; i < head.length; i++) b[4 + i] = head[i];
+  for (i = 4 + head.length; i < 188; i++) b[i] = fill;
+  return b;
+}
+function ptsOf(p) {
+  var a = 4;
+  if (p[3] & 0x20) a += 1 + p[4];
+  return ((p[a + 9] & 0x0e) * 536870912) + (p[a + 10] << 22) + ((p[a + 11] & 0xfe) << 14) + (p[a + 12] << 7) + (p[a + 13] >> 1);
+}
+var radioPmt = section(PMT, [0x02, 0, 0, 0, 1, 0xc1, 0, 0, 0xe0 | (RADIO >> 8), RADIO & 0xff, 0xf0, 0].concat(es(0x04, RADIO, lang('pol'))));
+// Half a second of sound: a PES start every 24 ms, and a packet between.
+var radioParts = [PAT, radioPmt];
+for (var k = 0; k < 21; k++) radioParts.push(pesStart(RADIO, 2 * k, 900000 + k * 2160, 0x41), data(RADIO, false, 2 * k + 1, 0x42));
+var radioIn = Buffer.concat(radioParts);
+var tsRadio = new tsaudio.TsAudio(null), mux = new tsaudio.RadioMux(tsRadio);
+assert.strictEqual(mux.feed(tsRadio.feed(radioIn.slice(0, 188))), null, 'nothing before the PMT');
+var radioOut = mux.feed(tsRadio.feed(radioIn.slice(188)));
+var byPid = {};
+for (var at = 0; at + 188 <= radioOut.length; at += 188) {
+  var pk = radioOut.slice(at, at + 188), id = ((pk[1] & 0x1f) << 8) | pk[2];
+  (byPid[id] = byPid[id] || []).push(pk);
+}
+assert.deepEqual(Object.keys(byPid).map(Number).sort(function (a, b) { return a - b; }), [0, RADIO, 0x1000, tsaudio.BLACK_PID],
+  'its own PAT and PMT, its sound and the black picture, nothing else');
+assert.equal(byPid[RADIO].length, 42, 'every packet of the sound');
+assert.equal(Buffer.concat(byPid[RADIO]).toString('hex'), Buffer.concat(radioParts.slice(2)).toString('hex'), 'passed on as it came');
+var pmtOut = byPid[0x1000][0], sec = pmtOut.slice(5), secEnd = 3 + (((sec[1] & 0x0f) << 8) | sec[2]);
+assert.equal(tsaudio.crc32(sec, 0, secEnd - 4), sec.readUInt32BE(secEnd - 4), 'the PMT\'s CRC is right');
+
+assert.equal(sec.slice(12, 17).toString('hex'), '1bfff0f000', 'H.264 on BLACK_PID');
+function hex(list) { return list.map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+assert.equal(sec.slice(8, 10).toString('hex'), hex([0xe0 | (RADIO >> 8), RADIO & 0xff]), 'the PCR where the station sends it');
+assert.equal(sec.slice(17, secEnd - 4).toString('hex'), hex(es(0x04, RADIO, lang('pol'))), 'the station\'s own entry for its sound');
+// The black frames: 25 a second from the first PTS on, up to 0.2 s ahead of the sound.
+var starts = byPid[tsaudio.BLACK_PID].filter(function (x) { return x[1] & 0x40; }).map(ptsOf);
+assert.equal(starts[0], 900000);
+assert.ok(starts.every(function (x, n) { return x === 900000 + n * 3600; }), 'one every 40 ms');
+assert.equal(starts[starts.length - 1], 900000 + 20 * 2160 + 18000 - (900000 + 20 * 2160 + 18000 - 900000) % 3600, 'up to 0.2 s past the last sound');
+
 console.log('ALL test-iptv-tsaudio.js assertions passed!\n');

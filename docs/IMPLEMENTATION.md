@@ -253,8 +253,21 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   guessed. A key gone after a refresh is matched again only to the one entry
   with its name and group, else shown as gone.
 - **Enigma2 tuner.** A tuner is a playlist kind (`enigma2`) read through
-  its OpenWebif: `/api/getservices` lists the bouquets (references starting
-  `1:7:`), and each bouquet's `/web/services.m3u` is read as an M3U feed, so a
+  its OpenWebif: `/api/getservices` lists the TV bouquets (references starting
+  `1:7:`), and with `sRef` set to the radio root (`1:7:2:…FROM BOUQUET
+  "bouquets.radio"`) the radio ones, which it names `1:7:1` like a TV
+  bouquet; their M3U gives radio services (`1:0:2:`) that stream from the same
+  port. A radio bouquet's group is named for its provider and Radio
+  (`CANAL+ - Kanały radiowe` is `CANAL+ Radio`, with no dash, which would
+  read as a prefix), so a section made of it reads the same on the dashboard
+  and the TV in any language the receiver uses. Their names go into `meta.json` as `radioGroups`, and `groups` gives a
+  tuner's groups a `band` of `tv` or `radio` for the dashboard to list them
+  apart. A radio list that cannot be read leaves the TV bouquets as they are.
+  M3U and Xtream sources mark radio per channel (`radio="true"` or
+  `tvg-type="radio"`, and Xtream's `radio_streams`), kept as the `r` flag in
+  `index.tsv` and `radio` in `added.json` and the lineup; a group whose
+  channels are all radio goes into `radioGroups` the same way.
+  Each bouquet's `/web/services.m3u` is read as an M3U feed, so a
   channel's key is the SHA-1 carry of its stream URL and its `tvg-id` is the
   service reference the guide is matched on. Markers (`1:64:`) are dropped.
   Picons come from the same host and are the only logos fetched with the
@@ -331,6 +344,17 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   second time while the first plays, a transcoded channel's relays share one
   request to the encoder (`encoderRequest`), each getting the stream from
   when it joined, and the request ends when the last relay goes.
+  A radio station (service type 2 or 0xA) is offered as MPEG-TS only and
+  relayed through `RadioMux` (lib/iptv-tsaudio): a PAT and PMT of its own
+  (program 1, H.264 on `BLACK_PID` and the station's own entry for its
+  chosen track, its PCR where the station sends it), the track's and PCR's
+  packets as they come, and one black 640x360 frame 25 times a second along
+  the track's PTS, up to 0.2 s ahead. While the receiver is silent for 100
+  ms the relay sends seven null packets: it sends a station in 3 s bursts,
+  and the TV's player asks again after 3 s with nothing. Why sound alone,
+  layer II alone and fewer frames do not play on webOS 11.2 is in
+  TV-RESEARCH.md. Home shows such a station with Glow in its logo's colour
+  (`radioArt` in home-iptv-ui.js, `radioGlow` in home.html).
   The playlist's `transcodePort` replaces 8002 where set, for a
   receiver whose encoder is on another port. Nothing asks the port before a
   channel is played on it, as a request there starts the encoder. `transcode`
@@ -728,6 +752,12 @@ documents with an accepted flag on each. At boot the firmware rebuilds every
 mapped flag from the accepted documents, so a flag written on its own is
 overwritten by whatever its agreement still says. Reported on a C8 (webOS 4.4.0)
 in [#61](https://github.com/rorygallagher2024/glasshouse/issues/61).
+
+**webOS 2 has no agreement documents.** It keeps `eulaStatus`, but
+`getSystemSettings` for `eulaInfoNetwork` answers "There is no matched result
+from DB". On that answer only, the flag is written on its own with the rest of
+`eulaStatus` as it was; on a 49UF850V (webOS 2.2.3) all seven flags stayed as
+written across a reboot.
 
 **Both firmwares rebuild.** An earlier note here said a B8 on 4.4.3 did not, on
 the strength of `cookiesAllowed` surviving a reboot. That flag is absent from
@@ -1254,7 +1284,7 @@ keys set restarts the compositor, as the other changes to LG's libraries do.
 
 What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
 
-* **Guide:** **Glasshouse Home's guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
+* **Guide:** **Glasshouse IPTV guide** is offered on the Guide key alone, on TVs whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far). Setting it changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, about 35 s, and again each time the TV starts. Where the TV's build is not known, it is not offered. Without it (or on a build that does not skip the input branch), LG hands the Guide key to the input before Glasshouse's setting is read, so on Live TV and the HDMI inputs it opens the input's own guide whatever the key is set to, while the setting applies on Home and in apps ([#1615](https://github.com/rorygallagher2024/glasshouse/issues/1615)). On the OLED65C35LA with Glasshouse Home's guide set, Guide on an HDMI input opens Glasshouse Home's guide too.
 * **Input:** offered on the same TVs, with the same change to LG's library and the same restart of the screen. It can open an app, an HDMI input, Live TV or the input bar, or stay as LG has it; it cannot do nothing, take a media key or an action, or open an app whose id is longer than 30 characters.
 * **Screen off:** on Netflix, Prime Video and Home Hub. The button shows LG's "This function is not supported" notice, and Glasshouse turns the screen off about 0.5 s after the press. LG restores its streaming button assignments when the screen goes off, and Glasshouse applies them again moments later.
 * **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding a streaming button does not repeat, and two presses less than half a second apart count as one.
@@ -1303,7 +1333,8 @@ measurements behind each choice are in
 The Home Assistant bar's app (`assets/habar-app/`) carries no page of its
 own: it loads `assets/habar.html` from the server once, as it starts, and a
 preloaded copy outlives a server restart. So `lib/habar.js` names the page
-it serves by a hash of its text, in `/api/ha/bar/state` and in
+it serves by a hash of its text and of the entity card it loads
+(`assets/ha-card.js` and `ha-card.css`, shared with Glasshouse Home), in `/api/ha/bar/state` and in
 `/api/ha/bar/page`, which the hidden page reads each minute without Home
 Assistant being asked. Where the hash differs from the one the page first
 saw, the page loads itself again as preloaded: at once while hidden, else
@@ -2585,6 +2616,83 @@ state and write permissions with Ambient Light. Status callbacks check the apps�
 install paths before calling Luna, and unavailable integrations are hidden as
 complete categories and shortcuts.
 
+## One-shot screenshots
+
+The server takes PNG captures through
+`com.webos.service.capture/executeOneShot`. Methods are `DISPLAY` (video and
+graphics), `VIDEO` or `GRAPHIC`; sizes are 3840x2160, 1920x1080 (default),
+or 960x540. Glasshouse always passes `width` and `height`; LG's service defaults
+to 960x540 when they are omitted. The server writes
+`/tmp/capture_<timestamp>.png`, using a UTC ISO timestamp with milliseconds
+and colons and dots replaced by hyphens.
+Files are lost on restart. Only non-empty regular files appear in the gallery.
+
+Screenshots are off by default. The switch in the TV app or web dashboard
+writes `screenshots.enabled`. Switching off removes
+screenshot mappings, reapplies the key filter and clears saved images after
+pending captures and cleanup finish. If either step fails, the gallery stays
+hidden and the dashboard offers to retry.
+
+Cleanup targets `screenshots.maxMiB` in `config.json` (32 MiB by default).
+The value must be a positive finite number; missing or invalid values use the
+default. Changes take effect after a server restart. Cleanup deletes the oldest
+through the same file checks as manual deletion. It runs after successful
+captures, at startup and on the existing 20-second heartbeat. It skips writes
+in progress and gives unconfirmed files 15 seconds from their last change.
+The newest completed capture is kept even if it alone exceeds the budget.
+Failures are logged and retried on later passes.
+
+Remote capture requires a compositor key filter and a key with a known evdev
+code. Assignments hold `capture:<method>:<resolution>` in the existing
+mapping. The compositor filter consumes the assigned key. The server captures
+once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
+controllers report Blue with the same code on `Smart Remote RCU Input`, so the
+evdev device name is checked before the worker's general button events. LG's
+XKB key table supplements the worker's key-code map. The server remembers the
+legacy capture service after a missing-service reply and shows a localized toast.
+
+`GET /api/screenshots` returns switch state and access flags. When the gallery
+is available it also returns `maxBytes` (the effective budget in bytes) and
+`screenshots` entries with `id`, `size` and `modified`, newest first. Only
+non-empty regular `/tmp/capture_*.png` files are included. `GET` or
+`HEAD` on
+`/api/screenshots/image?id=<basename>` serves a private, uncached PNG using an
+opened descriptor, so replacing its path cannot redirect the read. Traversal,
+symlinks, directories and empty files are refused; disconnected clients release
+the descriptor. The gallery and switch require a local request from the TV or
+authentication with a configured dashboard token.
+
+`POST /api/screenshots` takes `{action: "enable", on}`, `{action: "delete", id}`
+or `{action: "clear"}`.
+Capture requests are refused. Clear lists the saved images once and removes
+them through the same checked deletion path, stopping and reporting an error
+if a deletion fails. Writes require controls enabled and the usual JSON and
+Origin guards; authenticated listing and image reads remain available with
+controls disabled.
+
+The Tools gallery (`assets/ui/screenshots.js`) polls every three seconds only
+while its section and the browser are visible, pausing during deletion.
+Unchanged lists and removals keep the surviving cards and decoded
+images, including on manual Refresh, which retries failed previews.
+Loaded PNGs keep their blob URLs across refreshes and visibility
+changes while the filename, size and modification time match. Removed or changed
+images release their URLs; the page otherwise retains them until closed.
+Hiding or replacing the gallery aborts pending work; request identities discard
+late replies. Image requests send the in-memory token in an Authorization
+header. Downloads use local blob URLs and the original filename.
+
+Loaded previews open a basic modal using their existing blob URL, with no new
+image request or conversion. Opening clears deletion confirmation and aborts
+list refreshes until closing. The close button, outside clicks and Escape
+dismiss it; Tab stays on Close and focus returns to the preview. Gallery cleanup
+closes the popup before revoking preview URLs.
+
+Gallery deletion and Clear all require two presses within five seconds,
+with one confirmation at a time. Hiding the gallery, losing write access or
+removing the target from the list clears it. Clear all is disabled when the
+gallery is empty. Deletion uses one busy state to prevent overlapping writes.
+Delete buttons stay disabled during a write without temporarily dimming.
+Changed lists preserve focus on a surviving card's button.
 ### Color-key shortcuts on webOS 11
 
 `remotekeys.js` offers the four colors when the native key-filter path and the existing remote-button input reader are available. Assignments use the same `remotekeys.json` map, picker and backup part as other keys. `tvweb.js` passes physical button events to `handleColorButton`; `startColorButtons` restores the worker owner before the periodic native-key check. Only Linux codes 398–401 launch a target: the delayed Qt copies from `inputcommon` are ignored. The worker is wanted independently of MQTT while any color is set and released after the last shortcut is cleared or all keys restored. Nothing is offered because observing a press cannot consume its original action. No native library or LG key assignment is changed.

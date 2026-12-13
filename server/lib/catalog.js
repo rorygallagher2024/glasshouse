@@ -34,6 +34,9 @@ var screensaversModule = null;
 var homeLauncherModule = null;
 /** @type {typeof import('./nosignal') | null} */
 var nosignalModule = null;
+/** @type {typeof import('./audiolevels') | null} */
+var audioLevelsModule = null;
+var webosVersion = '';
 var stateDir = '/var/lib/tvweb';
 var userSaversDir = '/var/lib/tvweb/screensavers';
 var userNoSignalsDir = '/var/lib/tvweb/nosignals';
@@ -50,6 +53,8 @@ function init(opts) {
   if (opts.screensavers) screensaversModule = opts.screensavers;
   if (opts.homeLauncher) homeLauncherModule = opts.homeLauncher;
   if (opts.nosignal) nosignalModule = opts.nosignal;
+  audioLevelsModule = opts.audioLevels || null;
+  webosVersion = opts.webosVersion || '';
   if (opts.stateDir) stateDir = opts.stateDir;
   userSaversDir = opts.userSaversDir || (screensaversModule && screensaversModule.USER_SAVERS_DIR) || '/var/lib/tvweb/screensavers';
   userNoSignalsDir = opts.userNoSignalsDir || (nosignalModule && nosignalModule.USER_NOSIGNALS_DIR) || '/var/lib/tvweb/nosignals';
@@ -276,6 +281,21 @@ function installedNoSignalMap() {
   return out;
 }
 
+function requirementProblem(entry) {
+  var req = entry && entry.requires;
+  if (!req || typeof req !== 'object') return null;
+  if (typeof req.webos === 'number' && req.webos > 0) {
+    var have = parseInt(String(webosVersion || ''), 10);
+    if (have && have < req.webos) {
+      return msg('srv.community.needsWebos', 'Needs webOS {need} or later.', { need: String(req.webos) });
+    }
+  }
+  if (req.audio === true && audioLevelsModule && !audioLevelsModule.available()) {
+    return msg('srv.community.needsAudio', 'This TV does not support audio visualisations.');
+  }
+  return null;
+}
+
 function mergeItems(catalogItems, kindFilter, revokedMap) {
   var meta = readMeta();
   var savers = installedSaverMap();
@@ -358,6 +378,10 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
   for (var i = 0; i < catalogItems.length; i++) {
     var it = catalogItems[i];
     if (kindFilter && it.kind !== kindFilter) continue;
+    var isInstalled = (it.kind === 'screensaver' && !!savers[it.id] && fs.existsSync(path.join(userSaversDir, it.id)))
+      || (it.kind === 'nosignal' && !!nosignals[it.id] && fs.existsSync(path.join(userNoSignalsDir, it.id)))
+      || (it.kind === 'launcher' && !!launchers[it.id]);
+    if (!isInstalled && requirementProblem(it)) continue;
     seen[it.kind + ':' + it.id] = true;
     out.push(build(it, false));
   }
@@ -566,7 +590,9 @@ function installLauncherArchive(id, archivePath, meta, cb) {
       version: meta.version || '',
       author: meta.author || '',
       license: meta.license || '',
+      description: meta.description || '',
       sourceUrl: meta.sourceUrl || '',
+      previewUrl: meta.previewUrl || '',
       unlisted: !!meta.unlisted,
       installedAt: clock()
     };
@@ -620,8 +646,11 @@ function installFromCatalog(kind, id, cb) {
       if (snap.items[i].kind === kind && snap.items[i].id === id) { entry = snap.items[i]; break; }
     }
     if (!entry) return finish({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
+    var reqErr = requirementProblem(entry);
+    if (reqErr) return finish({ ok: false, error: reqErr });
     downloadAndInstall(kind, id, entry.downloadUrl, entry.sha256, {
       title: entry.title,
+      description: entry.description || '',
       author: entry.author,
       version: entry.version,
       license: entry.license,
@@ -752,23 +781,36 @@ function remove(kind, id, cb) {
   wipeFolder();
 }
 
-function previewUrl(kind, id) {
-  if (!KINDS[kind] || !ID_RE.test(String(id || ''))) return '';
+function entryInfo(kind, id) {
+  var out = { previewUrl: '', description: '' };
+  if (!KINDS[kind] || !ID_RE.test(String(id || ''))) return out;
   var rec = readMeta()[kind] && readMeta()[kind][id];
-  if (rec && rec.previewUrl) return rec.previewUrl;
-  if (cache && Object.prototype.toString.call(cache.items) === '[object Array]') {
+  if (rec) {
+    if (rec.previewUrl) out.previewUrl = rec.previewUrl;
+    if (rec.description) out.description = rec.description;
+  }
+  if ((!out.previewUrl || !out.description) && cache && Object.prototype.toString.call(cache.items) === '[object Array]') {
     for (var i = 0; i < cache.items.length; i++) {
       var it = cache.items[i];
-      if (it && it.kind === kind && it.id === id && it.previewUrl) return it.previewUrl;
+      if (it && it.kind === kind && it.id === id) {
+        if (!out.previewUrl && it.previewUrl) out.previewUrl = it.previewUrl;
+        if (!out.description && it.description) out.description = it.description;
+        break;
+      }
     }
   }
-  return '';
+  return out;
+}
+
+function previewUrl(kind, id) {
+  return entryInfo(kind, id).previewUrl;
 }
 
 module.exports = {
   init: init,
   list: list,
   previewUrl: previewUrl,
+  entryInfo: entryInfo,
   installFromCatalog: installFromCatalog,
   installFromUrl: installFromUrl,
   remove: remove,

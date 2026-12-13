@@ -15,6 +15,22 @@ let toolsEntries = [];
 let toolsExpandedKey = null;
 const entryKey = e => e.source + '|' + e.ts + '|' + e.raw;
 let toolsPollTimer = null;
+// Tools' sub-tabs: 'logs' (System logs) or 'screenshots'.
+let toolsSubView = 'logs';
+
+function setToolsSubView(view) {
+  toolsSubView = view === 'screenshots' ? 'screenshots' : 'logs';
+  const pane = q('toolspane');
+  if (pane) pane.setAttribute('data-tools-view', toolsSubView);
+  document.querySelectorAll('#tools-subnav button[data-tools-view]').forEach(b => {
+    const on = b.getAttribute('data-tools-view') === toolsSubView;
+    b.classList.toggle('on', on);
+  });
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('tools-subnav'));
+  if (toolsSubView === 'logs' && activeTab === 'tools') { toolsAutoScroll = true; loadLogs(); }
+  scheduleToolsPoll();
+  if (typeof updateScreenshots === 'function') updateScreenshots();
+}
 let toolsInFlight = false;
 let toolsMeta = null;
 // Where the last read ended, so a poll is sent only what is new. Valid only
@@ -461,12 +477,31 @@ async function copyToolsRaw(idx, btn) {
   }
 }
 
-function downloadToolsLogs() {
+// LG's power timeout log, which names the service that did not answer when
+// the TV last failed to suspend and restarted instead. It outlives that
+// restart, so the export carries it even when the logs above start after it.
+// Empty when the TV has none or does not answer in time.
+async function powerTimeoutsSection() {
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 3000) : null;
+    const r = await (await fetch(api('/api/logs/power-timeouts'), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })).json();
+    if (timer) clearTimeout(timer);
+    if (!r || !r.ok || !r.exists || !r.text) return '';
+    const text = (toolsRedact ? redactToolsText(r.text) : r.text).replace(/\s+$/, '');
+    if (!text) return '';
+    return `\n\n# LG power timeouts (${r.path}${r.truncated ? ', last 32 KB' : ''})\n${text}\n`;
+  } catch (e) {
+    return '';
+  }
+}
+
+async function downloadToolsLogs() {
   const filtered = getFilteredEntries();
   if (!filtered.length) return;
   const header = `# Glasshouse & webOS System Logs\n# Exported: ${new Date().toISOString()}\n# Entries: ${filtered.length}\n# Private details hidden: ${toolsRedact ? 'yes' : 'no'}\n\n`;
   const lines = filtered.map(logLine);
-  const content = header + lines.join('\n');
+  const content = header + lines.join('\n') + await powerTimeoutsSection();
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   const nowStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
@@ -482,7 +517,7 @@ function scheduleToolsPoll() {
   if (toolsPollTimer) clearTimeout(toolsPollTimer);
   // Not while the browser tab is hidden: a dashboard left open on this tab in
   // a background window would otherwise poll the TV indefinitely.
-  if (!toolsLive || activeTab !== 'tools' || document.hidden) return;
+  if (!toolsLive || activeTab !== 'tools' || toolsSubView !== 'logs' || document.hidden) return;
   toolsPollTimer = setTimeout(async () => {
     if (activeTab === 'tools' && toolsLive) {
       await loadLogs(true);

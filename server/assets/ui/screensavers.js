@@ -373,7 +373,6 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
             onchange="saveSsEntity('${esc(saverId)}', '${esc(e.id)}', this.value)">
           ${(haConfigured && !locked) ? `<button type="button" class="ss-ent-btn" title="${esc(chooseTitle)}" aria-label="${esc(chooseTitle)}" onclick="ssHaToggle('${esc(saverId)}', '${esc(e.id)}')">&#9662;</button>` : ''}
           ${(!locked && e.entity) ? `<button type="button" class="ss-ent-btn" title="${esc(clearTitle)}" aria-label="${esc(clearTitle)}" onclick="saveSsEntity('${esc(saverId)}', '${esc(e.id)}', '')">&times;</button>` : ''}
-          <div class="ss-pick-list ss-ha-list ha-picker" id="ss-ha-list-${esc(e.id)}" hidden></div>
         </div>
         ${e.entity ? `<div class="ss-ent-label-row">
           <label for="ss-lbl-${esc(e.id)}">${esc(labelTitle)}</label>
@@ -388,7 +387,6 @@ function renderSsEntities(saverId, entities, haConfigured, locked) {
     const slotId = e.id;
     const currentEntity = e.entity || '';
     haPickerRegister('ss:' + saverId + ':' + slotId, {
-      listId: 'ss-ha-list-' + slotId,
       inputId: 'ss-ent-' + slotId,
       getCurrentId: () => currentEntity,
       onPick: id => ssHaPick(saverId, slotId, id)
@@ -424,8 +422,7 @@ function ssHaPick(saverId, slot, entityId) {
   if (slot === '_add') {
     const input = document.getElementById('ss-ent-_add');
     if (input) input.value = '';
-    addSsListEntity(saverId, entityId);
-    return;
+    return addSsListEntity(saverId, entityId);
   }
   const input = document.getElementById('ss-ent-' + slot);
   if (input) input.value = entityId;
@@ -507,7 +504,6 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
           oninput="ssHaFilter('${esc(saverId)}', '_add')"
           onkeydown="if(!haPickerKeydown(event,'${esc(addPkKey)}')&&event.key==='Enter'){event.preventDefault();addSsListEntity('${esc(saverId)}');}">
         ${(haConfigured && !locked && !full) ? `<button type="button" class="ss-ent-btn" title="${esc(chooseTitle)}" aria-label="${esc(chooseTitle)}" onclick="ssHaToggle('${esc(saverId)}', '_add')">&#9662;</button>` : ''}
-        <div class="ss-pick-list ss-ha-list ha-picker" id="ss-ha-list-_add" hidden></div>
       </div>
       <button type="button" class="ss-li-add-btn" ${(locked || full) ? 'disabled' : ''} onclick="addSsListEntity('${esc(saverId)}')">${esc(addBtnLbl)}</button>
     </div>`;
@@ -547,7 +543,7 @@ function renderSsEntityList(saverId, entityList, haConfigured, locked) {
   }
   container.innerHTML = html;
   haPickerRegister('ss:' + saverId + ':_add', {
-    listId: 'ss-ha-list-_add',
+    max: () => ssListMax,
     inputId: 'ss-ent-_add',
     getUsedIds: () => ssListItems.map(it => it.entity),
     onPick: id => ssHaPick(saverId, '_add', id)
@@ -577,7 +573,7 @@ function addSsListEntity(saverId, explicitId) {
   if (ssListItems.length >= ssListMax) return;
   const next = ssListItems.concat([{ entity: trimmed, label: '' }]);
   if (input) input.value = '';
-  commitSsEntityList(saverId, next, true);
+  return commitSsEntityList(saverId, next, true);
 }
 
 function moveSsListEntity(saverId, idx, dir) {

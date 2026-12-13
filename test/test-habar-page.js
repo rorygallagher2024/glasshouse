@@ -13,6 +13,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
 } else {
   var html = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'habar.html'), 'utf8');
   var script = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
+  // The entity card the page loads before its own script (assets/ha-card.js).
+  var cardScript = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'ha-card.js'), 'utf8');
 
   // Any element the page asks for, with whatever it reads off one.
   function element() {
@@ -32,7 +34,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     });
   }
 
-  function page(search) {
+  function page(search, launch) {
     var timers = [], nextId = 1, now = 1000;
     var xhrs = [], listeners = {}, replaced = [], closed = 0;
     var els = {};
@@ -50,7 +52,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var context = {
       document: document,
       location: { search: search, pathname: '/assets/habar.html', replace: function (u) { replaced.push(u); } },
-      window: { close: function () { closed++; }, PalmSystem: null },
+      window: { close: function () { closed++; }, PalmSystem: launch ? { launchParams: JSON.stringify(launch) } : null },
       XMLHttpRequest: XMLHttpRequest,
       Date: (function () {
         function FakeDate() { return new Date(now); }
@@ -64,7 +66,12 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
       JSON: JSON, Math: Math, String: String, Number: Number, parseInt: parseInt, isNaN: isNaN
     };
     context.window.document = document;
-    vm.runInNewContext(script, context);
+    vm.createContext(context);
+    vm.runInContext(cardScript, context);
+    // In a browser window is the global object: what ha-card.js sets on it is global.
+    context.HaCard = context.window.HaCard;
+    vm.runInContext(script, context);
+    context.t = context.window.t;
     return {
       document: document, replaced: replaced,
       closedCount: function () { return closed; },
@@ -137,6 +144,38 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(q.replaced.length, 1, 'loaded again once out of sight');
   assert.ok(/[?&]preload=1(&|$)/.test(q.replaced[0]));
   console.log('  ✓ an open bar that sees a new page loads it only after it is closed');
+
+  // Opened by the server where nothing keeps the bar preloaded (a webOS 4 TV
+  // with no key for it): the page starts afresh and can still be hidden as
+  // it loads, but the launch names the bar, so it opens once its state comes.
+  var opened = page('?t=3', { glasshouse: 'habar', t: 3 });
+  assert.ok(opened.answer('/api/ha/bar/state', state('aaa')));
+  assert.strictEqual(opened.document.body.className, 'on', 'an open from the server shows the bar');
+  // A preload, hidden with nothing naming the bar, stays out of sight.
+  var preloaded = page('?t=4', {});
+  assert.ok(preloaded.answer('/api/ha/bar/state', state('aaa')));
+  assert.notStrictEqual(preloaded.document.body.className, 'on', 'a preload waits to be opened');
+  console.log('  \u2713 a bar the server opens shows even when its page is hidden as it loads');
+
+  // OK held on a tile opens the entity card, as on Glasshouse Home, and asks
+  // for the entity's day; Back closes the card, not the bar. A press toggles.
+  var held = page('?t=5', { glasshouse: 'habar', t: 5 });
+  held.answer('/api/ha/bar/state', state('aaa'));
+  var keyEv = function (code) { return { keyCode: code, preventDefault: function () {} }; };
+  held.fire('keydown', keyEv(13));
+  held.advance(500);
+  var cardEl = held.document.getElementById('haCard');
+  assert.ok(/\bopen\b/.test(cardEl.className), 'held, OK opens the card: ' + cardEl.className);
+  assert.ok(/Desk/.test(cardEl.innerHTML), 'the card names the entity');
+  assert.ok(held.answer('/api/ha/bar/history', { ok: true, numeric: false, since: 0, until: 1, points: [] }), 'and asks for its day');
+  held.fire('keyup', keyEv(13));
+  held.fire('keydown', keyEv(461));
+  assert.ok(!/\bopen\b/.test(cardEl.className), 'Back closes the card');
+  assert.strictEqual(held.document.body.className, 'on', 'and leaves the bar open');
+  held.fire('keydown', keyEv(13));
+  held.fire('keyup', keyEv(13));
+  assert.ok(held.answer('/api/ha/bar/act', { ok: true }), 'a press toggles as it lets go');
+  console.log('  \u2713 OK held on a tile opens its card, and Back closes only the card');
 
   console.log('ALL test-habar-page.js assertions passed!');
 }

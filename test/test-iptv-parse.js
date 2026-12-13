@@ -55,6 +55,11 @@ var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz"
 });
 console.log('  ✓ M3U: a BOM, CRLF, quoted commas, #EXTGRP, headers, DRM, films and series, in chunks of any size');
 
+var radio = readM3u('#EXTM3U\n#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n#EXTINF:-1 tvg-type="radio",Typed Radio\nhttp://r.example/2.aac\n' +
+  '#EXTINF:-1 radio="false",Not Radio\nhttp://r.example/3.m3u8\n#EXTINF:-1 group-title="Radio",Named Only\nhttp://r.example/4.m3u8\n').entries;
+assert.deepEqual(radio.map(function (e) { return e.radio; }), [true, true, false, false]);
+console.log('  ✓ M3U: radio="true" and tvg-type="radio" mark a radio station; a group named Radio alone does not');
+
 var bare = readM3u('#EXTINF:-1,One\nhttp://x.example/1\n');
 assert.equal(bare.entries.length, 1);
 assert.equal(bare.reader.seenHeader, false);

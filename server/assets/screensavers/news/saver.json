@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "News",
+    "cs": "Zprávy",
     "ar": "الأخبار",
     "es": "Noticias",
     "de": "Nachrichten",
@@ -15,10 +16,12 @@
     "pt-br": "Notícias",
     "ru": "Новости",
     "sv": "Nyheter",
+    "tr": "Haberler",
     "vi": "Tin tức"
   },
   "description": {
     "en": "The time and date, with the headlines of the news feeds you add running along the bottom.",
+    "cs": "Čas a datum; podél spodního okraje běží titulky ze zpravodajských kanálů, které přidáte.",
     "ar": "الوقت والتاريخ، مع عناوين خلاصات الأخبار التي تضيفها تمر في أسفل الشاشة.",
     "es": "La hora y la fecha, con los titulares de las fuentes de noticias que añadas pasando por abajo.",
     "de": "Uhrzeit und Datum, unten laufen die Schlagzeilen der hinzugefügten Nachrichten-Feeds durch.",
@@ -31,6 +34,7 @@
     "pt-br": "A hora e a data, com as manchetes dos feeds de notícias adicionados passando embaixo.",
     "ru": "Время и дата, а внизу бегут заголовки добавленных новостных лент.",
     "sv": "Tid och datum, med rubrikerna från de nyhetsflöden du lägger till rullande längst ner.",
+    "tr": "Saat ve tarih; eklediğiniz haber akışlarının başlıkları altta kayar.",
     "vi": "Giờ và ngày, với tiêu đề từ các nguồn tin bạn thêm chạy ở phía dưới."
   },
   "license": "MIT",
@@ -42,6 +46,7 @@
   "choices": {
     "label": {
       "en": "Headlines",
+      "cs": "Titulky",
       "ar": "العناوين",
       "es": "Titulares",
       "de": "Schlagzeilen",
@@ -54,6 +59,7 @@
       "pt-br": "Manchetes",
       "ru": "Заголовки",
       "sv": "Rubriker",
+      "tr": "Başlıklar",
       "vi": "Tiêu đề"
     },
     "default": "left",
@@ -62,6 +68,7 @@
         "id": "left",
         "name": {
           "en": "Bottom left",
+          "cs": "Vlevo dole",
           "ar": "أسفل اليسار",
           "es": "Abajo a la izquierda",
           "de": "Unten links",
@@ -74,6 +81,7 @@
           "pt-br": "Embaixo à esquerda",
           "ru": "Внизу слева",
           "sv": "Nere till vänster",
+          "tr": "Sol alt",
           "vi": "Dưới bên trái"
         },
         "value": "left"
@@ -82,6 +90,7 @@
         "id": "center",
         "name": {
           "en": "Bottom centre",
+          "cs": "Uprostřed dole",
           "ar": "أسفل الوسط",
           "es": "Abajo en el centro",
           "de": "Unten mittig",
@@ -94,6 +103,7 @@
           "pt-br": "Embaixo no centro",
           "ru": "Внизу по центру",
           "sv": "Nere i mitten",
+          "tr": "Orta alt",
           "vi": "Dưới ở giữa"
         },
         "value": "center"
@@ -102,6 +112,7 @@
         "id": "right",
         "name": {
           "en": "Bottom right",
+          "cs": "Vpravo dole",
           "ar": "أسفل اليمين",
           "es": "Abajo a la derecha",
           "de": "Unten rechts",
@@ -114,6 +125,7 @@
           "pt-br": "Embaixo à direita",
           "ru": "Внизу справа",
           "sv": "Nere till höger",
+          "tr": "Sağ alt",
           "vi": "Dưới bên phải"
         },
         "value": "right"
@@ -122,6 +134,7 @@
         "id": "clock",
         "name": {
           "en": "Under the clock, moving with it",
+          "cs": "Pod hodinami (posouvají se s nimi)",
           "ar": "تحت الساعة، تتحرك معها",
           "es": "Bajo el reloj, moviéndose con él",
           "de": "Unter der Uhr, mit ihr wandernd",
@@ -134,6 +147,7 @@
           "pt-br": "Embaixo do relógio, acompanhando-o",
           "ru": "Под часами, вместе с ними",
           "sv": "Under klockan, följer med den",
+          "tr": "Saatin altında, onunla birlikte",
           "vi": "Dưới đồng hồ, di chuyển cùng nó"
         },
         "value": "clock"

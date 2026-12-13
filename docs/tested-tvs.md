@@ -1,12 +1,12 @@
 # Tested TVs
 
-Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **104 TVs across 64 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
 * **Older firmware:** webOS 2 and 3 have fewer of LG's services, so readings and controls that rely on them are automatically omitted there.
 
-=== "By series (62)"
+=== "By series (64)"
 
     | Series        | Year | Panel | webOS seen        | Reports |
     | :------------ | :--- | :---- | :---------------- | :------ |
@@ -47,6 +47,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | C2            | 2022 | OLED  | 7.3, 9.2, 10.3    | 5       |
     | G2            | 2022 | OLED  | 7.4, 10.3         | 2       |
     | QNED82        | 2022, 2025 | LCD   | 7.6, 10.3         | 2       |
+    | UQ75          | 2022 | LCD   | 7.6               | 1       |
     | UQ80          | 2022 | LCD   | 7.6               | 2       |
     | LX3           | 2022 | OLED  | —                 | 1       |
     | SQ700S        | 2022 | LCD   | 7.0               | 1       |
@@ -56,6 +57,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | G3            | 2023 | OLED  | 8.4, 11           | 2       |
     | UR80          | 2023 | LCD   | 10.3              | 1       |
     | QNED80        | 2022, 2023 | LCD   | 7.6, 10.3         | 2       |
+    | QNED81        | 2023 | LCD   | 10.3              | 1       |
     | B4            | 2024 | OLED  | 9, 10.3           | 2       |
     | C4            | 2024 | OLED  | 9 – 10            | 5       |
     | G4            | 2024 | OLED  | 10                | 2       |
@@ -73,7 +75,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (102)"
+=== "All reports (104)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -88,7 +90,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | OLED65B7V-Z | 3.9.3        | 06.10.65 | OLED  | No SoC temperature or eMMC wear readings                       |
     | 55SJ800V-ZB | 3.9.3        | 06.10.65 | LCD   | Working fine                                                   |
     | 43UJ634V-ZD | 3.9.3        | 06.10.70 | LCD   | Rooted with dejavuln-autoroot; tracking and ads disabled       |
-    | 60UJ6519-ZA | 3.9.3        | 06.10.75 | LCD   | Glasshouse Home opens from Home, after LG's ribbon for about a second ([#1222](https://github.com/rorygallagher2024/glasshouse/issues/1222)) |
+    | 60UJ6519-ZA | 3.9.3        | 06.10.75 | LCD   |                                                                |
     | 43UJ750V-ZB | 3.9.3        | 06.10.65 | LCD   | Glasshouse Home, Minimal, photos, weather and the Magic Remote confirmed ([#1573](https://github.com/rorygallagher2024/glasshouse/issues/1573)) |
     | OLED65C8PUA | 4.4.0        | 05.50.15 | OLED  | No `getAdid` on this firmware                                  |
     | OLED65B8SLC | 4.4.3        | 05.50.70 | OLED  | Everything works. Misses a few metrics found on newer versions |
@@ -129,6 +131,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | 50QNED80UQA | 7.6.0        | 04.60.85 | LCD   | Rooted with slopbro; SSH install; telemetry disabled and ad blocker confirmed |
     | 65UQ801C0SB | 7.6.0        | 04.60.90 | LCD   | Rooted with slopbro; SSH install; Glasshouse Home confirmed    |
     | 50UQ8050PSB | 7.6.0        | 04.60.90 | LCD   | Glasshouse Bar and the input bar confirmed ([#1503](https://github.com/rorygallagher2024/glasshouse/issues/1503), [#1504](https://github.com/rorygallagher2024/glasshouse/issues/1504)) |
+    | 43UQ7500PSF | 7.6.0        | 04.60.92 | LCD   | Rooted with flipperbro; webOS TV Lite; dashboard, privacy, ad blocker (Ads & telemetry), services, preload, remote keys and standalone Glasshouse Home confirmed ([#1982](https://github.com/rorygallagher2024/glasshouse/pull/1982), [#1983](https://github.com/rorygallagher2024/glasshouse/issues/1983)); kernel has no ip_tables |
     | OLED42C3PUA | 8.3.1        | 03.33.25 | OLED  | First webOS 8 report                                           |
     | OLED77G3PUA | 8.4.0        | 13.40.76 | OLED  | Glasshouse Bar confirmed; Glasshouse Home not taken as Home ([#1493](https://github.com/rorygallagher2024/glasshouse/issues/1493)) |
     | OLED42C24LA | 9.2.2        | 23.25.55 | OLED  | Rooted with jsbro-autoroot                                     |
@@ -162,6 +165,7 @@ Confirmed on **102 TVs across 62 series** running **webOS 2.2 through 11** (LG's
     | OLED65B2PUA | 10.3.2       | 33.31.75 | OLED  | Rooted with Homebrew Channel; SSH install; Glasshouse Home and HDMI confirmed working after reboot |
     | OLED77B46LA | 10.3.2       | 33.31.75 | OLED  | Rooted with WTFBro; SSH install; Glasshouse Home, eARC audio and the input bar confirmed ([#1572](https://github.com/rorygallagher2024/glasshouse/issues/1572)) |
     | 55QNED80SRA | 10.3.2       | 33.31.75 | LCD   | Rooted with slopbro; SSH install; Glasshouse Home, privacy switches and app installs confirmed |
+    | 75QNED81SRA | 10.3.2       | 33.31.75 | LCD   | Glasshouse Home, MQTT bridge, Home Assistant entities on the bar and ad blocking confirmed ([#2114](https://github.com/rorygallagher2024/glasshouse/issues/2114)) |
     | 75QNED86T6A | 10.3.2       | 33.31.75 | LCD   | Rooted with slopbro; SSH install; MQTT bridge confirmed; SoC temperature and eMMC wear reported; app install through the dashboard confirmed |
     | 55UA75006LA | 10.3.2       | 33.31.80 | LCD   | Rooted with slopbro; SSH install; Glasshouse Home and MQTT bridge confirmed; SoC temperature and eMMC wear reported |
     | OLED65G5WUA | 10           | 33.30.69 | OLED  | No screen saver tab; volume stuck at +10 on optical output     |
@@ -204,10 +208,10 @@ Only Glasshouse Bar and the input bar are refused anywhere, and each refusal com
 **webOS 3: no remote key filters.** Both bars are opened by LG's remote key filters: files the TV's compositor loads that say which app a key opens, where Glasshouse points the Home or Input key at its own app. webOS 3 has none. A 60UJ6519-ZA (webOS 3.9.3) had no `KeyFilters` folder and no setting for one, and every Home press opened LG's ribbon ([details](development/TV-RESEARCH.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393)).
 *The lead:* Glasshouse Home gets around this on webOS 3 by reading the Home press from the remote's input device and opening over LG's ribbon. The bars could do the same, with LG's own list or ribbon opening underneath; no one has tried it yet.
 
-**webOS 3: LG's ribbon before Glasshouse Home.** Glasshouse Home works on webOS 3, but because it reads the Home press alongside LG's compositor rather than before it, LG's ribbon shows for about a second first, each time Home is pressed. Taking the press first would mean holding the remote's input devices exclusively and passing every other key back through `/dev/uinput`. On a 60UJ6519 the compositor has every input device open, `/dev/uinput` is there, and the TV's Python has no `fcntl`, so it would take a small native program ([details](development/TV-RESEARCH.md#no-remote-key-filters-on-webos-3-60uj6519-za-webos-393)). It is left for a contributor with a webOS 3 TV, who can try it on their own; see [the help-wanted issue](https://github.com/rorygallagher2024/glasshouse/issues?q=is%3Aissue+label%3A%22help+wanted%22+webOS+3).
+**webOS 3: Home before LG's ribbon.** Glasshouse takes the Home press before LG's compositor sees it: a small native program holds the Magic Remote's input device (`LGE M-RCU - Builtin [0]`) exclusively and passes every other key on to its sibling (`[1]`), and does the same for the standard IR remote (`LGE RCU` into `LGE Simple Premium`, where present, briefly passing unsupported keys straight through `LGE RCU`), so Home opens Glasshouse Home straight away. Nothing needs switching on. Holding Home still opens LG's ribbon, and three quick presses give the remotes back to LG until Glasshouse Home is switched off and on again or Glasshouse restarts. On a 60UJ6519-ZA (webOS 3.9.3) every other key worked as before, and Home worked after waking the TV and within a few seconds of a cold boot ([#1222](https://github.com/rorygallagher2024/glasshouse/issues/1222)). The program is adapted from the relay of [Home Helper](https://github.com/TheoGal/lg-homehelper) ([#1522](https://github.com/rorygallagher2024/glasshouse/issues/1522)). Where a TV has no `LGE Simple Premium` device, the standard remote's Home is read alongside LG's compositor instead, so LG's ribbon still shows for about a second first.
 
 **webOS 11 and later: the keys are LG's own.** The key filters became native libraries with no file to add to. On a C5 (webOS 11.2.0) Home always launched LG's Home app, and Input always opened LG's input picker, whatever the settings held ([details](development/TV-RESEARCH.md#native-key-filters-c5-webos-1120)). Glasshouse Home still works there because it takes the place of LG's Home app itself. webOS 12 and later are taken to be the same, but no one has looked.
-*Since then:* Glasshouse changes a few bytes of LG's key handler library, in a copy mounted over it, on a TV whose build it lists, so the Guide key opens Glasshouse Home's guide and the Input key opens the input bar there (an OLED48C31LA, firmware 44.00.92, and an OLED65C35LA, firmware 43.21.71, so far). The Home key of such a build opens Glasshouse Bar in the same way, through LG's `libsystemUI.so`, and the bars on other builds are not offered ([details](development/TV-RESEARCH.md#the-input-keys-launch-native-key-filters-oled48c31la-webos-1120-firmware-440092)).
+*Since then:* Glasshouse changes a few bytes of LG's key handler library, in a copy mounted over it, on a TV whose build it lists, so the Guide key opens the Glasshouse IPTV guide and the Input key opens the input bar there (an OLED48C31LA, firmware 44.00.92, and an OLED65C35LA, firmware 43.21.71, so far). The Home key of such a build opens Glasshouse Bar in the same way, through LG's `libsystemUI.so`, and the bars on other builds are not offered ([details](development/TV-RESEARCH.md#the-input-keys-launch-native-key-filters-oled48c31la-webos-1120-firmware-440092)).
 *The lead:* the TV logs every button press by name as it happens, and Glasshouse already acts on that log for the Netflix and AI buttons, with an app in front 0.6 to 1 second after the press. A bar opened that way would follow LG's picker or Home rather than replace it.
 
 ## webOS version numbers

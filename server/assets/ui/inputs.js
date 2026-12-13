@@ -290,6 +290,14 @@ function noSignalScreens(ns, mode) {
       desc: t('inputs.noSignal.artDesc2', 'The picture frame’s pictures, with “No Signal” on each picture’s label.'),
       preview: '/assets/screensaver-previews/art.jpg' });
   }
+  // One card for Glasshouse's own screen savers; which one is picked beside the stage.
+  const savers = Array.isArray(ns.savers) ? ns.savers : [];
+  if (savers.length) {
+    const picked = savers.find(s => s.id === mode) || savers.find(s => s.id === nsLastSaver()) || savers.find(s => s.saver === 'veils') || savers[0];
+    list.push({ id: mode.indexOf('saver-') === 0 ? mode : picked.id, card: 'saver', name: t('inputs.noSignal.saver', 'A screen saver'),
+      desc: t('inputs.noSignal.saverDesc', 'One of Glasshouse’s screen savers, with “No Signal” drifting over it.'),
+      meta: `<div class="ss-meta">${esc(picked.label)}</div>`, preview: picked.preview });
+  }
   (Array.isArray(ns.customScreens) ? ns.customScreens : []).forEach(s => {
     const bits = [
       s.author ? t('ss.by', 'by {author}', { author: s.author }) : '',
@@ -304,6 +312,11 @@ function noSignalScreens(ns, mode) {
       preview: nsPreviewUrl(s.preview || nsCommunityPreviews[s.id] || ''), community: true });
   });
   return list;
+}
+
+// The screen saver last picked for No Signal, offered again when its card is chosen.
+function nsLastSaver() {
+  try { return localStorage.getItem('nosignalSaver') || ''; } catch (e) { return ''; }
 }
 
 function nsSyncCommunityPreviews(items) {
@@ -355,6 +368,16 @@ function renderNoSignal() {
   const frame = q('inputs-frame');
   frame.hidden = mode !== 'art';
   if (!frame.hidden && typeof frameLoad === 'function') frameLoad(true);
+  // While a screen saver is: which one, from Glasshouse's own that can be.
+  const saverRow = q('inputs-saver');
+  saverRow.hidden = mode.indexOf('saver-') !== 0;
+  if (!saverRow.hidden) {
+    const sel = q('ns-saver-sel');
+    const opts = (ns.savers || []).map(s => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
+    if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
+    sel.value = mode;
+    sel.disabled = locked;
+  }
   const desc = q('inputs-nosignal-desc');
   q('ns-hero-foot').hidden = !ns.restartPending;
   desc.textContent = !ns.restartPending ? ''
@@ -417,7 +440,8 @@ let inputsNsSwitching = false;
 async function setNoSignal(mode) {
   const ns = (inputsData && inputsData.noSignal) || {};
   const cur = ns.mode || (ns.on ? 'plain' : 'lg');
-  const isCustom = typeof mode === 'string' && mode.indexOf('user-') === 0;
+  const isCustom = typeof mode === 'string' && (mode.indexOf('user-') === 0 || mode.indexOf('saver-') === 0);
+  if (typeof mode === 'string' && mode.indexOf('saver-') === 0) { try { localStorage.setItem('nosignalSaver', mode); } catch (e) {} }
   const next = mode === 'icon' || mode === 'plain' || mode === 'art' || isCustom ? mode : 'lg';
   if (cur === next || inputsNsSwitching) return;
   inputsNsSwitching = true;

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "name": {
     "en": "Currents",
+    "cs": "Proudy",
     "es": "Corrientes",
     "fi": "Virtaukset",
     "hu": "Áramlatok",
@@ -12,10 +13,12 @@
     "pt-br": "Correntes",
     "ru": "Течения",
     "sv": "Strömmar",
+    "tr": "Akıntılar",
     "vi": "Dòng chảy"
   },
   "description": {
     "en": "Streams of light flowing along a slowly changing wind on black.",
+    "cs": "Proudy světla, které na černém pozadí unáší pomalu se měnící vítr.",
     "es": "Corrientes de luz que fluyen con un viento que cambia despacio, sobre negro.",
     "fi": "Valovirtoja, jotka kulkevat hitaasti muuttuvan tuulen mukana mustalla taustalla.",
     "hu": "Fénypatakok áramlanak egy lassan változó szél mentén fekete háttéren.",
@@ -25,6 +28,7 @@
     "pt-br": "Fluxos de luz que seguem um vento em lenta mudança sobre o preto.",
     "ru": "Потоки света текут по медленно меняющемуся ветру на чёрном фоне.",
     "sv": "Ljusströmmar som flyter med en långsamt skiftande vind på svart.",
+    "tr": "Siyah üzerinde yavaşça değişen bir rüzgârla akan ışık dereleri.",
     "vi": "Những dải sáng trôi theo luồng gió đổi chiều chậm rãi trên nền đen."
   },
   "license": "MIT",

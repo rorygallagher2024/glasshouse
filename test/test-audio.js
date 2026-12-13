@@ -590,6 +590,18 @@ add('B8 reads active system audio codec and sample rate from /proc/lg/amst0', fu
   assert.deepEqual(st.live.input, { codec: 'AAC', sampleRate: 44100 });
 });
 
+add('B8 app audio shows neither the DSP working channel count nor its fixed avgBitRate', function () {
+  c9Setup();
+  mock.files['/proc/lg/amst0/status'] = 'AUDIO DSP F/W Ver : 04.00.27. .00\nMain Decoder      : 1\n';
+  mock.files['/proc/lg/amst0/dec1/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_SYSTEM\ncodec:           AUD_CODEC_AAC\n' +
+    'samplingFreq:    48000\navgBitRate:      128000\nchannels:        8\nbitPerSample:    32\n';
+  mock.files['/proc/lg/amst0/ren1/status'] = 'bStarted:        ON\ninput:           AUD_INPUT_SYSTEM\nsamplingFreq:    48000\nchannels:        8\nbSetMainRen:     1\n';
+}, function (code, st) {
+  assert.strictEqual(code, 200);
+  assert.deepEqual(st.live.input, { codec: 'AAC', sampleRate: 48000 });
+  assert.strictEqual(st.live.signal, null);
+});
+
 add('B8 reports no live audio when /proc/lg/amst0 decoders are off', function () {
   c9Setup();
   mock.files['/proc/lg/amst0/status'] = 'AUDIO DSP F/W Ver : 04.00.27. .00\nMain Decoder      : 1\n';

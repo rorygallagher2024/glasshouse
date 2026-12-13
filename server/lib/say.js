@@ -22,8 +22,9 @@ var path = require('path');
 var DISPLAY_FIELDS = {
   error: 1, note: 1, label: 1, name: 1, detail: 1, desc: 1, description: 1,
   title: 1, badge: 1, message: 1, hint: 1, limitTrackingLabel: 1, limitTrackingDetail: 1,
-  // A Home Assistant tile's reading and the line under it (lib/habar.js).
-  valueText: 1, subText: 1,
+  // A Home Assistant tile's reading and the line under it, and on its card
+  // what a climate device is doing and its modes in words (lib/habar.js).
+  valueText: 1, subText: 1, actionText: 1, modeText: 1, hvacModeLabels: 1, labels: 1,
   // What an Ask on the TV progress card says once done (lib/ask.js progress).
   doneText: 1,
   // Lists of the names above, which a page joins into a sentence.
