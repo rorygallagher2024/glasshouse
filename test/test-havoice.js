@@ -281,7 +281,7 @@ step(function (done) {
 // then sendCommand 0; each "sending" is read from the buffer, the release
 // sends sendCommand 1, and "free" is never sent, as the buffer is nlp's too.
 function initMrcu(extra) {
-  var o = { luna: luna, subscription: Subscription, ha: ha, voiceInputBin: path.join(dir, 'none'), mrcuBin: mrcuBin, shmDir: shmDir, connect: connect, micRetryMs: 30 };
+  var o = { luna: luna, subscription: Subscription, ha: ha, voiceInputBin: path.join(dir, 'none'), mrcuBin: mrcuBin, shmDir: shmDir, mrcuStartDelayMs: 0, connect: connect, micRetryMs: 30 };
   Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
   haVoice.init(o);
   answers['com.webos.service.mrcu/voice/setSharedMemory'] = { returnValue: true, shm_name: 'libMRCU-shm-0', shm_size: 3072 };
@@ -312,6 +312,9 @@ step(function (done) {
       assert.strictEqual(runs[0].audio[0].length, 3072);
       assert.strictEqual(runs[0].audio[0].readInt16LE(0), -4000, 'read from the buffer');
       assert.strictEqual(runs[0].audio[7].readInt16LE(2), 4007, 'and copied, not the buffer read into next');
+      var card = haVoice.cardState();
+      assert.ok(card.ok && card.card && card.card.state === 'listening', 'the card\'s state is there for the bar\'s app (webOS 4)');
+      assert.ok(card.labels.listening && card.labels.thinking);
       settle(function () {
         assert.ok(states.some(function (st) { return st.state === 'listening' && st.level > 0.5; }), 'the voice\'s level reaches the card');
         haVoice.release(31, function () {

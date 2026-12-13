@@ -3273,6 +3273,11 @@ function handleRequest(req, res) {
       volumeOverlayModule.passKey(body && body.keyCode, function (r) { send(res, 200, JSON.stringify(r)); });
     });
   }
+  // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).
+  if (pathname === '/api/havoice/card' && req.method === 'GET') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return send(res, 200, JSON.stringify(haVoiceModule.cardState()));
+  }
   if (pathname === '/api/havoice' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return readJsonBody(req, res, function (body) {

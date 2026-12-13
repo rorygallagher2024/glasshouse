@@ -46,6 +46,11 @@ var MRCU_BIN = '/usr/sbin/lginput2';
 var SHM_DIR = '/dev/shm';
 var SHM_NAME = /^libMRCU-shm-\d+$/;
 var SHM_SIZE = 3072;
+// The remote leaves its microphone shut when sendCommand 0 reaches it just
+// after the button's own press (about 60 ms later on a B8), and opens it when
+// the command comes a while after: so the start waits this long after the press.
+var MRCU_START_DELAY_MS = 600;
+var mrcuStartDelayMs = MRCU_START_DELAY_MS;
 var SAMPLE_RATE = 16000;
 // Shorter than this is a tap: nothing is sent, and the card says to hold it.
 var MIN_SPEECH_BYTES = SAMPLE_RATE * 2 * 0.4;
@@ -76,6 +81,8 @@ var session = null;
 var sessionNo = 0;
 var writing = false;
 var pending = null;
+// The card's last state, for the input bar's app, which draws the card where the filter cannot (webOS 4).
+var latest = null;
 
 function init(opts) {
   opts = opts || {};
@@ -86,6 +93,7 @@ function init(opts) {
   inputBin = opts.voiceInputBin || VOICE_INPUT_BIN;
   mrcuBin = opts.mrcuBin || MRCU_BIN;
   shmDir = opts.shmDir || SHM_DIR;
+  mrcuStartDelayMs = typeof opts.mrcuStartDelayMs === 'number' ? opts.mrcuStartDelayMs : MRCU_START_DELAY_MS;
   netConnect = opts.connect || net.connect;
   micWaitMs = typeof opts.micWaitMs === 'number' ? opts.micWaitMs : MIC_WAIT_MS;
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
@@ -93,6 +101,7 @@ function init(opts) {
   settingsFile = opts.stateDir ? path.join(opts.stateDir, 'havoice.json') : '';
   writing = false;
   pending = null;
+  latest = null;
 }
 
 /*
@@ -242,6 +251,7 @@ function setPipeline(id, cb) {
  */
 function show(state) {
   state.at = Date.now();
+  latest = state;
   pending = state;
   if (writing || !lunaFn) return;
   var next = pending;
@@ -281,6 +291,7 @@ function press(n, cb) {
   stopSession();
   var s = session = {
     press: n,
+    pressedAt: Date.now(),
     no: ++sessionNo,
     bytes: 0,
     listening: true,
@@ -393,11 +404,15 @@ function openMrcu(s) {
     var fd;
     try { fd = fs.openSync(path.join(shmDir, name), 'r'); } catch (e) { s.opening = false; return micRetry(s, e.code || e.message); }
     s.shm = { fd: fd, buf: allocBuffer(SHM_SIZE) };
-    lunaFn(MRCU + '/voice/sendCommand', { command: 0 }, function (c) {
-      s.opening = false;
-      if (session !== s || !s.listening) return;
-      if (!c || c.returnValue === false) { closeShm(s); return micRetry(s, 'start refused (' + (c && c.errorText || 'no answer') + ')'); }
-      if (s.tries > 1) console.log('havoice: the remote\'s microphone answered at try ' + s.tries);
+    var wait = Math.max(0, s.pressedAt + mrcuStartDelayMs - Date.now());
+    later(s, wait, function () {
+      if (!s.listening || !s.shm) return;
+      lunaFn(MRCU + '/voice/sendCommand', { command: 0 }, function (c) {
+        s.opening = false;
+        if (session !== s || !s.listening) return;
+        if (!c || c.returnValue === false) { closeShm(s); return micRetry(s, 'start refused (' + (c && c.errorText || 'no answer') + ')'); }
+        if (s.tries > 1) console.log('havoice: the remote\'s microphone answered at try ' + s.tries);
+      });
     });
   });
 }
@@ -525,8 +540,20 @@ function stopSession() {
   endSession(s);
 }
 
+/*
+ * The card's last state ({ state, session, level, heard, reply, at }, or
+ * null), with the labels the card shows while listening and thinking.
+ */
+function cardState() {
+  return { ok: true, card: latest, labels: {
+    listening: msg('srv.haVoice.listening', 'Listening\u2026'),
+    thinking: msg('srv.haVoice.thinking', 'Thinking\u2026')
+  } };
+}
+
 module.exports = {
   init: init,
+  cardState: cardState,
   available: available,
   supported: supported,
   status: status,
