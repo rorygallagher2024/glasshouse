@@ -2507,6 +2507,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .audio-spk.on{fill:var(--green);stroke:var(--green);opacity:.95}
 .audio-chmap-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
 .audio-chmap-label{font-size:13px;font-weight:500;color:var(--w90)}
+#audio-output-preference button:disabled{pointer-events:none}
 #audio-settings .pv-g{margin:26px 0 4px}
 .audio-formats-wrap{overflow-x:auto;margin:20px 0 10px}
 .audio-formats{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
