@@ -92,9 +92,9 @@ function createUI() {
     });
   };
   ui.imageReply = function () { return Promise.resolve(reply(true, png)); };
-  ui.listReply = function () { return Promise.resolve(reply(true, { ok: true, enabled: ui.enabled !== false, here: ui.here !== false, writable: ui.here !== false && ui.writable, disablePending: ui.disablePending, screenshots: ui.listed, maxBytes: ui.maxBytes })); };
+  ui.listReply = function () { return Promise.resolve(reply(true, { ok: true, enabled: ui.enabled !== false, here: ui.here !== false, writable: ui.writable, disablePending: ui.disablePending, screenshots: ui.listed, maxBytes: ui.maxBytes })); };
   ui.context = vm.createContext({
-    document: document, activeTab: 'tools', q: ui.q, token: '', Date: ClockDate,
+    document: document, activeTab: 'tools', toolsSubView: 'screenshots', q: ui.q, token: '', Date: ClockDate,
     t: function (key, english, vars) { return english.replace(/\{(\w+)\}/g, function (_, name) { return vars[name]; }); },
     AbortController: function () { this.signal = {}; this.abort = function () { this.signal.aborted = true; ui.aborted++; }; },
     setTimeout: function (fn, ms) { var timer = { fn: fn, ms: ms, at: now + ms }; ui.timers.push(timer); return timer; },
@@ -282,12 +282,11 @@ function checkDeletion() {
     assert.strictEqual(button(ui, 'delete', 1).textContent, 'Press again');
     press(); assert.strictEqual(ui.writes.length, 1, 'switching targets needs confirmation');
     return ['section', 'tab', 'document'].reduce(function (chain, hidden) { return chain.then(function () {
-      ui.q('disc-screenshots').open = hidden !== 'section';
+      ui.context.toolsSubView = hidden === 'section' ? 'logs' : 'screenshots';
       ui.context.activeTab = hidden === 'tab' ? 'other' : 'tools'; ui.context.document.hidden = hidden === 'document';
-      if (hidden === 'section') ui.q('disc-screenshots').listeners.toggle();
-      else if (hidden === 'document') ui.listeners.visibilitychange();
+      if (hidden === 'document') ui.listeners.visibilitychange();
       else ui.context.updateScreenshots();
-      ui.q('disc-screenshots').open = true; ui.context.activeTab = 'tools'; ui.context.document.hidden = false;
+      ui.context.toolsSubView = 'screenshots'; ui.context.activeTab = 'tools'; ui.context.document.hidden = false;
       return load(ui).then(function () { press(); assert.strictEqual(ui.writes.length, 1, hidden + ' cancels confirmation'); });
     }); }, Promise.resolve());
   }).then(function () {
@@ -378,7 +377,6 @@ function checkSwitch() {
   ui.enabled = false;
   return load(ui).then(function () {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
-    assert.strictEqual(ui.q('screenshots-summary').textContent, 'Off');
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
     assert.strictEqual(ui.images.length, 0);
     ui.enabled = true; ui.here = false;
@@ -387,36 +385,13 @@ function checkSwitch() {
     assert.strictEqual(ui.q('screenshots-body').hidden, true);
     assert.strictEqual(ui.q('screenshots-nothere').hidden, false);
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'On');
-    assert.strictEqual(ui.q('btn_screenshots').disabled, true);
-    ui.context.toggleScreenshotsAllowed();
-    assert.strictEqual(ui.writes.length, 0);
+    assert.strictEqual(ui.q('btn_screenshots').disabled, false, 'the switch works without a token');
     ui.here = true;
     return load(ui);
   }).then(function () {
-    toggle();
-    assert.strictEqual(ui.writes.length, 0, 'first switch-off press never writes');
-    assert.strictEqual(switchButton.textContent, 'Press again');
-    assert.strictEqual(switchButton['aria-label'], 'Press again to delete all screenshots');
-    ui.tick(5000);
     assert.strictEqual(switchButton.textContent, 'On');
-    toggle();
-    assert.strictEqual(ui.writes.length, 0, 'switch-off confirmation expires');
-    ui.context.document.hidden = true;
-    ui.listeners.visibilitychange();
-    ui.context.document.hidden = false;
-    return load(ui);
-  }).then(function () {
-    toggle();
-    assert.strictEqual(ui.writes.length, 0, 'hiding cancels switch-off confirmation');
-    ui.context.deleteScreenshot(ui.q('screenshots-clear'));
-    assert.strictEqual(switchButton.textContent, 'On', 'clear all cancels switch-off confirmation');
-    toggle();
-    assert.strictEqual(ui.q('screenshots-clear').textContent, 'Clear all', 'switch-off cancels clear-all confirmation');
-    return load(ui);
-  }).then(function () {
-    assert.strictEqual(switchButton.textContent, 'Press again', 'polling keeps switch-off confirmation');
     var done = toggle();
-    assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false });
+    assert.deepEqual(ui.writes[0].body, { action: 'enable', on: false }, 'one press switches off');
     ui.enabled = false;
     ui.pending.shift().resolve(reply(true, { ok: true, enabled: false }));
     return done.then(flush);
@@ -442,7 +417,7 @@ function checkSwitch() {
   }).then(function () {
     assert.strictEqual(ui.q('btn_screenshots').textContent, 'Off');
     assert.strictEqual(ui.q('screenshots-switch-message').hidden, true);
-    console.log('  ✓ the switch confirms deletion, shows errors and can retry switching off');
+    console.log('  ✓ one press switches off; the switch shows errors and can retry switching off');
   });
 }
 checkSwitch().then(checkGallery).then(checkViewer).then(checkDeletion).then(checkDownloads).then(function () {

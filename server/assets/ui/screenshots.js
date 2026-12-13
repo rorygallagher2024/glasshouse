@@ -4,12 +4,11 @@ let screenshotsOn = false, screenshotsHere = true;
 let screenshotsDisablePending = false;
 let screenshotTimer = null, screenshotListController = null, screenshotImageController = null;
 let screenshotVersion = '', screenshotUrls = new Map();
-const SCREENSHOT_SWITCH_OFF = 'off';
 let screenshotDeleteId = '', screenshotDeleteUntil = 0, screenshotDeleteTimer = null;
 let screenshotViewerOpener = null;
 
 function screenshotsVisible() {
-  return activeTab === 'tools' && q('disc-screenshots').open && !document.hidden;
+  return activeTab === 'tools' && typeof toolsSubView !== 'undefined' && toolsSubView === 'screenshots' && !document.hidden;
 }
 
 function clearScreenshotGallery() {
@@ -200,8 +199,8 @@ async function loadScreenshots(clearMessage = false) {
     screenshotsHere = result.here !== false;
     if (!screenshotsOn || !screenshotsHere) {
       q('screenshots-body').hidden = true;
-      q('screenshots-nothere').hidden = screenshotsHere;
-      q('screenshots-summary').textContent = screenshotsOn ? '' : t('common.off', 'Off');
+      // Only once they are on: while off there are no images to see.
+      q('screenshots-nothere').hidden = screenshotsHere || !screenshotsOn;
       clearScreenshotDelete();
       renderScreenshotsAllowed();
       clearScreenshotGallery();
@@ -211,10 +210,9 @@ async function loadScreenshots(clearMessage = false) {
     q('screenshots-nothere').hidden = true;
     const images = result.screenshots || [];
     const target = screenshotDeleteId;
-    const canConfirm = target === SCREENSHOT_SWITCH_OFF || (target === '*' ? images.length > 0 : images.some(image => image.id === target));
+    const canConfirm = (target === '*' ? images.length > 0 : images.some(image => image.id === target));
     if (target && (!screenshotWritable || !canConfirm)) clearScreenshotDelete();
     screenshotControls();
-    q('screenshots-summary').textContent = t('tools.screenshots.count', '{n} saved', { n: images.length });
     const total = images.reduce((sum, image) => sum + image.size, 0);
     q('screenshots-storage').textContent = (fmtSize(total) || t('apps.install.kb', '{n} KB', { n: 0 })) + ' / ' + fmtSize(result.maxBytes);
     if (clearMessage || JSON.stringify(images) !== screenshotVersion) renderScreenshots(images);
@@ -231,18 +229,13 @@ async function loadScreenshots(clearMessage = false) {
 // The switch: On or Off, and whether this dashboard may change it.
 function renderScreenshotsAllowed() {
   const btn = q('btn_screenshots');
-  const confirming = screenshotDeleteId === SCREENSHOT_SWITCH_OFF;
-  btn.textContent = confirming ? t('tools.screenshots.pressAgain', 'Press again')
-    : screenshotsDisablePending ? t('tv.apps.install.retry', 'Retry') : screenshotsOn ? t('common.on', 'On') : t('common.off', 'Off');
-  btn.className = 'pill ' + (confirming ? 'warn' : screenshotsOn ? 'good' : 'idle');
-  if (confirming) btn.setAttribute('aria-label', t('tools.screenshots.confirmClear', 'Press again to delete all screenshots'));
-  else btn.removeAttribute('aria-label');
+  btn.textContent = screenshotsDisablePending ? t('tv.apps.install.retry', 'Retry') : screenshotsOn ? t('common.on', 'On') : t('common.off', 'Off');
+  btn.className = 'pill ' + (screenshotsOn ? 'good' : 'idle');
   btn.disabled = screenshotBusy || !screenshotWritable;
 }
 
 async function toggleScreenshotsAllowed() {
   if (!screenshotWritable || screenshotBusy || !screenshotsVisible()) return;
-  if (screenshotsOn && !confirmScreenshotDelete(SCREENSHOT_SWITCH_OFF)) return;
   const on = !screenshotsOn && !screenshotsDisablePending;
   clearScreenshotDelete();
   screenshotBusy = true;
@@ -324,5 +317,4 @@ async function downloadScreenshot(button) {
   } finally { button.disabled = false; }
 }
 
-q('disc-screenshots').addEventListener('toggle', updateScreenshots);
 document.addEventListener('visibilitychange', updateScreenshots);

@@ -3291,9 +3291,13 @@
   </div>
 </section>
 
-<section class="panel" id="toolspane" role="tabpanel" hidden>
-  <details class="pv-d" id="disc-screenshots">
-    <summary><span data-t="tools.screenshots.title">Screenshots</span> <span class="cur" id="screenshots-summary">&mdash;</span></summary>
+<section class="panel" id="toolspane" role="tabpanel" data-tools-view="logs" hidden>
+  <div class="catalog-seg home-subnav tools-subnav" id="tools-subnav" role="group" aria-label="Tools" data-t-aria-label="tab.tools">
+    <button type="button" class="home-sub-btn on" data-tools-view="logs" aria-pressed="true" onclick="setToolsSubView('logs')" data-t="tools.title">System logs</button>
+    <button type="button" class="home-sub-btn" data-tools-view="screenshots" aria-pressed="false" onclick="setToolsSubView('screenshots')" data-t="tools.screenshots.title">Screenshots</button>
+  </div>
+
+  <div id="tools-screenshots" data-tools-sub="screenshots">
     <div class="prot-table">
       <div class="prot-row">
         <div class="prot-main">
@@ -3318,9 +3322,9 @@
     <div class="sub" id="screenshots-message" role="status" aria-live="polite"></div>
     <div class="screenshot-gallery" id="screenshots-gallery"></div>
     </div>
-  </details>
+  </div>
 
-  <div class="pv-sec adv-sec" data-t="tools.title">System logs</div>
+  <div id="tools-logs" data-tools-sub="logs">
   <div class="pv-sub" data-t="tools.desc">Logs from the TV, Glasshouse and the TV's hardware, for troubleshooting.</div>
   <div class="pv-sub" id="tools-fwd" hidden></div>
 
@@ -3396,6 +3400,7 @@
       <div class="tools-term-empty" data-t="tools.loading">Loading system logs...</div>
     </div>
     <button type="button" class="tools-jump" id="tools-scroll-btn" onclick="scrollToolsToBottom()" hidden data-t="tools.jumpLatest">Jump to latest &darr;</button>
+  </div>
   </div>
 </section>
 </main>

@@ -62,6 +62,8 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setMetricsSubView === 'function') setMetricsSubView('performance');
 } else if (openSection === 'watch') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('watch');
+} else if (openSection === 'screenshots') {
+  if (typeof setToolsSubView === 'function') setToolsSubView('screenshots');
 }
 
 // The Control tab's remote sections, named by ?open=, or all three in the remote view.
