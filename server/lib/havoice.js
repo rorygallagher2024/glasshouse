@@ -20,15 +20,37 @@
  * heard, reply, at }, which the filter follows to draw the card
  * (lib/voicecard): listening with the microphone's level, thinking with what
  * was heard, then done with the answer, or error.
+ *
+ * webOS 4 has no voice input service (a B8, webOS 4.4.3). There the remote's
+ * microphone comes through lginput2 (com.webos.service.mrcu), the service
+ * LG's voice search (nlp) also reads it from: voice/setSharedMemory "alloc"
+ * names a 3072-byte buffer in /dev/shm, voice/sendCommand 0 starts the remote
+ * streaming and 1 stops it, and voice/subscribeAudioStatus answers
+ * { state: "sending", audioSize: 3072 } each time lginput2 has written the
+ * next 96 ms of 16 kHz, 16-bit mono PCM into the buffer. The buffer is the
+ * one nlp holds: "alloc" only hands back its name, and "free" would unlink
+ * it from under nlp, so it is never sent. The remote's microphone only hears
+ * while its button is held, and it stops by itself after about 15 s.
  */
 var fs = require('fs');
 var net = require('net');
 var path = require('path');
 var msg = require('./say').msg;
+var allocBuffer = require('./util').allocBuffer;
 
 var VOICE_KEY = 'glasshouse.voice';
 var VOICE_INPUT = 'com.webos.service.voiceinput';
 var VOICE_INPUT_BIN = '/usr/sbin/voiceinput';
+var MRCU = 'com.webos.service.mrcu';
+var MRCU_BIN = '/usr/sbin/lginput2';
+var SHM_DIR = '/dev/shm';
+var SHM_NAME = /^libMRCU-shm-\d+$/;
+var SHM_SIZE = 3072;
+// The remote leaves its microphone shut when sendCommand 0 reaches it just
+// after the button's own press (about 60 ms later on a B8), and opens it when
+// the command comes a while after: so the start waits this long after the press.
+var MRCU_START_DELAY_MS = 600;
+var mrcuStartDelayMs = MRCU_START_DELAY_MS;
 var SAMPLE_RATE = 16000;
 // Shorter than this is a tap: nothing is sent, and the card says to hold it.
 var MIN_SPEECH_BYTES = SAMPLE_RATE * 2 * 0.4;
@@ -48,6 +70,8 @@ var lunaFn = null;
 var SubscriptionCtor = null;
 var ha = null;
 var inputBin = VOICE_INPUT_BIN;
+var mrcuBin = MRCU_BIN;
+var shmDir = SHM_DIR;
 var netConnect = net.connect;
 var keys = null;
 var settingsFile = '';
@@ -57,6 +81,8 @@ var session = null;
 var sessionNo = 0;
 var writing = false;
 var pending = null;
+// The card's last state, for the input bar's app, which draws the card where the filter cannot (webOS 4).
+var latest = null;
 
 function init(opts) {
   opts = opts || {};
@@ -65,6 +91,9 @@ function init(opts) {
   SubscriptionCtor = opts.subscription || null;
   ha = opts.ha || null;
   inputBin = opts.voiceInputBin || VOICE_INPUT_BIN;
+  mrcuBin = opts.mrcuBin || MRCU_BIN;
+  shmDir = opts.shmDir || SHM_DIR;
+  mrcuStartDelayMs = typeof opts.mrcuStartDelayMs === 'number' ? opts.mrcuStartDelayMs : MRCU_START_DELAY_MS;
   netConnect = opts.connect || net.connect;
   micWaitMs = typeof opts.micWaitMs === 'number' ? opts.micWaitMs : MIC_WAIT_MS;
   micRetryMs = typeof opts.micRetryMs === 'number' ? opts.micRetryMs : MIC_RETRY_MS;
@@ -72,15 +101,26 @@ function init(opts) {
   settingsFile = opts.stateDir ? path.join(opts.stateDir, 'havoice.json') : '';
   writing = false;
   pending = null;
+  latest = null;
 }
 
 /*
- * Whether this TV can have it: LG's voice input, which the remote's
- * microphone comes through, and a key filter that can hold the key and draw
- * the card (lib/remotekeys). Elsewhere every part of it stays hidden.
+ * Where the remote's microphone comes from: 'voiceinput' (LG's voice input,
+ * webOS 5 and later), 'mrcu' (lginput2's voice buffer, webOS 4) or ''.
+ */
+function micSource() {
+  if (fs.existsSync(inputBin)) return 'voiceinput';
+  if (fs.existsSync(mrcuBin)) return 'mrcu';
+  return '';
+}
+
+/*
+ * Whether this TV can have it: a way to the remote's microphone, and a key
+ * filter that can hold the key and draw the card (lib/remotekeys). Elsewhere
+ * every part of it stays hidden.
  */
 function supported() {
-  if (!fs.existsSync(inputBin)) return false;
+  if (!micSource()) return false;
   return !keys || !keys.haVoiceKeyable || keys.haVoiceKeyable();
 }
 
@@ -211,6 +251,7 @@ function setPipeline(id, cb) {
  */
 function show(state) {
   state.at = Date.now();
+  latest = state;
   pending = state;
   if (writing || !lunaFn) return;
   var next = pending;
@@ -250,11 +291,14 @@ function press(n, cb) {
   stopSession();
   var s = session = {
     press: n,
+    pressedAt: Date.now(),
     no: ++sessionNo,
     bytes: 0,
     listening: true,
+    source: micSource(),
     sub: null,
     sock: null,
+    shm: null,
     run: null,
     heard: '',
     levelAt: 0,
@@ -274,7 +318,7 @@ function press(n, cb) {
   openMic(s);
   later(s, MAX_LISTEN_MS, function () { stopListening(s); });
   later(s, micWaitMs + 500, function () {
-    if (s.listening && !s.sock) micFailed(s, 'no answer');
+    if (s.listening && !micOpen(s)) micFailed(s, 'no answer');
   });
   cb({ ok: true });
 }
@@ -301,6 +345,7 @@ function later(s, ms, fn) {
 function openMic(s) {
   s.tries = (s.tries || 0) + 1;
   s.opening = true;
+  if (s.source === 'mrcu') return openMrcu(s);
   if (!lunaFn) return startMic(s);
   lunaFn(VOICE_INPUT + '/stopStreaming', { deviceType: 'remote' }, function () { startMic(s); });
 }
@@ -319,7 +364,83 @@ function startMic(s) {
 function micRetry(s, why) {
   if (s.sub) { s.sub.stop(); s.sub = null; }
   if (Date.now() + micRetryMs > s.micUntil) return micFailed(s, why);
-  later(s, micRetryMs, function () { if (s.listening && !s.sock && !s.sub && !s.opening) openMic(s); });
+  later(s, micRetryMs, function () { if (s.listening && !micOpen(s) && !s.sub && !s.opening) openMic(s); });
+}
+
+// Whether the microphone's audio has a way in: LG's socket, or lginput2's buffer.
+function micOpen(s) {
+  return !!(s.sock || s.shm);
+}
+
+// Audio from the microphone, from either source: on to Home Assistant, and its level to the card.
+function audioIn(s, chunk) {
+  if (session !== s || !s.listening) return;
+  s.bytes += chunk.length;
+  s.run.audio(chunk);
+  s.peak = Math.max(s.peak, levelOf(chunk));
+  var now = Date.now();
+  if (now - s.levelAt >= LEVEL_EVERY_MS) {
+    s.levelAt = now;
+    show({ state: 'listening', session: s.no, level: Math.round(s.peak * 100) / 100 });
+    s.peak = 0;
+  }
+}
+
+/*
+ * webOS 4: the status subscription first, so no block is missed, then the
+ * buffer's name, then the remote is told to stream. Each "sending" is read
+ * from the buffer at once, as lginput2 writes the next block over it.
+ */
+function openMrcu(s) {
+  var sub = s.sub = new SubscriptionCtor(MRCU + '/voice/subscribeAudioStatus', { subscribe: true }, null, {
+    message: function (r) { if (s.sub === sub) mrcuMessage(s, r); },
+    close: function () { if (s.sub === sub && session === s && s.listening) { if (micOpen(s)) stopListening(s); else micRetry(s, 'closed'); } }
+  });
+  sub.start();
+  lunaFn(MRCU + '/voice/setSharedMemory', { command: 'alloc' }, function (r) {
+    if (session !== s || !s.listening || s.sub !== sub) return;
+    var name = r && r.returnValue !== false && typeof r.shm_name === 'string' ? r.shm_name : '';
+    if (!SHM_NAME.test(name)) { s.opening = false; return micRetry(s, 'no buffer (' + (r && (r.errorText || r.shm_name) || 'no answer') + ')'); }
+    var fd;
+    try { fd = fs.openSync(path.join(shmDir, name), 'r'); } catch (e) { s.opening = false; return micRetry(s, e.code || e.message); }
+    s.shm = { fd: fd, buf: allocBuffer(SHM_SIZE) };
+    var wait = Math.max(0, s.pressedAt + mrcuStartDelayMs - Date.now());
+    later(s, wait, function () {
+      if (!s.listening || !s.shm) return;
+      lunaFn(MRCU + '/voice/sendCommand', { command: 0 }, function (c) {
+        s.opening = false;
+        if (session !== s || !s.listening) return;
+        if (!c || c.returnValue === false) { closeShm(s); return micRetry(s, 'start refused (' + (c && c.errorText || 'no answer') + ')'); }
+        if (s.tries > 1) console.log('havoice: the remote\'s microphone answered at try ' + s.tries);
+      });
+    });
+  });
+}
+
+function mrcuMessage(s, r) {
+  if (session !== s || !r || !s.listening) return;
+  if (r.returnValue === false) {
+    if (micOpen(s)) return stopListening(s);
+    return micRetry(s, (r.errorCode || '') + ' ' + (r.errorText || ''));
+  }
+  if (r.state !== 'sending' || !s.shm) return;
+  var size = Math.min(Number(r.audioSize) || 0, SHM_SIZE);
+  // The remote stopped by itself (its own limit, or it went out of reach).
+  if (!size) { if (s.bytes) stopListening(s); return; }
+  var n;
+  try { n = fs.readSync(s.shm.fd, s.shm.buf, 0, size, 0); } catch (e) { return stopListening(s); }
+  if (n > 0) {
+    // Copied: the run may hold it until Home Assistant has started.
+    var chunk = allocBuffer(n);
+    s.shm.buf.copy(chunk, 0, 0, n);
+    audioIn(s, chunk);
+  }
+}
+
+function closeShm(s) {
+  if (!s.shm) return;
+  try { fs.closeSync(s.shm.fd); } catch (e) {}
+  s.shm = null;
 }
 
 function micFailed(s, why) {
@@ -336,18 +457,7 @@ function micMessage(s, r) {
   if (typeof r.socketPath === 'string' && r.socketPath && !s.sock && s.listening) {
     if (s.tries > 1) console.log('havoice: the remote\'s microphone answered at try ' + s.tries);
     var sock = s.sock = netConnect(r.socketPath);
-    sock.on('data', function (chunk) {
-      if (session !== s || !s.listening) return;
-      s.bytes += chunk.length;
-      s.run.audio(chunk);
-      s.peak = Math.max(s.peak, levelOf(chunk));
-      var now = Date.now();
-      if (now - s.levelAt >= LEVEL_EVERY_MS) {
-        s.levelAt = now;
-        show({ state: 'listening', session: s.no, level: Math.round(s.peak * 100) / 100 });
-        s.peak = 0;
-      }
-    });
+    sock.on('data', function (chunk) { audioIn(s, chunk); });
     sock.on('error', function () { if (session === s && s.listening) stopListening(s); });
     sock.on('end', function () { if (session === s && s.listening) stopListening(s); });
   }
@@ -358,6 +468,12 @@ function micMessage(s, r) {
 function closeMic(s) {
   if (s.sub) { s.sub.stop(); s.sub = null; }
   if (s.sock) { try { s.sock.destroy(); } catch (e) {} s.sock = null; }
+  if (s.source === 'mrcu') {
+    // Stopped, never freed: the buffer is nlp's too.
+    closeShm(s);
+    if (lunaFn) lunaFn(MRCU + '/voice/sendCommand', { command: 1 }, function () {});
+    return;
+  }
   if (lunaFn) lunaFn(VOICE_INPUT + '/stopStreaming', { deviceType: 'remote' }, function () {});
 }
 
@@ -424,8 +540,20 @@ function stopSession() {
   endSession(s);
 }
 
+/*
+ * The card's last state ({ state, session, level, heard, reply, at }, or
+ * null), with the labels the card shows while listening and thinking.
+ */
+function cardState() {
+  return { ok: true, card: latest, labels: {
+    listening: msg('srv.haVoice.listening', 'Listening\u2026'),
+    thinking: msg('srv.haVoice.thinking', 'Thinking\u2026')
+  } };
+}
+
 module.exports = {
   init: init,
+  cardState: cardState,
   available: available,
   supported: supported,
   status: status,

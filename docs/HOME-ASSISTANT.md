@@ -49,6 +49,26 @@ The server saves `config.json` on the TV and restarts itself; the dashboard reco
 
 A live strip from Glasshouse to the broker animates each update, shows the round-trip ping time and reports a refused login or an unreachable broker at once. Once the TV is connected, the settings fold away behind a line naming the broker and the TV's name in Home Assistant, and **Change connection** shows them again.
 
+#### If the TV cannot reach the broker
+
+Measured on an installation where Home Assistant sits behind a reverse proxy. Each of these looks the same from
+the dashboard — a strip that never completes — and neither says what went wrong:
+
+- **Use the broker's own address on the network, not Home Assistant's public name.** The broker address is prefilled
+  from Home Assistant's address above, which is right when that address is the box itself. If it is a name that
+  resolves to a router or a proxy (DDNS, Cloudflare, a tunnel), the TV dials a host where 1883 is not open at all and
+  the attempt **hangs**; there is no refused login to see, because nothing answers. Put the broker's LAN address in
+  **Change connection**.
+- **Anonymous connections are refused.** The Mosquitto add-on answers `rc=5 NOT AUTHORIZED` to a connection with no
+  credentials, which the dashboard reports as a refused login. With no `logins` configured there is no user to
+  authenticate as, so add one for the TV — see [Hardening the MQTT bridge](SECURITY.md#hardening-the-mqtt-bridge) —
+  rather than trying to connect without credentials.
+- **A TV on its own VLAN needs a rule.** If the set is on an IoT segment and the broker elsewhere, permit
+  TV → broker on TCP 1883. Until then the broker's own log stays silent, because the packets never arrive.
+
+A connection refused at once means the path exists and the login is wrong; a connection that hangs means there is no
+path. That distinction saves the most time, and the broker's log only helps in the first case.
+
 Once it is connected, **Try it** shows what Home Assistant can do with the TV:
 
 - **Send a test** sends a [notification](#4-a-notification-with-an-icon) or a [question](#8-ask-a-question-on-the-tv) to the TV through your broker, on the TV's own command topic, as an automation in Home Assistant would. A question's answer reaches Home Assistant as usual.
@@ -165,7 +185,7 @@ Custom QML screen savers added on the TV can read Home Assistant entities too. E
 2. Add up to 16 entities, with optional custom display labels, and reorder them as they should appear from left to right. The entity picker beside **Add an entity** opens a dialog with search, types and areas down the left and the entities in a grid on the right, grouped by their Home Assistant area, with unavailable entities marked and listed last. It lists only the types the bar can show (**Other types** shows the rest), and stays open while entities are clicked one after another, each added as it is clicked, until **Done** or the bar is full. Cameras are listed with **Video** where the TV plays the camera's video (a camera with a stream, on webOS 8 and later) or **Stills only** where it shows the camera's pictures, and **Video cameras** narrows the list to the first. Clear **Control** beside an entity to have the TV show it without changing it, on the bar and on Glasshouse Home's row alike, for a child's TV say. The server refuses any change to it, whichever page asks. The list is included in [settings backups](dashboard/server.md).
 3. Assign **Home Assistant bar** to a button on the [**Remote** tab](dashboard/remote.md) (webOS 4 to 10 keys, webOS 11 streaming keys, and Quick Access keys 1 to 9), or click **Open on TV** to try it straight away. **Button hints** shows which remote buttons do what, above the bar and on Glasshouse Home's row.
 4. On the [**Home** tab](dashboard/home.md#home-assistant-row), Glasshouse Home can show the same entities as a **Home Assistant** row, and Glasshouse Bar can add a tile that opens the control bar.
-5. On the TV, **Left** and **Right** (or the Magic Remote pointer) move between tiles. **OK** toggles a light, switch, climate device, cover, lock or media player, or runs a scene or script; a climate device switched back on returns to the mode it was in, such as **Dry**; sensors are shown, not toggled. **Up** and **Down** on the bar (on Glasshouse Home's row, **Ch +** and **Ch -**, or the on-screen step buttons) step a light's brightness, a thermostat's target, a fan's speed or a cover. Holding **OK** on a dimmable, colour-temperature or colour light (with the arrows or the pointer), or clicking its colour dot, opens a floating overlay with brightness presets, white warmth presets within the bulb's Kelvin range, and colour swatches. **Back**, or the bar's button again, closes it. **OK** on a camera closes the bar and opens the camera, live where the TV can play its video and as its pictures otherwise, in a window at the top right, or full screen where its full-screen button is set on the dashboard (in place of **Control**, as watching changes nothing). **Back** closes it, and it closes itself after ten minutes; Home Assistant hears nothing of it, unlike a [doorbell camera](#10-a-doorbell-camera-on-the-tv) it sends. Only the entities on the bar can be controlled from it, and the Home Assistant token never leaves the TV's server.
+5. On the TV, **Left** and **Right** (or the Magic Remote pointer) move between tiles. **OK** toggles a light, switch, climate device, cover, lock or media player, or runs a scene or script; a climate device switched back on returns to the mode it was in, such as **Dry**; sensors are shown, not toggled. **Up** and **Down** on the bar (on Glasshouse Home's row, **Ch +** and **Ch -**, or the on-screen step buttons) step a light's brightness, a thermostat's target, a fan's speed or a cover. Holding **OK** on a tile (with the arrows or the pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen, the same card as on [Glasshouse Home](dashboard/home.md#home-assistant-row): its state, its last 24 hours, and every choice it offers, sliders and modes included. **Back** closes the card, and then the bar. **OK** on a camera closes the bar and opens the camera, live where the TV can play its video and as its pictures otherwise, in a window at the top right, or full screen where its full-screen button is set on the dashboard (in place of **Control**, as watching changes nothing). **Back** closes it, and it closes itself after ten minutes; Home Assistant hears nothing of it, unlike a [doorbell camera](#10-a-doorbell-camera-on-the-tv) it sends. Only the entities on the bar can be controlled from it, and the Home Assistant token never leaves the TV's server.
 
 ![Home Assistant control bar along the bottom of the TV screen showing lights, thermostat, switches, fan, blinds, lock and scene tiles with remote hints and clock](screenshots/ha-bar.png)
 

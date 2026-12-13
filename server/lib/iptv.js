@@ -235,6 +235,8 @@ function loadState() {
     }
   });
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
+  if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
   eventsRead = null;
   if (c && c.pin && typeof c.pin.salt === 'string' && /^[0-9a-f]{64}$/.test(String(c.pin.hash))) config.pin = { salt: c.pin.salt, hash: c.pin.hash };
@@ -252,6 +254,8 @@ function loadState() {
     var added = cache.added[p.id];
     if (added && added.rematch) applyRematch(p.id, added);
   });
+  // The margins saved in config, which init() could not read yet.
+  applyRecordMargins();
 }
 
 function loadCurrent(id) {
@@ -344,7 +348,7 @@ function portNumber(v) {
 }
 
 function validStored(p) {
-  return p && typeof p.id === 'string' && /^p[0-9a-f]{6,12}$/.test(p.id) && (p.kind === 'm3u' || p.kind === 'xtream' || p.kind === 'enigma2');
+  return p && typeof p.id === 'string' && /^p[0-9a-f]{6,12}$/.test(p.id) && (p.kind === 'm3u' || p.kind === 'xtream' || p.kind === 'enigma2' || p.kind === 'hdhomerun');
 }
 
 function hostOf(u) {
@@ -564,6 +568,7 @@ function hasRoom(job, cb) {
 function stamp() { return nowMs().toString(36) + crypto.randomBytes(2).toString('hex'); }
 
 function sourceOf(p) {
+  if (p.kind === 'hdhomerun') return { kind: p.kind, server: p.server };
   if (p.kind === 'enigma2') return { kind: 'enigma2', server: p.server, user: p.user || '', pass: p.pass || '' };
   return p.kind === 'xtream' ? { kind: 'xtream', server: p.server, user: p.user, pass: p.pass } : { kind: 'm3u', url: p.url };
 }
@@ -1223,7 +1228,7 @@ function playlistsAction(body, cb) {
     var p = action === 'edit' ? playlist(body.id) : null;
     if (action === 'edit' && !p) return cb({ ok: false, error: 'no-playlist' });
     if (action === 'add' && config.playlists.length >= MAX_PLAYLISTS) return cb({ ok: false, error: 'too-many' });
-    var kind = body.kind === 'xtream' ? 'xtream' : body.kind === 'enigma2' ? 'enigma2' : body.kind === 'm3u' ? 'm3u' : (p && p.kind);
+    var kind = body.kind === 'xtream' ? 'xtream' : body.kind === 'enigma2' ? 'enigma2' : body.kind === 'm3u' ? 'm3u' : body.kind === 'hdhomerun' ? 'hdhomerun' : (p && p.kind);
     if (!kind) return cb({ ok: false, error: 'kind' });
     var label = str(body.label, 40) || (p && p.label) || '';
     var next = { id: p ? p.id : newId(), kind: kind, label: label, generation: p ? (p.generation || 0) + 1 : 1,
@@ -1232,6 +1237,11 @@ function playlistsAction(body, cb) {
       next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === 'm3u' ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
       if (!label) next.label = hostOf(next.url);
+    } else if (kind === 'hdhomerun') {
+      next.server = body.server ? enigma2Server(body.server) : p && p.kind === kind ? p.server : '';
+      var tunerUrl = urlLib.parse(next.server || '');
+      if (tunerUrl.protocol !== 'http:' || !tunerUrl.hostname) return cb({ ok: false, error: 'server' });
+      if (!label) next.label = 'HDHomeRun';
     } else if (kind === 'enigma2') {
       /*
        * A receiver's OpenWebif asks for a login only when its owner has set
@@ -1645,7 +1655,7 @@ function streamUrl(id, key, as) {
     if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, format: /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+    return { url: url, mpeg2: a.mpeg2, format: p.kind === 'hdhomerun' ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
       account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
 }
@@ -1900,6 +1910,9 @@ var RELAY_REJOIN_LOGS = 20;
  * last read them from its PMT (lib/iptv-tsaudio): { audio: [{ pid, lang,
  * codec, ad }], chosen: PID or -1, text: [{ page, lang, hoh }] }.
  */
+// The native player hides HTTP errors. Keep only the last tuner refusal for
+// Home's automatic retry. A fresh OK press always tries the stream again.
+var tunerBusy = null;
 var soundTracks = {};
 function tracksOf(id, key) {
   var t = soundTracks[id + ':' + key];
@@ -2127,7 +2140,7 @@ function relayStream(id, key, req, res, as, pick) {
   // Transcoding no longer offered (the tuner says it cannot): the channel's MPEG-TS, never its HLS.
   if (s && s.output === 'hls') s = streamUrl(id, key, 'ts');
   if (!p || !s) return refuse(404, 'no-stream');
-  var tuner = p.kind === 'enigma2';
+  var tuner = p.kind === 'enigma2' || p.kind === 'hdhomerun';
   if (tuner) {
     var target = urlLib.parse(s.url), own = urlLib.parse(p.server || '');
     if (!target.hostname || target.protocol !== 'http:' || target.hostname.toLowerCase() !== String(own.hostname || '').toLowerCase()) return refuse(403, 'forbidden');
@@ -2136,7 +2149,7 @@ function relayStream(id, key, req, res, as, pick) {
   var splice = tuner ? null : new Splice();
   // A tuner's channel: its sound tracks read, and the one chosen kept (lib/iptv-tsaudio).
   // The encoder's stream has a program of its own (1), not the channel's.
-  var sound = tuner ? new TsAudio(pick, s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
+  var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
   // A radio station goes out with a black picture, which the TV's player takes where it refuses one with no video.
   var radio = tuner && s.radio ? new RadioMux(sound) : null;
@@ -2216,6 +2229,10 @@ function relayStream(id, key, req, res, as, pick) {
       }
       if (up.statusCode !== 200) {
         up.resume();
+        if (p.kind === 'hdhomerun' && up.statusCode === 503 && /^805\b/.test(up.headers['x-hdhomerun-error'] || '')) {
+          if (!closed) tunerBusy = { channel: id + ':' + key, until: nowMs() + 5000 };
+          return done(503, 'tuner-busy');
+        }
         console.log('iptv: relay for ' + id + ' answered ' + up.statusCode);
         return done(502, up.statusCode === 401 || up.statusCode === 403 ? 'login' : 'http');
       }
@@ -2310,12 +2327,17 @@ function relayStream(id, key, req, res, as, pick) {
  * own segments. A preview of the channel being recorded plays the recording
  * too; any other channel's play ends it. cb(stream or null).
  */
-function playUrl(id, key, full, cb, as, pick) {
+function playUrl(id, key, full, cb, as, pick, retry) {
   var s = streamUrl(id, key, as);
   if (!s) return cb(null);
   if (as) s.as = as;
   s.pick = soundPick(pick);
   var owner = playlist(id);
+  if (owner && owner.kind === 'hdhomerun' && tunerBusy && tunerBusy.channel === id + ':' + key) {
+    var busy = retry && nowMs() < tunerBusy.until;
+    tunerBusy = null;
+    if (busy) return cb({ error: 'tuner-busy' });
+  }
   if (owner && owner.kind === 'enigma2' && owner.takeOver === true) {
     return enigma2Free(owner, s.tsUrl || s.url, function () { deliverStream(id, key, full, s, cb); });
   }
@@ -2369,9 +2391,20 @@ function deliverStream(id, key, full, s, cb) {
   if (local) { s.url = local; s.timeshift = true; return cb(s); }
   // Home's own player reads MPEG-TS through the relay (relayStream); the TV's player takes s.url.
   if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
-  if (!full || config.timeshift !== true || s.format !== 'ts') return cb(s);
+  function live() {
+    if (owner && owner.kind === 'hdhomerun') {
+      // Use one relay for either player. MPEG-2 needs the native decoder from the start.
+      s.url = s.relay + soundQuery(s.pick);
+      s.tracks = 'relay';
+      if (s.mpeg2) delete s.relay;
+      else s.relay = s.url;
+    }
+    cb(s);
+  }
+  if (!full || config.timeshift !== true || s.format !== 'ts') return live();
   timeshift.open(at, s.url, function (r) {
-    if (r) { s.url = r.url; s.timeshift = true; delete s.relay; }
+    if (!r) return live();
+    s.url = r.url; s.timeshift = true; delete s.relay;
     cb(s);
   });
 }
@@ -2619,11 +2652,148 @@ function recordUrl(id) {
   return s ? { url: s.url, format: s.format } : null;
 }
 
+// Whether a channel has the MPEG-TS stream a recording writes (lib/iptv-recordings refuses the rest).
+function canRecord(id) {
+  var s = recordUrl(id);
+  return !!(s && s.format === 'ts');
+}
+
 // A programme to record, with its channel's name from the lineup.
 function addRecording(body, cb) {
   var c = body && getLineup().byId[body.id];
   if (!c) return cb({ ok: false, error: 'channel' });
   iptvRecordings.add({ id: body.id, start: body.start, end: body.end, title: body.title, channel: c.name }, cb);
+}
+
+/*
+ * A series to record (lib/iptv-recordings setSeries): every episode of a
+ * title on a lineup channel. Its episodes are looked for in the channel's
+ * schedule, the files Home's guide reads, as it is set, and again every
+ * half hour while there is a series, as the guide is read anew each night:
+ * those starting within a week are added as recordings, a few at a time,
+ * and no more than SERIES_KEEP of one series waiting at once.
+ */
+var SERIES_AHEAD_MS = 7 * 24 * HOUR, SERIES_PLAN_MS = 30 * 60000, SERIES_ADD_MAX = 10;
+// Episodes of one series set to record at a time: a title such as "News" matches
+// every programme of it, which would otherwise fill the list and the stick.
+var SERIES_KEEP = 3;
+var seriesTimer = null, seriesBusy = false;
+
+function setSeries(body, cb) {
+  var on = !(body && body.on === false), c = body && getLineup().byId[body.id];
+  if (on && !c) return cb({ ok: false, error: 'channel' });
+  var res = iptvRecordings.setSeries(on ? { id: body.id, title: body.title, channel: c.name } : { id: body.id, title: body.title, sid: body.sid, on: false });
+  armSeries();
+  if (!res.ok || !on) return cb(res);
+  planSeries(function () {
+    cb({ ok: true, sid: res.sid, series: iptvRecordings.allSeries(), recordings: iptvRecordings.all() });
+  });
+}
+
+// A series' episodes to come in its channel's schedule: [{ start, end, title }], soonest first.
+function seriesEpisodes(rule) {
+  var at = rule.id.indexOf(':'), pl = rule.id.slice(0, at), key = rule.id.slice(at + 1), cur = current[pl] || {};
+  if (!cur.guide || !/^[a-z][0-9a-z]{1,24}$/.test(key)) return [];
+  var dir = path.join(plDir(pl), cur.guide, 'schedule', key), now = nowMs(), found = [], seen = {};
+  var days;
+  try { days = fs.readdirSync(dir); } catch (e) { return []; }
+  days.forEach(function (f) {
+    if (!/^\d{8}\.json$/.test(f)) return;
+    var progs;
+    try { progs = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e2) { return; }
+    if (Object.prototype.toString.call(progs) !== '[object Array]') return;
+    progs.forEach(function (p) {
+      if (!p || typeof p[0] !== 'number' || typeof p[1] !== 'number' || !(p[1] > p[0])) return;
+      if (p[0] <= now || p[0] > now + SERIES_AHEAD_MS || seen[p[0]] || !iptvRecordings.sameTitle(p[2], rule.title)) return;
+      seen[p[0]] = true;
+      found.push({ start: p[0], end: p[1], title: String(p[2]) });
+    });
+  });
+  found.sort(function (a, b) { return a.start - b.start; });
+  return found;
+}
+
+// Each series' episodes not yet on the list are added, one after another; cb when done.
+function planSeries(cb) {
+  cb = cb || function () {};
+  if (seriesBusy) return cb();
+  var wanted = [], lineup = getLineup().byId;
+  var pending = {};
+  iptvRecordings.all().forEach(function (x) {
+    if (x.sid && (x.state === 'scheduled' || x.state === 'recording')) pending[x.sid] = (pending[x.sid] || 0) + 1;
+  });
+  iptvRecordings.seriesRules().forEach(function (rule) {
+    if (!lineup[rule.id]) return;
+    var room = SERIES_KEEP - (pending[rule.sid] || 0);
+    seriesEpisodes(rule).forEach(function (p) {
+      if (room <= 0 || rule.skip.indexOf(p.start) !== -1 || iptvRecordings.has(rule.id, p.start)) return;
+      room--;
+      wanted.push({ id: rule.id, sid: rule.sid, start: p.start, end: p.end, title: p.title, channel: lineup[rule.id].name });
+    });
+  });
+  wanted.sort(function (a, b) { return a.start - b.start; });
+  wanted = wanted.slice(0, SERIES_ADD_MAX);
+  if (!wanted.length) return cb();
+  seriesBusy = true;
+  var added = 0;
+  (function next() {
+    var w = wanted.shift();
+    if (!w) {
+      seriesBusy = false;
+      if (added) console.log('iptv: ' + added + ' episode(s) of a series set to record');
+      return cb();
+    }
+    iptvRecordings.add(w, function (res) {
+      if (res && res.ok) added++;
+      // No stick, or a full list: the rest would be refused as well.
+      if (res && (res.error === 'no-stick' || res.error === 'full')) wanted = [];
+      next();
+    });
+  })();
+}
+
+// The half-hourly look runs only while there is a series to look for.
+function armSeries() {
+  var any = iptvRecordings.allSeries().length > 0;
+  if (any && !seriesTimer) {
+    seriesTimer = setInterval(function () { planSeries(); }, SERIES_PLAN_MS);
+    if (seriesTimer.unref) seriesTimer.unref();
+  } else if (!any && seriesTimer) {
+    clearInterval(seriesTimer);
+    seriesTimer = null;
+  }
+}
+
+/*
+ * { lead, tail }: minutes a recording starts before its programme (0 to 15;
+ * 0 is the half minute a stream takes to come) and runs on past its end (0
+ * to 60, 5 until set).
+ */
+function setRecordMargins(body) {
+  var lead = body && body.lead, tail = body && body.tail;
+  var ok = function (v, max) { return typeof v === 'number' && v >= 0 && v <= max && Math.floor(v) === v; };
+  if (!ok(lead, iptvRecordings.LEAD_MAX_MIN) || !ok(tail, iptvRecordings.TAIL_MAX_MIN)) return { ok: false, error: 'margins' };
+  var before = { lead: config.recordLead, tail: config.recordTail };
+  config.recordLead = lead;
+  config.recordTail = tail;
+  try { saveConfig(); } catch (e) {
+    config.recordLead = before.lead;
+    config.recordTail = before.tail;
+    return { ok: false, error: 'save' };
+  }
+  applyRecordMargins();
+  changed();
+  return { ok: true, lead: lead, tail: tail };
+}
+
+function recordMargins() {
+  return { lead: typeof config.recordLead === 'number' ? config.recordLead : 0,
+    tail: typeof config.recordTail === 'number' ? config.recordTail : iptvRecordings.TAIL_MS / 60000 };
+}
+
+function applyRecordMargins() {
+  var m = recordMargins();
+  iptvRecordings.setMargins(m.lead, m.tail);
 }
 
 /*
@@ -2636,7 +2806,7 @@ function fireReminder(r) {
   var c = getLineup().byId[r.id];
   console.log('iptv: reminder for ' + r.id + ' at ' + new Date(r.start).toISOString());
   reminderFn({ id: r.id, pl: r.id.slice(0, r.id.indexOf(':')), key: r.id.slice(r.id.indexOf(':') + 1), start: r.start, end: r.end,
-    title: r.title, channel: c ? c.name : '' });
+    title: r.title, channel: c ? c.name : '', recordable: canRecord(r.id) });
 }
 
 /**
@@ -2660,7 +2830,8 @@ function init(opts) {
   iptvReminders.init({ file: path.join(dir, 'reminders.json'), nowMs: nowMs, fire: fireReminder });
   iptvRecordings.init({ file: path.join(dir, 'recordings.json'), nowMs: nowMs, launch: launchFn, nodePath: nodePath, ua: timeshift.UA,
     client: timeshift.client, stick: timeshift.stickRoot, url: recordUrl, onChange: function () { recordingsRevision++; changed(); },
-    partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs });
+    partBytes: opts.recordPartBytes, statusMs: opts.recordStatusMs, seriesFile: path.join(dir, 'record-series.json') });
+  applyRecordMargins();
   if (typeof opts.catchupMs === 'number') catchupMs = opts.catchupMs;
   if (opts.procDir) procDir = opts.procDir;
   if (opts.nodePath) nodePath = opts.nodePath;
@@ -2698,6 +2869,8 @@ function start() {
   scheduleNowNextTimer();
   iptvReminders.start();
   iptvRecordings.start();
+  armSeries();
+  if (iptvRecordings.allSeries().length) planSeries();
   pump();
 }
 
@@ -2714,6 +2887,8 @@ function stop() {
   timeshift.stop();
   iptvReminders.stop();
   iptvRecordings.stop();
+  clearInterval(seriesTimer);
+  seriesTimer = null;
 }
 
 // The TV woke: the schedule may have slept through its times.
@@ -2750,7 +2925,11 @@ module.exports = {
   reminders: iptvReminders.all,
   setReminder: iptvReminders.set,
   pinAction: pinAction,
-  recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all() }; },
+  canRecord: canRecord,
+  recordings: function () { return { ok: true, revision: recordingsRevision, recordings: iptvRecordings.all(), series: iptvRecordings.allSeries(), margins: recordMargins() }; },
+  setSeries: setSeries,
+  planSeries: planSeries,
+  setRecordMargins: setRecordMargins,
   addRecording: addRecording,
   removeRecording: iptvRecordings.remove,
   stopRecording: iptvRecordings.stopNow,

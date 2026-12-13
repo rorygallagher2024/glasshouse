@@ -15,6 +15,22 @@ let toolsEntries = [];
 let toolsExpandedKey = null;
 const entryKey = e => e.source + '|' + e.ts + '|' + e.raw;
 let toolsPollTimer = null;
+// Tools' sub-tabs: 'logs' (System logs) or 'screenshots'.
+let toolsSubView = 'logs';
+
+function setToolsSubView(view) {
+  toolsSubView = view === 'screenshots' ? 'screenshots' : 'logs';
+  const pane = q('toolspane');
+  if (pane) pane.setAttribute('data-tools-view', toolsSubView);
+  document.querySelectorAll('#tools-subnav button[data-tools-view]').forEach(b => {
+    const on = b.getAttribute('data-tools-view') === toolsSubView;
+    b.classList.toggle('on', on);
+  });
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('tools-subnav'));
+  if (toolsSubView === 'logs' && activeTab === 'tools') { toolsAutoScroll = true; loadLogs(); }
+  scheduleToolsPoll();
+  if (typeof updateScreenshots === 'function') updateScreenshots();
+}
 let toolsInFlight = false;
 let toolsMeta = null;
 // Where the last read ended, so a poll is sent only what is new. Valid only
@@ -501,7 +517,7 @@ function scheduleToolsPoll() {
   if (toolsPollTimer) clearTimeout(toolsPollTimer);
   // Not while the browser tab is hidden: a dashboard left open on this tab in
   // a background window would otherwise poll the TV indefinitely.
-  if (!toolsLive || activeTab !== 'tools' || document.hidden) return;
+  if (!toolsLive || activeTab !== 'tools' || toolsSubView !== 'logs' || document.hidden) return;
   toolsPollTimer = setTimeout(async () => {
     if (activeTab === 'tools' && toolsLive) {
       await loadLogs(true);
