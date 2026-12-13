@@ -1731,7 +1731,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     findTile: findHaTile, act: actHa, isBusy: function (id) { return !!haBusy[id]; }, getJson: getJson,
     tick: navTick, showHints: function () { return haShowHints; },
     // Opened, the card takes the channel keys from the server (syncHaKeys).
-    onChange: function () { stageClass(); syncHaKeys(); }
+    onChange: function () { stageClass(); syncHaKeys(); },
+    // The same neutral greys as on the Home Assistant bar, whatever Home's colours.
+    skin: 'bar'
   });
   var haInnerCache = {};
   var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
@@ -6205,22 +6207,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderedRows = '';
     $('look').textContent = swapColours(LOOK, lookColours, lookHighlight);
     if (iptvLook && $('iptv-look')) $('iptv-look').textContent = swapColours(iptvLook, lookColours, lookHighlight);
-    if (haCardLook && $('ha-card-look')) $('ha-card-look').textContent = swapColours(haCardLook, lookColours, lookHighlight);
   }
 
-  // The entity card's look (ha-card.css), shared with the Home Assistant bar,
-  // in a style element of Home's own so that the chosen colours apply to it.
+  // The entity card's look (ha-card.css), shared with the Home Assistant bar
+  // and shown as it is there: Home's chosen colours are not swapped into it.
   // Its own id: card-look is the Cards view's style, made above.
-  var haCardLook = '';
   (function loadHaCardLook() {
     var req = new XMLHttpRequest();
     req.open('GET', '/assets/ha-card.css?r=2', true);
     req.onload = function () {
       if (req.status < 200 || req.status >= 300) return;
-      haCardLook = req.responseText || '';
       var st = document.createElement('style');
       st.id = 'ha-card-look';
-      st.textContent = swapColours(haCardLook, lookColours, lookHighlight);
+      st.textContent = req.responseText || '';
       document.head.appendChild(st);
     };
     req.send();
