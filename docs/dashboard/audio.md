@@ -2,8 +2,9 @@
 
 The Audio tab gathers the TV's sound settings, what the TV and its receiver
 report about audio formats, and, on the few TVs it is offered on, the
-experimental DTS forwarding switch. The TV app has the same tab, with the
-same rows in the same order.
+experimental DTS forwarding switch. The web dashboard shows sound settings
+and paired Bluetooth devices while the receiver diagnostics load in the
+background.
 
 ## Sound
 
@@ -55,9 +56,9 @@ The DS90TR, SK10Y and SN8Y have been tested. Other LG Wi-Fi soundbars that answe
 
 Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which
 audio formats the TV and the receiver say they support: useful when Dolby Atmos
-or DTS doesn't come through. On the web tab, the live audio signal path sits at
-the top above Sound while the format support table and DTS status fold below
-Sound; the TV app lists it all below Sound.
+or DTS doesn't come through. On the web tab, the live audio signal path sits
+above **Soundbar and receiver**, below sound settings and Bluetooth audio.
+Open **Soundbar and receiver** for the format support table and DTS status.
 The audio coming in, where the TV sends it, and the return channel it has
 negotiated with the receiver (ARC, eARC or none). The negotiated link is
 separate from the eARC setting.

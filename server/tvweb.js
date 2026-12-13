@@ -162,6 +162,7 @@ var backupParts = require('./lib/backup-parts');
 var resettime = require('./lib/resettime');
 var power = require('./lib/power');
 var names = require('./lib/names');
+var screenshots = require('./lib/screenshots');
 var msg = say.msg;
 var luna = lunaTransport.call;
 
@@ -419,7 +420,10 @@ var CONFIG = {
      * in the usual places. Set it when a rooted client lives somewhere else.
      */
     client: ''
-  }
+  },
+
+  // Screenshot retention target in MiB; the newest capture is always kept.
+  screenshots: { enabled: false, maxMiB: 32 }
 };
 
 /* Scanned before loadConfig so --config can point at an alternative file:
@@ -725,11 +729,24 @@ function detectRemotes(cb) {
     cb({ auto: remoteDetect.autoSelected(found, Date.now()), detected: found.remotes });
   });
 }
-remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+// Set up screenshot settings before the remote keys start following them.
+screenshots.init({
+  maxMiB: CONFIG.screenshots && CONFIG.screenshots.maxMiB,
+  enabled: !!(CONFIG.screenshots && CONFIG.screenshots.enabled === true),
+  luna: luna,
+  toast: function (message) {
+    doControl('toast', say.forLocale(message, clockFormat.qtLocale()), function () {});
+  },
+  writeSettings: routes.writeSettings,
+  onChange: remoteKeys.screenshotsChanged
+});
+remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   port: CONFIG.port,
   webosVersion: telemetry.detectWebosVersion(),
+  takeScreenshot: screenshots.take,
+  watchScreenshotKeys: function (on) { remotebuttons.want('screenshots', on); },
   lunaUrgent: lunaTransport.callUrgent,
   colorButtonsSupported: function () { return remotebuttons.findRcuDevices().length > 0; },
   watchColorButtons: function (on) { remotebuttons.want('remoteKeys', on); },
@@ -800,10 +817,16 @@ speakerBar.refresh();
 if (!CLI_MODE) {
   // Whether this is webOS 11 is configd's to answer, so the overlay's setting is read again once it has;
   // and LG's bar is put back where a server that was killed left it hidden.
-  remoteKeys.hasNativeFilters(function () {
-    speakerBar.refresh();
-    setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
-  });
+  // configd can refuse while the TV is still starting, which left the overlay off until
+  // the setting was switched off and on: asked again every 10 s until it answers.
+  var nativeTries = 0;
+  (function askNative() {
+    remoteKeys.hasNativeFilters(function () {
+      if (!remoteKeys.nativeFiltersKnown() && ++nativeTries < 30) return setTimeout(askNative, 10000);
+      speakerBar.refresh();
+    });
+  })();
+  setTimeout(function () { if (!volumeOverlay.isActive()) volumeOverlay.showLgBar(); }, 20000);
 }
 // A question on the screen from Home Assistant; the answer goes back to MQTT
 // once the bridge is up (onAskAnswer is set in setupHomeAssistant).
@@ -1032,6 +1055,7 @@ homerelay.init({
 });
 
 remotebuttons.init({
+  onPhysicalKey: remoteKeys.handleScreenshotKey,
   onButton: function (button, code) {
     remoteKeys.handleColorButton(button, code);
     remoteKeys.handleChannelButton(button, code);
@@ -1490,7 +1514,8 @@ routes.init({
   appsChanged: appsChanged,
   logs: logsModule,
   version: TVWEB_VERSION,
-  displayVersion: TVWEB_DISPLAY_VERSION
+  displayVersion: TVWEB_DISPLAY_VERSION,
+  screenshots: screenshots
 });
 
 backupParts.init({
@@ -2619,6 +2644,7 @@ var BEAT_FILE = '/var/run/tvweb.beat';
    32-bit, and a 13-digit millisecond stamp overflows it into nonsense. */
 function heartbeat() {
   fs.writeFile(BEAT_FILE, String(Math.floor(Date.now() / 1000)), function () {});
+  screenshots.cleanup();
 }
 
 /*
@@ -2668,10 +2694,10 @@ function askReminder(r) {
     title: r.title,
     message: r.channel ? msg('srv.iptv.reminderOn', 'Starts at {time} on {channel}', { time: time, channel: r.channel })
       : msg('srv.iptv.reminderAt', 'Starts at {time}', { time: time }),
-    options: [
-      { id: 'watch', label: msg('srv.iptv.reminderWatch', 'Watch') },
-      { id: 'later', label: msg('srv.iptv.reminderNo', 'Not now') }
-    ],
+    // Record only where the channel has the MPEG-TS stream a recording writes.
+    options: [{ id: 'watch', label: msg('srv.iptv.reminderWatch', 'Watch') }]
+      .concat(r.recordable ? [{ id: 'record', label: msg('srv.iptv.reminderRecord', 'Record') }] : [])
+      .concat([{ id: 'later', label: msg('srv.iptv.reminderNo', 'Not now') }]),
     timeout: 120
   }, function (res) {
     if (!res || !res.ok) reminderAsked = null;
@@ -2686,6 +2712,19 @@ function onReminderAnswer(ev) {
   if (r && ev.event_type === 'answer' && ev.choice === 'watch' && glasshouseHome) {
     glasshouseHome.playChannel(r.pl, r.key, function (res) {
       if (!res || !res.ok) console.error('iptv: reminder could not play ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+    });
+  }
+  // Recorded to the USB stick instead, and said in a toast either way: nothing else shows it was taken.
+  if (r && ev.event_type === 'answer' && ev.choice === 'record') {
+    iptv.addRecording({ id: r.id, start: r.start, end: r.end, title: r.title }, function (res) {
+      // Already set to record is as good as set now.
+      var ok = !!(res && (res.ok || res.error === 'already'));
+      if (!ok) console.error('iptv: reminder could not record ' + r.id + ': ' + ((res && res.error) || 'no answer'));
+      var text = ok ? msg('srv.iptv.reminderRecording', '{title} will be recorded to the USB stick', { title: r.title })
+        : res && res.error === 'no-stick' ? msg('srv.iptv.reminderNoStick', '{title} is not recorded: no USB stick with room', { title: r.title })
+          : msg('srv.iptv.reminderNoRecord', '{title} could not be recorded', { title: r.title });
+      // In the TV's language: a toast has no page to translate it.
+      doControl('toast', say.forLocale(text, clockFormat.qtLocale()), function () {});
     });
   }
   return true;

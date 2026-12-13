@@ -166,6 +166,8 @@ var sshKeysModule = null;
 var screentimeModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
+/** @type {typeof import('./screenshots')} */
+var screenshotsModule = null;
 var fromHbcFn = null;
 var tileHidingOffMsg = '';
 var assetPathFn = null;
@@ -1517,7 +1519,13 @@ function handleHomeRoute(req, res, u, pathname) {
         st.lgHomeAvailable = lgHomeLayoutAvailable() || tileHidingAvailable();
         // Open Home at power-on is on the Home tab too, wherever LG has it.
         if (st.lgHomeAvailable || st.homeAutoLaunch !== undefined) st.available = true;
-        withLgHome(function () {
+        // Search's Jellyfin servers: their addresses and names, never their keys,
+        // and whether the TV has the app their titles open in.
+        homeModule.search.jellyfinSettings(function (jf) {
+          st.searchJellyfin = jf;
+          withLgHome(afterLgHome);
+        });
+        function afterLgHome() {
           if (wants.indexOf('catalogue') === -1) return reply(st);
           homeModule.catalogue(function (c) {
             st.catalogue = c;
@@ -1527,7 +1535,7 @@ function handleHomeRoute(req, res, u, pathname) {
               reply(st);
             });
           });
-        });
+        }
         function withLgHome(next) {
           if (wants.indexOf('lghome') === -1 || !st.lgHomeAvailable) return next();
           lgHomeOptions(st.enabled, function (lg) {
@@ -1708,6 +1716,7 @@ function handleHomeRoute(req, res, u, pathname) {
       }
       if (pathname === '/api/home/search') return homeModule.search.find(body && body.query, reply);
       if (pathname === '/api/home/search/open') return homeModule.search.open(body, reply);
+      if (pathname === '/api/home/search/jellyfin') return homeModule.search.jellyfin.save(body, reply);
       if (pathname === '/api/home/recents') {
         var recentApps = homeModule.recentApps, recentId = body && typeof body.id === 'string' ? body.id : '';
         if (body && body.action === 'open') return recentApps.open(recentId, reply);
@@ -1897,6 +1906,8 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/record') {
         if (body && body.action === 'remove') return reply(iptvModule.removeRecording(body));
         if (body && body.action === 'stop') return reply(iptvModule.stopRecording(body));
+        if (body && body.action === 'series') return iptvModule.setSeries(body, reply);
+        if (body && body.action === 'margins') return reply(iptvModule.setRecordMargins(body));
         return iptvModule.addRecording(body, reply);
       }
       // Clearing the PIN is the dashboards' alone: Home, on the TV, may only check it or set the first.
@@ -2111,9 +2122,11 @@ function handleRequest(req, res) {
     // longer has, or miss text it now does.
     // So is the script a custom launcher is given: a launcher written for a
     // newer one calls what an older copy lacks, and the playlist order Home calls.
-    // So are IPTV's files, which Home hands its own functions to as it loads them.
+    // So are IPTV's files, which Home hands its own functions to as it loads them,
+    // and the entity card Home and the Home Assistant bar build from their own:
+    // held a day, an older card met a newer page and its sliders took half the card.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
-      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui)\.js$|(^|\/)home-iptv\.css$/.test(file);
+      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|ha-card)\.js$|(^|\/)(home-iptv|ha-card)\.css$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';
@@ -2207,15 +2220,22 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
-      return audioModule.status(function (r) {
-        r.writable = !!config.allowControl;
-        if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(r));
-        // The Audio tabs show LG's sound settings beside the readings.
-        lgSettingsModule.collect(['sound', 'hdmi'], function (ls) {
-          r.lgSettings = ls.rows;
-          r.inputs = telemetryModule.inputNameMap;
-          send(res, 200, JSON.stringify(r));
+      function sendWithSoundSettings(result) {
+        lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
+          result.lgSettings = settings.rows;
+          result.inputs = telemetryModule.inputNameMap;
+          send(res, 200, JSON.stringify(result));
         });
+      }
+      var writable = !!config.allowControl;
+      // The web dashboard shows settings while the slower ARC read is pending.
+      if (u.query.with === 'settings-only') return sendWithSoundSettings({
+        ok: true, writable: writable, soundTestAvailable: audioModule.soundTestAvailable()
+      });
+      return audioModule.status(function (r) {
+        r.writable = writable;
+        if (u.query.with === 'settings') return sendWithSoundSettings(r);
+        send(res, 200, JSON.stringify(r));
       });
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
@@ -2696,6 +2716,13 @@ function handleRequest(req, res) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return remoteKeysModule.piccapFromFilter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
+  // The day behind an entity card's graph, for an entity on the bar.
+  if (pathname === '/api/ha/bar/history' && req.method === 'GET' && haBarModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return haBarModule.history(String(u.query.id || ''), function (r) {
+      send(res, r && r.ok ? 200 : 502, JSON.stringify(r || { ok: false, error: 'failed' }));
+    });
+  }
   if (pathname === '/api/ha/bar/act' && req.method === 'POST' && haBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     if (!fromTV(req) && !config.allowControl) {
@@ -2745,6 +2772,63 @@ function handleRequest(req, res) {
       if (err) return send(res, 500, JSON.stringify({ ok: false, error: err.message }));
       send(res, 200, JSON.stringify(result));
     });
+  }
+
+  if (pathname === '/api/screenshots' || pathname === '/api/screenshots/image') {
+    if (!screenshotsModule) return send(res, 503, JSON.stringify({ ok: false, error: 'screenshots module unavailable' }));
+    var shotsOn = screenshotsModule.isEnabled();
+    /*
+     * A screenshot shows what was on the TV, perhaps someone else's: it is seen
+     * on the TV itself, or elsewhere only with the dashboard's token set (the
+     * /api/ gate above has checked it). Never by anyone who can reach the port.
+     * The switch itself shows nothing, so it follows controls like any other.
+     */
+    var shotsHere = fromTV(req) || !!config.token;
+    if (pathname === '/api/screenshots' && req.method === 'POST') {
+      return readJsonBody(req, res, function (body) {
+        if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+        function done(r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); }
+        // The switch shows nothing, so any dashboard with controls may change it.
+        if (body && body.action === 'enable') return screenshotsModule.setEnabled(body.on === true, done);
+        if (!shotsHere) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') }));
+        if (!screenshotsModule.isEnabled()) return done({ ok: false, error: msg('srv.screenshots.off', 'Screenshots are switched off') });
+        if (body && body.action === 'delete') return screenshotsModule.remove(body.id, done);
+        if (body && body.action === 'clear') return screenshotsModule.clear(done);
+        done({ ok: false, error: 'enable, delete or clear expected' });
+      });
+    }
+    if (pathname === '/api/screenshots' && req.method === 'GET' && (!shotsOn || !shotsHere)) {
+      return send(res, 200, JSON.stringify({ ok: true, enabled: shotsOn, supported: true, here: shotsHere,
+        disablePending: screenshotsModule.isDisablePending(), writable: !!config.allowControl, screenshots: [] }));
+    }
+    if (!shotsOn || !shotsHere) return send(res, shotsOn ? 403 : 404, JSON.stringify({ ok: false, error: shotsOn ? msg('srv.screenshots.notHere', 'Screenshots can be seen on the TV itself, or from here once the dashboard has a token') : msg('srv.screenshots.off', 'Screenshots are switched off') }));
+    if (pathname === '/api/screenshots/image' && (req.method === 'GET' || req.method === 'HEAD')) {
+      return screenshotsModule.openImage(u.query.id, function (image) {
+        if (!image.ok) return send(res, 404, JSON.stringify(image));
+        if (res.finished || (req.connection && req.connection.destroyed)) return fs.close(image.fd, function () {});
+        var headers = {
+          'Content-Type': 'image/png', 'Content-Length': image.size,
+          'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'no-referrer'
+        };
+        if (req.method === 'HEAD') return fs.close(image.fd, function () { res.writeHead(200, headers); res.end(); });
+        var stream = fs.createReadStream(image.path, { fd: image.fd, autoClose: true });
+        stream.on('error', function () { res.destroy(); });
+        res.on('close', function () { stream.destroy(); });
+        res.writeHead(200, headers);
+        stream.pipe(res);
+      });
+    }
+    if (pathname === '/api/screenshots' && req.method === 'GET') {
+      return screenshotsModule.list(function (r) {
+        r.writable = !!config.allowControl;
+        r.enabled = true;
+        r.supported = true;
+        r.here = true;
+        send(res, r.ok ? 200 : 500, JSON.stringify(r));
+      });
+    }
+    return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
   }
 
   // First-run setup and the TV's own settings. The TV only: see fromTV.
@@ -3272,6 +3356,11 @@ function handleRequest(req, res) {
     return readJsonBody(req, res, function (body) {
       volumeOverlayModule.passKey(body && body.keyCode, function (r) { send(res, 200, JSON.stringify(r)); });
     });
+  }
+  // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).
+  if (pathname === '/api/havoice/card' && req.method === 'GET') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return send(res, 200, JSON.stringify(haVoiceModule.cardState()));
   }
   if (pathname === '/api/havoice' && req.method === 'POST') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
@@ -3857,6 +3946,7 @@ function init(opts) {
   if (opts.appsChanged) appsChangedFn = opts.appsChanged;
   if (opts.version) versionStr = displayVersionStr = opts.version;
   if (opts.displayVersion) displayVersionStr = opts.displayVersion;
+  if (opts.screenshots) screenshotsModule = opts.screenshots;
 
   return {
     handleRequest: handleRequest,

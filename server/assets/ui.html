@@ -738,12 +738,9 @@
 
 <section class="priv panel" id="audiopane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.audio">Audio</div>
-  <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
-  <div class="audio-now" id="audio-now" hidden>
-    <ol class="audio-path" id="audio-path"></ol>
-  </div>
+  <div class="err-note audio-error" id="audio-settings-error" role="alert" hidden></div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
-  <div id="audio-settings" data-reload="loadAudio"></div>
+  <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -785,12 +782,16 @@
     </div>
   </details>
 
+  <div class="audio-now" id="audio-now" hidden>
+    <ol class="audio-path" id="audio-path"></ol>
+  </div>
   <details class="pv-d audio-more" id="audio-more">
   <summary><span class="audio-fold"><span data-t="audio.pathTitle">Soundbar and receiver</span><span class="pv-sub" data-t="audio.pathDesc">Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through.</span></span></summary>
   <div class="audio-head">
     <div><div class="prot-title" id="audio-summary" role="status"><span data-t="audio.loading">Reading audio capabilities…</span></div><div class="prot-desc" id="audio-identity"></div></div>
     <button type="button" class="pill idle" id="audio-refresh" onclick="loadAudio()" data-t="audio.refresh">Refresh</button>
   </div>
+  <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
   <div id="audio-readings" aria-busy="true">
     <div class="audio-formats-wrap">
       <table class="audio-formats">
@@ -2253,10 +2254,27 @@
       <div class="prot-main">
         <div class="prot-title" data-t="home.search">Search</div>
         <div class="prot-desc" data-t="home.searchDesc">Left of the rows on Glasshouse Home: films and series on this TV’s apps, opened in the app at the title.</div>
-        <div class="pv-note warn" data-t="home.searchPrivacy">What is typed is sent to LG’s search, as with LG’s own Search, and to nowhere else. Switched off, the search mark goes and nothing typed leaves the TV.</div>
+        <div class="pv-note warn" data-t="home.searchPrivacy">What is typed is sent to LG’s search, as with LG’s own Search, and to the Jellyfin servers saved for it, and to nowhere else. Switched off, the search mark goes and nothing typed leaves the TV.</div>
         <div class="pv-note warn" id="home-search-blocked" hidden><span id="home-search-blocked-text"></span> <a href="?tab=privacy" onclick="event.preventDefault(); showTab('privacy'); const ad = q('pv-adv'); if (ad) { ad.open = true; ad.scrollIntoView({ block: 'start' }); }" data-t="home.searchBlockedLink">Open the ad blocker</a></div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-search" onclick="homeSearch()">&mdash;</button></div>
+    </div>
+    <div class="prot-row home-gh-row" id="home-jellyfin-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.jellyfin">Jellyfin servers</div>
+        <div class="prot-desc" data-t="home.jellyfinDesc">Films and series on the Jellyfin servers saved here join the results, opened in Litefin at the title, so Litefin is needed on the TV. Make an API key for each in Jellyfin’s dashboard, under API keys.</div>
+        <div class="pv-note warn" id="home-jellyfin-noapp" hidden data-t="home.jellyfinNoApp">Litefin isn’t installed on this TV, so nothing from these servers shows in Search. Install Litefin on the TV first.</div>
+        <form class="toast-form home-jellyfin-form" onsubmit="event.preventDefault();homeJellyfinSave();">
+          <input type="text" id="home-jellyfin-url" placeholder="http://192.168.1.10:8096" translate="no" maxlength="300" autocomplete="off" spellcheck="false" aria-label="Server address" data-t-aria-label="home.jellyfinUrl">
+          <input type="password" id="home-jellyfin-key" placeholder="API key" data-t-placeholder="home.jellyfinKey" maxlength="64" autocomplete="new-password" spellcheck="false">
+          <button type="submit" id="home-jellyfin-save" data-t="home.jellyfinAdd">Add</button>
+        </form>
+        <div class="sub" id="home-jellyfin-note" role="status"></div>
+        <div class="home-jellyfin-saved">
+          <div class="home-jellyfin-saved-h" data-t="home.jellyfinSavedList">Saved Jellyfin servers</div>
+          <div id="home-jellyfin-servers"></div>
+        </div>
+      </div>
     </div>
   </div>
   </div>
@@ -3273,8 +3291,40 @@
   </div>
 </section>
 
-<section class="panel" id="toolspane" role="tabpanel" hidden>
-  <div class="pv-sec" data-t="tools.title">System logs</div>
+<section class="panel" id="toolspane" role="tabpanel" data-tools-view="logs" hidden>
+  <div class="catalog-seg home-subnav tools-subnav" id="tools-subnav" role="group" aria-label="Tools" data-t-aria-label="tab.tools">
+    <button type="button" class="home-sub-btn on" data-tools-view="logs" aria-pressed="true" onclick="setToolsSubView('logs')" data-t="tools.title">System logs</button>
+    <button type="button" class="home-sub-btn" data-tools-view="screenshots" aria-pressed="false" onclick="setToolsSubView('screenshots')" data-t="tools.screenshots.title">Screenshots</button>
+  </div>
+
+  <div id="tools-screenshots" data-tools-sub="screenshots">
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="tools.screenshots.allow">Take screenshots with a remote key</div>
+          <div class="prot-desc" data-t="tools.screenshots.allowDesc">Off by default. Assign a key on the Remote tab. A press on a physical remote saves a screenshot and shows a notice. Switching this off deletes the saved images.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_screenshots" onclick="toggleScreenshotsAllowed()" disabled>&mdash;</button></div>
+      </div>
+    </div>
+    <div class="sub" id="screenshots-switch-message" role="status" aria-live="polite" hidden></div>
+    <div class="pv-note" id="screenshots-nothere" hidden data-t="tools.screenshots.notHere">Screenshots can be seen on the TV itself, or from here once the dashboard has a token.</div>
+    <div id="screenshots-body" hidden>
+    <div class="pv-sub" data-t="tools.screenshots.desc">Oldest images are removed automatically to free memory. Images also disappear when the TV restarts.</div>
+    <div class="tools-toolbar">
+      <button type="button" class="pill" id="screenshots-refresh" onclick="loadScreenshots(true)" data-t="tools.screenshots.refresh">Refresh</button>
+      <div class="screenshot-storage">
+        <button type="button" class="pill bad" id="screenshots-clear" data-id="*" onclick="deleteScreenshot(this)" disabled hidden>&mdash;</button>
+        <span class="sub" id="screenshots-storage" dir="ltr">&mdash;</span>
+      </div>
+    </div>
+    <div class="pv-note" id="screenshots-readonly" hidden data-t="tools.screenshots.readonly">Controls must be enabled to delete screenshots.</div>
+    <div class="sub" id="screenshots-message" role="status" aria-live="polite"></div>
+    <div class="screenshot-gallery" id="screenshots-gallery"></div>
+    </div>
+  </div>
+
+  <div id="tools-logs" data-tools-sub="logs">
   <div class="pv-sub" data-t="tools.desc">Logs from the TV, Glasshouse and the TV's hardware, for troubleshooting.</div>
   <div class="pv-sub" id="tools-fwd" hidden></div>
 
@@ -3351,6 +3401,7 @@
     </div>
     <button type="button" class="tools-jump" id="tools-scroll-btn" onclick="scrollToolsToBottom()" hidden data-t="tools.jumpLatest">Jump to latest &darr;</button>
   </div>
+  </div>
 </section>
 </main>
 
@@ -3372,6 +3423,13 @@
   <span class="foot-tv" id="foot-tv" translate="no"></span>
   <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a><button type="button" class="theme-toggle glow-toggle" id="glow-toggle" hidden aria-pressed="false" onclick="toggleGlow()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glow-halo" cx="12" cy="10" r="8"/><rect x="4.5" y="9" width="15" height="9.5" rx="1.5"/></svg></button><button type="button" class="theme-toggle" id="theme-toggle">☾</button></span>
 </footer>
+
+<div id="screenshot-viewer" class="modal-backdrop" hidden onclick="if(event.target!==q('screenshot-viewer-image'))closeScreenshotViewer()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Screenshot preview" data-t-aria-label="tools.screenshots.previewTitle">
+    <button type="button" class="pill" id="screenshot-viewer-close" aria-label="Close screenshot" data-t-aria-label="tools.screenshots.close">&times;</button>
+    <img id="screenshot-viewer-image" alt="">
+  </div>
+</div>
 
 <!-- Offered on load when "Update pop-up" is on in the Server tab; see offerUpdatePopup in ui/update.js. -->
 <!-- A Home Assistant screen saver's settings: how it shows its readings and
@@ -3552,6 +3610,7 @@
 <script src="/assets/ui/habar.js"></script>
 <script src="/assets/ui/havoice.js"></script>
 <script src="/assets/ui/tools.js"></script>
+<script src="/assets/ui/screenshots.js"></script>
 <script src="/assets/ui/search-aliases.js"></script>
 <script src="/assets/ui/search.js"></script>
 <script src="/assets/ui/tabs.js"></script>

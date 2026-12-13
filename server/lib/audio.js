@@ -592,6 +592,10 @@ function helperStatus(identity, cb) {
   });
 }
 
+function soundTestAvailable() {
+  return util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport');
+}
+
 /** @returns {Object.<string, any>} */
 function build(replies, decoder) {
   var cfg = replies.config && replies.config.returnValue !== false && replies.config.configs || {};
@@ -746,7 +750,7 @@ function build(replies, decoder) {
     live: { input: liveInput, inputActive: inputActive, inputReadable: inputReadable, signal: signal, hdmi: hdmiMeta,
       output: liveInput && settings.soundOutput === 'external_arc' && link !== 'inactive' && link !== 'unknown' && sound.ARC && Number(sound.ARC.OutputChannel) > 0 ? sound.ARC.OutputCodec : null,
       tvDelayMs: tvDelayMs },
-    soundTestAvailable: util.existsQuiet('/usr/palm/applications/com.webos.app.customersupport')
+    soundTestAvailable: soundTestAvailable()
   };
 }
 
@@ -841,4 +845,4 @@ function init(opts) {
   lastAaudioBitrate = null;
 }
 
-module.exports = { init: init, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+module.exports = { init: init, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

@@ -1805,11 +1805,14 @@
     function loadRecordings() {
       getJson('/api/iptv/recordings', function (r) {
         if (!r || !r.ok) return;
-        setRecordings(r.recordings);
+        setRecordings(r.recordings, r.series);
       });
     }
     var recTimer = null;
-    function setRecordings(list) {
+    // series: the titles recorded every episode of, where the answer has them.
+    var recSeries = [];
+    function setRecordings(list, series) {
+      if (series) recSeries = series;
       // The newest first.
       recs = (list || []).slice().sort(function (a, b) { return b.start - a.start; });
       if (guide.open) guideRegroup();
@@ -1846,6 +1849,31 @@
         setRecordings(r.recordings);
         toast(p.title, had ? (had.state === 'recording' ? t('home.tv.recStopped', 'Recording stopped: what was recorded is kept') : t('home.tv.recOff', 'It will not be recorded'))
           : p.start <= Date.now() ? t('home.tv.recNow', 'Recording to the USB stick, to the programme\u2019s end') : t('home.tv.recSet', 'It will be recorded to the USB stick'));
+        if (lmenu.open) renderListMenu();
+      });
+    }
+
+    // The series a programme is an episode of: its channel and its title, case and spacing aside.
+    function plainTitle(v) { return String(v || '').toLowerCase().replace(/\s+/g, ' ').replace(/^ | $/g, ''); }
+    function seriesOf(it, p) {
+      if (!it || !p || !plainTitle(p.title)) return null;
+      for (var i = 0; i < recSeries.length; i++) {
+        if (recSeries[i].id === it.id && plainTitle(recSeries[i].title) === plainTitle(p.title)) return recSeries[i];
+      }
+      return null;
+    }
+    // Every episode of the programme's title on its channel, from now on, or no more of them.
+    function toggleSeries(it, p) {
+      var had = seriesOf(it, p);
+      postJson('/api/iptv/record', had ? { action: 'series', sid: had.sid, on: false } : { action: 'series', id: it.id, title: p.title }, function (r, status, no) {
+        if (!r || !r.ok) {
+          return toast(p.title, no && no.error === 'series-full' ? t('home.tv.seriesFull', 'There can be {n} series at most', { n: no.max }) : recordRefusal(no));
+        }
+        setRecordings(r.recordings, r.series);
+        var n = had ? 0 : recs.filter(function (x) { return x.series && x.id === it.id && x.state === 'scheduled' && plainTitle(x.title) === plainTitle(p.title); }).length;
+        toast(p.title, had ? t('home.tv.seriesOff', 'No more episodes will be recorded')
+          : n ? t('home.tv.seriesSet', 'Every episode will be recorded: {n} in the guide now', { n: n })
+            : t('home.tv.seriesSetNone', 'Every episode will be recorded as the guide lists it'));
         if (lmenu.open) renderListMenu();
       });
     }
@@ -2042,8 +2070,7 @@
       return best;
     }
 
-    function renderGuide() {
-      var now = Date.now(), k = GUIDE_LANE_PX / GUIDE_SPAN_MS;
+    function renderGuideRows(body, visible, now, k) {
       var tabs = $('gTabs');
       tabs.className = guide.tabs ? 'focus' : '';
       tabs.innerHTML = guide.groups.map(function (g, i) {
@@ -2059,9 +2086,8 @@
         var day = t0 === guide.start || new Date(t0).getHours() + new Date(t0).getMinutes() === 0 ? guideDay(t0) : '';
         times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
       }
-      if (onRecTab()) return renderRecordings();
+      if (onRecTab()) { renderRecordings(); return false; }
       $('gTimes').innerHTML = times;
-      var visible = guideRowsShown();
       if (guide.row < guide.top) guide.top = guide.row;
       if (guide.row >= guide.top + visible) guide.top = guide.row - visible + 1;
       var html = '';
@@ -2084,8 +2110,42 @@
         html += '<div class="gr' + (focusRow ? ' focus' : '') + '" data-g="' + r + '"><div class="gch"><span class="glyph">' + glyphHtml(it) + '</span>' +
           '<span class="gnm">' + (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(it.name) + (it.locked ? '<em class="lk">PIN</em>' : '') + '</span></div><div class="lane">' + cells + '</div></div>';
       });
-      $('gBody').innerHTML = html;
-      wireGlyphs($('gBody'));
+      body.innerHTML = html;
+      wireGlyphs(body);
+      return true;
+    }
+
+    // A focus-only move leaves the channel logos and programme cells in place.
+    // Render fully if the selected row slid out of the viewport or the tabs
+    // had focus and no row has a highlight yet.
+    function updateGuideHighlight(body, visible) {
+      if (guide.tabs || onRecTab() || body.children.length !== Math.min(guide.list.length - guide.top, visible)) return false;
+      var offset = guide.row - guide.top;
+      var row = offset >= 0 && offset < visible ? body.children[offset] : null;
+      var previous = body.querySelector('.gr.focus');
+      if (!previous || !row || +row.getAttribute('data-g') !== guide.row) return false;
+      var programme = guideFocus(guide.list[guide.row]);
+      var cell = programme ? row.querySelector('.gc[data-s="' + programme.start + '"]') : row.querySelector('.gc.none');
+      if (!cell) return false;
+      var previousCell = previous.querySelector('.gc.focus');
+      var running = previousCell && previousCell.querySelector('b.running');
+      if (running) {
+        // A full redraw discarded the scrolling title. Reset it when its
+        // programme cell stays in the DOM so it can start again on focus.
+        running.textContent = running.textContent;
+        running.classList.remove('running');
+      }
+      if (previousCell) previousCell.classList.remove('focus');
+      previous.classList.remove('focus');
+      row.classList.add('focus');
+      cell.classList.add('focus');
+      return true;
+    }
+
+    function renderGuide(keepRows) {
+      var now = Date.now(), k = GUIDE_LANE_PX / GUIDE_SPAN_MS;
+      var body = $('gBody'), visible = guideRowsShown();
+      if (!(keepRows && updateGuideHighlight(body, visible)) && !renderGuideRows(body, visible, now, k)) return;
       var nowX = (now - guide.start) * k;
       $('gNow').style.display = nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
       $('gNow').style.left = Math.round(112 + 300 + nowX) + 'px';
@@ -2237,7 +2297,7 @@
 
     function guideKey(k) {
       if (k === KEY.back) return closeGuide();
-      var placed = guidePlace();
+      var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
         if (!guide.list.length || onRecTab()) return;
         guidePage(k === KEY.chUp ? -1 : 1);
@@ -2281,8 +2341,9 @@
       } else if (k === KEY.ok) return guideOpen(it);
       else if (k === KEY.info) return closeGuide();
       else return;
-      if (guidePlace() !== placed) navTick();
-      renderGuide();
+      if (guidePlace() === placed) return;
+      navTick();
+      renderGuide(guide.start === start);
     }
 
     // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
@@ -2347,7 +2408,7 @@
         guide.row = r;
         guide.tabs = false;
         if (at !== null) guide.at = at;
-        renderGuide();
+        renderGuide(true);
       }
     }
 
@@ -2478,6 +2539,7 @@
         rows.push({ kind: 'move', dir: 'first', add: true, label: t('home.tv.moveFirst', 'Move first in {list}', { list: inOwn.name }), sub: t('home.tv.moveFirstDesc', 'The channel at the top of the list') });
       }
       if (lmenu.prog) rows.push({ kind: 'record', on: !!recordingOf(it, lmenu.prog), label: t('home.tv.recordRow', 'Record: {title}', { title: lmenu.prog.title }), sub: t('home.tv.recordDesc', 'To the USB stick, until the programme ends') });
+      if (lmenu.prog && plainTitle(lmenu.prog.title)) rows.push({ kind: 'series', on: !!seriesOf(it, lmenu.prog), label: t('home.tv.seriesRow', 'Record every episode'), sub: t('home.tv.seriesDesc', 'Each one the guide lists on this channel, to the USB stick') });
       tvLineup.lists.forEach(function (l) { rows.push({ kind: 'list', list: l, on: l.ids.indexOf(it.id) !== -1, label: l.name, sub: t('home.tv.listsSub', 'OK puts the channel in a list or takes it out') }); });
       rows.push({ kind: 'new', add: true, label: t('home.tv.listNew', 'New list'), sub: t('home.tv.listNewDesc', 'A list of its own, starting with this channel') });
       rows.push({ kind: 'lock', on: !!it.locked, label: t('home.tv.lockRow', 'Locked with the PIN'), sub: t('home.tv.lockDesc', 'Asks for the PIN before it plays') });
@@ -2497,6 +2559,8 @@
       groups: '<path d="M3 8h18v12H3z"/><path d="M3 8l2-4h5l2 4"/>',
       move: { '-1': '<path d="M12 19V5M6 11l6-6 6 6"/>', '1': '<path d="M12 5v14M6 13l6 6 6-6"/>', first: '<path d="M12 20V8M6 14l6-6 6 6M5 4h14"/>' },
       record: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+      // Every episode: the record dot, and another behind it.
+      series: '<circle cx="9.5" cy="12" r="6.5"/><circle cx="9.5" cy="12" r="2.5"/><path d="M16 6.2a6.5 6.5 0 0 1 0 11.6"/>',
       new: '<path d="M12 5v14M5 12h14"/>',
       lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
       search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/>',
@@ -2790,6 +2854,7 @@
         }
         if (row.kind === 'move') { moveInList(ownList(guide.groups[guide.group]), lmenu.it, row.dir); return true; }
         if (row.kind === 'record') toggleRecording(lmenu.it, lmenu.prog);
+        else if (row.kind === 'series') toggleSeries(lmenu.it, lmenu.prog);
         else if (row.kind === 'lock') toggleLock(lmenu.it);
         else if (row.kind === 'list') setInList(row.list, '', !row.on);
         else {

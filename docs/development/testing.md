@@ -9,6 +9,8 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
 
+`test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling brings in new rows.
+
 `test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately.
 
 `test-apphosts.js` checks old jail copies, launch resets, new jails and
@@ -155,9 +157,10 @@ are gone from the TV app's System tab, experimental forwarding asks for a
 second OK to enable and stops in one, and unsupported, read-only and
 failed-read states offer no override. Helper writes are intercepted in the
 browser; this does not qualify forwarding on hardware. Both tabs render C9
-source channel metadata separately from incoming audio. The web tab also
-rejects a late pre-change snapshot, removes stale controls after a failed read
-and restores them after a successful retry.
+source channel metadata separately from incoming audio. The web tab check holds the receiver
+response while sound settings load. It checks that a failed diagnostics read
+leaves those settings usable, that a retry restores the readings and that a
+late response cannot overwrite a newer change.
 
 `test-lgsettings.js` checks that picture writes refuse hidden settings and
 inactive choices, alongside locked rows and values outside the TV's range, and
@@ -408,7 +411,7 @@ A check that waits for something to arrive, a reply or a tile opening, waits for
 
 For the Home view, arranging checks cover a late catalogue reply, resetting after moving a tile, and an update noticed while arranging. Picture checks cover a layout with picture details left at their default (off), the plate's single mode and OLED light, an input with no signal keeping its line level with the source's first line, a delayed reply after changing source, and a delayed reply after switching picture details off. Its service replies are simulated; the page and its timers run in Chromium.
 
-Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile leaving its row in place, the pointer resting at the screen's side gliding the row and coming to rest when it moves away, a click held still while the row glides opening the tile under the pointer, the wheel moving the row a tile a notch and a click after it opening the tile now under the pointer, moving down a row leaving the scrolled row where it is, the keys focusing a tile in view, and the rows still gliding after Recent apps closes while its cards glide. Motion checks read the row's place every frame: a flick to the screen's side gathers speed over several frames instead of starting at full speed, the row brakes into its last tile, and moving the pointer away lets it slow to a stop. A guide check moves a channel's programme on through the minute's refresh and finds its tile left in place rather than the rows rebuilt.
+Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile leaving its row in place, the pointer resting at the screen's side gliding the row and coming to rest when it moves away, a click held still while the row glides opening the tile under the pointer, the wheel moving the row a tile a notch and a click after it opening the tile now under the pointer, moving down a row leaving the scrolled row where it is, the keys focusing a tile in view, and the rows still gliding after Recent apps closes while its cards glide. Motion checks track the row each frame as it accelerates, brakes into its last tile and slows to a stop when the pointer moves away. To compare different refresh rates, the speed check requires at least 1,080 pixels per second over a window of at least 100 ms. A guide check moves a channel's programme on through the minute's refresh and finds its tile left in place rather than the rows rebuilt.
 
 A weather check finds the badge hidden until the heartbeat brings a push, then drawn with an SVG icon, the rounded temperature, city and condition, hidden again when a heartbeat brings none, and Open-Meteo's weather credited in the corner, the credit gone with the weather. A Weather setting check on the Home tab, with the place search answered by the check itself, so it never reaches Open-Meteo, shows the search only for From the internet, finds no places for an unknown name, saves a chosen place with the source, and hides the search again when switched off. `visitHomeTopOrder` has the lines chosen before the weather and finds them drawn left of it, and in the Alternative View the weather with no order of its own set, keeping that view's layout. A remote battery check finds the badge after the date hidden until the heartbeat brings it, then a percentage, a step remote's Medium, and Low and 15% drawn in orange, hidden again when a heartbeat brings none; its setting check shows the Remote battery row where the remote's battery can be read, saves Always from it, and finds it hidden where it cannot. Home colour checks cover custom accents matching the stylesheet's original colours, custom tile highlight fills (in both standard and Alternative views), changes and reset arriving through the heartbeat, and malformed colour values being discarded without stopping the server.
 
@@ -756,8 +759,11 @@ against a local provider and a folder for a stick: a programme on now written
 at once, through a dropped download, one at a time; an ended programme, a
 channel without MPEG-TS and a missing stick refused; a second part at the
 size limit; a recording cut by the server stopping kept; one to come started
-half a minute early and a missed one marked; and removing one deleting its
-files. It is skipped where there is no curl.
+half a minute early and a missed one marked; removing one deleting its
+files; the owner's margins, a lead before the start and a tail that keeps the
+next recording off, within their limits; and a series, one for a channel and
+a title, its episodes marked, one taken off not added again, and ended with
+its recordings to come. It is skipped where there is no curl.
 
 `test-iptv-lineup.js` checks the lineup's rules alone: a version 1 selection
 becoming one section of favourites, numbering through sections with a start
@@ -917,6 +923,17 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 
+`test-screenshots.js` checks the capture payload, timestamp filename, notices, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
+
+`test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels.
+
+`test-screenshots-api.js` exercises the HTTP routes with header authentication, listing order, private PNG reads, refused capture requests, individual deletion, clearing all and read-only access. It checks the JSON and Origin guards, unauthenticated network requests, traversal, symlinks, directories and empty files. Replacing a pathname after opening still serves the original bytes; disconnecting before streaming closes the descriptor. Clear-all checks cover partial failure, retry, an empty gallery and preservation of unrelated files, symlinks and directories. The server boot test confirms that the screenshot module is wired into the running process. The fake TV redirects `/tmp` under its fixture root so cleanup cannot delete host files.
+
+`test-screenshots-ui.js` runs the complete gallery script with one DOM fixture and a controlled clock. It checks header-authenticated downloads with the original PNG filename, URL cleanup, invalid image replies, failed-preview retries, unchanged polling and keyboard focus after previews load. Refreshing, adding a capture and returning to the page reuse unchanged PNGs and blob URLs; removed or changed captures release their previous URLs. Storage totals follow the list, show zero when empty and use the server's effective budget, including on unchanged polls. Viewer checks cover loaded-URL reuse, close/outside/Escape behavior, focus, polling pause/resume, late replies and closing before URL cleanup.
+
+Deletion checks cover two-press confirmation, five-second expiry, switching targets, cancellation on hide, read-only state or disappearance, feedback, refreshed lists and serialized writes. Surviving preview and image elements, their source assignments and focus are preserved through deletion and unchanged Refresh. Clear all shares that confirmation, survives polling, needs fresh confirmation after failure and is disabled when empty. Switching off shares the same confirmation, while switching on and Retry each take one press. These VM checks do not verify browser layout or completed downloads.
+
+The TV dashboard browser check switches screenshots on, verifies the saved count before and after refreshing with remote keys, checks the file size and action prompts, and verifies that the preview appears above the title, follows the focused screenshot and clears when focus leaves. Closing the full-screen viewer releases its image.
 `test-remotekeys-colors.js` checks webOS 11 color shortcuts: the four dashboard keys and launch choices, physical presses without delayed Qt duplicates, app and HDMI targets, persistence across initialization, removal and restore, operation without MQTT, no native key-handling changes, and omission where the input reader or native filters are unavailable. Its temporary files and assertions use APIs available on Node 0.10, as do the other remote-key suites.
 
 `test-remotekeys-channels.js` checks the webOS 11 fallback for Channel up and Channel down when `lib/guidepatch` has no build for the TV: both keys offered with app and HDMI choices only (`observedChannel`), physical evdev launch (`402`/`403`) ignoring mismatched codes, refusal of Nothing and logged actions, persistence across initialization, removal and restore, and omission where the input reader or native filters are unavailable.

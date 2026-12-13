@@ -11,6 +11,11 @@ import select
 import struct
 import signal
 import errno
+import json
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 BUTTON_CODES = {
     398: 'red',
@@ -76,17 +81,25 @@ def open_devices(devs):
     # modprobe a second (eight empty nodes on a B8, six on a C2). sysfs lists
     # only the devices there are; where it cannot be read, every node is tried.
     sysfs = os.path.exists(SYS_INPUT)
+    opened = set(device[0] for device in devs.values())
     for i in range(16):
         path = '/dev/input/event%d' % i
-        if path in devs.values() or not os.path.exists(path):
+        if path in opened or not os.path.exists(path):
             continue
         if sysfs and not os.path.exists('%s/event%d' % (SYS_INPUT, i)):
             continue
         try:
             fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
-            devs[fd] = path
         except Exception:
-            pass
+            continue
+        name = ''
+        if fcntl:
+            try:
+                # EVIOCGNAME(256) reads the name of this descriptor's device.
+                name = fcntl.ioctl(fd, 0x81004506, b'\0' * 256).split(b'\0', 1)[0].decode('utf-8', 'replace')
+            except (IOError, OSError):
+                pass
+        devs[fd] = (path, name)
 
 
 def main():
@@ -192,6 +205,10 @@ def main():
                     continue
 
                 if type_ == 1 and val == 1:
+                    name = devs[fd][1]
+                    if name:
+                        sys.stdout.write('evdev %d %s\n' % (code, json.dumps(name)))
+                        sys.stdout.flush()
                     color = BUTTON_CODES.get(code)
                     if color:
                         emit_button(color, code)

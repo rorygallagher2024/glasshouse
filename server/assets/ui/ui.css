@@ -1376,6 +1376,8 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 #appspane[data-apps-view="catalog"] [data-apps-sub]:not([data-apps-sub="catalog"]),
 #appspane[data-apps-view="background"] [data-apps-sub]:not([data-apps-sub="background"]),
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
+#toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
+#toolspane[data-tools-view="screenshots"] [data-tools-sub]:not([data-tools-sub="screenshots"]){display:none !important}
 .apps-sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;
   border-radius:999px;font:700 11px/1 'Manrope',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;
   background:var(--cand);color:#161002}
@@ -1482,7 +1484,7 @@ button.apps-kpi.on .apps-kpi-lbl{color:var(--w90)}
 #advpane .prot-table,#serverpane .prot-table,#inputspane .prot-table,#remotepane .prot-table,#audiopane .prot-table,#ambientpane .prot-table,#privpane .prot-table,#appspane .prot-table:not(.catalog-grid):not(.apps-surface),#homepane .prot-table:not(#home-rows .prot-table):not(#home-recents .prot-table):not(#home-ch-list),#iptvpane .prot-table,#hw-specs,.pv-adid-rows{
   display:grid;column-gap:clamp(30px,4vw,52px);
   grid-template-columns:repeat(auto-fill,minmax(min(100%,max(340px,calc((100% - clamp(30px,4vw,52px)) / 2))),1fr))}
-.row-alone,.home-weather-place,#ssh-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
+.row-alone,.home-weather-place,#ssh-row,#home-jellyfin-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface)>.sub,#home-launchers .prot-row,.comm-disc .prot-row{grid-column:1/-1}
 /* On the Audio tab a row left alone in two columns keeps its text and control
    to the first column's width, so the control stays beside a short text; its
    rule still crosses the page. Two columns start at 680px plus the gap. */
@@ -2029,6 +2031,13 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 .prot-main{flex:1;min-width:0}
 .home-weather-place{padding:4px 0 16px;border-bottom:1px solid var(--w06)}
 .home-weather-place .toast-form{margin:12px 0}
+.home-jellyfin-form{flex-wrap:wrap}
+.home-jellyfin-form input{flex:1 1 200px;min-width:0}
+.home-jellyfin-saved{margin-top:18px}
+.home-jellyfin-saved-h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin-bottom:4px}
+.home-jellyfin-server{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--w12)}
+.home-jellyfin-server .prot-main{flex:1;min-width:0}
+.home-jellyfin-none{padding:12px 0;border-top:1px solid var(--w12);color:var(--w60)}
 .home-weather-results{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .home-weather-results:empty{display:none}
 .home-weather-credit{opacity:.7;margin-top:6px}
@@ -2212,6 +2221,22 @@ button.tools-jump:active{background:var(--w80)}
 .tools-jump[hidden]{display:none}
 .tools-term-empty{padding:48px 20px;text-align:center;color:var(--w50);font-family:'Manrope';font-size:14px}
 
+#disc-screenshots>summary{border-top:0;border-bottom:1px solid var(--w25);padding:0 0 12px;margin-bottom:26px}
+.screenshot-storage{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#screenshots-storage{margin:0;white-space:nowrap}
+#screenshots-message{min-height:1.4em}
+.screenshot-delete.screenshot-pending:disabled{opacity:1;color:var(--red);border-color:var(--red)}
+.screenshot-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin:16px 0 28px}
+.screenshot-card{min-width:0;border:1px solid var(--w25);padding:12px}
+.screenshot-preview{display:block;width:100%;padding:0;border:0;background:none;margin-bottom:12px}
+.screenshot-card img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#000}
+.screenshot-meta{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:8px 0}
+.screenshot-meta>.sub{margin:0;white-space:nowrap}
+.screenshot-card>.pill{min-width:0}
+#screenshot-viewer .modal-card{position:relative;max-width:100%;width:auto;max-height:none;padding:48px 12px 12px;overflow:visible;background:none;border:0;box-shadow:none}
+#screenshot-viewer-close{position:absolute;top:6px;right:8px;font-size:24px;letter-spacing:0;min-width:36px;padding:0;color:#fff;border-color:currentColor;outline-color:currentColor}
+#screenshot-viewer-image{display:block;max-width:calc(100vw - 68px);max-height:calc(100vh - 124px);object-fit:contain}
+
 .log-row{display:flex;padding:6px 14px;border-bottom:1px solid rgba(var(--fg),.04);cursor:pointer;
   transition:background .1s ease}
 .log-row:hover{background:rgba(var(--fg),.06)}
@@ -2372,6 +2397,8 @@ button.tools-jump:active{background:var(--w80)}
 @media (max-width:560px){
   .rk-opts.rk-opts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.rk-capture-groups{display:flex;flex-wrap:wrap;column-gap:24px}
+.rk-capture-groups>.rk-opts{flex:0 0 auto;max-width:100%}
 /* A catalog's address is one long word. */
 .catalog-url, #apps-others-list .prot-sub{overflow-wrap:anywhere}
 #apps-catalog-list .prot-main, #apps-others-list .prot-main{overflow-wrap:anywhere}

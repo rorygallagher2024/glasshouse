@@ -156,7 +156,7 @@ menus. Uninstalling the dashboard leaves them as they are.
 | Quick Access keys | `magicNum1` to `magicNum9` in the settings service's option category. What LG had on each key, before Glasshouse first changed it, is kept in `/var/lib/tvweb/quickaccess-lg.json`; **As LG has it** on the Remote tab, `tvwebctl restore-keys` and the Homebrew Channel uninstall write it back, or, for a key changed before it was kept, `resetSystemSettings` gives LG's default |
 | Pointer speed and size (`pointerSpeed` and `pointerSize` in `option`), on the Remote tab | The values LG's own Pointer options menu writes, and nothing else; LG's menu shows the change, and setting it back there or here undoes it. Uninstalling leaves the last value |
 | Debug log upload and fault log upload (`dbgLogUpload` and `faultLogUpload` in `option`), on the Privacy tab | Ordinary TV settings, read by LG's diagnostics uploader before it sends anything. LG's own menus have no switch for them. PmLogDaemon writes `dbgLogUpload` at each boot from LG's server's answer, so one switched off here is recorded in `/var/lib/tvweb/lgsettings-held.json` and written off again 60 s after each server start, at each switch-on and hourly, after a read finds it on; switching it back on drops the record. Uninstalling leaves the setting as last written and LG's next boot write stands |
-| Consent flags and Live Plus switched off on the Privacy tab | `eulaStatus` flags and `option.livePlus`, ordinary TV settings that LG's software can turn back on. Each one switched off is recorded in `/var/lib/tvweb/privacy-held.json`, and written off again 60 s after each server start, at each switch-on and hourly, after a read finds it on; switching it back on drops the record. Uninstalling leaves the settings as last written |
+| Consent flags and Live Plus switched off on the Privacy tab | `eulaStatus` flags and `option.livePlus`, ordinary TV settings that LG's software can turn back on. Each one switched off is recorded in `/var/lib/tvweb/privacy-held.json`, and written off again 60 s after each server start, at each switch-on and hourly, after a read finds it on; switching it back on drops the record. On webOS 2, which has the flags but no `eulaInfoNetwork`, a flag is written on its own. Uninstalling leaves the settings as last written |
 | LG's picture settings on the Picture tab | Ordinary TV settings, for the input and picture mode on screen, written as LG's own menu writes them, marking the mode as adjusted. LG's **Reset** for the mode puts them back |
 | Reset picture mode on the Picture tab | When pressed and confirmed, the settings service's `resetSystemSettings` for the `picture` category with the dimension on screen (input, picture mode, and `_3dStatus` on webOS 4), then `pictureSettingModified` for that mode set to false, as LG's own Reset does. LG's defaults are read with `getSystemSettingFactoryValue`, which changes nothing. Cannot be undone; changing the settings again sets them |
 | LG settings restored from a backup | Sound, device, HDMI and ad settings, set as the dashboard sets them one by one. Undone by changing them back, or by restoring a backup made before |
@@ -219,7 +219,15 @@ and search launches before asking LG. It reads the host of LG's search from
 ad blocker's table blocks that host the view hides search and both routes
 refuse without asking LG. Pending title lookups recheck before each further
 detail read and before launching, so switching Search off or blocking its host
-stops them too. Results and launch targets stay in memory.
+stops them too. Results and launch targets stay in memory. Jellyfin
+servers saved under **Search** on the web dashboard, up to five, are kept with
+their addresses and API keys in `/var/lib/tvweb/home-jellyfin.json` (readable
+by root only), the keys never sent back to the dashboards, and each query also
+goes to every saved server's `/Items`; a title found there opens Litefin
+(`org.litefin.app`) with the item's Jellyfin id as its launch parameter. LG's
+titles wait at most a second for the servers after they arrive. An `https://`
+server whose certificate fails the TV's own check is tried once more with
+`lib/ca-roots.pem`, as `lib/fetch.js` does.
 
 Aborted package uploads close their staging file even when the abort arrives
 before the file opens on Node 0.12, then remove the file.
@@ -319,6 +327,37 @@ write permissions. Both dashboards hide the Ambient Light tab when neither
 integration is available; saved links then open Control on the web or Metrics
 in the TV app.
 
+Screenshots are off until switched on in the TV app or on the Tools tab
+(`screenshots.enabled`). Switching off stops the screenshot
+listener, puts screenshot keys back as LG has them and deletes the saved images.
+If either step fails, the gallery stays hidden and the switch offers a retry.
+
+Screenshot assignments write PNGs only under `/tmp/capture_*.png`.
+Captures disappear when the TV restarts.
+
+While the server runs, cleanup targets `screenshots.maxMiB` in `config.json`
+(32 MiB by default), deleting the oldest matching regular files first.
+Cleanup runs after each successful capture, at startup and every 20 seconds.
+It keeps the newest completed capture, skips ongoing writes and gives
+unconfirmed files 15 seconds from their last change. Errors are logged and
+retried later.
+
+The screenshot API lists and reads these temporary images on the TV or with a
+dashboard token. Changing the switch, deleting a selected image or clearing
+all images requires the same access, controls enabled and the existing JSON
+and Origin guards. Read access remains
+available with controls disabled. Image reads refuse symlinks and keep the
+opened file descriptor through serving, with private, uncached responses.
+The Tools gallery deletes a selected image or clears all listed screenshots
+after a second press within five seconds. Clearing uses the same file checks
+as individual deletion; other files, symlinks and directories are left alone.
+A failed deletion reports the error and refreshes the remaining images.
+
+A screenshot assignment stores its capture method and size in the existing
+remote-key mapping. The filter consumes the key and the running server captures
+once per press from an identified IR or Magic Remote evdev device. The TV shows
+a notice pointing to the gallery or reporting an error. **As LG has it** or
+`tvwebctl restore-keys` removes the assignment.
 ### Color shortcuts on webOS 11
 
 Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.json`, included in settings backups and retained by the updater. While a color is assigned, the existing remote-button worker reads the physical key and the server launches the saved app or input. No native library, LG mapping or filter chain is changed. The original key still reaches LG and the foreground app. **As LG has it** removes that shortcut; `tvwebctl restore-keys` clears all shortcuts and releases the reader when no other feature needs it.
