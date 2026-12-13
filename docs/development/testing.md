@@ -143,6 +143,13 @@ state remains inactive despite CEC presence. `test-audio-detection-ui.js` checks
 receiver naming, escaping and the distinction between device detection,
 unknown live status and negotiated transport.
 
+`test-sonos.js` simulates soundbar responses to check local addresses, device
+identity, TV input formats, optional controls and setting readback. It rejects
+speech changes on Arc Ultra and writes to devices with a different identity.
+Reads check the soundbar's identity once a minute and a change every time.
+The TV's Audio page waits for the first Sonos read only; after that it is
+answered from the last read while a held next read is still pending.
+
 The suite also checks that wrong targets, unverified helpers, read-only
 mode and cross-origin requests cannot launch the privileged helper. On a
 mocked OLED83G54LW with the native package, it checks that HD payload is
