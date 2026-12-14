@@ -171,7 +171,7 @@ step(function (next) {
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:signalInfo', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
@@ -622,6 +622,27 @@ step(function (next) {
           }));
         }));
       }));
+    }));
+  }));
+});
+
+// A key can open LG's signal info overlay (tvhotkey, "freesync-info"), once on the press.
+step(function (next) {
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir });
+  rk.setRemoteKey('red', 'open', 'action:signalInfo', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    var f = loadFilter();
+    var before = f.launched.length;
+    assert.strictEqual(f.handle(1004, true, false), 'accepted');
+    assert.strictEqual(f.handle(1004, true, true), 'accepted');
+    assert.strictEqual(f.handle(1004, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, before + 1, 'once, on the press');
+    var last = f.launched[before];
+    assert.strictEqual(last.id, 'com.webos.app.tvhotkey');
+    assert.deepEqual(JSON.parse(last.params), { activateType: 'freesync-info' });
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ a key can open LG\'s signal info overlay');
+      next();
     }));
   }));
 });
