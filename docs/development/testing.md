@@ -236,6 +236,8 @@ restart and install guards, then releases both before reporting success or failu
 EOF are dropped rather than read in a busy loop, a device with nothing to read
 yet is kept, a device that comes back is reopened and its buttons arrive, and
 pointer movement is reported at most once a second.
+The tests load the worker without Python's `json` module and check that a device
+name with quotes, control characters and Unicode survives on one line.
 The worker itself stays Python 2.7 compatible for the TV.
 
 Remote-key log checks include the first press immediately after assigning a
