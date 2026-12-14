@@ -252,23 +252,7 @@
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
 #radioArt .glow{position:absolute;left:0;top:0;width:100%;height:100%}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:340px;height:204px;margin:-102px 0 0 -170px;background:center/contain no-repeat;opacity:.92;
-  -webkit-animation:radioDrift 180s ease-in-out infinite;animation:radioDrift 180s ease-in-out infinite}
-@-webkit-keyframes radioDrift{
-  0%{-webkit-transform:translate(-660px,-340px)}
-  20%{-webkit-transform:translate(640px,-300px)}
-  40%{-webkit-transform:translate(620px,340px)}
-  60%{-webkit-transform:translate(-640px,320px)}
-  80%{-webkit-transform:translate(40px,-340px)}
-  100%{-webkit-transform:translate(-660px,-340px)}
-}
-@keyframes radioDrift{
-  0%{transform:translate(-660px,-340px)}
-  20%{transform:translate(640px,-300px)}
-  40%{transform:translate(620px,340px)}
-  60%{transform:translate(-640px,320px)}
-  80%{transform:translate(40px,-340px)}
-  100%{transform:translate(-660px,-340px)}
-}
+  -webkit-transition:-webkit-transform 28s ease-in-out;transition:transform 28s ease-in-out}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;
