@@ -4245,10 +4245,10 @@ On an OLED77C64LA (webOS 11.1, firmware 43.11.77) with a Formuler Z11 Pro Max on
 
 ## Screen capture as a scope source (C1, webOS 6)
 
-Measured through the bench queue on 14 December 2026 with nothing changed on the TV. `com.webos.app.hdmi2` was in front and its content was not recorded, so these are timings, not pixel values.
+Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrote temporary images, but the run yielded no pixel measurements, so these are timings, not pixel values.
 
 * **Size and format:** `com.webos.service.capture/executeOneShot` wrote a file at 64x36, 160x90, 320x180, 480x270, 960x540 and 1920x1080, as BMP, PNG and JPEG, with `DISPLAY` and with `VIDEO`.
-* **Time:** each call costs about 190 ms whatever the size, so at most about 5 captures a second. From 960x540 up, `VIDEO` is faster than `DISPLAY` (1920x1080 BMP: 330 to 340 ms against 780 to 810 ms); below that the two are equal.
+* **Time:** the fastest call took 190 ms, so at most about 5 serial captures a second. In this run `VIDEO` was faster than `DISPLAY` (480x270 BMP: 210 ms against 250 to 260 ms; 1920x1080 BMP: 330 to 340 ms against 780 to 810 ms). `DISPLAY` PNG at 1920x1080 took 1,070 ms.
 * **Services:** `com.webos.service.tv.capture` does not exist on this TV.
 * **PicCap:** not installed on this C1, so whether it still works after a capture was not tested (upstream #1754: on a C1 the capture service takes VT_CAPTURE from PicCap).
 * **Not measured:** pixel values, whether `DISPLAY` and `VIDEO` differ in content, and whether HDR content gives usable values. These need a known HDR10 pattern on screen.
