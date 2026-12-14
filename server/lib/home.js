@@ -888,6 +888,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
+  d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
    * as true, its default, so true says nothing of a choice; false was one and
