@@ -3295,6 +3295,8 @@ button.pill.iptv-primary:disabled{opacity:.4;cursor:not-allowed}
 .iptv-free-text{flex:1 1 320px;min-width:0}
 .iptv-free-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:17px;color:var(--w100)}
 .iptv-free-desc{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--w60);max-width:72ch}
+.iptv-free-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iptv-free-org{display:inline-flex;align-items:center;gap:6px}
 /* Without Watch and Settings above it, the first section keeps its distance from the header. */
 .iptv-hero+[data-iptv-sub]{margin-top:clamp(28px,3.5vw,40px)}
 .home-tv-kinds{margin:0 0 16px}
