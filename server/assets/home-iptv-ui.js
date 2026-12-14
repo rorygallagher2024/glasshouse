@@ -1988,7 +1988,7 @@
     function clearGuideCache() {
       guide.byDay = {};
       guide.days = {};
-      guide.loadedAt = Date.now();
+      guide.loadedAt = guide.open ? Date.now() : 0;
     }
 
     function closeGuide() {
