@@ -102,5 +102,11 @@ assert.deepEqual(perf.activity().events.map(function (e) { return e.kind; }), ['
 assert.strictEqual(perf.activity().events[2].input, true);
 assert.strictEqual(perf.activity().events[2].title, 'HDMI 2');
 assert.deepEqual(perf.query('24h').events.map(function (e) { return e.kind; }), ['app']);
+// Switching to another input that shares the same custom display_title still keeps its title.
+snapshot.application = { app_id: 'com.webos.app.hdmi3', app: 'hdmi3', display_title: 'HDMI 2' };
+listeners[0]({ group: 'application', key: 'app', value: 'hdmi3' });
+assert.strictEqual(perf.activity().events[0].key, 'hdmi3');
+assert.strictEqual(perf.activity().events[0].input, true);
+assert.strictEqual(perf.activity().events[0].title, 'HDMI 2');
 console.log('  ✓ processor split per core, memory, network rates, minute averages and events');
 console.log('ALL test-perfhistory.js assertions passed!');

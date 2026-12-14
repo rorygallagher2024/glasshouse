@@ -252,7 +252,10 @@ function watch(liveState) {
       var snap = liveState.state.snapshot().application || {};
       var input = names.isInputAppId(snap.app_id);
       if (snap.app_id !== 'com.webos.app.screensaver') {
-        note('app', String(ev.value), input ? null : deps.appTitle(snap.app_id), input);
+        var title = input
+          ? (snap.display_title && snap.display_title !== ev.value ? snap.display_title : null)
+          : deps.appTitle(snap.app_id);
+        note('app', String(ev.value), title, input);
       }
     } else if (ev.group === 'application' && ev.key === 'display_title' && ev.value) {
       var app = (liveState.state.snapshot().application || {}).app;

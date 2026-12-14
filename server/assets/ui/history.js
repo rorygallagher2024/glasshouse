@@ -180,7 +180,7 @@ async function loadTvActivity() {
         <time class="prot-status num" datetime="${when.toISOString()}">${esc(when.toLocaleString())}</time></div>`;
     }).join('') || `<p class="sub">${esc(t('metrics.activity.empty', 'No activity recorded yet.'))}</p>`;
   } catch (e) {
-    list.textContent = t('metrics.activity.failed', 'Could not load TV activity.');
+    list.innerHTML = `<div class="pv-note bad" role="alert">${esc(t('metrics.activity.failed', 'Could not load TV activity.'))}</div>`;
   } finally {
     tvActivityReading = false;
   }
