@@ -297,6 +297,8 @@
  "apps.sideload.url.placeholder": {"text": "Adres pliku .ipk, np. https://example.org/app.ipk", "from": "Address of an .ipk, such as https://example.org/app.ipk"},
  "apps.sideload.url.title": {"text": "Z adresu URL…", "from": "From URL…"},
  "apps.tile.failed": {"text": "Nie udało się zmienić kafelka: {error}", "from": "Could not update tile: {error}"},
+ "apps.tile.afterRestart": {"from": "The app comes back on the Home screen after the TV next restarts. To bring it back straight away, turn on Home screen tile hiding under Server → Advanced → Experimental features.", "text": "Aplikacja wróci na ekran główny po najbliższym ponownym uruchomieniu telewizora. Aby przywrócić ją od razu, włącz Ukrywanie kafelków ekranu głównego w Serwer → Zaawansowane → Funkcje eksperymentalne."},
+ "apps.tiles.afterRestart": {"from": "The apps hidden here come back on the Home screen after the TV next restarts.", "text": "Aplikacje ukryte tutaj wrócą na ekran główny po najbliższym ponownym uruchomieniu telewizora."},
  "apps.tile.hidden": {"text": "Ukryta", "from": "Hidden"},
  "apps.tile.hiding": {"text": "Ukrywanie…", "from": "Hiding…"},
  "apps.tile.restoring": {"text": "Przywracanie…", "from": "Restoring…"},

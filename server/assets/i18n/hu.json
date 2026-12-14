@@ -289,6 +289,8 @@
  "apps.sideload.url.placeholder": {"text": "Egy .ipk címe, például https://example.org/app.ipk", "from": "Address of an .ipk, such as https://example.org/app.ipk"},
  "apps.sideload.url.title": {"text": "URL-ről…", "from": "From URL…"},
  "apps.tile.failed": {"text": "Nem sikerült frissíteni a csempét: {error}", "from": "Could not update tile: {error}"},
+ "apps.tile.afterRestart": {"from": "The app comes back on the Home screen after the TV next restarts. To bring it back straight away, turn on Home screen tile hiding under Server → Advanced → Experimental features.", "text": "Az alkalmazás a TV következő újraindítása után visszatér a Kezdőképernyőre. Ha azonnal vissza szeretné hozni, kapcsolja be a Csempék elrejtése a Kezdőképernyőn funkciót a Szerver → Speciális → Kísérleti funkciók alatt."},
+ "apps.tiles.afterRestart": {"from": "The apps hidden here come back on the Home screen after the TV next restarts.", "text": "Az itt elrejtett alkalmazások a TV következő újraindítása után visszatérnek a Kezdőképernyőre."},
  "apps.tile.hidden": {"text": "Rejtett", "from": "Hidden"},
  "apps.tile.hiding": {"text": "Elrejtés…", "from": "Hiding…"},
  "apps.tile.restoring": {"text": "Visszaállítás…", "from": "Restoring…"},

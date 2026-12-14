@@ -373,6 +373,8 @@
  "apps.sub.catalog": {"from": "Catalog", "text": "Katalog"},
  "apps.sub.installed": {"from": "Installed", "text": "Nainstalované"},
  "apps.tile.failed": {"from": "Could not update tile: {error}", "text": "Dlaždici se nepodařilo upravit: {error}"},
+ "apps.tile.afterRestart": {"from": "The app comes back on the Home screen after the TV next restarts. To bring it back straight away, turn on Home screen tile hiding under Server → Advanced → Experimental features.", "text": "Aplikace se na domovskou obrazovku vrátí po dalším restartu televize. Chcete-li ji vrátit hned, zapněte Skrývání dlaždic domovské obrazovky v části Server → Pokročilé → Experimentální funkce."},
+ "apps.tiles.afterRestart": {"from": "The apps hidden here come back on the Home screen after the TV next restarts.", "text": "Aplikace skryté zde se na domovskou obrazovku vrátí po dalším restartu televize."},
  "apps.tile.hidden": {"from": "Hidden", "text": "Skryto"},
  "apps.tile.hiding": {"from": "Hiding…", "text": "Skrývání…"},
  "apps.tile.restoring": {"from": "Restoring…", "text": "Obnovování…"},

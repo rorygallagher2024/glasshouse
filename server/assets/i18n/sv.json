@@ -338,6 +338,8 @@
  "apps.sideload.url.placeholder": {"from": "Address of an .ipk, such as https://example.org/app.ipk", "text": "Adress till en .ipk, till exempel https://example.org/app.ipk"},
  "apps.sideload.url.title": {"from": "From URL…", "text": "Från adress…"},
  "apps.tile.failed": {"from": "Could not update tile: {error}", "text": "Kunde inte uppdatera rutan: {error}"},
+ "apps.tile.afterRestart": {"from": "The app comes back on the Home screen after the TV next restarts. To bring it back straight away, turn on Home screen tile hiding under Server → Advanced → Experimental features.", "text": "Appen kommer tillbaka på hemskärmen nästa gång TV:n startas om. Slå på Dölja rutor på hemskärmen under Server → Avancerat → Experimentella funktioner för att få tillbaka den direkt."},
+ "apps.tiles.afterRestart": {"from": "The apps hidden here come back on the Home screen after the TV next restarts.", "text": "Apparna som döljs här kommer tillbaka på hemskärmen nästa gång TV:n startas om."},
  "apps.tile.hidden": {"from": "Hidden", "text": "Dold"},
  "apps.tile.hiding": {"from": "Hiding…", "text": "Döljer…"},
  "apps.tile.restoring": {"from": "Restoring…", "text": "Återställer…"},
