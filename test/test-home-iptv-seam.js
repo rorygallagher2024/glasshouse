@@ -107,6 +107,92 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.equal(typeof byIdMap.adQuery.listeners.input, 'function', 'the channel search listens for typing');
   assert.equal(api.adder.open, false);
   console.log('  ✓ install() draws its panels and gives back its calls');
+
+  // Just the classes and attributes the guide reads are materialised.
+  var grid = h.$('gBody'), draws = 0;
+  grid.clientHeight = 237;
+  function node(classes, key, value) {
+    var item = el();
+    item.className = classes;
+    item.getAttribute = function (attr) { return key === attr ? value : null; };
+    item.classList = {
+      add: function (name) { item.className += ' ' + name; },
+      remove: function (name) {
+        item.className = item.className.split(' ').filter(function (part) { return part !== name; }).join(' ');
+      }
+    };
+    return item;
+  }
+  function hasClass(item, cls) { return item.className.split(' ').indexOf(cls) !== -1; }
+  Object.defineProperty(grid, 'innerHTML', { set: function (html) {
+    draws++;
+    grid.children = html.split(/(?=<div class="gr(?: focus)?" data-g=)/).filter(Boolean).map(function (part) {
+      var r = /class="([^"]+)" data-g="(\d+)"/.exec(part);
+      var row = node(r[1], 'data-g', r[2]), match;
+      var cells = /class="(gc(?: [^"]*)?)"(?: data-s="(\d+)")?/g;
+      while ((match = cells.exec(part))) row.children.push(node(match[1], 'data-s', match[2]));
+      row.querySelector = function (selector) {
+        var at = /data-s="(\d+)"/.exec(selector);
+        return row.children.filter(function (c) {
+          if (at) return c.getAttribute('data-s') === at[1];
+          return hasClass(c, selector.split('.')[2]);
+        })[0] || null;
+      };
+      return row;
+    });
+  } });
+  grid.querySelector = function (selector) {
+    if (selector === '.gr.focus') return grid.children.filter(function (r) { return hasClass(r, 'focus'); })[0] || null;
+    return null;
+  };
+  var guide = api.guide, start = 1800000000000;
+  guide.open = true;
+  guide.start = start;
+  guide.at = start + 60000;
+  guide.list = [0, 1, 2, 3].map(function (i) { return { id: 'tv:' + i, name: 'Channel ' + i }; });
+  guide.byDay['tv:1'] = { sample: [
+    { title: 'One', start: start, end: start + 1800000 },
+    { title: 'Two', start: start + 1800000, end: start + 3600000 }
+  ] };
+  api.renderGuide();
+  var original = grid.children;
+  api.guideKey(h.KEY.down);
+  assert.strictEqual(grid.children, original, 'moving within the rows keeps the existing elements');
+  assert.ok(hasClass(grid.children[1], 'focus') && !hasClass(grid.children[0], 'focus'));
+  assert.strictEqual(grid.children[1].querySelector('.gc.focus').getAttribute('data-s'), String(start));
+  api.guideKey(h.KEY.right);
+  assert.strictEqual(draws, 1, 'moving to the next programme in view keeps the cells');
+  assert.strictEqual(grid.children[1].querySelector('.gc.focus').getAttribute('data-s'), String(start + 1800000));
+  api.guideKey(h.KEY.down);
+  assert.ok(hasClass(grid.children[2].querySelector('.gc.none'), 'focus'), 'a channel with no listings still has a highlight');
+  api.guideKey(h.KEY.down);
+  assert.strictEqual(draws, 2, 'scrolling draws the new visible rows');
+  assert.deepEqual(grid.children.map(function (r) { return r.getAttribute('data-g'); }), ['1', '2', '3']);
+  assert.ok(hasClass(grid.children[2], 'focus'));
+  console.log('  ✓ guide focus moves in place within a viewport and redraws when it scrolls');
+
+  var tick = new Function('iptv', 'Date', 'document', 'renderNow', 'updateWall',
+    block(page, 'renderNow(); updateWall(); if (!document.hidden) refreshPicture();', '}, 15000)'));
+  var now = start, clock = { now: function () { return now; } }, renders = 0;
+  api.renderGuide = function () { renders++; };
+  guide.loadedAt = start;
+  guide.open = false;
+  now += api.GUIDE_CACHE_MS - 1;
+  tick(api, clock, { hidden: true }, noop, noop);
+  assert.ok(guide.byDay['tv:1'], 'Back can still reuse the schedule');
+  now++;
+  tick(api, clock, { hidden: true }, noop, noop);
+  assert.deepEqual(guide.byDay, {});
+  assert.deepEqual(guide.days, {});
+  assert.strictEqual(guide.loadedAt, 0);
+  assert.strictEqual(renders, 0, 'no redraw while closed');
+  guide.open = true;
+  guide.loadedAt = start;
+  guide.days.old = 'done';
+  tick(api, clock, { hidden: true }, noop, noop);
+  assert.deepEqual(guide.days, {});
+  assert.ok(guide.loadedAt && guide.loadedAt !== start);
+  assert.strictEqual(renders, 1, 'the open guide refreshes');
 })();
 
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

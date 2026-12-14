@@ -10,6 +10,12 @@ var MESSAGES_LOG = '/var/log/messages';
 var DEFAULT_LIMIT = 100;
 var MAX_LIMIT = 1000;
 var MAX_FILE_READ = 512 * 1024; // 512 KB tail read
+// LG's tvpowerd (webOS 7 and later) writes here when a client does not answer
+// a suspend in time ("clientName: ... is no response") and the TV restarts
+// instead (rebootByTimeout). It is on flash, so it outlives that restart,
+// which wipes /var/log/messages. A TV that has never timed out has no file.
+var POWER_TIMEOUT_LOG = '/mnt/lg/cmn_data/tvpower/timeout.log';
+var POWER_TIMEOUT_READ = 32 * 1024;
 
 function getTvwebLogPath() {
   return process.env.TVWEB_LOG || '/var/lib/tvweb/tvweb.log';
@@ -452,6 +458,39 @@ function getLogs(opts, cb) {
  * @param {Error|any} err
  * @returns {Array.<string>}
  */
+/**
+ * The end of LG's power timeout log, for the Tools tab's export.
+ * @param {Object} opts
+ * @param {string} [opts.path] For tests.
+ * @param {boolean} [opts.redact]
+ * @param {function(?Error, Object=): void} cb Called with { ok, exists, path, text, truncated }.
+ */
+function getPowerTimeouts(opts, cb) {
+  opts = opts || {};
+  var file = opts.path || POWER_TIMEOUT_LOG;
+  fs.stat(file, function (err, st) {
+    if (err) return cb(null, { ok: true, exists: false, path: file });
+    var start = Math.max(0, st.size - POWER_TIMEOUT_READ);
+    var len = st.size - start;
+    fs.open(file, 'r', function (oerr, fd) {
+      if (oerr) return cb(null, { ok: true, exists: true, path: file, error: oerr.code || oerr.message });
+      var buf = allocBuffer(len);
+      fs.read(fd, buf, 0, len, start, function (rerr, n) {
+        fs.close(fd, function () {});
+        if (rerr) return cb(null, { ok: true, exists: true, path: file, error: rerr.code || rerr.message });
+        var text = buf.toString('utf8', 0, n);
+        // Start at a whole line when the read began part-way through one.
+        if (start > 0) {
+          var nl = text.indexOf('\n');
+          text = nl === -1 ? '' : text.slice(nl + 1);
+        }
+        if (opts.redact) text = redact(text);
+        cb(null, { ok: true, exists: true, path: file, text: text, truncated: start > 0 });
+      });
+    });
+  });
+}
+
 function formatFatalError(err) {
   var mem = (typeof process !== 'undefined' && process.memoryUsage) ? process.memoryUsage() : null;
   var memStr = mem ? 'rss=' + Math.round(mem.rss / 1048576) + 'MB heap=' + Math.round(mem.heapUsed / 1048576) + '/' + Math.round(mem.heapTotal / 1048576) + 'MB' : '';
@@ -536,6 +575,8 @@ function shouldLog(levelTag, configuredLevel) {
 
 module.exports = {
   getLogs: getLogs,
+  getPowerTimeouts: getPowerTimeouts,
+  POWER_TIMEOUT_LOG: POWER_TIMEOUT_LOG,
   readLines: readLines,
   MESSAGES_LOG: MESSAGES_LOG,
   parseCursor: parseCursor,

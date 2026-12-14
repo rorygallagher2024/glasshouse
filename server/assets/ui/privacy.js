@@ -80,7 +80,300 @@ async function switchAllOff() {
   loadPrivacy();
 }
 
+function privacyPreviewTV() {
+  return '<rect x="14" y="25" width="36" height="24" rx="2.5" fill="none" stroke="rgba(255,255,255,.82)" stroke-width="1.6"/>' +
+    '<path d="M26 49v5M38 49v5M21 54h22" stroke="rgba(255,255,255,.52)" stroke-width="1.6" stroke-linecap="round"/>';
+}
+
+function connectionPreview(sim,custom) {
+  const paths=sim
+    ? `<g fill="none">
+        <path d="M50 32H76a5.5 5.5 0 0 1 0 11H52m4-4-4 4 4 4" stroke="#ffb04f" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M88 23v29" stroke="#ffb04f" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M94 32h30M94 43h30" stroke="rgba(255,255,255,.22)" stroke-width="1.4" stroke-dasharray="2 3"/>
+        <g stroke="rgba(255,255,255,.3)" stroke-width="1.4"><circle cx="131" cy="32" r="4"/><circle cx="131" cy="43" r="4"/></g>
+      </g>`
+     : custom ? `<g stroke="#30de61" fill="none" stroke-width="1.8"><path d="M50 37h29m20 0h25"/><rect x="83" y="34" width="12" height="10" rx="2"/><path d="M85 34v-3a4 4 0 0 1 8 0v3"/></g><circle cx="131" cy="37" r="4" fill="#30de61"/>`
+    : `<path d="M50 37h74" stroke="#30de61" stroke-width="1.8"/>
+       <circle cx="131" cy="37" r="4" fill="#30de61"/>`;
+  return `<svg class="hm-ab-svg" viewBox="0 0 156 80" aria-hidden="true">${privacyPreviewTV()}${paths}</svg>`;
+}
+
+function urlMessage(result) {
+  if(!result) return '';
+  if(result.code>=300 && result.code<400) return 'HTTP '+result.code+' · '+t('pv.customCheck.redirect', 'Enter the final URL directly.');
+  if(result.code) return 'HTTP '+result.code+' · '+(result.ok?t('pv.customCheck.passed', 'URL reachable'):t('pv.customCheck.rejected', 'Expected an HTTP 2xx response.'));
+  return ({url:t('pv.customCheck.invalid', 'Enter a public HTTPS URL on port 443 without credentials, parameters or a fragment.'),private:t('pv.customCheck.private', 'The address must resolve to a public IPv4 address.'),dns:t('pv.customCheck.lookup', 'Could not resolve the custom domain.'),tls:t('pv.customCheck.cert', 'Could not verify the TLS connection.'),timeout:t('pv.customCheck.timeout', 'No response within 5 seconds.'),busy:t('pv.customCheck.running', 'Check in progress')})[result.reason] || t('pv.customCheck.connect', 'Could not connect to the server.');
+}
+function editCustom() {
+  const panel=q('custom-box');
+  if(panel.dataset.testing) return;
+  panel.hidden=false;
+  if(!panel.dataset.edit && panel.dataset.savedUrl) {
+    if(q('local-check-custom').getAttribute('aria-pressed')==='true') return loadLocalCheck('check');
+    q('custom-url').value=panel.dataset.savedUrl;
+    return submitCustom(true);
+  }
+  panel.dataset.edit='yes';
+  q('custom-cancel').hidden=false;
+  q('custom-url').focus();
+}
+function customResult(result) {
+  const label=q('custom-result');
+  label.textContent=urlMessage(result);
+  label.style.color=result?.ok?'#30de61':'var(--cand)';
+}
+function renderCustomCheck(st) {
+  const panel=q('custom-box');
+  if(!panel) return;
+  const input=q('custom-url');
+  panel.dataset.savedUrl=st.url || 'https://rorygallagher2024.github.io/glasshouse/';
+  if(!panel.dataset.edit && document.activeElement!==input) input.value=panel.dataset.savedUrl;
+  panel.hidden=!st.custom && !panel.dataset.edit;
+  input.disabled=!st.writable;
+  q('custom-apply').disabled=!st.writable || !!panel.dataset.testing;
+  q('custom-test').disabled=!st.writable || !!panel.dataset.testing;
+  q('custom-cancel').hidden=!panel.dataset.edit;
+  const current=q('custom-current');
+  current.textContent=st.custom?t('pv.customCheck.current', 'Active URL')+' '+st.url:'';
+  current.hidden=!st.custom;
+}
+function cancelCustom() {
+  const panel=q('custom-box');
+  delete panel.dataset.edit;
+  customResult(null);
+  q('local-check-custom').focus();
+  loadLocalCheck();
+}
+async function submitCustom(apply) {
+  const panel=q('custom-box'), input=q('custom-url');
+  if(panel.dataset.testing || !input.reportValidity()) return;
+  const url=input.value.trim();
+  if(!url) return customResult({reason:'url'});
+  panel.dataset.testing='yes';
+  q('custom-test').disabled=q('custom-apply').disabled=true;
+  const label=q('custom-result');
+  label.textContent=t('pv.customCheck.checking', 'Checking URL…');
+  label.style.color='';
+  try {
+    if(apply) {
+      await loadLocalCheck({customUrl:url});
+    } else {
+      const resp=await fetch(api('/api/local-connectivity'),{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({testUrl:url}),
+        signal:AbortSignal.timeout(10000)});
+      const result=await resp.json();
+      if(input.value.trim()===url) customResult(result);
+    }
+  } catch (_) {customResult({reason:'connect'});}
+  finally {
+    delete panel.dataset.testing;
+    q('custom-test').disabled=q('custom-apply').disabled=input.disabled;
+  }
+}
+
+function localCheckCard(sim, active, writable, custom=false) {
+  const b=q(custom?'local-check-custom':sim?'local-check-sim':'local-check-lg');
+  if(!b) return;
+  b.disabled=!writable;
+  b.className='hm-card'+(active?(sim?' on warn ab-warn':' on'):'');
+  b.setAttribute('aria-pressed',String(active));
+  if(!b.firstElementChild) b.innerHTML=`<span class="hm-screen">
+    <span class="hm-s hm-s-ab ${sim?'ab-full':'ab-ads'}">
+      ${connectionPreview(sim,custom)}
+    </span>
+    <span class="hm-badge">${esc(t('pv.connectivity.selected', 'Selected'))}</span>
+  </span><span class="hm-meta">
+    <span class="hm-name">${custom?esc(t('pv.customCheck.custom', 'Custom check')):sim?esc(t('pv.connectivity.sim', 'Simulate internet access')):esc(t('pv.connectivity.lg', 'LG check'))}</span>
+    <span class="hm-sub">${custom?esc(t('pv.customCheck.desc', 'Glasshouse checks a public HTTPS address from the TV and reports the result to webOS. The server sees your public IP address.')):sim?esc(t('pv.connectivity.simDesc', 'The TV looks up the LG server address using DNS. Glasshouse answers the check on the TV itself. Apps see the TV as online even when it has no internet access.')):esc(t('pv.connectivity.lgDesc', 'The TV checks its internet connection with an LG server. If the server does not respond, webOS may report that the TV is offline.'))}</span>
+  </span>`;
+  b.querySelector('.hm-badge').hidden=!active;
+}
+
+function connectionDiagram(mode, simulated) {
+  const wait=mode==='busy' || mode==='retry', ok=mode==='online' || mode==='local' || mode==='active';
+  const loop=mode==='local' || (simulated && mode!=='online');
+  const route=loop?'M50 31H72a6 6 0 0 1 0 12H52':'M50 37H98';
+  const ink=ok || wait?(loop?'#ffb04f':'#30de61'):'#888';
+  const motion=wait && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return `<svg width="142" height="48" viewBox="7 18 122 42" aria-hidden="true" fill="none" stroke-width="1.8" stroke-linejoin="round">
+    ${privacyPreviewTV()}
+    <g stroke="${ink}">
+      <path d="${route}" ${ok?'':'stroke-dasharray="3 3"'}/>
+      ${loop?'<path d="m57 38-5 5 5 5"/><path d="M84 37h14" stroke="#555" stroke-dasharray="2 3"/>':''}
+    </g>
+    <g transform="translate(111 37)" stroke="${loop?'#505050':ink}">
+      <circle r="10"/><ellipse rx="4.5" ry="10"/><path d="M-10 0h20"/>
+    </g>
+    ${motion?'<circle r="3.3" fill="'+ink+'" stroke="#090909" stroke-width="1"><animateMotion dur="0.9s" repeatCount="'+(mode==='retry'?'indefinite':'1')+'" path="'+route+'"/></circle>':''}
+    ${ok?'<path d="m24 37 5 5 10-11" stroke="#30de61" stroke-width="2.6" stroke-linecap="round"/>':mode==='failed'?'<path d="m27 32 10 10m0-10-10 10" stroke="#ffb04f"/>':''}
+  </svg>`;
+}
+
+async function refreshConnectionDetails() {
+  const panel=q('local-check-details'), target=q('local-check-service');
+  if(!panel?.open || !target || target.loading) return;
+  target.loading=true;
+  try {
+    const response=await fetch(api('/api/local-connectivity?details=1'),{cache:'no-store'});
+    const s=response.ok && (await response.json()).service;
+    if(!s) throw Error();
+    const pair=(label,value)=>pvRow(esc(label),'','<span style="overflow-wrap:anywhere">'+esc(value)+'</span>');
+    const html=pair(t('pv.connectivity.dns', 'DNS servers'),s.dns.join(' · ') || t('pv.connectivity.unknown', 'No data'))+
+      pair(s.host+' (IPv4)',s.ipv4.join(' · ') || t('pv.connectivity.noIp', 'No IPv4 address'));
+    if(target._html!==html) target.innerHTML=target._html=html;
+  } catch (_) {
+    target.textContent=t('pv.connectivity.noConnection', 'No active connection details available.');
+    target._html=null;
+  } finally {target.loading=false;}
+}
+
+let localCheckTimer, localCheckRequest = 0;
+async function loadLocalCheck(change) {
+  const box=q('local-check-box'), row=q('local-check-row');
+  if (!box || !row || (change===undefined && !q('pv-adv').open)) return;
+  const id=++localCheckRequest;
+  clearTimeout(localCheckTimer);
+  const cards=[q('local-check-lg'),q('local-check-sim')];
+  const customWrite=!!change?.customUrl;
+  const force=change==='check', write=customWrite || force || typeof change==='boolean';
+  const animation=write && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? new Promise(done=>window.setTimeout(done,920)) : null;
+  const btn=q('local-check-now');
+  const allCards=cards.concat(q('local-check-custom')).filter(Boolean);
+  const previous=allCards.find(b=>b.getAttribute('aria-pressed')==='true');
+  function selectPending(selected) {
+    localCheckCard(false,selected===cards[0],false);
+    localCheckCard(true,selected===cards[1],false);
+    localCheckCard(false,selected===allCards[2],false,true);
+  }
+  if(write && !force) selectPending(customWrite?allCards[2]:cards[change?1:0]);
+  else if(force) allCards.forEach(b=>b.disabled=true);
+  if (btn && write) {
+    btn.disabled=true;
+    const diagram=q('local-check-diagram');
+    const simulated=force ? cards[1].getAttribute('aria-pressed')==='true' : change===true;
+    if(diagram) diagram.innerHTML=connectionDiagram('busy',simulated);
+    const status=q('local-check-result');
+    if(status) status.textContent=change===true?t('pv.connectivity.starting', 'Preparing simulation…'):t('pv.connectivity.checking', 'Checking…');
+    btn.textContent=t('pv.connectivity.checking', 'Checking…');
+  }
+  try {
+    const opts=write ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(customWrite?change:force?{check:true}:{enabled:change})} : {cache:'no-store'};
+    const controller=new AbortController();
+    opts.signal=controller.signal;
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    let st;
+    try {
+      const resp=await fetch(api('/api/local-connectivity'),opts);
+      if(customWrite && resp.status===400) {
+        selectPending(previous);
+        customResult({reason:'url'});
+        return loadLocalCheck();
+      }
+      if (!resp.ok) throw Error('HTTP '+resp.status);
+      st=await resp.json();
+      if(id!==localCheckRequest) return;
+      box.hidden=st.supported===false;
+      if(box.hidden) return;
+      q('local-check-custom').hidden=st.customSupported===false;
+    } finally {clearTimeout(timeout);}
+    if(animation) await animation;
+    if (id!==localCheckRequest) return;
+    localCheckCard(false,!st.enabled,st.writable);
+    const custom=!!st.custom;
+    localCheckCard(true,st.enabled && !custom,st.writable);
+    localCheckCard(false,custom,st.writable,true);
+    const panel=q('custom-box');
+    if(panel && (customWrite || typeof change==='boolean')) {
+      delete panel.dataset.edit;
+      customResult(null);
+    }
+    renderCustomCheck(st);
+    const customWarning=q('custom-dns-warning');
+    if(customWarning) customWarning.hidden=!(custom && st.dnsIssue);
+    const warning=q('local-check-dns-warning');
+    if(warning) warning.hidden=!(st.enabled && !custom && st.dnsIssue);
+    const n=st.network || {};
+    const busy=!!st.pending;
+    const background=!busy && !!n.checking;
+    const retrying=background && n.http===false;
+    const time=ts=>ts ? new Date(ts).toLocaleTimeString(I18N.lang()) : '—';
+    const badge=(text,cls)=>'<span class="pill '+cls+'">'+esc(text)+'</span>';
+    const online=n.state==='online' && n.http===true;
+    const local=st.enabled && st.ready && st.last && st.recent!==false && online;
+    const active=st.enabled && st.ready && online && st.last && !local;
+    const checkFailed=custom && st.result && !st.result.ok;
+    const waiting=st.enabled && !st.error && !checkFailed && !local && !active && (st.starting || retrying || st.probing);
+    const unverified=st.enabled && !local && !active && !waiting && !busy;
+    const status=custom && checkFailed?t('pv.customCheck.failed', 'Custom check failed'):
+      custom && waiting?t('pv.customCheck.checking', 'Checking URL…'):custom && unverified?t('pv.customCheck.unverified', 'Custom check not confirmed'):
+      custom && local?t('pv.customCheck.success', 'Online · custom check'):custom && active?t('pv.customCheck.active', 'Online · custom check enabled'):waiting?t('pv.connectivity.starting', 'Preparing simulation…'):unverified?t('pv.connectivity.unverified', 'Simulation not confirmed'):busy?t('pv.connectivity.checking', 'Checking…'):retrying?t('pv.connectivity.unconfirmed', 'Connection not confirmed'):active?t('pv.connectivity.active', 'Online · simulation enabled'):local?t('pv.connectivity.simulated', 'Online · simulated'):({
+      online:t('pv.connectivity.online', 'Online'), ready:t('pv.connectivity.ready', 'Local network only'), offline:t('pv.connectivity.offline', 'Offline'), idle:t('pv.connectivity.idle', 'Disconnected'),
+      association:t('pv.connectivity.association', 'Connecting…'), configuration:t('pv.connectivity.configuration', 'Configuring…'), disconnect:t('pv.connectivity.disconnect', 'Disconnecting…'), failure:t('pv.connectivity.failure', 'Connection error')
+    }[n.state] || t('pv.connectivity.unknown', 'No data'));
+    const when=st.requestedAt?t('pv.connectivity.last', 'Last manual check at {time}', {time:time(st.requestedAt)}):t('pv.connectivity.hint', 'Check the connection status reported to apps.');
+    const detail=checkFailed?urlMessage(st.result):custom && st.error && !st.dnsIssue?t('pv.customCheck.unavailable', 'Check unavailable. Check your network settings.'):st.enabled && st.dnsIssue?t('pv.connectivity.dnsError', 'Unable to resolve the LG test address.'):
+      st.enabled && st.error?t('pv.connectivity.error', 'Simulation unavailable. Check your network connection.'):
+      waiting?t('pv.connectivity.waiting', 'Waiting for webOS to confirm the connection…'):unverified?t('pv.connectivity.tryAgain', 'webOS has not confirmed the connection. Select “Check now” to try again.'):background?t('pv.connectivity.background', 'webOS is checking the connection in the background.'):when;
+    const mode=custom && (local || active)?'online':waiting || retrying?'retry':unverified?'failed':busy?'unknown':local?'local':active?'active':online?'online':n.http===false?'failed':'unknown';
+    const success=mode==='local' || mode==='online' || mode==='active';
+    const result=success?'<span style="color:#30de61">OK · '+esc(status)+'</span>':
+      waiting || unverified || n.state==='ready'?'<span style="color:var(--cand)">'+esc(status)+'</span>':esc(status);
+    const html='<div style="display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap">'+
+      '<span id="local-check-diagram" style="display:flex;align-items:center;padding:4px 8px;background:#090909;border-radius:var(--r-md)">'+connectionDiagram(mode,st.enabled && !custom)+'</span>'+
+      '<div style="flex:1 1 300px;min-width:0">'+pvRow(esc(t('pv.connectivity.status', 'webOS status'))+' · <span id="local-check-result">'+result+'</span>',esc(detail),
+        '<button type="button" class="pill pill-toggle" id="local-check-now" onclick="loadLocalCheck(\'check\')"'+
+        (busy || !st.writable?' disabled':'')+'>'+(busy?esc(t('pv.connectivity.running', 'Check in progress')):esc(t('pv.connectivity.check', 'Check now')))+'</button>')+'</div></div>';
+    const info=q('local-check-info');
+    const pair=(title,value)=>pvRow(esc(title),'','<span style="font-variant-numeric:tabular-nums">'+esc(value)+'</span>');
+    const diagnostics=pvRow(esc(t('pv.connectivity.manager', 'ConnMan state')),local && !custom?esc(t('pv.connectivity.local', 'Glasshouse answered locally. This result does not confirm internet access.')):'',badge(n.state?n.state.toUpperCase():t('pv.connectivity.unknown', 'No data'),n.state==='ready'?'warn':n.state==='online'?'good':'idle'))
+      +pair(t('pv.connectivity.http', 'webOS HTTP check'),busy?t('pv.connectivity.pending', 'In progress…'):retrying?t('pv.connectivity.retry', 'Retrying'):waiting?t('pv.connectivity.pending', 'In progress…'):n.http===true?t('pv.connectivity.passed', 'Passed'):n.http===false?t('pv.connectivity.failed', 'Failed'):t('pv.connectivity.unknown', 'No data'));
+    const responseLabel=custom?t('pv.customCheck.https', 'HTTPS response'):
+      st.enabled?t('pv.customCheck.localHttp', 'HTTP response · Glasshouse'):t('pv.customCheck.lgHttp', 'HTTP response · LG');
+    const responseValue=busy || st.probing?t('pv.connectivity.pending', 'In progress…'):
+      custom?urlMessage(st.result) || (waiting?t('pv.customCheck.checking', 'Checking URL…'):'—'):
+      st.enabled && st.last?t('pv.customCheck.localOk', 'HTTP 200 · Local response'):
+      retrying?t('pv.connectivity.retry', 'Retrying'):
+      waiting?t('pv.connectivity.pending', 'In progress…'):
+      st.enabled?t('pv.customCheck.noLocal', 'No local response'):
+      n.http===true?t('pv.customCheck.accepted', 'Accepted by webOS'):
+      n.http===false?t('pv.customCheck.noAck', 'Not confirmed'):t('pv.connectivity.unknown', 'No data');
+    const extra=pair(responseLabel,responseValue);
+    refreshConnectionDetails();
+    if(info._lastHtml!==diagnostics+extra) {info.innerHTML=diagnostics+extra;info._lastHtml=diagnostics+extra;}
+    if(row._lastLocalHtml!==html || write) {
+      const focused=[btn].find(b=>b && document.activeElement===b);
+      row.innerHTML=html;
+      row._lastLocalHtml=html;
+      if(focused) q(focused.id).focus({preventScroll:true});
+    }
+    schedule(waiting ? 1000 : busy || background || write || (st.enabled && !st.last) ? 3000 : 10000);
+  } catch(e) {
+    if(id===localCheckRequest) {
+      if(customWrite) customResult({reason:'connect'});
+      if(write && !force) selectPending(previous);
+      allCards.forEach(b=>b.disabled=true);
+      row._lastLocalHtml=null;
+      const info=q('local-check-info');
+      const warning=q('local-check-dns-warning');
+      if(warning) warning.hidden=true;
+      info.textContent=t('pv.connectivity.stale', 'No current data.');info._lastHtml=null;
+      row.textContent=force?t('pv.connectivity.checkError', 'Could not start the check.'):write?t('pv.connectivity.modeError', 'Could not change the mode.'):t('pv.connectivity.readError', 'Could not read the connection status.');
+      schedule(10000);
+    }
+  }
+  function schedule(ms) {
+    localCheckTimer=setTimeout(()=>{
+      if (!box.getClientRects().length) return;
+      if (document.hidden) schedule(10000);
+      else loadLocalCheck();
+    },ms);
+  }
+}
+
 async function loadPrivacy() {
+  loadLocalCheck();
   try {
     const r = await fetch(api('/api/privacy'), { cache: 'no-store' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -268,8 +561,7 @@ async function loadPrivacy() {
 }
 
 function renderAdBlockPreview(mode) {
-  const tv = '<rect x="14" y="25" width="36" height="24" rx="2.5" fill="none" stroke="rgba(255,255,255,.82)" stroke-width="1.6"/>' +
-    '<path d="M26 49v5M38 49v5M21 54h22" stroke="rgba(255,255,255,.52)" stroke-width="1.6" stroke-linecap="round"/>';
+  const tv = privacyPreviewTV();
   let paths;
   if (mode === 'off') {
     paths = '<path d="M50 32h74" stroke="rgba(255,176,79,.8)" stroke-width="1.6" stroke-dasharray="3 2.5"/>' +

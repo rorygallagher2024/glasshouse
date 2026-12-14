@@ -245,6 +245,64 @@ async function homeUndoPreset() {
   await homeSaveLayout(prev);
 }
 
+let homeTopView = 'launchers';
+const homeCommCache = {};
+let homeCommAutoChecked = false;
+
+function setHomeTopView(view) {
+  homeTopView = view === 'community' ? 'community' : 'launchers';
+  syncHomeTopView();
+  if (homeTopView === 'community' && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('launcher', false);
+  }
+}
+
+function syncHomeTopView() {
+  const pane = q('homepane');
+  const nav = q('home-top-subnav');
+  const commBtn = q('home-top-community');
+  const allowCommunity = !!(homeStatus && homeStatus.supported && homeStatus.supported.ok && !homeStatus.restorePending);
+  if (commBtn) commBtn.hidden = !allowCommunity;
+  if (!allowCommunity && homeTopView === 'community') homeTopView = 'launchers';
+  if (nav) {
+    nav.hidden = !allowCommunity;
+    const btns = nav.querySelectorAll('button[data-home-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-home-top') === homeTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-home-top', homeTopView);
+}
+
+function homeSyncCommunityPreviews(items) {
+  if (!Array.isArray(items)) return;
+  let changed = false;
+  const seen = {};
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (!it || !it.id) continue;
+    seen[it.id] = true;
+    const prev = homeCommCache[it.id] || {};
+    const nextPrev = it.previewUrl || prev.previewUrl || '';
+    const nextDesc = it.description || prev.description || '';
+    const nextUpd = (it.installed && it.updateAvailable && !it.revoked && it.version) ? it.version : '';
+    if (nextPrev !== prev.previewUrl || nextDesc !== prev.description || nextUpd !== (prev.updateVersion || '')) {
+      homeCommCache[it.id] = { previewUrl: nextPrev, description: nextDesc, updateVersion: nextUpd };
+      changed = true;
+    }
+  }
+  Object.keys(homeCommCache).forEach(k => {
+    if (!seen[k] && homeCommCache[k].updateVersion) {
+      homeCommCache[k].updateVersion = '';
+      changed = true;
+    }
+  });
+  if (changed && homeStatus && homeStatus.launchers && Array.isArray(homeStatus.launchers.launchers)) {
+    renderHome();
+  }
+}
+
 function setHomeSubView(view) {
   homeSubView = view && view !== 'iptv' ? view : 'rows';
   syncHomeSubView();
@@ -261,6 +319,7 @@ function syncHomeSubView() {
     for (let i = 0; i < btns.length; i++) {
       btns[i].classList.toggle('on', btns[i].getAttribute('data-home-view') === homeSubView);
     }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (pane) {
     if (useSubnav) pane.setAttribute('data-home-view', homeSubView);
@@ -310,6 +369,16 @@ function homePreviewTiles(count) {
 function renderLauncherPreview(kind, st) {
   const clock = st && st.clockHour12 ? '9:40' : '21:40';
   if (kind === 'lg') {
+    const webosMajor = parseInt(String((st && st.supported && st.supported.webos) || ''), 10) || 0;
+    if (webosMajor > 0 && webosMajor <= 5) {
+      return `<span class="hm-s hm-s-lg-ribbon">
+        <span class="hm-bar-scene"></span>
+        <span class="hm-bar-shade"></span>
+        <span class="hm-lg-rib-row">
+          <i class="r1 on"></i><i class="r2"></i><i class="r3"></i><i class="r4"></i><i class="r5"></i><i class="r6"></i><i class="r7"></i>
+        </span>
+      </span>`;
+    }
     return `<span class="hm-s hm-s-lg">
       <span class="hm-lg-top"><i></i><i></i><i></i></span>
       <span class="hm-lg-hero"><span></span><span></span></span>
@@ -590,6 +659,7 @@ function renderHome() {
       ? t('home.searchBlockedList', 'Unavailable: the ad blocker\u2019s hosts list blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Take {host} out of the list to use it. This switch keeps its setting.', { host: searchBlocked.host })
       : t('home.searchBlockedLevel', 'Unavailable: the ad blocker\u2019s Everything setting blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Set the ad blocker to Ads & telemetry or off to use it. This switch keeps its setting.', { host: searchBlocked.host });
   }
+  renderHomeJellyfin(st);
   // For webOS 11 only.
   const wakeRow = q('home-reopen-wake-row');
   if (wakeRow) wakeRow.hidden = !st.supported.ok || !(parseInt(st.supported.webos, 10) >= 11);
@@ -660,54 +730,95 @@ function renderHome() {
     hide.disabled = !homeWritable();
   }
   /*
-   * The choice of launcher: each as a 16:9 miniature TV screen with its name
-   * and a short line beneath. The active one carries a badge on the screen
-   * itself so the launcher's name stays visible.
+   * The choice of launcher: visual cards matching the Screensaver and Inputs
+   * galleries, with built-ins, installed community launchers, and Custom.
    */
+  syncHomeTopView();
   const lgBtn = q('home-mode-lg');
   const chosenId = homeLauncherOn() ? st.launchers.chosen : null;
   const inUse = t('ss.inUse', 'In use');
   const ownKept = homeLaunchersKept().find(l => l.id === 'own');
-  let customSub = t('home.customShort', 'Your own web app or page');
+  let customMeta = '';
   if (ownKept) {
     if (ownKept.kind === 'web' && ownKept.address) {
-      try { customSub = new URL(ownKept.address).host; } catch (e) { customSub = ownKept.address; }
+      try { customMeta = new URL(ownKept.address).host; } catch (e) { customMeta = ownKept.address; }
     } else {
-      customSub = ownKept.title || customSub;
+      customMeta = ownKept.title || '';
     }
   }
-  const choice = (el, kind, name, sub, on, hidden, disabled) => {
+  const choice = (el, kind, name, desc, on, hidden, disabled, metaText) => {
     if (!el) return;
     el.hidden = hidden;
     el.disabled = disabled;
-    el.className = 'hm-card' + (on ? ' on' : '');
-    el.innerHTML = `<span class="hm-screen">
+    el.className = 'ss-card' + (on ? ' on' : '');
+    el.innerHTML = `<div class="ss-thumb">
         ${renderLauncherPreview(kind, st)}
-        <span class="hm-badge"${on ? '' : ' hidden'}>${on ? esc(inUse) : ''}</span>
-      </span>
-      <span class="hm-meta">
-        <span class="hm-name">${esc(name)}</span>
-        <span class="hm-sub">${esc(sub)}</span>
-      </span>`;
+        <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
+      </div>
+      <div class="ss-card-body">
+        <div class="ss-name">${esc(name)}</div>
+        <div class="ss-desc">${esc(desc)}</div>
+        ${metaText ? `<div class="ss-meta">${esc(metaText)}</div>` : ''}
+      </div>`;
   };
   const cardBusy = !homeWritable() || homeLauncherBusy;
   if (btn) {
     if (st.restorePending) {
       if (lgBtn) lgBtn.hidden = true;
-      choice(btn, 'gh', t('home.retryRestore', 'Retry restoring LG Home'), t('home.restorePending', 'LG Home restoration is incomplete'), false, false, cardBusy);
+      choice(btn, 'gh', t('home.retryRestore', 'Retry restoring LG Home'), t('home.restorePending', 'LG Home restoration is incomplete'), false, false, cardBusy, '');
     } else {
-      choice(lgBtn, 'lg', t('home.lgHome', 'LG Home'), t('home.lgHomeShort', 'LG\u2019s built-in home screen'), !st.enabled && !homeBarOn(), false, cardBusy);
-      choice(btn, 'gh', t('home.title', 'Glasshouse Home'), t('home.ghShort', 'Clock, rows, wallpapers & preview'), st.enabled && !chosenId, false, cardBusy);
+      choice(lgBtn, 'lg', t('home.lgHome', 'LG Home'), t('home.lgHomeDesc', 'LG\u2019s built-in home screen, left unchanged.'), !st.enabled && !homeBarOn(), false, cardBusy, '');
+      choice(btn, 'gh', t('home.title', 'Glasshouse Home'), t('home.ghDesc', 'Full-featured replacement home screen with live clock, wallpapers, weather, Home Assistant controls, IPTV guide and live input preview.'), st.enabled && !chosenId, false, cardBusy, '');
     }
   }
   const unavailable = !!st.restorePending || !st.supported.ok;
-  choice(q('home-mode-minimal'), 'minimal', t('home.minimalName', 'Glasshouse Minimal'), t('home.minimalShort', 'Plain text lists on black'), chosenId === 'minimal',
-    unavailable || !homeLaunchersAll().some(l => l.id === 'minimal'), cardBusy);
+  choice(q('home-mode-minimal'), 'minimal', t('home.minimalName', 'Glasshouse Minimal'), t('home.minimalCardDesc', 'Fast, distraction-free plain text lists of your apps and inputs on pure black.'), chosenId === 'minimal',
+    unavailable || !homeLaunchersAll().some(l => l.id === 'minimal'), cardBusy, '');
   // Offered where the input bar is: both are overlays over the picture.
-  choice(q('home-mode-bar'), 'bar', t('home.bar.name', 'Glasshouse Bar'), t('home.bar.short', 'Bottom bar over the picture'), homeBarOn(),
-    !st.bar || !st.bar.offered || !!st.restorePending, cardBusy);
-  choice(q('home-mode-launcher'), 'custom', t('home.custom', 'Custom'), customSub, !!chosenId && chosenId !== 'minimal',
-    unavailable, cardBusy);
+  choice(q('home-mode-bar'), 'bar', t('home.bar.name', 'Glasshouse Bar'), t('home.bar.desc', 'Compact overlay bar at the bottom of the screen over live video, with your apps, inputs and optional Home Assistant controls.'), homeBarOn(),
+    !st.bar || !st.bar.offered || !!st.restorePending, cardBusy, '');
+  choice(q('home-mode-launcher'), 'custom', t('home.custom', 'Custom'), t('home.customDesc', 'Upload your own web app (.html, .zip or .ipk) or show a web page such as a Home Assistant dashboard.'), chosenId === 'own',
+    unavailable, cardBusy, customMeta);
+  const modeGrid = q('home-mode-btns');
+  const customBtn = q('home-mode-launcher');
+  if (modeGrid && customBtn) {
+    modeGrid.querySelectorAll('.home-comm-card').forEach(n => n.remove());
+    const commLaunchers = unavailable ? [] : homeLaunchersKept().filter(l => l.id.indexOf('community-') === 0);
+    commLaunchers.forEach(l => {
+      const slug = l.id.slice('community-'.length);
+      const cached = homeCommCache[slug] || {};
+      const prev = l.preview || cached.previewUrl || '';
+      const desc = l.description || cached.description || t('home.communityCardFallback', 'Installed community launcher.');
+      const upd = cached.updateVersion || '';
+      const metaParts = [];
+      if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
+      if (l.version) metaParts.push('v' + l.version);
+      const on = chosenId === l.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'ss-card home-comm-card' + (on ? ' on' : '');
+      card.setAttribute('data-home-launcher', l.id);
+      card.disabled = cardBusy;
+      card.onclick = () => homeLauncherUse(l.id);
+      const fallbackSvg = typeof galleryFallbackSvg === 'function' ? galleryFallbackSvg() : '';
+      card.innerHTML = `<div class="ss-thumb">
+          ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
+          <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${fallbackSvg}</div>
+          <span class="ss-card-badge"${on ? '' : ' hidden'}>${on ? `<span class="ss-live-dot" aria-hidden="true"></span>${esc(inUse)}` : ''}</span>
+          ${upd ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: upd }))}</span>` : ''}
+        </div>
+        <div class="ss-card-body">
+          <div class="ss-name">${esc(l.title)}</div>
+          <div class="ss-desc">${esc(desc)}</div>
+          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}</div>` : ''}
+        </div>`;
+      modeGrid.insertBefore(card, customBtn);
+    });
+    if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
+      homeCommAutoChecked = true;
+      loadCommunity('launcher', false);
+    }
+  }
   renderHomeCompat(st);
   const hist = q('home-history-note');
   if (hist) hist.hidden = st.history;
@@ -1304,7 +1415,7 @@ function renderHomeCompat(st) {
 function homeBarOn() { return !!(homeStatus && homeStatus.bar && homeStatus.bar.enabled); }
 
 function homeShowUpdating(el) {
-  const badge = el && el.querySelector('.hm-badge');
+  const badge = el && el.querySelector('.ss-card-badge, .hm-badge');
   if (badge) {
     badge.textContent = t('apps.service.updating', 'Updating…');
     badge.hidden = false;
@@ -1321,7 +1432,8 @@ async function homeChooseBar(on) {
   homeShowUpdating(on ? q('home-mode-bar') : q('home-mode-lg'));
   try { await homePost('/api/home/bar', { on }); } catch (e) { showErr(e.message); }
   homeLauncherBusy = false;
-  loadHome();
+  await loadHome();
+  homeRefreshCommunityLaunchers();
 }
 
 function homeChooseMode(wantOn) {
@@ -1354,7 +1466,14 @@ async function homeSwitch() {
     await homePost(want === 'on' ? '/api/home/enable' : '/api/home/disable');
   } catch (e) { showErr(e.message); }
   homeLauncherBusy = false;
-  loadHome();
+  await loadHome();
+  homeRefreshCommunityLaunchers();
+}
+
+function homeRefreshCommunityLaunchers() {
+  if (typeof commState === 'object' && commState.launcher && commState.launcher.loaded && typeof loadCommunity === 'function') {
+    return loadCommunity('launcher', false);
+  }
 }
 
 /*
@@ -1381,13 +1500,22 @@ function homeLauncherUse(id) {
 async function homeLauncherChoose(id) {
   homeLauncherBusy = true;
   renderHome();
-  homeShowUpdating(id === 'minimal' ? q('home-mode-minimal') : id === 'own' ? q('home-mode-launcher') : q('home-switch'));
+  const commNote = q('home-community-note');
+  const isCommunity = typeof id === 'string' && id.indexOf('community-') === 0;
+  if (isCommunity && commNote) commNote.textContent = t('apps.service.updating', 'Updating…');
+  if (typeof renderCommunity === 'function' && typeof commState === 'object' && commState.launcher && commState.launcher.loaded) {
+    renderCommunity('launcher');
+  }
+  const commCard = isCommunity ? document.querySelector('#home-mode-btns button[data-home-launcher="' + id + '"]') : null;
+  homeShowUpdating(id === 'minimal' ? q('home-mode-minimal') : id === 'own' ? q('home-mode-launcher') : commCard || q('home-switch'));
   try {
     await homePost('/api/home/launcher', { choose: id });
     if (id !== false && !homeStatus.enabled) await homePost('/api/home/enable');
   } catch (e) { showErr(e.message); }
   homeLauncherBusy = false;
   await loadHome();
+  if (isCommunity && commNote) commNote.textContent = '';
+  await homeRefreshCommunityLaunchers();
 }
 
 function homeLauncherDesc(l) {
@@ -1405,9 +1533,9 @@ function renderHomeLauncher() {
   const st = homeStatus;
   const box = q('home-launcher');
   if (!box || !st) return;
-  const kept = homeLaunchersKept();
-  // Only while Custom is the TV's Home, or its button was pressed to set one up.
-  const customOn = homeLauncherOn() && st.launchers.chosen !== 'minimal';
+  const kept = homeLaunchersKept().filter(l => l.id === 'own');
+  // Only while Custom (the owner's own upload or URL) is active, or its card was clicked.
+  const customOn = homeLauncherOn() && st.launchers.chosen === 'own';
   box.hidden = !st.supported.ok || !!st.restorePending || !(customOn || homeLauncherOpen);
   if (box.hidden) return;
   const busy = !homeWritable() || homeLauncherBusy;
@@ -1494,6 +1622,7 @@ async function homeLauncherRemove(id) {
   } catch (e) { q('home-launcher-note').textContent = e.message; }
   homeLauncherBusy = false;
   await loadHome();
+  await homeRefreshCommunityLaunchers();
 }
 
 async function homeKeepLgAuto() {
@@ -2370,6 +2499,60 @@ async function homeNavSoundRemove() {
 
 function homeSearch() {
   homeSaveLayout({ search: homeLayout.search !== true });
+}
+
+let homeJellyfinBusy = false;
+
+// Search's Jellyfin servers: added with the form, listed under it by name and
+// address. Their keys never reach the dashboard.
+function renderHomeJellyfin(st) {
+  const row = q('home-jellyfin-row'), list = q('home-jellyfin-servers');
+  if (!row || !list) return;
+  const jf = st.supported.ok && st.searchJellyfin;
+  row.hidden = !jf;
+  const servers = (jf && jf.servers) || [];
+  const can = homeWritable() && !homeJellyfinBusy;
+  const full = servers.length >= ((jf && jf.max) || 5);
+  // Without the app, the servers' titles never show: false only where the TV's app list was read.
+  q('home-jellyfin-noapp').hidden = !jf || jf.app !== false;
+  const url = q('home-jellyfin-url'), key = q('home-jellyfin-key');
+  [url, key, q('home-jellyfin-save')].forEach(el => { el.disabled = !can || full; });
+  if (full) q('home-jellyfin-note').textContent = t('home.jellyfinFull', 'The most servers there can be are saved. Remove one to add another.');
+  list.innerHTML = servers.length ? servers.map(s => `<div class="home-jellyfin-server">
+      <div class="prot-main">
+        <div class="prot-title" translate="no">${esc(s.name || s.url)}</div>
+        <div class="prot-desc catalog-url" translate="no">${esc(s.url)}</div>
+      </div>
+      <button type="button" class="pill bad" data-jellyfin-url="${esc(s.url)}" onclick="homeJellyfinRemove(this.dataset.jellyfinUrl)" ${can ? '' : 'disabled'}>${esc(t('home.jellyfinRemove', 'Remove'))}</button>
+    </div>`).join('') : `<div class="home-jellyfin-none">${esc(t('home.jellyfinNone', 'None yet. Search shows only LG\u2019s titles.'))}</div>`;
+}
+
+async function homeJellyfinPost(body, busyText, doneText) {
+  if (!homeWritable() || homeJellyfinBusy) return;
+  const note = q('home-jellyfin-note');
+  homeJellyfinBusy = true;
+  note.textContent = busyText;
+  renderHomeJellyfin(homeStatus);
+  try {
+    const r = await homePost('/api/home/search/jellyfin', body);
+    note.textContent = doneText(r);
+  } catch (e) { note.textContent = e.message; }
+  homeJellyfinBusy = false;
+  await loadHome();
+}
+
+function homeJellyfinSave() {
+  const url = q('home-jellyfin-url').value.trim();
+  if (!url) { q('home-jellyfin-note').textContent = t('home.jellyfinNoUrl', 'Type the server’s address first.'); return; }
+  return homeJellyfinPost({ url, key: q('home-jellyfin-key').value.trim() }, t('home.jellyfinChecking', 'Checking the server…'), r => {
+    q('home-jellyfin-url').value = '';
+    q('home-jellyfin-key').value = '';
+    return t('home.jellyfinAdded', 'Added {server}.', { server: (r.added && (r.added.name || r.added.url)) || url });
+  });
+}
+
+function homeJellyfinRemove(url) {
+  return homeJellyfinPost({ remove: url }, '', () => t('home.jellyfinRemoved', 'Removed {server}.', { server: url }));
 }
 
 function homeAlternative() {

@@ -90,7 +90,7 @@
   var KINDS = { app: 'app', input: 'dev', channel: 'ch' };
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 2,
+    version: 3,
 
     /*
      * cb(err, { apps: [{ id, title, icon, hidden, folder }],
@@ -176,6 +176,90 @@
 
     // fn() when Home is pressed with the launcher on screen, or it is opened again from an app.
     onHome: function (fn) { if (typeof fn === 'function') document.addEventListener('webOSRelaunch', function () { fn(); }); },
+
+    /*
+     * Cached weather from Glasshouse Home's weather setting: cb(err, { condition, temp, city })
+     * or cb(null, null) where weather is not set up or not yet loaded.
+     */
+    weather: function (cb) {
+      cb = done(cb);
+      request('GET', '/api/home/weather', null, function (err, r) {
+        if (err) {
+          // /api/home/weather answers { ok: false } with HTTP 200 when unconfigured.
+          if (r && r.ok === false && !r.error) return cb(null, null);
+          return cb(err, null);
+        }
+        if (!r || !r.ok) return cb(null, null);
+        cb(null, { condition: r.condition || '', temp: r.temp, city: r.city || '' });
+      });
+    },
+
+    /*
+     * Home Assistant entities configured in Glasshouse (scoped strictly to the
+     * entities the owner added to the Home Assistant bar).
+     */
+    ha: {
+      // cb(err, [{ id, name, domain, state, active, valueText, subText, adjustable, readOnly, ... }])
+      entities: function (cb) {
+        cb = done(cb);
+        request('GET', '/api/ha/bar/state', null, function (err, r) {
+          if (err) {
+            if (r && r.configured === false) return cb(null, []);
+            return cb(err, []);
+          }
+          if (!r || !r.configured || !r.tiles) return cb(null, []);
+          var out = [];
+          for (var i = 0; i < r.tiles.length; i++) {
+            var t = r.tiles[i];
+            if (!t || !t.id) continue;
+            out.push({
+              id: t.id,
+              name: t.label || t.id,
+              domain: t.domain || '',
+              state: t.state || '',
+              active: !!t.active,
+              valueText: t.valueText || '',
+              subText: t.subText || '',
+              adjustable: !!t.adjustable,
+              readOnly: !!t.readOnly,
+              pct: typeof t.pct === 'number' ? t.pct : null,
+              currentTemp: typeof t.currentTemp === 'number' ? t.currentTemp : null,
+              targetTemp: typeof t.targetTemp === 'number' ? t.targetTemp : null,
+              tempUnit: t.tempUnit || '',
+              minTemp: typeof t.minTemp === 'number' ? t.minTemp : null,
+              maxTemp: typeof t.maxTemp === 'number' ? t.maxTemp : null,
+              step: typeof t.step === 'number' ? t.step : null,
+              hasTemp: !!t.hasTemp,
+              hasColor: !!t.hasColor,
+              kelvin: typeof t.kelvin === 'number' ? t.kelvin : null,
+              minKelvin: typeof t.minKelvin === 'number' ? t.minKelvin : null,
+              maxKelvin: typeof t.maxKelvin === 'number' ? t.maxKelvin : null,
+              deviceClass: t.deviceClass || '',
+              error: t.error || ''
+            });
+          }
+          cb(null, out);
+        });
+      },
+
+      // act(id, [action], [value], cb): action defaults to 'toggle'.
+      act: function (id, action, value, cb) {
+        if (typeof action === 'function') { cb = action; action = 'toggle'; value = undefined; }
+        else if (typeof value === 'function') { cb = value; value = undefined; }
+        cb = done(cb);
+        var payload = { id: String(id || ''), action: String(action || 'toggle') };
+        if (value !== undefined) payload.value = value;
+        request('POST', '/api/ha/bar/act', payload, function (err, r) {
+          cb(err || null, r || null);
+        });
+      },
+
+      // Opens Glasshouse's native Home Assistant control bar overlay on the TV.
+      openBar: function (cb) {
+        cb = done(cb);
+        request('POST', '/api/ha/bar/open', {}, function (err) { cb(err || null); });
+      }
+    },
 
     /*
      * Values kept by Glasshouse for this launcher, which survive a power-on

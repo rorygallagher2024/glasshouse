@@ -47,6 +47,41 @@ var provider = http.createServer(function (req, res) {
   var u = req.url;
   hits[u.split('?')[0]] = (hits[u.split('?')[0]] || 0) + 1;
   var base = 'http://127.0.0.1:' + provider.address().port;
+  if (u === '/auto/v1.2') {
+    res.writeHead(503, { 'X-HDHomeRun-Error': '805 All Tuners In Use' });
+    return res.end();
+  }
+  if (u === '/lineup.json') return res.end(JSON.stringify([
+    { GuideNumber: '1.2', GuideName: 'HDHR One', VideoCodec: 'H264', URL: base + '/auto/v1.2' },
+    { GuideNumber: '4', GuideName: 'HDHR SD', VideoCodec: 'MPEG2', URL: base + '/auto/v4' },
+    { GuideNumber: '2', GuideName: 'Protected', URL: base + '/auto/v2', DRM: 1 },
+    { GuideNumber: '3', GuideName: 'Other host', URL: 'http://example.invalid:5004/auto/v3' }
+  ]));
+
+  if (u === '/tvheadend.m3u') {
+    assert.strictEqual(req.headers.authorization, 'Basic ' + toBuffer('viewer:p@ss', 'utf8').toString('base64'));
+    var channel = '/stream/channelid/321?profile=pass';
+    return res.end('#EXTM3U\n#EXTINF:-1,TVH One\n' + base + channel + '\n' +
+      '#EXTINF:-1,TVH Other host\nhttp://other.test:' + provider.address().port + channel + '\n' +
+      '#EXTINF:-1,TVH Other port\nhttp://127.0.0.1:1' + channel + '\n' +
+      '#EXTINF:-1,TVH Other scheme\n' + base.replace('http:', 'https:') + channel + '\n' +
+      '#EXTINF:-1,TVH Own login\n' + base.replace('://', '://other:login@') + channel + '\n' +
+      '#EXTINF:-1,TVH Auth token\n' + base + channel + '&auth=abc\n' +
+      '#EXTINF:-1,TVH Ticket\n' + base + channel + '&ticket=abc\n' +
+      '#EXTINF:-1,TVH Other profile\n' + base + '/stream/channelid/322?profile=webtv\n' +
+      '#EXTINF:-1,TVH Other path\n' + base + '/other/321?profile=pass\n');
+  }
+  if (u === '/stream/channelid/321?profile=pass') {
+    assert.strictEqual(req.headers.authorization, 'Basic ' + toBuffer('viewer:p@ss', 'utf8').toString('base64'));
+    res.writeHead(302, { Location: '/tvh-redirect' });
+    return res.end();
+  }
+  if (u === '/tvh-redirect') {
+    assert.strictEqual(req.headers.authorization, undefined);
+    res.writeHead(200, { 'Content-Type': 'video/MP2T' });
+    // A finite response must finish without the provider splice retry loop.
+    return res.end(TS_BYTES);
+  }
   // Radio stations as playlists mark them, in a group of their own and among TV channels.
   if (u === '/radio.m3u') {
     res.writeHead(200);
@@ -652,6 +687,101 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
         assert.equal(iptv.pinAction({ action: 'clear' }, true).ok, true);
         assert.strictEqual(iptv.lineup().channels.filter(function (c) { return c.id === id; })[0].locked, undefined, 'cleared, every channel unlocked');
         done();
+      });
+    });
+  });
+});
+
+step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a fresh tune', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base }, function (r) {
+    assert.ok(r.ok);
+    var id = r.id;
+    wait(function () { return playlistOf(id).ready && idle(); }, function () {
+      iptv.browse(id, null, 0, function (found) {
+        assert.strictEqual(found.channels.length, 2);
+        var c = found.channels[0], sd = found.channels[1];
+        assert.strictEqual(c.number, '1.2');
+        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }] }, function (selected) {
+          assert.ok(selected.ok);
+          wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
+            iptv.playUrl(id, c.key, false, function (stream) {
+              assert.strictEqual(stream.format, 'ts');
+              var relay = '/api/iptv/relay?pl=' + id + '&key=';
+              assert.strictEqual(stream.url, relay + c.key + '&audio=42');
+              assert.strictEqual(stream.relay, stream.url);
+              assert.strictEqual(stream.tracks, 'relay');
+              iptv.playUrl(id, sd.key, true, function (native) {
+                assert.strictEqual(native.url, relay + sd.key);
+                assert.strictEqual(native.relay, undefined);
+                assert.strictEqual(native.tracks, 'relay');
+              });
+              var server = http.createServer(function (req, res) {
+                iptv.relay(id, c.key, req, res);
+              });
+              server.listen(0, '127.0.0.1', function () {
+                http.get({ host: '127.0.0.1', port: server.address().port, path: stream.url, agent: false }, function (res) {
+                  assert.strictEqual(res.statusCode, 503);
+                  res.resume();
+                  res.on('end', function () {
+                    server.close();
+                    iptv.playUrl(id, c.key, true, function (busy) {
+                      assert.strictEqual(busy.error, 'tuner-busy');
+                    }, '', null, true);
+                    iptv.playUrl(id, c.key, true, function (fresh) {
+                      assert.strictEqual(fresh.url, relay + c.key);
+                      iptv.playlistsAction({ action: 'remove', id: id }, function () { done(); });
+                    });
+                  });
+                });
+              });
+            }, '', { audio: 42 });
+          });
+        });
+      });
+    });
+  });
+});
+
+step('Tvheadend channel playback relays the playlist login without passing it on after a redirect', function (done) {
+  var url = base.replace('://', '://viewer:p%40ss@') + '/tvheadend.m3u';
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', label: 'TVH test', url: url }, function (r) {
+    assert.ok(r.ok);
+    var id = r.id;
+    wait(function () { return playlistOf(id).ready && idle(); }, function () {
+      assert.strictEqual(JSON.stringify(iptv.status()).indexOf('viewer'), -1);
+      iptv.search(id, 'TVH', '', function (found) {
+        assert.strictEqual(found.channels.length, 9);
+        var picks = found.channels.map(function (item) {
+          return { pl: id, key: item.key, name: item.name, group: item.group };
+        });
+        var c = picks.filter(function (item) { return item.name === 'TVH One'; })[0];
+        iptv.setSelection({ action: 'add', channels: picks }, function (selected) {
+          assert.ok(selected.ok);
+          wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
+            picks.forEach(function (item) {
+              if (item !== c) assert.strictEqual(iptv.streamUrl(id, item.key).format, 'unknown', item.name);
+            });
+            iptv.playUrl(id, c.key, false, function (stream) {
+              assert.equal(stream.format, 'ts');
+              assert.strictEqual(stream.relay, undefined, "the TV native player reads the authenticated relay URL");
+              assert.ok(/^\/api\/iptv\/relay\?/.test(stream.url));
+              var relay = http.createServer(function (req, res) { iptv.relay(id, c.key, req, res); });
+              relay.listen(0, '127.0.0.1', function () {
+                http.get({ host: '127.0.0.1', port: relay.address().port, path: stream.url }, function (res) {
+                  assert.equal(res.statusCode, 200);
+                  var bytes = [];
+                  res.on('data', function (part) { bytes.push(part); });
+                  res.on('end', function () {
+                    assert.strictEqual(hits['/tvh-redirect'], 1);
+                    assert.strictEqual(Buffer.concat(bytes).toString('hex'), TS_BYTES.toString('hex'));
+                    relay.close();
+                    iptv.playlistsAction({ action: 'remove', id: id }, function () { done(); });
+                  });
+                });
+              });
+            });
+          });
+        });
       });
     });
   });

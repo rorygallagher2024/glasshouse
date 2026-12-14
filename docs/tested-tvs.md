@@ -1,12 +1,12 @@
 # Tested TVs
 
-Confirmed on **103 TVs across 63 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **104 TVs across 64 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
 * **Older firmware:** webOS 2 and 3 have fewer of LG's services, so readings and controls that rely on them are automatically omitted there.
 
-=== "By series (63)"
+=== "By series (64)"
 
     | Series        | Year | Panel | webOS seen        | Reports |
     | :------------ | :--- | :---- | :---------------- | :------ |
@@ -57,6 +57,7 @@ Confirmed on **103 TVs across 63 series** running **webOS 2.2 through 11** (LG's
     | G3            | 2023 | OLED  | 8.4, 11           | 2       |
     | UR80          | 2023 | LCD   | 10.3              | 1       |
     | QNED80        | 2022, 2023 | LCD   | 7.6, 10.3         | 2       |
+    | QNED81        | 2023 | LCD   | 10.3              | 1       |
     | B4            | 2024 | OLED  | 9, 10.3           | 2       |
     | C4            | 2024 | OLED  | 9 – 10            | 5       |
     | G4            | 2024 | OLED  | 10                | 2       |
@@ -74,7 +75,7 @@ Confirmed on **103 TVs across 63 series** running **webOS 2.2 through 11** (LG's
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (103)"
+=== "All reports (104)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -164,6 +165,7 @@ Confirmed on **103 TVs across 63 series** running **webOS 2.2 through 11** (LG's
     | OLED65B2PUA | 10.3.2       | 33.31.75 | OLED  | Rooted with Homebrew Channel; SSH install; Glasshouse Home and HDMI confirmed working after reboot |
     | OLED77B46LA | 10.3.2       | 33.31.75 | OLED  | Rooted with WTFBro; SSH install; Glasshouse Home, eARC audio and the input bar confirmed ([#1572](https://github.com/rorygallagher2024/glasshouse/issues/1572)) |
     | 55QNED80SRA | 10.3.2       | 33.31.75 | LCD   | Rooted with slopbro; SSH install; Glasshouse Home, privacy switches and app installs confirmed |
+    | 75QNED81SRA | 10.3.2       | 33.31.75 | LCD   | Glasshouse Home, MQTT bridge, Home Assistant entities on the bar and ad blocking confirmed ([#2114](https://github.com/rorygallagher2024/glasshouse/issues/2114)) |
     | 75QNED86T6A | 10.3.2       | 33.31.75 | LCD   | Rooted with slopbro; SSH install; MQTT bridge confirmed; SoC temperature and eMMC wear reported; app install through the dashboard confirmed |
     | 55UA75006LA | 10.3.2       | 33.31.80 | LCD   | Rooted with slopbro; SSH install; Glasshouse Home and MQTT bridge confirmed; SoC temperature and eMMC wear reported |
     | OLED65G5WUA | 10           | 33.30.69 | OLED  | No screen saver tab; volume stuck at +10 on optical output     |
@@ -197,7 +199,7 @@ Glasshouse Home and the launchers in its place, and the overlay bars the remote 
 
 [Faster communication with the TV](experimental.md#faster-communication-with-the-tv-palmbus) is on by default where reported working. Elsewhere the Server tab offers it as a switch, off until switched on, with the same links to report how it went.
 
-On webOS 2 and 3, Glasshouse Home runs as an app beside LG's Home, and reads the Home press from the remote itself. Tile hiding, and custom screen savers on webOS 12 and later, can leave a TV needing a restart when they go wrong, so they stay [experimental](experimental.md) with their own switches.
+On webOS 2 and 3, Glasshouse Home runs as an app beside LG's Home, and reads the Home press from the remote itself. Tile hiding (except on webOS 2, where the app manager hides tiles itself), and custom screen savers on webOS 12 and later, can leave a TV needing a restart when they go wrong, so they stay [experimental](experimental.md) with their own switches.
 
 ### Why some versions are not offered
 

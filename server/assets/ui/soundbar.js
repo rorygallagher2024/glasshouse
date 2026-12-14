@@ -171,7 +171,9 @@ function soundbarTVPlayback(stats) {
   const arc = stats.audio_output ? ['HDMI ARC', 'TV Speaker + HDMI ARC'].includes(stats.audio_output)
     : ['external_arc', 'ext_speaker_arc', 'tv_speaker_external_arc'].includes(stats.sound?.output_raw);
   const level = !stats.volume_control || stats.volume_control === 'level';
-  const volume = arc && level && Number.isInteger(stats.volume) && stats.volume >= 0 && stats.volume <= 100
+  // The sound system's own level where Glasshouse follows it, else the TV's.
+  const own = Number.isInteger(stats.sound_system_volume) ? stats.sound_system_volume : null;
+  const volume = arc && own !== null ? own : arc && level && Number.isInteger(stats.volume) && stats.volume >= 0 && stats.volume <= 100
     ? stats.volume : null;
   if (volume !== soundbarTVVolume) {
     soundbarTVVolume = volume;

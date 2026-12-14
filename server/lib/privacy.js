@@ -1369,11 +1369,17 @@ function loadConsentGroups() {
   return consentGroups;
 }
 
+/*
+ * cb(docs, absent): absent is true only where the settings service answers
+ * that it has no such key, as webOS 2's does; a read that failed otherwise
+ * (a timeout, a refusal) is not taken for a TV without agreement documents.
+ */
 function readConsentDocs(cb) {
-  if (!luna) return cb(null);
+  if (!luna) return cb(null, false);
   luna('com.webos.settingsservice/getSystemSettings', { keys: ['eulaInfoNetwork'] }, function (r) {
     var eln = r && r.settings && r.settings.eulaInfoNetwork;
-    cb(eln && Array.isArray(eln.eulaList) ? eln : null);
+    if (eln && Array.isArray(eln.eulaList)) return cb(eln, false);
+    cb(null, !!(r && r.returnValue === false && /no matched result/i.test(String(r.errorText || ''))));
   });
 }
 
@@ -1388,6 +1394,17 @@ function acceptedSet(eln) {
 function docsSatisfied(need, accepted) {
   for (var i = 0; i < need.length; i++) if (!accepted[need[i]]) return false;
   return need.length > 0;
+}
+
+/**
+ * The plan for a TV with consent flags but no agreement documents (webOS 2):
+ * the one flag changes and the rest are written back as they were.
+ */
+function planFlagOnly(key, on, flags) {
+  var nextFlags = {}, k;
+  for (k in flags) if (flags.hasOwnProperty(k)) nextFlags[k] = flags[k];
+  nextFlags[key] = on;
+  return { flags: nextFlags, changed: flags[key] === on ? [] : [key] };
 }
 
 function planConsent(key, on, flags, eln) {
@@ -1866,15 +1883,24 @@ function setConsent(ckey, cOn, cb) {
     if (!cur || typeof cur !== 'object') return cb({ ok: false, error: msg('srv.consent.readFailed', 'could not read the consent flags') });
     if (!cur.hasOwnProperty(ckey)) return cb({ ok: false, error: 'no such consent flag: ' + ckey });
 
-    readConsentDocs(function (eln) {
-      if (!eln) return cb({ ok: false, error: msg('srv.consent.docsFailed', 'could not read the agreement documents') });
-      var plan = planConsent(ckey, cOn, cur, eln);
+    readConsentDocs(function (eln, absent) {
+      var plan, settings;
+      if (!eln && !absent) return cb({ ok: false, error: msg('srv.consent.docsFailed', 'could not read the agreement documents') });
+      if (eln) {
+        plan = planConsent(ckey, cOn, cur, eln);
+        settings = { eulaInfoNetwork: plan.docs, eulaStatus: plan.flags };
+      } else {
+        // webOS 2 keeps the flags but no eulaInfoNetwork: the flag is written alone,
+        // which its settings service accepts and keeps.
+        plan = planFlagOnly(ckey, cOn, cur);
+        settings = { eulaStatus: plan.flags };
+      }
       if (!plan.changed.length) {
         clearCache();
         return cb({ ok: true, key: ckey, enabled: cOn, changed: false });
       }
       luna('com.webos.settingsservice/setSystemSettings',
-           { settings: { eulaInfoNetwork: plan.docs, eulaStatus: plan.flags } }, function (w) {
+           { settings: settings }, function (w) {
         clearCache();
         if (!(w && w.returnValue)) {
           console.log('consent: ' + ckey + ' -> ' + cOn + ' (refused)');

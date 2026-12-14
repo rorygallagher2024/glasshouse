@@ -7,6 +7,70 @@ var ha = require('../server/lib/ha');
 
 console.log('Running test-ha.js ...');
 
+(function testTvActivity() {
+  var tv = { powerState: { raw: 'Active', systemOn: true, onReason: 'remoteKey' } };
+  var channel = { name: 'BBC ONE East', programme: { title: 'BBC News' } };
+  var activity = ha.tvActivityState(tv, channel);
+  assert.strictEqual(activity.display_state, 'On');
+  assert.strictEqual(activity.wake_reason, 'Remote key');
+  assert.strictEqual(activity.iptv_channel, 'BBC ONE East');
+  assert.strictEqual(activity.iptv_programme, 'BBC News');
+  assert.strictEqual(ha.tvActivityState(tv, { name: 'BBC ONE East' }).iptv_programme, null);
+  assert.strictEqual(ha.tvActivityState(tv, null).iptv_channel, null);
+  assert.strictEqual(ha.tvActivityState(tv, null).iptv_programme, null);
+  assert.strictEqual(ha.tvActivityState({}, null).wake_reason, null);
+  assert.strictEqual(ha.tvActivityState({}, null).display_state, null);
+  tv.screenSaver = true;
+  assert.strictEqual(ha.tvActivityState(tv, null).display_state, 'Screen Saver');
+  tv.screenSaver = false;
+  tv.powerState.raw = 'Screen Off';
+  assert.strictEqual(ha.tvActivityState(tv, null).display_state, 'Screen off');
+  tv.tvOff = true;
+  assert.strictEqual(ha.tvActivityState(tv, channel).display_state, 'Standby');
+  assert.strictEqual(ha.tvActivityState(tv, channel).iptv_channel, null);
+  tv.powerState = { raw: 'Always Ready', systemOn: false, onReason: 'hdmiCec' };
+  assert.strictEqual(ha.tvActivityState(tv, channel).display_state, 'Always Ready');
+  assert.strictEqual(ha.tvActivityState(tv, channel).wake_reason, 'HDMI CEC');
+
+  var entities = ha.buildEntities({ pfx: 'lgtv' });
+  ['display_state', 'last_wake_reason', 'iptv_channel', 'iptv_programme'].forEach(function (id) {
+    var item = entities.filter(function (ent) { return ent.type === 'sensor' && ent.id === id; })[0];
+    assert.strictEqual(item.payload.state_topic, 'lgtv/telemetry');
+    assert.ok(item.payload.value_template.indexOf('tvActivity') !== -1);
+  });
+  var display = entities.filter(function (e) { return e.id === 'display_state'; })[0].payload;
+  assert.strictEqual(display.device_class, 'enum');
+  assert.deepEqual(display.options, ['On', 'Screen off', 'Screen Saver', 'Always Ready', 'Standby', 'Off', 'Starting up']);
+  var states = require('../server/lib/names').POWER_STATES;
+  Object.keys(states).forEach(function (raw) {
+    var value = ha.tvActivityState({ powerState: { raw: raw } }, null).display_state;
+    assert.strictEqual(value, states[raw].display);
+    assert.ok(display.options.indexOf(value) !== -1);
+  });
+  assert.strictEqual(ha.tvActivityState({ powerState: { raw: 'FutureState' } }, null).display_state, null);
+
+  var cleared = [];
+  function published(player, disabled) {
+    return ha.filterWithholds(ha.buildEntities({ pfx: 'lgtv', universalMediaPlayer: player }), {
+      capabilities: { userEntities: { disabled: disabled } },
+      publishFn: function (topic, value, retained) {
+        if (value === '' && retained) cleared.push(topic);
+      }
+    }).map(function (e) { return e.id; });
+  }
+  var withPlayer = published(true, []);
+  assert.ok(withPlayer.indexOf('media_player') !== -1);
+  var withoutPlayer = published(false, []);
+  var hiddenPlayer = published(true, ['media_player']);
+  ['iptv_channel', 'iptv_programme'].forEach(function (id) {
+    assert.strictEqual(withPlayer.indexOf(id), -1);
+    assert.ok(cleared.indexOf('homeassistant/sensor/lg_tv/' + id + '/config') !== -1);
+    assert.ok(withoutPlayer.indexOf(id) !== -1);
+    assert.ok(hiddenPlayer.indexOf(id) !== -1);
+  });
+  assert.strictEqual(published(false, ['iptv_channel']).indexOf('iptv_channel'), -1);
+})();
+
 // 1. Categories and catalog integrity
 (function testCategoriesIntegrity() {
   assert.strictEqual(Array.isArray(ha.HA_CATEGORIES), true);

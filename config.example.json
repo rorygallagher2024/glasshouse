@@ -64,5 +64,9 @@
     "check": false,
     "intervalHours": 24,
     "client": ""
+  },
+  "screenshots": {
+    "enabled": false,
+    "maxMiB": 32
   }
 }

@@ -21,6 +21,7 @@ Every entity the TV publishes, by category. Which categories are published is se
 | `select` | `select.lg_tv_picture_mode` | Picture Mode | Switch profiles (ISF Dark/Bright, Cinema, Game, Standard) |
 | `select` | `select.lg_tv_energy_saving` | Energy Saving Step | Auto, Off, Minimum, Medium, Maximum, Screen off |
 | `select` | `select.lg_tv_sound_output` | Sound Output | Switch outputs (TV Speaker, HDMI ARC, Optical, Headphone) |
+| `event` | `event.lg_tv_preferred_sound_output_restored` | Preferred Sound Output Restored | Fires when Glasshouse confirms a [preferred output](dashboard/audio.md) has been restored. The `restored` event carries `from_output` and `to_output`. |
 | `select` | `select.lg_tv_sleep_timer` | Sleep Timer | Off, 10, 30, 60, 90, 120 minutes |
 | `switch` | `switch.lg_tv_on_timer` | On Timer | LG's On Timer, with its time and repeat days as attributes. The time and days are set on the dashboard |
 | `switch` | `switch.lg_tv_off_timer` | Off Timer | LG's Off Timer, with its time and repeat days as attributes. The time and days are set on the dashboard |
@@ -56,6 +57,7 @@ Every entity the TV publishes, by category. Which categories are published is se
 | `button` | `button.lg_tv_restart` | Restart TV | Reboots the TV (not published when `allowPower` is false) |
 | `button` | `button.lg_tv_power_off` | Power Off TV | Powers off the TV (not published when `allowPower` is false) |
 | `button` | `button.lg_tv_power_on` | Power On TV | Turns the TV back on from Active Standby, while it is still finishing panel compensation; in plain standby the bridge is offline (not published when `allowPower` is false) |
+| `sensor` | `sensor.lg_tv_display_state` | TV Display State | One of On, Screen off, Screen Saver, Always Ready, Standby, Off or Starting up. Unrecognised readings show as unknown. |
 | `binary_sensor` | `binary_sensor.lg_tv_power` | Power | On while the TV is on, off while it is switched off or in standby, and unavailable while the server is gone |
 | `media_player` | `media_player.lg_tv_media_player` | *(device name)* | Power, volume, mute, sound output, play/pause/stop/skip, a source list and media browser of the TV's inputs and installed apps with their icons, and the current app or input's icon as the card's cover, in one card. Published only with [grzegorz914/homeassistant-mqtt-media-player](HOME-ASSISTANT.md#through-a-separate-integration) installed and **Media player** on under **Advanced** on the Home Assistant tab (`universalMediaPlayer` in `config.json`); the icons need `iconServer` on as well |
 
@@ -95,6 +97,8 @@ Playback reaches an HDMI source over CEC, where the TV has only one key for both
 | `sensor` | `sensor.lg_tv_audio_output` | Audio Output | Output the audio service is driving (e.g. *HDMI ARC*, *Headphone / AUX*) |
 | `sensor` | `sensor.lg_tv_active_app` | Active App | Current foreground app or friendly CEC device; `app_id` attribute identifies the app. Where the TV reports its windows, `control_app_id` names the one the remote's keys reach, such as LG's Settings or Home over an HDMI input, or is empty with nothing focused or the TV off. Empty window transitions settle for 200 ms; standby clears it immediately. `keyboard_visible` is true while LG's on-screen keyboard is up over that window, and is left out where the TV has no window list; while it is up, the remote buttons are sent as presses of the remote's own keys, which the keyboard follows |
 | `sensor` | `sensor.lg_tv_sound_format` | Sound Format | Format of the sound the app or input on screen is sending, as the dashboard's Sound panel shows it (e.g. *Opus*, *PCM*, *Dolby Digital Plus · Dolby Atmos*), or *None* while nothing plays. Attributes `codec` and `immersive` give the TV's own names (`eac3`, `atmos`). Published once the TV has answered with a format, which webOS 4 does not |
+| `sensor` | `sensor.lg_tv_iptv_channel` | IPTV Channel | Channel playing in Glasshouse IPTV, unknown when idle. Published only without the optional MQTT media player, which shows the channel as `media_title`. |
+| `sensor` | `sensor.lg_tv_iptv_programme` | IPTV Programme | Current guide listing, unknown when idle or when no listing is available. Published only without the optional MQTT media player, which shows the programme and times as `media_series_title`. |
 | `sensor` | `sensor.lg_tv_play_state` | Player State | State of the TV's own media pipeline (`playing`, `paused`, `stopped`), or `idle` with nothing playing. Published once the TV has reported playback, and kept from then on |
 
 The five HDMI entities are published per field, and only once the TV has
@@ -122,6 +126,7 @@ of Unknowns.
 | `sensor` | `sensor.lg_tv_flash_health` | Flash Storage Health | eMMC remaining health estimate (`>90% (Healthy)`) |
 | `sensor` | `sensor.lg_tv_flash_wear` | Flash Wear Level | JEDEC write-cycle consumption (`0–10%`) |
 | `sensor` | `sensor.lg_tv_mac_address` | MAC Address | MAC address of the interface the TV is using (diagnostic) |
+| `sensor` | `sensor.lg_tv_last_wake_reason` | Last TV Wake Reason | What LG reports last woke the TV, such as Remote key or HDMI CEC. |
 | `sensor` | `sensor.lg_tv_uptime` | Uptime | When the TV's processor last booted; standby does not reset it, but on a TV that suspends in standby, such as a B8 with Quick Start, it comes out later than the real boot (diagnostic) |
 | `sensor` | `sensor.lg_tv_watch_time_today` | Watch Time Today | Hours the screen has been on since the TV's local midnight, not counting time with the panel off or LG's screen saver showing (`h`). Published only while **Watch time** is on in the Server tab |
 | `sensor` | `sensor.lg_tv_watch_time_week` | Watch Time, Last 7 Days | The same over today and the six days before it (`h`) |

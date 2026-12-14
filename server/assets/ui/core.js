@@ -94,7 +94,7 @@ function galleryFallbackSvg() {
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9l2 2-2 2M13 13h3"/></svg>';
 }
 
-// o: { attr (the data- attribute naming it), id, on, disabled, preview, name, desc, meta (HTML) }
+// o: { attr (the data- attribute naming it), id, on, disabled, preview, name, desc, meta (HTML), updateVersion }
 function galleryCardHtml(o) {
   const prev = o.preview || '';
   return `
@@ -104,6 +104,7 @@ function galleryCardHtml(o) {
         ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
         <div class="ss-thumb-empty"${prev ? ' hidden' : ''}>${galleryFallbackSvg()}</div>
         ${o.on ? `<span class="ss-card-badge"><span class="ss-live-dot" aria-hidden="true"></span>${esc(t('ss.inUse', 'In use'))}</span>` : ''}
+        ${o.updateVersion ? `<span class="ss-card-upd">${esc(t('community.updateBadge', 'Update v{version}', { version: o.updateVersion }))}</span>` : ''}
       </div>
       <div class="ss-card-body">
         <div class="ss-name">${esc(o.name)}</div>
@@ -141,3 +142,39 @@ function fillGalleryHero(pfx, o) {
     empty.hidden = false;
   }
 }
+
+/*
+ * A page's sub-tabs (.subtabs, role tablist): the one marked .on is selected
+ * and the only one Tab reaches; the arrow keys, Home and End move between
+ * the rest and open the one they land on.
+ */
+function syncSubtabs(nav) {
+  if (!nav || typeof nav.querySelectorAll !== 'function') return;
+  nav.querySelectorAll('[role="tab"]').forEach(tab => {
+    const on = tab.classList.contains('on');
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+    // On a phone the row scrolls: the selected tab is kept in sight.
+    if (on && nav.scrollWidth > nav.clientWidth) {
+      if (tab.offsetLeft < nav.scrollLeft) nav.scrollLeft = tab.offsetLeft;
+      else if (tab.offsetLeft + tab.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = tab.offsetLeft + tab.offsetWidth - nav.clientWidth;
+    }
+  });
+}
+
+document.addEventListener('keydown', e => {
+  const tab = e.target && e.target.closest && e.target.closest('.subtabs [role="tab"]');
+  if (!tab || e.altKey || e.ctrlKey || e.metaKey) return;
+  const tabs = Array.from(tab.parentNode.querySelectorAll('[role="tab"]')).filter(b => !b.hidden);
+  const at = tabs.indexOf(tab);
+  const rtl = getComputedStyle(tab).direction === 'rtl';
+  const next = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[e.key];
+  let to = null;
+  if (next) to = tabs[(at + next + tabs.length) % tabs.length];
+  else if (e.key === 'Home') to = tabs[0];
+  else if (e.key === 'End') to = tabs[tabs.length - 1];
+  if (!to) return;
+  e.preventDefault();
+  to.focus();
+  to.click();
+});
