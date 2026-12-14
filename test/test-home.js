@@ -3466,6 +3466,35 @@ step('webOS 11: hidden while the TV starts, Glasshouse Home is what sam starts a
   });
 });
 
+step('webOS 11: tvwebctl --release retires the start copy even when nothing is mounted', function (done) {
+  var copyDir = path.join(dir, 'system-apps', LG_HOME);
+  start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
+  fs.mkdirSync(path.join(dir, 'system-apps'));
+  var takeover = require('../server/lib/home-takeover');
+  takeover.stage();
+  var placed = takeover.placeStartCopy();
+  assert.ok(placed.ok && placed.placed, 'start copy placed');
+  assert.strictEqual(takeover.mounted(), false, 'nothing bind-mounted');
+  // Case 1: sam is currently running the start copy -> retired to 0.0.1 for next boot.
+  tv.samType = 'web';
+  tv.samFolder = copyDir;
+  takeover.releaseIfActive(function (r1) {
+    assert.ok(r1.ok, r1.error);
+    assert.strictEqual(r1.afterRestart, true);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')).version, '0.0.1');
+    // Case 2: sam is not running the copy -> removed outright.
+    tv.samType = 'native';
+    tv.samFolder = appDir;
+    takeover.placeStartCopy();
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')).version, '99.0.0');
+    takeover.releaseIfActive(function (r2) {
+      assert.ok(r2.ok, r2.error);
+      assert.strictEqual(fs.existsSync(copyDir), false, 'copy folder removed when sam is not running it');
+      done();
+    });
+  });
+});
+
 step('webOS 11: an update of LG\'s Home in the system-app folder is left alone', function (done) {
   var copyDir = path.join(dir, 'system-apps', LG_HOME);
   start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });

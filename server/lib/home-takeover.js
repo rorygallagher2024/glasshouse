@@ -610,6 +610,13 @@ function release(cb) {
   });
 }
 
+// Called by tvwebctl --release (stop or watchdog crash-loop): also retires
+// a webOS 11 start copy even when nothing is bind-mounted.
+function releaseIfActive(cb) {
+  if (!mounted() && !ownCopy()) return cb(restoreLayout());
+  release(cb);
+}
+
 module.exports = {
   LG_HOME: LG_HOME,
   init: init,
@@ -619,6 +626,7 @@ module.exports = {
   restartedSam: function () { return false; },
   take: take,
   release: release,
+  releaseIfActive: releaseIfActive,
   hasStartCopy: hasStartCopy,
   placeStartCopy: placeStartCopy,
   retireStartCopy: retireStartCopy,
@@ -650,7 +658,6 @@ if (require.main === module && process.argv[2] === '--release') {
       console.log(r.ok ? 'home: LG\'s Home is in its place' : 'home: ' + r.error);
       process.exit(r.ok ? 0 : 1);
     }
-    if (!mounted()) return finish(restoreLayout());
-    release(finish);
+    releaseIfActive(finish);
   });
 }

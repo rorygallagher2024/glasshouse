@@ -1544,6 +1544,7 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .pv-note.bad{border-left-color:var(--red);background:var(--w06);color:var(--w90)}
 /* Links in a note read as part of it, not the browser's blue. */
 .pv-note a{color:var(--w90);text-underline-offset:3px}
+.pv-note-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(232px,100%),1fr));
   gap:18px 20px;max-width:840px;margin-top:4px}
 .cfg-f{display:flex;flex-direction:column;gap:7px;min-width:0}
@@ -2709,7 +2710,7 @@ span.pic-tick{cursor:default}
    divider under the switch; Glasshouse Home's rows leave with it. */
 #home-hero+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
 #home-hero+#home-launcher{margin-top:clamp(34px,4.5vw,48px)}
-#home-launcher+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
+#home-launcher+#home-start-sec,#home-hero+#home-start-sec,#home-start-sec+#home-custom,#home-launcher+#home-custom{margin-top:clamp(34px,4.5vw,48px)}
 #home-launchers .prot-status{display:flex;gap:8px}
 /* With a custom launcher or Glasshouse Bar in Glasshouse Home's place, only its apps stay here. */
 #home-more.for-launcher > :not(.home-arrange), #home-more.for-launcher .home-gh-only,

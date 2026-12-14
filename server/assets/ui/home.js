@@ -346,7 +346,7 @@ function renderHomeCustom(autoVal) {
   }
   if (layout && (!lg || inPlace)) layout.hidden = true;
   const more = q('home-more');
-  if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || autoVal !== undefined || (layout && !layout.hidden) || (tiles && !tiles.hidden));
+  if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || (layout && !layout.hidden) || (tiles && !tiles.hidden));
   renderHomePresets(st, glasshouseOn);
   syncHomeSubView();
 }
@@ -527,8 +527,8 @@ function renderHome() {
     autoBtn.disabled = homeSaving || st.writable === false;
   }
   const hideRow = q('home-hide-lg-row');
-  // webOS 9 only: newer TVs have no layout file for LG's Home to start on.
-  if (hideRow) hideRow.hidden = !st.supported.ok || st.hideLgHomeAtStartAvailable === false;
+  const takeoverOn = !!(st.enabled && st.supported.ok);
+  if (hideRow) hideRow.hidden = !takeoverOn || st.hideLgHomeAtStartAvailable === false;
   const picRow = q('home-picture-row');
   if (picRow) picRow.hidden = !st.supported.ok;
   const pic = q('home-picture');
@@ -653,9 +653,9 @@ function renderHome() {
       : t('home.searchBlockedLevel', 'Unavailable: the ad blocker\u2019s Everything setting blocks {host}, which LG\u2019s search needs, so the search mark is hidden on Glasshouse Home. Set the ad blocker to Ads & telemetry or off to use it. This switch keeps its setting.', { host: searchBlocked.host });
   }
   renderHomeJellyfin(st);
-  // For webOS 11 only.
+  // For webOS 11 takeover launchers only.
   const wakeRow = q('home-reopen-wake-row');
-  if (wakeRow) wakeRow.hidden = !st.supported.ok || !(parseInt(st.supported.webos, 10) >= 11);
+  if (wakeRow) wakeRow.hidden = !takeoverOn || !(parseInt(st.supported.webos, 10) >= 11);
   const wakeSel = q('home-reopen-wake');
   if (wakeSel) {
     const choice = st.layout && st.layout.remoteWakeFix;
@@ -721,7 +721,7 @@ function renderHome() {
     barHaBtn.disabled = !homeWritable();
   }
   const keepRow = q('home-keep-lg-auto-row');
-  if (keepRow) keepRow.hidden = !st.supported.ok || st.keepLgAutoLaunchAvailable !== true;
+  if (keepRow) keepRow.hidden = !takeoverOn || st.keepLgAutoLaunchAvailable !== true;
   const keep = q('home-keep-lg-auto');
   if (keep) {
     const on = st.keepLgAutoLaunch === true;
@@ -731,11 +731,23 @@ function renderHome() {
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
+    const armedUpd = homeArmed === 'hide-updates';
     updateToggle(hide, {
-      cls: armed ? 'warn' : st.hideLgHomeAtStart ? 'good' : 'idle',
-      label: armed ? t('home.hideLgConfirm', 'Press again to hide it') : st.hideLgHomeAtStart ? t('common.on', 'On') : t('common.off', 'Off')
+      cls: (armed || armedUpd) ? 'warn' : st.hideLgHomeAtStart ? 'good' : 'idle',
+      label: armed ? t('home.hideLgConfirm', 'Press again to hide it')
+        : armedUpd ? t('common.cancel', 'Cancel')
+        : st.hideLgHomeAtStart ? t('common.on', 'On') : t('common.off', 'Off')
     });
     hide.disabled = !homeWritable();
+    const updConfirm = q('home-hide-lg-upd-confirm');
+    if (updConfirm) updConfirm.hidden = !armedUpd || !!st.hideLgHomeAtStart;
+    const updWarn = q('home-hide-lg-upd-warn');
+    if (updWarn) updWarn.hidden = !st.hideLgHomeAtStart || st.tvUpdatesBlocked !== false;
+    const disableActs = !homeWritable();
+    for (const id of ['home-hide-lg-block-enable', 'home-hide-lg-enable-only', 'home-hide-lg-cancel', 'home-hide-lg-block-btn']) {
+      const btn = q(id);
+      if (btn) btn.disabled = disableActs;
+    }
   }
   /*
    * The choice of launcher: visual cards matching the Screensaver and Inputs
@@ -1645,10 +1657,21 @@ async function homeKeepLgAuto() {
   loadHome();
 }
 
-// Hiding LG's Home is what can leave a TV without one, so switching it on takes a second press.
+// Hiding LG's Home is what can leave a TV without one, so switching it on takes
+// confirmation; when TV software updates are not blocked, offer to block them too.
 async function homeHideLg() {
   if (!homeWritable()) return;
   const want = !homeStatus.hideLgHomeAtStart;
+  if (want && homeArmed === 'hide-updates') {
+    homeArmed = null;
+    clearTimeout(homeArmTimer);
+    return renderHome();
+  }
+  if (want && homeStatus.tvUpdatesBlocked === false) {
+    homeArmed = 'hide-updates';
+    clearTimeout(homeArmTimer);
+    return renderHome();
+  }
   if (want && homeArmed !== 'hide') {
     homeArmed = 'hide';
     clearTimeout(homeArmTimer);
@@ -1661,6 +1684,42 @@ async function homeHideLg() {
   try {
     renderHome();
     await homePost('/api/home/start-layout', { hideLgHomeAtStart: want });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
+function homeHideLgCancel() {
+  homeArmed = null;
+  clearTimeout(homeArmTimer);
+  renderHome();
+}
+
+async function homeHideLgApply(blockUpdates) {
+  if (!homeWritable()) return;
+  homeArmed = null;
+  clearTimeout(homeArmTimer);
+  homeSaving = true;
+  try {
+    renderHome();
+    if (blockUpdates) {
+      const r = await sendCommand('blockTvUpdates', true);
+      if (!r || !r.ok) return;
+    }
+    await homePost('/api/home/start-layout', { hideLgHomeAtStart: true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
+}
+
+async function homeBlockTvUpdates() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await sendCommand('blockTvUpdates', true);
   } catch (e) { showErr(e.message); } finally {
     homeSaving = false;
   }
@@ -2777,6 +2836,13 @@ function homeMotion(key) {
 // up, and Glasshouse Bar, which leaves LG's Home in place, the rows it follows
 // too (home-bar-row: Smooth scrolling).
 function homeGroupsShown() {
+  const startSec = q('home-start-sec');
+  const startTable = q('home-g-start');
+  if (startSec && startTable) {
+    const startShown = [...startTable.querySelectorAll('.prot-row')].filter(r => !r.hidden);
+    startSec.hidden = !startShown.length;
+    startTable.querySelectorAll('.prot-row').forEach(r => r.classList.toggle('last', r === startShown[startShown.length - 1]));
+  }
   const lgHome = q('home-custom').classList.contains('lg-home');
   const bar = homeBarOn();
   document.querySelectorAll('#home-custom .home-group').forEach(g => {

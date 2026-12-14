@@ -1877,8 +1877,62 @@
   <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a></div>
   </div>
 
-  <!-- Home customisation, whichever Home is the TV's: power-on, Glasshouse Home's
-       own options while it is on, LG's Home's layout while that is, and system apps -->
+  <!-- Starting up: applies to whichever Home launcher is chosen -->
+  <div id="home-start-sec" hidden>
+  <div class="pv-sec" data-t="home.group.start">Starting up</div>
+  <div class="prot-table home-custom-table" id="home-g-start">
+    <div class="prot-row" id="home-autolaunch-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="adv.homeAutoLaunch">Open Home at power-on</div>
+        <div class="prot-desc" data-t="adv.homeAutoLaunch.desc">Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-autolaunch" onclick="toggleHomeAutoLaunch('home-autolaunch')">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="home-keep-lg-auto-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.letLgHome">Let LG’s Home open at power-on</div>
+        <div class="prot-desc" data-t="home.letLgHomeDesc">With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-keep-lg-auto" onclick="homeKeepLgAuto()">&mdash;</button></div>
+    </div>
+    <div class="prot-row" id="home-reopen-wake-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.reopenWake">Unresponsive remote control after a wake</div>
+        <div class="prot-desc" data-t="home.reopenWakeDesc">On webOS 11 the remote control can stop answering on Glasshouse Home after the TV wakes. Off leaves Home as it is. Reopen Home closes it and opens it again a few seconds later, which brought the remote control back on a C5, and Home goes away and comes back. Refocus Home opens a blank window for a moment and closes it, which hands the remote control back to Home without closing it. webOS 11 only.</div>
+      </div>
+      <div class="prot-status"><select class="pill-sel" id="home-reopen-wake" onchange="homeReopenWake(this.value)" aria-label="Unresponsive remote control after a wake" data-t-aria-label="home.reopenWake">
+        <option value="off" data-t="common.off">Off</option>
+        <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
+        <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
+      </select></div>
+    </div>
+    <div class="prot-row" id="home-hide-lg-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
+        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
+        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
+        <div class="pv-note warn" id="home-hide-lg-upd-confirm" hidden>
+          <div data-t="home.hideLgUpdatesPrompt">TV software updates are currently allowed. A firmware update could remove root while LG’s Home is hidden.</div>
+          <div class="pv-note-acts">
+            <button type="button" class="pill good" id="home-hide-lg-block-enable" onclick="homeHideLgApply(true)" data-t="home.hideLgBlockAndEnable">Block TV updates and enable</button>
+            <button type="button" class="pill idle" id="home-hide-lg-enable-only" onclick="homeHideLgApply(false)" data-t="home.hideLgEnableAnyway">Enable without blocking</button>
+            <button type="button" class="pill idle" id="home-hide-lg-cancel" onclick="homeHideLgCancel()" data-t="common.cancel">Cancel</button>
+          </div>
+        </div>
+        <div class="pv-note warn" id="home-hide-lg-upd-warn" hidden>
+          <div data-t="home.hideLgUpdatesOff">TV software updates are not blocked. Block them so a firmware update cannot remove root while LG’s Home is hidden.</div>
+          <div class="pv-note-acts">
+            <button type="button" class="pill good" id="home-hide-lg-block-btn" onclick="homeBlockTvUpdates()" data-t="home.hideLgBlockUpdates">Block TV updates</button>
+          </div>
+        </div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
+    </div>
+  </div>
+  </div>
+
+  <!-- Home customisation, for the active launcher: Glasshouse Home's own options
+       while it is on, Bar/Minimal/custom rows, or LG's Home's layout and system apps -->
   <div id="home-custom" hidden>
   <div class="pv-sec" data-t="home.customisation">Home customisation</div>
   <div class="home-presets home-gh-row" id="home-presets" hidden>
@@ -1893,44 +1947,6 @@
     <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
-  </div>
-  <div class="home-group" id="home-g-start" data-home-sub="behavior">
-  <div class="pv-g" data-t="home.group.start">Starting up</div>
-  <div class="prot-table home-custom-table">
-    <div class="prot-row" id="home-autolaunch-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="adv.homeAutoLaunch">Open Home at power-on</div>
-        <div class="prot-desc" data-t="adv.homeAutoLaunch.desc">Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-autolaunch" onclick="toggleHomeAutoLaunch('home-autolaunch')">&mdash;</button></div>
-    </div>
-    <div class="prot-row home-gh-row" id="home-keep-lg-auto-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.letLgHome">Let LG’s Home open at power-on</div>
-        <div class="prot-desc" data-t="home.letLgHomeDesc">With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-keep-lg-auto" onclick="homeKeepLgAuto()">&mdash;</button></div>
-    </div>
-    <div class="prot-row home-gh-row" id="home-reopen-wake-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.reopenWake">Unresponsive remote control after a wake</div>
-        <div class="prot-desc" data-t="home.reopenWakeDesc">On webOS 11 the remote control can stop answering on Glasshouse Home after the TV wakes. Off leaves Home as it is. Reopen Home closes it and opens it again a few seconds later, which brought the remote control back on a C5, and Home goes away and comes back. Refocus Home opens a blank window for a moment and closes it, which hands the remote control back to Home without closing it. webOS 11 only.</div>
-      </div>
-      <div class="prot-status"><select class="pill-sel" id="home-reopen-wake" onchange="homeReopenWake(this.value)" aria-label="Unresponsive remote control after a wake" data-t-aria-label="home.reopenWake">
-        <option value="off" data-t="common.off">Off</option>
-        <option value="reopen" data-t="home.reopenWake.reopen">Reopen Home</option>
-        <option value="focus" data-t="home.reopenWake.refocus">Refocus Home</option>
-      </select></div>
-    </div>
-    <div class="prot-row home-gh-row" id="home-hide-lg-row" hidden>
-      <div class="prot-main">
-        <div class="prot-title" data-t="home.hideLg">Hide LG’s Home while the TV starts</div>
-        <div class="prot-desc" data-t="home.hideLgDesc">After a cold start, LG’s Home is kept off the screen until Glasshouse Home opens: as a black screen for about 25 seconds on webOS 9, and with Glasshouse Home in its place from the start on webOS 11. On webOS 11, switching this or Glasshouse Home off takes effect after the next restart.</div>
-        <div class="pv-note warn" data-t="home.hideLgWarn">Warning: If Glasshouse stops running (for example after a firmware update removes root), the TV’s Home will stay black until it is put back over SSH.</div>
-      </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-hide-lg" onclick="homeHideLg()">&mdash;</button></div>
-    </div>
-  </div>
   </div>
   <div class="home-group" id="home-g-bar">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
