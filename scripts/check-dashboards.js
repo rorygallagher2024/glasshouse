@@ -4681,7 +4681,7 @@ async function visitIptvFirstRun(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=iptv');
-    const free = page.locator('#iptvpane .iptv-free button');
+    const free = page.locator('#iptvpane .iptv-free button.iptv-primary');
     await free.waitFor();
     await free.click();
     await page.waitForSelector('#iptvpane .iptv-hero button.iptv-primary:has-text("Pick channels")');

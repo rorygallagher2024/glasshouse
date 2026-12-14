@@ -189,6 +189,8 @@ M3uReader.prototype.line = function (line) {
   if (!/^(https?|rtmp|rtsp|udp|rtp|mms):\/\//i.test(url)) { this.dropped++; return; }
   if (NOT_LIVE.test(url) || NOT_LIVE_EXT.test(url)) { this.dropped++; return; }
   if (!/^https?:\/\//i.test(url)) e.unsupported = true;
+  // Webpage links (e.g. YouTube live pages in public M3U lists) are HTML, not playable streams.
+  else if (/^https?:\/\/(?:[^\/]+\.)?(?:youtube\.com|youtu\.be|twitch\.tv|dailymotion\.com|vimeo\.com)(?:\/|$)/i.test(url)) e.unsupported = true;
   e.url = url;
   // Nothing of the URL becomes a name: its path can be the account's token.
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');

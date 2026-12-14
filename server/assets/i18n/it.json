@@ -4779,7 +4779,7 @@
  "home.tv.getPause": {"text": "Mettere in pausa la TV in diretta e registrare su una chiavetta USB", "from": "Pause live TV and record to a USB stick"},
  "home.tv.addLead": {"text": "Aggiungi il link M3U, l’accesso Xtream o il sintonizzatore satellitare che usa la tua app IPTV. L’accesso resta sulla TV: questa pagina non lo mostra più.", "from": "Add the M3U link, Xtream login or satellite tuner your IPTV app uses. A login stays on the TV: this page never shows it again."},
  "home.tv.freeTitle": {"text": "Nessun fornitore IPTV?", "from": "No IPTV provider?"},
- "home.tv.freeDesc": {"text": "Inizia con Free-TV: circa 2.000 canali trasmessi gratis dalle loro emittenti, da tutto il mondo e divisi per paese. La lista viene dal progetto Free-TV su GitHub. Alcuni canali si vedono solo nel loro paese.", "from": "Start with Free-TV: about 2,000 channels their broadcasters show free of charge, from around the world and listed by country. The list comes from the Free-TV project on GitHub. Some channels play only in their own country."},
+ "home.tv.freeDesc": {"text": "Inizia con Free-TV (circa 2.000 canali da tutto il mondo per paese) o un elenco per paese di iptv-org. Alcuni flussi gratuiti sono geobloccati o offline; Controlla canali nasconde quelli non funzionanti.", "from": "Start with Free-TV (about 2,000 channels worldwide by country) or a country list from iptv-org. Some free streams are geo-restricted or go offline; Check channels hides dead ones."},
  "home.tv.freeAdd": {"text": "Aggiungi Free-TV", "from": "Add Free-TV"},
  "home.tv.freeAdding": {"text": "Aggiunta…", "from": "Adding…"},
  "home.tv.heroReading": {"text": "Lettura della playlist. I suoi canali si potranno scegliere una volta letta, il che richiede fino a un minuto per una lunga.", "from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one."},
@@ -4844,5 +4844,17 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Ripristina questa uscita se il televisore ne usa un’altra per più di due secondi."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Attendi mentre l’audio viene riprodotto tramite cuffie cablate o dispositivi Bluetooth, inclusi gli altoparlanti."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Sospendi quando usi le cuffie"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Scegli un’uscita audio disponibile."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Scegli un’uscita audio disponibile."},
+  "home.tv.offline": {"text": "Flusso offline o irraggiungibile", "from": "Stream offline or unreachable"},
+  "home.tv.blocked": {"text": "Flusso bloccato o richiede accesso", "from": "Stream blocked or requires login"},
+  "home.tv.unavailable": {"text": "Flusso non disponibile", "from": "Stream unavailable"},
+  "home.tv.healthCheck": {"text": "Controlla canali", "from": "Check channels"},
+  "home.tv.healthChecking": {"text": "Controllo {done} / {total}…", "from": "Checking {done} / {total}…"},
+  "home.tv.healthTitle": {"text": "Stato dei canali", "from": "Channel health"},
+  "home.tv.healthBusy": {"text": "Controllo…", "from": "Checking…"},
+  "home.tv.healthDesc": {"text": "Controlla la lista per individuare flussi offline, bloccati o protetti da DRM e nasconderli da Guarda e dalla guida TV.", "from": "Check your lineup for offline, blocked or DRM-protected streams and hide them from Watch and the TV guide."},
+  "home.tv.healthHiddenDesc": {"text": "{n} canali non disponibili nascosti da Guarda e dalla guida TV. Puoi vederli o rimuoverli in Gestisci canali.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
+  "home.tv.heroHiddenNote": {"text": "{n} non disponibili nascosti.", "from": "{n} unavailable hidden."},
+  "home.tv.orgCountry": {"text": "Paese iptv-org", "from": "iptv-org country"},
+  "home.tv.orgAdd": {"text": "Aggiungi iptv-org", "from": "Add iptv-org"}
 }

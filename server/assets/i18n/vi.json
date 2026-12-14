@@ -4759,7 +4759,7 @@
  "home.tv.getPause": {"from": "Pause live TV and record to a USB stick", "text": "Tạm dừng truyền hình trực tiếp và ghi vào USB"},
  "home.tv.addLead": {"from": "Add the M3U link, Xtream login or satellite tuner your IPTV app uses. A login stays on the TV: this page never shows it again.", "text": "Thêm liên kết M3U, đăng nhập Xtream hoặc đầu thu vệ tinh mà ứng dụng IPTV của bạn dùng. Thông tin đăng nhập được giữ trên TV: trang này không bao giờ hiện lại."},
  "home.tv.freeTitle": {"from": "No IPTV provider?", "text": "Chưa có nhà cung cấp IPTV?"},
- "home.tv.freeDesc": {"from": "Start with Free-TV: about 2,000 channels their broadcasters show free of charge, from around the world and listed by country. The list comes from the Free-TV project on GitHub. Some channels play only in their own country.", "text": "Bắt đầu với Free-TV: khoảng 2.000 kênh được đài phát miễn phí, từ khắp thế giới và xếp theo quốc gia. Danh sách lấy từ dự án Free-TV trên GitHub. Một số kênh chỉ xem được trong nước của kênh đó."},
+ "home.tv.freeDesc": {"text": "Bắt đầu với Free-TV (khoảng 2.000 kênh trên thế giới theo quốc gia) hoặc danh sách quốc gia từ iptv-org. Một số luồng miễn phí bị giới hạn vùng hoặc ngưng hoạt động; Kiểm tra kênh sẽ ẩn các kênh lỗi.", "from": "Start with Free-TV (about 2,000 channels worldwide by country) or a country list from iptv-org. Some free streams are geo-restricted or go offline; Check channels hides dead ones."},
  "home.tv.freeAdd": {"from": "Add Free-TV", "text": "Thêm Free-TV"},
  "home.tv.freeAdding": {"from": "Adding…", "text": "Đang thêm…"},
  "home.tv.heroReading": {"from": "Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.", "text": "Đang đọc danh sách phát. Có thể chọn kênh khi đọc xong, với danh sách dài mất tới một phút."},
@@ -4824,5 +4824,17 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Khôi phục đầu ra này nếu TV chuyển sang đầu ra khác trong hơn hai giây."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Chờ khi âm thanh đang phát qua tai nghe có dây hoặc thiết bị Bluetooth, kể cả loa."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Tạm dừng khi dùng tai nghe"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."},
+  "home.tv.offline": {"text": "Luồng ngoại tuyến hoặc không thể kết nối", "from": "Stream offline or unreachable"},
+  "home.tv.blocked": {"text": "Luồng bị chặn hoặc yêu cầu đăng nhập", "from": "Stream blocked or requires login"},
+  "home.tv.unavailable": {"text": "Luồng không khả dụng", "from": "Stream unavailable"},
+  "home.tv.healthCheck": {"text": "Kiểm tra kênh", "from": "Check channels"},
+  "home.tv.healthChecking": {"text": "Đang kiểm tra {done} / {total}…", "from": "Checking {done} / {total}…"},
+  "home.tv.healthTitle": {"text": "Tình trạng kênh", "from": "Channel health"},
+  "home.tv.healthBusy": {"text": "Đang kiểm tra…", "from": "Checking…"},
+  "home.tv.healthDesc": {"text": "Kiểm tra danh sách kênh để phát hiện luồng ngoại tuyến, bị chặn hoặc có DRM và ẩn chúng khỏi Xem và lịch phát sóng TV.", "from": "Check your lineup for offline, blocked or DRM-protected streams and hide them from Watch and the TV guide."},
+  "home.tv.healthHiddenDesc": {"text": "Đã ẩn {n} kênh không khả dụng khỏi Xem và lịch phát sóng TV. Xem hoặc xóa chúng trong Quản lý kênh.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
+  "home.tv.heroHiddenNote": {"text": "Đã ẩn {n} kênh lỗi.", "from": "{n} unavailable hidden."},
+  "home.tv.orgCountry": {"text": "Quốc gia iptv-org", "from": "iptv-org country"},
+  "home.tv.orgAdd": {"text": "Thêm iptv-org", "from": "Add iptv-org"}
 }
