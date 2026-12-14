@@ -4949,5 +4949,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} çalışmayan kanal İzle ve TV rehberinden gizlendi. Kanalları yönet bölümünden görüntüleyebilir veya kaldırabilirsiniz.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} çalışmayan gizlendi.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "iptv-org ülkesi", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "iptv-org ekle", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "iptv-org ekle", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Ekran koruyucular", "from": "Screen savers"}
 }

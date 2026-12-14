@@ -4962,5 +4962,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} otillgängliga kanaler dolda från Titta och TV-guiden. Visa eller ta bort dem i Hantera kanaler.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} otillgängliga dolda.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "iptv-org-land", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Lägg till iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Lägg till iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Skärmsläckare", "from": "Screen savers"}
 }

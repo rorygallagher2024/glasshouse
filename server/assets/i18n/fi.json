@@ -4972,5 +4972,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} toimimatonta kanavaa piilotettu Katselusta ja TV-oppaasta. Tarkastele tai poista niitä kohdassa Hallitse kanavia.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} toimimatonta piilotettu.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "iptv-org-maa", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Lisää iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Lisää iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Näytönsäästäjät", "from": "Screen savers"}
 }

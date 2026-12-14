@@ -4996,5 +4996,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} nem elérhető csatorna elrejtve a Nézés és a TV-műsor nézetből. A Csatornák kezelése részben megtekintheti vagy eltávolíthatja őket.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} nem elérhető elrejtve.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "iptv-org ország", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "iptv-org hozzáadása", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "iptv-org hozzáadása", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Képernyővédők", "from": "Screen savers"}
 }

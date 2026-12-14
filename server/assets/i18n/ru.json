@@ -4975,5 +4975,6 @@
   "home.tv.healthHiddenDesc": {"text": "Скрыто {n} недоступных каналов из «Смотреть» и телегида. Их можно просмотреть или удалить в «Управлении каналами».", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "Скрыто {n} недоступных.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "Страна iptv-org", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Добавить iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Добавить iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Заставки", "from": "Screen savers"}
 }

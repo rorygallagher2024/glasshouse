@@ -4856,5 +4856,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} canali non disponibili nascosti da Guarda e dalla guida TV. Puoi vederli o rimuoverli in Gestisci canali.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} non disponibili nascosti.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "Paese iptv-org", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Aggiungi iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Aggiungi iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Salvaschermo", "from": "Screen savers"}
 }

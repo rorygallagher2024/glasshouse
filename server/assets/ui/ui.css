@@ -2726,7 +2726,11 @@ span.pic-tick{cursor:default}
 .hm-s-gh.pulse .hm-gh-tile.focus{box-shadow:0 0 0 1px var(--look-accent,#e9ad55),0 0 8px color-mix(in srgb,var(--look-accent,#e9ad55) 55%,transparent)}
 .home-group+.home-group .pv-g,#home-more>.pv-g{margin:34px 0 6px}
 #homepane[data-home-top="launchers"] [data-home-top-panel]:not([data-home-top-panel="launchers"]),
-#homepane[data-home-top="community"] [data-home-top-panel]:not([data-home-top-panel="community"]){display:none !important}
+#homepane[data-home-top="community"] [data-home-top-panel]:not([data-home-top-panel="community"]),
+#sspane[data-ss-top="savers"] [data-ss-top-panel]:not([data-ss-top-panel="savers"]),
+#sspane[data-ss-top="community"] [data-ss-top-panel]:not([data-ss-top-panel="community"]),
+#inputspane[data-inputs-top="inputs"] [data-inputs-top-panel]:not([data-inputs-top-panel="inputs"]),
+#inputspane[data-inputs-top="community"] [data-inputs-top-panel]:not([data-inputs-top-panel="community"]){display:none !important}
 .home-top-subnav{margin-bottom:20px}
 .home-comm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
   padding-bottom:12px;border-bottom:1px solid var(--w25);margin-bottom:14px}

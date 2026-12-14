@@ -4949,5 +4949,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} nedostupných kanálů skryto ze Sledování a TV průvodce. Zobrazit nebo odebrat je můžete ve Správě kanálů.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} nedostupných skryto.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "Země iptv-org", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Přidat iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Přidat iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Spořiče obrazovky", "from": "Screen savers"}
 }

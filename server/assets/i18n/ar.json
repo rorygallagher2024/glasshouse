@@ -4842,5 +4842,6 @@
   "home.tv.healthHiddenDesc": {"text": "تم إخفاء {n} قناة غير متاحة من المشاهدة ودليل التلفزيون. يمكنك عرضها أو إزالتها في إدارة القنوات.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "تم إخفاء {n} غير متاحة.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "بلد iptv-org", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "إضافة iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "إضافة iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "شاشات التوقف", "from": "Screen savers"}
 }

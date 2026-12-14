@@ -1573,5 +1573,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} nicht verfügbare Sender sind in Ansehen und im TV-Guide ausgeblendet. Unter Sender verwalten ansehen oder entfernen.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} nicht verfügbare ausgeblendet.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "iptv-org-Land", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "iptv-org hinzufügen", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "iptv-org hinzufügen", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Bildschirmschoner", "from": "Screen savers"}
 }

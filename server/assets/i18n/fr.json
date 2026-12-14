@@ -4842,5 +4842,6 @@
   "home.tv.healthHiddenDesc": {"text": "{n} chaînes indisponibles masquées de Regarder et du guide TV. Consultez-les ou supprimez-les dans Gérer les chaînes.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "{n} indisponibles masquées.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "Pays iptv-org", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Ajouter iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Ajouter iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Écrans de veille", "from": "Screen savers"}
 }

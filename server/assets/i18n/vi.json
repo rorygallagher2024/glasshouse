@@ -4836,5 +4836,6 @@
   "home.tv.healthHiddenDesc": {"text": "Đã ẩn {n} kênh không khả dụng khỏi Xem và lịch phát sóng TV. Xem hoặc xóa chúng trong Quản lý kênh.", "from": "{n} unavailable channels hidden from Watch and the TV guide. View or remove them in Manage channels."},
   "home.tv.heroHiddenNote": {"text": "Đã ẩn {n} kênh lỗi.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "Quốc gia iptv-org", "from": "iptv-org country"},
-  "home.tv.orgAdd": {"text": "Thêm iptv-org", "from": "Add iptv-org"}
+  "home.tv.orgAdd": {"text": "Thêm iptv-org", "from": "Add iptv-org"},
+  "ss.top.savers": {"text": "Trình bảo vệ màn hình", "from": "Screen savers"}
 }
