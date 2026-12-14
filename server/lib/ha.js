@@ -103,6 +103,10 @@ var HA_ENTITIES = [
   { id: 'sound_output', type: 'select', name: 'Sound Output', cat: 'controls' },
   { id: 'app', type: 'select', name: 'Application', cat: 'controls' },
   { id: 'active_app', type: 'sensor', name: 'Active App', cat: 'controls' },
+  { id: 'display_state', type: 'sensor', name: 'TV Display State', cat: 'controls' },
+  { id: 'last_wake_reason', type: 'sensor', name: 'Last TV Wake Reason', cat: 'diagnostics' },
+  { id: 'iptv_channel', type: 'sensor', name: 'IPTV Channel', cat: 'controls' },
+  { id: 'iptv_programme', type: 'sensor', name: 'IPTV Programme', cat: 'controls' },
   { id: 'play_state', type: 'sensor', name: 'Player State', cat: 'controls' },
   { id: 'sound_format', type: 'sensor', name: 'Sound Format', cat: 'controls' },
   { id: 'volume_up', type: 'button', name: 'Volume Up', cat: 'controls' },
@@ -120,6 +124,7 @@ var HA_ENTITIES = [
   { id: 'remote_button', type: 'event', name: 'Remote Button', cat: 'controls' },
   { id: 'question_answer', type: 'event', name: 'Question Answer', cat: 'controls' },
   { id: 'camera_answer', type: 'event', name: 'Camera Answer', cat: 'controls' },
+  { id: 'preferred_sound_output_restored', type: 'event', name: 'Preferred Sound Output Restored', cat: 'controls' },
   { id: 'play', type: 'button', name: 'Play', cat: 'controls' },
   { id: 'pause', type: 'button', name: 'Pause', cat: 'controls' },
   { id: 'play_pause', type: 'button', name: 'Play / Pause', cat: 'controls' },
@@ -666,6 +671,30 @@ function mediaPlayerState(pub, iconBaseUrl, channel) {   // channel: { name, log
   return out;
 }
 
+// Keep the discovery options stable even if a TV reports an unfamiliar power state.
+var DISPLAY_STATES = ['On', 'Screen off', 'Screen Saver', 'Always Ready', 'Standby', 'Off', 'Starting up'];
+function tvActivityState(stats, channel) {
+  var power = stats.powerState || {};
+  var displayState = names.powerState(power.raw).display;
+  if (DISPLAY_STATES.indexOf(displayState) === -1) displayState = null;
+  if (stats.tvOff && power.systemOn !== false) displayState = 'Standby';
+  else if (stats.screenSaver && power.systemOn !== false) displayState = 'Screen Saver';
+  var rawReason = power.onReason;
+  var wakeReason = null;
+  if (rawReason) {
+    var label = names.powerOnReason(rawReason).label;
+    wakeReason = label === 'hdmi_cec' ? 'HDMI CEC' : label.replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); });
+  }
+  var playing = !stats.tvOff && power.systemOn !== false && channel;
+  var programme = playing && channel.programme;
+  return {
+    display_state: displayState,
+    wake_reason: wakeReason,
+    iptv_channel: playing && channel.name ? channel.name.slice(0, 255) : null,
+    iptv_programme: programme && programme.title ? programme.title.slice(0, 255) : null
+  };
+}
+
 // HH:MM of a time in ms, on the TV's own clock.
 function clock(ms) {
   var d = new Date(ms);
@@ -790,6 +819,46 @@ function buildEntities(opts) {
           state_topic: topic.telemetry,
           value_template: '{{ value_json.emmc.wear }}',
           icon: 'mdi:wrench-clock'
+        }
+      },
+      // A retained telemetry packet from before these entities can lack tvActivity.
+      {
+        type: 'sensor', id: 'display_state',
+        payload: {
+          name: 'TV Display State',
+          device_class: 'enum',
+          options: DISPLAY_STATES.slice(),
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.display_state if value_json.tvActivity else none }}',
+          icon: 'mdi:television'
+        }
+      },
+      {
+        type: 'sensor', id: 'last_wake_reason',
+        payload: {
+          name: 'Last TV Wake Reason',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.wake_reason if value_json.tvActivity else none }}',
+          entity_category: 'diagnostic',
+          icon: 'mdi:power'
+        }
+      },
+      {
+        type: 'sensor', id: 'iptv_channel',
+        payload: {
+          name: 'IPTV Channel',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.iptv_channel if value_json.tvActivity else none }}',
+          icon: 'mdi:television-classic'
+        }
+      },
+      {
+        type: 'sensor', id: 'iptv_programme',
+        payload: {
+          name: 'IPTV Programme',
+          state_topic: topic.telemetry,
+          value_template: '{{ value_json.tvActivity.iptv_programme if value_json.tvActivity else none }}',
+          icon: 'mdi:television-guide'
         }
       },
       {
@@ -1694,6 +1763,15 @@ function buildEntities(opts) {
         }
       },
       {
+        type: 'event', id: 'preferred_sound_output_restored',
+        payload: {
+          name: 'Preferred Sound Output Restored',
+          state_topic: topic.eventsSoundOutputRestored,
+          event_types: ['restored'],
+          icon: 'mdi:speaker'
+        }
+      },
+      {
         type: 'button', id: 'play',
         payload: {
           name: 'Play',
@@ -2111,6 +2189,11 @@ function filterWithholds(entities, opts) {
     console.log('mqtt: user configuration withheld ' + userWithheld + ' entities');
   }
 
+  // The optional player already carries the channel and guide listing. Clear
+  // retained sensor discovery only when the player itself will be published.
+  if (entities.some(function (e) { return e.id === 'media_player'; })) {
+    withhold(byId('iptv_channel', 'iptv_programme'));
+  }
   return entities;
 }
 
@@ -2133,5 +2216,6 @@ module.exports = {
   buildEntities: buildEntities,
   filterWithholds: filterWithholds,
   defaultEntityId: defaultEntityId,
+  tvActivityState: tvActivityState,
   mediaPlayerState: mediaPlayerState
 };

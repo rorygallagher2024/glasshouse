@@ -532,6 +532,8 @@ Hides built-in LG apps that can't be uninstalled, such as Gallery, Music, Sports
 
 On webOS 7, 9, 10, and 11, hidden apps come back hidden at each cold boot without restarting the app manager. On webOS 3 to 6 the app manager is restarted to read them, when a tile is hidden and at each cold boot, which can blank the screen for a moment before the active input returns, and the section says so.
 
+On webOS 2, the TV's own delete hides the app, as LG's Home does for apps that can be deleted there, so only those can be hidden: the preinstalled store apps such as Netflix, Amazon and BBC iPlayer, and not LG's built-in apps. It needs no restart, stays at every boot, and is offered without turning on the experimental feature. An app shown again comes back after the TV next restarts, or straight away with the experimental feature on, which restarts the app manager. Showing all brings back only the apps Glasshouse hid: apps deleted with LG's own menu stay deleted.
+
 It is for LG's Home, and is not offered while Glasshouse Home is on, which hides apps itself from [Arranging](#arranging) or the Apps row. Switching Glasshouse Home on switches it off, and the apps it was hiding stay hidden in Glasshouse Home, apart from any in More apps. Switching back to LG's Home, they show there again until it is switched on again.
 
 It is experimental, and off until it is turned on under **Server** → **Advanced** → **Experimental features**; see [Experimental features](../experimental.md) for why. It is not offered on a Homebrew Channel install.

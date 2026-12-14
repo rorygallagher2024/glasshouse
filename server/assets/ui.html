@@ -163,13 +163,14 @@
 
 <main id="panels">
 <section class="panel" id="tab-metrics" role="tabpanel" data-metrics-view="overview" hidden>
-  <div class="catalog-seg home-subnav metrics-subnav" id="metrics-subnav" role="tablist">
-    <button type="button" class="home-sub-btn on" data-metrics-view="overview" aria-pressed="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="performance" aria-pressed="false" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="storage" aria-pressed="false" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="hdmi" aria-pressed="false" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
-    <button type="button" class="home-sub-btn" id="metrics-sub-watch" data-metrics-view="watch" aria-pressed="false" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
-    <button type="button" class="home-sub-btn" data-metrics-view="advanced" aria-pressed="false" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
+  <div class="subtabs metrics-subnav" id="metrics-subnav" role="tablist" aria-label="Metrics" data-t-aria-label="tab.metrics">
+    <button type="button" class="subtab on" role="tab" data-metrics-view="overview" aria-selected="true" onclick="setMetricsSubView('overview')" data-t="pv.overview">Overview</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="performance" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('performance')" data-t="metrics.performance">Performance</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
+    <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
   </div>
   <div class="col-telemetry" id="metrics-overview" data-metrics-sub="overview">
     <div class="col-sec" data-t="metrics.system">System</div>
@@ -259,12 +260,18 @@
     </div>
   </div>
 
+  <div class="metrics-watch-view" data-metrics-sub="activity">
+    <div class="grp" data-t="metrics.activity.title">TV activity</div>
+    <p class="sub" data-t="metrics.activity.retention">Recent activity from the last 24 hours. Cleared when Glasshouse restarts.</p>
+    <div id="tv-activity-list" class="prot-table"></div>
+  </div>
+
   <div class="metrics-perf-view" id="perfblock" data-metrics-sub="performance">
     <div class="perf-head">
-      <div class="catalog-seg perf-range" id="perf-range" role="group" aria-label="Time range" data-t-aria-label="metrics.perf.range">
-        <button type="button" class="home-sub-btn on" data-range="5m" aria-pressed="true" data-t="metrics.perf.5m">5 min</button>
-        <button type="button" class="home-sub-btn" data-range="1h" aria-pressed="false" data-t="metrics.perf.1h">1 hour</button>
-        <button type="button" class="home-sub-btn" data-range="24h" aria-pressed="false" data-t="metrics.perf.24h">24 hours</button>
+      <div class="chips perf-range" id="perf-range" role="group" aria-label="Time range" data-t-aria-label="metrics.perf.range">
+        <button type="button" class="chip on" data-range="5m" aria-pressed="true" data-t="metrics.perf.5m">5 min</button>
+        <button type="button" class="chip" data-range="1h" aria-pressed="false" data-t="metrics.perf.1h">1 hour</button>
+        <button type="button" class="chip" data-range="24h" aria-pressed="false" data-t="metrics.perf.24h">24 hours</button>
       </div>
       <div class="perf-note" id="perf-note"></div>
     </div>
@@ -331,7 +338,7 @@
   <div class="metrics-stor-view" id="storblock" data-metrics-sub="storage">
     <div class="perf-head">
       <div class="perf-note" id="stor-note"></div>
-      <div class="catalog-seg"><button type="button" class="home-sub-btn" id="stor-rescan" data-t="metrics.stor.rescan">Look again</button></div>
+      <button type="button" class="pill idle" id="stor-rescan" data-t="metrics.stor.rescan">Look again</button>
     </div>
     <div class="stor-vols" id="stor-vols"></div>
     <div class="perf-grid">
@@ -349,7 +356,7 @@
       <div class="perf-card perf-wide">
         <div class="perf-top"><div class="grp" data-t="metrics.stor.appsTitle">Apps by space used</div></div>
         <ol class="stor-apps" id="stor-apps"></ol>
-        <button type="button" class="home-sub-btn stor-apps-more" id="stor-apps-more" hidden></button>
+        <button type="button" class="pill idle stor-apps-more" id="stor-apps-more" hidden></button>
       </div>
     </div>
   </div>
@@ -738,12 +745,10 @@
 
 <section class="priv panel" id="audiopane" role="tabpanel" hidden>
   <div class="lbl" data-t="tab.audio">Audio</div>
-  <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
-  <div class="audio-now" id="audio-now" hidden>
-    <ol class="audio-path" id="audio-path"></ol>
-  </div>
+  <div class="err-note audio-error" id="audio-settings-error" role="alert" hidden></div>
   <div class="pv-sec" id="audio-sound-head" data-t="adv.sound">Sound</div>
-  <div id="audio-settings" data-reload="loadAudio"></div>
+  <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
+  <div class="prot-table" id="audio-output-preference" hidden></div>
 
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
@@ -785,12 +790,53 @@
     </div>
   </details>
 
+  <div class="audio-now" id="audio-now" hidden>
+    <ol class="audio-path" id="audio-path"></ol>
+  </div>
+  <details class="pv-d audio-more" id="audio-sonos" ontoggle="sonosViewChanged()">
+    <summary><span id="audio-sonos-model" translate="no">Sonos</span></summary>
+    <div class="soundbar-head">
+      <p class="sub" id="audio-sonos-status" role="status"></p>
+      <button type="button" class="pill idle" onclick="sonosRequest()" data-t="audio.refresh">Refresh</button>
+    </div>
+    <div class="soundbar-grid">
+      <section class="soundbar-group" id="audio-sonos-readings" aria-labelledby="audio-sonos-signal" hidden>
+        <h3 id="audio-sonos-signal" data-t="audio.sonos.signal">Audio format reported by Sonos</h3>
+        <p class="sub" id="audio-sonos-format"></p>
+        <div class="soundbar-row">
+          <label for="audio-sonos-night" data-t="audio.sonos.night">Night Sound</label>
+          <button id="audio-sonos-night" type="button" class="pill pill-toggle idle" onclick="sonosToggle('night')" aria-pressed="false"></button>
+        </div>
+        <div class="soundbar-row">
+          <label for="audio-sonos-speech" data-t="audio.sonos.speech">Speech Enhancement</label>
+          <button id="audio-sonos-speech" type="button" class="pill pill-toggle idle" onclick="sonosToggle('speech')" aria-pressed="false"></button>
+        </div>
+        <div class="soundbar-row">
+          <label for="audio-sonos-loudness" data-t="audio.sonos.loudness">Loudness</label>
+          <button id="audio-sonos-loudness" type="button" class="pill pill-toggle idle" onclick="sonosToggle('loudness')" aria-pressed="false"></button>
+        </div>
+      </section>
+      <section class="soundbar-group" aria-labelledby="audio-sonos-connection">
+        <h3 id="audio-sonos-connection" data-t="ctl.pointer.transport">Connection</h3>
+        <form class="soundbar-connect" onsubmit="event.preventDefault(); sonosConnect()">
+          <label for="audio-sonos-host" data-t="audio.bar.address">Soundbar IP address</label>
+          <input id="audio-sonos-host" type="text" inputmode="decimal" autocomplete="off" maxlength="15" required>
+          <div class="soundbar-actions">
+            <button type="submit" class="pill good" id="audio-sonos-connect" disabled data-t="audio.bt.connect">Connect</button>
+            <button type="button" class="pill bad" id="audio-sonos-forget" onclick="sonosRequest({ action: 'forget' })" data-t="audio.bt.remove" hidden>Remove</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </details>
+
   <details class="pv-d audio-more" id="audio-more">
   <summary><span class="audio-fold"><span data-t="audio.pathTitle">Soundbar and receiver</span><span class="pv-sub" data-t="audio.pathDesc">Whether a soundbar or receiver is connected over HDMI ARC or eARC, and which audio formats the TV and the receiver say they support. Useful when Dolby Atmos or DTS doesn’t come through.</span></span></summary>
   <div class="audio-head">
     <div><div class="prot-title" id="audio-summary" role="status"><span data-t="audio.loading">Reading audio capabilities…</span></div><div class="prot-desc" id="audio-identity"></div></div>
     <button type="button" class="pill idle" id="audio-refresh" onclick="loadAudio()" data-t="audio.refresh">Refresh</button>
   </div>
+  <div class="err-note audio-error" id="audio-error" role="alert" hidden></div>
   <div id="audio-readings" aria-busy="true">
     <div class="audio-formats-wrap">
       <table class="audio-formats">
@@ -1256,13 +1302,15 @@
       <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
       <span class="ss-gallery-count num" id="ss-gallery-count"></span>
     </div>
+    <div class="comm-upd-bar" id="ss-comm-update-bar" hidden></div>
     <div id="ss-list" class="ss-grid"></div>
   </div>
 
   <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">
-    <summary><span data-t="community.ss.heading">Community screen savers</span> <span class="cur" id="ss-community-summary"></span></summary>
+    <summary><span class="comm-sum-title"><span data-t="community.ss.heading">Community screen savers</span><span class="comm-upd-badge" id="ss-comm-updates" hidden></span></span> <span class="cur" id="ss-community-summary"></span></summary>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
     <div class="comm-head-bar">
+      <button type="button" class="pill good" id="ss-community-update-all" hidden onclick="communityUpdateAll('screensaver')" data-t="community.updateAll">Update all</button>
       <button type="button" class="pill idle" id="ss-community-refresh" onclick="loadCommunity('screensaver', true)" data-t="community.refresh">Refresh</button>
     </div>
     <div class="comm-grid" id="ss-community-list"></div>
@@ -1291,33 +1339,33 @@
   </div>
 
   <div class="apps-kpi-grid" id="apps-kpi-grid">
-    <button type="button" class="apps-kpi on" id="apps-kpi-installed" data-apps-kpi="installed" aria-pressed="true" onclick="setAppsSubView('installed')">
+    <div class="apps-kpi" id="apps-kpi-installed" data-apps-kpi="installed">
       <span class="apps-kpi-lbl" data-t="apps.sub.installed">Installed</span>
       <span class="apps-kpi-val num" id="apps-kpi-installed-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-installed-sub">&mdash;</span>
-    </button>
-    <button type="button" class="apps-kpi" id="apps-kpi-catalog" data-apps-kpi="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')">
+    </div>
+    <div class="apps-kpi" id="apps-kpi-catalog" data-apps-kpi="catalog">
       <span class="apps-kpi-lbl" data-t="apps.sub.catalog">Catalog</span>
       <span class="apps-kpi-val num" id="apps-kpi-catalog-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-catalog-sub">&mdash;</span>
-    </button>
-    <button type="button" class="apps-kpi" id="apps-kpi-bg" data-apps-kpi="background" aria-pressed="false" onclick="setAppsSubView('background')">
+    </div>
+    <div class="apps-kpi" id="apps-kpi-bg" data-apps-kpi="background">
       <span class="apps-kpi-lbl" data-t="apps.group.bg">Background</span>
       <span class="apps-kpi-val num" id="apps-kpi-bg-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-bg-sub">&mdash;</span>
-    </button>
-    <button type="button" class="apps-kpi" id="apps-kpi-net" data-apps-kpi="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden>
+    </div>
+    <div class="apps-kpi" id="apps-kpi-net" data-apps-kpi="network" hidden>
       <span class="apps-kpi-lbl" data-t="apps.dns">DNS app configuration</span>
       <span class="apps-kpi-val num" id="apps-kpi-net-n">&mdash;</span>
       <span class="apps-kpi-sub" id="apps-kpi-net-sub">&mdash;</span>
-    </button>
+    </div>
   </div>
 
-  <div class="catalog-seg home-subnav apps-subnav" id="apps-subnav" role="group" aria-label="Apps" data-t-aria-label="apps.group.apps">
-    <button type="button" class="home-sub-btn on" data-apps-view="installed" aria-pressed="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
-    <button type="button" class="home-sub-btn" data-apps-view="catalog" aria-pressed="false" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
-    <button type="button" class="home-sub-btn" data-apps-view="background" aria-pressed="false" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
-    <button type="button" class="home-sub-btn" id="apps-sub-net" data-apps-view="network" aria-pressed="false" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
+  <div class="subtabs apps-subnav" id="apps-subnav" role="tablist" aria-label="Apps" data-t-aria-label="apps.group.apps">
+    <button type="button" class="subtab on" role="tab" data-apps-view="installed" aria-selected="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
+    <button type="button" class="subtab" role="tab" data-apps-view="catalog" aria-selected="false" tabindex="-1" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" data-apps-view="background" aria-selected="false" tabindex="-1" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
+    <button type="button" class="subtab" role="tab" id="apps-sub-net" data-apps-view="network" aria-selected="false" tabindex="-1" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
   </div>
 
   <div id="install-modal" class="modal-backdrop" hidden onclick="if(event.target===this)cancelInstall()">
@@ -1432,14 +1480,14 @@
       </div>
       <div class="pv-sub apps-sec-desc" data-t="apps.install.desc">Apps from the Homebrew Channel catalog.</div>
       <div class="apps-catalog-toolbar">
-        <div class="catalog-seg" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
-          <button type="button" class="catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
-          <button type="button" class="catalog-cat-btn" id="catalog-cat-updates" data-cat="updates" onclick="setCatalogCategory('updates')" hidden data-t="apps.cat.updates">Updates</button>
-          <button type="button" class="catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
-          <button type="button" class="catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
-          <button type="button" class="catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
-          <button type="button" class="catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
-          <button type="button" class="catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
+        <div class="chips" id="catalog-categories" role="group" aria-label="Category" data-t-aria-label="apps.catalog.categories">
+          <button type="button" class="chip catalog-cat-btn on" data-cat="all" onclick="setCatalogCategory('all')" data-t="apps.cat.all">All</button>
+          <button type="button" class="chip catalog-cat-btn" id="catalog-cat-updates" data-cat="updates" onclick="setCatalogCategory('updates')" hidden data-t="apps.cat.updates">Updates</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="multimedia" onclick="setCatalogCategory('multimedia')" data-t="apps.cat.media">Media</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="game" onclick="setCatalogCategory('game')" data-t="apps.cat.games">Games</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="utility" onclick="setCatalogCategory('utility')" data-t="apps.cat.utilities">Utilities</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="amblight" onclick="setCatalogCategory('amblight')" data-t="apps.cat.amblight">Ambilight</button>
+          <button type="button" class="chip catalog-cat-btn" data-cat="screensaver" onclick="setCatalogCategory('screensaver')" data-t="apps.cat.screensavers">Screensavers</button>
         </div>
         <form class="apps-catalog-search" onsubmit="event.preventDefault();">
           <input type="search" id="catalog-search" class="apps-filter-in" placeholder="Search apps" data-t-placeholder="apps.install.search" maxlength="60"
@@ -1639,12 +1687,14 @@
         <div class="pv-sec ss-head" data-t="inputs.noSignal.heading">Choose a No Signal screen</div>
         <span class="ss-gallery-count num" id="ns-gallery-count"></span>
       </div>
+      <div class="comm-upd-bar" id="ns-comm-update-bar" hidden></div>
       <div id="ns-list" class="ss-grid"></div>
     </div>
     <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
-      <summary><span data-t="community.ns.heading">Community No Signal screens</span> <span class="cur" id="ns-community-summary"></span></summary>
+      <summary><span class="comm-sum-title"><span data-t="community.ns.heading">Community No Signal screens</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></span> <span class="cur" id="ns-community-summary"></span></summary>
       <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
       <div class="comm-head-bar">
+        <button type="button" class="pill good" id="ns-community-update-all" hidden onclick="communityUpdateAll('nosignal')" data-t="community.updateAll">Update all</button>
         <button type="button" class="pill idle" id="ns-community-refresh" onclick="loadCommunity('nosignal', true)" data-t="community.refresh">Refresh</button>
       </div>
       <div class="comm-grid" id="ns-community-list"></div>
@@ -1721,11 +1771,18 @@
   </details>
 </section>
 
-<section class="priv panel" id="homepane" role="tabpanel" hidden>
+<section class="priv panel" id="homepane" role="tabpanel" data-home-top="launchers" hidden>
+  <div class="subtabs home-top-subnav" id="home-top-subnav" role="tablist" aria-label="Home" data-t-aria-label="tab.home">
+    <button type="button" class="subtab on" role="tab" data-home-top="launchers" aria-selected="true" onclick="setHomeTopView('launchers')" data-t="home.top.launchers">Launchers</button>
+    <button type="button" class="subtab" role="tab" id="home-top-community" data-home-top="community" aria-selected="false" tabindex="-1" onclick="setHomeTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="home-comm-updates" hidden></span></button>
+  </div>
+
+  <div id="home-launchers-panel" data-home-top-panel="launchers">
   <div id="home-hero">
     <div id="home-choose">
       <div class="pv-sec" data-t="home.choose">Choose your launcher</div>
-      <div class="hm-grid" id="home-mode-btns">
+      <div class="comm-upd-bar" id="home-comm-update-bar" hidden></div>
+      <div class="ss-grid home-launcher-grid" id="home-mode-btns">
         <button type="button" id="home-mode-lg" onclick="homeChooseMode(false)">&mdash;</button>
         <button type="button" id="home-switch" onclick="homeChooseMode(true)">&mdash;</button>
         <button type="button" id="home-mode-minimal" onclick="homeLauncherUse('minimal')">&mdash;</button>
@@ -1751,29 +1808,6 @@
   <div class="sub" data-t="home.launcher.intro">A home screen of your own in Glasshouse Home&rsquo;s place: a web app uploaded here, or a web page. The Home and Back buttons open it, as they do Glasshouse Home, and holding Home still opens LG&rsquo;s Home. If it stops working, LG&rsquo;s Home comes back by itself.</div>
   <div class="pv-note warn" data-t="home.launcher.trust">A launcher can do anything on the TV that Glasshouse can. Only use one you trust.</div>
   <div class="prot-table" id="home-launchers"></div>
-  <details class="pv-d comm-disc" id="disc-home-community" ontoggle="commOnToggle('launcher')">
-    <summary><span data-t="community.launcher.heading">Community launchers</span> <span class="cur" id="home-community-summary"></span></summary>
-    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-head-bar">
-      <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
-    </div>
-    <div class="comm-grid" id="home-community-list"></div>
-    <div class="sub" id="home-community-note" role="status"></div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
-          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
-          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
-          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
-            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
-            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
-          </form>
-        </div>
-      </div>
-    </div>
-    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
-  </details>
   <div class="prot-table">
     <div class="prot-row">
       <div class="prot-main">
@@ -1811,10 +1845,10 @@
     <div class="pv-sub home-presets-desc" data-t="home.presets.desc">Pick a preset as a starting point, then fine-tune any setting below. Your apps, inputs and wallpapers stay as they are.</div>
     <div class="hm-grid home-preset-grid" id="home-preset-grid" role="group" aria-label="Starting layouts" data-t-aria-label="home.presets.heading"></div>
   </div>
-  <div class="catalog-seg home-subnav" id="home-subnav" role="group" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
-    <button type="button" class="on" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
-    <button type="button" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
-    <button type="button" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
+  <div class="subtabs home-subnav" id="home-subnav" role="tablist" aria-label="Home sections" data-t-aria-label="home.sub.label" hidden>
+    <button type="button" class="subtab on" role="tab" aria-selected="true" data-home-view="rows" onclick="setHomeSubView('rows')" data-t="home.sub.rows">Rows &amp; tiles</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
+    <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
   </div>
   <div class="home-group" id="home-g-start" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.start">Starting up</div>
@@ -2463,6 +2497,38 @@
     </div>
   </div>
   </div>
+  </div>
+
+  <div id="home-community-panel" data-home-top-panel="community">
+    <div class="ss-gallery-head home-comm-head">
+      <div>
+        <div class="pv-sec" style="margin-top:0" data-t="community.launcher.heading">Community launchers</div>
+        <div class="pv-sub" id="home-community-summary"></div>
+      </div>
+      <div class="comm-head-acts">
+        <button type="button" class="pill good" id="home-community-update-all" hidden onclick="communityUpdateAll('launcher')" data-t="community.updateAll">Update all</button>
+        <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
+      </div>
+    </div>
+    <div class="pv-sub" data-t="home.community.intro">Install third-party home screens from the community catalog. Installed launchers appear on the Launchers tab so you can switch between them with one click.</div>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+    <div class="comm-grid" id="home-community-list"></div>
+    <div class="sub" id="home-community-note" role="status"></div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
+          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
+          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
+            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
+  </div>
 
 </section>
 
@@ -2491,7 +2557,7 @@
     <div class="pv-note" id="ps-keep" hidden></div>
   </div>
 
-  <details class="pv-d" id="pv-adv">
+  <details class="pv-d" id="pv-adv" ontoggle="if(this.open) loadLocalCheck()">
   <summary><span data-t="tab.advanced">Advanced</span> <span class="cur" data-t="pv.advanced.sub">Every setting, one by one</span></summary>
 
   <div class="pv-ab">
@@ -2512,6 +2578,36 @@
       search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
       updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
   </div>
+
+  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
+    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
+    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
+    <div class="hm-grid hm-grid-3" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+      <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+      <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+      <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+    </div>
+    <div id="custom-box" hidden>
+      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
+      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
+      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
+        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
+        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
+        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
+        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
+      </form>
+      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
+      <div id="custom-result" class="pv-sub" role="status"></div>
+    </div>
+    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
+    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
+    <div id="local-check-row" aria-live="polite"></div>
+    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
+      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
+      <div id="local-check-info"></div>
+      <div id="local-check-service"></div>
+    </details>
+  </section>
 
   <div class="pv-adid-sec">
     <div class="pv-h" data-t="pv.adid">Advertising identifier</div>
@@ -3290,8 +3386,40 @@
   </div>
 </section>
 
-<section class="panel" id="toolspane" role="tabpanel" hidden>
-  <div class="pv-sec" data-t="tools.title">System logs</div>
+<section class="panel" id="toolspane" role="tabpanel" data-tools-view="logs" hidden>
+  <div class="subtabs tools-subnav" id="tools-subnav" role="tablist" aria-label="Tools" data-t-aria-label="tab.tools">
+    <button type="button" class="subtab on" role="tab" data-tools-view="logs" aria-selected="true" onclick="setToolsSubView('logs')" data-t="tools.title">System logs</button>
+    <button type="button" class="subtab" role="tab" data-tools-view="screenshots" aria-selected="false" tabindex="-1" onclick="setToolsSubView('screenshots')" data-t="tools.screenshots.title">Screenshots</button>
+  </div>
+
+  <div id="tools-screenshots" data-tools-sub="screenshots">
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="tools.screenshots.allow">Take screenshots with a remote key</div>
+          <div class="prot-desc" data-t="tools.screenshots.allowDesc">Off by default. Assign a key on the Remote tab. A press on a physical remote saves a screenshot and shows a notice. Switching this off deletes the saved images.</div>
+        </div>
+        <div class="prot-status"><button type="button" class="pill idle" id="btn_screenshots" onclick="toggleScreenshotsAllowed()" disabled>&mdash;</button></div>
+      </div>
+    </div>
+    <div class="sub" id="screenshots-switch-message" role="status" aria-live="polite" hidden></div>
+    <div class="pv-note" id="screenshots-nothere" hidden data-t="tools.screenshots.notHere">Screenshots can be seen on the TV itself, or from here once the dashboard has a token.</div>
+    <div id="screenshots-body" hidden>
+    <div class="pv-sub" data-t="tools.screenshots.desc">Oldest images are removed automatically to free memory. Images also disappear when the TV restarts.</div>
+    <div class="tools-toolbar">
+      <button type="button" class="pill" id="screenshots-refresh" onclick="loadScreenshots(true)" data-t="tools.screenshots.refresh">Refresh</button>
+      <div class="screenshot-storage">
+        <button type="button" class="pill bad" id="screenshots-clear" data-id="*" onclick="deleteScreenshot(this)" disabled hidden>&mdash;</button>
+        <span class="sub" id="screenshots-storage" dir="ltr">&mdash;</span>
+      </div>
+    </div>
+    <div class="pv-note" id="screenshots-readonly" hidden data-t="tools.screenshots.readonly">Controls must be enabled to delete screenshots.</div>
+    <div class="sub" id="screenshots-message" role="status" aria-live="polite"></div>
+    <div class="screenshot-gallery" id="screenshots-gallery"></div>
+    </div>
+  </div>
+
+  <div id="tools-logs" data-tools-sub="logs">
   <div class="pv-sub" data-t="tools.desc">Logs from the TV, Glasshouse and the TV's hardware, for troubleshooting.</div>
   <div class="pv-sub" id="tools-fwd" hidden></div>
 
@@ -3368,6 +3496,7 @@
     </div>
     <button type="button" class="tools-jump" id="tools-scroll-btn" onclick="scrollToolsToBottom()" hidden data-t="tools.jumpLatest">Jump to latest &darr;</button>
   </div>
+  </div>
 </section>
 </main>
 
@@ -3389,6 +3518,13 @@
   <span class="foot-tv" id="foot-tv" translate="no"></span>
   <span class="foot-end"><span id="activity-txrx" class="activity-txrx" aria-hidden="true"><span id="act-tx" class="txrx-pip"></span><span id="act-rx" class="txrx-pip"></span></span><span id="tv-name" hidden></span><a id="version" hidden target="_blank" rel="noopener noreferrer"></a><a id="version-new" hidden target="_blank" rel="noopener noreferrer"></a><button type="button" class="theme-toggle glow-toggle" id="glow-toggle" hidden aria-pressed="false" onclick="toggleGlow()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="glow-halo" cx="12" cy="10" r="8"/><rect x="4.5" y="9" width="15" height="9.5" rx="1.5"/></svg></button><button type="button" class="theme-toggle" id="theme-toggle">☾</button></span>
 </footer>
+
+<div id="screenshot-viewer" class="modal-backdrop" hidden onclick="if(event.target!==q('screenshot-viewer-image'))closeScreenshotViewer()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Screenshot preview" data-t-aria-label="tools.screenshots.previewTitle">
+    <button type="button" class="pill" id="screenshot-viewer-close" aria-label="Close screenshot" data-t-aria-label="tools.screenshots.close">&times;</button>
+    <img id="screenshot-viewer-image" alt="">
+  </div>
+</div>
 
 <!-- Offered on load when "Update pop-up" is on in the Server tab; see offerUpdatePopup in ui/update.js. -->
 <!-- A Home Assistant screen saver's settings: how it shows its readings and
@@ -3554,6 +3690,7 @@
 <script src="/assets/ui/tvchannels.js"></script>
 <script src="/assets/ui/audio.js"></script>
 <script src="/assets/ui/soundbar.js"></script>
+<script src="/assets/ui/sonos.js"></script>
 <script src="/assets/ui/bluetooth.js"></script>
 <script src="/assets/ui/picture.js"></script>
 <script src="/assets/ui/servicemenu.js"></script>
@@ -3569,6 +3706,7 @@
 <script src="/assets/ui/habar.js"></script>
 <script src="/assets/ui/havoice.js"></script>
 <script src="/assets/ui/tools.js"></script>
+<script src="/assets/ui/screenshots.js"></script>
 <script src="/assets/ui/search-aliases.js"></script>
 <script src="/assets/ui/search.js"></script>
 <script src="/assets/ui/tabs.js"></script>

@@ -753,6 +753,12 @@ mapped flag from the accepted documents, so a flag written on its own is
 overwritten by whatever its agreement still says. Reported on a C8 (webOS 4.4.0)
 in [#61](https://github.com/rorygallagher2024/glasshouse/issues/61).
 
+**webOS 2 has no agreement documents.** It keeps `eulaStatus`, but
+`getSystemSettings` for `eulaInfoNetwork` answers "There is no matched result
+from DB". On that answer only, the flag is written on its own with the rest of
+`eulaStatus` as it was; on a 49UF850V (webOS 2.2.3) all seven flags stayed as
+written across a reboot.
+
 **Both firmwares rebuild.** An earlier note here said a B8 on 4.4.3 did not, on
 the strength of `cookiesAllowed` surviving a reboot. That flag is absent from
 `eulaMappingList`, so the rebuild never touches it - the one flag that was
@@ -2092,6 +2098,17 @@ While a job is in a running state, `restartSelf` in `tvweb.js` refuses, which co
 
 ## Home Screen Tile Hiding & Cold Boot Sequence
 
+**webOS 2** has neither `blockSystemApp` nor a sam that follows a bind-mounted
+`appinfo.json`. There `removeLaunchPoint` on `<id>_default` makes sam delete a
+removable preinstalled app's tile itself and add it to
+`deletedSystemAppList.json`, which holds across reboots, so nothing below is
+mounted. Showing it takes it out of that list, which sam reads only when it
+starts: the tile comes back at the next restart of the TV, or straight away
+with `allowTileHiding` on, which restarts sam. The ids Glasshouse removed are
+kept in `/var/lib/tvweb/launch_points_removed`, and showing all brings back
+only those, so an app deleted with LG's own menu stays deleted. Told apart by
+sam's schemas (`lib/apps.js`, `launchPointHiding`).
+
 Home screen bloatware tile hiding allows built-in or preloaded system apps (which lack uninstallation mechanisms on the Luna bus) to be removed from the launcher view without modifying the read-only rootfs (`/`).
 
 ### Non-Destructive Manifest Bind-Mounts
@@ -2549,7 +2566,7 @@ Custom QML screensavers are staged in `/var/lib/tvweb/screensaver` and bind-moun
 * **Screen savers that play video**: where LG's screen saver is Flutter (webOS 10 and later), screenmanager ends a screen saver as soon as it sees full-screen video, within a second of an Aerial video starting on a G5 (webOS 11.2), unless the app is in its manual mode. Each staging, which includes the one at the server's start, sends `com.webos.service.screenmanager/setScreenSaverMode` for `com.webos.app.screensaver`: `manual` where a QML file of the screen saver imports `QtMultimedia`, `auto` otherwise and for LG's own. An app's other QML files are read for this, though only its main one is staged: not its `node_modules`, and no further than 1000 entries of its folder, which is the app's to fill (Aerial's 552 are listed in 13 ms on a G5). Every staging rather than once, as Aerial's own page for these TVs sends it at every start, its source saying that screenmanager keeps it in memory until it restarts. screenmanager may not be up when the server starts at boot, so `manual` is asked for up to six times, 10 seconds apart. A G3 (webOS 10.3) ended one tvpower started all the same, 2.4 to 2.6 s after the start, as its first clip reached the decoder, with `manual` set just before. So where LG's screen saver is Flutter, while a screen saver that plays video shows (a web one, or a QML one that plays video), the remote's keys are watched, and if tvpower leaves Screen Saver within 6 s with no key or pointer since it started, the app is launched again directly, as for a refused request: tvpower stays Active under it, so nothing ends it, and a key closes it.
 
 * **Cold Boot vs Quick Start+**: On Quick Start+ suspend-to-RAM, active bind-mounts persist in memory. On a cold boot (such as after the 4-hour OLED Pixel Cleaning cycle or extended standby on webOS 9 and 10), `/var/lib/webosbrew/init.d/50-tvweb` re-applies the bind-mount if `/var/lib/tvweb/screensaver/.tvweb-screensaver` is present.
-* **Making sam read the new manifest**: sam reads an `appinfo.json` only when it scans, and where LG's screen saver is Flutter (webOS 10 and later) ours changes the app's `type`, so sam has to read it again or the launch goes to the wrong runner. `ensureScreensaverRunner` in `lib/screensavers.js` and the boot hook try two things in turn: `applicationManager/blockSystemApp` followed by `releaseBlockSystemApp` for the one app (`samrescan.rereadApp`; the block adds `"forceBlockSystemApp": false` where the TV's `applicationManager.blockSystemApp.schema` names it, as webOS 11.2 requires; on a C5 on webOS 10.3.1 sam reported the new type within the second and kept its pid), then the configd nudge below (webOS 9). They never restart sam, the restart behind the black-picture reports in #366, which they used to fall back to. A switch to one of ours that sam has not taken is undone (unmounted, staged files cleared) and answered with an error, and a switch back to LG's is answered as taking effect from the next restart; the boot hook unmounts ours likewise. A running screen saver is relaunched after either, since neither stops it. The release goes out even when the block got no answer, which may still have been a block sam made, and on a TV whose stock screen saver is not QML the boot hook releases it once at every boot, so a run cut short between the two calls cannot leave it blocked. Custom screen savers are on by default on webOS 10 and 11 (#768) and stay held back on webOS 12 and later unless `allowExperimentalScreensavers` is set; the version is read from `/etc/issue`.
+* **Making sam read the new manifest**: sam reads an `appinfo.json` only when it scans, and where LG's screen saver is Flutter (webOS 10 and later) ours changes the app's `type`, so sam has to read it again or the launch goes to the wrong runner. `ensureScreensaverRunner` in `lib/screensavers.js` and the boot hook try two things in turn: `applicationManager/blockSystemApp` followed by `releaseBlockSystemApp` for the one app (`samrescan.rereadApp`; the block adds `"forceBlockSystemApp": false` where the TV's `applicationManager.blockSystemApp.schema` names it, as webOS 11.2 requires; on a C5 on webOS 10.3.1 sam reported the new type within the second and kept its pid), then the configd nudge below (webOS 9). They never restart sam, the restart behind the black-picture reports in #366, which they used to fall back to, except on webOS 2: its sam can neither reread one app nor be nudged, so there it is restarted (`samrescan.restart` at a switch, `initctl restart sam` in the boot hook), which a 49UF850V (webOS 2.2.3) took each time. Custom screen savers are on by default on webOS 2 as well as webOS 10 and 11. Its Qt is 5.2, and a saver that imports or sets anything newer makes `qml-runner` exit, leaving the picture under the screen saver on screen; there the saver is staged as `qml/glasshouse-saver.qml` under a `main.qml` (`assets/screensaver-fallback-webos2.qml`) that loads it and shows a dim, moving clock where it fails to load. A switch to one of ours that sam has not taken is undone (unmounted, staged files cleared) and answered with an error, and a switch back to LG's is answered as taking effect from the next restart; the boot hook unmounts ours likewise. A running screen saver is relaunched after either, since neither stops it. The release goes out even when the block got no answer, which may still have been a block sam made, and on a TV whose stock screen saver is not QML the boot hook releases it once at every boot, so a run cut short between the two calls cannot leave it blocked. Custom screen savers are on by default on webOS 10 and 11 (#768) and stay held back on webOS 12 and later unless `allowExperimentalScreensavers` is set; the version is read from `/etc/issue`.
 * **Music highway's sound**: `lib/audiolevels.js` serves `GET /api/audio/levels` (token or a request from the TV) as `{ok, silent, level, bands[8], beats, hits}`. The first request starts `arecord` on the mixer's "App" capture device, found in `/proc/asound/pcm` (`hw:0,10` on an OLED55A19LA, webOS 6.5.3), at 48 kHz stereo, through `children.launch`; it is killed 3 s after the last request, and a failed start is not retried for 10 s. Every four frames are averaged to 12 kHz mono, and every 256 samples a 512-point FFT gives eight bands from 30 Hz to 6 kHz, each scaled by a peak that sinks over a few seconds. A beat is bass (to 160 Hz) at 1.45 times its average over the last second, at least 250 ms after the last; a hit is spectral flux above 640 Hz at 1.8 times its average, 300 ms apart. Only the last 512 samples are held. The screen saver asks for it with `"audio"` in `uses`, which only Glasshouse's own are given, as the address carries the token, and polls it 15 times a second. With it showing on the OLED55A19LA, the server took 4-6% of one core and `arecord` 7%.
   `music` in the answer comes from `lib/beattrack.js`, fed each frame's log-magnitude rises in three bands (to 150 Hz, to 2.5 kHz, above) and its time on the capture's clock: the earliest bound of when each chunk's last sample was taken, allowed to creep 1 ms a second. Every 0.5 s the last 8 s of onsets, less their trailing half-second mean and spread over three frames, are autocorrelated over 70-180 BPM; a lag scores its own correlation and half that at twice itself, less half that at a third of itself (three eighth notes line up there, a beat in duple metre does not), weighted toward 120 BPM. A new tempo replaces the old after 8 estimates in a row (16 during a breakdown or build), never when it is 4/3, 3/4, 3/2 or 2/3 of it, and a switch starts the sections afresh, as a crossfaded new song. Double or half the tempo replaces it after 4 in a row if nearer 120 BPM, keeping the beat clock's phase and learning beat 1 and the pattern again: a song at 160.7 BPM had run at 79.6. A comb over the last seconds gives the phase; the beat clock moves 0.4 of the way to it (a fifth of that in a breakdown or build), 3% of the error per beat goes into the period, and each autocorrelation pulls the period a tenth of the way to its own, the period kept within 4% of the tempo the lock began with and left alone in a breakdown. Each eighth note is scored per band against a sinking peak into an 8-slot pattern; beat 1 is where claps fall either side of it and crashes and rises fall on it, changed after 8 beats in a row. Each bar's bass against the 75th percentile of the last 16 bars outside breakdowns gives the section: two bars in a row under 0.3 a breakdown, over 0.6 again a drop if the breakdown lasted 4 bars (back to the groove if not), a breakdown with rising hats a build, and back to the groove with the bass reference cleared after 24 bars of either. A breakdown, from its first quiet bar, or a drop starts an 8-bar phrase, and `barsToDrop` counts to the 8th or 16th bar after a breakdown began. Over eleven recordings of Spotify (88-161 BPM; techno, electro, drum and bass, pop), beats predicted 2.5 s ahead were within 70 ms of the reference half-beat grid 72-96% of the time, against 37% of beats for the earlier bass threshold; on the first, the breakdown, build and drop were found where they were, the drop 16 bars after the breakdown. The screen saver places each block by how long it has left at a block speed that changes by at most a third of itself a second, so a new section never makes the blocks on their way jump; the beat's surge and the drop's rush move only the road and the camera. When the beat count or tempo jumps in a way the clock does not explain (a move to half the tempo halves the count), the saver plans and pulses by the new count at once: waiting for it to reach the old one left the road empty for about 90 s.
 * **Reverting to Stock**: When the user selects "LG default" (`stock`), `screensavers.setScreensaver('stock')` unmounts the live overlay and deletes `.tvweb-screensaver` along with all staged files. Without this cleanup, the boot hook would see the stale marker file on cold boot and re-mount the previously staged screensaver. `screensavers.init()` also auto-heals any orphaned marker files if the live screensaver is currently stock.
@@ -2610,6 +2627,83 @@ state and write permissions with Ambient Light. Status callbacks check the appsâ
 install paths before calling Luna, and unavailable integrations are hidden as
 complete categories and shortcuts.
 
+## One-shot screenshots
+
+The server takes PNG captures through
+`com.webos.service.capture/executeOneShot`. Methods are `DISPLAY` (video and
+graphics), `VIDEO` or `GRAPHIC`; sizes are 3840x2160, 1920x1080 (default),
+or 960x540. Glasshouse always passes `width` and `height`; LG's service defaults
+to 960x540 when they are omitted. The server writes
+`/tmp/capture_<timestamp>.png`, using a UTC ISO timestamp with milliseconds
+and colons and dots replaced by hyphens.
+Files are lost on restart. Only non-empty regular files appear in the gallery.
+
+Screenshots are off by default. The switch in the TV app or web dashboard
+writes `screenshots.enabled`. Switching off removes
+screenshot mappings, reapplies the key filter and clears saved images after
+pending captures and cleanup finish. If either step fails, the gallery stays
+hidden and the dashboard offers to retry.
+
+Cleanup targets `screenshots.maxMiB` in `config.json` (32 MiB by default).
+The value must be a positive finite number; missing or invalid values use the
+default. Changes take effect after a server restart. Cleanup deletes the oldest
+through the same file checks as manual deletion. It runs after successful
+captures, at startup and on the existing 20-second heartbeat. It skips writes
+in progress and gives unconfirmed files 15 seconds from their last change.
+The newest completed capture is kept even if it alone exceeds the budget.
+Failures are logged and retried on later passes.
+
+Remote capture requires a compositor key filter and a key with a known evdev
+code. Assignments hold `capture:<method>:<resolution>` in the existing
+mapping. The compositor filter consumes the assigned key. The server captures
+once on an evdev key-down from `LGE RCU` or `LGE M-RCU - Builtin [n]`. Paired
+controllers report Blue with the same code on `Smart Remote RCU Input`, so the
+evdev device name is checked before the worker's general button events. LG's
+XKB key table supplements the worker's key-code map. The server remembers the
+legacy capture service after a missing-service reply and shows a localized toast.
+
+`GET /api/screenshots` returns switch state and access flags. When the gallery
+is available it also returns `maxBytes` (the effective budget in bytes) and
+`screenshots` entries with `id`, `size` and `modified`, newest first. Only
+non-empty regular `/tmp/capture_*.png` files are included. `GET` or
+`HEAD` on
+`/api/screenshots/image?id=<basename>` serves a private, uncached PNG using an
+opened descriptor, so replacing its path cannot redirect the read. Traversal,
+symlinks, directories and empty files are refused; disconnected clients release
+the descriptor. The gallery and switch require a local request from the TV or
+authentication with a configured dashboard token.
+
+`POST /api/screenshots` takes `{action: "enable", on}`, `{action: "delete", id}`
+or `{action: "clear"}`.
+Capture requests are refused. Clear lists the saved images once and removes
+them through the same checked deletion path, stopping and reporting an error
+if a deletion fails. Writes require controls enabled and the usual JSON and
+Origin guards; authenticated listing and image reads remain available with
+controls disabled.
+
+The Tools gallery (`assets/ui/screenshots.js`) polls every three seconds only
+while its section and the browser are visible, pausing during deletion.
+Unchanged lists and removals keep the surviving cards and decoded
+images, including on manual Refresh, which retries failed previews.
+Loaded PNGs keep their blob URLs across refreshes and visibility
+changes while the filename, size and modification time match. Removed or changed
+images release their URLs; the page otherwise retains them until closed.
+Hiding or replacing the gallery aborts pending work; request identities discard
+late replies. Image requests send the in-memory token in an Authorization
+header. Downloads use local blob URLs and the original filename.
+
+Loaded previews open a basic modal using their existing blob URL, with no new
+image request or conversion. Opening clears deletion confirmation and aborts
+list refreshes until closing. The close button, outside clicks and Escape
+dismiss it; Tab stays on Close and focus returns to the preview. Gallery cleanup
+closes the popup before revoking preview URLs.
+
+Gallery deletion and Clear all require two presses within five seconds,
+with one confirmation at a time. Hiding the gallery, losing write access or
+removing the target from the list clears it. Clear all is disabled when the
+gallery is empty. Deletion uses one busy state to prevent overlapping writes.
+Delete buttons stay disabled during a write without temporarily dimming.
+Changed lists preserve focus on a surviving card's button.
 ### Color-key shortcuts on webOS 11
 
 `remotekeys.js` offers the four colors when the native key-filter path and the existing remote-button input reader are available. Assignments use the same `remotekeys.json` map, picker and backup part as other keys. `tvweb.js` passes physical button events to `handleColorButton`; `startColorButtons` restores the worker owner before the periodic native-key check. Only Linux codes 398â€“401 launch a target: the delayed Qt copies from `inputcommon` are ignored. The worker is wanted independently of MQTT while any color is set and released after the last shortcut is cleared or all keys restored. Nothing is offered because observing a press cannot consume its original action. No native library or LG key assignment is changed.

@@ -108,6 +108,7 @@ function showTab(name) {
     if (cpuPanelOpen()) { loadProcesses(); startCpuPolling(); }
     else stopCpuPolling();
     if (typeof perfViewChanged === 'function') perfViewChanged();
+    if (typeof tvActivityViewChanged === 'function') tvActivityViewChanged();
     if (typeof storageViewChanged === 'function') storageViewChanged();
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }
@@ -124,6 +125,7 @@ function showTab(name) {
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');
   soundbarViewChanged();
+  sonosViewChanged();
   if (name === 'picture') loadPicture();
   picturePolling(name === 'picture');
   gamePolling(name === 'game');
@@ -132,8 +134,12 @@ function showTab(name) {
   if (name === 'privacy') loadPrivacy();
   if (name === 'mqtt') loadSettings();
   // Opened at the newest line, wherever it was left scrolled.
-  if (name === 'tools') { toolsAutoScroll = true; loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
+  if (name === 'tools') { toolsAutoScroll = true; if (toolsSubView === 'logs') loadLogs(); scheduleToolsPoll(); loadLogForwarding(); }
   else if (typeof scheduleToolsPoll === 'function') { scheduleToolsPoll(); }
+  updateScreenshots();
+  // A row of sub-tabs measured while its page was hidden scrolls to its tab now.
+  const shownPane = q(TABS[name]);
+  if (shownPane) shownPane.querySelectorAll('.subtabs').forEach(syncSubtabs);
 }
 
 document.querySelectorAll('#tabs button').forEach(b =>

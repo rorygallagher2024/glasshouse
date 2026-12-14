@@ -7,6 +7,10 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## On every pull request
 
+`test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
+
+`test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling brings in new rows. It also checks that expired listings are released while the guide is closed and refreshed while open.
+
 `test-soundbar.js` uses a simulated LG speaker to check fragmented replies, pairing by model name and device identifier, a bar that rejects some views, Connect reading through the selected bar's open connection, stream cleanup after a dashboard disconnect, supported controls (filtering out non-selectable decoding modes `15` and `18`), level offsets, delayed write confirmations, live volume changes with and without a notification, and that a viewer joining is not sent the same state twice. `test-soundbar-ui.js` checks that volume and mute stay tied to the bar and a differing ARC volume from the TV appears separately.
 
 `test-apphosts.js` checks old jail copies, launch resets, new jails and
@@ -113,6 +117,8 @@ against its markup on Node 16 and later, checking that the card is hidden when
 no reading is available, shows the percentage and last-read time when present,
 and renders 0% and standby/connected states.
 
+`test-audio-output-preference.js` advances a fake clock to check that a brief output change is ignored and that a stable mismatch restores the preference after two seconds. Unknown output and standby are ignored. The suite checks default Bluetooth behaviour, wired and mixed routes, a route change just before the write, restoring after a pause, manual switching and backup of the opt-in setting. The restore event carries the previous output and fires only when the audio service confirms the preferred route.
+
 `test-audio.js` exercises the public audio endpoint with captured G3/Marantz
 declarations: receiver formats remain separate from TV capabilities, an eARC
 EDID flag does not promote ARC, stale driver values do not become live audio,
@@ -139,6 +145,13 @@ state remains inactive despite CEC presence. `test-audio-detection-ui.js` checks
 receiver naming, escaping and the distinction between device detection,
 unknown live status and negotiated transport.
 
+`test-sonos.js` simulates soundbar responses to check local addresses, device
+identity, TV input formats, optional controls and setting readback. It rejects
+speech changes on Arc Ultra and writes to devices with a different identity.
+Reads check the soundbar's identity once a minute and a change every time.
+The TV's Audio page waits for the first Sonos read only; after that it is
+answered from the last read while a held next read is still pending.
+
 The suite also checks that wrong targets, unverified helpers, read-only
 mode and cross-origin requests cannot launch the privileged helper. On a
 mocked OLED83G54LW with the native package, it checks that HD payload is
@@ -153,9 +166,10 @@ are gone from the TV app's System tab, experimental forwarding asks for a
 second OK to enable and stops in one, and unsupported, read-only and
 failed-read states offer no override. Helper writes are intercepted in the
 browser; this does not qualify forwarding on hardware. Both tabs render C9
-source channel metadata separately from incoming audio. The web tab also
-rejects a late pre-change snapshot, removes stale controls after a failed read
-and restores them after a successful retry.
+source channel metadata separately from incoming audio. The web tab check holds the receiver
+response while sound settings load. It checks that a failed diagnostics read
+leaves those settings usable, that a retry restores the readings and that a
+late response cannot overwrite a newer change.
 
 `test-lgsettings.js` checks that picture writes refuse hidden settings and
 inactive choices, alongside locked rows and values outside the TV's range, and
@@ -224,6 +238,8 @@ restart and install guards, then releases both before reporting success or failu
 EOF are dropped rather than read in a busy loop, a device with nothing to read
 yet is kept, a device that comes back is reopened and its buttons arrive, and
 pointer movement is reported at most once a second.
+The tests load the worker without Python's `json` module and check that a device
+name with quotes, control characters and Unicode survives on one line.
 The worker itself stays Python 2.7 compatible for the TV.
 
 Remote-key log checks include the first press immediately after assigning a
@@ -248,11 +264,11 @@ before its first read.
 
 `test-services.js` checks the background services catalog, boot hook generation and deduplication, stub-mounted and SIGTERM-ignoring services, and multi-unit services (such as Voice Control & Microphone sharing `voiceconductor.service` safely with Remote keys' AI button). `test-services-account.js` checks that LG Account is offered only where webOS 10's service block list is, that switching it off adds it to that list beside LG's own entries and switching it on or uninstalling takes it off, and that it is added again at start if gone.
 
-`test-havoice.js` checks Home Assistant voice with a fake voice input service and Home Assistant: a hold sent to Assist and answered, the stream always stopped before one is started, a tap, LG's own stop and nothing heard, a microphone that answers on a retry and one that never does, voice hidden where the key filter cannot take it (webOS 11), and the Voice switch and pipeline picker putting back what the button did before. `test-haentity.js` also checks the frames `assistRun` sends and its pipeline choice. `test-services.js` checks that voiceinput is kept running for it, started beside voiceconductor for a moment, left out of the boot hook, and switched off again once no key needs it.
+`test-havoice.js` checks Home Assistant voice with a fake voice input service and Home Assistant: a hold sent to Assist and answered, the stream always stopped before one is started, a tap, LG's own stop and nothing heard, a microphone that answers on a retry and one that never does, voice hidden where the key filter cannot take it (webOS 11), and the Voice switch and pipeline picker putting back what the button did before. `test-haentity.js` feeds split headers, fragmented messages and interleaved pings to the socket reader. It checks that a large frame uses one payload buffer and releases it on delivery. It also checks the frames `assistRun` sends and its pipeline choice. `test-services.js` checks that voiceinput is kept running for it, started beside voiceconductor for a moment, left out of the boot hook, and switched off again once no key needs it.
 
 `test-saver-entity-slots.js` checks that a Home Assistant screen saver's entity slot declared blank, as Ambient's are, is saved, labelled and cleared, and that a slot the screen saver does not declare is refused.
 
-`test-home.js` also checks that AV and Component inputs, as a 32LM637B reports them, are listed beside HDMI with their connection and open through their own apps, and that Screen Share opens Home Hub's guide where Home Hub's script has it, and is not offered elsewhere. `test-homebar.js` checks that choosing Glasshouse Bar gives LG's Home its place back, installs its app and points the Home key at it, then keeps it preloaded, that a refused Home key removes the app again, that it is not offered where the input bar is not, and that switching it off gives the Home key back and removes the app. It also checks that a remote key set to open the Bar keeps it preloaded, and that its app stays when the Bar stops being the launcher while a key opens it. `test-habar.js` checks `haentity.callService` requests, `habar` entity list validation and formatting (including light brightness, colour-temperature and RGB capabilities), restricting service actions to entities configured on the bar, domain toggles, steps and light brightness/colour-temperature/RGB actions (`light`, `climate`, `fan`, `cover`, `lock`, `scene`), an entity with control withheld shown as a reading and its changes refused, a camera opening its card to watch (full screen where set, with control withheld or not, its tile saying whether it plays as video), preloading, backup-parts round-trips, and Quick Access assignment. `test-habar-page.js` runs the bar's page on Node 8 and later, and checks that a preloaded copy loads itself again once the server serves another page, at once while hidden and only after closing while on screen, and not where the same page is served again, and that a bar the server opens shows even when its page is hidden as it loads, while a preload stays out of sight. `test-hacamera-page.js` runs the camera card's page the same way, and checks that a compact card is shown as a banner, shrinks to the picture (`bare`) when title, message and options are empty while keeping the picture's space on error, and collapses a failed picture to the text when text or buttons are present, while the large card keeps the picture's space, and that the restart button stands before the options on a card with a picture and options only. `test-ha-picker.js` checks the dashboards' entity picker: that a place lists only the types it takes and the rest under **Other types**, groups by area with entities without one after and unavailable ones last, and narrows to an area or to those with none, that a search matches area names, and that a list (the bar, say) stays open for the next pick until it is full while a single slot closes on its pick. It also checks that **Video cameras** keeps only cameras with a stream, and none on a TV that plays no camera video. `test-hacamera-live.js` checks the card's HLS player on fragmented MP4 built in the test: the video track and its avcC from an init segment with an audio track first, each sample's time, length and keyframe from a part, and the fragments it takes from Home Assistant's low-latency playlist, starting at the newest independent part and not fetching a whole segment again once its parts were. `test-haentity.js` checks that a camera's HLS stream is asked for over the socket (`camera/stream`), that a refusal or polling mode is reported, and that the relay unzips the playlists, passes only `_HLS_msn` and `_HLS_part`, and refuses a file Home Assistant does not name; `test-hacamera.js` that the stream's folder and the restart button are the card's own, for its token only, that a camera watched from the bar opens large or full screen without a countdown and without telling Home Assistant, and that video is offered from webOS 8.
+`test-home.js` also checks that AV and Component inputs, as a 32LM637B reports them, are listed beside HDMI with their connection and open through their own apps, and that Screen Share opens Home Hub's guide where Home Hub's script has it, and is not offered elsewhere. `test-homebar.js` checks that choosing Glasshouse Bar gives LG's Home its place back, installs its app and points the Home key at it, then keeps it preloaded, that a refused Home key removes the app again, that it is not offered where the input bar is not, and that switching it off gives the Home key back and removes the app. It also checks that a remote key set to open the Bar keeps it preloaded, and that its app stays when the Bar stops being the launcher while a key opens it. `test-habar.js` checks `haentity.callService` requests, `habar` entity list validation and formatting (including light brightness, colour-temperature and RGB capabilities), restricting service actions to entities configured on the bar, domain toggles, steps and light brightness/colour-temperature/RGB actions (`light`, `climate`, `fan`, `cover`, `lock`, `scene`), an entity with control withheld shown as a reading and its changes refused, a camera opening its card to watch (full screen where set, with control withheld or not, its tile saying whether it plays as video), preloading, backup-parts round-trips, and Quick Access assignment. `test-habar-page.js` runs the bar's page on Node 8 and later, and checks that a preloaded copy loads itself again once the server serves another page, at once while hidden and only after closing while on screen, and not where the same page is served again, and that a bar the server opens shows even when its page is hidden as it loads, while a preload stays out of sight. `test-hacamera-page.js` runs the camera card's page the same way, and checks that a compact card is shown as a banner, shrinks to the picture (`bare`) when title, message and options are empty while keeping the picture's space on error, and collapses a failed picture to the text when text or buttons are present, while the large card keeps the picture's space, and that the restart button stands before the options on a card with a picture and options only. `test-ha-picker.js` checks the dashboards' entity picker: that a place lists only the types it takes and the rest under **Other types**, groups by area with entities without one after and unavailable ones last, and narrows to an area or to those with none, that a search matches area names, and that a list (the bar, say) stays open for the next pick until it is full while a single slot closes on its pick. The dashboard check closes the picker with Escape, checks that the hidden rows are gone and reopens the picker to verify the list returns. It also checks that **Video cameras** keeps only cameras with a stream, and none on a TV that plays no camera video. `test-hacamera-live.js` checks the card's HLS player on fragmented MP4 built in the test: the video track and its avcC from an init segment with an audio track first, each sample's time, length and keyframe from a part, and the fragments it takes from Home Assistant's low-latency playlist, starting at the newest independent part and not fetching a whole segment again once its parts were. `test-haentity.js` checks that a camera's HLS stream is asked for over the socket (`camera/stream`), that a refusal or polling mode is reported, and that the relay unzips the playlists, passes only `_HLS_msn` and `_HLS_part`, and refuses a file Home Assistant does not name; `test-hacamera.js` that the stream's folder and the restart button are the card's own, for its token only, that a camera watched from the bar opens large or full screen without a countdown and without telling Home Assistant, and that video is offered from webOS 8.
 
 `test-home.js` also checks that a port whose tile changes once a CEC device on it is listed has the view draw its tiles again, and that the tile drawn before still opens that port, and only that port.
 
@@ -406,7 +422,7 @@ A check that waits for something to arrive, a reply or a tile opening, waits for
 
 For the Home view, arranging checks cover a late catalogue reply, resetting after moving a tile, and an update noticed while arranging. Picture checks cover a layout with picture details left at their default (off), the plate's single mode and OLED light, an input with no signal keeping its line level with the source's first line, a delayed reply after changing source, and a delayed reply after switching picture details off. Its service replies are simulated; the page and its timers run in Chromium.
 
-Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile leaving its row in place, the pointer resting at the screen's side gliding the row and coming to rest when it moves away, a click held still while the row glides opening the tile under the pointer, the wheel moving the row a tile a notch and a click after it opening the tile now under the pointer, moving down a row leaving the scrolled row where it is, the keys focusing a tile in view, and the rows still gliding after Recent apps closes while its cards glide. Motion checks read the row's place every frame: a flick to the screen's side gathers speed over several frames instead of starting at full speed, the row brakes into its last tile, and moving the pointer away lets it slow to a stop. A guide check moves a channel's programme on through the minute's refresh and finds its tile left in place rather than the rows rebuilt.
+Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile leaving its row in place, the pointer resting at the screen's side gliding the row and coming to rest when it moves away, a click held still while the row glides opening the tile under the pointer, the wheel moving the row a tile a notch and a click after it opening the tile now under the pointer, moving down a row leaving the scrolled row where it is, the keys focusing a tile in view, and the rows still gliding after Recent apps closes while its cards glide. Motion checks track the row each frame as it accelerates, brakes into its last tile and slows to a stop when the pointer moves away. To compare different refresh rates, the speed check requires at least 1,080 pixels per second over a window of at least 100 ms. A guide check moves a channel's programme on through the minute's refresh and finds its tile left in place rather than the rows rebuilt.
 
 A weather check finds the badge hidden until the heartbeat brings a push, then drawn with an SVG icon, the rounded temperature, city and condition, hidden again when a heartbeat brings none, and Open-Meteo's weather credited in the corner, the credit gone with the weather. A Weather setting check on the Home tab, with the place search answered by the check itself, so it never reaches Open-Meteo, shows the search only for From the internet, finds no places for an unknown name, saves a chosen place with the source, and hides the search again when switched off. `visitHomeTopOrder` has the lines chosen before the weather and finds them drawn left of it, and in the Alternative View the weather with no order of its own set, keeping that view's layout. A remote battery check finds the badge after the date hidden until the heartbeat brings it, then a percentage, a step remote's Medium, and Low and 15% drawn in orange, hidden again when a heartbeat brings none; its setting check shows the Remote battery row where the remote's battery can be read, saves Always from it, and finds it hidden where it cannot. Home colour checks cover custom accents matching the stylesheet's original colours, custom tile highlight fills (in both standard and Alternative views), changes and reset arriving through the heartbeat, and malformed colour values being discarded without stopping the server.
 
@@ -417,6 +433,8 @@ The Home availability check covers a TV with neither Glasshouse Home nor LG's Ho
 The Home watchdog checks reproduce a C3's LG Guide overlay while Home remains the foreground card: multiple missed heartbeats leave Guide alone, closing it resumes hang recovery without a new heartbeat, and unfocused overlays, failed focus reads or a focus result absent from the window list do not mask a stopped view. A fresh heartbeat arriving during the focus query cancels the stale recovery attempt. The suite uses its fake clock.
 
 For the TV app dashboard, checks verify the two-column layout geometry (the row list on the left and the hint pane on the right with non-zero dimensions and horizontal adjacency), remote D-pad navigation (`ArrowDown`, `ArrowUp`, `PageDown`), list translateY scrolling with the scroll arrow indicator, tab switching (`ArrowRight`, `ArrowLeft`), and that the OLED Care tab is dropped when running on a non-OLED (LCD) TV profile.
+
+`test-perfhistory.js` checks that the activity timeline labels HDMI input changes, combines native and directly launched screensaver state into one start and end, and leaves those events out of the performance chart.
 
 ## Documentation
 
@@ -458,6 +476,20 @@ The dashboard check needs Playwright and its browser:
 npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
+
+The web dashboard check moves the pointer over disabled buttons and presses them. Their colours and position must stay fixed, the row underneath must receive no click, and enabled buttons must still respond to hover.
+
+Run `node test/test-local-connectivity.js` on Node 16.20 or newer to test the
+ConnMan responder with simulated DNS, HTTPS and firewall operations.
+On Node 0.10, 0.12 and 8 the test checks that the module loads and stays
+inactive without calling Luna or modifying firewall rules. On the TV, support
+depends on the DNS resolver, the ConnMan probe URL, the relay port range and
+the installed system tools. Checking a custom site also requires URL parsing
+and request cancellation. Verify the actual network response on hardware.
+`CHECK_JOB=connectivity node scripts/check-dashboards.js` exercises both
+privacy panels in all dashboard languages. The regular tabs job runs the
+English case. Playwright supplies the connection status and records mode
+changes without contacting a TV or the selected website.
 
 A check that finds a problem runs once more on its own before the run fails:
 one that passes the second time is listed as `flaky:` with what it first found,
@@ -682,6 +714,10 @@ the PIN, which is set once and kept as a hash, checked with five wrong tries
 a minute, and cleared only from a dashboard, unlocking every channel.
 It is skipped where there is no curl. `test-iptv-drm.js` checks which HLS keys the TV's player cannot use,
 and the resolving of a master playlist's first variant.
+
+`test-iptv.js` reads an HDHomeRun lineup from a stand-in tuner. The test keeps the channel number, filters protected and off-device entries, and checks the relay URL, audio selection, native MPEG-2 playback path and handling of an 805 All Tuners In Use response.
+
+`test-iptv.js` checks the Tvheadend login from the playlist request through native MPEG-TS playback. It checks that a login in the M3U link authenticates the playlist and the matching channel, that a redirect drops the login and that the original stream bytes arrive unchanged. Channels with a different host, port, protocol, path or profile, or their own login, token or ticket, stay outside the authenticated relay. `test-home-iptv.js` checks that a still first frame does not dismiss the connecting screen until the playback clock advances.
 
 `test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a
@@ -918,6 +954,23 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-remote-availability.js` checks the lightweight Remote availability route: Quick Access needs one settings read, remote keys are checked only as a fallback, and neither path collects the Apps catalogue or writes settings.
 
+`test-screenshots.js` checks the capture payload, timestamp filename, notices, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
+
+`test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels.
+
+`test-screenshots-api.js` exercises the HTTP routes with header authentication, listing order, private PNG reads, refused capture requests, individual deletion, clearing all and read-only access. It checks the JSON and Origin guards, unauthenticated network requests, traversal, symlinks, directories and empty files. Replacing a pathname after opening still serves the original bytes; disconnecting before streaming closes the descriptor. Clear-all checks cover partial failure, retry, an empty gallery and preservation of unrelated files, symlinks and directories. The server boot test confirms that the screenshot module is wired into the running process. The fake TV redirects `/tmp` under its fixture root so cleanup cannot delete host files.
+
+`test-screenshots-ui.js` runs the complete gallery script with one DOM fixture and a controlled clock. It checks header-authenticated downloads with the original PNG filename, URL cleanup, invalid image replies, failed-preview retries, unchanged polling and keyboard focus after previews load. Refreshing, adding a capture and returning to the page reuse unchanged PNGs and blob URLs; removed or changed captures release their previous URLs. Storage totals follow the list, show zero when empty and use the server's effective budget, including on unchanged polls. Viewer checks cover loaded-URL reuse, close/outside/Escape behavior, focus, polling pause/resume, late replies and closing before URL cleanup.
+
+Deletion checks cover two-press confirmation, five-second expiry, switching targets, cancellation on hide, read-only state or disappearance, feedback, refreshed lists and serialized writes. Surviving preview and image elements, their source assignments and focus are preserved through deletion and unchanged Refresh. Clear all shares that confirmation, survives polling, needs fresh confirmation after failure and is disabled when empty. Switching off shares the same confirmation, while switching on and Retry each take one press. These VM checks do not verify browser layout or completed downloads.
+
+The TV dashboard browser check switches screenshots on, verifies the saved count before and after refreshing with remote keys, checks the file size and action prompts, and verifies that the preview appears above the title, follows the focused screenshot and clears when focus leaves. Closing the full-screen viewer releases its image.
 `test-remotekeys-colors.js` checks webOS 11 color shortcuts: the four dashboard keys and launch choices, physical presses without delayed Qt duplicates, app and HDMI targets, persistence across initialization, removal and restore, operation without MQTT, no native key-handling changes, and omission where the input reader or native filters are unavailable. Its temporary files and assertions use APIs available on Node 0.10, as do the other remote-key suites.
 
 `test-remotekeys-channels.js` checks the webOS 11 fallback for Channel up and Channel down when `lib/guidepatch` has no build for the TV: both keys offered with app and HDMI choices only (`observedChannel`), physical evdev launch (`402`/`403`) ignoring mismatched codes, refusal of Nothing and logged actions, persistence across initialization, removal and restore, and omission where the input reader or native filters are unavailable.
+
+`test-externalpq-route.js` exercises the stored calibration POST route: missing
+and wrong bearer tokens are refused before reading files, malformed JSON is
+rejected, and authenticated DPG and cube replies preserve the stored bytes and
+metadata with controls disabled. `test-lutslots.js` covers refusal when multiple
+color spaces match and no `colorSpace` is supplied.

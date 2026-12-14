@@ -305,7 +305,7 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .clock-center #plate,.clock-center #info,.clock-center #board{-webkit-flex-shrink:1;flex-shrink:1;min-width:0;overflow:hidden}
 .clock-center #plate div,.clock-center #info .info-line{overflow:hidden;text-overflow:ellipsis}
 .clock-center #wxLine{max-width:240px;overflow:hidden;text-overflow:ellipsis}
-.clock-center #now #preview,.clock-center #now #preview.info{max-width:492px;margin-left:56px}
+.clock-center #now #preview:not(.full){max-width:492px;margin-left:56px}
 .clock-center #preview.info #pvInfo{display:none}
 /* Centred rows: the room left in a row that fits is shared on both sides. A
    row longer than the screen starts at the left and scrolls as before, as an
@@ -1731,7 +1731,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     findTile: findHaTile, act: actHa, isBusy: function (id) { return !!haBusy[id]; }, getJson: getJson,
     tick: navTick, showHints: function () { return haShowHints; },
     // Opened, the card takes the channel keys from the server (syncHaKeys).
-    onChange: function () { stageClass(); syncHaKeys(); }
+    onChange: function () { stageClass(); syncHaKeys(); },
+    // The same neutral greys as on the Home Assistant bar, whatever Home's colours.
+    skin: 'bar'
   });
   var haInnerCache = {};
   var haPtrTimer = null, haPtrLong = false, haPtrSuppressClick = false, haPtrClearTimer = null, haPtrX = 0, haPtrY = 0, haPtrId = '';
@@ -6205,22 +6207,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     renderedRows = '';
     $('look').textContent = swapColours(LOOK, lookColours, lookHighlight);
     if (iptvLook && $('iptv-look')) $('iptv-look').textContent = swapColours(iptvLook, lookColours, lookHighlight);
-    if (haCardLook && $('ha-card-look')) $('ha-card-look').textContent = swapColours(haCardLook, lookColours, lookHighlight);
   }
 
-  // The entity card's look (ha-card.css), shared with the Home Assistant bar,
-  // in a style element of Home's own so that the chosen colours apply to it.
+  // The entity card's look (ha-card.css), shared with the Home Assistant bar
+  // and shown as it is there: Home's chosen colours are not swapped into it.
   // Its own id: card-look is the Cards view's style, made above.
-  var haCardLook = '';
   (function loadHaCardLook() {
     var req = new XMLHttpRequest();
     req.open('GET', '/assets/ha-card.css?r=2', true);
     req.onload = function () {
       if (req.status < 200 || req.status >= 300) return;
-      haCardLook = req.responseText || '';
       var st = document.createElement('style');
       st.id = 'ha-card-look';
-      st.textContent = swapColours(haCardLook, lookColours, lookHighlight);
+      st.textContent = req.responseText || '';
       document.head.appendChild(st);
     };
     req.send();
@@ -6833,11 +6832,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   $('newsRun').addEventListener('animationiteration', newsRunEnded);
   setInterval(function () {
     renderNow(); updateWall(); if (!document.hidden) refreshPicture();
-    if (iptv.guide.open) {
-      // Left open, it reads the schedule afresh now and then.
-      if (Date.now() - iptv.guide.loadedAt > iptv.GUIDE_CACHE_MS) iptv.clearGuideCache();
-      iptv.renderGuide();
-    }
+    // Back from playback can reuse a recent schedule. Release older listings even while closed.
+    if (iptv.guide.loadedAt && Date.now() - iptv.guide.loadedAt >= iptv.GUIDE_CACHE_MS) iptv.clearGuideCache();
+    if (iptv.guide.open) iptv.renderGuide();
   }, 15000);
   // The programmes' progress bars move on every minute, whatever the replies.
   setInterval(function () {

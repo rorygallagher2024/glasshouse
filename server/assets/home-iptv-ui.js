@@ -543,7 +543,7 @@
       $('now').className = 'previewing';
       stageClass();
       showBand();
-      renderPmsg();
+      if (adopt) renderPmsg();
     }
 
     function expandFrom(pv, r) {
@@ -633,7 +633,7 @@
       img.src = src;
     }
 
-    function playerState(s) {
+    function playerState(s, why) {
       if (!player.open) return;
       radioArt();
       if (player.catchup) return catchupState(s);
@@ -648,7 +648,8 @@
         var hasAccount = tvStream.account;
         stopTvStream();
         player.failed = true;
-        renderPmsg(s === 'stopped' ? t('home.tv.stopped', 'The stream stopped') : t('home.tv.noStream', 'This channel isn’t playing'),
+        renderPmsg(why === 'tuner-busy' ? t('home.tv.tunerBusy', 'All tuners are busy') :
+          s === 'stopped' ? t('home.tv.stopped', 'The stream stopped') : t('home.tv.noStream', 'This channel isn’t playing'),
           hasAccount ? t('home.tv.tryAgain', 'OK tries again. If someone else is watching on this account, it may allow only one stream.') : t('home.tv.tryAgainPlain', 'OK tries again.'));
         showBand(true);
       }
@@ -1987,7 +1988,7 @@
     function clearGuideCache() {
       guide.byDay = {};
       guide.days = {};
-      guide.loadedAt = Date.now();
+      guide.loadedAt = guide.open ? Date.now() : 0;
     }
 
     function closeGuide() {
@@ -2070,8 +2071,7 @@
       return best;
     }
 
-    function renderGuide() {
-      var now = Date.now(), k = GUIDE_LANE_PX / GUIDE_SPAN_MS;
+    function renderGuideRows(body, visible, now, k) {
       var tabs = $('gTabs');
       tabs.className = guide.tabs ? 'focus' : '';
       tabs.innerHTML = guide.groups.map(function (g, i) {
@@ -2087,9 +2087,8 @@
         var day = t0 === guide.start || new Date(t0).getHours() + new Date(t0).getMinutes() === 0 ? guideDay(t0) : '';
         times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
       }
-      if (onRecTab()) return renderRecordings();
+      if (onRecTab()) { renderRecordings(); return false; }
       $('gTimes').innerHTML = times;
-      var visible = guideRowsShown();
       if (guide.row < guide.top) guide.top = guide.row;
       if (guide.row >= guide.top + visible) guide.top = guide.row - visible + 1;
       var html = '';
@@ -2112,8 +2111,42 @@
         html += '<div class="gr' + (focusRow ? ' focus' : '') + '" data-g="' + r + '"><div class="gch"><span class="glyph">' + glyphHtml(it) + '</span>' +
           '<span class="gnm">' + (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(it.name) + (it.locked ? '<em class="lk">PIN</em>' : '') + '</span></div><div class="lane">' + cells + '</div></div>';
       });
-      $('gBody').innerHTML = html;
-      wireGlyphs($('gBody'));
+      body.innerHTML = html;
+      wireGlyphs(body);
+      return true;
+    }
+
+    // A focus-only move leaves the channel logos and programme cells in place.
+    // Render fully if the selected row slid out of the viewport or the tabs
+    // had focus and no row has a highlight yet.
+    function updateGuideHighlight(body, visible) {
+      if (guide.tabs || onRecTab() || body.children.length !== Math.min(guide.list.length - guide.top, visible)) return false;
+      var offset = guide.row - guide.top;
+      var row = offset >= 0 && offset < visible ? body.children[offset] : null;
+      var previous = body.querySelector('.gr.focus');
+      if (!previous || !row || +row.getAttribute('data-g') !== guide.row) return false;
+      var programme = guideFocus(guide.list[guide.row]);
+      var cell = programme ? row.querySelector('.gc[data-s="' + programme.start + '"]') : row.querySelector('.gc.none');
+      if (!cell) return false;
+      var previousCell = previous.querySelector('.gc.focus');
+      var running = previousCell && previousCell.querySelector('b.running');
+      if (running) {
+        // A full redraw discarded the scrolling title. Reset it when its
+        // programme cell stays in the DOM so it can start again on focus.
+        running.textContent = running.textContent;
+        running.classList.remove('running');
+      }
+      if (previousCell) previousCell.classList.remove('focus');
+      previous.classList.remove('focus');
+      row.classList.add('focus');
+      cell.classList.add('focus');
+      return true;
+    }
+
+    function renderGuide(keepRows) {
+      var now = Date.now(), k = GUIDE_LANE_PX / GUIDE_SPAN_MS;
+      var body = $('gBody'), visible = guideRowsShown();
+      if (!(keepRows && updateGuideHighlight(body, visible)) && !renderGuideRows(body, visible, now, k)) return;
       var nowX = (now - guide.start) * k;
       $('gNow').style.display = nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
       $('gNow').style.left = Math.round(112 + 300 + nowX) + 'px';
@@ -2265,7 +2298,7 @@
 
     function guideKey(k) {
       if (k === KEY.back) return closeGuide();
-      var placed = guidePlace();
+      var placed = guidePlace(), start = guide.start;
       if (k === KEY.chUp || k === KEY.chDown) {
         if (!guide.list.length || onRecTab()) return;
         guidePage(k === KEY.chUp ? -1 : 1);
@@ -2309,8 +2342,9 @@
       } else if (k === KEY.ok) return guideOpen(it);
       else if (k === KEY.info) return closeGuide();
       else return;
-      if (guidePlace() !== placed) navTick();
-      renderGuide();
+      if (guidePlace() === placed) return;
+      navTick();
+      renderGuide(guide.start === start);
     }
 
     // A programme on now plays its channel, one gone by plays from the archive if it has it; one to come sets a reminder or takes it off.
@@ -2375,7 +2409,7 @@
         guide.row = r;
         guide.tabs = false;
         if (at !== null) guide.at = at;
-        renderGuide();
+        renderGuide(true);
       }
     }
 

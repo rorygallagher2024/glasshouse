@@ -1,0 +1,133 @@
+/**
+ * test/test-home-kit.js - Custom launcher kit (assets/home-kit.js):
+ * Glasshouse.weather and Glasshouse.ha (entities, act, openBar).
+ *
+ * Strict ES5: runs on node 0.10 / 0.12.
+ */
+var assert = require('assert');
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
+
+console.log('Running test-home-kit.js ...');
+
+var src = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home-kit.js'), 'utf8');
+var routes = {};
+var sent = [];
+
+function FakeXHR() {
+  this.method = '';
+  this.url = '';
+  this.status = 200;
+  this.responseText = '';
+  this.headers = {};
+}
+FakeXHR.prototype.open = function (m, u) { this.method = m; this.url = u; };
+FakeXHR.prototype.setRequestHeader = function (k, v) { this.headers[k] = v; };
+FakeXHR.prototype.send = function (body) {
+  var self = this;
+  var parsed = body ? JSON.parse(body) : null;
+  sent.push({ method: this.method, url: this.url, body: parsed });
+  var key = this.method + ' ' + this.url;
+  var reply = routes[key];
+  if (typeof reply === 'function') reply = reply(parsed);
+  reply = reply || { status: 200, body: { ok: true } };
+  this.status = reply.status || 200;
+  this.responseText = JSON.stringify(reply.body);
+  if (typeof this.onload === 'function') this.onload();
+};
+
+var sandbox = {
+  window: {},
+  document: {
+    hasFocus: function () { return true; },
+    visibilityState: 'visible',
+    addEventListener: function () {}
+  },
+  location: { replace: function () {}, reload: function () {} },
+  XMLHttpRequest: FakeXHR,
+  setTimeout: function () { return 0; }
+};
+sandbox.window = sandbox;
+vm.runInNewContext(src, sandbox);
+
+var G = sandbox.Glasshouse;
+assert.strictEqual(G.version, 3, 'Glasshouse.version should be 3');
+
+// 1. Weather unconfigured -> (null, null)
+routes['GET /api/home/weather'] = { status: 200, body: { ok: false } };
+var got = null;
+G.weather(function (err, w) { got = { err: err, w: w }; });
+assert.strictEqual(got.err, null);
+assert.strictEqual(got.w, null);
+
+// 2. Weather configured -> normalised object
+routes['GET /api/home/weather'] = { status: 200, body: { ok: true, condition: 'Clear', temp: 14, city: 'London', source: 'open-meteo' } };
+G.weather(function (err, w) { got = { err: err, w: w }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual(got.w, { condition: 'Clear', temp: 14, city: 'London' });
+console.log('  ✓ Glasshouse.weather handles configured and unconfigured states');
+
+// 3. HA unconfigured -> (null, [])
+routes['GET /api/ha/bar/state'] = { status: 200, body: { ok: true, configured: false, tiles: [] } };
+G.ha.entities(function (err, list) { got = { err: err, list: list }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual(got.list, []);
+
+// 4. HA entities configured -> normalised tiles
+routes['GET /api/ha/bar/state'] = {
+  status: 200,
+  body: {
+    ok: true,
+    configured: true,
+    tiles: [
+      {
+        id: 'light.living',
+        domain: 'light',
+        label: 'Living Room',
+        state: 'on',
+        active: true,
+        adjustable: true,
+        valueText: 'On · 80%',
+        subText: '',
+        pct: 80,
+        readOnly: false,
+        hasTemp: true,
+        hasColor: false,
+        kelvin: 3000,
+        minKelvin: 2200,
+        maxKelvin: 6500
+      }
+    ]
+  }
+};
+G.ha.entities(function (err, list) { got = { err: err, list: list }; });
+assert.strictEqual(got.err, null);
+assert.strictEqual(got.list.length, 1);
+assert.strictEqual(got.list[0].id, 'light.living');
+assert.strictEqual(got.list[0].name, 'Living Room');
+assert.strictEqual(got.list[0].active, true);
+assert.strictEqual(got.list[0].pct, 80);
+assert.strictEqual(got.list[0].kelvin, 3000);
+console.log('  ✓ Glasshouse.ha.entities normalises configured tiles and empty state');
+
+// 5. HA act (default toggle + explicit value) and openBar
+sent.length = 0;
+routes['POST /api/ha/bar/act'] = { status: 200, body: { ok: true, state: 'off' } };
+routes['POST /api/ha/bar/open'] = { status: 200, body: { ok: true } };
+
+G.ha.act('light.living', function (err, r) { got = { err: err, r: r }; });
+assert.strictEqual(got.err, null);
+assert.strictEqual(got.r.state, 'off');
+assert.deepEqual(sent[0].body, { id: 'light.living', action: 'toggle' });
+
+G.ha.act('light.living', 'set_pct', 50, function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual(sent[1].body, { id: 'light.living', action: 'set_pct', value: 50 });
+
+G.ha.openBar(function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.strictEqual(sent[2].url, '/api/ha/bar/open');
+console.log('  ✓ Glasshouse.ha.act and openBar send expected payloads');
+
+console.log('test-home-kit.js: all passed');

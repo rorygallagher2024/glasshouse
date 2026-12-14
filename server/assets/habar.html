@@ -283,7 +283,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     getJson: function (url, cb) { request('GET', url + (url.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), null, cb); },
     onChange: function (open) { $('shade').className = open ? 'card-open' : ''; },
     showHints: function () { return showHints; },
-    // The bar's own neutral greys, not Home's warm ones (ha-card.css).
+    // The bar's neutral greys, as on Glasshouse Home (ha-card.css).
     skin: 'bar'
   });
   function updateHint() {

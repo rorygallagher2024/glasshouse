@@ -63,6 +63,7 @@ var HOME_CODE = 773;
 var MIC_CODE = 428;
 
 var onButtonFn = null;
+var onPhysicalKeyFn = null;
 var onHomeKeyFn = null;
 var onMicKeyFn = null;
 // Every key going down, for closing a screen saver tvpower does not know of.
@@ -110,7 +111,13 @@ function findRcuDevices() {
   return found;
 }
 
-function handleParsedEvent(type, code, val) {
+function handlePhysicalKey(code, name) {
+  if (onPhysicalKeyFn && typeof name === 'string' && /^(LGE RCU|LGE M-RCU - Builtin \[\d+\])$/.test(name)) {
+    onPhysicalKeyFn(code, name);
+  }
+}
+
+function handleParsedEvent(type, code, val, deviceName) {
   if (type === EV_KEY && val === KEY_PRESS && process.argv.indexOf('--worker') === -1 && onAnyKeyFn) {
     onAnyKeyFn(code);
   }
@@ -132,6 +139,13 @@ function handleParsedEvent(type, code, val) {
     return;
   }
   if (type !== EV_KEY || val !== KEY_PRESS) return;
+  if (deviceName) {
+    if (process.argv.indexOf('--worker') !== -1) {
+      try { process.stdout.write('evdev ' + code + ' ' + JSON.stringify(deviceName) + '\n'); } catch (e) {}
+    } else {
+      handlePhysicalKey(code, deviceName);
+    }
+  }
   var color = BUTTON_CODES[code];
   if (!color) {
     if (process.argv.indexOf('--worker') !== -1) {
@@ -156,7 +170,9 @@ function handleParsedEvent(type, code, val) {
 }
 
 function createDeviceStream(devPath) {
-  var stream;
+  var stream, devicePath = null, deviceName = '';
+  var sysfs = '/sys/class/input/' + path.basename(devPath) + '/device';
+  try { devicePath = fs.realpathSync(sysfs); } catch (e) {}
   try {
     stream = fs.createReadStream(devPath, { flags: 'r' });
   } catch (e) {
@@ -171,6 +187,14 @@ function createDeviceStream(devPath) {
   var codeOff = (evSize === 24) ? 18 : 10;
   var valOff = (evSize === 24) ? 20 : 12;
 
+  stream.on('open', function () {
+    try {
+      if (devicePath && devicePath === fs.realpathSync(sysfs)) {
+        deviceName = fs.readFileSync(path.join(devicePath, 'name'), 'utf8').trim();
+      }
+    } catch (e) {}
+  });
+
   stream.on('data', function (chunk) {
     if (!chunk || !Buffer.isBuffer(chunk)) return;
     var buf = chunk;
@@ -184,7 +208,7 @@ function createDeviceStream(devPath) {
       var type = buf.readUInt16LE(i + typeOff);
       var code = buf.readUInt16LE(i + codeOff);
       var val = buf.readInt32LE(i + valOff);
-      handleParsedEvent(type, code, val);
+      handleParsedEvent(type, code, val, deviceName);
       i += evSize;
     }
 
@@ -296,6 +320,12 @@ function start() {
         var line = lines[i].trim();
         if (!line) continue;
         var parts = line.split(' ');
+        if (parts[0] === 'evdev') {
+          var deviceName;
+          try { deviceName = JSON.parse(parts.slice(2).join(' ')); } catch (e) { continue; }
+          handlePhysicalKey(parseInt(parts[1], 10), deviceName);
+          continue;
+        }
         if (parts[0] === 'home') {
           if (parts[1] === '1' && onAnyKeyFn) onAnyKeyFn(HOME_CODE);
           if (onHomeKeyFn) onHomeKeyFn(parts[1] === '1');
@@ -348,6 +378,7 @@ function start() {
 function init(opts) {
   opts = opts || {};
   onButtonFn = opts.onButton;
+  onPhysicalKeyFn = opts.onPhysicalKey || null;
   onHomeKeyFn = opts.onHomeKey || null;
   onMicKeyFn = opts.onMicKey || null;
   onAnyKeyFn = opts.onAnyKey || null;

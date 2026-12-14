@@ -122,6 +122,44 @@ function wsServerFrame(obj) {
   return frame;
 }
 
+// Feed exact chunk boundaries without relying on how the network splits a write.
+(function frameReads() {
+  var messages = [];
+  var reader = new haEntity.WsFrameReader(function (op, body) {
+    messages.push([op, body.toString('utf8')]);
+  });
+  var bytes = new Buffer([
+    1, 2, 65, 66,                     // first part of a text message
+    137, 0,                           // ping between fragments
+    128, 130, 1, 2, 3, 4, 66, 70,     // masked continuation: CD
+    129, 0, 129, 1, 69                // empty message and E
+  ]);
+  for (var i = 0; i < bytes.length; i++) assert.ok(reader.push(bytes.slice(i, i + 1)));
+  assert.deepEqual(messages, [[9, ''], [1, 'ABCD'], [1, ''], [1, 'E']]);
+
+  messages.length = 0;
+  var header = new Buffer([129, 127, 0, 0, 0, 0, 0, 1, 0, 0]);
+  reader.push(header.slice(0, 6));
+  reader.push(header.slice(6));
+  var payload = reader.payload;
+  var part = new Buffer(16384);
+  part.fill(65);
+  for (i = 0; i < 4; i++) {
+    assert.strictEqual(reader.payload, payload, 'each read fills the same frame');
+    reader.push(part);
+  }
+  assert.strictEqual(reader.payload, null, 'a completed frame is released');
+  assert.strictEqual(messages[0][1], new Array(65537).join('A'));
+
+  var medium = wsServerFrame({ title: new Array(200).join('x') });
+  reader.push(medium.slice(0, 3));
+  reader.push(Buffer.concat([medium.slice(3), bytes]));
+  assert.strictEqual(JSON.parse(messages[1][1]).title.length, 199);
+  assert.deepEqual(messages.slice(2), [[9, ''], [1, 'ABCD'], [1, ''], [1, 'E']]);
+  assert.strictEqual(reader.push(new Buffer([129, 127, 0, 0, 0, 0, 0, 128, 0, 1])), false);
+  assert.strictEqual(reader.payload, null, 'oversize frames are refused before allocation');
+})();
+
 // One masked client frame off the front of buffer, as lib/haentity.js sends
 // its small, unfragmented JSON messages; null while there is not a whole one yet.
 function wsServerDecodeNext(buffer) {
@@ -438,6 +476,9 @@ function testCameraWebRtc(done) {
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'session', session_id: 'S1' } }));
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'answer', answer: 'v=0 answer' } }));
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'candidate', candidate: { candidate: 'candidate:1 1 udp 1 10.0.0.1 5000 typ host', sdpMLineIndex: 0 } } }));
+        } else if (m.type === 'camera/capabilities') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: { frontend_stream_types: ['hls', 'web_rtc', 7] } }));
         } else if (m.type === 'camera/webrtc/candidate') {
           assert.strictEqual(m.session_id, 'S1');
           assert.strictEqual(m.candidate.candidate, 'candidate:2');
@@ -457,6 +498,10 @@ function testCameraWebRtc(done) {
       haEntity.cameraWebRtcConfig('camera.ring', function (err, config) {
         assert.strictEqual(err, '');
         assert.strictEqual(config.configuration.iceServers[0].urls, 'stun:stun.example:3478');
+       haEntity.cameraStreamTypes('camera.ring', function (terr, types) {
+        assert.strictEqual(terr, '');
+        assert.deepEqual(types, ['hls', 'web_rtc'], 'the stream types the dashboard has, strings only');
+        console.log('  ✓ a camera\'s stream types, as Home Assistant\'s dashboard reads them');
         var events = [];
         haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { events.push(ev); });
         waitFor(function () { return events.length === 3; }, function () {
@@ -475,6 +520,7 @@ function testCameraWebRtc(done) {
             });
           });
         });
+       });
       });
     });
   });

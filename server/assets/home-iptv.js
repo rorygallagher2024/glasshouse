@@ -683,7 +683,7 @@
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
       var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + sound, function (r) {
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r) {
         if (gen !== tvStream.gen) return;
         if (!r || !r.ok || !r.url) return say('failed', r && r.error);
         tvStream.account = !!r.account;
@@ -738,8 +738,25 @@
           arrivals = [];
           return rate;
         };
+        // The CX reports playing on the first still, then waits at time zero.
+        // Keep Connecting over the native Tvheadend relay until its clock moves.
+        var waitForMotion = tvStream.full && !tvStream.everPlayed && !tvStream.serverTracks &&
+          r.format === 'ts' && r.url.indexOf('/api/iptv/relay?') === 0;
+        if (waitForMotion && deps.holdEl) {
+          var cover = deps.holdEl();
+          if (cover) {
+            cover.width = cover.height = 1;
+            var ink = cover.getContext('2d');
+            if (ink) { ink.fillRect(0, 0, 1, 1); cover.className = 'on'; }
+          }
+        }
         v.onplaying = function () {
           if (gen !== tvStream.gen || tvStream.playing) return;
+          if (waitForMotion && !(v.currentTime > 0 && v.readyState >= 2)) {
+            v.ontimeupdate = v.onplaying;
+            return;
+          }
+          if (waitForMotion) v.ontimeupdate = null;
           tvStream.playing = true;
           steadyFrom = lastMove = cleanFrom = Date.now();
           if (tvStream.engine === 'mse' && deps.isFullOpen()) cushionMemo.started(it.pl);

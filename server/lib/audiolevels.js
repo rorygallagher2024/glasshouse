@@ -368,8 +368,14 @@ function init(o) {
   device = null;
 }
 
+function available() {
+  if (device === null) device = findDevice() || '';
+  return !!device;
+}
+
 module.exports = {
   init: init,
+  available: available,
   read: read,
   stop: stop
 };
