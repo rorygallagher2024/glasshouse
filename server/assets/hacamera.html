@@ -207,8 +207,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     request('GET', '/api/hacamera/stream-types?token=' + encodeURIComponent(token) + '&t=' + Date.now(), null, function (j) {
       if (closing || !c || c.seq !== seq) return;
       var types = j && j.ok && j.types || [];
-      if (types.indexOf('web_rtc') >= 0 && types.indexOf('hls') >= 0) {
-        return startWebRtc(seq, function () { startHls(seq); });
+      if (types.indexOf('web_rtc') >= 0) {
+        if (types.indexOf('hls') >= 0) return startWebRtc(seq, function () { startHls(seq); });
+        return startWebRtc(seq);
       }
       startHls(seq);
     }, 5000);

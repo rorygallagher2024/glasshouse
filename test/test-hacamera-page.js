@@ -123,6 +123,15 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 1, 'no frame over WebRTC: HLS');
   console.log('  \u2713 a camera with WebRTC plays over it first, and HLS when no frame comes');
   players = [];
+  var webrtcOnly = page(card({ size: 'large' }), videoTv(players));
+  answer(webrtcOnly, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  assert.strictEqual(players.length, 1, 'WebRTC alone skips hls-start');
+  assert.strictEqual(players[0].opts.firstFrameMs, undefined, 'uses the full timeout with no HLS fallback');
+  assert.strictEqual(asked(webrtcOnly, '/api/hacamera/hls-start'), 0);
+  players[0].opts.onFail();
+  assert.strictEqual(asked(webrtcOnly, '/api/hacamera/hls-start'), 0, 'no HLS fallback for WebRTC alone');
+  console.log('  \u2713 a camera with WebRTC alone goes straight to WebRTC without trying HLS');
+  players = [];
   var hlsOnly = page(card({ size: 'large' }), videoTv(players));
   answer(hlsOnly, '/api/hacamera/stream-types', { ok: true, types: ['hls'] });
   assert.strictEqual(players.length, 0);

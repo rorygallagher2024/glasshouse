@@ -278,31 +278,58 @@ function testEncoded(done) {
       w.encoded(enc('delta', 7000));
       setTimeout(function () {
         d.decodeQueueSize = 0;
+        player.lastFrameAt = 0;
         w.encoded(enc('delta', 10000));
-        w.encoded(enc('key', 13000));
-        waitFor(function () { return w.chunks.length >= 3; }, function () {
-          assert.strictEqual(w.chunks.length, 3);
-          assert.strictEqual(w.chunks[2].type, 'key', 'a decoder behind drops the frames up to the next key frame');
-          assert.strictEqual(w.chunks[2].timestamp, 133333);
-          console.log('  ✓ a decoder that falls behind skips to the next key frame');
-          player.stop();
-          assert.strictEqual(d.closed, true, 'stopping closes the decoder');
-          assert.strictEqual(w.encodedReader.cancelled, true, 'and stops reading');
-          assert.strictEqual(pc.closed, true);
-          assert.strictEqual(failed, 0);
-          console.log('  ✓ stopping lets go of the decoder');
-          done();
+        waitFor(function () { return player.lastFrameAt > 0; }, function () {
+          w.encoded(enc('key', 13000));
+          waitFor(function () { return w.chunks.length >= 3; }, function () {
+            assert.strictEqual(w.chunks.length, 3);
+            assert.strictEqual(w.chunks[2].type, 'key', 'a decoder behind drops the frames up to the next key frame');
+            assert.strictEqual(w.chunks[2].timestamp, 133333);
+            console.log('  ✓ a decoder that falls behind skips to the next key frame without stalling');
+            player.stop();
+            assert.strictEqual(d.closed, true, 'stopping closes the decoder');
+            assert.strictEqual(w.encodedReader.cancelled, true, 'and stops reading');
+            assert.strictEqual(pc.closed, true);
+            assert.strictEqual(failed, 0);
+            console.log('  ✓ stopping lets go of the decoder');
+            done();
+          });
         });
       }, 30);
     });
   });
 }
 
+// 5. Unmatched payload type fails cleanly rather than guessing the first codec.
+function testEncodedUnknownPayload(done) {
+  var w = browser(function (method, p) {
+    if (p === '/api/hacamera/webrtc-config') return { ok: true, config: {} };
+    if (p === '/api/hacamera/webrtc-offer') return { ok: true };
+    if (p === '/api/hacamera/webrtc-candidate') return { ok: true };
+    if (p === '/api/hacamera/webrtc-events') return undefined;
+  }, { encoded: true });
+  var failed = 0;
+  new w.CameraWebRtc.Player({ canvas: { width: 680, height: 680 }, token: 'tok',
+    onSize: function () {}, onFirstFrame: function () {}, onFail: function () { failed++; } });
+  waitFor(function () { return w.pcs[0]; }, function () {
+    w.pcs[0].ontrack({ track: { kind: 'video' }, receiver: w.receiver });
+    w.encoded({ type: 'key', timestamp: 1000, data: 'd', getMetadata: function () { return { payloadType: 99 }; } });
+    waitFor(function () { return failed === 1; }, function () {
+      assert.strictEqual(w.decoders.length, 0, 'no decoder configured for an unmatched payload type');
+      console.log('  ✓ an unmatched payload type fails rather than guessing');
+      done();
+    });
+  });
+}
+
 testSession(function () {
   testEncoded(function () {
-    testRefused(function () {
-      console.log('ALL test-hacamera-webrtc.js assertions passed!');
-      process.exit(0);
+    testEncodedUnknownPayload(function () {
+      testRefused(function () {
+        console.log('ALL test-hacamera-webrtc.js assertions passed!');
+        process.exit(0);
+      });
     });
   });
 });

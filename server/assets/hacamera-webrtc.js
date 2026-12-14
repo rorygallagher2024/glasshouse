@@ -286,7 +286,7 @@
       var pt = null;
       try { pt = frame.getMetadata().payloadType; } catch (e) {}
       for (var i = 0; i < codecs.length; i++) if (codecs[i].payloadType === pt) return codecs[i];
-      return codecs[0];
+      return null;
     }
     function start(frame) {
       var codec = codecString(codecOf(frame));
@@ -311,7 +311,13 @@
       var d = self.decoder;
       if (!d || d.state !== 'configured') return;
       var key = frame.type === 'key';
-      if (!key && (waitKey || (!all && d.decodeQueueSize > MAX_DECODE_QUEUE))) { waitKey = true; return; }
+      if (!key && (waitKey || (!all && d.decodeQueueSize > MAX_DECODE_QUEUE))) {
+        waitKey = true;
+        // Encoded frames are still arriving while waiting for the next key frame;
+        // keep the stall check from ending the video on long key frame gaps.
+        if (self.drawn) self.lastFrameAt = Date.now();
+        return;
+      }
       waitKey = false;
       // RTP's 90 kHz clock, from the first frame, as microseconds.
       if (first === null) first = frame.timestamp;
