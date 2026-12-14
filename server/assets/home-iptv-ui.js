@@ -586,7 +586,7 @@
      * logo drifts slowly, so an OLED panel does not keep it.
      */
     var RADIO_DEFAULT = '#3a4f78';
-    var RADIO_ROAM_MS = 28000;
+    var RADIO_ROAM_MS = 75000;
     var radioRoamTimer = null;
     var radioRoamPos = { x: 0, y: 0 };
     function stopRadioRoam() {
