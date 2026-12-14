@@ -30,10 +30,19 @@ function supported() {
       }
     );
     checkConfiguration();
+    checkNatTable();
     return true;
   } catch (_) {
     return false;
   }
+}
+function checkNatTable() {
+  try {
+    var names = fs.readFileSync('/proc/net/ip_tables_names', 'utf8').trim().split(/\s+/);
+    if (names.indexOf('nat') !== -1) return;
+  } catch (_) {}
+  // iptable_nat can be a loadable module that appears only on first iptables -t nat use.
+  execFileSync('/usr/sbin/iptables', ['-w', '1', '-t', 'nat', '-S', 'OUTPUT'], opts);
 }
 function checkConfiguration() {
   if (
@@ -419,7 +428,7 @@ function rules(addr, dests) {
     );
   });
 }
-function reconcile(table, wanted) {
+function reconcileOps(table, wanted) {
   var lines = table.trim().split('\n'),
     exists = lines.includes('-N ' + chain);
   var hooks = lines.filter(function (x) {
@@ -428,7 +437,7 @@ function reconcile(table, wanted) {
   var own = lines.filter(function (x) {
     return x.startsWith('-A ' + chain + ' ');
   });
-  if (!wanted.length && !exists && !hooks.length) return false;
+  if (!wanted.length && !exists && !hooks.length) return null;
   var hook = '-A ' + jump.replace('-p tcp ', '-p tcp -m tcp ');
   if (
     exists &&
@@ -437,7 +446,7 @@ function reconcile(table, wanted) {
     hooks[0] === hook &&
     own.join('\n') === wanted.join('\n')
   )
-    return false;
+    return null;
   var ops = ['*nat'];
   if (exists) ops.push('-F ' + chain);
   else if (wanted.length) ops.push(':' + chain + ' - [0:0]');
@@ -446,16 +455,37 @@ function reconcile(table, wanted) {
   });
   if (wanted.length) ops.push.apply(ops, wanted.concat('-I ' + jump));
   else if (exists) ops.push('-X ' + chain);
+  return ops.join('\n') + '\nCOMMIT\n';
+}
+function reconcile(table, wanted) {
+  var input = reconcileOps(table, wanted);
+  if (!input) return false;
   execFileSync('/usr/sbin/iptables-restore', ['-w', '1', '--noflush'], {
     encoding: opts.encoding,
     timeout: opts.timeout,
-    input: ops.join('\n') + '\nCOMMIT\n'
+    input: input
   });
   return true;
+}
+function reconcileAsync(table, wanted) {
+  var input = reconcileOps(table, wanted);
+  if (!input) return Promise.resolve(false);
+  return new Promise(function (resolve, reject) {
+    var child = execFile('/usr/sbin/iptables-restore', ['-w', '1', '--noflush'], opts, function (err) {
+      if (err) return reject(err);
+      resolve(true);
+    });
+    if (child && child.stdin) child.stdin.end(input);
+  });
 }
 var natArgs = ['-w', '1', '-t', 'nat', '-S'];
 function clearRules() {
   reconcile(execFileSync('/usr/sbin/iptables', natArgs, opts), []);
+}
+function clearRulesAsync() {
+  return execute('/usr/sbin/iptables', natArgs, opts).then(function (result) {
+    return reconcileAsync(result.stdout, []);
+  });
 }
 function remember(s) {
   sockets.add(s);
@@ -508,6 +538,56 @@ function isConnMan(inode) {
     return null;
   }
 }
+function isConnManAsync(inode) {
+  if (!inode || inode === '0') return Promise.resolve(null);
+  return execute('/usr/bin/pidof', ['connmand'], opts).then(
+    function (res) {
+      var pid = String((res && res.stdout) || '').trim();
+      if (!/^\d+$/.test(pid)) return null;
+      var dir = '/proc/' + pid + '/fd/';
+      var readdir = fs.promises && fs.promises.readdir;
+      var readlink = fs.promises && fs.promises.readlink;
+      if (typeof readdir === 'function' && typeof readlink === 'function') {
+        return readdir(dir).then(
+          function (fds) {
+            var uncertain = false;
+            return Promise.all(
+              fds.map(function (fd) {
+                return readlink(dir + fd).then(
+                  function (target) {
+                    return target === 'socket:[' + inode + ']';
+                  },
+                  function () {
+                    uncertain = true;
+                    return false;
+                  }
+                );
+              })
+            ).then(function (hits) {
+              return hits.indexOf(true) !== -1 || (uncertain ? null : false);
+            });
+          },
+          function () {
+            return null;
+          }
+        );
+      }
+      var uncertainSync = false;
+      var found = fs.readdirSync(dir).some(function (fd) {
+        try {
+          return fs.readlinkSync(dir + fd) === 'socket:[' + inode + ']';
+        } catch (_) {
+          uncertainSync = true;
+          return false;
+        }
+      });
+      return found || (uncertainSync ? null : false);
+    },
+    function () {
+      return null;
+    }
+  );
+}
 // Pass other clients through unchanged, even for an IP shared with LG.
 // The destination is derived from the socket, never from an HTTP header.
 function relay(client, dest, prefix, attempt) {
@@ -549,42 +629,53 @@ function accept(client) {
     if (ready) link = original(client, targets(addresses, ip));
   } catch (_) {}
   if (!link) return client.destroy();
-  var owner = isConnMan(link.inode);
-  if (owner === null) return client.destroy();
-  if (!owner) return relay(client, link.dest);
   var id = epoch,
     seq = trial;
-  var data = Buffer.alloc(0);
+  client.pause();
   client.setTimeout(3000, function () {
     return client.destroy();
   });
-  client.on('data', function read(chunk) {
-    data = Buffer.concat([data, chunk]);
-    if (data.length < 8192 && data.indexOf('\r\n\r\n') < 0) return;
-    client.off('data', read);
-    client.pause();
-    client.setTimeout(0);
-    var lines = data.toString('latin1').split('\r\n');
-    var hosts = lines
-      .filter(function (x) {
-        return /^host:/i.test(x);
-      })
-      .map(function (x) {
-        return x.slice(5).trim().toLowerCase();
+  isConnManAsync(link.inode)
+    .then(function (owner) {
+      if (client.destroyed || id !== epoch || seq !== trial || !ready) return client.destroy();
+      if (owner === null) return client.destroy();
+      if (!owner) {
+        client.setTimeout(0);
+        return relay(client, link.dest);
+      }
+      var data = Buffer.alloc(0);
+      client.on('data', function read(chunk) {
+        data = Buffer.concat([data, chunk]);
+        if (data.length < 8192 && data.indexOf('\r\n\r\n') < 0) return;
+        client.off('data', read);
+        client.pause();
+        client.setTimeout(0);
+        var lines = data.toString('latin1').split('\r\n');
+        var hosts = lines
+          .filter(function (x) {
+            return /^host:/i.test(x);
+          })
+          .map(function (x) {
+            return x.slice(5).trim().toLowerCase();
+          });
+        if (
+          !/^GET \/ HTTP\/1\.[01]$/.test(lines[0]) ||
+          hosts.length !== 1 ||
+          ![host, host + ':80'].includes(hosts[0])
+        )
+          return relay(client, link.dest, data);
+        client.resume();
+        try {
+          answer(client, id, seq);
+        } catch (_) {
+          client.destroy();
+        }
       });
-    if (
-      !/^GET \/ HTTP\/1\.[01]$/.test(lines[0]) ||
-      hosts.length !== 1 ||
-      ![host, host + ':80'].includes(hosts[0])
-    )
-      return relay(client, link.dest, data);
-    client.resume();
-    try {
-      answer(client, id, seq);
-    } catch (_) {
+      client.resume();
+    })
+    .catch(function () {
       client.destroy();
-    }
-  });
+    });
 }
 function resetTrial() {
   if (job) job.controller.abort();
@@ -596,7 +687,7 @@ function resetTrial() {
   cached = null;
   startedAt = process.uptime();
 }
-function close() {
+function closeState() {
   clearTimeout(timer);
   epoch++;
   resetTrial();
@@ -611,7 +702,14 @@ function close() {
   expires = 0;
   addresses = [];
   ready = false;
+}
+function close() {
+  closeState();
   clearRules();
+}
+function closeAsync() {
+  closeState();
+  return clearRulesAsync();
 }
 function probe() {
   if (luna) luna('com.webos.service.connectionmanager/checkinternetstatus', {}, function () {});
@@ -620,15 +718,19 @@ function retry(e, dnsFailure) {
   if (dnsFailure === undefined) {
     dnsFailure = false;
   }
-  try {
-    close();
-  } catch (_) {
-    e = Error('Cannot remove local rules');
-    dnsFailure = false;
-  }
+  var closing = closeAsync();
+  var id = epoch;
   error = e.code || 'unavailable';
   dnsIssue = dnsFailure;
-  if (enabled) timer = setTimeout(run, 15000);
+  closing
+    .catch(function () {
+      if (id !== epoch) return;
+      error = 'unavailable';
+      dnsIssue = false;
+    })
+    .finally(function () {
+      if (id === epoch && enabled) timer = setTimeout(run, 15000);
+    });
 }
 function open(addr) {
   var s = net.createServer(accept);
@@ -653,15 +755,18 @@ function run() {
       if (id !== epoch) return;
       var key = JSON.stringify(service);
       if (key === profile) return refresh(service);
-      close();
+      var closing = closeAsync();
       id = epoch;
-      checkConfiguration();
-      profile = key;
-      ip = service.addr;
-      error = '';
-      dnsIssue = false;
-      return open(ip).then(function () {
-        return refresh(service);
+      return closing.then(function () {
+        if (id !== epoch) return;
+        checkConfiguration();
+        profile = key;
+        ip = service.addr;
+        error = '';
+        dnsIssue = false;
+        return open(ip).then(function () {
+          return refresh(service);
+        });
       });
     })
     .catch(failed);
@@ -680,22 +785,24 @@ function run() {
     dnsFailure = false;
     return execute('/usr/sbin/iptables', natArgs, opts).then(function (result) {
       if (id !== epoch) return;
-      var stdout = result.stdout;
-      var repaired = reconcile(stdout, rules(ip, dests));
-      var changed = !ready || dnsIssue || list.join() !== addresses.join();
-      addresses = list;
-      ready = true;
-      error = '';
-      dnsIssue = false;
-      if (changed || repaired) {
-        resetTrial();
-        probe();
-        var seq = trial;
-        probeTimer = setTimeout(function () {
-          if (enabled && seq === trial && ready && !last) probe();
-        }, 5000);
-      }
-      timer = setTimeout(run, 5000);
+      return reconcileAsync(result.stdout, rules(ip, dests)).then(function (repaired) {
+        if (id !== epoch) return;
+        var changed = !ready || dnsIssue || list.join() !== addresses.join();
+        addresses = list;
+        ready = true;
+        error = '';
+        dnsIssue = false;
+        if (changed || repaired) {
+          resetTrial();
+          probe();
+          var seq = trial;
+          probeTimer = setTimeout(function () {
+            if (enabled && seq === trial && ready && !last) probe();
+          }, 5000);
+        }
+        var nextMs = Math.max(15000, Math.min(30000, expires - Date.now()));
+        timer = setTimeout(run, nextMs);
+      });
     });
   }
   function failed(e) {
@@ -706,7 +813,7 @@ function run() {
       dnsIssue = true;
       error = e.code || 'dns';
       expires = 0;
-      timer = setTimeout(run, 5000);
+      timer = setTimeout(run, 15000);
     } else retry(e, dnsFailure);
   }
 }
@@ -724,7 +831,11 @@ exports.start = function (call) {
   luna = call;
   process.once('exit', stop);
   if (enabled) run();
-  else stop();
+  else {
+    clearRulesAsync().catch(function () {
+      console.warn('local-connectivity cleanup failed');
+    });
+  }
 };
 exports.stop = stop;
 exports.set = function (value, url) {
@@ -738,9 +849,13 @@ exports.set = function (value, url) {
   error = '';
   dnsIssue = false;
   requestedAt = 0;
-  close();
-  if (value) run();
-  else probe();
+  var closing = closeAsync();
+  var id = epoch;
+  return closing.then(function () {
+    if (id !== epoch) return;
+    if (value) run();
+    else probe();
+  });
 };
 // The state reported by webOS can remain online long after a single probe.
 exports.status = function () {

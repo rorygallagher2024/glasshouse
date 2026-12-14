@@ -62,6 +62,21 @@ app_running() {
   tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$APP"
 }
 
+clear_local_connectivity() {
+  # Skip during test-tvwebctl.js runs (which point TVWEB_APP at a stand-in).
+  [ -n "$TVWEB_APP" ] && return 0
+  [ -x /usr/sbin/iptables ] && [ -x /usr/sbin/iptables-restore ] || return 0
+  table=$(/usr/sbin/iptables -w 1 -t nat -S 2>/dev/null) || return 0
+  printf '%s\n' "$table" | grep -qxF -- '-N GH_LG_ONLINE' || return 0
+  {
+    echo '*nat'
+    echo '-F GH_LG_ONLINE'
+    printf '%s\n' "$table" | sed -n 's/^-A \(OUTPUT .* -j GH_LG_ONLINE\)$/-D \1/p'
+    echo '-X GH_LG_ONLINE'
+    echo 'COMMIT'
+  } | /usr/sbin/iptables-restore -w 1 --noflush 2>/dev/null || true
+}
+
 stop_app() {
   start-stop-daemon -K -q -p "$PIDFILE" 2>/dev/null
   # Catch instances started before this script existed.
@@ -71,6 +86,7 @@ stop_app() {
     kill -9 "$p" 2>/dev/null
   done
   rm -f "$PIDFILE" "$BEAT"
+  clear_local_connectivity
 }
 
 # Node 0.x keeps its heap at its peak: on a B8 (webOS 4, node 0.12.2) the

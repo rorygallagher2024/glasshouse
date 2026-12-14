@@ -369,7 +369,9 @@ socket ownership and relays other identified clients to their original
 destinations. It drops connections whose owner it cannot identify.
 
 Selecting **LG check** removes the redirect and closes the listener. The
-custom URL stays saved. No mode changes router or DNS settings.
+custom URL stays saved. `tvwebctl stop` also removes `GH_LG_ONLINE` if the
+server was killed before exiting cleanly. No mode changes router or DNS
+settings.
 
 ### Color shortcuts on webOS 11
 

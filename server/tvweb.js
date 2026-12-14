@@ -65,6 +65,7 @@ var haVoice = require('./lib/havoice');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
+var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
 var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
@@ -1246,7 +1247,7 @@ function checkHomebrewChannelApp() {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
         forgetHomeAssistant(function () {
           // LG's block list outlives the server, so its entries come off it first.
-          require('./lib/local-connectivity').stop();
+          localConnectivity.stop();
           servicesModule.releaseBlocked();
           // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
           var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
@@ -1456,6 +1457,7 @@ routes.init({
   telemetry: telemetry,
   oled: oled,
   privacy: privacy,
+  localConnectivity: localConnectivity,
   lgSettings: lgSettings,
   game: game,
   apps: appsModule,
@@ -1572,7 +1574,7 @@ if (!CLI_MODE && !webEnabled && !mqttEnabled) {
 }
 
 privacy.checkBootAdBlock(CLI_MODE);
-if (!CLI_MODE) require('./lib/local-connectivity').start(luna);
+if (!CLI_MODE) localConnectivity.start(luna);
 if (!CLI_MODE) {
   // Put back the table where another tool took it off (#1716), and keep LG's
   // update check off while TV updates are blocked (#1363).

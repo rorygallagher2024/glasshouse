@@ -21,6 +21,7 @@ if (parseInt(process.versions.node, 10) < 16) {
 }
 var changes = [], reads = [], target = '93.184.216.34', code = 204, failOwner = false;
 var statusLine = 'Ipv4StatusUrl=http://lgtvonline.lge.com/';
+var ipTablesNames = 'filter\nnat\n', natProbeOk = true;
 var disk = {
   constants: { X_OK: 1 },
   accessSync: function () {},
@@ -28,18 +29,43 @@ var disk = {
   readFileSync: function (name) {
     if (name === '/etc/connman/main.conf') return statusLine;
     if (name === '/proc/sys/net/ipv4/ip_local_port_range') return '32768 60999';
+    if (name === '/proc/net/ip_tables_names') {
+      if (ipTablesNames === null) throw Error('ENOENT');
+      return ipTablesNames;
+    }
     throw Error(name);
   },
   existsSync: function () { return false; },
   readdirSync: function () { return ['4']; },
-  readlinkSync: function () { return 'socket:[123]'; }
+  readlinkSync: function () { return 'socket:[123]'; },
+  promises: {
+    readdir: function () { return Promise.resolve(['4']); },
+    readlink: function () { return Promise.resolve('socket:[123]'); }
+  }
 };
 var children = {
-  execFile: function () { throw Error('unexpected command'); },
+  execFile: function (cmd, args, opts, cb) {
+    if (typeof opts === 'function') { cb = opts; opts = {}; }
+    if (cmd === '/usr/bin/pidof') {
+      if (failOwner) return process.nextTick(function () { cb(Error('unavailable')); });
+      return process.nextTick(function () { cb(null, { stdout: '1234\n', stderr: '' }); });
+    }
+    if (cmd === '/usr/sbin/iptables-restore') {
+      assert(args.indexOf('--noflush') !== -1);
+      var input = '';
+      var stdin = { end: function (data) { input = String(data || ''); changes.push(input); process.nextTick(function () { cb(null, '', ''); }); } };
+      return { stdin: stdin };
+    }
+    throw Error('unexpected command: ' + cmd);
+  },
   execFileSync: function (cmd, args, opts) {
     if (cmd === '/usr/bin/pidof') {
       if (failOwner) throw Error('unavailable');
       return '1234';
+    }
+    if (cmd === '/usr/sbin/iptables' && args.indexOf('nat') !== -1) {
+      if (!natProbeOk) throw Error('no nat table');
+      return '-P OUTPUT ACCEPT\n';
     }
     assert.strictEqual(cmd, '/usr/sbin/iptables-restore');
     assert(args.indexOf('--noflush') !== -1);
@@ -76,6 +102,12 @@ assert.strictEqual(ctx.exports.customSupported, true);
 statusLine = 'Ipv4StatusUrl=https://example.org/';
 assert.strictEqual(ctx.supported(), false);
 statusLine = 'Ipv4StatusUrl=http://lgtvonline.lge.com/';
+ipTablesNames = 'filter\n';
+natProbeOk = false;
+assert.strictEqual(ctx.supported(), false, 'kernel without iptable_nat is unsupported');
+natProbeOk = true;
+assert.strictEqual(ctx.supported(), true, 'loadable iptable_nat succeeds when probe works');
+ipTablesNames = 'filter\nnat\n';
 var partial = { exports: {}, __dirname: __dirname, require: ctx.require, AbortController: undefined };
 vm.runInNewContext(source, partial);
 assert(partial.exports.supported && !partial.exports.customSupported);
@@ -131,5 +163,21 @@ api.testUrl(address).then(function (result) {
 }).then(function () {
   assert(api.status().dnsIssue && api.status().ready);
   assert.strictEqual(changes.length, 1, 'a DNS refresh failure must not remove the last redirect');
+  failOwner = false;
+  return ctx.isConnManAsync('123');
+}).then(function (owner) {
+  assert.strictEqual(owner, true, 'async pidof identifies ConnMan socket');
+  return ctx.isConnManAsync('321');
+}).then(function (owner) {
+  assert.strictEqual(owner, false, 'async pidof rejects other socket');
+  failOwner = true;
+  return ctx.isConnManAsync('123');
+}).then(function (owner) {
+  assert.strictEqual(owner, null, 'async pidof returns null when unavailable');
+  return ctx.reconcileAsync(table, wanted);
+}).then(function (changed) {
+  assert.strictEqual(changed, true, 'reconcileAsync applies rules via iptables-restore');
+  assert.strictEqual(changes.length, 2);
+  assert(changes[1].indexOf(wanted[0]) !== -1);
   console.log('Local connectivity tests passed');
 }).catch(function (error) { console.error(error); process.exitCode = 1; });
