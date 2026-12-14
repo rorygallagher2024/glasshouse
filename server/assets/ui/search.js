@@ -24,7 +24,7 @@
       case 'metrics': return t('tab.metrics', 'Metrics');
       case 'apps': return t('tab.apps', 'Apps');
       case 'home': return t('tab.home', 'Home');
-      case 'iptv': return t('tab.iptv', 'IPTV');
+      case 'iptv': return t('tab.iptv', 'IPTV & Radio');
       case 'inputs': return t('tab.inputs', 'Inputs');
       case 'remote': return t('tab.remote', 'Remote');
       case 'ambient': return t('adv.ambient', 'Ambient Light');

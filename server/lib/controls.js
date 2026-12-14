@@ -1213,6 +1213,10 @@ function doControl(action, value, cb, verifyRouting) {
       if (value === 'backspace') return lunaUrgent('com.webos.service.ime/deleteCharacters', { count: 1 }, imeAnswer(cb));
       return cb({ ok: false, error: 'unknown keyboard key: ' + value });
 
+    case 'screensaverPreview':
+      if (value === null) return screensavers.closePreview(cb);
+      return screensavers.preview(typeof value === 'string' ? value : '', cb);
+
     case 'screensaverMode':
       /*
        * The mode and how brightly to draw it are staged together: both are

@@ -946,6 +946,7 @@ module.exports = {
   callUrgent: callUrgent,
   callFirst: callFirst,
   Subscription: Subscription,
+  busSubscribe: busBinding.subscribe,
   stats: stats,
   createCache: createCache
 };

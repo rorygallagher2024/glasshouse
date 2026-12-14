@@ -848,7 +848,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   <section id="haCard" role="dialog" aria-modal="true"></section>
 
   <div id="iptvEmpty">
-    <h1 data-t="tab.iptv">IPTV</h1>
+    <h1 data-t="tab.iptv">IPTV &amp; Radio</h1>
     <p id="iptvEmptyMsg"></p>
   </div>
 
@@ -2669,7 +2669,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     shownWeather = key;
     // Snow set to follow the weather starts and stops with it.
     var snowing = !!key && (w.condition === 'snowy' || w.condition === 'snowy-rainy');
-    var icy = !!key && w.temp <= ICY_BELOW;
+    var tempC = key && w.unit === 'F' ? (w.temp - 32) * 5 / 9 : (key ? w.temp : 0);
+    var icy = !!key && tempC <= ICY_BELOW;
     if (icy !== weatherIcy) { weatherIcy = icy; if (snowDepth.level >= 2) stageClass(); }
     if (snowing !== weatherSnows) { weatherSnows = snowing; if (layout && layout.snow === 'weather') stageClass(); }
     if (!key) { $('weather').className = 'none'; $('wxCredit').textContent = ''; return; }
@@ -3356,6 +3357,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Cold enough for icicles under the snow on the tiles: the weather on Home at or below ICY_BELOW.
   var ICY_BELOW = -5, weatherIcy = false;
   function snowFalls() {
+    if (iptvAppMode) return false;
     var mode = layout && layout.snow;
     return mode === 'on' || (mode === 'december' && new Date().getMonth() === 11) || (mode === 'weather' && weatherSnows);
   }
@@ -3394,6 +3396,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var SNOW_DEEPEST = 4, SNOW_SETTLE_MS = 75000, SNOW_MELT_MS = 60000;
   var snowDepth = { level: 0, at: Date.now() };
   function settleSnow() {
+    if (iptvAppMode) return false;
     var now = Date.now(), before = snowDepth.level;
     if (document.hidden) {
       snowDepth = { level: 0, at: now };

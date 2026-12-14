@@ -348,7 +348,7 @@ function portNumber(v) {
 }
 
 function validStored(p) {
-  return p && typeof p.id === 'string' && /^p[0-9a-f]{6,12}$/.test(p.id) && (p.kind === 'm3u' || p.kind === 'xtream' || p.kind === 'enigma2' || p.kind === 'hdhomerun');
+  return p && typeof p.id === 'string' && /^p[0-9a-f]{6,12}$/.test(p.id) && (p.kind === 'm3u' || p.kind === 'xtream' || p.kind === 'enigma2' || p.kind === 'hdhomerun' || p.kind === 'radiobrowser');
 }
 
 function hostOf(u) {
@@ -570,6 +570,7 @@ function stamp() { return nowMs().toString(36) + crypto.randomBytes(2).toString(
 function sourceOf(p) {
   if (p.kind === 'hdhomerun') return { kind: p.kind, server: p.server };
   if (p.kind === 'enigma2') return { kind: 'enigma2', server: p.server, user: p.user || '', pass: p.pass || '' };
+  if (p.kind === 'radiobrowser') return { kind: 'radiobrowser', url: p.url };
   return p.kind === 'xtream' ? { kind: 'xtream', server: p.server, user: p.user, pass: p.pass } : { kind: 'm3u', url: p.url };
 }
 
@@ -1230,15 +1231,15 @@ function playlistsAction(body, cb) {
     var p = action === 'edit' ? playlist(body.id) : null;
     if (action === 'edit' && !p) return cb({ ok: false, error: 'no-playlist' });
     if (action === 'add' && config.playlists.length >= MAX_PLAYLISTS) return cb({ ok: false, error: 'too-many' });
-    var kind = body.kind === 'xtream' ? 'xtream' : body.kind === 'enigma2' ? 'enigma2' : body.kind === 'm3u' ? 'm3u' : body.kind === 'hdhomerun' ? 'hdhomerun' : (p && p.kind);
+    var kind = body.kind === 'xtream' ? 'xtream' : body.kind === 'enigma2' ? 'enigma2' : body.kind === 'm3u' ? 'm3u' : body.kind === 'hdhomerun' ? 'hdhomerun' : body.kind === 'radiobrowser' ? 'radiobrowser' : (p && p.kind);
     if (!kind) return cb({ ok: false, error: 'kind' });
     var label = str(body.label, 40) || (p && p.label) || '';
     var next = { id: p ? p.id : newId(), kind: kind, label: label, generation: p ? (p.generation || 0) + 1 : 1,
       due: {}, state: p ? p.state || {} : {}, loginRefused: false };
-    if (kind === 'm3u') {
-      next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === 'm3u' ? p.url : '';
+    if (kind === 'm3u' || kind === 'radiobrowser') {
+      next.url = body.url !== undefined && body.url !== '' ? httpUrl(body.url) : p && p.kind === kind ? p.url : '';
       if (!next.url) return cb({ ok: false, error: 'url' });
-      if (!label) next.label = hostOf(next.url);
+      if (!label) next.label = kind === 'radiobrowser' ? 'Internet Radio' : hostOf(next.url);
     } else if (kind === 'hdhomerun') {
       next.server = body.server ? enigma2Server(body.server) : p && p.kind === kind ? p.server : '';
       var tunerUrl = urlLib.parse(next.server || '');
@@ -1624,6 +1625,24 @@ function tvheadendLogin(p, link) {
   return source.auth;
 }
 
+// Bitrate in kbps for a radio station: from the source metadata (Radio Browser),
+// or from common URL hints (e.g. bitrate=320000 or audio=320000 in Free-TV BBC Radio).
+function radioBitrate(a, url) {
+  if (a && a.bitrate >= 8 && a.bitrate <= 2048) return a.bitrate;
+  if (!a || !a.radio || typeof url !== 'string') return 0;
+  var m = /(?:bitrate|audio)=([0-9]{4,7})(?:\b|[^0-9])/i.exec(url);
+  if (m) {
+    var n = Math.round(parseInt(m[1], 10) / 1000);
+    if (n >= 8 && n <= 2048) return n;
+  }
+  var m2 = /(?:[^0-9]|^)([0-9]{2,3})k(?:bps)?(?:\.|_|\/|\?|$)/i.exec(url);
+  if (m2) {
+    var k = parseInt(m2[1], 10);
+    if (k >= 24 && k <= 512) return k;
+  }
+  return 0;
+}
+
 /*
  * The play URL, for the TV's own page only (routes.js checks). Read fresh
  * each time: Xtream's live URLs redirect to a token that expires. as: 'hls'
@@ -1669,7 +1688,7 @@ function streamUrl(id, key, as) {
     if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, mpeg2: a.mpeg2, format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
       account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
 }
@@ -2894,12 +2913,84 @@ function front(on) {
   if (on !== was && frontFn) { try { frontFn(); } catch (e) {} }
 }
 
-function lease(on, full, open) {
+var RADIO_SAVER_CLIENT = 'glasshouse-radio';
+/** @type {null | function(string, Object, function(*): void): void} */
+var lunaFn = null;
+/** @type {null | (new (uri: string, payload: Object, appId: ?string, handlers: Object) => { start: function(): void, stop: function(): void })} */
+var SubscriptionCtor = null;
+var busSubscribeFn = null;
+var radioUntil = 0;
+var radioSaverSub = null;
+var radioSaverTimer = null;
+
+function stopRadioSaverHold() {
+  radioUntil = 0;
+  clearTimeout(radioSaverTimer);
+  radioSaverTimer = null;
+  if (radioSaverSub) {
+    try { radioSaverSub.stop(); } catch (e) {}
+    radioSaverSub = null;
+  }
+}
+
+/*
+ * Audio-only IPTV radio streams have no video plane, so webOS tvpower treats
+ * the TV as idle and fires the screen saver. While radio is playing full
+ * screen, veto tvpower's screen saver requests just as Netflix and the browser
+ * do, and release the subscription automatically if the lease expires.
+ *
+ * tvpower matches responseScreenSaverRequest against the subscriber's own Luna
+ * bus connection (clientID): a luna-send -i subscription paired with a separate
+ * luna-send response is silently ignored even though it returns returnValue: true.
+ * Prefer palmbus.subscribe so both register and response share one LSHandle.
+ */
+function syncRadioSaverHold(hold) {
+  if (!hold || (!busSubscribeFn && (!lunaFn || !SubscriptionCtor))) return stopRadioSaverHold();
+  clearTimeout(radioSaverTimer);
+  radioSaverTimer = setTimeout(stopRadioSaverHold, LEASE_MS);
+  if (radioSaverTimer.unref) radioSaverTimer.unref();
+  if (radioSaverSub) return;
+
+  function onRequest(msg, reply) {
+    if (!msg || msg.subscribed || (msg.timestamp === undefined && !msg.state) || nowMs() >= radioUntil) return;
+    var payload = { clientName: RADIO_SAVER_CLIENT, ack: false };
+    if (msg.timestamp !== undefined) payload.timestamp = msg.timestamp;
+    reply('com.webos.service.tvpower/power/responseScreenSaverRequest', payload);
+  }
+
+  if (busSubscribeFn) {
+    radioSaverSub = busSubscribeFn('com.webos.service.tvpower/power/registerScreenSaverRequest', {
+      clientName: RADIO_SAVER_CLIENT,
+      subscribe: true
+    }, onRequest, function () {
+      radioSaverSub = null;
+      if (nowMs() < radioUntil) syncRadioSaverHold(true);
+    });
+    if (radioSaverSub) return;
+  }
+  if (!lunaFn || !SubscriptionCtor) return;
+  radioSaverSub = new SubscriptionCtor('com.webos.service.tvpower/power/registerScreenSaverRequest', {
+    clientName: RADIO_SAVER_CLIENT,
+    subscribe: true
+  }, null, {
+    message: function (msg) {
+      onRequest(msg, function (uri, payload) {
+        if (lunaFn) lunaFn(uri, payload, function () {});
+      });
+    }
+  });
+  radioSaverSub.start();
+}
+
+function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
   if (!shown) playing = null;
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
   fullUntil = on && full ? leaseUntil : 0;
   shownUntil = shown ? leaseUntil : 0;
+  var holdRadio = !!(on && full && radio);
+  radioUntil = holdRadio ? leaseUntil : 0;
+  syncRadioSaverHold(holdRadio);
   timeshift.leased(leaseUntil);
   if (!on) pump();
   return { ok: true, until: leaseUntil };
@@ -3153,7 +3244,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void): void }} opts
@@ -3164,6 +3255,9 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
+  if (opts.luna !== undefined) lunaFn = opts.luna;
+  if (opts.Subscription !== undefined) SubscriptionCtor = opts.Subscription;
+  if (opts.busSubscribe !== undefined) busSubscribeFn = opts.busSubscribe;
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
   relayRetryMs = opts.relayRetryMs || RELAY_RETRY_MS;
@@ -3235,6 +3329,7 @@ function stop() {
   seriesTimer = null;
   healthJob.cancel = true;
   healthJob.running = false;
+  stopRadioSaverHold();
 }
 
 // The TV woke: the schedule may have slept through its times.

@@ -141,6 +141,16 @@
 #gHint{position:absolute;right:112px;top:18px;font-size:20px;color:#6b665e}
 #gTimes span{position:absolute;top:14px;font-size:21px;color:#a39d93;padding-left:8px;border-left:1px solid #2a2825;height:36px}
 #gBody{position:absolute;left:112px;right:112px;top:108px;bottom:24px;overflow:hidden}
+/* Radio-only guide tab/lineup: clean station list without an empty EPG timeline. */
+#guide.radio-only #gTimes,#guide.radio-only #gNow{display:none}
+#guide.radio-only #gBody{top:68px}
+#guide.radio-only .gr{border-top:0;margin:4px 0;padding:0 18px;border-radius:6px;background:#0c0b0a;outline:2px solid transparent;outline-offset:-2px}
+#guide.radio-only .gr.focus{background:#181613;outline-color:#ece7df}
+#guide.radio-only .gr .gch{width:100%;padding-right:0}
+#guide.radio-only .gr .gnm{-webkit-flex:1 1 auto;flex:1 1 auto}
+#guide.radio-only .gr .rgrp{-webkit-flex:0 0 auto;flex:0 0 auto;margin-left:18px;font-size:20px;color:#6b665e;white-space:nowrap}
+#guide.radio-only .gr.focus .rgrp{color:#a39d93}
+#guide.radio-only .gr .lane{display:none}
 .gr{display:-webkit-flex;display:flex;height:78px;border-top:1px solid #0c0b0a}
 .gr .gch{-webkit-flex:0 0 auto;flex:0 0 auto;width:300px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding-right:18px;overflow:hidden}
 .gr .glyph{-webkit-flex:0 0 auto;flex:0 0 auto;width:84px;height:34px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;overflow:hidden}
@@ -246,15 +256,15 @@
 .ad.more .nm{font-weight:400;color:#a39d93}
 .adtyping .ad{opacity:.45}
 /* A tuner channel's teletext subtitles over the picture, as a TV shows them. */
-/* Glow in a radio station's colour and its blurred logo over its black picture, hidden while the band or the list is open. */
+/* Radio screen: optional colour glow and a crisp station logo roaming the full screen for OLED wear levelling, hidden while the band or list is open. */
 #radioArt{position:absolute;left:0;right:0;top:0;bottom:0;display:none;overflow:hidden;pointer-events:none;z-index:1;background:#000}
 #radioArt.on{display:block}
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
 #radioArt .glow{position:absolute;left:0;top:0;width:100%;height:100%}
-#radioArt .soft{position:absolute;left:50%;top:50%;width:520px;height:312px;margin:-156px 0 0 -260px;background:center/contain no-repeat;opacity:.8;
-  -webkit-filter:blur(14px);filter:blur(14px);-webkit-animation:radioDrift 90s ease-in-out infinite alternate;animation:radioDrift 90s ease-in-out infinite alternate}
-@-webkit-keyframes radioDrift{0%{-webkit-transform:translate(-220px,-120px)}50%{-webkit-transform:translate(200px,90px)}100%{-webkit-transform:translate(-160px,130px)}}
-@keyframes radioDrift{0%{transform:translate(-220px,-120px)}50%{transform:translate(200px,90px)}100%{transform:translate(-160px,130px)}}
+#radioArt .soft{position:absolute;left:50%;top:50%;width:340px;height:204px;margin:-102px 0 0 -170px;background:center/contain no-repeat;opacity:.92;
+  -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
+#radioArt .soft.rtxt{width:720px;height:140px;margin:-70px 0 0 -360px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:52px;line-height:1.15;letter-spacing:.01em;color:rgba(255,255,255,.88);text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;
