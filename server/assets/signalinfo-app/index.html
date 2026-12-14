@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse Signal Info</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+/* The window is an overlay: the picture shows through all but the box. */
+html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:sans-serif;color:#fff;cursor:default}
+#box{position:absolute;display:none;padding:18px 28px;border-radius:14px;background:#000;white-space:nowrap;font-size:30px;line-height:1.35}
+.glass #box{background:rgba(0,0,0,.55)}
+.dim #box{opacity:.6}
+#box.tl{left:48px;top:40px}
+#box.tr{right:48px;top:40px}
+#box.bl{left:48px;bottom:40px}
+#box.br{right:48px;bottom:40px}
+#strip span{display:inline-block;margin-right:26px}
+#strip span:last-child{margin-right:0}
+#strip .hi{color:#ffd54a}
+#panel{display:none}
+.full #strip{display:none}
+.full #panel{display:block}
+#panel table{border-collapse:collapse}
+#panel td{padding:3px 0;vertical-align:top}
+#panel td.k{color:#9e9e9e;padding-right:36px}
+#panel td.v{text-align:left}
+#panel h2{font-size:34px;margin-bottom:10px;font-weight:normal}
+</style>
+</head>
+<body>
+<div id="box"><div id="strip"></div><div id="panel"></div></div>
+<script>
+/*
+ * The signal info overlay (lib/signalinfo.js): a strip over the picture with
+ * the input, resolution, frame rate, HDR, colorimetry, chroma and bit depth,
+ * and a fuller panel on a second press. Opened by the remote key and by the
+ * server, which launches it in Auto mode when the signal changes and keeps it
+ * up in Always mode; each launch while it runs reaches this page as a
+ * relaunch. It is the app's own page, as the input bar is, and asks the
+ * server for its data. Strict ES5: the TV's own browser runs it.
+ */
+(function () {
+  var PORT = 8080;                // tvweb:port
+  var BASE = 'http://localhost:' + PORT;
+  var KEY = { ok: 13, back: 461, backspace: 8 };
+  var STRIP_MS = 7000;
+  var PANEL_MS = 20000;
+  // Always mode moves the box a few pixels now and then, so no pixel is lit for long.
+  var SHIFT_MS = 60000;
+  var REFRESH_MS = 1000;
+  var view = 'hidden', mode = 'auto', data = null, idle = null, refresh = null, shiftTimer = null, shifts = 0, closing = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function getJson(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = 4000;
+    x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.send();
+  }
+  function close() {
+    if (closing) return;
+    closing = true;
+    clearTimeout(idle);
+    clearInterval(refresh);
+    clearInterval(shiftTimer);
+    document.body.className = '';
+    $('box').style.display = 'none';
+    window.close();
+  }
+  function launchParams() {
+    var p = {};
+    try { p = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
+    return p;
+  }
+
+  function resolution(s) {
+    return s.width && s.height ? s.width + '\u00d7' + s.height : null;
+  }
+  function hz(s) { return s.hz ? s.hz + ' Hz' : null; }
+  function bits(s) { return s.bits ? s.bits + '-bit' : null; }
+  function nits(v) { return v === null || v === undefined ? null : (v < 1 ? v.toFixed(4) : String(Math.round(v * 10) / 10)) + ' cd/m²'; }
+  function yesno(v) { return v === null || v === undefined ? null : (v ? 'On' : 'Off'); }
+
+  function stripHtml(s) {
+    var parts = [s.input, resolution(s), hz(s), s.hdr, s.colorimetry, s.chroma, bits(s)];
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      out += '<span' + (i === 3 && s.hdr && s.hdr !== 'SDR' ? ' class="hi"' : '') + '>' + esc(parts[i]) + '</span>';
+    }
+    return out || '<span>No signal</span>';
+  }
+  function panelHtml(s) {
+    var vrr = s.vrr === null ? null : (s.vrr ? 'On' + (s.vrrMax ? ' (' + (s.vrrMin || '?') + '–' + s.vrrMax + ' Hz)' : '') : 'Off');
+    var meta = s.masteringMax === null && s.maxCll === null ? null : true;
+    var rows = [
+      ['Input', s.input],
+      ['Resolution', [resolution(s), hz(s)].filter(Boolean).join(' @ ') || null],
+      ['HDR', s.hdr],
+      ['Colorimetry', s.colorimetry],
+      ['Chroma / depth', [s.chroma, bits(s)].filter(Boolean).join(', ') || null],
+      ['Mastering max', meta ? nits(s.masteringMax) : null],
+      ['Mastering min', meta ? nits(s.masteringMin) : null],
+      ['MaxCLL', s.maxCll ? nits(s.maxCll) : null],
+      ['MaxFALL', s.maxFall ? nits(s.maxFall) : null],
+      ['Link', s.link],
+      ['HDCP', s.hdcp],
+      ['ALLM', yesno(s.allm)],
+      ['VRR', vrr],
+      ['Picture mode', s.mode],
+      [s.lightName === 'backlight' ? 'Backlight' : 'OLED light', s.light === null ? null : String(s.light)]
+    ];
+    var html = '<h2>Signal info</h2><table>';
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i][1] === null || rows[i][1] === undefined || rows[i][1] === '') continue;
+      html += '<tr><td class="k">' + esc(rows[i][0]) + '</td><td class="v">' + esc(rows[i][1]) + '</td></tr>';
+    }
+    return html + '</table>';
+  }
+
+  function draw() {
+    if (!data || !data.signal) return;
+    var st = data.settings || {};
+    var box = $('box');
+    box.className = st.corner || 'tr';
+    box.style.display = 'block';
+    $('strip').innerHTML = stripHtml(data.signal);
+    $('panel').innerHTML = view === 'full' ? panelHtml(data.signal) : '';
+    var cls = [];
+    if (st.background === 'glass') cls.push('glass');
+    if (mode === 'always' && view === 'strip') cls.push('dim');
+    if (view === 'full') cls.push('full');
+    document.body.className = cls.join(' ');
+    shift();
+  }
+  function shift() {
+    // A few pixels either way, in a pattern of four places.
+    var d = (shifts % 4);
+    var dx = (d === 1 || d === 2) ? 6 : 0, dy = (d === 2 || d === 3) ? 6 : 0;
+    $('box').style.margin = mode === 'always' ? dy + 'px ' + dx + 'px' : '0';
+  }
+  function armIdle() {
+    clearTimeout(idle);
+    if (mode === 'always' && view === 'strip') return;
+    idle = setTimeout(function () { view === 'full' && mode === 'always' ? setView('strip') : close(); }, view === 'full' ? PANEL_MS : STRIP_MS);
+  }
+  function setView(v) {
+    view = v;
+    draw();
+    armIdle();
+  }
+  function load(cb) {
+    getJson(BASE + '/api/signalinfo', function (j) {
+      if (closing) return;
+      if (!j || !j.ok) return view === 'hidden' ? close() : null;
+      data = j;
+      mode = j.settings && j.settings.mode === 'always' ? 'always' : 'auto';
+      // A screen saver hides it, and an overlay left up would burn into the panel.
+      if (j.screenSaver || !j.on) return close();
+      if (cb) cb();
+      else if (view !== 'hidden') draw();
+    });
+  }
+  function press() {
+    if (view === 'hidden') return load(function () { setView('strip'); });
+    if (view === 'strip') return setView('full');
+    if (mode === 'always') return setView('strip');
+    close();
+  }
+  function startRefresh() {
+    clearInterval(refresh);
+    refresh = setInterval(function () { load(); }, REFRESH_MS);
+    clearInterval(shiftTimer);
+    shiftTimer = setInterval(function () { shifts++; shift(); }, SHIFT_MS);
+  }
+  function opened(p) {
+    // The server's own launches (a change of signal in Auto mode, Always mode) show the strip.
+    if (p.auto || p.always) {
+      if (view === 'full') return;
+      return load(function () { setView('strip'); });
+    }
+    press();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === KEY.back || k === KEY.backspace) close();
+    else if (k === KEY.ok) press();
+    else return;
+    e.preventDefault();
+  }, true);
+  document.addEventListener('webOSRelaunch', function (e) { opened((e && e.detail && typeof e.detail === 'object' && (e.detail.auto || e.detail.always || e.detail.press)) ? e.detail : launchParams()); });
+
+  var first = launchParams();
+  // A page started hidden in the background, as a preload, draws nothing until opened.
+  if (!first.preload) opened(first);
+  startRefresh();
+})();
+</script>
+</body>
+</html>
