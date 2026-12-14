@@ -4205,6 +4205,7 @@
  "ha.picker.video": {"text": "Video", "from": "Video"},
  "ha.picker.stills": {"text": "Chỉ ảnh tĩnh", "from": "Stills only"},
  "ha.picker.videoTitle": {"text": "Phát dạng video trên TV này", "from": "Plays as video on this TV"},
+ "ha.picker.videoNativeTitle": {"text":"Phát dưới dạng video trên TV này qua WebRTC hoặc HLS toàn màn hình","from":"Plays as video on this TV over WebRTC, or HLS in full screen"},
  "ha.picker.stillsTitle": {"text": "Home Assistant không có luồng video cho camera này, nên TV hiển thị ảnh của nó", "from": "Home Assistant has no video stream for this camera, so the TV shows its pictures"},
  "ha.picker.stillsTvTitle": {"text": "TV này không phát được video camera, nên hiển thị ảnh của camera", "from": "This TV cannot play camera video, so it shows the camera's pictures"},
  "ha.picker.videoChip": {"text": "Camera có video", "from": "Video cameras"},

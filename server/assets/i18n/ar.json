@@ -4211,6 +4211,7 @@
  "ha.picker.video": {"text": "فيديو", "from": "Video"},
  "ha.picker.stills": {"text": "صور ثابتة فقط", "from": "Stills only"},
  "ha.picker.videoTitle": {"text": "تُعرض كفيديو على هذا التلفاز", "from": "Plays as video on this TV"},
+ "ha.picker.videoNativeTitle": {"text":"يعمل كفيديو على هذا التلفزيون عبر WebRTC، أو HLS بملء الشاشة","from":"Plays as video on this TV over WebRTC, or HLS in full screen"},
  "ha.picker.stillsTitle": {"text": "لا يملك Home Assistant بث فيديو لهذه الكاميرا، لذا يعرض التلفاز صورها", "from": "Home Assistant has no video stream for this camera, so the TV shows its pictures"},
  "ha.picker.stillsTvTitle": {"text": "لا يستطيع هذا التلفاز تشغيل فيديو الكاميرات، لذا يعرض صور الكاميرا", "from": "This TV cannot play camera video, so it shows the camera's pictures"},
  "ha.picker.videoChip": {"text": "كاميرات بفيديو", "from": "Video cameras"},

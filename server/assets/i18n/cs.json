@@ -4743,6 +4743,7 @@
  "ha.picker.video": {"from": "Video", "text": "Video"},
  "ha.picker.videoChip": {"from": "Video cameras", "text": "Kamery s videem"},
  "ha.picker.videoTitle": {"from": "Plays as video on this TV", "text": "Na této televizi se přehraje jako video"},
+ "ha.picker.videoNativeTitle": {"text":"Přehrává se na tomto televizoru jako video přes WebRTC nebo HLS na celou obrazovku","from":"Plays as video on this TV over WebRTC, or HLS in full screen"},
  "habar.hint.watch": {"from": "OK to watch", "text": "OK pro sledování"},
  "home.letLgHome": {"from": "Let LG’s Home open at power-on", "text": "Nechat při zapnutí otevřít Domovskou obrazovku LG"},
  "home.letLgHomeDesc": {"from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on.", "text": "S vypnutým Quick Start+ Glasshouse zabrání otevření Domovské obrazovky LG při zapnutí televize, takže se neukáže dřív než Glasshouse Home. Televize se pak spustí na posledním vstupu, což může zapnout připojené zařízení. Zapnuto nechá Domovskou obrazovku LG otevřít jako první, pokud je zapnuté Otevřít Home při zapnutí."},

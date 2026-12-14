@@ -2713,6 +2713,8 @@ function handleRequest(req, res) {
         entities: r.entities || [],
         // Whether this TV plays a camera's video, for the picker's labels.
         tvVideo: !!(haCameraModule && haCameraModule.videoOnTv && haCameraModule.videoOnTv()),
+        tvVideoNativeOnly: !!(haCameraModule && haCameraModule.videoOnTv && haCameraModule.videoOnTv() &&
+          haCameraModule.canvasVideoOnTv && !haCameraModule.canvasVideoOnTv()),
         error: r.error
       }));
     });
@@ -3650,6 +3652,8 @@ function handleRequest(req, res) {
       res.on('finish', function () { clearInterval(camWatch); });
       return haEntityModule.streamCamera(camEntity, req, res, function (err) {
         if (err) { clearInterval(camWatch); console.log('hacamera: ' + camEntity + ': ' + err); }
+      }, function () {
+        haCameraModule.noteMjpegFrame(camToken);
       });
     }
     // Home Assistant's HLS stream of the card's camera, the page's video once

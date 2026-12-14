@@ -4205,6 +4205,7 @@
  "ha.picker.video": {"text": "Video", "from": "Video"},
  "ha.picker.stills": {"text": "Endast stillbilder", "from": "Stills only"},
  "ha.picker.videoTitle": {"text": "Spelas som video på den här tv:n", "from": "Plays as video on this TV"},
+ "ha.picker.videoNativeTitle": {"text":"Spelas upp som video på den här TV:n via WebRTC, eller HLS i helskärm","from":"Plays as video on this TV over WebRTC, or HLS in full screen"},
  "ha.picker.stillsTitle": {"text": "Home Assistant har ingen videoström för den här kameran, så tv:n visar dess bilder", "from": "Home Assistant has no video stream for this camera, so the TV shows its pictures"},
  "ha.picker.stillsTvTitle": {"text": "Den här tv:n kan inte spela kameravideo, så den visar kamerans bilder", "from": "This TV cannot play camera video, so it shows the camera's pictures"},
  "ha.picker.videoChip": {"text": "Kameror med video", "from": "Video cameras"},

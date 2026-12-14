@@ -4225,6 +4225,7 @@
  "ha.picker.video": {"text": "Video", "from": "Video"},
  "ha.picker.stills": {"text": "Solo immagini", "from": "Stills only"},
  "ha.picker.videoTitle": {"text": "Riprodotta come video su questo televisore", "from": "Plays as video on this TV"},
+ "ha.picker.videoNativeTitle": {"text":"Riprodotto come video su questa TV tramite WebRTC o HLS a schermo intero","from":"Plays as video on this TV over WebRTC, or HLS in full screen"},
  "ha.picker.stillsTitle": {"text": "Home Assistant non ha un flusso video per questa telecamera, quindi il televisore ne mostra le immagini", "from": "Home Assistant has no video stream for this camera, so the TV shows its pictures"},
  "ha.picker.stillsTvTitle": {"text": "Questo televisore non può riprodurre video delle telecamere, quindi mostra le immagini della telecamera", "from": "This TV cannot play camera video, so it shows the camera's pictures"},
  "ha.picker.videoChip": {"text": "Telecamere con video", "from": "Video cameras"},
