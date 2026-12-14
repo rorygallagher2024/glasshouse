@@ -265,6 +265,10 @@ Other things:
 
 * **It shows black** but is not greyed out: see
   [Checking before you copy](#checking-before-you-copy).
+* **`.webp` images do not show on webOS 4**: webOS 4's Qt 5 does not ship
+  `libqwebp.so` (only PNG, BMP, JPEG, GIF and ICO work in QML `Image`). Use
+  PNG or JPEG for webOS 4 support, or set `"requires": { "webos": 5 }` in
+  `saver.json`.
 * **Every one but LG's is greyed out**: on webOS 12 and later, screen savers
   other than LG's are held back until turned on in the tab, after a warning.
 * **A change does not show**: pick it again.

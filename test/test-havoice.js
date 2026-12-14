@@ -16,14 +16,22 @@ fs.mkdirSync(dir);
 var bin = path.join(dir, 'voiceinput');
 fs.writeFileSync(bin, '');
 
-var states, lunaCalls, subs, runs, sockets, configured;
+// webOS 4: lginput2 instead of LG's voice input, and its voice buffer in a folder of its own.
+var mrcuBin = path.join(dir, 'lginput2');
+fs.writeFileSync(mrcuBin, '');
+var shmDir = path.join(dir, 'shm');
+fs.mkdirSync(shmDir);
+var shmFile = path.join(shmDir, 'libMRCU-shm-0');
+
+var states, lunaCalls, subs, runs, sockets, configured, answers;
 function reset() {
-  states = []; lunaCalls = []; subs = []; runs = []; sockets = []; configured = true;
+  states = []; lunaCalls = []; subs = []; runs = []; sockets = []; configured = true; answers = {};
 }
 function luna(uri, params, cb) {
   lunaCalls.push({ uri: uri, params: params });
   if (uri === 'com.webos.service.config/setConfigs') states.push(JSON.parse(JSON.stringify(params.configs[haVoice.VOICE_KEY])));
-  setTimeout(function () { cb({ returnValue: true }); }, 0);
+  var answer = answers[uri] || { returnValue: true };
+  setTimeout(function () { cb(answer); }, 0);
 }
 function Subscription(uri, payload, appId, handlers) {
   this.uri = uri; this.payload = payload; this.handlers = handlers; this.started = false; this.stopped = false;
@@ -70,6 +78,9 @@ function next() {
   if (!fn) {
     haVoice._stop();
     fs.unlinkSync(bin);
+    fs.unlinkSync(mrcuBin);
+    if (fs.existsSync(shmFile)) fs.unlinkSync(shmFile);
+    fs.rmdirSync(shmDir);
     fs.rmdirSync(dir);
     return console.log('ALL test-havoice.js assertions passed!');
   }
@@ -262,6 +273,92 @@ step(function (done) {
         });
       });
     });
+  });
+});
+
+// webOS 4 (a B8): no voice input, so the microphone comes through lginput2's
+// voice buffer. The status subscription, then "alloc" for the buffer's name,
+// then sendCommand 0; each "sending" is read from the buffer, the release
+// sends sendCommand 1, and "free" is never sent, as the buffer is nlp's too.
+function initMrcu(extra) {
+  var o = { luna: luna, subscription: Subscription, ha: ha, voiceInputBin: path.join(dir, 'none'), mrcuBin: mrcuBin, shmDir: shmDir, mrcuStartDelayMs: 0, connect: connect, micRetryMs: 30 };
+  Object.keys(extra || {}).forEach(function (k) { o[k] = extra[k]; });
+  haVoice.init(o);
+  answers['com.webos.service.mrcu/voice/setSharedMemory'] = { returnValue: true, shm_name: 'libMRCU-shm-0', shm_size: 3072 };
+  fs.writeFileSync(shmFile, pcm(1536, 0));
+}
+function mrcuUris() { return lunaCalls.map(function (c) { return c.uri + ' ' + JSON.stringify(c.params); }).filter(function (u) { return /mrcu/.test(u); }); }
+
+step(function (done) {
+  initMrcu();
+  assert.strictEqual(haVoice.supported(), true, 'lginput2 is a way to the microphone on webOS 4');
+  haVoice.press(31, function (r) {
+    assert.ok(r.ok);
+    settle(function () {
+      assert.strictEqual(subs[0].uri, 'com.webos.service.mrcu/voice/subscribeAudioStatus');
+      assert.deepEqual(subs[0].payload, { subscribe: true });
+      assert.ok(subs[0].started);
+      assert.deepEqual(mrcuUris(), [
+        'com.webos.service.mrcu/voice/setSharedMemory {"command":"alloc"}',
+        'com.webos.service.mrcu/voice/sendCommand {"command":0}'
+      ], 'the buffer is asked for, then the remote told to stream');
+      subs[0].handlers.message({ returnValue: true, state: 'start', audioSize: 0 });
+      assert.strictEqual(runs[0].audio.length, 0, 'the start carries no audio');
+      for (var i = 0; i < 8; i++) {
+        fs.writeFileSync(shmFile, pcm(1536, 4000 + i));
+        subs[0].handlers.message({ returnValue: true, state: 'sending', audioSize: 3072 });
+      }
+      assert.strictEqual(runs[0].audio.length, 8, 'each block goes to Home Assistant as it comes');
+      assert.strictEqual(runs[0].audio[0].length, 3072);
+      assert.strictEqual(runs[0].audio[0].readInt16LE(0), -4000, 'read from the buffer');
+      assert.strictEqual(runs[0].audio[7].readInt16LE(2), 4007, 'and copied, not the buffer read into next');
+      var card = haVoice.cardState();
+      assert.ok(card.ok && card.card && card.card.state === 'listening', 'the card\'s state is there for the bar\'s app (webOS 4)');
+      assert.ok(card.labels.listening && card.labels.thinking);
+      settle(function () {
+        assert.ok(states.some(function (st) { return st.state === 'listening' && st.level > 0.5; }), 'the voice\'s level reaches the card');
+        haVoice.release(31, function () {
+          assert.ok(runs[0].ended, 'the release ends the speech');
+          assert.ok(subs[0].stopped, 'and the status subscription');
+          settle(function () {
+            var uris = mrcuUris();
+            assert.strictEqual(uris[uris.length - 1], 'com.webos.service.mrcu/voice/sendCommand {"command":1}', 'the remote is told to stop');
+            assert.ok(!uris.some(function (u) { return /free/.test(u); }), 'the buffer is never freed');
+            console.log('  ✓ webOS 4: the remote\'s audio comes from lginput2\'s buffer, and the buffer is left for LG\'s voice search');
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
+step(function (done) {
+  initMrcu();
+  haVoice.press(33, function () { settle(function () {
+    for (var i = 0; i < 8; i++) {
+      fs.writeFileSync(shmFile, pcm(1536, 3000));
+      subs[0].handlers.message({ returnValue: true, state: 'sending', audioSize: 3072 });
+    }
+    subs[0].handlers.message({ returnValue: true, state: 'sending', audioSize: 0 });
+    assert.ok(runs[0].ended, 'the remote stopping by itself ends the speech, key still down');
+    assert.ok(subs[0].stopped);
+    console.log('  ✓ webOS 4: the remote\'s own stop ends the speech');
+    done();
+  }); });
+});
+
+step(function (done) {
+  initMrcu({ micWaitMs: 100 });
+  answers['com.webos.service.mrcu/voice/setSharedMemory'] = { returnValue: true, shm_name: '../../etc/passwd', shm_size: 3072 };
+  haVoice.press(35, function () {
+    setTimeout(function () {
+      assert.strictEqual(last().state, 'error', 'a buffer name that is not lginput2\'s is never opened');
+      assert.ok(/microphone/i.test(last().reply));
+      assert.ok(runs[0].stopped);
+      console.log('  ✓ webOS 4: a buffer that is not lginput2\'s shows as an error');
+      done();
+    }, 300);
   });
 });
 

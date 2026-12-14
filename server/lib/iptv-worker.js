@@ -406,7 +406,7 @@ function xtreamStreamUrl(src, id, ext) {
  * provider keeps (catch-up), on Xtream.
  */
 function indexLine(e) {
-  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '');
+  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
     parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || ''].join('\t');
 }
@@ -453,11 +453,40 @@ function playlistJob(cb) {
   var src = job.source;
   if (src.kind === 'xtream') return xtreamPlaylist(src, cb);
   if (src.kind === 'enigma2') return enigma2Playlist(src, cb);
+  if (src.kind === 'hdhomerun') return hdhomerunPlaylist(src, cb);
   m3uPlaylist(src, cb);
 }
 
 function m3uPlaylist(src, cb) {
   readM3uFeeds([{ url: src.url }], 'm3u', cb);
+}
+
+function hdhomerunPlaylist(src, cb) {
+  var text = '', host = urlLib.parse(src.server).hostname;
+  download(src.server + '/lineup.json', { maxBytes: 1024 * 1024, timeoutS: 20 }, {
+    push: function (chunk) { text += chunk; }, end: function () {}
+  }, function (err) {
+    if (err) return cb(err);
+    var lineup;
+    try { lineup = JSON.parse(text); } catch (e) { return cb(fail('format')); }
+    if (!Array.isArray(lineup)) return cb(fail('format'));
+    var lines = ['#EXTM3U'], seen = Object.create(null);
+    lineup.forEach(function (channel) {
+      if (!channel || channel.DRM || typeof channel.URL !== 'string' || typeof channel.GuideName !== 'string') return;
+      var number = String(channel.GuideNumber || '');
+      if (!/^\d{1,5}(?:\.\d{1,4})?$/.test(number) || seen[number]) return;
+      var link = urlLib.parse(channel.URL);
+      if (link.protocol !== 'http:' || link.hostname !== host || link.auth ||
+          link.pathname !== '/auto/v' + number) return;
+      var name = channel.GuideName.replace(/[\r\n\t\u0000]/g, ' ').trim();
+      if (!name) return;
+      seen[number] = channel.VideoCodec === 'MPEG2' ? 'mpeg2' : 'other';
+      lines.push('#EXTINF:-1 tvg-chno="' + number + '",' + name, link.href);
+    });
+    readM3uFeeds([{ text: lines.join('\n') + '\n', fix: function (e) {
+      e.mpeg2 = seen[e.number] === 'mpeg2';
+    } }], 'hdhomerun', cb);
+  });
 }
 
 /*
@@ -486,10 +515,16 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var digest = parse.urlDigest(e.url), hint = parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : ''),
+        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
         e.shift || '', e.url.replace(/[\t\n]/g, '')].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
+    if (feed.text !== undefined) {
+      reader.push(feed.text);
+      reader.end();
+      sawHeader = !!reader.seenHeader;
+      return readFeed();
+    }
     download(feed.url, { maxBytes: CEIL.downloadBytes, timeoutS: 600, auth: feed.auth }, {
       push: function (s) { reader.push(s); },
       end: function () { reader.end(); }
@@ -526,7 +561,7 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var key = keys[i++];
       var total = dupeCount[p[2]];
       var e = { key: key, group: p[4], name: p[5], number: p[6], tvgId: p[7], logo: p[8],
-        headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1,
+        headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1, mpeg2: p[9].indexOf('2') !== -1,
         dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10] };
       if (e.headers) flagged.headers++;
       if (e.drm) flagged.drm++;
@@ -898,6 +933,7 @@ function selectJob(cb) {
       unsupported: e.flags.indexOf('u') !== -1, dupe: e.dupe, shift: e.shift || 0 };
     if (e.archive) channels[k].archive = e.archive;
     if (e.flags.indexOf('r') !== -1) channels[k].radio = true;
+    if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
   });
   (job.favs || []).forEach(logoFor);
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });

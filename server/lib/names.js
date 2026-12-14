@@ -374,6 +374,13 @@ function soundOutput(raw) {
   };
 }
 
+// The live state has display names, the audio service has route ids. The TV
+// can report the same Bluetooth output for headphones and speakers.
+function headphoneOutput(raw) {
+  var name = soundOutput(raw).display;
+  return /^(TV Speaker \+ )?(Headphones?( \/ AUX)?|Bluetooth|Bt Audio)$/i.test(name);
+}
+
 /*
  * The format of the sound being played, as the audio service's
  * tv/getAudioInputProperty names it: a C2 (webOS 9.2) gave pcm for an HDMI
@@ -522,6 +529,7 @@ module.exports = {
   pictureMode: pictureMode,
   SOUND_OUTPUTS: SOUND_OUTPUTS,
   soundOutput: soundOutput,
+  headphoneOutput: headphoneOutput,
   audioCodec: audioCodec,
   audioImmersive: audioImmersive,
   LOGO_DIMMING: LOGO_DIMMING,

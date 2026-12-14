@@ -22,6 +22,8 @@ var MAX_BYTES = 65536;
 // Every entity with all its attributes: 2.2 MB for one install, under 4 MB for
 // 4,557 entities in another. Parsed whole, so it is held in memory at once.
 var MAX_LIST_BYTES = 8 * 1024 * 1024;
+// A day's history for an entity card, at most: parsed on the TV.
+var HISTORY_MAX_BYTES = 2 * 1024 * 1024;
 var WS_BACKOFF_MS = 2000;
 var WS_MAX_BACKOFF_MS = 30000;
 // How long a watched entity's cache entry is kept once nothing has asked for
@@ -523,6 +525,18 @@ function cameraWebRtcConfig(entityId, cb) {
   wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: entityId }, cb);
 }
 
+/*
+ * How Home Assistant's dashboard can play a camera (camera/capabilities):
+ * cb('', types), types such as ['hls', 'web_rtc'], or cb(why).
+ */
+function cameraStreamTypes(entityId, cb) {
+  wsCommand({ type: 'camera/capabilities', entity_id: entityId }, function (err, result) {
+    if (err) return cb(err);
+    var types = result && result.frontend_stream_types;
+    cb('', Array.isArray(types) ? types.filter(function (t) { return typeof t === 'string'; }) : []);
+  });
+}
+
 // The files of Home Assistant's HLS stream, as it names them in its playlists.
 var HLS_WAIT_MS = 30000;
 var HLS_FILE = /^(master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(\.\d+)?\.m4s)$/;
@@ -575,7 +589,7 @@ function relayHls(folder, file, query, req, res) {
 function fromCache(entityId) {
   var hit = cache[entityId];
   if (!hit) return null;
-  return { ok: true, entity: entityId, state: hit.state, attributes: hit.attributes, updated: hit.updated };
+  return { ok: true, entity: entityId, state: hit.state, attributes: hit.attributes, updated: hit.updated, changed: hit.changed || '' };
 }
 
 // Whether read() may answer entityId from the cache rather than asking Home
@@ -608,12 +622,14 @@ function fetchAndCache(entityId, cb) {
       entity: entityId,
       state: body.state,
       attributes: body.attributes && typeof body.attributes === 'object' ? body.attributes : {},
-      updated: typeof body.last_updated === 'string' ? body.last_updated : ''
+      updated: typeof body.last_updated === 'string' ? body.last_updated : '',
+      // When the state itself last changed, as Home Assistant's card shows it.
+      changed: typeof body.last_changed === 'string' ? body.last_changed : ''
     };
     // A change pushed while this request was out is newer than its answer.
     var held = cache[entityId];
     if (held && held.updated && entity.updated && held.updated > entity.updated) return cb(fromCache(entityId));
-    cache[entityId] = { state: entity.state, attributes: entity.attributes, updated: entity.updated };
+    cache[entityId] = { state: entity.state, attributes: entity.attributes, updated: entity.updated, changed: entity.changed };
     cb(entity);
   });
 }
@@ -716,51 +732,80 @@ function encodeWsFrame(payload, opcode) {
  * joined; it returns false once the socket is no use.
  */
 function WsFrameReader(onFrame) {
-  this.buffer = allocBuffer(0);
+  // Two header bytes, up to eight length bytes and an optional four-byte mask.
+  this.header = allocBuffer(14);
+  this.headerUsed = 0;
+  this.headerSize = 2;
+  this.payload = null;
+  this.used = 0;
   this.fragments = [];
   this.fragmentOpcode = 0;
   this.onFrame = onFrame;
 }
 
-WsFrameReader.prototype.push = function (chunk) {
-  this.buffer = Buffer.concat([this.buffer, chunk]);
-  for (;;) {
-    var b = this.buffer;
-    if (b.length < 2) return true;
-    var finalFragment = (b[0] & 0x80) !== 0;
-    var opcode = b[0] & 0x0f;
-    var masked = (b[1] & 0x80) !== 0;
-    var length = b[1] & 0x7f;
-    var offset = 2;
-    if (length === 126) {
-      if (b.length < 4) return true;
-      length = b.readUInt16BE(2);
-      offset = 4;
-    } else if (length === 127) {
-      if (b.length < 10) return true;
-      if (b.readUInt32BE(2) !== 0 || b.readUInt32BE(6) > MAX_LIST_BYTES) return false;
-      length = b.readUInt32BE(6);
-      offset = 10;
-    }
-    var maskOffset = offset;
-    if (masked) offset += 4;
-    if (b.length < offset + length) return true;
-    var payload = allocBuffer(length);
-    b.copy(payload, 0, offset, offset + length);
-    if (masked) for (var i = 0; i < length; i++) payload[i] ^= b[maskOffset + (i % 4)];
-    this.buffer = b.slice(offset + length);
-    if (opcode >= 8) {
-      if (this.onFrame(opcode, payload) === false) return false;
-    } else {
-      if (opcode !== 0) { this.fragments = []; this.fragmentOpcode = opcode; }
-      this.fragments.push(payload);
-      if (finalFragment) {
-        var whole = Buffer.concat(this.fragments);
-        this.fragments = [];
-        if (this.onFrame(this.fragmentOpcode, whole) === false) return false;
-      }
-    }
+WsFrameReader.prototype.startFrame = function () {
+  var b = this.header;
+  var length = b[1] & 0x7f;
+  if (length === 126) length = b.readUInt16BE(2);
+  else if (length === 127) {
+    if (b.readUInt32BE(2) !== 0) return false;
+    length = b.readUInt32BE(6);
   }
+  if (length > MAX_LIST_BYTES) return false;
+  this.payload = allocBuffer(length);
+  this.used = 0;
+  return true;
+};
+
+WsFrameReader.prototype.finishFrame = function () {
+  var b = this.header, payload = this.payload;
+  var finalFragment = (b[0] & 0x80) !== 0;
+  var opcode = b[0] & 0x0f;
+  if (b[1] & 0x80) {
+    var maskOffset = this.headerSize - 4;
+    for (var i = 0; i < payload.length; i++) payload[i] ^= b[maskOffset + (i % 4)];
+  }
+  this.payload = null;
+  this.headerUsed = 0;
+  this.headerSize = 2;
+
+  // Control frames can arrive between the parts of a fragmented message.
+  if (opcode >= 8) return this.onFrame(opcode, payload) !== false;
+  if (opcode !== 0) {
+    this.fragments.length = 0;
+    this.fragmentOpcode = opcode;
+    if (finalFragment) return this.onFrame(opcode, payload) !== false;
+  }
+  this.fragments.push(payload);
+  if (!finalFragment) return true;
+  var whole = Buffer.concat(this.fragments);
+  this.fragments = [];
+  return this.onFrame(this.fragmentOpcode, whole) !== false;
+};
+
+WsFrameReader.prototype.push = function (chunk) {
+  var at = 0;
+  while (at < chunk.length) {
+    if (!this.payload) {
+      while (this.headerUsed < this.headerSize) {
+        if (at === chunk.length) return true;
+        this.header[this.headerUsed++] = chunk[at++];
+        if (this.headerUsed === 2) {
+          var size = this.header[1] & 0x7f;
+          this.headerSize += size === 126 ? 2 : size === 127 ? 8 : 0;
+          if (this.header[1] & 0x80) this.headerSize += 4;
+        }
+      }
+      if (!this.startFrame()) return false;
+    }
+    // Fill one frame across reads instead of copying the prefix again on every chunk.
+    var count = Math.min(chunk.length - at, this.payload.length - this.used);
+    if (count) chunk.copy(this.payload, this.used, at, at + count);
+    this.used += count;
+    at += count;
+    if (this.used === this.payload.length && !this.finishFrame()) return false;
+  }
+  return true;
 };
 
 function wsSend(socket, message) {
@@ -919,7 +964,8 @@ function wsHandleEvent(message) {
   cache[entityId] = {
     state: newState.state,
     attributes: newState.attributes && typeof newState.attributes === 'object' ? newState.attributes : {},
-    updated: typeof newState.last_updated === 'string' ? newState.last_updated : ''
+    updated: typeof newState.last_updated === 'string' ? newState.last_updated : '',
+    changed: typeof newState.last_changed === 'string' ? newState.last_changed : ''
   };
 }
 
@@ -988,13 +1034,16 @@ function wsConnect() {
       }
       return true;
     });
-    socket.on('data', function (chunk) { reader.push(chunk); });
+    function receive(chunk) {
+      if (!reader.push(chunk) && ws === socket) wsScheduleReconnect();
+    }
+    socket.on('data', receive);
     socket.on('error', wsScheduleReconnect);
     socket.on('close', wsScheduleReconnect);
     // Bytes the server wrote right after its 101 response can arrive in the
     // same packet, already consumed by the HTTP parser rather than left for
     // a 'data' event.
-    if (head && head.length) reader.push(head);
+    if (head && head.length) receive(head);
   });
   req.on('response', function (res) { res.resume(); wsScheduleReconnect(); });
   req.on('error', wsScheduleReconnect);
@@ -1168,7 +1217,7 @@ function readMany(ids, cb) {
     (function (id) {
       read(id, function (r) {
         if (r.ok) {
-          out[id] = { state: r.state, attributes: r.attributes, updated: r.updated };
+          out[id] = { state: r.state, attributes: r.attributes, updated: r.updated, changed: r.changed };
         } else {
           errors[id] = r.error || 'Home Assistant did not answer';
         }
@@ -1214,9 +1263,99 @@ function callService(domain, service, data, cb) {
   });
 }
 
+/*
+ * history(entityId, sinceMs, attributes, cb) - cb({ ok: true, changes: [[ms, state], ...] })
+ * with the entity's state at sinceMs and each change after it, oldest first,
+ * from Home Assistant's recorder (GET /api/history/period), without
+ * attributes. With attributes named, as a climate entity's
+ * current_temperature and temperature, it is asked with them, Home
+ * Assistant's significant changes only, and series.<name> holds each one's
+ * changes the same way. A sensor read every 30 s gives about 2,900 changes
+ * a day. untilMs, where given, ends the period. An answer over
+ * HISTORY_MAX_BYTES is refused rather than parsed.
+ */
+function history(entityId, sinceMs, attributes, cb, untilMs) {
+  if (typeof attributes === 'function') { untilMs = cb; cb = attributes; attributes = []; }
+  cb = cb || function () {};
+  attributes = Array.isArray(attributes) ? attributes : [];
+  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) {
+    return cb({ ok: false, error: 'not an entity id: ' + String(entityId).slice(0, 60) });
+  }
+  if (!configured()) {
+    return cb({
+      ok: false,
+      error: msg('srv.ha.notConfiguredWhere', 'Home Assistant is not configured: set it in the MQTT tab or config.json')
+    });
+  }
+  var start = new Date(sinceMs).toISOString();
+  requestHaJson(cfg.url + '/api/history/period/' + encodeURIComponent(start) +
+    '?filter_entity_id=' + encodeURIComponent(entityId) + (attributes.length ? '' : '&minimal_response&no_attributes') +
+    (untilMs ? '&end_time=' + encodeURIComponent(new Date(untilMs).toISOString()) : ''), cfg.token, {
+    maxBytes: HISTORY_MAX_BYTES,
+    label: entityId + ' history',
+    entityId: entityId
+  }, function (r) {
+    if (!r.ok) return cb(r);
+    var list = Array.isArray(r.body) && Array.isArray(r.body[0]) ? r.body[0] : [];
+    var changes = [], series = {}, a;
+    for (a = 0; a < attributes.length; a++) series[attributes[a]] = [];
+    var add = function (into, at, value) {
+      if (into.length && into[into.length - 1][1] === value) return;
+      into.push([Math.max(at, sinceMs), value]);
+    };
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!e || typeof e.state !== 'string') continue;
+      var changedAt = typeof e.last_changed === 'string' ? Date.parse(e.last_changed) : NaN;
+      if (isFinite(changedAt)) add(changes, changedAt, e.state);
+      // An attribute moves without the state: last_changed stays, last_updated does not.
+      var updatedAt = typeof e.last_updated === 'string' ? Date.parse(e.last_updated) : changedAt;
+      if (!isFinite(updatedAt)) continue;
+      var attrs = e.attributes && typeof e.attributes === 'object' ? e.attributes : {};
+      for (a = 0; a < attributes.length; a++) {
+        var v = attrs[attributes[a]];
+        add(series[attributes[a]], updatedAt, v === undefined || v === null ? 'unavailable' : String(v));
+      }
+    }
+    cb({ ok: true, changes: changes, series: series });
+  });
+}
+
+/*
+ * statistics(entityId, sinceMs, cb) - a reading's 5-minute means from Home
+ * Assistant's long-term statistics (recorder/statistics_during_period, over
+ * the socket): cb({ ok: true, changes: [[ms, value], ...] }), 288 for a day,
+ * where history() would bring every reading. Only an entity with a
+ * state_class has them: cb({ ok: false }) otherwise, and without the socket.
+ */
+function statistics(entityId, sinceMs, cb) {
+  cb = cb || function () {};
+  if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not an entity id' });
+  wsCommand({
+    type: 'recorder/statistics_during_period',
+    start_time: new Date(sinceMs).toISOString(),
+    statistic_ids: [entityId],
+    period: '5minute',
+    types: ['mean']
+  }, function (err, result) {
+    var rows = !err && result && Array.isArray(result[entityId]) ? result[entityId] : [];
+    var changes = [];
+    for (var i = 0; i < rows.length; i++) {
+      // start is milliseconds from Home Assistant 2023.3 on, a time before.
+      var at = typeof rows[i].start === 'number' ? rows[i].start : Date.parse(rows[i].start);
+      if (!isFinite(at) || typeof rows[i].mean !== 'number') continue;
+      changes.push([Math.max(at, sinceMs), String(rows[i].mean)]);
+    }
+    cb(changes.length ? { ok: true, changes: changes } : { ok: false, error: err || 'no statistics' });
+  });
+}
+
 module.exports = {
+  WsFrameReader: WsFrameReader,
   init: init,
   read: read,
+  history: history,
+  statistics: statistics,
   readMany: readMany,
   list: list,
   callService: callService,
@@ -1227,6 +1366,7 @@ module.exports = {
   assistPipelines: assistPipelines,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
+  cameraStreamTypes: cameraStreamTypes,
   relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,
