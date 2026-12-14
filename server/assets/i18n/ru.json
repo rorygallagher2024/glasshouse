@@ -5009,5 +5009,13 @@
   "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Эту заставку нельзя посмотреть на ТВ в режиме предпросмотра."},
   "ss.closePreview": {"from": "Close preview", "text": "Закрыть предпросмотр"},
   "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Посмотреть {name} на ТВ"},
-  "ss.previewOnTv": {"from": "Preview on TV", "text": "Предпросмотр на ТВ"}
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Предпросмотр на ТВ"},
+  "home.snow": {"text": "Снег", "from": "Snow"},
+  "home.snow.december": {"text": "В декабре", "from": "In December"},
+  "home.snow.off": {"text": "Выкл.", "from": "Off"},
+  "home.snow.on": {"text": "Всегда", "from": "Always"},
+  "home.snow.weather": {"text": "Когда идёт снег", "from": "When it snows"},
+  "home.snowDesc": {"text": "Снежинки медленно падают поверх Home, каждая в своём темпе и своего размера. «Когда идёт снег» следует погоде на Home из Home Assistant или интернета и прекращается вместе со снегом.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+  "home.snowSettle": {"text": "Снег ложится на плитки", "from": "Snow settles on the tiles"},
+  "home.snowSettleDesc": {"text": "Пока на Home идёт снег, за пять минут на значках и плитках собирается немного снега, и под заставкой тоже, никогда поверх названий. Он исчезает при выходе из Home. При −5° и холоднее под значками вырастают и сосульки.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

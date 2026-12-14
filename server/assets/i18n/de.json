@@ -1607,5 +1607,13 @@
   "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Für diesen Bildschirmschoner ist keine Vorschau auf dem TV möglich."},
   "ss.closePreview": {"from": "Close preview", "text": "Vorschau schließen"},
   "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Vorschau für {name} auf dem TV"},
-  "ss.previewOnTv": {"from": "Preview on TV", "text": "Vorschau auf dem TV"}
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Vorschau auf dem TV"},
+  "home.snow": {"text": "Schnee", "from": "Snow"},
+  "home.snow.december": {"text": "Im Dezember", "from": "In December"},
+  "home.snow.off": {"text": "Aus", "from": "Off"},
+  "home.snow.on": {"text": "Immer", "from": "Always"},
+  "home.snow.weather": {"text": "Wenn es schneit", "from": "When it snows"},
+  "home.snowDesc": {"text": "Schneeflocken schweben langsam über Home herab, jede in eigenem Tempo und eigener Größe. „Wenn es schneit“ folgt dem Wetter auf Home, aus Home Assistant oder dem Internet, und hört auf, wenn es aufhört.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+  "home.snowSettle": {"text": "Schnee bleibt auf den Kacheln liegen", "from": "Snow settles on the tiles"},
+  "home.snowSettleDesc": {"text": "Während es auf Home schneit, sammelt sich über fünf Minuten etwas Schnee auf den Symbolen und Kacheln, auch unter dem Bildschirmschoner, nie über ihren Namen. Er verschwindet, wenn Home verlassen wird. Bei −5° oder kälter wachsen auch Eiszapfen unter den Symbolen.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

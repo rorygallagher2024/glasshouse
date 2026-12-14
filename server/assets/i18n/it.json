@@ -4890,5 +4890,13 @@
   "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Non è possibile visualizzare l’anteprima di questo salvaschermo sulla TV."},
   "ss.closePreview": {"from": "Close preview", "text": "Chiudi anteprima"},
   "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Mostra {name} sulla TV"},
-  "ss.previewOnTv": {"from": "Preview on TV", "text": "Anteprima sulla TV"}
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Anteprima sulla TV"},
+  "home.snow": {"text": "Neve", "from": "Snow"},
+  "home.snow.december": {"text": "A dicembre", "from": "In December"},
+  "home.snow.off": {"text": "Disattivata", "from": "Off"},
+  "home.snow.on": {"text": "Sempre", "from": "Always"},
+  "home.snow.weather": {"text": "Quando nevica", "from": "When it snows"},
+  "home.snowDesc": {"text": "Fiocchi di neve scendono lentamente su Home, ognuno con il suo ritmo e la sua dimensione. «Quando nevica» segue il meteo di Home, da Home Assistant o da internet, e si ferma quando smette.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+  "home.snowSettle": {"text": "La neve si posa sui riquadri", "from": "Snow settles on the tiles"},
+  "home.snowSettleDesc": {"text": "Mentre nevica su Home, un po' di neve si accumula su icone e riquadri in cinque minuti, anche sotto il salvaschermo, mai sui nomi. Sparisce quando si esce da Home. A −5° o meno crescono anche ghiaccioli sotto le icone.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

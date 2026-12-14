@@ -4876,5 +4876,13 @@
   "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "لا يمكن معاينة شاشة التوقف هذه على التلفزيون."},
   "ss.closePreview": {"from": "Close preview", "text": "إغلاق المعاينة"},
   "ss.previewNamed": {"from": "Preview {name} on TV", "text": "معاينة {name} على التلفزيون"},
-  "ss.previewOnTv": {"from": "Preview on TV", "text": "معاينة على التلفزيون"}
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "معاينة على التلفزيون"},
+  "home.snow": {"text": "الثلج", "from": "Snow"},
+  "home.snow.december": {"text": "في ديسمبر", "from": "In December"},
+  "home.snow.off": {"text": "إيقاف", "from": "Off"},
+  "home.snow.on": {"text": "دائمًا", "from": "Always"},
+  "home.snow.weather": {"text": "عند تساقط الثلج", "from": "When it snows"},
+  "home.snowDesc": {"text": "تتساقط رقاقات الثلج ببطء فوق Home، كلٌّ بسرعته وحجمه. يتبع «عند تساقط الثلج» الطقس في Home، من Home Assistant أو الإنترنت، ويتوقف عند توقف الثلج.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
+  "home.snowSettle": {"text": "يتراكم الثلج على المربعات", "from": "Snow settles on the tiles"},
+  "home.snowSettleDesc": {"text": "أثناء تساقط الثلج في Home، يتراكم قليل من الثلج على الأيقونات والمربعات خلال خمس دقائق، حتى تحت شاشة التوقف، دون أن يغطي أسماءها أبدًا. ويختفي عند مغادرة Home. عند −5° أو أبرد، تنمو أيضًا رقاقات جليدية متدلية تحت الأيقونات.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
 }

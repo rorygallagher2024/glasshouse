@@ -4983,5 +4983,13 @@
   "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Náhled tohoto spořiče obrazovky nelze na TV zobrazit."},
   "ss.closePreview": {"from": "Close preview", "text": "Zavřít náhled"},
   "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Zobrazit náhled spořiče {name} na TV"},
-  "ss.previewOnTv": {"from": "Preview on TV", "text": "Náhled na TV"}
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Náhled na TV"},
+  "home.snow": {"from": "Snow", "text": "Sníh"},
+  "home.snow.december": {"from": "In December", "text": "V prosinci"},
+  "home.snow.off": {"from": "Off", "text": "Vypnuto"},
+  "home.snow.on": {"from": "Always", "text": "Vždy"},
+  "home.snow.weather": {"from": "When it snows", "text": "Když sněží"},
+  "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Sněhové vločky pomalu padají přes Home, každá svým tempem a velikostí. „Když sněží“ se řídí počasím na Home, z Home Assistant nebo z internetu, a skončí, když přestane sněžit."},
+  "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Sníh zůstává na dlaždicích"},
+  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Když na Home sněží, na ikonách a dlaždicích se během pěti minut usadí trochu sněhu, i pod spořičem obrazovky, nikdy přes jejich názvy. Zmizí po opuštění Home. Při −5° nebo méně pod ikonami narostou i rampouchy."}
 }
