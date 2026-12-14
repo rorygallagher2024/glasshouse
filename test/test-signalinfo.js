@@ -175,6 +175,30 @@ add(function (next) {
   });
 });
 
+// Auto: the signal at the moment it is switched on is the baseline, so the first change after it shows; a position change keeps the baseline.
+add(function (next) {
+  setUp();
+  installed = true;
+  current = stats;
+  signalInfo.configure({ enabled: true, mode: 'auto' }, function () {
+    setTimeout(function () {
+      launches = [];
+      signalInfo.start();
+      signalInfo.configure({ corner: 'bl' }, function () {
+        current = JSON.parse(JSON.stringify(stats));
+        current.signal_timing = { width: 1920, height: 1080, refresh_hz: 24 };
+        current.source_frame_rate = { hz: 24, vrr_type: 'off', port: 'HDMI1' };
+        subs[0].handlers.message({});
+        setTimeout(function () {
+          assert.deepStrictEqual(launches, [{ auto: true }], 'the first message after switching on is a change');
+          current = stats;
+          next();
+        }, 20);
+      });
+    }, 20);
+  });
+});
+
 // Off: a change launches nothing.
 add(function (next) {
   setUp();
