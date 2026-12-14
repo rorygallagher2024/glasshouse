@@ -210,15 +210,13 @@ function status(cb) {
         out.mediaPlayersError = (r && r.error) || 'unavailable';
       } else {
         out.mediaPlayers = r.entities.filter(function (e) {
-          return e && typeof e.id === 'string' && MEDIA_PLAYER_ID.test(e.id) && e.playMedia;
+          return e && typeof e.id === 'string' && MEDIA_PLAYER_ID.test(e.id) && e.playMedia && !e.unavailable;
         }).map(function (e) {
           var item = { id: e.id, name: e.name || e.id };
           if (e.area) item.area = e.area;
-          if (e.unavailable) item.unavailable = true;
           return item;
         });
         out.mediaPlayers.sort(function (a, b) {
-          if (!!a.unavailable !== !!b.unavailable) return a.unavailable ? 1 : -1;
           var na = a.name.toLowerCase(), nb = b.name.toLowerCase();
           return na < nb ? -1 : na > nb ? 1 : 0;
         });

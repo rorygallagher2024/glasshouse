@@ -369,6 +369,7 @@ step(function (done) {
     cb({ ok: true, entities: [
       { id: 'light.kitchen', name: 'Kitchen' },
       { id: 'media_player.sonos_living', name: 'Living Room Sonos', area: 'Living Room', playMedia: true },
+      { id: 'media_player.offline_speaker', name: 'Offline Speaker', playMedia: true, unavailable: true },
       { id: 'media_player.dumb_amp', name: 'Dumb Amp' }
     ] });
   };
