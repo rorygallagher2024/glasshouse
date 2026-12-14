@@ -37,7 +37,11 @@ function renderUpdate(d) {
   const inst = q('upd-install'), roll = q('upd-rollback'), chk = q('upd-check');
   updInstalled = d.installed;
   updViaHomebrewChannel = !!d.viaHomebrewChannel;
-  q('upd-title').textContent = t('server.version', 'Version {version}', { version: d.installed });
+  // The release, large; a local build's own part (after +) small beside it.
+  const plus = String(d.installed || '').indexOf('+');
+  q('upd-title').textContent = plus < 0 ? (d.installed || '\u2014') : d.installed.slice(0, plus);
+  q('upd-build').textContent = plus < 0 ? '' : d.installed.slice(plus);
+  q('upd-build').hidden = plus < 0;
 
   const working = d.state === 'checking' || d.state === 'downloading' || d.state === 'installing';
   pill.className = 'pill ' + (d.state === 'error' ? 'bad'
@@ -281,23 +285,40 @@ function renderUpdate(d) {
   }
 }
 
-// What each release since the installed one brings: the summary at the top of
-// its notes. Older releases have none, and are counted instead.
+// Release notes: what each release since the installed one brings, while an
+// update is out, then the installed release and those before it. Each shows
+// the summary at the top of its notes. Newer releases without one are counted.
 function renderWhatsNew(d) {
-  const box = q('upd-new');
+  const box = q('upd-new'), row = q('upd-notes-row');
   if (!box) return;
-  const list = (d.available && d.whatsNew) || [];
-  box.hidden = !list.length;
-  if (!list.length) { box.innerHTML = ''; return; }
-  const more = d.whatsNewMore || 0;
-  box.innerHTML = `<div class="upd-new-h">${esc(t('server.whatsNew', 'What\u2019s new'))}</div>` +
-    list.map(r => `<div class="upd-new-r">
-      <p><span class="upd-new-v">v${esc(r.version)}</span>${esc(r.summary)}</p>
+  const newer = (d.available && d.whatsNew) || [];
+  const recent = d.recent || [];
+  const installed = bareVersion(d.installed);
+  const list = newer.map(r => Object.assign({ tag: 'new' }, r))
+    .concat(recent.map(r => Object.assign({ tag: r.version === installed ? 'installed' : '' }, r)));
+  if (row) row.hidden = !list.length;
+  if (!list.length) { setNotesHtml(box, ''); return; }
+  const more = (d.available && d.whatsNewMore) || 0;
+  const tag = r => r.tag === 'new' ? `<span class="app-badge warn">${esc(t('server.notes.new', 'New'))}</span>`
+    : r.tag === 'installed' ? `<span class="app-badge good">${esc(t('community.installed', 'Installed'))}</span>` : '';
+  setNotesHtml(box, `<div class="upd-new-h">${esc(t('server.releaseNotes', 'Release notes'))}</div>` +
+    list.map(r => `<div class="upd-new-r${r.tag ? ' ' + r.tag : ''}">
+      <div class="upd-new-top"><span class="upd-new-v">v${esc(r.version)}</span>${tag(r)}</div>
+      <p>${esc(r.summary)}</p>
       ${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(t('server.fullNotes', 'Full release notes'))}</a>` : ''}
     </div>`).join('') +
-    (more ? `<div class="upd-new-r"><a href="${esc(REPO + '/releases')}" target="_blank" rel="noopener">${esc(more === 1
+    `<div class="upd-new-more">` + (more ? `<a href="${esc(REPO + '/releases')}" target="_blank" rel="noopener">${esc(more === 1
       ? t('server.whatsNew.moreOne', 'And 1 more release')
-      : t('server.whatsNew.more', 'And {n} more releases', { n: more }))}</a></div>` : '');
+      : t('server.whatsNew.more', 'And {n} more releases', { n: more }))}</a>`
+      : `<a href="${esc(REPO + '/releases')}" target="_blank" rel="noopener">${esc(t('server.allReleases', 'All releases'))}</a>`) + `</div>`);
+}
+
+// The notes are drawn again on every answer: set only when changed, so a
+// link being hovered or a selection is not lost.
+function setNotesHtml(el, html) {
+  if (el.updHtml === html) return;
+  el.innerHTML = html;
+  el.updHtml = html;
 }
 
 function renderServerHealth(dm) {
@@ -314,7 +335,7 @@ function renderServerHealth(dm) {
   if (bMem) {
     if (dm.rss) {
       const rssMb = Math.round(dm.rss / 1048576);
-      bMem.textContent = t('server.health.memBadge', '{n} MB RAM', { n: rssMb });
+      bMem.textContent = t('server.health.memory', '{n} MB of memory', { n: rssMb });
       bMem.title = t('server.health.memTooltip', 'Memory (RSS)');
       bMem.hidden = false;
     } else {
@@ -329,7 +350,7 @@ function renderServerHealth(dm) {
       const upStr = dd ? t('metrics.uptime.days', '{d}d {h}h {m}m', { d: dd, h: hh, m: mm })
         : (hh ? t('metrics.uptime.hours', '{h}h {m}m', { h: hh, m: mm })
         : t('server.health.uptimeMins', '{m}m', { m: mm || 1 }));
-      bUp.textContent = t('server.health.up', 'Up {time}', { time: upStr });
+      bUp.textContent = t('server.health.running', 'Running for {time}', { time: upStr });
       bUp.title = t('server.health.uptimeTooltip', 'Process uptime');
       bUp.hidden = false;
     } else {
@@ -813,14 +834,30 @@ async function saveDashboardPort() {
   }
 }
 
-// Advanced stays open in this browser once opened.
-(function rememberServerAdvanced() {
-  const adv = q('srv-adv');
-  if (!adv) return;
-  try { if (localStorage.getItem('srvAdvOpen') === '1') adv.open = true; } catch (e) {}
-  adv.addEventListener('toggle', () => {
-    try { localStorage.setItem('srvAdvOpen', adv.open ? '1' : '0'); } catch (e) {}
+// The Server tab's sub-tabs: 'general' or 'advanced'. The one last chosen in
+// this browser is shown again; Advanced used to be a section left open here.
+let serverSubView = 'general';
+
+function setServerSubView(view, keep) {
+  serverSubView = view === 'advanced' ? 'advanced' : 'general';
+  const pane = q('serverpane');
+  if (pane) pane.setAttribute('data-server-view', serverSubView);
+  document.querySelectorAll('#server-subnav button[data-server-view]').forEach(b => {
+    b.classList.toggle('on', b.getAttribute('data-server-view') === serverSubView);
   });
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('server-subnav'));
+  if (keep === false) return;
+  try { localStorage.setItem('serverView', serverSubView); } catch (e) {}
+}
+
+(function restoreServerSubView() {
+  let view = null;
+  try {
+    view = localStorage.getItem('serverView');
+    if (!view && localStorage.getItem('srvAdvOpen') === '1') view = 'advanced';
+    localStorage.removeItem('srvAdvOpen');
+  } catch (e) {}
+  if (view) setServerSubView(view, false);
 })();
 
 async function togglePrometheus() {
