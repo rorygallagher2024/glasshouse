@@ -536,6 +536,13 @@ its other end read `connected: true`, `hdmiPlugIn: false`, ports with no cable
 (#1382), as the G3 does. So `connected` tells a cable apart only on a TV where
 some port reports it `false`; the Metrics tab shows such a port as Cable only.
 
+### A receiver with two CEC roles (C1, webOS 6.5.3)
+
+In [#929](https://github.com/rorygallagher2024/glasshouse/issues/929), the
+OLED65C1PUB listed a Sony STR-AN1000 twice at depth 1 on HDMI 2. The entries
+had the same name and physical address (8192, or 2.0.0.0), with logical
+addresses 3 for the tuner and 5 for the audio system.
+
 ### Selecting and waking a source through a receiver (G3, webOS 9.2.2)
 
 LG's installed `InputPicker/Controllers/ConnectionsInterfaces/Interfaces.qml`
