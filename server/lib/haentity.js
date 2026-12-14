@@ -266,7 +266,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
  * The doorbell of the first install measured (a UniFi G4 Doorbell Pro) sent
  * 2 frames a second of about 108 KB, its first byte 0.1 s after the request.
  */
-function streamCamera(entityId, req, res, cb) {
+function streamCamera(entityId, req, res, cb, onFrame) {
   cb = cb || function () {};
   if (!configured()) {
     res.writeHead(503, { 'Content-Type': 'text/plain' });
@@ -305,10 +305,27 @@ function streamCamera(entityId, req, res, cb) {
     }
     done = true;
     upstream.setTimeout(0);
+    var ct = String(up.headers['content-type'] || 'multipart/x-mixed-replace');
     res.writeHead(200, {
-      'Content-Type': up.headers['content-type'] || 'multipart/x-mixed-replace',
+      'Content-Type': ct,
       'Cache-Control': 'no-store'
     });
+    if (typeof onFrame === 'function') {
+      var bm = /boundary=([^;\s]+)/i.exec(ct);
+      var boundary = bm ? bm[1].replace(/^"|"$/g, '') : '';
+      if (boundary) {
+        var tail = '';
+        up.on('data', function (chunk) {
+          var text = tail + chunk.toString('binary');
+          var idx = 0;
+          while ((idx = text.indexOf(boundary, idx)) !== -1) {
+            onFrame();
+            idx += boundary.length;
+          }
+          tail = text.length > boundary.length ? text.slice(text.length - boundary.length) : text;
+        });
+      }
+    }
     piped = up;
     up.pipe(res);
     cb('');

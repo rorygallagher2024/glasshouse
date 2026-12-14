@@ -226,13 +226,34 @@ assert.strictEqual(haCamera.close('door'), true);
 assert.deepEqual(events, [{ event_type: 'closed', id: 'door' }], 'the watched cards were not published');
 console.log('  \u2713 a camera watched from the bar opens large or full screen, and Home Assistant hears nothing of it');
 
-// Video in the card from webOS 23 (8.x), where the browser is Chromium 94.
-haCamera.init({ webos: '4.4.3' });
+// Video in the card: webOS 4-7 uses native <video> (WebRTC in pop-ups and full
+// screen, HLS in full screen); webOS 8+ (Chromium 94) decodes onto a canvas.
+haCamera.init({ webos: '3.9.0' });
 assert.strictEqual(haCamera.videoOnTv(), false);
+assert.strictEqual(haCamera.canvasVideoOnTv(), false);
+haCamera.init({ webos: '4.4.3' });
+assert.strictEqual(haCamera.videoOnTv(), true);
+assert.strictEqual(haCamera.canvasVideoOnTv(), false);
 haCamera.init({ webos: '8.0.0' });
 assert.strictEqual(haCamera.videoOnTv(), true);
+assert.strictEqual(haCamera.canvasVideoOnTv(), true);
 haCamera.init({ webos: '9.2.2' });
 assert.strictEqual(haCamera.videoOnTv(), true);
-console.log('  \u2713 a TV plays camera video from webOS 8');
+assert.strictEqual(haCamera.canvasVideoOnTv(), true);
+console.log('  \u2713 a TV plays camera video from webOS 4 (native) and canvas-decoded from webOS 8');
+
+// Live MJPEG indicator turns true only once multiple multipart frames arrive.
+launches = [];
+haCamera.show({ id: 'mjpeg', camera: 'camera.a' });
+var mjpegTok = tok();
+assert.strictEqual(haCamera.current(mjpegTok).live, false, 'not live before frames arrive');
+haCamera.noteMjpegFrame('0000');
+assert.strictEqual(haCamera.current(mjpegTok).live, false, 'ignores other tokens');
+haCamera.noteMjpegFrame(mjpegTok);
+assert.strictEqual(haCamera.current(mjpegTok).live, false, 'one frame is still a single still');
+haCamera.noteMjpegFrame(mjpegTok);
+assert.strictEqual(haCamera.current(mjpegTok).live, true, 'two frames mark the MJPEG stream live');
+haCamera.close('mjpeg');
+console.log('  \u2713 MJPEG stream marks the card live once multiple frames are relayed');
 
 console.log('\nALL test-hacamera.js assertions passed!\n');

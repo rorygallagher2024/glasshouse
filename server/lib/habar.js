@@ -476,8 +476,9 @@ function tileFor(item, ent, err) {
   // A camera: OK opens its card. Its video where it has a stream and the
   // TV's browser can play it, its stills otherwise.
   if (domain === 'camera') {
+    var hasStream = !!(Number(attrs.supported_features) & 2);
     tile.camera = true;
-    tile.video = !!(cameraFn && cameraFn.videoOnTv() && (Number(attrs.supported_features) & 2));
+    tile.video = !!(cameraFn && cameraFn.videoOnTv() && hasStream);
     tile.full = item.open === 'full';
     tile.valueText = tile.video ? msg('srv.habar.watchLive', 'Watch live') : msg('srv.habar.watchStills', 'View');
     return tile;

@@ -4225,6 +4225,7 @@
  "ha.picker.video": {"text": "Videó", "from": "Video"},
  "ha.picker.stills": {"text": "Csak állóképek", "from": "Stills only"},
  "ha.picker.videoTitle": {"text": "Ezen a TV-n videóként játszható le", "from": "Plays as video on this TV"},
+ "ha.picker.videoNativeTitle": {"text":"Videóként játszik le ezen a TV-n WebRTC-n, vagy teljes képernyős HLS-en","from":"Plays as video on this TV over WebRTC, or HLS in full screen"},
  "ha.picker.stillsTitle": {"text": "A Home Assistantnek nincs videostreamje ehhez a kamerához, ezért a TV a képeit mutatja", "from": "Home Assistant has no video stream for this camera, so the TV shows its pictures"},
  "ha.picker.stillsTvTitle": {"text": "Ez a TV nem tud kameravideót lejátszani, ezért a kamera képeit mutatja", "from": "This TV cannot play camera video, so it shows the camera's pictures"},
  "ha.picker.videoChip": {"text": "Videós kamerák", "from": "Video cameras"},
