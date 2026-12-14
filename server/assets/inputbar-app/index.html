@@ -135,6 +135,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+/* What was heard and the answer each on a panel of their own: over the shade
+   alone Glasshouse Home's own text stayed readable through them (a C6, webOS 11.1). */
+#vheard:not(:empty),#vreply:not(:empty){width:-webkit-fit-content;width:fit-content;padding:14px 36px 18px;border-radius:24px;background:#161618;text-shadow:none;
+  box-shadow:0 12px 40px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -322,6 +326,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }, OSD_POLL_MS);
   }
   function osdShow(p) {
+    // A level over the voice card takes its place.
+    if (vOpen) { clearInterval(vPoll); vPoll = null; clearTimeout(vTimer); vOpen = false; }
     var level = Math.max(0, Math.min(100, Math.round(Number(p.level))));
     if (isNaN(level)) return osdClose();
     clearTimeout(switchTimer);
@@ -520,9 +526,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
-    // The voice card takes no keys: Back closes it, the rest are left alone.
+    // The voice card takes no keys while it listens and thinks: Back closes it, and once it has answered any key does.
     if (vOpen) {
-      if (k === KEY.back || k === KEY.backspace) voiceClose();
+      if (k === KEY.back || k === KEY.backspace || / vend/.test(document.body.className)) voiceClose();
       e.preventDefault();
       return;
     }

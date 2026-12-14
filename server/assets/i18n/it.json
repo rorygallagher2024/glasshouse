@@ -4866,5 +4866,7 @@
   "ha.voice.noPlayersFound": {"text": "Nessun lettore multimediale Home Assistant compatibile con gli annunci trovato.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Nascondi scheda rapidamente", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Nasconde la scheda sullo schermo dopo pochi secondi mentre l'altoparlante termina di leggere la risposta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"},
+ "ha.voice.onMicOnly": {"text": "Tieni premuto il tasto microfono o AI, parla e rilascia.", "from": "Hold the microphone or AI button, speak, and let go."},
+ "ha.voice.offMicOnly": {"text": "Attivo, il tasto microfono o AI ascolta per Home Assistant. L’input vocale di LG resta attivo per questo.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
 }

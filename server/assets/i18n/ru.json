@@ -4985,5 +4985,7 @@
   "ha.voice.noPlayersFound": {"text": "В Home Assistant не найдено медиаплееров с поддержкой объявлений.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Быстро скрывать карточку", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Скрывает карточку на экране через несколько секунд, пока колонка дочитывает ответ.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"},
+ "ha.voice.onMicOnly": {"text": "Удерживайте кнопку микрофона или AI, говорите и отпустите.", "from": "Hold the microphone or AI button, speak, and let go."},
+ "ha.voice.offMicOnly": {"text": "Если включено, кнопка микрофона или AI слушает для Home Assistant. Голосовой ввод LG для этого остаётся запущенным.", "from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it."}
 }

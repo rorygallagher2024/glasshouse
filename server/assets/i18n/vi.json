@@ -4846,5 +4846,7 @@
   "ha.voice.noPlayersFound": {"text": "Không tìm thấy trình phát đa phương tiện Home Assistant nào hỗ trợ thông báo.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Ẩn thẻ nhanh", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Ẩn thẻ trên màn hình sau vài giây trong khi loa tiếp tục đọc hết câu trả lời.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Trình phát đa phương tiện đó không hợp lệ", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Trình phát đa phương tiện đó không hợp lệ", "from": "That media player is not valid"},
+ "ha.voice.onMicOnly": {"from": "Hold the microphone or AI button, speak, and let go.", "text": "Giữ nút micrô hoặc AI, nói rồi thả ra."},
+ "ha.voice.offMicOnly": {"from": "Turning it on has the microphone or AI button listen for Home Assistant. LG's voice input stays running for it.", "text": "Khi bật, nút micrô hoặc AI sẽ nghe cho Home Assistant. Tính năng nhập giọng nói của LG vẫn chạy cho việc này."}
 }
