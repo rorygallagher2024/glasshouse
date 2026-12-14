@@ -180,7 +180,9 @@ add(function (next) {
   setUp();
   installed = true;
   current = stats;
-  signalInfo.configure({ enabled: true, mode: 'auto' }, function () {
+  // From Off, as the saved settings of the step before are Auto already.
+  signalInfo.configure({ enabled: true, mode: 'off' }, function () {
+  signalInfo.configure({ mode: 'auto' }, function () {
     setTimeout(function () {
       launches = [];
       signalInfo.start();
@@ -196,6 +198,7 @@ add(function (next) {
         }, 20);
       });
     }, 20);
+  });
   });
 });
 
