@@ -4801,5 +4801,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Tăng cường lời thoại"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Bù âm lượng"},
  "audio.sonos.other": {"from": "Another source", "text": "Nguồn khác"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Không nhận diện được loa thanh Sonos được hỗ trợ tại địa chỉ này."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Không nhận diện được loa thanh Sonos được hỗ trợ tại địa chỉ này."},
+ "community.update": {"from": "Update", "text": "Cập nhật"},
+ "community.updateAll": {"from": "Update all", "text": "Cập nhật tất cả"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Cập nhật v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "Có {n} bản cập nhật cộng đồng"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "Có 1 bản cập nhật cộng đồng"},
+ "community.updating": {"from": "Updating…", "text": "Đang cập nhật…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Đang cập nhật {done}/{total}…"},
+ "community.view": {"from": "View", "text": "Xem"}
 }

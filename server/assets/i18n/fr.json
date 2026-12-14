@@ -4807,5 +4807,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Amélioration vocale"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Loudness"},
  "audio.sonos.other": {"from": "Another source", "text": "Autre source"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Aucune barre de son Sonos compatible n’a été détectée à cette adresse."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Aucune barre de son Sonos compatible n’a été détectée à cette adresse."},
+ "community.update": {"from": "Update", "text": "Mettre à jour"},
+ "community.updateAll": {"from": "Update all", "text": "Tout mettre à jour"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "MàJ v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "{n} mises à jour de la communauté disponibles"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "1 mise à jour de la communauté disponible"},
+ "community.updating": {"from": "Updating…", "text": "Mise à jour…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Mise à jour {done} sur {total}…"},
+ "community.view": {"from": "View", "text": "Afficher"}
 }

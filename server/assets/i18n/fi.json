@@ -4937,5 +4937,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Puheen korostus"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Äänenvoimakkuuden kompensointi"},
  "audio.sonos.other": {"from": "Another source", "text": "Muu lähde"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Tästä osoitteesta ei tunnistettu tuettua Sonos-äänipalkkia."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Tästä osoitteesta ei tunnistettu tuettua Sonos-äänipalkkia."},
+ "community.update": {"from": "Update", "text": "Päivitä"},
+ "community.updateAll": {"from": "Update all", "text": "Päivitä kaikki"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Päivitys v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "{n} yhteisöpäivitystä saatavilla"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "1 yhteisöpäivitys saatavilla"},
+ "community.updating": {"from": "Updating…", "text": "Päivitetään…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Päivitetään {done}/{total}…"},
+ "community.view": {"from": "View", "text": "Näytä"}
 }

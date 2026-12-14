@@ -4927,5 +4927,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Talförbättring"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Loudness"},
  "audio.sonos.other": {"from": "Another source", "text": "Annan källa"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ingen Sonos-soundbar som stöds hittades på den här adressen."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ingen Sonos-soundbar som stöds hittades på den här adressen."},
+ "community.update": {"from": "Update", "text": "Uppdatera"},
+ "community.updateAll": {"from": "Update all", "text": "Uppdatera alla"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Uppdatera v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "{n} gemenskapsuppdateringar tillgängliga"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "1 gemenskapsuppdatering tillgänglig"},
+ "community.updating": {"from": "Updating…", "text": "Uppdaterar…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Uppdaterar {done} av {total}…"},
+ "community.view": {"from": "View", "text": "Visa"}
 }

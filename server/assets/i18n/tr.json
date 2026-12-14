@@ -4914,5 +4914,13 @@
   "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Konuşma İyileştirme"},
   "audio.sonos.loudness": {"from": "Loudness", "text": "Ses Yüksekliği"},
   "audio.sonos.other": {"from": "Another source", "text": "Başka bir kaynak"},
-  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Bu adreste desteklenen bir Sonos soundbar algılanmadı."}
+  "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Bu adreste desteklenen bir Sonos soundbar algılanmadı."},
+  "community.update": {"from": "Update", "text": "Güncelle"},
+  "community.updateAll": {"from": "Update all", "text": "Tümünü güncelle"},
+  "community.updateBadge": {"from": "Update v{version}", "text": "Güncelleme v{version}"},
+  "community.updatesAvail": {"from": "{n} community updates available", "text": "{n} topluluk güncellemesi mevcut"},
+  "community.updatesAvailOne": {"from": "1 community update available", "text": "1 topluluk güncellemesi mevcut"},
+  "community.updating": {"from": "Updating…", "text": "Güncelleniyor…"},
+  "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "{done} / {total} güncelleniyor…"},
+  "community.view": {"from": "View", "text": "Görüntüle"}
 }
