@@ -1823,7 +1823,7 @@
  "tab.control": {"text": "التحكم", "from": "Control"},
  "tab.game": {"text": "الألعاب", "from": "Game"},
  "tab.home": {"text": "الرئيسية", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV والراديو", "from": "IPTV & Radio"},
  "tab.metrics": {"text": "المقاييس", "from": "Metrics"},
  "tab.oledCare": {"text": "العناية بـ OLED", "from": "OLED Care"},
  "tab.privacy": {"text": "الخصوصية", "from": "Privacy"},
@@ -3026,6 +3026,7 @@
  "home.tv.groupsAll": {"text": "عدد المجموعات: {n}، قنوات البث المباشر: {channels}", "from": "{n} groups, {channels} live channels"},
  "home.tv.groupsSome": {"text": "عدد المجموعات: {n}؛ اكتب للبحث فيها جميعاً", "from": "{n} groups; type to search them all"},
  "home.tv.guide": {"text": "دليل IPTV", "from": "IPTV Guide"},
+  "home.tv.radioSearch": {"text": "البحث عن محطات الراديو…", "from": "Search radio stations…"},
  "home.tv.guideAll": {"text": "الكل", "from": "All"},
  "home.tv.guideAt": {"text": "تم تحديث دليل البرامج {when}", "from": "guide updated {when}"},
  "home.tv.guideFavourites": {"text": "المفضّلة", "from": "Favourites"},
@@ -3036,7 +3037,6 @@
  "home.tv.guideKeyOther": {"text": "تم تعيينه في علامة تبويب الريموت لفتح {name}.", "from": "Set on the Remote tab to open {name}."},
  "home.tv.guideKeyOtherShort": {"text": "شيء آخر", "from": "Something else"},
  "home.tv.guideLink": {"text": "رابط دليل البرامج (اختياري)", "from": "Guide link (optional)"},
- "home.tv.guideNone": {"text": "لا يوجد دليل برامج لهذه الساعات", "from": "No guide for these hours"},
  "home.tv.guidePh": {"text": "رابط XMLTV، إذا لم تتضمّنه قائمة التشغيل", "from": "XMLTV link, if the playlist has none"},
  "home.tv.guidePhX": {"text": "غير مطلوب: يأتي دليل البرامج من بيانات الدخول", "from": "Not needed: the guide comes from the login"},
  "home.tv.guideVia": {"text": "{name}، من {from} إلى {to}", "from": "{name}, {from} to {to}"},
@@ -4858,5 +4858,12 @@
   "home.tv.radioScreenGlow": {"text": "توهج وشعار", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "الشعار فقط", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "شاشة سوداء", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "لا يمكن تشغيل هذه القناة على التلفزيون", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "لا يمكن تشغيل هذه القناة على التلفزيون", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "راديو الإنترنت", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "إضافة راديو الإنترنت", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "محطات راديو مباشرة مجانية حسب البلد من Radio Browser، مجمعة حسب النوع مع شعارات المحطات.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "البلد", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "عالمي (أفضل 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "دليل مجتمعي مجاني من Radio Browser. يحمّل أفضل 200 محطة عاملة مرتبة حسب الشعبية ومجمعة حسب النوع.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
+  "home.tv.radioScreenText": {"text": "اسم المحطة", "from": "Station name"}
 }

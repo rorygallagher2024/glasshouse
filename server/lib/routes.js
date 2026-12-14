@@ -1940,7 +1940,7 @@ function handleIptvRoute(req, res, u, pathname) {
         if (stream.error) return res.end(JSON.stringify({ ok: false, error: stream.error }));
         res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
           switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null,
-          output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true }));
+          output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0 }));
       }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1');
     }
     if (pathname === '/api/iptv/tracks') {

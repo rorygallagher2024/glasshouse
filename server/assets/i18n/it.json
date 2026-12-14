@@ -1878,7 +1878,7 @@
  "tab.control": {"text": "Controllo", "from": "Control"},
  "tab.game": {"text": "Gioco", "from": "Game"},
  "tab.home": {"text": "Home", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV e radio", "from": "IPTV & Radio"},
  "tab.metrics": {"text": "Metriche", "from": "Metrics"},
  "tab.oledCare": {"text": "Cura OLED", "from": "OLED Care"},
  "tab.privacy": {"text": "Privacy", "from": "Privacy"},
@@ -3057,6 +3057,7 @@
  "home.tv.groupsAll": {"text": "{n} gruppi, {channels} canali in diretta", "from": "{n} groups, {channels} live channels"},
  "home.tv.groupsSome": {"text": "{n} gruppi; digita per cercare in tutti", "from": "{n} groups; type to search them all"},
  "home.tv.guide": {"text": "Guida IPTV", "from": "IPTV Guide"},
+  "home.tv.radioSearch": {"text": "Cerca stazioni radio…", "from": "Search radio stations…"},
  "home.tv.guideAll": {"text": "Tutti", "from": "All"},
  "home.tv.guideAt": {"text": "guida aggiornata {when}", "from": "guide updated {when}"},
  "home.tv.guideFavourites": {"text": "Preferiti", "from": "Favourites"},
@@ -3067,7 +3068,6 @@
  "home.tv.guideKeyOther": {"text": "Impostato nella scheda Telecomando per aprire {name}.", "from": "Set on the Remote tab to open {name}."},
  "home.tv.guideKeyOtherShort": {"text": "Un’altra opzione", "from": "Something else"},
  "home.tv.guideLink": {"text": "Collegamento della guida (facoltativo)", "from": "Guide link (optional)"},
- "home.tv.guideNone": {"text": "Nessuna guida per queste ore", "from": "No guide for these hours"},
  "home.tv.guidePh": {"text": "Collegamento XMLTV, se la playlist non ne include uno", "from": "XMLTV link, if the playlist has none"},
  "home.tv.guidePhX": {"text": "Non serve: la guida è inclusa nell’accesso", "from": "Not needed: the guide comes from the login"},
  "home.tv.guideVia": {"text": "{name}, dalle {from} alle {to}", "from": "{name}, {from} to {to}"},
@@ -4872,5 +4872,12 @@
   "home.tv.radioScreenGlow": {"text": "Bagliore e logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Solo logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Schermo nero", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Questo canale non può essere riprodotto sulla TV", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Questo canale non può essere riprodotto sulla TV", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Radio internet", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Aggiungi radio internet", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Stazioni radio in diretta gratuite per paese da Radio Browser, raggruppate per genere con loghi.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Paese", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Tutto il mondo (top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Directory comunitaria gratuita di Radio Browser. Carica le 200 stazioni funzionanti più popolari, raggruppate per genere.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
+  "home.tv.radioScreenText": {"text": "Nome della stazione", "from": "Station name"}
 }

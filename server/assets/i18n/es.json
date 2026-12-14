@@ -2143,7 +2143,7 @@
  "srv.saver.playing": {"text": "la TV no inicia un salvapantallas mientras hay algo reproduciéndose", "from": "the TV does not start a screen saver while something is playing"},
  "srv.saver.unknownPlayback": {"text": "la TV no pudo comprobar si hay algo reproduciéndose", "from": "the TV could not check whether anything is playing"},
  "tab.home": {"text": "Home", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV y radio", "from": "IPTV & Radio"},
  "tv.backRow.home": {"text": "‹ Home", "from": "‹ Home"},
  "tv.backRow.home.hint": {"text": "Volver a la pestaña Home.", "from": "Back to the Home tab."},
  "tv.home.ch.add": {"text": "Pulsa OK para añadirlo", "from": "Press OK to add it"},
@@ -3025,6 +3025,7 @@
  "home.tv.groupsAll": {"text": "{n} grupos, {channels} canales en directo", "from": "{n} groups, {channels} live channels"},
  "home.tv.groupsSome": {"text": "{n} grupos; escribe para buscar en todos", "from": "{n} groups; type to search them all"},
  "home.tv.guide": {"text": "Guía IPTV", "from": "IPTV Guide"},
+  "home.tv.radioSearch": {"text": "Buscar emisoras de radio…", "from": "Search radio stations…"},
  "home.tv.guideAll": {"text": "Todos", "from": "All"},
  "home.tv.guideAt": {"text": "guía actualizada {when}", "from": "guide updated {when}"},
  "home.tv.guideFavourites": {"text": "Favoritos", "from": "Favourites"},
@@ -3035,7 +3036,6 @@
  "home.tv.guideKeyOther": {"text": "Configurado en la pestaña Mando para abrir {name}.", "from": "Set on the Remote tab to open {name}."},
  "home.tv.guideKeyOtherShort": {"text": "Otra opción", "from": "Something else"},
  "home.tv.guideLink": {"text": "Enlace de la guía (opcional)", "from": "Guide link (optional)"},
- "home.tv.guideNone": {"text": "No hay guía para estas horas", "from": "No guide for these hours"},
  "home.tv.guidePh": {"text": "Enlace XMLTV, si la lista no incluye ninguno", "from": "XMLTV link, if the playlist has none"},
  "home.tv.guidePhX": {"text": "No es necesario: la guía viene con el acceso", "from": "Not needed: the guide comes from the login"},
  "home.tv.guideVia": {"text": "{name}, de {from} a {to}", "from": "{name}, {from} to {to}"},
@@ -4858,5 +4858,12 @@
   "home.tv.radioScreenGlow": {"text": "Brillo y logotipo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Solo logotipo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Pantalla negra", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Este canal no se puede reproducir en el televisor", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Este canal no se puede reproducir en el televisor", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Radio por internet", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Añadir radio por internet", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Emisoras de radio en directo gratuitas por país de Radio Browser, agrupadas por género con logotipos.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "País", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Todo el mundo (top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Directorio comunitario gratuito de Radio Browser. Carga las 200 emisoras activas más populares, agrupadas por género.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
+  "home.tv.radioScreenText": {"text": "Nombre de la emisora", "from": "Station name"}
 }

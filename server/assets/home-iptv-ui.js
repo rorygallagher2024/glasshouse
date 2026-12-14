@@ -127,6 +127,13 @@
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
       return look !== 'none';
     }
+    // Radio screen logos stay available even when Channel logos (guide/tiles) is switched off.
+    function hasRadioLogo(it) {
+      if (!it || !it.logo) return false;
+      var look = null;
+      try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
+      return look !== 'none';
+    }
     function glyphHtml(it, named) {
       if (!hasLogo(it)) return named ? nameHtml(it) : '';
       var look = null;
@@ -333,6 +340,7 @@
     function formatText() {
       var v = $('pvVideo'), out = [];
       if (v.videoWidth && v.videoHeight) out.push(t('home.plate.sizeOnly', '{width} × {height}', { width: v.videoWidth, height: v.videoHeight }));
+      else if (tvStream.radio && tvStream.bitrate) out.push(tvStream.bitrate + ' kbps');
       if (tvStream.format) out.push(tvStream.output === 'transcode' ? outputLabel('transcode') : tvStream.format);
       return out;
     }
@@ -630,8 +638,9 @@
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
       var mode = (h.layout() && h.layout().radioScreen) || 'glow';
-      var withLogo = !!(it && hasLogo(it));
-      var on = mode !== 'black' && (mode === 'glow' || withLogo) && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var withLogo = mode !== 'text' && hasRadioLogo(it);
+      var withText = !withLogo && (mode === 'text' || mode === 'logo' || mode === 'glow');
+      var on = mode !== 'black' && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
         stopRadioRoam();
         if (box.getAttribute('data-for')) h.radioGlow.stop();
@@ -640,12 +649,15 @@
         box.removeAttribute('data-for');
         return;
       }
-      var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : '');
+      var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
         stopRadioRoam();
         if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.setAttribute('data-for', key);
-        box.innerHTML = (mode === 'glow' ? '<canvas class="glow"></canvas>' : '') + (withLogo ? '<div class="soft"></div>' : '');
+        var inner = mode === 'glow' ? '<canvas class="glow"></canvas>' : '';
+        if (withLogo) inner += '<div class="soft"></div>';
+        else if (withText) inner += '<div class="soft rtxt">' + esc(it.name || '') + '</div>';
+        box.innerHTML = inner;
         if (mode === 'glow') {
           var canvas = box.firstChild;
           h.radioGlow.start(canvas, RADIO_DEFAULT);
@@ -655,9 +667,13 @@
             logoColour(it.logo, function (hex) {
               if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
             });
+          } else if (withText) {
+            startRadioRoam(box.lastChild);
           }
         } else if (withLogo) {
           box.firstChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          startRadioRoam(box.firstChild);
+        } else if (withText) {
           startRadioRoam(box.firstChild);
         }
       }
@@ -2126,6 +2142,10 @@
       return best;
     }
 
+    function guideIsRadioOnly() {
+      return !onRecTab() && guide.list.length > 0 && guide.list.every(function (it) { return !!it.radio; });
+    }
+
     function renderGuideRows(body, visible, now, k) {
       var tabs = $('gTabs');
       tabs.className = guide.tabs ? 'focus' : '';
@@ -2142,29 +2162,35 @@
         var day = t0 === guide.start || new Date(t0).getHours() + new Date(t0).getMinutes() === 0 ? guideDay(t0) : '';
         times += '<span style="left:' + Math.round((t0 - guide.start) * k) + 'px">' + esc((day ? day + ' ' : '') + hm(new Date(t0))) + '</span>';
       }
-      if (onRecTab()) { renderRecordings(); return false; }
-      $('gTimes').innerHTML = times;
+      if (onRecTab()) { $('guide').className = ''; renderRecordings(); return false; }
+      var radioOnly = guideIsRadioOnly();
+      $('guide').className = radioOnly ? 'radio-only' : '';
+      $('gTimes').innerHTML = radioOnly ? '' : times;
       if (guide.row < guide.top) guide.top = guide.row;
       if (guide.row >= guide.top + visible) guide.top = guide.row - visible + 1;
       var html = '';
       guide.list.slice(guide.top, guide.top + visible).forEach(function (it, n) {
         var r = guide.top + n, focusRow = r === guide.row && !guide.tabs;
-        needSchedule(it);
-        var progs = guideProgs(it), focus = focusRow ? guideFocus(it) : null, cells = '';
-        progs.forEach(function (p) {
-          var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
-          var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
-            (recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
-          cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
-            '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
-        });
-        if (!progs.length) {
-          var loading = guide.days[it.id + '@' + utcDay(guide.start)] === 'loading';
-          cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
-            esc(loading ? '\u2026' : t('home.tv.guideNone', 'No guide for these hours')) + '</b></div>';
+        var cells = '';
+        if (!radioOnly) {
+          needSchedule(it);
+          var progs = guideProgs(it), focus = focusRow ? guideFocus(it) : null;
+          progs.forEach(function (p) {
+            var left = Math.max(0, (p.start - guide.start) * k), right = Math.min(GUIDE_LANE_PX, (p.end - guide.start) * k);
+            var cls = 'gc' + (p.end <= now ? ' past' + (inArchive(it, p) ? ' arch' : '') : p.start <= now ? ' live' : hasReminder(it, p) ? ' rem' : '') +
+              (recordingOf(it, p) ? ' recm' : '') + (p === focus ? ' focus' : '');
+            cells += '<div class="' + cls + '" data-s="' + p.start + '" style="left:' + Math.round(left) + 'px;width:' + Math.max(8, Math.round(right - left) - 4) + 'px">' +
+              '<b>' + esc(p.title) + '</b><i>' + esc(hm(new Date(p.start)) + ' \u2013 ' + hm(new Date(p.end))) + '</i></div>';
+          });
+          if (!progs.length) {
+            var loading = guide.days[it.id + '@' + utcDay(guide.start)] === 'loading';
+            cells = '<div class="gc none' + (focusRow ? ' focus' : '') + '" style="left:0;width:' + (GUIDE_LANE_PX - 4) + 'px"><b>' +
+              esc(loading ? '\u2026' : '') + '</b></div>';
+          }
         }
+        var radioMeta = radioOnly && it.group ? '<span class="rgrp">' + esc(it.group) + '</span>' : '';
         html += '<div class="gr' + (focusRow ? ' focus' : '') + '" data-g="' + r + '"><div class="gch"><span class="glyph">' + glyphHtml(it) + '</span>' +
-          '<span class="gnm">' + (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(it.name) + (it.locked ? '<em class="lk">PIN</em>' : '') + '</span></div><div class="lane">' + cells + '</div></div>';
+          '<span class="gnm">' + (it.number ? '<em>' + esc(it.number) + '</em>' : '') + esc(it.name) + (it.locked ? '<em class="lk">PIN</em>' : '') + '</span>' + radioMeta + '</div><div class="lane">' + cells + '</div></div>';
       });
       body.innerHTML = html;
       wireGlyphs(body);
@@ -2180,6 +2206,11 @@
       var row = offset >= 0 && offset < visible ? body.children[offset] : null;
       var previous = body.querySelector('.gr.focus');
       if (!previous || !row || +row.getAttribute('data-g') !== guide.row) return false;
+      if (guideIsRadioOnly()) {
+        previous.classList.remove('focus');
+        row.classList.add('focus');
+        return true;
+      }
       var programme = guideFocus(guide.list[guide.row]);
       var cell = programme ? row.querySelector('.gc[data-s="' + programme.start + '"]') : row.querySelector('.gc.none');
       if (!cell) return false;
@@ -2203,7 +2234,7 @@
       var body = $('gBody'), visible = guideRowsShown();
       if (!(keepRows && updateGuideHighlight(body, visible)) && !renderGuideRows(body, visible, now, k)) return;
       var nowX = (now - guide.start) * k;
-      $('gNow').style.display = nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
+      $('gNow').style.display = !guideIsRadioOnly() && nowX >= 0 && nowX <= GUIDE_LANE_PX ? 'block' : 'none';
       $('gNow').style.left = Math.round(112 + 300 + nowX) + 'px';
       renderNow();
       followPreview();
@@ -2280,11 +2311,12 @@
       $('srcKind').textContent = p && p.start <= Date.now() && Date.now() < p.end ? t('home.tv.onNow', 'On now')
         : inArchive(it, p) ? t('home.tv.archiveKind', 'From the archive: OK plays it')
         : p && p.start > Date.now() ? (hasReminder(it, p) ? t('home.tv.reminderKind', 'Reminder set: OK takes it off') : t('home.tv.remindKind', 'Still to come: OK sets a reminder'))
+        : it && it.radio ? t('home.tvm.bandRadio', 'Radio')
         : t('home.tv.guide', 'IPTV Guide');
       setStripTitle(p ? p.title : it ? it.name : ' ');
       var pDay = p ? guideDay(p.start) : '';
       $('srcVia').textContent = it ? (p ? t('home.tv.guideVia', '{name}, {from} to {to}', { name: it.name, from: (pDay ? pDay + ' ' : '') + hm(new Date(p.start)), to: hm(new Date(p.end)) })
-        : tvUnplayable(it) || t('home.tv.guideNone', 'No guide for these hours')) : ' ';
+        : tvUnplayable(it) || (it.radio && it.group ? it.group : '')) : ' ';
       $('srcDesc').textContent = p ? p.desc : '';
     }
 
@@ -2379,11 +2411,13 @@
         closeGuide();
         return openSearch(true);
       } else if (k === KEY.red || k === KEY.green) {
+        if (guideIsRadioOnly()) return;
         // A day back or on, for an archive's earlier days.
         var was = guide.start;
         guideShift(k === KEY.red ? -DAY_MS : DAY_MS);
         guide.at += guide.start - was;
       } else if (k === KEY.left || k === KEY.right) {
+        if (guideIsRadioOnly()) return;
         var list = it ? guideProgs(it) : [], cur = it ? guideFocus(it) : null, i = cur ? list.indexOf(cur) : -1;
         var next = k === KEY.right ? list[i + 1] : list[i - 1];
         if (next) {
@@ -2478,10 +2512,13 @@
       }
       if (within(target, 'gTabs')) return;
       guidePointer(target);
-      // A click on the channel's name is its menu, as OK held is.
-      var cell = target;
-      while (cell && cell !== document.body && !(cell.className && /\bgch\b/.test(cell.className))) cell = cell.parentNode;
-      if (cell && cell !== document.body) return guideKey(KEY.yellow);
+      // A click on the channel's name is its menu, as OK held is (in the
+      // radio-only list the station name fills the whole row, so clicking plays it).
+      if (!guideIsRadioOnly()) {
+        var cell = target;
+        while (cell && cell !== document.body && !(cell.className && /\bgch\b/.test(cell.className))) cell = cell.parentNode;
+        if (cell && cell !== document.body) return guideKey(KEY.yellow);
+      }
       guideKey(KEY.ok);
     }
 
