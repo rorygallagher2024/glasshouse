@@ -643,7 +643,9 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .pointer-setting{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px;font-size:13px;color:var(--w60)}
 .pointer-setting .pill-sel{max-width:100%}
 /* On the Server tab, each label above its menu, in the column beside the switch. */
-#serverpane .pointer-setting{flex-direction:column;align-items:flex-start;gap:6px;margin-top:18px}
+#serverpane .pointer-setting{flex-direction:column;align-items:flex-start;gap:8px;margin-top:22px}
+/* Each setting's name in the same type as a row title. */
+#serverpane .pointer-setting>label{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 /* Pointer input: the switch beside its text in the first column, and while it
    is on, its settings in the second, level with it. One column when narrow. */
 #serverpane .ptr-row{display:grid;grid-template-columns:1fr;column-gap:clamp(30px,4vw,52px);row-gap:4px;align-items:start}
