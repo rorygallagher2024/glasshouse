@@ -1625,6 +1625,24 @@ function tvheadendLogin(p, link) {
   return source.auth;
 }
 
+// Bitrate in kbps for a radio station: from the source metadata (Radio Browser),
+// or from common URL hints (e.g. bitrate=320000 or audio=320000 in Free-TV BBC Radio).
+function radioBitrate(a, url) {
+  if (a && a.bitrate >= 8 && a.bitrate <= 2048) return a.bitrate;
+  if (!a || !a.radio || typeof url !== 'string') return 0;
+  var m = /(?:bitrate|audio)=([0-9]{4,7})(?:\b|[^0-9])/i.exec(url);
+  if (m) {
+    var n = Math.round(parseInt(m[1], 10) / 1000);
+    if (n >= 8 && n <= 2048) return n;
+  }
+  var m2 = /(?:[^0-9]|^)([0-9]{2,3})k(?:bps)?(?:\.|_|\/|\?|$)/i.exec(url);
+  if (m2) {
+    var k = parseInt(m2[1], 10);
+    if (k >= 24 && k <= 512) return k;
+  }
+  return 0;
+}
+
 /*
  * The play URL, for the TV's own page only (routes.js checks). Read fresh
  * each time: Xtream's live URLs redirect to a token that expires. as: 'hls'
@@ -1670,7 +1688,7 @@ function streamUrl(id, key, as) {
     if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
       account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
 }
@@ -2931,12 +2949,10 @@ function syncRadioSaverHold(hold) {
     subscribe: true
   }, null, {
     message: function (msg) {
-      if (!msg || msg.timestamp === undefined || nowMs() >= radioUntil || !lunaFn) return;
-      lunaFn('com.webos.service.tvpower/power/responseScreenSaverRequest', {
-        clientName: RADIO_SAVER_CLIENT,
-        ack: false,
-        timestamp: msg.timestamp
-      }, function () {});
+      if (!msg || msg.subscribed || (msg.timestamp === undefined && !msg.state) || nowMs() >= radioUntil || !lunaFn) return;
+      var payload = { clientName: RADIO_SAVER_CLIENT, ack: false };
+      if (msg.timestamp !== undefined) payload.timestamp = msg.timestamp;
+      lunaFn('com.webos.service.tvpower/power/responseScreenSaverRequest', payload, function () {});
     }
   });
   radioSaverSub.start();

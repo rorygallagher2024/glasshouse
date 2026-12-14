@@ -4858,5 +4858,6 @@
   "home.tv.addRadioDesc": {"text": "Các đài radio trực tiếp miễn phí theo quốc gia từ Radio Browser, nhóm theo thể loại kèm logo.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
   "home.tv.radioCountry": {"text": "Quốc gia", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Toàn cầu (top 200)", "from": "Worldwide (top 200)"},
-  "home.tv.radioBrowserNote": {"text": "Danh bạ cộng đồng miễn phí từ Radio Browser. Tải 200 đài hoạt động phổ biến nhất theo thể loại.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
+  "home.tv.radioBrowserNote": {"text": "Danh bạ cộng đồng miễn phí từ Radio Browser. Tải 200 đài hoạt động phổ biến nhất theo thể loại.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
+  "home.tv.radioScreenText": {"text": "Tên đài", "from": "Station name"}
 }

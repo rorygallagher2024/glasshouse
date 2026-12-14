@@ -127,6 +127,13 @@
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
       return look !== 'none';
     }
+    // Radio screen logos stay available even when Channel logos (guide/tiles) is switched off.
+    function hasRadioLogo(it) {
+      if (!it || !it.logo) return false;
+      var look = null;
+      try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
+      return look !== 'none';
+    }
     function glyphHtml(it, named) {
       if (!hasLogo(it)) return named ? nameHtml(it) : '';
       var look = null;
@@ -333,6 +340,7 @@
     function formatText() {
       var v = $('pvVideo'), out = [];
       if (v.videoWidth && v.videoHeight) out.push(t('home.plate.sizeOnly', '{width} × {height}', { width: v.videoWidth, height: v.videoHeight }));
+      else if (tvStream.radio && tvStream.bitrate) out.push(tvStream.bitrate + ' kbps');
       if (tvStream.format) out.push(tvStream.output === 'transcode' ? outputLabel('transcode') : tvStream.format);
       return out;
     }
@@ -630,8 +638,9 @@
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
       var mode = (h.layout() && h.layout().radioScreen) || 'glow';
-      var withLogo = !!(it && hasLogo(it));
-      var on = mode !== 'black' && (mode === 'glow' || withLogo) && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var withLogo = mode !== 'text' && hasRadioLogo(it);
+      var withText = !withLogo && (mode === 'text' || mode === 'logo' || mode === 'glow');
+      var on = mode !== 'black' && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
         stopRadioRoam();
         if (box.getAttribute('data-for')) h.radioGlow.stop();
@@ -640,12 +649,15 @@
         box.removeAttribute('data-for');
         return;
       }
-      var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : '');
+      var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
         stopRadioRoam();
         if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.setAttribute('data-for', key);
-        box.innerHTML = (mode === 'glow' ? '<canvas class="glow"></canvas>' : '') + (withLogo ? '<div class="soft"></div>' : '');
+        var inner = mode === 'glow' ? '<canvas class="glow"></canvas>' : '';
+        if (withLogo) inner += '<div class="soft"></div>';
+        else if (withText) inner += '<div class="soft rtxt">' + esc(it.name || '') + '</div>';
+        box.innerHTML = inner;
         if (mode === 'glow') {
           var canvas = box.firstChild;
           h.radioGlow.start(canvas, RADIO_DEFAULT);
@@ -655,9 +667,13 @@
             logoColour(it.logo, function (hex) {
               if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
             });
+          } else if (withText) {
+            startRadioRoam(box.lastChild);
           }
         } else if (withLogo) {
           box.firstChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          startRadioRoam(box.firstChild);
+        } else if (withText) {
           startRadioRoam(box.firstChild);
         }
       }

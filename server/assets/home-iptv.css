@@ -253,6 +253,8 @@
 #radioArt .glow{position:absolute;left:0;top:0;width:100%;height:100%}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:340px;height:204px;margin:-102px 0 0 -170px;background:center/contain no-repeat;opacity:.92;
   -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
+#radioArt .soft.rtxt{width:720px;height:140px;margin:-70px 0 0 -360px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:52px;line-height:1.15;letter-spacing:.01em;color:rgba(255,255,255,.88);text-align:center;text-shadow:0 2px 16px rgba(0,0,0,.7)}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}
 #tvsubs span{display:inline-block;margin-top:6px;padding:2px 18px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;

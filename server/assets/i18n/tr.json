@@ -4971,5 +4971,6 @@
   "home.tv.addRadioDesc": {"text": "Radio Browser'dan ülkeye göre ücretsiz canlı radyo istasyonları, türlere göre gruplanmış ve logolu.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
   "home.tv.radioCountry": {"text": "Ülke", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Dünya geneli (ilk 200)", "from": "Worldwide (top 200)"},
-  "home.tv.radioBrowserNote": {"text": "Radio Browser'dan ücretsiz topluluk dizini. Popülerliğe göre sıralanmış en iyi 200 çalışan istasyonu türlere göre yükler.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
+  "home.tv.radioBrowserNote": {"text": "Radio Browser'dan ücretsiz topluluk dizini. Popülerliğe göre sıralanmış en iyi 200 çalışan istasyonu türlere göre yükler.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
+  "home.tv.radioScreenText": {"text": "İstasyon adı", "from": "Station name"}
 }

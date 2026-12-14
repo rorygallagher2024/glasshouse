@@ -408,14 +408,15 @@ function xtreamStreamUrl(src, id, ext) {
 function indexLine(e) {
   var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || ''].join('\t');
+    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || ''].join('\t');
 }
 
 function readIndexLine(line) {
   var p = line.split('\t');
   if (p.length < 7) return null;
+  var br = parseInt(p[10], 10) || 0;
   return { key: p[0], group: p[1], name: p[2], number: p[3], epgId: p[4], logo: p[5], flags: p[6], dupe: p[7] || '', shift: parseFloat(p[8]) || 0,
-    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0) };
+    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0), bitrate: br >= 8 && br <= 2048 ? br : 0 };
 }
 
 function Groups() { this.order = []; this.counts = {}; this.radio = {}; }
@@ -498,7 +499,8 @@ function radioBrowserPlaylist(src, cb) {
     seen[key] = true;
     var group = radioGenre(s.tags);
     var logo = String(s.favicon || '').replace(/^\s+|\s+$/g, '');
-    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true };
+    var br = parseInt(s.bitrate, 10) || 0;
+    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true, bitrate: br >= 8 && br <= 2048 ? br : 0 };
     groups.add(e.group, true);
     index.line(indexLine(e));
     urls.line(e.key + '\t' + url);
@@ -996,6 +998,7 @@ function selectJob(cb) {
       unsupported: e.flags.indexOf('u') !== -1, dupe: e.dupe, shift: e.shift || 0 };
     if (e.archive) channels[k].archive = e.archive;
     if (e.flags.indexOf('r') !== -1) channels[k].radio = true;
+    if (e.bitrate) channels[k].bitrate = e.bitrate;
     if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
   });
   (job.favs || []).forEach(logoFor);

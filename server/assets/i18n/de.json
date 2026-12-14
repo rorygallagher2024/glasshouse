@@ -1595,5 +1595,6 @@
   "home.tv.addRadioDesc": {"text": "Kostenlose Live-Radiosender nach Land von Radio Browser, nach Genre gruppiert mit Senderlogos.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
   "home.tv.radioCountry": {"text": "Land", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Weltweit (Top 200)", "from": "Worldwide (top 200)"},
-  "home.tv.radioBrowserNote": {"text": "Kostenloses Community-Verzeichnis von Radio Browser. Lädt die 200 beliebtesten funktionierenden Sender, nach Genre gruppiert.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
+  "home.tv.radioBrowserNote": {"text": "Kostenloses Community-Verzeichnis von Radio Browser. Lädt die 200 beliebtesten funktionierenden Sender, nach Genre gruppiert.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
+  "home.tv.radioScreenText": {"text": "Sendername", "from": "Station name"}
 }

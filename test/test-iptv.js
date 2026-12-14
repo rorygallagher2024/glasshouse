@@ -54,7 +54,7 @@ var provider = http.createServer(function (req, res) {
   if (u === '/radio-browser.json') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify([
-      { stationuuid: 'c4077677-dc2f-11e9-a8ba-52543be04c81', name: 'Heart 80s', url_resolved: 'http://radio.test/heart80s.mp3', favicon: base + '/logo.png', tags: '80s,pop' },
+      { stationuuid: 'c4077677-dc2f-11e9-a8ba-52543be04c81', name: 'Heart 80s', url_resolved: 'http://radio.test/heart80s.mp3', favicon: base + '/logo.png', tags: '80s,pop', bitrate: 128 },
       { stationuuid: '598c4d0e-6b06-43fb-bff4-717c591213a9', name: 'BBC World Service', url_resolved: 'http://radio.test/bbcws.m3u8', favicon: '', tags: 'bbc,news' },
       { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
     ]));
@@ -1092,7 +1092,7 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
               var ch = iptv.lineup().channels.filter(function (c) { return c.pl === pl; })[0];
               assert.ok(ch && ch.radio === true, 'station in lineup is marked radio');
               var s = iptv.streamUrl(pl, ch.key);
-              assert.ok(s && s.radio === true && s.url === 'http://radio.test/heart80s.mp3');
+              assert.ok(s && s.radio === true && s.bitrate === 128 && s.url === 'http://radio.test/heart80s.mp3');
               iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
             });
           });

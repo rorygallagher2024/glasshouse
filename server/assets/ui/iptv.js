@@ -476,7 +476,7 @@ function renderIptvRadioScreen() {
 
 async function homeSetRadioScreen(val) {
   if (!iptvWritable()) return;
-  const next = val === 'logo' || val === 'black' ? val : 'glow';
+  const next = val === 'logo' || val === 'text' || val === 'black' ? val : 'glow';
   try {
     const r = await homePost('/api/home/layout', { radioScreen: next });
     if (r && r.layout) homeLayout = r.layout;
@@ -570,6 +570,7 @@ function homeTvRadioScreenHtml() {
     <div class="prot-status"><select class="pill-sel" id="home-radio-screen" aria-label="${esc(t('home.tv.radioScreen', 'Radio screen'))}" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetRadioScreen(this.value)">
       <option value="glow"${cur === 'glow' ? ' selected' : ''}>${esc(t('home.tv.radioScreenGlow', 'Glow and logo'))}</option>
       <option value="logo"${cur === 'logo' ? ' selected' : ''}>${esc(t('home.tv.radioScreenLogo', 'Logo only'))}</option>
+      <option value="text"${cur === 'text' ? ' selected' : ''}>${esc(t('home.tv.radioScreenText', 'Station name'))}</option>
       <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
     </select></div>
   </div>`;
