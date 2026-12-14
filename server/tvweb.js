@@ -2762,6 +2762,7 @@ function startGlasshouseHome() {
     version: TVWEB_VERSION,
     luna: luna,
     Subscription: lunaTransport.Subscription,
+    busSubscribe: lunaTransport.busSubscribe,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
     onReminder: askReminder,

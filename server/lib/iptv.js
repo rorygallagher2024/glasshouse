@@ -2918,6 +2918,7 @@ var RADIO_SAVER_CLIENT = 'glasshouse-radio';
 var lunaFn = null;
 /** @type {null | (new (uri: string, payload: Object, appId: ?string, handlers: Object) => { start: function(): void, stop: function(): void })} */
 var SubscriptionCtor = null;
+var busSubscribeFn = null;
 var radioUntil = 0;
 var radioSaverSub = null;
 var radioSaverTimer = null;
@@ -2937,22 +2938,45 @@ function stopRadioSaverHold() {
  * the TV as idle and fires the screen saver. While radio is playing full
  * screen, veto tvpower's screen saver requests just as Netflix and the browser
  * do, and release the subscription automatically if the lease expires.
+ *
+ * tvpower matches responseScreenSaverRequest against the subscriber's own Luna
+ * bus connection (clientID): a luna-send -i subscription paired with a separate
+ * luna-send response is silently ignored even though it returns returnValue: true.
+ * Prefer palmbus.subscribe so both register and response share one LSHandle.
  */
 function syncRadioSaverHold(hold) {
-  if (!hold || !lunaFn || !SubscriptionCtor) return stopRadioSaverHold();
+  if (!hold || (!busSubscribeFn && (!lunaFn || !SubscriptionCtor))) return stopRadioSaverHold();
   clearTimeout(radioSaverTimer);
   radioSaverTimer = setTimeout(stopRadioSaverHold, LEASE_MS);
   if (radioSaverTimer.unref) radioSaverTimer.unref();
   if (radioSaverSub) return;
+
+  function onRequest(msg, reply) {
+    if (!msg || msg.subscribed || (msg.timestamp === undefined && !msg.state) || nowMs() >= radioUntil) return;
+    var payload = { clientName: RADIO_SAVER_CLIENT, ack: false };
+    if (msg.timestamp !== undefined) payload.timestamp = msg.timestamp;
+    reply('com.webos.service.tvpower/power/responseScreenSaverRequest', payload);
+  }
+
+  if (busSubscribeFn) {
+    radioSaverSub = busSubscribeFn('com.webos.service.tvpower/power/registerScreenSaverRequest', {
+      clientName: RADIO_SAVER_CLIENT,
+      subscribe: true
+    }, onRequest, function () {
+      radioSaverSub = null;
+      if (nowMs() < radioUntil) syncRadioSaverHold(true);
+    });
+    if (radioSaverSub) return;
+  }
+  if (!lunaFn || !SubscriptionCtor) return;
   radioSaverSub = new SubscriptionCtor('com.webos.service.tvpower/power/registerScreenSaverRequest', {
     clientName: RADIO_SAVER_CLIENT,
     subscribe: true
   }, null, {
     message: function (msg) {
-      if (!msg || msg.subscribed || (msg.timestamp === undefined && !msg.state) || nowMs() >= radioUntil || !lunaFn) return;
-      var payload = { clientName: RADIO_SAVER_CLIENT, ack: false };
-      if (msg.timestamp !== undefined) payload.timestamp = msg.timestamp;
-      lunaFn('com.webos.service.tvpower/power/responseScreenSaverRequest', payload, function () {});
+      onRequest(msg, function (uri, payload) {
+        if (lunaFn) lunaFn(uri, payload, function () {});
+      });
     }
   });
   radioSaverSub.start();
@@ -3220,7 +3244,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, luna?: any, Subscription?: any, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, busSubscribe?: any, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void): void }} opts
@@ -3233,6 +3257,7 @@ function init(opts) {
   if (opts.version) version = opts.version;
   if (opts.luna !== undefined) lunaFn = opts.luna;
   if (opts.Subscription !== undefined) SubscriptionCtor = opts.Subscription;
+  if (opts.busSubscribe !== undefined) busSubscribeFn = opts.busSubscribe;
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
   relayRetryMs = opts.relayRetryMs || RELAY_RETRY_MS;
