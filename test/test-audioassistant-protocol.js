@@ -2,7 +2,7 @@
 // Exercise the actual worker entry point without a microphone or TV commands.
 var assert = require('assert');
 var path = require('path');
-var spawnSync = require('child_process').spawnSync;
+var execFile = require('child_process').execFile;
 var worker = path.join(__dirname, '../server/lib/audioassistant.py');
 var probe = [
   'import sys, runpy',
@@ -18,11 +18,15 @@ var probe = [
   'assert main("sweep", measure)==0',
   'assert main("wake", measure)==1'
 ].join('\n');
-var result = spawnSync('python3', ['-c', probe, worker], { encoding:'utf8' });
-assert.strictEqual(result.status, 0, result.stderr);
-var lines = result.stdout.trim().split(/\r?\n/);
-assert.strictEqual(lines.length, 4);
-assert.deepStrictEqual(lines.slice(0, 2), ['OPEN', 'CLOSED']);
-assert.strictEqual(lines[2].slice(0, 7), 'RESULT ');
-assert.deepStrictEqual(JSON.parse(lines[2].slice(7)), {values:[1,2],value:15});
-assert.strictEqual(lines[3], 'wake');
+execFile('python3', ['-c', probe, worker], function (err, stdout) {
+  assert.ifError(err);
+  var lines = stdout.trim().split(/\r?\n/);
+  assert.strictEqual(lines.length, 4);
+  assert.strictEqual(lines[0], 'OPEN');
+  assert.strictEqual(lines[1], 'CLOSED');
+  assert.strictEqual(lines[2].slice(0, 7), 'RESULT ');
+  var result = JSON.parse(lines[2].slice(7));
+  assert.strictEqual(result.value, 15);
+  assert.strictEqual(JSON.stringify(result.values), '[1,2]');
+  assert.strictEqual(lines[3], 'wake');
+});
