@@ -1066,6 +1066,44 @@ step('a playlist with no reachable server is refused when added, before any down
   });
 });
 
+step('full-screen radio lease vetoes tvpower screen saver requests until released', function (done) {
+  var subs = [];
+  var calls = [];
+  function FakeSub(uri, payload, appId, handlers) {
+    this.uri = uri;
+    this.payload = payload;
+    this.handlers = handlers;
+    this.started = false;
+    this.stopped = false;
+    subs.push(this);
+  }
+  FakeSub.prototype.start = function () { this.started = true; };
+  FakeSub.prototype.stop = function () { this.stopped = true; };
+  iptv.init({
+    luna: function (uri, params, cb) { calls.push({ uri: uri, params: params }); if (cb) cb({ returnValue: true }); },
+    Subscription: FakeSub
+  });
+  // Non-radio full-screen lease does not subscribe.
+  iptv.lease(true, true, true, false);
+  assert.strictEqual(subs.length, 0);
+  // Radio full-screen lease subscribes and vetoes requests with ack: false.
+  iptv.lease(true, true, true, true);
+  assert.strictEqual(subs.length, 1);
+  assert.strictEqual(subs[0].uri, 'com.webos.service.tvpower/power/registerScreenSaverRequest');
+  assert.strictEqual(subs[0].started, true);
+  subs[0].handlers.message({ returnValue: true, subscribed: true });
+  assert.strictEqual(calls.length, 0, 'handshake alone sends no response');
+  subs[0].handlers.message({ state: 'Request Screen Saver', timestamp: '123456' });
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].uri, 'com.webos.service.tvpower/power/responseScreenSaverRequest');
+  assert.deepEqual(calls[0].params, { clientName: 'glasshouse-radio', ack: false, timestamp: '123456' });
+  // Releasing the lease stops the subscription.
+  iptv.lease(false, false, false, false);
+  assert.strictEqual(subs[0].stopped, true);
+  iptv.init({ luna: null, Subscription: null });
+  done();
+});
+
 provider.listen(0, '127.0.0.1', function () {
   base = 'http://127.0.0.1:' + provider.address().port;
   iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', relayRetryMs: [], catchupMs: 0,

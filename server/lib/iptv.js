@@ -2894,12 +2894,62 @@ function front(on) {
   if (on !== was && frontFn) { try { frontFn(); } catch (e) {} }
 }
 
-function lease(on, full, open) {
+var RADIO_SAVER_CLIENT = 'glasshouse-radio';
+/** @type {null | function(string, Object, function(*): void): void} */
+var lunaFn = null;
+/** @type {null | (new (uri: string, payload: Object, appId: ?string, handlers: Object) => { start: function(): void, stop: function(): void })} */
+var SubscriptionCtor = null;
+var radioUntil = 0;
+var radioSaverSub = null;
+var radioSaverTimer = null;
+
+function stopRadioSaverHold() {
+  radioUntil = 0;
+  clearTimeout(radioSaverTimer);
+  radioSaverTimer = null;
+  if (radioSaverSub) {
+    try { radioSaverSub.stop(); } catch (e) {}
+    radioSaverSub = null;
+  }
+}
+
+/*
+ * Audio-only IPTV radio streams have no video plane, so webOS tvpower treats
+ * the TV as idle and fires the screen saver. While radio is playing full
+ * screen, veto tvpower's screen saver requests just as Netflix and the browser
+ * do, and release the subscription automatically if the lease expires.
+ */
+function syncRadioSaverHold(hold) {
+  if (!hold || !lunaFn || !SubscriptionCtor) return stopRadioSaverHold();
+  clearTimeout(radioSaverTimer);
+  radioSaverTimer = setTimeout(stopRadioSaverHold, LEASE_MS);
+  if (radioSaverTimer.unref) radioSaverTimer.unref();
+  if (radioSaverSub) return;
+  radioSaverSub = new SubscriptionCtor('com.webos.service.tvpower/power/registerScreenSaverRequest', {
+    clientName: RADIO_SAVER_CLIENT,
+    subscribe: true
+  }, null, {
+    message: function (msg) {
+      if (!msg || msg.timestamp === undefined || nowMs() >= radioUntil || !lunaFn) return;
+      lunaFn('com.webos.service.tvpower/power/responseScreenSaverRequest', {
+        clientName: RADIO_SAVER_CLIENT,
+        ack: false,
+        timestamp: msg.timestamp
+      }, function () {});
+    }
+  });
+  radioSaverSub.start();
+}
+
+function lease(on, full, open, radio) {
   var shown = on && (full || open === true);
   if (!shown) playing = null;
   leaseUntil = on ? nowMs() + LEASE_MS : 0;
   fullUntil = on && full ? leaseUntil : 0;
   shownUntil = shown ? leaseUntil : 0;
+  var holdRadio = !!(on && full && radio);
+  radioUntil = holdRadio ? leaseUntil : 0;
+  syncRadioSaverHold(holdRadio);
   timeshift.leased(leaseUntil);
   if (!on) pump();
   return { ok: true, until: leaseUntil };
@@ -3153,7 +3203,7 @@ function fireReminder(r) {
 
 /**
  * @param {{ stateDir?: string, launch?: function(function(): void): void, clients?: function(): string[],
- *   version?: string, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
+ *   version?: string, luna?: any, Subscription?: any, nowMs?: function(): number, onChange?: function(): void, onFront?: function(): void, onReminder?: function(Object): void, catchupMs?: number, recordPartBytes?: number, recordStatusMs?: number,
  *   procDir?: string, nodePath?: string, usbRoot?: string, mountsFile?: string, timeshiftChunkBytes?: number,
  *   timeshiftMaxBytes?: number, timeshiftSpareBytes?: number, timeshiftMinBytes?: number, relayRetryMs?: number[], relayStallMs?: number,
  *   probeFn?: function(string, function({ status: number, contentType: string, url: string, body: string }): void): void }} opts
@@ -3164,6 +3214,8 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
+  if (opts.luna !== undefined) lunaFn = opts.luna;
+  if (opts.Subscription !== undefined) SubscriptionCtor = opts.Subscription;
   if (opts.nowMs) nowMs = opts.nowMs;
   if (opts.probeFn !== undefined) probeFn = opts.probeFn;
   relayRetryMs = opts.relayRetryMs || RELAY_RETRY_MS;
@@ -3235,6 +3287,7 @@ function stop() {
   seriesTimer = null;
   healthJob.cancel = true;
   healthJob.running = false;
+  stopRadioSaverHold();
 }
 
 // The TV woke: the schedule may have slept through its times.

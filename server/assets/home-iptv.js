@@ -609,7 +609,10 @@
     function lease(on) {
       clearInterval(tvStream.leaseTimer);
       tvStream.leaseTimer = null;
-      var send = function () { deps.postJson('/api/iptv/lease', { on: on, full: on && deps.isFullOpen() && !tvStream.paused, open: on && deps.isFullOpen() }); };
+      var send = function () {
+        var full = on && deps.isFullOpen() && !tvStream.paused;
+        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) });
+      };
       send();
       if (on) tvStream.leaseTimer = setInterval(send, 60000);
     }
@@ -695,6 +698,7 @@
         tvStream.outputs = r.outputs || [];
         // A tuner's radio station: sound with a black picture, over which Home shows the station's logo.
         tvStream.radio = r.radio === true;
+        if (tvStream.radio) lease(true);
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
         // A new recording starts at the live point.
@@ -787,6 +791,7 @@
               if (gen !== tvStream.gen || !tvStream.playing || tvStream.radio) return;
               if (v.videoWidth === 0 && v.videoHeight === 0) {
                 tvStream.radio = true;
+                lease(true);
                 say('playing');
               }
             }, 1500);
@@ -796,6 +801,7 @@
           if (gen !== tvStream.gen) return;
           if (tvStream.radio && !r.radio && v.videoWidth > 0 && v.videoHeight > 0) {
             tvStream.radio = false;
+            lease(true);
             say('format');
           }
         };
