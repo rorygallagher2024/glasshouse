@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "Hoạt động của TV"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Hoạt động trong 24 giờ qua. Dữ liệu được xoá khi Glasshouse khởi động lại."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Đã bật trình bảo vệ màn hình"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Đã tắt trình bảo vệ màn hình"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Đã chuyển đầu vào sang {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "Ứng dụng đang hiển thị: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Chưa ghi nhận hoạt động nào."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "Không tải được hoạt động của TV."},
  "apps.pages.browser": {"from": "Open pages in", "text": "Mở trang bằng"},
  "apps.pages.browser.desc": {"from": "Glasshouse Home, Glasshouse Minimal and custom launchers open saved pages in this browser. LG's Home screen opens them in LG's browser.", "text": "Glasshouse Home, Glasshouse Minimal và các trình khởi chạy tùy chỉnh mở các trang đã lưu bằng trình duyệt này. Màn hình chính của LG mở chúng bằng trình duyệt của LG."},
  "apps.remote.desc": {"from": "Folds buttons your remote does not have into Buttons on other remotes. Keys you have changed always stay visible.", "text": "Thu gọn các nút không có trên điều khiển của bạn vào «Nút trên các điều khiển khác». Các nút bạn đã đổi luôn được hiển thị."},

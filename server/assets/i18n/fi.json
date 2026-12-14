@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "TV:n toiminta"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Viimeisten 24 tunnin tapahtumat. Tiedot poistuvat, kun Glasshouse käynnistyy uudelleen."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Näytönsäästäjä käynnistyi"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Näytönsäästäjä sulkeutui"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Tuloksi vaihdettiin {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "Sovellus etualalla: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Tapahtumia ei ole vielä tallennettu."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "TV:n toimintatietoja ei voitu ladata."},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Kun TV sammutetaan kaukosäätimellä, se näyttää LG:n Always Ready -näkymän, kuten kellon tai taideteoksen, sen sijaan että näyttö pimenisi. Asetus tulee voimaan seuraavasta sammutuskerrasta. Kuluttaa LG C2:lla noin 30 W, lähes saman verran kuin päällä ollessaan. Ensimmäisellä kerralla TV pyytää vahvistusta OK-painikkeella. Home-painike herättää TV:n kellonäkymästä; virtapainike sammuttaa sen kokonaan."},
  "adv.ambient": {"from": "Ambient Light", "text": "Taustavalo"},

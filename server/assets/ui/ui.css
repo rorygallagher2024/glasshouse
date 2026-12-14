@@ -1489,6 +1489,8 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 .pv-note{font-size:14px;color:var(--w60);border-left:2px solid var(--w25);padding:10px 14px;margin:16px 0;max-width:64ch}
 /* A note that warns: the yellow accent of the OLED and service menu warnings. */
 .pv-note.warn{border-left-color:var(--cand)}
+/* A note that reports an error: matches #offline. */
+.pv-note.bad{border-left-color:var(--red);background:var(--w06);color:var(--w90)}
 /* Links in a note read as part of it, not the browser's blue. */
 .pv-note a{color:var(--w90);text-underline-offset:3px}
 .cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(232px,100%),1fr));
@@ -1729,6 +1731,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 #tab-metrics[data-metrics-view="performance"] [data-metrics-sub]:not([data-metrics-sub="performance"]),
 #tab-metrics[data-metrics-view="storage"] [data-metrics-sub]:not([data-metrics-sub="storage"]),
 #tab-metrics[data-metrics-view="hdmi"] [data-metrics-sub]:not([data-metrics-sub="hdmi"]),
+#tab-metrics[data-metrics-view="activity"] [data-metrics-sub]:not([data-metrics-sub="activity"]),
 #tab-metrics[data-metrics-view="advanced"] [data-metrics-sub]:not([data-metrics-sub="advanced"]){display:none !important}
 /* Performance: Stats-style history charts. */
 .perf-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:0 0 18px}

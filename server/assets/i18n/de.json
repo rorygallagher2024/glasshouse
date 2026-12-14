@@ -1,4 +1,12 @@
 {
+ "metrics.activity.title": {"from": "TV activity", "text": "TV-Aktivität"},
+ "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Aktivität der letzten 24 Stunden. Wird beim Neustart von Glasshouse gelöscht."},
+ "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Bildschirmschoner gestartet"},
+ "metrics.activity.saverEnd": {"from": "Screensaver ended", "text": "Bildschirmschoner beendet"},
+ "metrics.activity.input": {"from": "Input changed to {name}", "text": "Eingang gewechselt zu {name}"},
+ "metrics.activity.app": {"from": "App in front: {name}", "text": "App im Vordergrund: {name}"},
+ "metrics.activity.empty": {"from": "No activity recorded yet.", "text": "Noch keine Aktivität erfasst."},
+ "metrics.activity.failed": {"from": "Could not load TV activity.", "text": "Die TV-Aktivität konnte nicht geladen werden."},
  "apps.remoteKeys.observedColor": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann in der aktuellen App weiterhin ihre ursprüngliche Aktion ausführen.", "from": "Glasshouse must be running for this shortcut. The key may still perform its original action in the current app."},
  "apps.remoteKeys.observedChannel": {"text": "Glasshouse muss für diese Verknüpfung laufen. Die Taste kann weiterhin den Kanal wechseln.", "from": "Glasshouse must be running for this shortcut. The key may still change the channel."},
  "home.arrange.done": {"text": "Fertig", "from": "Done"},
