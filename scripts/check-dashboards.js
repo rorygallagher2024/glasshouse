@@ -3704,7 +3704,13 @@ async function visitAudioOverride(browser, base, problems) {
     await page.goto(base + '/?tab=audio');
     await diagnosticsStarted;
     await page.locator('#audio-settings [data-lgs]').first().waitFor();
-    if (await page.locator('#audio-now').isVisible()) problems.push('Web audio: receiver readings showed before the response');
+    // The audio path holds its place at the top, with no readings until the response.
+    if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
+    if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');
+    if (await page.evaluate(() => {
+      const now = document.getElementById('audio-now'), settings = document.getElementById('audio-settings');
+      return !(now.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })) problems.push('Web audio: the audio path is not above the sound settings');
     await releaseRead();
     await page.waitForFunction(() => audioState);
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
@@ -4410,13 +4416,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
-  let favourites = true, previewInTile = false;
+  let favourites = true, previewInTile = false, livePreview = true, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview: true, previewInTile, picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -4469,6 +4475,17 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(461);
   };
   const playing = () => page.locator('#pvVideo').dispatchEvent('playing');
+  // The player can have the full class and still inherit a preview's width (#2104).
+  const checkFullScreen = async () => {
+    const video = page.locator('#stage.clock-' + clockPosition + '.playing #preview.full #pvVideo');
+    const screen = await page.locator('#stage').boundingBox();
+    let frame;
+    const filled = await waitUntil(page, async () => {
+      frame = await video.count() ? await video.boundingBox() : null;
+      return screen && frame && ['x', 'y', 'width', 'height'].every(k => Math.abs(frame[k] - screen[k]) <= 1);
+    });
+    if (!filled) fail('video with clock at ' + clockPosition + ' measured ' + JSON.stringify(frame) + ' on ' + JSON.stringify(screen));
+  };
   const fillsTile = () => page.evaluate(() => {
     const tile = document.querySelector('.row.active .tile.focus'), pv = document.getElementById('preview');
     if (!tile || !pv) return false;
@@ -4486,7 +4503,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     await key(13);
     await page.waitForSelector('#preview.full');
-    if (!/full/.test(await page.locator('#preview').getAttribute('class'))) fail('OK did not grow the preview to the player');
+    await checkFullScreen();
     if (streams.length !== 1) fail('the preview grown to the player opened the stream again');
     if (!await waitUntil(page, () => leases.some(l => l.full === true))) fail('the player did not say it is full screen');
     await page.waitForFunction(() => document.getElementById('bdFmt').textContent.includes('Yellow: Play as MPEG-TS'));
@@ -4638,6 +4655,16 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.evaluate(() => document.dispatchEvent(new Event('webOSRelaunch')));
     await page.waitForTimeout(300);
     if (/playing/.test(await page.locator('#stage').getAttribute('class'))) fail('pressing Home did not close the player');
+
+    // The B5 report opens a channel with the clock centred and live previews off.
+    clockPosition = 'center';
+    favourites = true;
+    previewInTile = false;
+    livePreview = false;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
+    await key(13);
+    await checkFullScreen();
   } finally {
     await page.close();
   }
@@ -4675,7 +4702,7 @@ async function visitIptvFirstRun(browser, base, problems) {
   });
   try {
     await page.goto(base + '/?tab=iptv');
-    const free = page.locator('#iptvpane .iptv-free button');
+    const free = page.locator('#iptvpane .iptv-free button.iptv-primary');
     await free.waitFor();
     await free.click();
     await page.waitForSelector('#iptvpane .iptv-hero button.iptv-primary:has-text("Pick channels")');

@@ -198,7 +198,8 @@ Hold the remote's microphone button, ask, and let go: Home Assistant's [Assist](
 1. Set up **Connect to Home Assistant** above so the **Voice** section appears under the control bar's.
 2. Switch on **Voice on the microphone button**. Switching it off puts back what the button did before.
 3. Under **Assist pipeline**, choose which of your Home Assistant's voice assistants hears it, with its speech-to-text, language and conversation agent, or leave it on **Preferred** for the one Home Assistant prefers.
-4. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
+4. Optionally, under **Speak replies on**, pick a Home Assistant `media_player` speaker to read Assist's reply aloud using the pipeline's text-to-speech voice (`announce: true`; works with speakers that accept audio playback such as Sonos, Google Cast, HomePod or Music Assistant, not Alexa Media Player Echo entities). When a speaker is selected, **Dismiss card quickly** can be switched on so the on-screen card hides after a few seconds while the speaker finishes reading.
+5. Another button can be set to **Home Assistant voice** on the [**Remote** tab](dashboard/remote.md#available-actions) instead.
 
 On the TV, a capsule drops in at the top with a level meter while the button is held, then **Thinking** with what was heard, then the answer, which stays for a time that suits its length. A tap shows how to use it, and nothing heard or an error from Home Assistant is said there too. A request of up to 12 seconds is heard.
 

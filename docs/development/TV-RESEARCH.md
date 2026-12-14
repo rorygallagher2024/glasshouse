@@ -536,6 +536,13 @@ its other end read `connected: true`, `hdmiPlugIn: false`, ports with no cable
 (#1382), as the G3 does. So `connected` tells a cable apart only on a TV where
 some port reports it `false`; the Metrics tab shows such a port as Cable only.
 
+### A receiver with two CEC roles (C1, webOS 6.5.3)
+
+In [#929](https://github.com/rorygallagher2024/glasshouse/issues/929), the
+OLED65C1PUB listed a Sony STR-AN1000 twice at depth 1 on HDMI 2. The entries
+had the same name and physical address (8192, or 2.0.0.0), with logical
+addresses 3 for the tuner and 5 for the audio system.
+
 ### Selecting and waking a source through a receiver (G3, webOS 9.2.2)
 
 LG's installed `InputPicker/Controllers/ConnectionsInterfaces/Interfaces.qml`
@@ -4994,15 +5001,19 @@ a normative DTS specification.
 
 Reports collected from the Server tab's compatibility prompts:
 
+- **webOS 2.2.3 (49UF850V-ZB, `#2103`):** 60 calls over palmbus with 0 fallbacks; Privacy loaded in 0.02 s (down from 1.2 s) and Apps in 0.3 s (down from 1.8 s). Added to `tried`.
 - **webOS 5.6.2 (OLED65CXPUA, `#1857`):** worked cleanly across remote navigation, volume, screen/TV power, input switching, picture modes, metrics and MQTT entities, with only `com.webos.service.audio/master/getVolume` falling back (`Message status unknown.`).
 - **webOS 6.5.3 (OLED55C17LB, `#1844`):** worked with 14 calls falling back to `luna-send`: `audio/master/getVolume` and `panelcontroller` (`getPanelUsageTime`, `getOledCellInfo`, `getOledTconInfo`) refused; `admanager/getAdid` and `sdx/getHttpHeaderForServiceRequest` answered with differing shapes; `preloadmanager/setPreloadPolicy`, `applicationManager/listApps` and `getAppInfo`, `oledepl` (`getGlobalStressReduction`, `getTemporalPeakControl`), `settings/getSystemSettings`, `settingsservice/getSystemSettings` and `mrcu/getConnectionStatus` got no answer.
 - **webOS 7.3.0 (OLED55A26LA, `#1873`):** worked for app launches with 13 fallbacks (`panelcontroller`, `audio/master/getVolume`, `apiadapter/tv/getChannelCurrentProgramInfo` refused; `bluetooth2/device/getStatus`, `settings/getSystemSettings`, `settings/getSystemSettingDesc`, `applicationManager/getAppInfo` and `launch`, `oledepl/getGlobalStressReduction`, `utp.boot/getLastChannelId`, `mrcu/getConnectionStatus` unanswered).
 - **webOS 7.3.1 (OLED65C2PSC, `#1874`):** worked with no logged fallbacks, though enabling palmbus switched audio output from HDMI ARC to TV Speakers once.
+- **webOS 7.6.0 (55NANO763QA, `#2088`):** enabling palmbus cut audio and froze Glasshouse; `com.webos.service.audio/master/getVolume` got no answer through palmbus.
 - **webOS 10.1.0 (OLED65C54LA, `#1868`):** `audio/master/getVolume` and `panelcontroller/getPanelUsageTime` refused, `settings/getSystemSettingValues` unanswered, and both HDMI ARC and internal speaker audio stopped after ~5 minutes.
 - **webOS 10.2.2 (OLED55CS6LA, `#1871`):** ran 24 hours without issues with 5 fallbacks (`audio/master/getVolume`, `panelcontroller/getPanelUsageTime` and `admanager/getAdid` refused; `tvpower/power/powerOff` and `settings/getSystemSettings` unanswered).
+- **webOS 10.3.0 / 10.3.1 (OLED42C34LA, 65UT81006LA, `#1999`):** worked cleanly on both TVs (`audio/master/getVolume` and `panelcontroller/getPanelUsageTime` refused on both, plus `admanager/getAdid` and `oledepl/getGlobalStressReduction` on C3).
+- **webOS 10.3.1 (OLED55C24LA, `#1874`):** `crashd` logged `audiod__Linux Crash: audiod crashes at location libc.so.6(+0x21ca6)` on the first `com.webos.service.audio/master/getVolume` call over palmbus; `audiod` respawned ~0.5 s later on `tv_speaker`, dropping HDMI ARC.
 - **webOS 11.2.0 (55QNED72B6B, `#1869`):** palmbus binding was unavailable on the TV.
 
-Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 9), while `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fell back across webOS 6, 7 and 10. Audio side-effects on 7.3.1 and 10.1.0 hold webOS 7 and 10 out of `tried` until investigated.
+Across webOS 5, 6, 7 and 10, `com.webos.service.audio/master/getVolume` was consistently refused with `Message status unknown.` (and went unanswered on webOS 7.6 and 9.2), because calling `audiod`'s `master/*` endpoint over palmbus segfaults `audiod`. `lib/luna.js` now routes `com.webos.service.audio/master/*` straight through `luna-send` without touching palmbus. `panelcontroller/getPanelUsageTime` and `settings/getSystemSettings` fall back cleanly across webOS 6, 7 and 10. webOS 7 and 10 stay out of `tried` until `#1868`, `#1874` and `#2088` re-test with the `master/*` bypass.
 
 ## An ARC receiver's volume in the CEC log (OLED65C44LA, webOS 10.3.1)
 

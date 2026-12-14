@@ -642,6 +642,19 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .pointer-pad.dragging{border-color:var(--w100);background:var(--w06);color:var(--w100)}
 .pointer-setting{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px;font-size:13px;color:var(--w60)}
 .pointer-setting .pill-sel{max-width:100%}
+/* On the Server tab, each label above its menu, in the column beside the switch. */
+#serverpane .pointer-setting{flex-direction:column;align-items:flex-start;gap:8px;margin-top:22px}
+/* Each setting's name in the same type as a row title. */
+#serverpane .pointer-setting>label{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
+/* Pointer input: the switch beside its text in the first column, and while it
+   is on, its settings in the second, level with it. One column when narrow. */
+#serverpane .ptr-row{display:grid;grid-template-columns:1fr;column-gap:clamp(30px,4vw,52px);row-gap:4px;align-items:start}
+#serverpane .ptr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;min-width:0}
+#serverpane .ptr-settings .pointer-setting:first-child{margin-top:0}
+@container (min-width:732px){
+  #serverpane .prot-table>.prot-row.ptr-row{grid-template-columns:1fr 1fr;padding-right:0}
+  #serverpane .ptr-settings .pointer-setting:first-child{margin-top:2px}
+}
 /* Collapsed groups. Picture mode, sound output and the app list are
    set-and-forget: they were taking the majority of the column's height for
    the things you would least often reach for from a phone. */
@@ -890,9 +903,14 @@ button.key-hit{background:var(--w10)}
   .ss-grid{grid-template-columns:1fr;gap:14px}
   .ss-hero-controls{grid-template-columns:1fr}
 }
-.ss-gallery-item{display:flex;flex-direction:column;min-width:0;gap:8px}
-.ss-gallery-item>button.ss-card{flex:1;height:auto}
-.ss-live-preview{align-self:flex-start}
+.ss-gallery-item{position:relative;display:flex;flex-direction:column;min-width:0}
+.ss-gallery-item>button.ss-card{flex:1;height:100%}
+.ss-gallery-item.has-preview .ss-card-body{padding-bottom:50px}
+.ss-live-preview{position:absolute;right:12px;bottom:12px;z-index:2;
+  padding:5px 11px;min-height:0;font-size:11.5px;letter-spacing:.04em;
+  transition:transform .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease}
+.ss-gallery-item:has(>button.ss-card:hover:not([disabled]):not(.on)) .ss-live-preview{transform:translateY(-2px)}
+.ss-live-preview.playing{border-color:var(--green);color:var(--green);background:color-mix(in srgb,var(--green) 12%,transparent)}
 button.ss-card{display:flex;flex-direction:column;width:100%;height:100%;text-align:left;padding:0;min-height:0;
   background:rgba(var(--fg),.035);border:1px solid var(--w12);border-radius:var(--r-lg);overflow:hidden;
   color:inherit;font-family:inherit;text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer;
@@ -1143,12 +1161,33 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .ss-pool-item input[type="checkbox"]{width:16px;height:16px;margin:0;cursor:pointer;flex-shrink:0;accent-color:var(--green)}
 .ss-pool-item.dis input[type="checkbox"]{cursor:default}
 .ss-pool-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.upd{margin-top:22px}
+.upd{margin-top:0}
+/* The version and how Glasshouse updates, in the first column, beside the
+   release notes; one column on a narrow page. */
+.upd-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+  column-gap:clamp(30px,4vw,52px);row-gap:28px;align-items:start}
+.upd-ver-block{padding:16px 0 20px;border-bottom:1px solid var(--w06)}
+.upd-ver-top{display:flex;align-items:center;min-height:32px}
+.upd-ver-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+.upd-ver{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(24px,2.4vw,28px);
+  line-height:1.1;color:var(--w100);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.upd-build{margin-left:10px;font:400 14px 'Manrope',sans-serif;letter-spacing:.02em;color:var(--w60)}
+/* Memory and uptime, a quiet line under the version. */
+.upd-health{margin-top:6px;font-size:14px;color:var(--w60);font-variant-numeric:tabular-nums}
+.upd-health>span:not([hidden])+span:not([hidden])::before{content:'\00b7';margin:0 8px}
+#serverpane .prot-table.upd-opts{grid-template-columns:1fr}
+/* The General sub-tab's groups: a little more room above each than between rows. */
+#serverpane .upd>.pv-g{margin-top:clamp(30px,4vw,42px)}
 /* The update actions sit under the version, as small as the row's other
    controls. Rolling back is rarely wanted, so it is a link, not a button. */
 .upd-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-/* What each release since the installed one brings, from its notes' summary. */
-.upd-new{margin-top:12px;max-width:62ch}
+/* Check now is an action, not a switch that is off: the colour of the page's
+   other buttons rather than the grey of an Off switch. */
+.upd-btns .pill.idle{color:var(--w80)}
+.upd-btns .pill.idle:enabled:hover{color:var(--w100);border-color:var(--w70)}
+/* Release notes, from each release's summary: newer ones first while an
+   update is out, then the installed one and those before it. */
+.upd-new{max-width:72ch}
 .ss-li-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;max-width:440px;margin:2px 0 6px}
 .ss-li-head label{font-size:14px;color:var(--w90);font-weight:500}
 .ss-li-count{font-size:13px;color:var(--w70)}
@@ -1167,22 +1206,26 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .ss-li-acts{display:flex;gap:4px;flex:none}
 .ss-li-acts button{width:34px;height:34px;min-height:0;padding:0;font-size:15px;line-height:1;text-transform:none;letter-spacing:0}
 .ss-li-label{margin-top:8px;padding-left:28px}
-.upd-new-h{font-weight:500;font-size:13px;letter-spacing:.11em;text-transform:uppercase;color:var(--w60);margin-bottom:6px}
-.upd-new-r{margin-bottom:10px;font-size:14px;color:var(--w80);line-height:1.5}
-.upd-new-r p{margin:0 0 4px;white-space:pre-line}
-.upd-new-v{font-weight:600;color:var(--w100);margin-right:8px}
-.upd-new a{color:var(--w60);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+.upd-notes{padding-top:16px}
+.upd-new-h{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--w60);min-height:32px;display:flex;align-items:center}
+.upd-new-r{padding:14px 0;border-bottom:1px solid var(--w06);font-size:14px;color:var(--w80);line-height:1.5}
+.upd-new-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.upd-new-r p{margin:0 0 6px;white-space:pre-line}
+.upd-new-v{font-weight:600;color:var(--w100);font-variant-numeric:tabular-nums}
+.upd-new-r .app-badge{padding:2px 8px;font-size:14px}
+.upd-new-r.new .app-badge{color:var(--cand);border-color:var(--cand);background:none}
+.upd-new-r.installed .app-badge{color:var(--green);border-color:var(--green);background:none}
+.upd-new-more{padding-top:12px}
+.upd-new a{color:var(--w80);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.upd-new a:hover{color:var(--w100)}
 .backup-btns{max-width:420px}
 .restore-apps{margin-bottom:16px}
 .link-btn{background:none;border:0;padding:0;min-height:0;margin-top:10px;cursor:pointer;
-  font:400 13px 'Manrope';letter-spacing:.02em;text-transform:none;color:var(--w60);
-  text-decoration:underline;text-underline-offset:2px}
+  font:400 14px 'Manrope';letter-spacing:.02em;text-transform:none;color:var(--w80);
+  text-decoration:underline;text-underline-offset:3px}
 .link-btn:hover:not([disabled]){color:var(--w100);border:0}
 .link-btn[disabled]{opacity:.45;cursor:default}
-/* Advanced folds away, a section header like the others with + and −. */
-.srv-adv{margin-top:clamp(34px,4.5vw,48px)}
-.srv-adv>summary{border-top:0;border-bottom:1px solid var(--w25);padding:0 0 12px;margin-bottom:16px}
-.srv-adv>summary span:first-child{font-size:var(--h-sec)}
 .theme-seg{display:flex;gap:6px}
 .theme-seg button{height:32px;min-height:0;padding:0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .upd #upd-msg{margin-top:12px}
@@ -1370,6 +1413,8 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
 #toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
 #toolspane[data-tools-view="screenshots"] [data-tools-sub]:not([data-tools-sub="screenshots"]){display:none !important}
+#serverpane[data-server-view="general"] [data-server-sub]:not([data-server-sub="general"]),
+#serverpane[data-server-view="advanced"] [data-server-sub]:not([data-server-sub="advanced"]){display:none !important}
 .apps-sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;
   border-radius:999px;font:700 11px/1 'Manrope',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;
   background:var(--cand);color:#161002}
@@ -1482,6 +1527,10 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
    rule still crosses the page. Two columns start at 680px plus the gap. */
 #audiopane .prot-table{container-type:inline-size}
 @container (min-width:732px){#audiopane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
+/* The same on the Server tab, so a switch on its own, such as Pointer input,
+   stays beside its text. */
+#serverpane .prot-table{container-type:inline-size}
+@container (min-width:732px){#serverpane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
 #advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 #advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc,#iptvpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
@@ -1609,7 +1658,9 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .mqtt-net{max-width:980px;margin-top:18px;border:1px solid var(--w12);
   background:linear-gradient(90deg,var(--w06),transparent);border-radius:var(--r-lg);padding:12px 14px}
 .ha-bar-section,.ha-voice-section{border-top:1px solid var(--w06);margin-top:28px;padding-top:14px}
-.ha-voice-section .pv-table{margin-top:12px}
+.ha-voice-section .pv-table{margin-top:12px;max-width:980px}
+.ha-voice-section .pv-row{align-items:center}
+.ha-voice-section .pill-sel{max-width:320px}
 .ha-voice-section .ha-bar-remote-hint{margin-top:10px}
 .ha-bar-cols{display:grid;grid-template-columns:1fr;gap:22px;margin-top:14px}
 @media (min-width:1100px){.ha-bar-cols{grid-template-columns:minmax(280px,4fr) minmax(400px,7fr);gap:28px;align-items:start}.ha-bar-main .ha-bar-row{grid-template-columns:minmax(0,1fr) minmax(96px,130px) auto}}
@@ -2511,6 +2562,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .audio-label{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin-bottom:2px}
 .audio-value{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(19px,1.9vw,23px);line-height:1.2;color:var(--w100);overflow-wrap:anywhere}
 .audio-path .prot-desc{margin-top:4px}
+.audio-path>li.pending .audio-value{color:var(--w50)}
 .audio-chmap{display:flex;align-items:center;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--w06)}
 .audio-room{width:92px;height:43px;flex:none;display:block}
 .audio-room-tv{fill:var(--w35)}
@@ -2684,7 +2736,11 @@ span.pic-tick{cursor:default}
 .hm-s-gh.pulse .hm-gh-tile.focus{box-shadow:0 0 0 1px var(--look-accent,#e9ad55),0 0 8px color-mix(in srgb,var(--look-accent,#e9ad55) 55%,transparent)}
 .home-group+.home-group .pv-g,#home-more>.pv-g{margin:34px 0 6px}
 #homepane[data-home-top="launchers"] [data-home-top-panel]:not([data-home-top-panel="launchers"]),
-#homepane[data-home-top="community"] [data-home-top-panel]:not([data-home-top-panel="community"]){display:none !important}
+#homepane[data-home-top="community"] [data-home-top-panel]:not([data-home-top-panel="community"]),
+#sspane[data-ss-top="savers"] [data-ss-top-panel]:not([data-ss-top-panel="savers"]),
+#sspane[data-ss-top="community"] [data-ss-top-panel]:not([data-ss-top-panel="community"]),
+#inputspane[data-inputs-top="inputs"] [data-inputs-top-panel]:not([data-inputs-top-panel="inputs"]),
+#inputspane[data-inputs-top="community"] [data-inputs-top-panel]:not([data-inputs-top-panel="community"]){display:none !important}
 .home-top-subnav{margin-bottom:20px}
 .home-comm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
   padding-bottom:12px;border-bottom:1px solid var(--w25);margin-bottom:14px}
@@ -3249,6 +3305,8 @@ button.pill.iptv-primary:disabled{opacity:.4;cursor:not-allowed}
 .iptv-free-text{flex:1 1 320px;min-width:0}
 .iptv-free-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:17px;color:var(--w100)}
 .iptv-free-desc{margin-top:4px;font-size:13.5px;line-height:1.5;color:var(--w60);max-width:72ch}
+.iptv-free-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iptv-free-org{display:inline-flex;align-items:center;gap:6px}
 /* Without Watch and Settings above it, the first section keeps its distance from the header. */
 .iptv-hero+[data-iptv-sub]{margin-top:clamp(28px,3.5vw,40px)}
 .home-tv-kinds{margin:0 0 16px}
@@ -3295,6 +3353,7 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-sec .pv-note a{color:var(--w90)}
 .iptv-subnav{margin-top:20px}
 #iptvpane[data-iptv-view="watch"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
+#iptvpane[data-iptv-view="radio"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
 #iptvpane[data-iptv-view="settings"] [data-iptv-sub]:not([data-iptv-sub="settings"]){display:none !important}
 #iptvpane[data-iptv-view="settings"] .iptv-sec:first-child{margin-top:0}
 .iptv-watch-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
@@ -3892,6 +3951,6 @@ html[lang="vi"] .tvm-tile-logo::before {
 .comm-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .comm-title{font-weight:600;color:var(--w100);font-size:15px}
 .comm-desc{font-size:13.5px;color:var(--w70);line-height:1.45}
-.comm-meta{font-size:12px;color:var(--w60);margin-top:auto}
+.comm-meta{font-size:14px;color:var(--w60);margin-top:auto}
 .comm-src{color:var(--w80);text-decoration:underline;text-underline-offset:2px}
 .comm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}

@@ -1701,6 +1701,9 @@ function stageSaverContent(e, dir, level, choice, effEnts, entityList, previewId
     var webMain = path.join(dir, e.main);
     mkdirp(path.dirname(webMain));
     fs.writeFileSync(webMain, fillSaverWeb(e, mainSource, level));
+    if (previewId) {
+      fs.writeFileSync(path.join(dir, 'entry.js'), 'window.__glasshousePreviewSrc=' + JSON.stringify('preview/' + e.main) + ';\n');
+    }
   }
   else {
     var qml = oldQt(fillSaverQml(e, mainSource, level, choice, effEnts, entityList));

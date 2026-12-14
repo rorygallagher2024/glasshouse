@@ -130,6 +130,7 @@ function updateSsPreview(d) {
   for (const button of q('ss-list').querySelectorAll('[data-ss-live-preview]')) {
     const playing = button.dataset.ssLivePreview === d.previewing;
     button.disabled = !playing && (!d.writable || d.switching || !!preview);
+    button.classList.toggle('playing', playing);
     const label = playing ? t('ss.closePreview', 'Close preview') : t('ss.previewOnTv', 'Preview on TV');
     setIfChanged(button, 'textContent', label);
     button.setAttribute('aria-label', playing ? label : button.dataset.previewLabel);
@@ -160,7 +161,7 @@ function renderSsGallery(d, locked) {
         preview: ssPreviewUrl(m), name: m.label, desc: m.description, meta: upNext + ssMeta(m),
         updateVersion: ssUpd(m)
       });
-      return `<div class="ss-gallery-item">${card}${m.livePreview
+      return `<div class="ss-gallery-item${m.livePreview ? ' has-preview' : ''}">${card}${m.livePreview
         ? `<button type="button" class="pill idle ss-live-preview" data-ss-live-preview="${esc(m.id)}"
               data-preview-label="${esc(t('ss.previewNamed', 'Preview {name} on TV', { name: m.label }))}"></button>`
         : ''}</div>`;
@@ -182,6 +183,7 @@ async function loadScreensavers() {
   ssLastData_ = d;
   ssCurrent = d.current;
   ssSwitching = !!d.switching;
+  syncSsTopView();
   renderSsExperimental(d);
   const locked = !d.writable || ssSwitching;
 
@@ -1279,6 +1281,29 @@ async function saveSsPowerOff() {
  * and later), they are experimental (#366): the switch is here, where people look for them, as
  * well as under Server → Advanced, and turning it on asks first.
  */
+let ssTopView = 'savers';
+
+function setSsTopView(view) {
+  ssTopView = view === 'community' ? 'community' : 'savers';
+  syncSsTopView();
+  if (ssTopView === 'community' && typeof commState === 'object' && commState.screensaver && !commState.screensaver.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('screensaver', false);
+  }
+}
+
+function syncSsTopView() {
+  const pane = q('sspane');
+  const nav = q('ss-top-subnav');
+  if (nav) {
+    const btns = nav.querySelectorAll('button[data-ss-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-ss-top') === ssTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-ss-top', ssTopView);
+}
+
 function renderSsExperimental(d) {
   const box = q('ss-exp');
   if (!box) return;

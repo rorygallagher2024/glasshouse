@@ -108,6 +108,31 @@ function isRadio(attrs) {
   return /^(true|1|yes)$/i.test(attrs.radio || '') || /^radio$/i.test(attrs['tvg-type'] || '');
 }
 
+function isExplicitNotRadio(attrs) {
+  return /^(false|0|no)$/i.test(attrs.radio || '');
+}
+
+var AUDIO_EXT = /\.(mp3|aac|aacp|ogg|oga|opus|flac|m4a|pls|wav)(\?|$)/i;
+var RADIO_GROUP = /\bradio\b/i;
+var RADIO_NAME = /(?:^|[\s\-_\/(])radio(?:\b|\d)/i;
+var RADIO_ID = /radio/i;
+var RADIO_TV_NAME = /\b(tv|television|vision|video)\b/i;
+var RADIO_TV_ID = /tv\./i;
+
+// Fallback radio detection for playlists that omit radio="true" / tvg-type="radio"
+// (such as Free-TV UK's BBC Radio entries).
+function detectRadio(e) {
+  if (e.radio) return true;
+  if (e.notRadio) return false;
+  if (AUDIO_EXT.test(e.url || '')) return true;
+  var name = e.name || '';
+  var tvgId = e.tvgId || '';
+  if (RADIO_TV_NAME.test(name) || RADIO_TV_ID.test(tvgId)) return false;
+  if (RADIO_GROUP.test(e.group || '')) return true;
+  if (RADIO_NAME.test(name) || RADIO_ID.test(tvgId)) return true;
+  return false;
+}
+
 var NOT_LIVE = /\/(movie|movies|series)\//i;
 var NOT_LIVE_EXT = /\.(mp4|mkv|avi|mov|wmv|m4v)(\?|$)/i;
 
@@ -158,7 +183,8 @@ M3uReader.prototype.line = function (line) {
       shift: parseFloat(p.attrs['tvg-shift']) || 0,
       headers: false,
       drm: false,
-      radio: isRadio(p.attrs)
+      radio: isRadio(p.attrs),
+      notRadio: isExplicitNotRadio(p.attrs)
     };
     return;
   }
@@ -177,7 +203,8 @@ M3uReader.prototype.line = function (line) {
   }
   if (t.charAt(0) === '#') return;
   // A URL line: the entry it ends, or a bare URL with no #EXTINF.
-  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, headers: false, drm: false, radio: false };
+  /** @type {any} */
+  var e = this.pending || { name: '', group: '', tvgId: '', tvgName: '', logo: '', number: '', shift: 0, headers: false, drm: false, radio: false, notRadio: false };
   this.pending = null;
   var url = t;
   var bar = url.indexOf('|');
@@ -189,10 +216,14 @@ M3uReader.prototype.line = function (line) {
   if (!/^(https?|rtmp|rtsp|udp|rtp|mms):\/\//i.test(url)) { this.dropped++; return; }
   if (NOT_LIVE.test(url) || NOT_LIVE_EXT.test(url)) { this.dropped++; return; }
   if (!/^https?:\/\//i.test(url)) e.unsupported = true;
+  // Webpage links (e.g. YouTube live pages in public M3U lists) are HTML, not playable streams.
+  else if (/^https?:\/\/(?:[^\/]+\.)?(?:youtube\.com|youtu\.be|twitch\.tv|dailymotion\.com|vimeo\.com)(?:\/|$)/i.test(url)) e.unsupported = true;
   e.url = url;
   // Nothing of the URL becomes a name: its path can be the account's token.
   if (++this.count > LIMITS.entries) throw LimitError('limit-entries');
   if (!e.name) e.name = e.tvgName || 'Channel ' + (e.number || this.count);
+  if (detectRadio(e)) e.radio = true;
+  delete e.notRadio;
   this.onEntry(e);
 };
 

@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.175.0';
+var TVWEB_VERSION = '0.176.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -2761,6 +2761,8 @@ function startGlasshouseHome() {
       return list.filter(function (c) { return typeof c === 'string' && c; });
     },
     version: TVWEB_VERSION,
+    luna: luna,
+    Subscription: lunaTransport.Subscription,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
     onReminder: askReminder,

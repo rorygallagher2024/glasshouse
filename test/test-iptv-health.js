@@ -1,0 +1,178 @@
+'use strict';
+var assert = require('assert');
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+var parse = require('../server/lib/iptv-parse');
+var lineup = require('../server/lib/iptv-lineup');
+var iptv = require('../server/lib/iptv');
+
+var passed = 0;
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log('  ok: ' + name);
+}
+
+console.log('iptv-health:');
+
+test('static parser flags YouTube and webpage links as unsupported', function () {
+  var entries = [];
+  var r = new parse.M3uReader(function (e) { entries.push(e); });
+  r.push([
+    '#EXTM3U',
+    '#EXTINF:-1 group-title="UK",BBC One',
+    'https://vs-hls-pushb-uk-live.akamaized.net/bbc_one/index.m3u8',
+    '#EXTINF:-1 group-title="UK",France 24',
+    'https://www.youtube.com/c/france24english/live',
+    '#EXTINF:-1 group-title="UK",Twitch Live',
+    'https://twitch.tv/example',
+    ''
+  ].join('\n'));
+  r.end();
+  assert.strictEqual(entries.length, 3);
+  assert.ok(!entries[0].unsupported, 'normal HLS stream stays playable');
+  assert.strictEqual(entries[1].unsupported, true, 'youtube.com URL flagged unsupported');
+  assert.strictEqual(entries[2].unsupported, true, 'twitch.tv URL flagged unsupported');
+});
+
+test('firstVariant resolves relative ../ HLS variant paths', function () {
+  var master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000\n../../../manifest/abc/0.m3u8\n';
+  var v = iptv.firstVariant(master, 'https://example.wurl.com/master/f36d/U2Ft/playlist.m3u8');
+  assert.strictEqual(v, 'https://example.wurl.com/manifest/abc/0.m3u8');
+});
+
+test('parseHttpProbe follows redirects and extracts final status and content-type', function () {
+  var raw = [
+    'HTTP/2 302',
+    'location: /hls/final/index.m3u8',
+    '',
+    'HTTP/1.1 200 OK',
+    'Content-Type: application/vnd.apple.mpegurl; charset=utf-8',
+    '',
+    '#EXTM3U',
+    '#EXTINF:4,',
+    'seg1.ts'
+  ].join('\r\n');
+  var p = iptv.parseHttpProbe(raw, 'https://cdn.example.com/live/start.m3u8');
+  assert.strictEqual(p.status, 200);
+  assert.strictEqual(p.contentType, 'application/vnd.apple.mpegurl');
+  assert.strictEqual(p.url, 'https://cdn.example.com/hls/final/index.m3u8');
+  assert.ok(p.body.indexOf('#EXTM3U') === 0);
+});
+
+test('lineup maps health reasons into unplayable', function () {
+  var sel = lineup.empty();
+  sel.sections.push({
+    id: 's1', kind: 'pick', name: '', from: 0,
+    channels: [
+      { pl: 'p1', key: 'ch1', name: 'BBC One', group: 'UK' },
+      { pl: 'p1', key: 'ch2', name: 'ITV 1', group: 'UK' },
+      { pl: 'p1', key: 'ch3', name: 'Channel 5', group: 'UK' },
+      { pl: 'p1', key: 'ch4', name: 'RTE One', group: 'Ireland' }
+    ]
+  });
+  var added = {
+    channels: {
+      ch1: { name: 'BBC One', group: 'UK' },
+      ch2: { name: 'ITV 1', group: 'UK', health: 'offline' },
+      ch3: { name: 'Channel 5', group: 'UK', health: 'blocked' },
+      ch4: { name: 'RTE One', group: 'Ireland', drm: true }
+    }
+  };
+  var lu = lineup.compute(sel, {
+    added: function () { return added; },
+    hasPlaylist: function () { return true; },
+    selCurrent: function () { return true; }
+  });
+  assert.strictEqual(lu.channels[0].unplayable, undefined);
+  assert.strictEqual(lu.channels[1].unplayable, 'offline');
+  assert.strictEqual(lu.channels[2].unplayable, 'blocked');
+  assert.strictEqual(lu.channels[3].unplayable, 'drm');
+});
+
+function mkdirp(dir) {
+  var parts = path.resolve(dir).split(path.sep);
+  var cur = parts[0] || path.sep;
+  for (var i = 1; i < parts.length; i++) {
+    cur = path.join(cur, parts[i]);
+    try { fs.mkdirSync(cur); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  }
+}
+
+function rimraf(p) {
+  if (!fs.existsSync(p)) return;
+  if (fs.statSync(p).isDirectory()) {
+    fs.readdirSync(p).forEach(function (f) { rimraf(path.join(p, f)); });
+    fs.rmdirSync(p);
+  } else {
+    fs.unlinkSync(p);
+  }
+}
+
+// Async probe & lineup health-check tests using injected probeFn.
+var tmp = path.join(os.tmpdir(), 'gh-iptv-health-' + process.pid + '-' + Date.now());
+mkdirp(tmp);
+var responses = {
+  'http://ok.test/live.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://ok.test/live.m3u8', body: '#EXTM3U\n#EXTINF:4,\nseg.ts\n' },
+  'http://dead.test/itv1.m3u8': { status: 0, contentType: '', url: 'http://dead.test/itv1.m3u8', body: '' },
+  'http://block.test/ch5.m3u8': { status: 403, contentType: 'text/html', url: 'http://block.test/ch5.m3u8', body: 'Forbidden' },
+  'http://gone.test/old.m3u8': { status: 404, contentType: 'text/plain', url: 'http://gone.test/old.m3u8', body: 'Not Found' },
+  'http://html.test/page': { status: 200, contentType: 'text/html', url: 'http://html.test/page', body: '<!DOCTYPE html><html></html>' },
+  'http://drm.test/master.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/master.m3u8', body: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000\nvar.m3u8\n' },
+  'http://drm.test/var.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://drm.test/var.m3u8', body: '#EXTM3U\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://abc",KEYFORMAT="com.apple.streamingkeydelivery"\n' }
+};
+
+iptv.init({
+  stateDir: tmp,
+  nowMs: function () { return 1700000000000; },
+  probeFn: function (u, cb) {
+    setImmediate(function () {
+      cb(responses[u] || { status: 0, contentType: '', url: u, body: '' });
+    });
+  }
+});
+
+var cases = [
+  ['http://ok.test/live.m3u8', 'ok'],
+  ['http://dead.test/itv1.m3u8', 'offline'],
+  ['http://block.test/ch5.m3u8', 'blocked'],
+  ['http://gone.test/old.m3u8', 'gone'],
+  ['http://html.test/page', 'format'],
+  ['http://drm.test/master.m3u8', 'drm']
+];
+
+var pending = cases.length;
+cases.forEach(function (pair) {
+  iptv.probeStream(pair[0], function (res) {
+    assert.strictEqual(res.reason, pair[1], pair[0] + ' -> ' + pair[1]);
+    if (--pending === 0) {
+      passed++;
+      console.log('  ok: probeStream classifies ok, offline, blocked, gone, format, and variant DRM');
+
+      // Test clearTransientHealth: keeps drm/format, drops offline/blocked/gone.
+      var plDir = path.join(tmp, 'iptv', 'p12345678');
+      mkdirp(plDir);
+      var hfile = path.join(plDir, 'health.json');
+      fs.writeFileSync(hfile, JSON.stringify({
+        ch_drm: { reason: 'drm', at: 1700000000000 },
+        ch_fmt: { reason: 'format', at: 1700000000000 },
+        ch_off: { reason: 'offline', at: 1700000000000 },
+        ch_blk: { reason: 'blocked', at: 1700000000000 },
+        ch_gon: { reason: 'gone', at: 1700000000000 }
+      }));
+      iptv.clearTransientHealth('p12345678');
+      var after = JSON.parse(fs.readFileSync(hfile, 'utf8'));
+      assert.strictEqual(after.ch_drm.reason, 'drm');
+      assert.strictEqual(after.ch_fmt.reason, 'format');
+      assert.strictEqual(after.ch_off, undefined);
+      assert.strictEqual(after.ch_blk, undefined);
+      assert.strictEqual(after.ch_gon, undefined);
+      passed++;
+      console.log('  ok: clearTransientHealth preserves permanent failures and clears transient ones');
+
+      try { rimraf(tmp); } catch (e) {}
+      console.log('Passed ' + passed + ' iptv-health tests');
+    }
+  });
+});

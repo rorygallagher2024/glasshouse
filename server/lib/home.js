@@ -63,6 +63,7 @@ var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
 // ('recent'), or, the Channels row only, those watched last first and the rest shuffled ('shuffle').
 var SORTS = ['custom', 'recent', 'shuffle'];
 var SHOW_KEYS = ['showClock', 'showLastOn', 'showAppCount', 'showAppLabels', 'showCec', 'showTvLogos', 'showPointer'];
+var RADIO_SCREENS = { glow: true, logo: true, text: true, black: true };
 // Where the weather badge's weather comes from: nowhere, Home Assistant's pushes, or Open-Meteo.
 var WEATHER_SOURCES = ['off', 'ha', 'internet'];
 // Where the lines beside the clock come from: nowhere, Home Assistant
@@ -692,6 +693,7 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
+    radioScreen: 'glow',
     // The Magic Remote's pointer on the view (#1212).
     showPointer: true,
     // webOS 11's fix for an unresponsive remote control after a wake: off, reopen or focus.
@@ -886,6 +888,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
+  d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
    * as true, its default, so true says nothing of a choice; false was one and
@@ -1149,6 +1152,7 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
+    radioScreen: typeof body.radioScreen === 'string' && RADIO_SCREENS[body.radioScreen] ? body.radioScreen : c.radioScreen,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
     remoteWakeFix: WAKE_FIXES.indexOf(body.remoteWakeFix) !== -1 ? body.remoteWakeFix : c.remoteWakeFix,
     remoteWakeFixSettled: true,
@@ -1323,7 +1327,7 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
     fade: c.fade, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, radioScreen: c.radioScreen, showPointer: c.showPointer, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
@@ -1784,6 +1788,7 @@ function namedDevices(c, list) {
     if (renamed) copy.defaultName = d.name;
     if (d.unused) copy.unused = true;
     if (d.uniqueId !== undefined) copy.uniqueId = d.uniqueId;
+    if (d.cecIds) copy.cecIds = d.cecIds;
     if (d.kind) copy.kind = d.kind;
     if (d.appId) copy.appId = d.appId;
     if (d.params) copy.params = d.params;
@@ -1792,15 +1797,48 @@ function namedDevices(c, list) {
   });
 }
 
+// A C1 lists the STR-AN1000 twice on one port, as a tuner and an audio
+// system (#929). Either logical address can be selected. Use the audio
+// system (5) to wake it. A name alone can belong to several players.
+function cecSources(d) {
+  var list = [], seen = Object.create(null);
+  (d && isArray(d.subList) ? d.subList : []).forEach(function (s) {
+    if (!s || s.id !== 'SIMPLINK' || typeof s.osdName !== 'string') return;
+    var name = s.osdName.replace(/\s+/g, ' ').trim();
+    if (!name) return;
+    var n = s.physicalAddress;
+    var key = typeof n === 'number' && n > 0 && n < 0xffff && n % 1 === 0 &&
+      n + ':' + s.depth + ':' + name;
+    var item = key && seen[key];
+    if (item) return addCecRole(item, s.uniqueId);
+    item = { name: name, depth: s.depth, address: cecAddress(n), uniqueId: s.uniqueId };
+    list.push(item);
+    if (key) seen[key] = item;
+  });
+  return list;
+}
+
+function addCecRole(item, id) {
+  if (item.uniqueId === id || !validCecId(id)) return;
+  if (validCecId(item.uniqueId)) {
+    if (!item.cecIds) item.cecIds = [item.uniqueId];
+    if (item.cecIds.indexOf(id) < 0) item.cecIds.push(id);
+    if (id !== 5) return;
+  }
+  item.uniqueId = id;
+}
+
+function validCecId(id) {
+  return typeof id === 'number' && id > 0 && id < 15 && id % 1 === 0;
+}
+
 function portName(key, d) {
   var custom = readConfig().deviceNames;
   if (!custom || !key) return null;
   if (custom[key]) return custom[key];
-  var subs = d && isArray(d.subList) ? d.subList.filter(function (s) {
-    return s && s.id === 'SIMPLINK' && typeof s.osdName === 'string' && s.osdName.trim();
-  }) : [];
+  var subs = cecSources(d);
   if (subs.length === 1) {
-    var devId = key + ':' + slug(subs[0].osdName.replace(/\s+/g, ' ').trim());
+    var devId = key + ':' + slug(subs[0].name);
     if (custom[devId]) return custom[devId];
   }
   return null;
@@ -1939,26 +1977,25 @@ function listDevices(devs, portsPlugged) {
       out.push({ id: input, name: 'HDMI ' + port, input: input, port: port, via: null, address: null, unused: true });
       return;
     }
-    var subs = (isArray(d.subList) ? d.subList : []).filter(function (s) {
-      return s && s.id === 'SIMPLINK' && typeof s.osdName === 'string' && s.osdName.trim();
-    });
+    var subs = cecSources(d);
     if (!subs.length) {
       out.push({ id: input, name: String(d.label || ('HDMI ' + port)), input: input, port: port, via: null, address: null });
       return;
     }
     var top = null;
-    subs.forEach(function (s) { if (s.depth === 1 && !top) top = s.osdName.trim(); });
+    subs.forEach(function (s) { if (s.depth === 1 && !top) top = s.name; });
     subs.forEach(function (s) {
-      var name = s.osdName.replace(/\s+/g, ' ').trim();
-      out.push({
-        id: input + ':' + slug(name),
-        name: name,
+      var tile = {
+        id: input + ':' + slug(s.name),
+        name: s.name,
         input: input,
         port: port,
-        via: s.depth > 1 && top && top !== name ? top : null,
-        address: cecAddress(s.physicalAddress),
+        via: s.depth > 1 && top && top !== s.name ? top : null,
+        address: s.address,
         uniqueId: s.uniqueId
-      });
+      };
+      if (s.cecIds) tile.cecIds = s.cecIds;
+      out.push(tile);
     });
   });
   return out;
@@ -2847,7 +2884,9 @@ function now(cb) {
     return devices(function (devs) {
       selectedOnPort(port, function (picked) {
         var on = (devs || []).filter(function (d) { return d.port === port; });
-        var chosen = on.filter(function (d) { return d.uniqueId === picked; });
+        var chosen = on.filter(function (d) {
+          return d.uniqueId === picked || (d.cecIds && d.cecIds.indexOf(picked) !== -1);
+        });
         if (chosen.length) on = chosen;
         cb({
           kind: 'input', appId: id, since: since, port: port,
@@ -3125,7 +3164,7 @@ function open(body, cb) {
       // LG's picker selects the source behind a receiver through this launch parameter.
       // The G3's IDs match CEC logical addresses (receiver 5, PS5 8): 0 is the
       // TV, 15 broadcast, and EIM reports -1 for none.
-      var params = typeof hit.uniqueId === 'number' && hit.uniqueId > 0 && hit.uniqueId < 15 ?
+      var params = validCecId(hit.uniqueId) ?
         { id: 'uniqueId', value: String(hit.uniqueId) } : null;
       launch(input.app, params, function (r) {
         // A refused tile must not consume the next input switch from the remote.

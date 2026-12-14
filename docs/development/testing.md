@@ -591,13 +591,18 @@ The Apps preview counts folder contents separately and shows More apps as
 one tile, and hidden rows are marked before opening them.
 The player check waits for preview playback and leases before opening it;
 the keys for opening before the preview's delay expires are sent together.
+It compares the video edges with the Home screen after opening a preview
+with the clock on the left and after opening a channel with the clock
+centred and live previews off (#2104).
 
 `test-home.js` also checks LG's native CEC launch contract: a receiver and a
 console on the same port select their own device IDs, a direct source selects
 its ID, and missing or unusable IDs and non-CEC inputs open the port alone.
 Last watched on that port names the device the TV last selected there, read
 fresh past the cached device list, and every device on the port when the TV
-has not recorded one.
+has not recorded one. The C1's STR-AN1000 appears once with either CEC role
+selected, keeps its custom name and opens through the audio system ID.
+Players with matching names and different or missing addresses stay separate.
 
 `test-home-wallpaper-upload.js` exercises the real HTTP boundary: rejected and interrupted uploads preserve the previous image, concurrent uploads are refused, the lock is released after an abort, an uploaded JPEG survives reinitialisation and is served with its image type, and one time of day's picture is removed alone, an unknown one refused. With the download stubbed, a chosen set is fetched from its tag and not again once on the TV, the owner's own pictures are kept while it shows, a picture that fails its checksum or download is not kept and leaves the choice as it was, and an older install's four example pictures become the landscape set while other uploads become the owner's own. The dashboard check chooses **Your own**, then Morning and uploads to it, preparing a PNG as JPEG, shows the pending upload in a second tab and the picture once done, drops an image on Evening, removes Morning alone and then all of them. The same test adds pictures to the shuffled collection, which the first chooses, each under a name made on the TV and served by it, an id that is a path refused; it fills the collection to its limit, has the next upload refused, and removes one picture and then all of them; `test-home.js` checks the interval's default and that only the offered ones are kept. A second dashboard check, `visitHomeShuffle`, chooses **Your own, shuffled**, uploads three images chosen at once one after another, saves an interval, removes one picture and then the rest, and on the view, with its clock moved on a minute at a time, sees each of four pictures once in four minutes.
 
