@@ -18,6 +18,7 @@ var unlinkQuiet = require('./util').unlinkQuiet;
 var writeJsonAtomic = require('./util').writeJsonAtomic;
 var path = require('path');
 var execFile = require('child_process').execFile;
+var spawn = require('child_process').spawn;
 var power = require('./power');
 var idlesaver = require('./idlesaver');
 var names = require('./names');
@@ -31,9 +32,11 @@ var SCREENSAVER_APP_DIR = '/usr/palm/applications/' + SCREENSAVER_APP_ID;
 var SCREENSAVER_DIR = '/var/lib/tvweb/screensaver';
 var PREVIEW_APPS = { qml: 'com.tvweb.saverpreview', web: 'com.tvweb.saverpreview.web' };
 var PREVIEW_APP_ROOT = '/media/developer/apps/usr/palm/applications';
+var QML_RUNNER_BIN = '/usr/bin/qml-runner';
 var PREVIEW_MS = 30000;
 var installPreviewAppFn = null;
 var previewAppRoot = PREVIEW_APP_ROOT;
+var qmlRunnerBin = QML_RUNNER_BIN;
 var previewSession = null;
 var previewCleanupPending = 0;
 var SCREENSAVER_MARKER = '.tvweb-screensaver';
@@ -1020,6 +1023,7 @@ function init(opts) {
   haEntityModule = opts.haEntity || null;
   installPreviewAppFn = opts.installPreviewApp || null;
   previewAppRoot = opts.previewAppRoot || PREVIEW_APP_ROOT;
+  qmlRunnerBin = opts.qmlRunner !== undefined ? opts.qmlRunner : QML_RUNNER_BIN;
   hour12Fn = opts.hour12 || function () { return false; };
   qtLocaleFn = opts.qtLocale || function () { return ''; };
   newsFeedsFn = opts.newsFeeds || null;
@@ -2539,7 +2543,7 @@ function preview(saverId, cb) {
   }
   var appId = PREVIEW_APPS[saver.runtime];
   var session = previewSession = { appId: appId, saverId: saver.id, shown: false, cancelled: false,
-    closing: false, timer: null, entities: null, labels: null, content: null };
+    closing: false, timer: null, child: null, entities: null, labels: null, content: null };
 
   function fail(error) {
     if (session.content) removeTree(session.content);
@@ -2582,18 +2586,57 @@ function preview(saverId, cb) {
       });
     });
   }
+  function markShown() {
+    session.shown = true;
+    watchKeysFn(true);
+    watchPointerFn(true);
+    session.timer = setTimeout(function () { closePreview(function () {}); }, PREVIEW_MS);
+    if (session.timer.unref) session.timer.unref();
+    if (session.cancelled) {
+      return closePreview(function () { cb({ ok: true, previewing: null }); });
+    }
+    cb({ ok: true, previewing: saver.id });
+  }
+  function launchQmlDirect() {
+    var mainQml = path.join(previewAppDir(appId), 'main.qml');
+    if (saver.runtime !== 'qml' || !qmlRunnerBin || !fs.existsSync(qmlRunnerBin) || !fs.existsSync(mainQml)) {
+      return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
+    }
+    /** @type {NodeJS.ProcessEnv} */
+    var env = {};
+    for (var k in process.env) env[k] = process.env[k];
+    env.XDG_RUNTIME_DIR = env.XDG_RUNTIME_DIR || '/tmp/xdg';
+    env.QT_QPA_PLATFORM = 'wayland';
+    env.QT_WAYLAND_SHELL_INTEGRATION = 'webos';
+    env.QT_WAYLAND_HARDWARE_INTEGRATION = 'wayland-egl';
+    env.QT_WAYLAND_DISABLE_WINDOWDECORATION = '1';
+    env.WEBOS_GL_DISABLE_THREADED_RENDERING = '1';
+    env.QML2_IMPORT_PATH = env.QML2_IMPORT_PATH || '/usr/lib/qt5/qml';
+    var proc;
+    try {
+      proc = spawn(qmlRunnerBin, ['--main', mainQml], { stdio: 'ignore', env: env });
+    } catch (e) {
+      return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
+    }
+    session.child = proc;
+    proc.on('error', function () {
+      if (previewSession === session) closePreview(function () {});
+    });
+    proc.on('exit', function () {
+      if (previewSession === session && !session.closing) {
+        clearTimeout(session.timer);
+        removeTree(session.content);
+        previewSession = null;
+        watchKeysFn(launchedDirectly || watchingVideoSaver);
+        watchPointerFn(wasInScreenSaver && stagedScreensaver() !== 'stock');
+      }
+    });
+    markShown();
+  }
   function launch() {
     lunaFn('com.webos.applicationManager/launch', { id: appId }, function (r) {
-      if (!r || !r.returnValue) return fail(msg('srv.saver.previewLaunchFailed', 'The TV could not open the screen saver preview.'));
-      session.shown = true;
-      watchKeysFn(true);
-      watchPointerFn(true);
-      session.timer = setTimeout(function () { closePreview(function () {}); }, PREVIEW_MS);
-      if (session.timer.unref) session.timer.unref();
-      if (session.cancelled) {
-        return closePreview(function () { cb({ ok: true, previewing: null }); });
-      }
-      cb({ ok: true, previewing: saver.id });
+      if (!r || !r.returnValue) return launchQmlDirect();
+      markShown();
     });
   }
   checkScreen(true, function () {
@@ -2615,6 +2658,10 @@ function closePreview(cb) {
   if (session.closing) return cb({ ok: true, previewing: session.saverId });
   session.closing = true;
   clearTimeout(session.timer);
+  if (session.child) {
+    try { session.child.kill('SIGTERM'); } catch (e) {}
+    return closed();
+  }
   lunaFn('com.webos.applicationManager/closeByAppId', { id: session.appId }, function (r) {
     if (r && r.returnValue) return closed();
     // A Back press or the runner's timer may have already ended it.

@@ -4484,6 +4484,15 @@ the foreground app remains Home. A hidden Web app with `defaultWindowType:
 overlay` behaves the same way. Closing either app removes its overlay
 without a change to the foreground app or the system screen saver's mount.
 
+On an OLED65B8SLC (webOS 4.4.3), `appInstallService/dev/install` writes the
+`type: qml` preview app to `/media/developer/apps/`, but SAM rejects it as
+`Unsupported Application Type` (`launch` answers `not exist`). Launching
+`/usr/bin/qml-runner --main <preview-app>/main.qml` directly with
+`XDG_RUNTIME_DIR=/tmp/xdg`, `QT_QPA_PLATFORM=wayland`,
+`QT_WAYLAND_SHELL_INTEGRATION=webos`, and
+`QT_WAYLAND_HARDWARE_INTEGRATION=wayland-egl` draws the `_WEBOS_WINDOW_TYPE_OVERLAY`
+window above the active source cleanly, and `SIGTERM` closes it.
+
 ## A web app as the screen saver (OLED65C5PUA, webOS 10.3.1)
 
 Measured on 5 November 2026, with LG's screen saver app's folder bind-mounted
