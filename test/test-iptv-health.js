@@ -91,8 +91,28 @@ test('lineup maps health reasons into unplayable', function () {
   assert.strictEqual(lu.channels[3].unplayable, 'drm');
 });
 
+function mkdirp(dir) {
+  var parts = path.resolve(dir).split(path.sep);
+  var cur = parts[0] || path.sep;
+  for (var i = 1; i < parts.length; i++) {
+    cur = path.join(cur, parts[i]);
+    try { fs.mkdirSync(cur); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  }
+}
+
+function rimraf(p) {
+  if (!fs.existsSync(p)) return;
+  if (fs.statSync(p).isDirectory()) {
+    fs.readdirSync(p).forEach(function (f) { rimraf(path.join(p, f)); });
+    fs.rmdirSync(p);
+  } else {
+    fs.unlinkSync(p);
+  }
+}
+
 // Async probe & lineup health-check tests using injected probeFn.
-var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-iptv-health-'));
+var tmp = path.join(os.tmpdir(), 'gh-iptv-health-' + process.pid + '-' + Date.now());
+mkdirp(tmp);
 var responses = {
   'http://ok.test/live.m3u8': { status: 200, contentType: 'application/vnd.apple.mpegurl', url: 'http://ok.test/live.m3u8', body: '#EXTM3U\n#EXTINF:4,\nseg.ts\n' },
   'http://dead.test/itv1.m3u8': { status: 0, contentType: '', url: 'http://dead.test/itv1.m3u8', body: '' },
@@ -132,7 +152,7 @@ cases.forEach(function (pair) {
 
       // Test clearTransientHealth: keeps drm/format, drops offline/blocked/gone.
       var plDir = path.join(tmp, 'iptv', 'p12345678');
-      fs.mkdirSync(plDir, { recursive: true });
+      mkdirp(plDir);
       var hfile = path.join(plDir, 'health.json');
       fs.writeFileSync(hfile, JSON.stringify({
         ch_drm: { reason: 'drm', at: 1700000000000 },
@@ -151,7 +171,7 @@ cases.forEach(function (pair) {
       passed++;
       console.log('  ok: clearTransientHealth preserves permanent failures and clears transient ones');
 
-      try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
+      try { rimraf(tmp); } catch (e) {}
       console.log('Passed ' + passed + ' iptv-health tests');
     }
   });
