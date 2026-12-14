@@ -2760,6 +2760,8 @@ function startGlasshouseHome() {
       return list.filter(function (c) { return typeof c === 'string' && c; });
     },
     version: TVWEB_VERSION,
+    luna: luna,
+    Subscription: lunaTransport.Subscription,
     onChange: function () { iptvLineupChanged(); },
     onFront: function () { iptvFrontChanged(); },
     onReminder: askReminder,
