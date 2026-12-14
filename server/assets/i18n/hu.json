@@ -5019,5 +5019,16 @@
   "home.tv.radioCountry": {"text": "Ország", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Világszerte (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Ingyenes közösségi katalógus a Radio Browsertől. A 200 legnépszerűbb működő állomást tölti be műfaj szerint.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Állomás neve", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Állomás neve", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Zárd be az aktuális előnézetet, vagy várd meg, amíg a tévé átvált a másik képernyővédőre."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Az előnézet megszakadt."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "A tévé még nem tudta bezárni az előnézetet."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "A tévé nem tudta telepíteni a képernyővédő előnézeti alkalmazását."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "A tévé nem tudta megnyitni a képernyővédő előnézetét."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Kapcsold be a tévét, és lépj ki a képernyővédőből egy másik előnézetéhez."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Nem sikerült előkészíteni a képernyővédő előnézetét."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Ez a képernyővédő nem tekinthető meg előnézetben a tévén."},
+  "ss.closePreview": {"from": "Close preview", "text": "Előnézet bezárása"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "A(z) {name} előnézete a tévén"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Előnézet a tévén"}
 }

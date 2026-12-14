@@ -4972,5 +4972,16 @@
   "home.tv.radioCountry": {"text": "Země", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Celý svět (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Bezplatný komunitní katalog Radio Browser. Načte 200 nejoblíbenějších funkčních stanic seřazených podle žánru.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Název stanice", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Název stanice", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Zavřete aktuální náhled nebo počkejte, než TV dokončí změnu spořiče obrazovky."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Náhled byl zrušen."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV zatím nemohla náhled zavřít."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV nemohla nainstalovat aplikaci pro náhled spořiče obrazovky."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV nemohla otevřít náhled spořiče obrazovky."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Zapněte TV a ukončete spořič obrazovky. Poté můžete zobrazit náhled jiného."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Náhled spořiče obrazovky se nepodařilo připravit."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Náhled tohoto spořiče obrazovky nelze na TV zobrazit."},
+  "ss.closePreview": {"from": "Close preview", "text": "Zavřít náhled"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Zobrazit náhled spořiče {name} na TV"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Náhled na TV"}
 }

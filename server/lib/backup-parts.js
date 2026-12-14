@@ -453,7 +453,7 @@ var NOT_CARRIED = {
   resetAdId: 'action', clearAdCookies: 'action', privacyAllOff: 'action', sleepTimer: 'action',
   piccap: 'action', huesync: 'action', huesyncSetting: 'external Hue Sync app settings, not stored by Glasshouse', serviceMenuOpen: 'action', serviceMenuPin: 'action', tvAppInstall: 'action', tvAppRemove: 'action',
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
-  screensaverRandomPool: 'choose',
+  screensaverPreview: 'action', screensaverRandomPool: 'choose',
   powerOn: 'action', powerOff: 'action', reboot: 'action', refresherSchedule: 'action', refresherCancel: 'action',
   soundTest: 'action', channel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',

@@ -5018,5 +5018,16 @@
   "home.tv.radioCountry": {"text": "Kraj", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Cały świat (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Darmowy katalog społeczności Radio Browser. Wczytuje 200 najpopularniejszych działających stacji według gatunku.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Nazwa stacji", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Nazwa stacji", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Zamknij bieżący podgląd lub poczekaj, aż telewizor zakończy zmianę wygaszacza ekranu."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Podgląd został anulowany."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "Telewizor nie mógł jeszcze zamknąć podglądu."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "Telewizor nie mógł zainstalować aplikacji do podglądu wygaszacza ekranu."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "Telewizor nie mógł otworzyć podglądu wygaszacza ekranu."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Włącz telewizor i zamknij wygaszacz ekranu, aby wyświetlić podgląd innego."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Nie udało się przygotować podglądu wygaszacza ekranu."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Nie można wyświetlić podglądu tego wygaszacza na telewizorze."},
+  "ss.closePreview": {"from": "Close preview", "text": "Zamknij podgląd"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Wyświetl podgląd {name} na telewizorze"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Podgląd na telewizorze"}
 }

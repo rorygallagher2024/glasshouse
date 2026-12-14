@@ -4865,5 +4865,16 @@
   "home.tv.radioCountry": {"text": "Pays", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Monde entier (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Annuaire communautaire gratuit Radio Browser. Charge les 200 stations fonctionnelles les plus populaires, classées par genre.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Nom de la station", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Nom de la station", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Fermez l’aperçu en cours ou attendez que la TV finisse de changer d’écran de veille."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "L’aperçu a été annulé."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "La TV n’a pas encore pu fermer l’aperçu."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "La TV n’a pas pu installer l’application d’aperçu des écrans de veille."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "La TV n’a pas pu ouvrir l’aperçu de l’écran de veille."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Allumez la TV et quittez l’écran de veille pour en prévisualiser un autre."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Impossible de préparer l’aperçu de l’écran de veille."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Cet écran de veille ne peut pas être prévisualisé sur la TV."},
+  "ss.closePreview": {"from": "Close preview", "text": "Fermer l’aperçu"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Afficher {name} sur la TV"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Aperçu sur la TV"}
 }

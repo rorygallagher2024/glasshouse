@@ -1596,5 +1596,16 @@
   "home.tv.radioCountry": {"text": "Land", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Weltweit (Top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Kostenloses Community-Verzeichnis von Radio Browser. Lädt die 200 beliebtesten funktionierenden Sender, nach Genre gruppiert.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Sendername", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Sendername", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Schließe die aktuelle Vorschau oder warte, bis der TV den Bildschirmschoner gewechselt hat."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Die Vorschau wurde abgebrochen."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "Der TV konnte die Vorschau noch nicht schließen."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "Der TV konnte die App für die Bildschirmschoner-Vorschau nicht installieren."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "Der TV konnte die Vorschau des Bildschirmschoners nicht öffnen."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Schalte den TV ein und beende den Bildschirmschoner, um einen anderen in der Vorschau anzusehen."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Die Vorschau des Bildschirmschoners konnte nicht vorbereitet werden."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Für diesen Bildschirmschoner ist keine Vorschau auf dem TV möglich."},
+  "ss.closePreview": {"from": "Close preview", "text": "Vorschau schließen"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Vorschau für {name} auf dem TV"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Vorschau auf dem TV"}
 }

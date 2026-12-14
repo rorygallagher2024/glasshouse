@@ -4998,5 +4998,16 @@
   "home.tv.radioCountry": {"text": "Страна", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Весь мир (топ 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Бесплатный каталог сообщества Radio Browser. Загружает 200 самых популярных рабочих станций по жанрам.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Название станции", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Название станции", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Закройте текущий предпросмотр или дождитесь, пока ТВ сменит заставку."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Предпросмотр отменён."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "ТВ пока не удалось закрыть предпросмотр."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "ТВ не удалось установить приложение для предпросмотра заставки."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "ТВ не удалось открыть предпросмотр заставки."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Включите ТВ и закройте заставку, чтобы посмотреть другую."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Не удалось подготовить предпросмотр заставки."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Эту заставку нельзя посмотреть на ТВ в режиме предпросмотра."},
+  "ss.closePreview": {"from": "Close preview", "text": "Закрыть предпросмотр"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Посмотреть {name} на ТВ"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Предпросмотр на ТВ"}
 }

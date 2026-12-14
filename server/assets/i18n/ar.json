@@ -4865,5 +4865,16 @@
   "home.tv.radioCountry": {"text": "البلد", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "عالمي (أفضل 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "دليل مجتمعي مجاني من Radio Browser. يحمّل أفضل 200 محطة عاملة مرتبة حسب الشعبية ومجمعة حسب النوع.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "اسم المحطة", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "اسم المحطة", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "أغلق المعاينة الحالية أو انتظر حتى ينتهي التلفزيون من تبديل شاشة التوقف."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "أُلغيت المعاينة."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "لم يتمكن التلفزيون من إغلاق المعاينة بعد."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "تعذّر على التلفزيون تثبيت تطبيق معاينة شاشة التوقف."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "تعذّر على التلفزيون فتح معاينة شاشة التوقف."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "شغّل التلفزيون وأغلق شاشة التوقف لمعاينة شاشة أخرى."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "تعذّر تجهيز معاينة شاشة التوقف."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "لا يمكن معاينة شاشة التوقف هذه على التلفزيون."},
+  "ss.closePreview": {"from": "Close preview", "text": "إغلاق المعاينة"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "معاينة {name} على التلفزيون"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "معاينة على التلفزيون"}
 }

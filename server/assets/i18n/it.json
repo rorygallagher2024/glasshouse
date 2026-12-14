@@ -4879,5 +4879,16 @@
   "home.tv.radioCountry": {"text": "Paese", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Tutto il mondo (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Directory comunitaria gratuita di Radio Browser. Carica le 200 stazioni funzionanti più popolari, raggruppate per genere.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Nome della stazione", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Nome della stazione", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Chiudi l’anteprima attuale o aspetta che la TV finisca di cambiare salvaschermo."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "L’anteprima è stata annullata."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "La TV non ha ancora potuto chiudere l’anteprima."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "La TV non ha potuto installare l’app di anteprima dei salvaschermo."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "La TV non ha potuto aprire l’anteprima del salvaschermo."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Accendi la TV e chiudi il salvaschermo per visualizzarne un altro in anteprima."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Impossibile preparare l’anteprima del salvaschermo."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Non è possibile visualizzare l’anteprima di questo salvaschermo sulla TV."},
+  "ss.closePreview": {"from": "Close preview", "text": "Chiudi anteprima"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Mostra {name} sulla TV"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Anteprima sulla TV"}
 }

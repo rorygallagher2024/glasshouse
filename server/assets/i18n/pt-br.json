@@ -4865,5 +4865,16 @@
   "home.tv.radioCountry": {"text": "País", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Mundo todo (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Diretório comunitário gratuito do Radio Browser. Carrega as 200 estações ativas mais populares por gênero.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Nome da estação", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Nome da estação", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Feche a prévia atual ou espere a TV terminar de trocar a proteção de tela."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "A prévia foi cancelada."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "A TV ainda não conseguiu fechar a prévia."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "A TV não conseguiu instalar o aplicativo de prévia da proteção de tela."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "A TV não conseguiu abrir a prévia da proteção de tela."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Ligue a TV e feche a proteção de tela para visualizar outra."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Não foi possível preparar a prévia da proteção de tela."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Não é possível visualizar esta proteção de tela na TV."},
+  "ss.closePreview": {"from": "Close preview", "text": "Fechar prévia"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Ver {name} na TV"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Prévia na TV"}
 }

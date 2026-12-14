@@ -4859,5 +4859,16 @@
   "home.tv.radioCountry": {"text": "Quốc gia", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Toàn cầu (top 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Danh bạ cộng đồng miễn phí từ Radio Browser. Tải 200 đài hoạt động phổ biến nhất theo thể loại.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "Tên đài", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "Tên đài", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Hãy đóng bản xem trước hiện tại hoặc chờ TV đổi xong trình bảo vệ màn hình."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Bản xem trước đã bị hủy."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV chưa thể đóng bản xem trước."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV không thể cài đặt ứng dụng xem trước trình bảo vệ màn hình."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV không thể mở bản xem trước của trình bảo vệ màn hình."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Hãy bật TV và thoát trình bảo vệ màn hình để xem trước trình khác."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Không thể chuẩn bị bản xem trước của trình bảo vệ màn hình."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Không thể xem trước trình bảo vệ màn hình này trên TV."},
+  "ss.closePreview": {"from": "Close preview", "text": "Đóng bản xem trước"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "Xem trước {name} trên TV"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "Xem trước trên TV"}
 }

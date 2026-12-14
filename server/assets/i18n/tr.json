@@ -4972,5 +4972,16 @@
   "home.tv.radioCountry": {"text": "Ülke", "from": "Country"},
   "home.tv.radioWorldwide": {"text": "Dünya geneli (ilk 200)", "from": "Worldwide (top 200)"},
   "home.tv.radioBrowserNote": {"text": "Radio Browser'dan ücretsiz topluluk dizini. Popülerliğe göre sıralanmış en iyi 200 çalışan istasyonu türlere göre yükler.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."},
-  "home.tv.radioScreenText": {"text": "İstasyon adı", "from": "Station name"}
+  "home.tv.radioScreenText": {"text": "İstasyon adı", "from": "Station name"},
+  "srv.saver.previewBusy": {"from": "Close the current preview or wait for the TV to finish switching screen savers.", "text": "Mevcut önizlemeyi kapatın veya TV’nin ekran koruyucuyu değiştirmesini bekleyin."},
+  "srv.saver.previewCancelled": {"from": "The preview was cancelled.", "text": "Önizleme iptal edildi."},
+  "srv.saver.previewCloseFailed": {"from": "The TV could not close the preview yet.", "text": "TV henüz önizlemeyi kapatamadı."},
+  "srv.saver.previewInstallFailed": {"from": "The TV could not install the screen saver preview app.", "text": "TV ekran koruyucu önizleme uygulamasını yükleyemedi."},
+  "srv.saver.previewLaunchFailed": {"from": "The TV could not open the screen saver preview.", "text": "TV ekran koruyucu önizlemesini açamadı."},
+  "srv.saver.previewScreenOff": {"from": "Turn on the TV and dismiss the screen saver to preview another one.", "text": "Başka bir ekran koruyucuyu önizlemek için TV’yi açın ve mevcut ekran koruyucuyu kapatın."},
+  "srv.saver.previewStageFailed": {"from": "Could not prepare the screen saver preview.", "text": "Ekran koruyucu önizlemesi hazırlanamadı."},
+  "srv.saver.previewUnavailable": {"from": "This screen saver cannot be previewed on the TV.", "text": "Bu ekran koruyucu TV’de önizlenemiyor."},
+  "ss.closePreview": {"from": "Close preview", "text": "Önizlemeyi kapat"},
+  "ss.previewNamed": {"from": "Preview {name} on TV", "text": "{name} ekran koruyucusunu TV’de önizle"},
+  "ss.previewOnTv": {"from": "Preview on TV", "text": "TV’de önizle"}
 }
