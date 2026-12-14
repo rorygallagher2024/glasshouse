@@ -3345,6 +3345,7 @@ button.iptv-add-card:disabled{opacity:.45;cursor:not-allowed}
 .iptv-sec .pv-note a{color:var(--w90)}
 .iptv-subnav{margin-top:20px}
 #iptvpane[data-iptv-view="watch"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
+#iptvpane[data-iptv-view="radio"] [data-iptv-sub]:not([data-iptv-sub="watch"]),
 #iptvpane[data-iptv-view="settings"] [data-iptv-sub]:not([data-iptv-sub="settings"]){display:none !important}
 #iptvpane[data-iptv-view="settings"] .iptv-sec:first-child{margin-top:0}
 .iptv-watch-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}

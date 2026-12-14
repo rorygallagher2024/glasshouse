@@ -72,15 +72,38 @@ function iptvPowerChanged(off) {
   }
 }
 
+function iptvEffectiveSubView() {
+  const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
+  if (!hasLineup || homeTvForm) return 'settings';
+  const hasTv = iptvHasTv(), hasRadio = iptvHasRadio();
+  let v = iptvSubView || (hasTv ? 'watch' : hasRadio ? 'radio' : 'settings');
+  if (v === 'watch' && !hasTv) v = hasRadio ? 'radio' : 'settings';
+  if (v === 'radio' && !hasRadio) v = hasTv ? 'watch' : 'settings';
+  return v;
+}
+
 function setIptvSubView(view) {
-  iptvSubView = view === 'settings' ? 'settings' : 'watch';
+  const prev = iptvSubView;
+  iptvSubView = view === 'settings' ? 'settings' : view === 'radio' ? 'radio' : 'watch';
+  if (prev !== iptvSubView && (iptvSubView === 'watch' || iptvSubView === 'radio')) {
+    iptvWatchFilter = 'all';
+    iptvWatchLimit = IPTV_WATCH_STEP;
+  }
   syncIptvSubView();
+  if (iptvSubView === 'watch' || iptvSubView === 'radio') {
+    const inp = q('iptv-watch-q');
+    if (inp) inp.placeholder = iptvSubView === 'radio'
+      ? t('home.tv.radioSearch', 'Search radio stations…')
+      : t('home.tv.watchSearch', 'Search channels or programmes…');
+    renderIptvWatchChips();
+    renderIptvWatchGrid();
+  }
 }
 
 function syncIptvSubView() {
   const pane = q('iptvpane');
   const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
-  const effective = (!hasLineup || homeTvForm) ? 'settings' : (iptvSubView || 'watch');
+  const effective = iptvEffectiveSubView();
   if (pane) pane.setAttribute('data-iptv-view', effective);
   const nav = q('iptv-subnav');
   if (nav) {
@@ -233,17 +256,28 @@ function iptvVisibleBase() {
   return lu.channels.filter(c => !c.unplayable);
 }
 
+function iptvHasTv() {
+  return iptvVisibleBase().some(c => !c.radio);
+}
+
+function iptvHasRadio() {
+  return iptvVisibleBase().some(c => !!c.radio);
+}
+
+function iptvActiveBase() {
+  const radioTab = iptvEffectiveSubView() === 'radio';
+  return iptvVisibleBase().filter(c => radioTab ? !!c.radio : !c.radio);
+}
+
 function iptvFilteredChannels() {
   const lu = homeTvLineup;
   if (!lu || !lu.channels) return [];
-  let list = iptvVisibleBase();
+  let list = iptvActiveBase();
   if (iptvWatchFilter === 'fav') {
     const favs = lu.favourites || [];
     const byId = new Map(list.map(c => [c.id, c]));
     list = favs.map(id => byId.get(id)).filter(Boolean);
-    if (!list.length) list = iptvVisibleBase().filter(c => c.fav);
-  } else if (iptvWatchFilter === 'radio') {
-    list = list.filter(c => c.radio);
+    if (!list.length) list = iptvActiveBase().filter(c => c.fav);
   } else if (iptvWatchFilter.indexOf('list:') === 0) {
     const lid = iptvWatchFilter.slice(5);
     const l = (lu.lists || []).find(x => x.id === lid);
@@ -269,7 +303,7 @@ function renderIptvWatchChips() {
   const box = q('iptv-watch-chips');
   if (!box || !homeTvLineup) return;
   const lu = homeTvLineup;
-  const vis = iptvVisibleBase();
+  const vis = iptvActiveBase();
   const byId = new Set(vis.map(c => c.id));
   const secCounts = {};
   vis.forEach(c => { secCounts[c.sid] = (secCounts[c.sid] || 0) + 1; });
@@ -278,9 +312,6 @@ function renderIptvWatchChips() {
   const favCount = vis.filter(c => c.fav).length;
   const chips = [{ id: 'all', label: t('home.tv.watchAll', 'All'), count: vis.length }];
   if (favCount) chips.push({ id: 'fav', label: t('home.tv.statStarred', 'Starred'), count: favCount });
-  // Radio stations apart, where the lineup has some among its TV channels.
-  const radioCount = vis.filter(c => c.radio).length;
-  if (radioCount && radioCount < vis.length) chips.push({ id: 'radio', label: t('home.tvm.bandRadio', 'Radio'), count: radioCount });
   lists.forEach(l => chips.push({ id: 'list:' + l.id, label: l.name, count: l.count, raw: true }));
   if (secs.length > 1) secs.forEach(s => chips.push({ id: 'sec:' + s.id, label: iptvSectionLabel(s), count: secCounts[s.id] || 0, raw: s.kind === 'group' }));
   if (!chips.some(c => c.id === iptvWatchFilter)) iptvWatchFilter = 'all';
@@ -364,7 +395,7 @@ function iptvWatchSectionHtml() {
       <div class="chips iptv-chips" id="iptv-watch-chips" role="group"></div>
       <div class="iptv-search-wrap">
         <svg class="iptv-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-        <input type="text" id="iptv-watch-q" value="${esc(iptvWatchQuery)}" placeholder="${esc(t('home.tv.watchSearch', 'Search channels or programmes…'))}" autocomplete="off" spellcheck="false" oninput="iptvWatchSearch(this.value)">
+        <input type="text" id="iptv-watch-q" value="${esc(iptvWatchQuery)}" placeholder="${esc(iptvEffectiveSubView() === 'radio' ? t('home.tv.radioSearch', 'Search radio stations…') : t('home.tv.watchSearch', 'Search channels or programmes…'))}" autocomplete="off" spellcheck="false" oninput="iptvWatchSearch(this.value)">
         <button type="button" class="iptv-search-clr" id="iptv-watch-clear" ${iptvWatchQuery ? '' : 'hidden'} aria-label="${esc(t('search.clear', 'Clear search'))}" onclick="iptvWatchClearSearch()">&times;</button>
       </div>
     </div>
@@ -749,8 +780,11 @@ function renderHomeTv() {
   </div>` : '';
 
   const hasLineup = !!(homeTvLineup && homeTvLineup.channels && homeTvLineup.channels.length);
+  const hasTv = hasLineup && iptvHasTv();
+  const hasRadio = hasLineup && iptvHasRadio();
   const subnavHtml = hasLineup ? `<div class="subtabs iptv-subnav" id="iptv-subnav" role="tablist" aria-label="${esc(t('tab.iptv', 'IPTV & Radio'))}">
-    <button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="watch" onclick="setIptvSubView('watch')">${esc(t('home.tv.subWatch', 'Watch'))}</button>
+    ${hasTv ? `<button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="watch" onclick="setIptvSubView('watch')">${esc(t('home.tv.subWatch', 'Watch'))}</button>` : ''}
+    ${hasRadio ? `<button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="radio" onclick="setIptvSubView('radio')">${esc(t('home.tvm.bandRadio', 'Radio'))}</button>` : ''}
     <button type="button" class="subtab" role="tab" aria-selected="false" data-iptv-view="settings" onclick="setIptvSubView('settings')">${esc(t('home.tv.subSettings', 'Settings'))}</button>
   </div>` : '';
   const watchHtml = iptvWatchSectionHtml();
