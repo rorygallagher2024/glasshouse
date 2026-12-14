@@ -74,11 +74,9 @@ samrescan.init({ luna: env.mockLuna, nudgeMs: 1, pollMs: 1 });
 screensavers.init({ luna: env.mockLuna, config: config, webosVersion: '2.2.3' });
 
 process.nextTick(function () {
-  assert.strictEqual(screensavers.experimental(), true, 'experimental');
-  assert.strictEqual(screensavers.heldBack(), true, 'held back without the switch');
-  config.allowExperimentalScreensavers = true;
-  assert.strictEqual(screensavers.heldBack(), false, 'not held back with it');
-  console.log('  ✓ custom screen savers on webOS 2 are behind the experimental switch');
+  assert.strictEqual(screensavers.experimental(), false, 'not experimental on webOS 2');
+  assert.strictEqual(screensavers.heldBack(), false, 'offered without the experimental switch');
+  console.log('  ✓ custom screen savers on webOS 2 are offered without the experimental switch');
 
   screensavers.setScreensaver('clock', 'dim', function (r) {
     assert.strictEqual(r.ok, true, r.error);
