@@ -1088,6 +1088,7 @@ controls.init({
   clearLunaCache: clearLunaCache,
   config: CONFIG,
   pointerChanged: function () { if (!pointer.isEnabled()) pointer.stop(); },
+  outputPreferenceChanged: audioCapabilities.refreshOutputPreference,
   telemetry: telemetry,
   oled: oled,
   privacy: privacy,
@@ -1122,6 +1123,15 @@ controls.init({
 });
 
 var doControl = controls.doControl;
+if (!CLI_MODE) audioCapabilities.initOutputPreference({
+  config: CONFIG,
+  state: liveState,
+  control: doControl,
+  onRestored: function (event) {
+    if (!activeMqttClient || !activeMqttClient.connected) return;
+    activeMqttClient.publish(activeMqttTopics.eventsSoundOutputRestored, JSON.stringify(event), false);
+  }
+});
 
 
 

@@ -124,6 +124,7 @@ var HA_ENTITIES = [
   { id: 'remote_button', type: 'event', name: 'Remote Button', cat: 'controls' },
   { id: 'question_answer', type: 'event', name: 'Question Answer', cat: 'controls' },
   { id: 'camera_answer', type: 'event', name: 'Camera Answer', cat: 'controls' },
+  { id: 'preferred_sound_output_restored', type: 'event', name: 'Preferred Sound Output Restored', cat: 'controls' },
   { id: 'play', type: 'button', name: 'Play', cat: 'controls' },
   { id: 'pause', type: 'button', name: 'Pause', cat: 'controls' },
   { id: 'play_pause', type: 'button', name: 'Play / Pause', cat: 'controls' },
@@ -1759,6 +1760,15 @@ function buildEntities(opts) {
           state_topic: topic.eventsHaCamera,
           event_types: haCamera.EVENT_TYPES,
           icon: 'mdi:doorbell-video'
+        }
+      },
+      {
+        type: 'event', id: 'preferred_sound_output_restored',
+        payload: {
+          name: 'Preferred Sound Output Restored',
+          state_topic: topic.eventsSoundOutputRestored,
+          event_types: ['restored'],
+          icon: 'mdi:speaker'
         }
       },
       {

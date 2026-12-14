@@ -4823,5 +4823,10 @@
  "community.updatesAvailOne": {"from": "1 community update available", "text": "يتوفر تحديث واحد من المجتمع"},
  "community.updating": {"from": "Updating…", "text": "جارٍ التحديث…"},
  "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "جارٍ تحديث {done} من {total}…"},
- "community.view": {"from": "View", "text": "عرض"}
+ "community.view": {"from": "View", "text": "عرض"},
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "إخراج الصوت المفضّل"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "استعد هذا الإخراج إذا انتقل التلفزيون إلى إخراج آخر لأكثر من ثانيتين."},
+ "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "انتظر أثناء توجيه الصوت إلى سماعات الرأس السلكية أو أجهزة صوت بلوتوث، بما فيها مكبرات الصوت."},
+ "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "إيقاف مؤقت أثناء استخدام سماعات الرأس"},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."}
 }

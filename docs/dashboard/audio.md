@@ -6,6 +6,10 @@ experimental DTS forwarding switch. The web dashboard shows sound settings
 and paired Bluetooth devices while the receiver diagnostics load in the
 background.
 
+**Preferred sound output** can restore an output such as HDMI ARC. It is off by default. If the TV switches output, Glasshouse waits two seconds and checks again before restoring the preference. Select **Off** when you want to switch freely between outputs.
+
+**Pause while using headphones** is off by default. Choose a preferred output to enable the switch. While sound goes to wired headphones or Bluetooth audio, including speakers and combined TV outputs, Glasshouse leaves the route alone. Pairing a device has no effect. When that route ends, Glasshouse waits two seconds before restoring the preferred output if needed. Home Assistant can trigger on **Preferred Sound Output Restored** after Glasshouse confirms the output has changed. The event includes the previous and restored output.
+
 ## Sound
 
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)

@@ -4976,5 +4976,10 @@
  "community.updatesAvailOne": {"from": "1 community update available", "text": "Dostępna 1 aktualizacja społeczności"},
  "community.updating": {"from": "Updating…", "text": "Aktualizowanie…"},
  "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Aktualizowanie {done} z {total}…"},
- "community.view": {"from": "View", "text": "Pokaż"}
+ "community.view": {"from": "View", "text": "Pokaż"},
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Preferowane wyjście dźwięku"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Przywraca to wyjście, jeśli telewizor przełączy się na inne na dłużej niż dwie sekundy."},
+ "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Poczekaj, gdy dźwięk jest odtwarzany przez przewodowe słuchawki lub urządzenia Bluetooth, w tym głośniki."},
+ "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Wstrzymaj podczas korzystania ze słuchawek"},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Wybierz dostępne wyjście dźwięku."}
 }

@@ -4943,5 +4943,10 @@
  "community.updatesAvailOne": {"from": "1 community update available", "text": "1 gemenskapsuppdatering tillgänglig"},
  "community.updating": {"from": "Updating…", "text": "Uppdaterar…"},
  "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Uppdaterar {done} av {total}…"},
- "community.view": {"from": "View", "text": "Visa"}
+ "community.view": {"from": "View", "text": "Visa"},
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Föredragen ljudutgång"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Återställer den här utgången om TV:n använder en annan i mer än två sekunder."},
+ "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Vänta medan ljud spelas upp via trådbundna hörlurar eller Bluetooth-enheter, inklusive högtalare."},
+ "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pausa när hörlurar används"},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."}
 }

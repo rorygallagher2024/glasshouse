@@ -4817,5 +4817,10 @@
  "community.updatesAvailOne": {"from": "1 community update available", "text": "Có 1 bản cập nhật cộng đồng"},
  "community.updating": {"from": "Updating…", "text": "Đang cập nhật…"},
  "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Đang cập nhật {done}/{total}…"},
- "community.view": {"from": "View", "text": "Xem"}
+ "community.view": {"from": "View", "text": "Xem"},
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Đầu ra âm thanh ưu tiên"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Khôi phục đầu ra này nếu TV chuyển sang đầu ra khác trong hơn hai giây."},
+ "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Chờ khi âm thanh đang phát qua tai nghe có dây hoặc thiết bị Bluetooth, kể cả loa."},
+ "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Tạm dừng khi dùng tai nghe"},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."}
 }

@@ -15,7 +15,8 @@ function topics(pfx) {
     state: function (path) { return pfx + '/state/' + path; },
     eventsButton: pfx + '/events/button',
     eventsAsk: pfx + '/events/ask',
-    eventsHaCamera: pfx + '/events/haCamera'
+    eventsHaCamera: pfx + '/events/haCamera',
+    eventsSoundOutputRestored: pfx + '/events/soundOutputRestored'
   };
 }
 

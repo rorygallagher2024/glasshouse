@@ -105,6 +105,7 @@ dismisses a Glasshouse screen saver, as movement of the Magic Remote does.
 | Packages being installed | `/media/developer/temp/glasshouse-install`, deleted when the install ends or at the next start | Itself |
 | Watch time, while switched on in the Server tab | `/var/lib/tvweb/history`, a file for each month, kept for 13 months | **Clear history** in the Server tab, or uninstalling |
 | TV activity | Up to 400 recent app, input, power and screensaver events from the last 24 hours, held in server memory. | Restarting Glasshouse clears the timeline. |
+| Preferred sound output | Stored in `config.json` and carried in settings backups. When enabled, Glasshouse restores the selected LG sound output after a two-second mismatch. The optional headphone pause setting is also backed up and suspends restoration on wired headphone and Bluetooth audio routes. Confirmed restores emit a Home Assistant MQTT event with the previous and restored output. | Select **Off** in the Audio tab |
 | Daily backups, while switched on in the Server tab | `/var/lib/tvweb/backups`, one file a day, the last 7 kept | Uninstalling |
 | Install job and services run as root | `install-job.json` and `elevated.json` in `/var/lib/tvweb` | Uninstalling |
 | IPTV playing full screen while **Pause live IPTV** is on on the IPTV tab | `glasshouse-timeshift` on the USB stick under `/tmp/usb`: the channel as it plays, unencrypted, up to 2 GB | Deleted when the channel stops, changes or its lease runs out (standby), and at the next start after a crash; switching it off deletes it at once |

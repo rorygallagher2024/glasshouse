@@ -4956,5 +4956,10 @@
  "community.updatesAvailOne": {"from": "1 community update available", "text": "Доступно 1 обновление сообщества"},
  "community.updating": {"from": "Updating…", "text": "Обновление…"},
  "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Обновление {done} из {total}…"},
- "community.view": {"from": "View", "text": "Показать"}
+ "community.view": {"from": "View", "text": "Показать"},
+ "audio.outputPreference.title": {"from": "Preferred sound output", "text": "Предпочтительный аудиовыход"},
+ "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Восстанавливает этот выход, если телевизор переключился на другой более чем на две секунды."},
+ "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Подождать, пока звук воспроизводится через проводные наушники или устройства Bluetooth, включая колонки."},
+ "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Приостановить при использовании наушников"},
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Выберите доступный аудиовыход."}
 }
