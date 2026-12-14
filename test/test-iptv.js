@@ -51,6 +51,14 @@ var provider = http.createServer(function (req, res) {
     res.writeHead(503, { 'X-HDHomeRun-Error': '805 All Tuners In Use' });
     return res.end();
   }
+  if (u === '/radio-browser.json') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify([
+      { stationuuid: 'c4077677-dc2f-11e9-a8ba-52543be04c81', name: 'Heart 80s', url_resolved: 'http://radio.test/heart80s.mp3', favicon: base + '/logo.png', tags: '80s,pop' },
+      { stationuuid: '598c4d0e-6b06-43fb-bff4-717c591213a9', name: 'BBC World Service', url_resolved: 'http://radio.test/bbcws.m3u8', favicon: '', tags: 'bbc,news' },
+      { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
+    ]));
+  }
   if (u === '/lineup.json') return res.end(JSON.stringify([
     { GuideNumber: '1.2', GuideName: 'HDHR One', VideoCodec: 'H264', URL: base + '/auto/v1.2' },
     { GuideNumber: '4', GuideName: 'HDHR SD', VideoCodec: 'MPEG2', URL: base + '/auto/v4' },
@@ -1062,6 +1070,34 @@ step('a playlist with no reachable server is refused when added, before any down
     iptv.playlistsAction({ action: 'add', kind: 'xtream', server: 'http://x.test', user: '', pass: 'p' }, function (r2) {
       assert.deepEqual([r2.ok, r2.error], [false, 'login']);
       done();
+    });
+  });
+});
+
+step('radiobrowser source streams JSON stations, groups by genre and marks every station radio', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'radiobrowser', label: 'Radio (GB)', url: base + '/radio-browser.json' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id;
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      assert.equal(playlistOf(pl).channels, 2, 'non-http URL dropped');
+      iptv.groups(pl, function (g) {
+        var bands = g.groups.map(function (x) { return x.name + ' / ' + x.band; }).sort();
+        assert.deepEqual(bands, ['80s & Retro / radio', 'News & Talk / radio']);
+        iptv.browse(pl, '80s & Retro', 0, function (b) {
+          assert.equal(b.channels.length, 1);
+          assert.equal(b.channels[0].name, 'Heart 80s');
+          iptv.setLineup({ action: 'add', channels: b.channels }, function (added) {
+            assert.equal(added.ok, true);
+            wait(idle, function () {
+              var ch = iptv.lineup().channels.filter(function (c) { return c.pl === pl; })[0];
+              assert.ok(ch && ch.radio === true, 'station in lineup is marked radio');
+              var s = iptv.streamUrl(pl, ch.key);
+              assert.ok(s && s.radio === true && s.url === 'http://radio.test/heart80s.mp3');
+              iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+            });
+          });
+        }, 50);
+      });
     });
   });
 });

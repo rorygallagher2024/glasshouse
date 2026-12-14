@@ -1433,7 +1433,7 @@
  "srv.habar.notLight": {"from": "{domain} does not support light controls", "text": "{domain} unterstützt keine Lichtsteuerung"},
  "home.bar.clock": {"from": "Clock", "text": "Uhr"},
  "home.bar.clockDesc": {"from": "Shows the time above the right end of Glasshouse Bar and the Home Assistant bar.", "text": "Zeigt die Uhrzeit über dem rechten Ende von Glasshouse Bar und der Home-Assistant-Leiste an."},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV und Radio", "from": "IPTV & Radio"},
  "home.tv.rowEmpty": {"text": "Noch keine Sender. Auf dem Reiter IPTV oder direkt in der Reihe auf dem TV hinzufügen.", "from": "No channels yet. Add them on the IPTV tab, or from the row on the TV."},
  "home.tvm.noPlaylist": {"text": "Zuerst eine Wiedergabeliste auf dem Reiter IPTV hinzufügen.", "from": "Add a playlist on the IPTV tab first."},
  "tv.home.tv.addOnWeb": {"text": "Eine Wiedergabeliste wird auf dem Reiter IPTV des Browser-Dashboards hinzugefügt, wo Link oder Zugangsdaten eingegeben werden können.", "from": "A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed."},
@@ -1589,5 +1589,11 @@
   "home.tv.radioScreenGlow": {"text": "Leuchten und Logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Nur Logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Schwarzer Bildschirm", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Dieser Sender kann auf dem Fernseher nicht abgespielt werden", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Dieser Sender kann auf dem Fernseher nicht abgespielt werden", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Internetradio", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Internetradio hinzufügen", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Kostenlose Live-Radiosender nach Land von Radio Browser, nach Genre gruppiert mit Senderlogos.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Land", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Weltweit (Top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Kostenloses Community-Verzeichnis von Radio Browser. Lädt die 200 beliebtesten funktionierenden Sender, nach Genre gruppiert.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

@@ -1662,7 +1662,7 @@
  "tab.control": {"text": "Управление", "from": "Control"},
  "tab.game": {"text": "Игры", "from": "Game"},
  "tab.home": {"text": "Главный экран", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV и радио", "from": "IPTV & Radio"},
  "tab.metrics": {"text": "Показатели", "from": "Metrics"},
  "tab.oledCare": {"text": "Защита OLED-экрана", "from": "OLED Care"},
  "tab.privacy": {"text": "Приватность", "from": "Privacy"},
@@ -4991,5 +4991,11 @@
   "home.tv.radioScreenGlow": {"text": "Свечение и логотип", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Только логотип", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Чёрный экран", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Этот канал нельзя воспроизвести на телевизоре", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Этот канал нельзя воспроизвести на телевизоре", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Интернет-радио", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Добавить интернет-радио", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Бесплатные онлайн-радиостанции по странам из Radio Browser, сгруппированные по жанрам с логотипами.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Страна", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Весь мир (топ 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Бесплатный каталог сообщества Radio Browser. Загружает 200 самых популярных рабочих станций по жанрам.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

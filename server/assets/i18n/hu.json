@@ -1662,7 +1662,7 @@
  "tab.control": {"text": "Vezérlés", "from": "Control"},
  "tab.game": {"text": "Játék", "from": "Game"},
  "tab.home": {"text": "Kezdőképernyő", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV és rádió", "from": "IPTV & Radio"},
  "tab.metrics": {"text": "Mérőszámok", "from": "Metrics"},
  "tab.oledCare": {"text": "OLED-panelkarbantartás", "from": "OLED Care"},
  "tab.privacy": {"text": "Adatvédelem", "from": "Privacy"},
@@ -5012,5 +5012,11 @@
   "home.tv.radioScreenGlow": {"text": "Fény és logó", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Csak logó", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Fekete képernyő", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Ez a csatorna nem játszható le a TV-n", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Ez a csatorna nem játszható le a TV-n", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Internetes rádió", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Internetes rádió hozzáadása", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Ingyenes élő rádióállomások országonként a Radio Browserből, műfaj szerint csoportosítva, logókkal.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Ország", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Világszerte (top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Ingyenes közösségi katalógus a Radio Browsertől. A 200 legnépszerűbb működő állomást tölti be műfaj szerint.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

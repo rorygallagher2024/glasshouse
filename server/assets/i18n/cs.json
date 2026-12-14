@@ -4842,7 +4842,7 @@
  "srv.iptv.unknownChannel": {"from": "channel not in lineup", "text": "kanál není v seznamu"},
  "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Hlasové ovládání a mikrofon"},
  "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "Hlasový asistent LG, hlasový vstup a služby mikrofonu. Při vypnutí přestane fungovat hlasové vyhledávání, probouzecí slova bez použití rukou a tlačítko mikrofonu."},
- "tab.iptv": {"from": "IPTV", "text": "IPTV"},
+  "tab.iptv": {"text": "IPTV a rádio", "from": "IPTV & Radio"},
  "ha.picker.titleAdd": {"from": "Add entities", "text": "Přidat entity"},
  "ha.picker.titleOne": {"from": "Choose an entity", "text": "Vybrat entitu"},
  "ha.picker.done": {"from": "Done", "text": "Hotovo"},
@@ -4965,5 +4965,11 @@
   "home.tv.radioScreenGlow": {"text": "Záře a logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Pouze logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Černá obrazovka", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Tento kanál nelze na televizoru přehrát", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Tento kanál nelze na televizoru přehrát", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Internetové rádio", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Přidat internetové rádio", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Bezplatné živé rozhlasové stanice podle země z Radio Browser, seskupené podle žánru s logy stanic.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Země", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Celý svět (top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Bezplatný komunitní katalog Radio Browser. Načte 200 nejoblíbenějších funkčních stanic seřazených podle žánru.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

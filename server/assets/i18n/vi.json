@@ -3312,7 +3312,7 @@
  "tab.control": {"text": "Điều khiển", "from": "Control"},
  "tab.game": {"text": "Trò chơi", "from": "Game"},
  "tab.home": {"text": "Màn hình chính", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV và Radio", "from": "IPTV & Radio"},
  "tab.inputs": {"text": "Đầu vào", "from": "Inputs"},
  "tab.metrics": {"text": "Chỉ số", "from": "Metrics"},
  "tab.oledCare": {"text": "Chăm sóc OLED", "from": "OLED Care"},
@@ -4852,5 +4852,11 @@
   "home.tv.radioScreenGlow": {"text": "Ánh sáng và logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Chỉ logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Màn hình đen", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Không thể phát kênh này trên TV", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Không thể phát kênh này trên TV", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Radio trực tuyến", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Thêm radio trực tuyến", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Các đài radio trực tiếp miễn phí theo quốc gia từ Radio Browser, nhóm theo thể loại kèm logo.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Quốc gia", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Toàn cầu (top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Danh bạ cộng đồng miễn phí từ Radio Browser. Tải 200 đài hoạt động phổ biến nhất theo thể loại.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

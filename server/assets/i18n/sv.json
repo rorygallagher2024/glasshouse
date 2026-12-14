@@ -3416,7 +3416,7 @@
  "tab.control": {"from": "Control", "text": "Styrning"},
  "tab.game": {"from": "Game", "text": "Spel"},
  "tab.home": {"from": "Home", "text": "Hem"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV och radio", "from": "IPTV & Radio"},
  "tab.inputs": {"from": "Inputs", "text": "Ingångar"},
  "tab.metrics": {"from": "Metrics", "text": "Mätvärden"},
  "tab.oledCare": {"from": "OLED Care", "text": "OLED Care"},
@@ -4978,5 +4978,11 @@
   "home.tv.radioScreenGlow": {"text": "Sken och logotyp", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Endast logotyp", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Svart skärm", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Den här kanalen kan inte spelas upp på TV:n", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Den här kanalen kan inte spelas upp på TV:n", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Webbradio", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Lägg till webbradio", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Gratis direktsända radiostationer per land från Radio Browser, grupperade efter genre med logotyper.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Land", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Hela världen (topp 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Gratis communitykatalog från Radio Browser. Hämtar de 200 populäraste fungerande stationerna efter genre.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

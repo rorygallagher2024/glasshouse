@@ -454,7 +454,70 @@ function playlistJob(cb) {
   if (src.kind === 'xtream') return xtreamPlaylist(src, cb);
   if (src.kind === 'enigma2') return enigma2Playlist(src, cb);
   if (src.kind === 'hdhomerun') return hdhomerunPlaylist(src, cb);
+  if (src.kind === 'radiobrowser') return radioBrowserPlaylist(src, cb);
   m3uPlaylist(src, cb);
+}
+
+var RADIO_GENRES = [
+  { name: 'News & Talk', re: /\b(news|talk|public radio|bbc|npr|speech|politics|info|current affairs|podcast|comedy)\b/i },
+  { name: 'Sport', re: /\b(sport|sports|football|soccer|cricket|racing)\b/i },
+  { name: '80s & Retro', re: /\b(50s|60s|70s|80s|90s|oldies|retro|classic hits|gold|nostalgia)\b/i },
+  { name: 'Pop & Hits', re: /\b(pop|top 40|top hits|hits|chart|charts|chr|contemporary|adult contemporary|mainstream)\b/i },
+  { name: 'Rock & Indie', re: /\b(rock|indie|alternative|metal|punk|grunge|classic rock|hard rock|britpop)\b/i },
+  { name: 'Dance & Electronic', re: /\b(dance|electronic|edm|house|techno|trance|drum and bass|dnb|club|disco|synth)\b/i },
+  { name: 'Jazz & Blues', re: /\b(jazz|blues|swing|smooth jazz|bossa)\b/i },
+  { name: 'Classical', re: /\b(classical|orchestra|opera|symphony|baroque|piano|instrumental)\b/i },
+  { name: 'Hip-Hop & R&B', re: /\b(hip[\s\-]?hop|rap|rnb|r&b|soul|funk|urban|motown|grime)\b/i },
+  { name: 'Country & Folk', re: /\b(country|folk|americana|bluegrass|acoustic|celtic)\b/i },
+  { name: 'Chill & Ambient', re: /\b(chill|chillout|ambient|lounge|lo[\s\-]?fi|lofi|relax|sleep|meditation|easy listening|smooth)\b/i },
+  { name: 'World', re: /\b(world|latin|reggae|afrobeat|bollywood|asian|arabic|salsa|kpop)\b/i }
+];
+
+function radioGenre(tags) {
+  var s = String(tags || '');
+  for (var i = 0; i < RADIO_GENRES.length; i++) {
+    if (RADIO_GENRES[i].re.test(s)) return RADIO_GENRES[i].name;
+  }
+  return 'General Radio';
+}
+
+function radioBrowserPlaylist(src, cb) {
+  var tmp = job.tmp;
+  var index = new Writer(path.join(tmp, 'index.tsv'));
+  var urls = new Writer(path.join(tmp, 'urls.tsv'));
+  var groups = new Groups(), count = 0, dropped = 0, seen = {};
+  var reader = new parse.JsonArrayReader(function (s) {
+    if (!s || typeof s !== 'object') return;
+    var url = String(s.url_resolved || s.url || '').replace(/^\s+|\s+$/g, '');
+    if (!/^https?:\/\//i.test(url)) { dropped++; return; }
+    var name = String(s.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) { dropped++; return; }
+    var uuid = String(s.stationuuid || '').replace(/[^0-9a-f]/gi, '').slice(0, 12).toLowerCase();
+    var key = 'r' + (uuid || parse.sha1(url).slice(0, 12));
+    if (seen[key]) return;
+    seen[key] = true;
+    var group = radioGenre(s.tags);
+    var logo = String(s.favicon || '').replace(/^\s+|\s+$/g, '');
+    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true };
+    groups.add(e.group, true);
+    index.line(indexLine(e));
+    urls.line(e.key + '\t' + url);
+    if (++count % 500 === 0) say({ progress: { entries: count } });
+    if (count > parse.LIMITS.entries) throw parse.LimitError('limit-entries');
+  });
+  download(src.url, { maxBytes: CEIL.downloadBytes, timeoutS: 120 }, reader, function (err) {
+    index.close(); urls.close();
+    if (err) return cb(err);
+    if (reader.notArray() !== null) return cb(fail('format', { detail: 'radiobrowser' }));
+    if (!count) return cb(fail('empty'));
+    var meta = { kind: 'radiobrowser', at: Date.now(), channels: count, dropped: dropped,
+      groupsTotal: groups.order.length, groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false };
+    var radioGroups = groups.radioNames(200);
+    if (radioGroups.length) meta.radioGroups = radioGroups;
+    writeMeta(tmp, meta);
+    writeGroups(tmp, groups);
+    cb(null, { channels: count, groups: groups.order.length });
+  });
 }
 
 function m3uPlaylist(src, cb) {

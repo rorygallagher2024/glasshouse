@@ -1823,7 +1823,7 @@
  "tab.control": {"text": "التحكم", "from": "Control"},
  "tab.game": {"text": "الألعاب", "from": "Game"},
  "tab.home": {"text": "الرئيسية", "from": "Home"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV والراديو", "from": "IPTV & Radio"},
  "tab.metrics": {"text": "المقاييس", "from": "Metrics"},
  "tab.oledCare": {"text": "العناية بـ OLED", "from": "OLED Care"},
  "tab.privacy": {"text": "الخصوصية", "from": "Privacy"},
@@ -4858,5 +4858,11 @@
   "home.tv.radioScreenGlow": {"text": "توهج وشعار", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "الشعار فقط", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "شاشة سوداء", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "لا يمكن تشغيل هذه القناة على التلفزيون", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "لا يمكن تشغيل هذه القناة على التلفزيون", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "راديو الإنترنت", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "إضافة راديو الإنترنت", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "محطات راديو مباشرة مجانية حسب البلد من Radio Browser، مجمعة حسب النوع مع شعارات المحطات.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "البلد", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "عالمي (أفضل 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "دليل مجتمعي مجاني من Radio Browser. يحمّل أفضل 200 محطة عاملة مرتبة حسب الشعبية ومجمعة حسب النوع.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

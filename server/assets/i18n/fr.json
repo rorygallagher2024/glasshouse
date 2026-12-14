@@ -2841,7 +2841,7 @@
  "tab.control": {"from": "Control", "text": "Contrôle"},
  "tab.game": {"from": "Game", "text": "Jeu"},
  "tab.home": {"from": "Home", "text": "Accueil"},
- "tab.iptv": {"text": "IPTV", "from": "IPTV"},
+  "tab.iptv": {"text": "IPTV et radio", "from": "IPTV & Radio"},
  "tab.metrics": {"from": "Metrics", "text": "Métriques"},
  "tab.oledCare": {"from": "OLED Care", "text": "Maintenance OLED"},
  "tab.picture": {"from": "Picture", "text": "Image"},
@@ -4858,5 +4858,11 @@
   "home.tv.radioScreenGlow": {"text": "Lueur et logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Logo uniquement", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Écran noir", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Cette chaîne ne peut pas être lue sur le téléviseur", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Cette chaîne ne peut pas être lue sur le téléviseur", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "Radio Internet", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "Ajouter une radio Internet", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Stations de radio en direct gratuites par pays via Radio Browser, classées par genre avec logos.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Pays", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Monde entier (top 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Annuaire communautaire gratuit Radio Browser. Charge les 200 stations fonctionnelles les plus populaires, classées par genre.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }

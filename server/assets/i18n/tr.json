@@ -4842,7 +4842,7 @@
  "srv.iptv.unknownChannel": {"from": "channel not in lineup", "text": "kanal listede değil"},
  "srv.service.voice": {"from": "Voice Control & Microphone", "text": "Sesli Kontrol ve Mikrofon"},
  "srv.service.voice.desc": {"from": "LG's voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.", "text": "LG'nin sesli asistan, ses girişi ve mikrofon hizmetleri. Kapalıyken sesli arama, eller serbest uyandırma sözcükleri ve mikrofon düğmesi çalışmaz."},
- "tab.iptv": {"from": "IPTV", "text": "IPTV"},
+  "tab.iptv": {"text": "IPTV ve Radyo", "from": "IPTV & Radio"},
  "ha.picker.titleAdd": {"from": "Add entities", "text": "Varlık ekle"},
  "ha.picker.titleOne": {"from": "Choose an entity", "text": "Bir varlık seçin"},
  "ha.picker.done": {"from": "Done", "text": "Bitti"},
@@ -4965,5 +4965,11 @@
   "home.tv.radioScreenGlow": {"text": "Işık ve logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Yalnızca logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Siyah ekran", "from": "Black screen"},
-  "srv.iptv.unplayableChannel": {"text": "Bu kanal TV'de oynatılamaz", "from": "This channel cannot be played on the TV"}
+  "srv.iptv.unplayableChannel": {"text": "Bu kanal TV'de oynatılamaz", "from": "This channel cannot be played on the TV"},
+  "home.tv.radioSource": {"text": "İnternet radyosu", "from": "Internet radio"},
+  "home.tv.addRadio": {"text": "İnternet radyosu ekle", "from": "Add internet radio"},
+  "home.tv.addRadioDesc": {"text": "Radio Browser'dan ülkeye göre ücretsiz canlı radyo istasyonları, türlere göre gruplanmış ve logolu.", "from": "Free live radio stations by country from Radio Browser, grouped by genre with station logos."},
+  "home.tv.radioCountry": {"text": "Ülke", "from": "Country"},
+  "home.tv.radioWorldwide": {"text": "Dünya geneli (ilk 200)", "from": "Worldwide (top 200)"},
+  "home.tv.radioBrowserNote": {"text": "Radio Browser'dan ücretsiz topluluk dizini. Popülerliğe göre sıralanmış en iyi 200 çalışan istasyonu türlere göre yükler.", "from": "Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre."}
 }
