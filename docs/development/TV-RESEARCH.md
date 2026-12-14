@@ -3249,6 +3249,8 @@ worker reads from `/dev/input`. On an LCD TV (or when Screen Saver is disabled
 in LG's settings), tvpower refuses `turnOnScreenSaver` with `screenSaverEnabled value is off`;
 falling back to launching the screensaver app directly allows the manual trigger to start it.
 
+On an OLED65B8SLC (webOS 4.4.3), `tvpowerd` matches `responseScreenSaverRequest` against both `clientName` and the subscriber's own Luna bus connection (`clientID`). Subscribing with `luna-send -i` and replying with a separate `luna-send` process returns `returnValue: true` yet logs `clientID / clientName is not exist` and proceeds to `Screen Saver` (even when both pass the same `-a <appId>`). Subscribing and replying on the same `palmbus.Handle('', false)` vetoes the screen saver (`ack: false`) cleanly, and cancelling the subscription restores normal screen saver behaviour.
+
 ## Panel care holding the screen saver back (webOS 9.2.2, G3)
 
 `ls-monitor -c` (`/usr/sbin/ls-monitor`, run as root with a terminal: over a
