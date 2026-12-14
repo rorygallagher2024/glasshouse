@@ -292,6 +292,9 @@
       if (it.missing) return t('home.tv.gone', 'Not in the playlist any more');
       if (it.unplayable === 'drm') return t('home.tv.drm', 'Protected (DRM): can’t play here');
       if (it.unplayable === 'headers') return t('home.tv.headers', 'Needs a player that sends its own headers');
+      if (it.unplayable === 'offline') return t('home.tv.offline', 'Stream offline or unreachable');
+      if (it.unplayable === 'blocked') return t('home.tv.blocked', 'Stream blocked or requires login');
+      if (it.unplayable === 'gone') return t('home.tv.unavailable', 'Stream unavailable');
       if (it.unplayable) return t('home.tv.format', 'A stream this TV can’t open');
       return null;
     }
@@ -665,9 +668,10 @@
       if (!it || !it.pl || !it.key || protectedAsked[it.id]) return;
       protectedAsked[it.id] = true;
       postJson('/api/iptv/check', { pl: it.pl, key: it.key }, function (r) {
-        if (!r || r.protected !== true) return;
-        it.unplayable = 'drm';
-        if (player.open && player.failed && tvStream.item === it) renderPmsg(t('home.tv.drm', 'Protected (DRM): can’t play here'), '');
+        var reason = r && r.reason && r.reason !== 'ok' ? r.reason : (r && r.protected === true ? 'drm' : '');
+        if (!reason) return;
+        it.unplayable = reason;
+        if (player.open && player.failed && tvStream.item === it) renderPmsg(tvUnplayable(it), '');
         if (guide.open) renderGuide();
       });
     }

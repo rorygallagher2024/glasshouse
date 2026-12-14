@@ -180,10 +180,13 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var answered = false;
   var startedAt = Date.now();
 
-  function fail(error, tooLarge) {
+  function fail(error, tooLarge, status) {
     if (answered) return;
     answered = true;
-    cb(tooLarge ? { ok: false, error: error, tooLarge: true } : { ok: false, error: error });
+    var out = { ok: false, error: error };
+    if (tooLarge) out.tooLarge = true;
+    if (status) out.status = status;
+    cb(out);
   }
 
   var method = (opts && opts.method) || 'GET';
@@ -226,7 +229,8 @@ function requestHaJson(targetUrl, token, opts, cb) {
           ? 'Home Assistant refused the token (401)'
           : (res.statusCode === 404 && opts && opts.entityId)
             ? 'no entity ' + opts.entityId + ' (404)'
-            : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''));
+            : 'Home Assistant answered ' + res.statusCode + (opts && opts.entityId ? ' for ' + opts.entityId : ''),
+          false, res.statusCode);
       }
       if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
       var body;
@@ -469,7 +473,7 @@ function assistRun(options, onEvent) {
     }, WS_CALL_MS)
   };
   if (wsCalls[id].timer.unref) wsCalls[id].timer.unref();
-  var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: 'intent',
+  var run = { id: id, type: 'assist_pipeline/run', start_stage: 'stt', end_stage: options.tts ? 'tts' : 'intent',
     input: { sample_rate: options.sampleRate || 16000 }, timeout: options.timeoutSec || 30 };
   if (options.conversationId) run.conversation_id = options.conversationId;
   if (options.pipeline) run.pipeline = options.pipeline;
@@ -508,11 +512,23 @@ function assistPipelines(cb) {
     var list = result && Array.isArray(result.pipelines) ? result.pipelines : [];
     cb('', {
       pipelines: list.filter(function (pl) { return pl && typeof pl.id === 'string'; }).map(function (pl) {
-        return { id: pl.id, name: typeof pl.name === 'string' && pl.name ? pl.name : pl.id, language: typeof pl.language === 'string' ? pl.language : '' };
+        return {
+          id: pl.id,
+          name: typeof pl.name === 'string' && pl.name ? pl.name : pl.id,
+          language: typeof pl.language === 'string' ? pl.language : '',
+          tts: !!(typeof pl.tts_engine === 'string' && pl.tts_engine)
+        };
       }),
       preferred: result && typeof result.preferred_pipeline === 'string' ? result.preferred_pipeline : ''
     });
   });
+}
+
+function resolveUrl(rel) {
+  if (typeof rel !== 'string' || !rel) return '';
+  if (/^https?:\/\//i.test(rel)) return rel;
+  if (rel.charAt(0) === '/' && cfg && cfg.url) return cfg.url + rel;
+  return rel;
 }
 
 // The TV's own ICE candidate for a session cameraWebRtc started.
@@ -1194,6 +1210,9 @@ function finishList(r, areas, cb) {
     // A camera with a stream (CameraEntityFeature.STREAM), which the camera
     // card can play as video on a TV that can.
     if (/^camera\./.test(item.entity_id) && (Number(attrs.supported_features) & 2)) entry.video = true;
+    // A media player that can play media or announcements (PLAY_MEDIA | MEDIA_ANNOUNCE),
+    // for Home Assistant voice TTS replies.
+    if (/^media_player\./.test(item.entity_id) && (Number(attrs.supported_features) & (512 | 1048576))) entry.playMedia = true;
     if (areas[item.entity_id]) entry.area = areas[item.entity_id];
     out.push(entry);
   }
@@ -1252,7 +1271,8 @@ function callService(domain, service, data, cb) {
     label: label
   }, function (r) {
     if (!r.ok) {
-      lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
+      // HTTP 400 means Home Assistant answered and rejected this call; don't mark HA unreachable.
+      if (r.status !== 400) lastStatus = { ok: false, message: '', error: r.error || 'Error', checkedAt: Date.now() };
       return cb(r);
     }
     // Not the link's response time: a service call answers once the device
@@ -1364,6 +1384,7 @@ module.exports = {
   cameraWebRtc: cameraWebRtc,
   assistRun: assistRun,
   assistPipelines: assistPipelines,
+  resolveUrl: resolveUrl,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
   cameraStreamTypes: cameraStreamTypes,

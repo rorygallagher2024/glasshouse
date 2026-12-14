@@ -162,6 +162,7 @@ async function loadScreensavers() {
   ssLastData_ = d;
   ssCurrent = d.current;
   ssSwitching = !!d.switching;
+  syncSsTopView();
   renderSsExperimental(d);
   const locked = !d.writable || ssSwitching;
 
@@ -1259,6 +1260,29 @@ async function saveSsPowerOff() {
  * and later), they are experimental (#366): the switch is here, where people look for them, as
  * well as under Server → Advanced, and turning it on asks first.
  */
+let ssTopView = 'savers';
+
+function setSsTopView(view) {
+  ssTopView = view === 'community' ? 'community' : 'savers';
+  syncSsTopView();
+  if (ssTopView === 'community' && typeof commState === 'object' && commState.screensaver && !commState.screensaver.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('screensaver', false);
+  }
+}
+
+function syncSsTopView() {
+  const pane = q('sspane');
+  const nav = q('ss-top-subnav');
+  if (nav) {
+    const btns = nav.querySelectorAll('button[data-ss-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-ss-top') === ssTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-ss-top', ssTopView);
+}
+
 function renderSsExperimental(d) {
   const box = q('ss-exp');
   if (!box) return;
