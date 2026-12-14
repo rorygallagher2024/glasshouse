@@ -334,14 +334,14 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 
 ![Home customisation on a C2, grouped under Starting up, Layout, Shown on Home, Live preview, Search and Animations](../screenshots/home-customisation.png)
 
+* **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
-    * **Starting up:** Open Home at power-on, Let LG's Home open at power-on, Unresponsive remote control after a wake, Hide LG's Home while the TV starts.
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
     * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Sound when moving with the buttons, Sound when moving with the pointer, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
     * **Search.**
     * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
-* While LG's Home is: **Open Home at power-on**, **Home screen layout** and **Hide home screen system apps**.
+* While LG's Home is: **Home screen layout** and **Hide home screen system apps** (with **Open Home at power-on** in **Starting up** above).
 
 Each appears where the TV has it. A TV Glasshouse Home is not offered on, such as a webOS 8 TV, still has the Home tab for these; there it holds Open Home at power-on and whichever of LG's Home options the TV has. The TV app's Home section has the same rows.
 

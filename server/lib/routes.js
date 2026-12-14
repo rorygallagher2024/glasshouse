@@ -1582,6 +1582,7 @@ function handleHomeRoute(req, res, u, pathname) {
       var wants = String((u.query && u.query['with']) || '').split(',');
       return homeModule.status(function (st) {
         st.writable = !!config.allowControl || fromTV(req);
+        st.tvUpdatesBlocked = !!(privacyModule && privacyModule.tvUpdatesBlocked && privacyModule.tvUpdatesBlocked());
         st.launchers = homeLauncherModule ? homeLauncherModule.status() : null;
         if (st.launchers && st.launchers.launchers && catalogModule && catalogModule.entryInfo) {
           for (var li = 0; li < st.launchers.launchers.length; li++) {
