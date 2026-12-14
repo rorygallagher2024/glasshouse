@@ -2508,6 +2508,7 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .audio-label{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;color:var(--w60);margin-bottom:2px}
 .audio-value{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(19px,1.9vw,23px);line-height:1.2;color:var(--w100);overflow-wrap:anywhere}
 .audio-path .prot-desc{margin-top:4px}
+.audio-path>li.pending .audio-value{color:var(--w50)}
 .audio-chmap{display:flex;align-items:center;gap:12px;margin-top:8px;padding-top:8px;border-top:1px solid var(--w06)}
 .audio-room{width:92px;height:43px;flex:none;display:block}
 .audio-room-tv{fill:var(--w35)}

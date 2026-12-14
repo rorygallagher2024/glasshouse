@@ -140,6 +140,19 @@ async function saveAudioOutputPreference(control) {
   await loadAudio(true);
 }
 
+// The audio path leads the tab but comes from the slower receiver read. Until
+// the first reading its steps show with their labels and room for a detail
+// line, so the settings below do not move when it arrives. Later reads keep
+// the last one shown.
+function renderAudioPathPending() {
+  const path = q('audio-path');
+  if (path.firstElementChild) return;
+  audioSetHtml(path, [t('audio.inputNow', 'Incoming audio'), t('audio.outputNow', 'Sound output'),
+    t('audio.receiverNow', 'Return channel')].map(label => '<li class="pending"><div class="audio-label">' + esc(label) +
+    '</div><div class="audio-value" aria-hidden="true">\u2026</div><div class="prot-desc">\u00a0</div></li>').join(''));
+  q('audio-now').hidden = false;
+}
+
 // A poll (fromPoll true) leaves the Refresh button and any shown error alone.
 async function loadAudio(fromPoll) {
   if (audioChanging) return;
@@ -149,6 +162,7 @@ async function loadAudio(fromPoll) {
   const refresh = q('audio-refresh');
   const readings = q('audio-readings');
   if (fromPoll !== true) refresh.disabled = true;
+  renderAudioPathPending();
   try {
     // Show the settings and paired devices before asking the receiver for
     // diagnostics. Some TVs let the ARC read reach its timeout in standby.
@@ -171,6 +185,7 @@ async function loadAudio(fromPoll) {
       clearTimeout(audioArmTimer);
       q('audio-override').disabled = true;
       q('audio-now').hidden = true;
+      audioSetHtml(q('audio-path'), '');
       readings.hidden = true;
       audioError(e.message);
     }

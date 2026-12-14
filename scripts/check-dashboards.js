@@ -3704,7 +3704,13 @@ async function visitAudioOverride(browser, base, problems) {
     await page.goto(base + '/?tab=audio');
     await diagnosticsStarted;
     await page.locator('#audio-settings [data-lgs]').first().waitFor();
-    if (await page.locator('#audio-now').isVisible()) problems.push('Web audio: receiver readings showed before the response');
+    // The audio path holds its place at the top, with no readings until the response.
+    if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
+    if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');
+    if (await page.evaluate(() => {
+      const now = document.getElementById('audio-now'), settings = document.getElementById('audio-settings');
+      return !(now.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING);
+    })) problems.push('Web audio: the audio path is not above the sound settings');
     await releaseRead();
     await page.waitForFunction(() => audioState);
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
