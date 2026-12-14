@@ -4960,5 +4960,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Wzmocnienie dialogów"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Korekcja głośności"},
  "audio.sonos.other": {"from": "Another source", "text": "Inne źródło"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Pod tym adresem nie rozpoznano obsługiwanego soundbara Sonos."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Pod tym adresem nie rozpoznano obsługiwanego soundbara Sonos."},
+ "community.update": {"from": "Update", "text": "Aktualizuj"},
+ "community.updateAll": {"from": "Update all", "text": "Aktualizuj wszystko"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Aktualizacja v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "Dostępne aktualizacje społeczności: {n}"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "Dostępna 1 aktualizacja społeczności"},
+ "community.updating": {"from": "Updating…", "text": "Aktualizowanie…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Aktualizowanie {done} z {total}…"},
+ "community.view": {"from": "View", "text": "Pokaż"}
 }

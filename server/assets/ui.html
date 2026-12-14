@@ -1294,13 +1294,15 @@
       <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
       <span class="ss-gallery-count num" id="ss-gallery-count"></span>
     </div>
+    <div class="comm-upd-bar" id="ss-comm-update-bar" hidden></div>
     <div id="ss-list" class="ss-grid"></div>
   </div>
 
   <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">
-    <summary><span data-t="community.ss.heading">Community screen savers</span> <span class="cur" id="ss-community-summary"></span></summary>
+    <summary><span class="comm-sum-title"><span data-t="community.ss.heading">Community screen savers</span><span class="comm-upd-badge" id="ss-comm-updates" hidden></span></span> <span class="cur" id="ss-community-summary"></span></summary>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
     <div class="comm-head-bar">
+      <button type="button" class="pill good" id="ss-community-update-all" hidden onclick="communityUpdateAll('screensaver')" data-t="community.updateAll">Update all</button>
       <button type="button" class="pill idle" id="ss-community-refresh" onclick="loadCommunity('screensaver', true)" data-t="community.refresh">Refresh</button>
     </div>
     <div class="comm-grid" id="ss-community-list"></div>
@@ -1677,12 +1679,14 @@
         <div class="pv-sec ss-head" data-t="inputs.noSignal.heading">Choose a No Signal screen</div>
         <span class="ss-gallery-count num" id="ns-gallery-count"></span>
       </div>
+      <div class="comm-upd-bar" id="ns-comm-update-bar" hidden></div>
       <div id="ns-list" class="ss-grid"></div>
     </div>
     <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
-      <summary><span data-t="community.ns.heading">Community No Signal screens</span> <span class="cur" id="ns-community-summary"></span></summary>
+      <summary><span class="comm-sum-title"><span data-t="community.ns.heading">Community No Signal screens</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></span> <span class="cur" id="ns-community-summary"></span></summary>
       <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
       <div class="comm-head-bar">
+        <button type="button" class="pill good" id="ns-community-update-all" hidden onclick="communityUpdateAll('nosignal')" data-t="community.updateAll">Update all</button>
         <button type="button" class="pill idle" id="ns-community-refresh" onclick="loadCommunity('nosignal', true)" data-t="community.refresh">Refresh</button>
       </div>
       <div class="comm-grid" id="ns-community-list"></div>
@@ -1762,13 +1766,14 @@
 <section class="priv panel" id="homepane" role="tabpanel" data-home-top="launchers" hidden>
   <div class="subtabs home-top-subnav" id="home-top-subnav" role="tablist" aria-label="Home" data-t-aria-label="tab.home">
     <button type="button" class="subtab on" role="tab" data-home-top="launchers" aria-selected="true" onclick="setHomeTopView('launchers')" data-t="home.top.launchers">Launchers</button>
-    <button type="button" class="subtab" role="tab" id="home-top-community" data-home-top="community" aria-selected="false" tabindex="-1" onclick="setHomeTopView('community')"><span data-t="home.top.community">Community</span><span class="apps-sub-badge" id="home-comm-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" id="home-top-community" data-home-top="community" aria-selected="false" tabindex="-1" onclick="setHomeTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="home-comm-updates" hidden></span></button>
   </div>
 
   <div id="home-launchers-panel" data-home-top-panel="launchers">
   <div id="home-hero">
     <div id="home-choose">
       <div class="pv-sec" data-t="home.choose">Choose your launcher</div>
+      <div class="comm-upd-bar" id="home-comm-update-bar" hidden></div>
       <div class="ss-grid home-launcher-grid" id="home-mode-btns">
         <button type="button" id="home-mode-lg" onclick="homeChooseMode(false)">&mdash;</button>
         <button type="button" id="home-switch" onclick="homeChooseMode(true)">&mdash;</button>
@@ -2492,7 +2497,10 @@
         <div class="pv-sec" style="margin-top:0" data-t="community.launcher.heading">Community launchers</div>
         <div class="pv-sub" id="home-community-summary"></div>
       </div>
-      <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
+      <div class="comm-head-acts">
+        <button type="button" class="pill good" id="home-community-update-all" hidden onclick="communityUpdateAll('launcher')" data-t="community.updateAll">Update all</button>
+        <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
+      </div>
     </div>
     <div class="pv-sub" data-t="home.community.intro">Install third-party home screens from the community catalog. Installed launchers appear on the Launchers tab so you can switch between them with one click.</div>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>

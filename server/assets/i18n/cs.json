@@ -4914,5 +4914,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Zvýraznění řeči"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Fyziologická korekce hlasitosti"},
  "audio.sonos.other": {"from": "Another source", "text": "Jiný zdroj"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Na této adrese nebyl rozpoznán podporovaný soundbar Sonos."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Na této adrese nebyl rozpoznán podporovaný soundbar Sonos."},
+ "community.update": {"from": "Update", "text": "Aktualizovat"},
+ "community.updateAll": {"from": "Update all", "text": "Aktualizovat vše"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Aktualizace v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "Dostupné komunitní aktualizace: {n}"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "Dostupná 1 komunitní aktualizace"},
+ "community.updating": {"from": "Updating…", "text": "Aktualizuje se…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Aktualizuje se {done} z {total}…"},
+ "community.view": {"from": "View", "text": "Zobrazit"}
 }

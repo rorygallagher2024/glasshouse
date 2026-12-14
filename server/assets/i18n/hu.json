@@ -4961,5 +4961,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Beszédkiemelés"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Hangerő-kompenzáció"},
  "audio.sonos.other": {"from": "Another source", "text": "Másik forrás"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ezen a címen nem található támogatott Sonos hangprojektor."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "Ezen a címen nem található támogatott Sonos hangprojektor."},
+ "community.update": {"from": "Update", "text": "Frissítés"},
+ "community.updateAll": {"from": "Update all", "text": "Összes frissítése"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Frissítés v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "{n} közösségi frissítés érhető el"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "1 közösségi frissítés érhető el"},
+ "community.updating": {"from": "Updating…", "text": "Frissítés…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Frissítés: {done} / {total}…"},
+ "community.view": {"from": "View", "text": "Megtekintés"}
 }

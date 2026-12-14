@@ -4940,5 +4940,13 @@
  "audio.sonos.speech": {"from": "Speech Enhancement", "text": "Улучшение разборчивости речи"},
  "audio.sonos.loudness": {"from": "Loudness", "text": "Тонкомпенсация"},
  "audio.sonos.other": {"from": "Another source", "text": "Другой источник"},
- "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "По этому адресу не обнаружена поддерживаемая звуковая панель Sonos."}
+ "audio.sonos.unsupported": {"from": "This address did not identify a supported Sonos soundbar.", "text": "По этому адресу не обнаружена поддерживаемая звуковая панель Sonos."},
+ "community.update": {"from": "Update", "text": "Обновить"},
+ "community.updateAll": {"from": "Update all", "text": "Обновить все"},
+ "community.updateBadge": {"from": "Update v{version}", "text": "Обновление v{version}"},
+ "community.updatesAvail": {"from": "{n} community updates available", "text": "Доступно обновлений сообщества: {n}"},
+ "community.updatesAvailOne": {"from": "1 community update available", "text": "Доступно 1 обновление сообщества"},
+ "community.updating": {"from": "Updating…", "text": "Обновление…"},
+ "community.updatingProgress": {"from": "Updating {done} of {total}…", "text": "Обновление {done} из {total}…"},
+ "community.view": {"from": "View", "text": "Показать"}
 }
