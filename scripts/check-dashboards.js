@@ -3479,11 +3479,11 @@ async function visitHomeLauncher(browser, base, problems) {
   try {
     await page.goto(base + '/?tab=home');
     await page.waitForFunction(() => {
-      const name = document.querySelector('#home-mode-minimal .hm-name');
+      const name = document.querySelector('#home-mode-minimal .ss-name');
       return typeof homeStatus !== 'undefined' && homeStatus && name && name.textContent === 'Glasshouse Minimal';
     });
     // Those shown: Glasshouse Bar is offered only where the input bar is.
-    const names = await page.locator('#home-mode-btns button:not([hidden]) .hm-name').allTextContents();
+    const names = await page.locator('#home-mode-btns button:not([hidden]) .ss-name').allTextContents();
     if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Custom') problems.push('Home launcher: the choices read ' + names.join());
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
     // Custom with none set up opens its settings, and chooses nothing.
@@ -5424,6 +5424,10 @@ async function visitSaverEntitySlots(browser, base, problems) {
     await list1.locator('.ha-pk-search').press('Escape');
     if (!(await page.locator('.ha-pk-modal').isHidden())) fail('Escape did not close the open entity picker');
     if (await page.locator('#ha-modal').isHidden()) fail('Escape closed the parent modal instead of only the entity picker');
+    if (await page.locator('.ha-pk-modal .ha-pk-opt').count()) fail('closed picker kept its result rows');
+    await page.locator('button[onclick*="ssHaToggle"][onclick*="sensor_1"]').click();
+    await list1.locator('.ha-pk-opt[data-entity="sensor.living_room"]').waitFor({ timeout: 3000 });
+    await list1.locator('.ha-pk-search').press('Escape');
   } catch (e) {
     fail(e.message);
   } finally {
@@ -5715,6 +5719,106 @@ async function visitTvHuesync(browser, base, problems) {
     await page.waitForFunction(() => rows.length === 2 && rows[1].key === 'piccap' && rows[1].next === true);
     if (await page.evaluate(() => T().key) !== 'ambient') fail('a stopped PicCap integration did not retain its TV tab');
   } finally { await page.unrouteAll({ behavior: 'wait' }); await page.close(); }
+}
+
+// Feed both dashboards the same sequence of ConnMan results. A test must
+// never change the host firewall or send a request to the selected site.
+async function visitConnectivity(browser, base, problems) {
+  const languages = process.env.CHECK_JOB === 'connectivity'
+    ? 'en pl ar cs es fi fr hu it pt pt-br ru sv tr vi'.split(' ') : ['en'];
+  for (const lang of languages) {
+    try { await checkConnectionLanguage(browser, base, problems, lang); }
+    catch (err) { throw new Error(lang + ' connection check: ' + err.message); }
+  }
+}
+
+async function checkConnectionLanguage(browser, base, problems, lang) {
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(7500);
+  page.on('pageerror', err => problems.push('connection check: ' + err.message));
+  const assert = require('assert');
+  const site = 'https://check.example.org/';
+  const state = { enabled: false, custom: false, writable: true, url: site,
+    network: { state: 'ready', http: false, checking: false } };
+  const writes = [];
+  try {
+    await page.route('**/api/local-connectivity*', async route => {
+      const req = route.request();
+      if (req.url().includes('details=1')) return route.fulfill({ json: {
+        service: { dns: ['192.0.2.1'], host: 'lgtvonline.lge.com', ipv4: ['0.0.0.0'] }
+      } });
+      if (req.method() === 'POST') {
+        const cmd = req.postDataJSON();
+        writes.push(cmd);
+        if (cmd.testUrl) return route.fulfill({ json: { ok: false, code: 301 } });
+        if (!cmd.check) {
+          state.custom = !!cmd.customUrl;
+          state.enabled = state.custom || cmd.enabled;
+          state.ready = state.last = state.recent = state.enabled;
+          state.result = state.custom ? { ok: true, code: 204 } : null;
+          state.network = { state: 'online', http: true };
+        }
+      }
+      await route.fulfill({ json: state });
+    });
+    await page.goto(base + '/?tab=privacy&lang=' + lang);
+    await page.locator('#pv-adv > summary').click();
+    await page.waitForSelector('#local-check-lg.on');
+    await page.locator('#local-check-custom').click();
+    await page.waitForSelector('#local-check-custom.on');
+    assert.deepStrictEqual(writes.shift(), { customUrl: site });
+    await page.locator('#custom-test').click();
+    await page.locator('#custom-result').filter({ hasText: '301' }).waitFor();
+    assert.deepStrictEqual(writes.shift(), { testUrl: site });
+    await page.locator('#local-check-details summary').click();
+    await page.locator('#local-check-info').filter({ hasText: 'HTTP 204' }).waitFor();
+    await page.locator('#local-check-service').filter({ hasText: '0.0.0.0' }).waitFor();
+    await page.locator('#local-check-sim').click();
+    await page.locator('#local-check-info').filter({ hasText: 'HTTP 200' }).waitFor();
+    assert.deepStrictEqual(writes.shift(), { enabled: true });
+    assert(!await page.locator('#local-check-dns-warning').isVisible());
+    Object.assign(state, { ready: false, last: false, starting: true, network: { state: 'ready', http: false } });
+    await page.evaluate(() => loadLocalCheck());
+    const preparing = lang === 'en' ? 'Preparing simulation'
+      : require('../server/assets/i18n/' + lang + '.json')['pv.connectivity.starting'].text;
+    assert((await page.locator('#local-check-result').innerText()).includes(preparing));
+    Object.assign(state, { starting: false, error: 'ENOTFOUND', dnsIssue: true });
+    await page.evaluate(() => loadLocalCheck());
+    assert(await page.locator('#local-check-dns-warning').isVisible());
+    assert(!/OK/.test(await page.locator('#local-check-result').innerText()));
+    Object.assign(state, { dnsIssue: false, error: '', ready: true, last: true, network: { state: 'online', http: true } });
+    await page.goto(base + '/assets/dashboard.html?tab=privacy&lang=' + lang);
+    const select = async act => {
+      await page.waitForFunction(a => rows.some(r => r.act === a), act);
+      await page.evaluate(a => { sel = rows.findIndex(r => r.act === a); render(); }, act);
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => !tvCheckWriting);
+      assert.strictEqual(await page.evaluate(() => rows[sel].act), act);
+    };
+    for (const command of [{ enabled: false }, { customUrl: site }, { enabled: true }]) {
+      await select('tvCheckMode');
+      assert.deepStrictEqual(writes.shift(), command);
+    }
+    await select('tvCheckNow');
+    assert.deepStrictEqual(writes.shift(), { check: true });
+    state.writable = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert(!await page.evaluate(() => rows.some(r => r.act === 'tvCheckMode' || r.act === 'tvCheckNow')));
+    assert.strictEqual(writes.length, 0);
+    state.writable = true;
+    state.enabled = false;
+    state.customSupported = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert(await page.evaluate(() => rows.some(r => r.act === 'tvCheckMode' && r.body.enabled === true)));
+    state.supported = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert(!await page.evaluate(() => rows.some(r => r.tvCheck)));
+    await page.goto(base + '/?tab=privacy&lang=' + lang);
+    await page.locator('#pv-adv > summary').click();
+    await page.waitForSelector('#local-check-box[hidden]', { state: 'attached' });
+    assert(!await page.locator('#local-check-box').isVisible());
+    assert.strictEqual(writes.length, 0);
+  } finally { await page.close(); }
 }
 
 async function visitAdblockCards(browser, base, problems) {
@@ -6057,8 +6161,11 @@ async function visitDisabledButtons(browser, base, problems) {
 }
 
 function groups(web, tv) {
+  if (process.env.CHECK_JOB === 'connectivity') {
+    return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
+  }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

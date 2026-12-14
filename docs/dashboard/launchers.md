@@ -4,14 +4,15 @@ The **Home** tab chooses what opens when you press **Home** (or **Back** at the 
 
 ## Choose your launcher
 
-Preview cards at the top of the **Home** tab switch between five launcher options on a single click:
+Preview cards on the **Home** tab's **Launchers** sub-tab switch between the built-in launchers, any installed community launchers, and your own custom launcher on a single click:
 
 | Launcher | How it works | Availability |
 | :--- | :--- | :--- |
 | **LG Home** | Restores LG's built-in Home screen (`com.webos.app.home`) and hands the Home key back to it. | Every TV |
-| **[Glasshouse Home](home.md#what-is-on-screen)** | Full-screen replacement with live preview, wallpapers, clock, weather, and customisable rows for Apps, Recommended, Inputs, Channels, and IPTV. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
+| **[Glasshouse Home](home.md#what-is-on-screen)** | Full-featured replacement with live preview, wallpapers, clock, weather, Home Assistant controls, IPTV guide, and customisable rows for Apps, Recommended, Inputs, and Channels. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
 | **[Glasshouse Minimal](#glasshouse-minimal)** | Distraction-free two-column text list of your apps and inputs plus a pixel-shifting clock on pure black. | Same as Glasshouse Home |
-| **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, with your apps, inputs, and optional Home Assistant controls, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **Installed community launchers** | Third-party launchers installed from the **Community** sub-tab appear directly alongside the built-ins as selectable cards. | Same as Glasshouse Home (filtered by `requires`) |
 | **[Custom](#custom-launcher)** | Replaces LG's Home with an uploaded `.ipk`/`.zip`/`.html` app or a full-screen web URL (such as Home Assistant). | Same as Glasshouse Home |
 
 > [!NOTE]
@@ -70,9 +71,10 @@ The Home button on the web dashboard's remote opens it too. A phone remote app t
 
 A home screen of your own can take Glasshouse Home's place: a launcher you have written or downloaded, or a web page such as a Home Assistant dashboard. Everything above still applies to it. The Home and Back buttons open it, it opens when the TV wakes on Home, holding **Home** opens LG's Home, and if it stops working, LG's Home takes its place by itself.
 
-Under **Choose your launcher** on the web dashboard's **Home** tab, choose **Custom**. Its settings open below it, to set one up, either:
+Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) are browsed and installed on the **Home** tab's **Community** sub-tab (including installing an unlisted GitHub or `.zip` link when **Install app from a URL or file** is enabled). Once installed, each community launcher appears as its own card under **Choose your launcher** on the **Launchers** sub-tab.
 
-* **Community launchers:** Install third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) (or test one from an `https://` GitHub repository or `.zip` link when **Install app from a URL or file** is enabled). Each listing names its author, licence, version, and source repository. The first is Glasshouse's own **Example launcher**, a simple home screen of the TV's apps and inputs as tiles with a clock, to use as it is or as a starting point. See [Writing a launcher](../development/WRITING-LAUNCHERS.md) to build and submit one.
+Under **Choose your launcher**, **Custom** is dedicated to your own upload or web page. Clicking it opens its settings below:
+
 * **Upload a launcher:** a web app as an `.ipk` package, a `.zip` of its folder, or a single `.html` file, up to 50 MB. Native apps can't be used. As with installing an app from a file, this needs **Install app from a URL or file** switched on on the [Apps tab](apps.md#install-app-from-a-url-or-file), or a token.
 * **Or open a web page:** an address starting with `http://` or `https://`, shown full screen. Some sites refuse to be shown inside another page; Home Assistant does unless it is told to allow it ([Writing a launcher](../development/WRITING-LAUNCHERS.md#a-web-page) has the setting).
 

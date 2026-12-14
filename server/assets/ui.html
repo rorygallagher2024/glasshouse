@@ -169,6 +169,7 @@
     <button type="button" class="subtab" role="tab" data-metrics-view="storage" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('storage')" data-t="metrics.storage">Storage</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="hdmi" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('hdmi')" translate="no">HDMI</button>
     <button type="button" class="subtab" role="tab" id="metrics-sub-watch" data-metrics-view="watch" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('watch')" hidden data-t="metrics.watch">Watch time</button>
+    <button type="button" class="subtab" role="tab" data-metrics-view="activity" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('activity')" data-t="metrics.activity.title">TV activity</button>
     <button type="button" class="subtab" role="tab" data-metrics-view="advanced" aria-selected="false" tabindex="-1" onclick="setMetricsSubView('advanced')" data-t="metrics.systemInfo">System info</button>
   </div>
   <div class="col-telemetry" id="metrics-overview" data-metrics-sub="overview">
@@ -257,6 +258,12 @@
         <div class="sub" id="watch-note" hidden></div>
       </div>
     </div>
+  </div>
+
+  <div class="metrics-watch-view" data-metrics-sub="activity">
+    <div class="grp" data-t="metrics.activity.title">TV activity</div>
+    <p class="sub" data-t="metrics.activity.retention">Recent activity from the last 24 hours. Cleared when Glasshouse restarts.</p>
+    <div id="tv-activity-list" class="prot-table"></div>
   </div>
 
   <div class="metrics-perf-view" id="perfblock" data-metrics-sub="performance">
@@ -1295,13 +1302,15 @@
       <div class="pv-sec ss-head" data-t="ss.heading">Choose a screen saver</div>
       <span class="ss-gallery-count num" id="ss-gallery-count"></span>
     </div>
+    <div class="comm-upd-bar" id="ss-comm-update-bar" hidden></div>
     <div id="ss-list" class="ss-grid"></div>
   </div>
 
   <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">
-    <summary><span data-t="community.ss.heading">Community screen savers</span> <span class="cur" id="ss-community-summary"></span></summary>
+    <summary><span class="comm-sum-title"><span data-t="community.ss.heading">Community screen savers</span><span class="comm-upd-badge" id="ss-comm-updates" hidden></span></span> <span class="cur" id="ss-community-summary"></span></summary>
     <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
     <div class="comm-head-bar">
+      <button type="button" class="pill good" id="ss-community-update-all" hidden onclick="communityUpdateAll('screensaver')" data-t="community.updateAll">Update all</button>
       <button type="button" class="pill idle" id="ss-community-refresh" onclick="loadCommunity('screensaver', true)" data-t="community.refresh">Refresh</button>
     </div>
     <div class="comm-grid" id="ss-community-list"></div>
@@ -1678,12 +1687,14 @@
         <div class="pv-sec ss-head" data-t="inputs.noSignal.heading">Choose a No Signal screen</div>
         <span class="ss-gallery-count num" id="ns-gallery-count"></span>
       </div>
+      <div class="comm-upd-bar" id="ns-comm-update-bar" hidden></div>
       <div id="ns-list" class="ss-grid"></div>
     </div>
     <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
-      <summary><span data-t="community.ns.heading">Community No Signal screens</span> <span class="cur" id="ns-community-summary"></span></summary>
+      <summary><span class="comm-sum-title"><span data-t="community.ns.heading">Community No Signal screens</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></span> <span class="cur" id="ns-community-summary"></span></summary>
       <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
       <div class="comm-head-bar">
+        <button type="button" class="pill good" id="ns-community-update-all" hidden onclick="communityUpdateAll('nosignal')" data-t="community.updateAll">Update all</button>
         <button type="button" class="pill idle" id="ns-community-refresh" onclick="loadCommunity('nosignal', true)" data-t="community.refresh">Refresh</button>
       </div>
       <div class="comm-grid" id="ns-community-list"></div>
@@ -1760,11 +1771,18 @@
   </details>
 </section>
 
-<section class="priv panel" id="homepane" role="tabpanel" hidden>
+<section class="priv panel" id="homepane" role="tabpanel" data-home-top="launchers" hidden>
+  <div class="subtabs home-top-subnav" id="home-top-subnav" role="tablist" aria-label="Home" data-t-aria-label="tab.home">
+    <button type="button" class="subtab on" role="tab" data-home-top="launchers" aria-selected="true" onclick="setHomeTopView('launchers')" data-t="home.top.launchers">Launchers</button>
+    <button type="button" class="subtab" role="tab" id="home-top-community" data-home-top="community" aria-selected="false" tabindex="-1" onclick="setHomeTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="home-comm-updates" hidden></span></button>
+  </div>
+
+  <div id="home-launchers-panel" data-home-top-panel="launchers">
   <div id="home-hero">
     <div id="home-choose">
       <div class="pv-sec" data-t="home.choose">Choose your launcher</div>
-      <div class="hm-grid" id="home-mode-btns">
+      <div class="comm-upd-bar" id="home-comm-update-bar" hidden></div>
+      <div class="ss-grid home-launcher-grid" id="home-mode-btns">
         <button type="button" id="home-mode-lg" onclick="homeChooseMode(false)">&mdash;</button>
         <button type="button" id="home-switch" onclick="homeChooseMode(true)">&mdash;</button>
         <button type="button" id="home-mode-minimal" onclick="homeLauncherUse('minimal')">&mdash;</button>
@@ -1790,29 +1808,6 @@
   <div class="sub" data-t="home.launcher.intro">A home screen of your own in Glasshouse Home&rsquo;s place: a web app uploaded here, or a web page. The Home and Back buttons open it, as they do Glasshouse Home, and holding Home still opens LG&rsquo;s Home. If it stops working, LG&rsquo;s Home comes back by itself.</div>
   <div class="pv-note warn" data-t="home.launcher.trust">A launcher can do anything on the TV that Glasshouse can. Only use one you trust.</div>
   <div class="prot-table" id="home-launchers"></div>
-  <details class="pv-d comm-disc" id="disc-home-community" ontoggle="commOnToggle('launcher')">
-    <summary><span data-t="community.launcher.heading">Community launchers</span> <span class="cur" id="home-community-summary"></span></summary>
-    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-head-bar">
-      <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
-    </div>
-    <div class="comm-grid" id="home-community-list"></div>
-    <div class="sub" id="home-community-note" role="status"></div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
-          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
-          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
-          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
-            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
-            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
-          </form>
-        </div>
-      </div>
-    </div>
-    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
-  </details>
   <div class="prot-table">
     <div class="prot-row">
       <div class="prot-main">
@@ -2502,6 +2497,38 @@
     </div>
   </div>
   </div>
+  </div>
+
+  <div id="home-community-panel" data-home-top-panel="community">
+    <div class="ss-gallery-head home-comm-head">
+      <div>
+        <div class="pv-sec" style="margin-top:0" data-t="community.launcher.heading">Community launchers</div>
+        <div class="pv-sub" id="home-community-summary"></div>
+      </div>
+      <div class="comm-head-acts">
+        <button type="button" class="pill good" id="home-community-update-all" hidden onclick="communityUpdateAll('launcher')" data-t="community.updateAll">Update all</button>
+        <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
+      </div>
+    </div>
+    <div class="pv-sub" data-t="home.community.intro">Install third-party home screens from the community catalog. Installed launchers appear on the Launchers tab so you can switch between them with one click.</div>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+    <div class="comm-grid" id="home-community-list"></div>
+    <div class="sub" id="home-community-note" role="status"></div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
+          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
+          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
+            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
+  </div>
 
 </section>
 
@@ -2530,7 +2557,7 @@
     <div class="pv-note" id="ps-keep" hidden></div>
   </div>
 
-  <details class="pv-d" id="pv-adv">
+  <details class="pv-d" id="pv-adv" ontoggle="if(this.open) loadLocalCheck()">
   <summary><span data-t="tab.advanced">Advanced</span> <span class="cur" data-t="pv.advanced.sub">Every setting, one by one</span></summary>
 
   <div class="pv-ab">
@@ -2551,6 +2578,36 @@
       search is hidden until the blocker is back on Ads &amp; telemetry or off.</span> <span data-t="pv.adblock.full.updates">To stop only system updates, use Block TV software
       updates in the Advanced tab.</span> <span data-t="pv.adblock.full.pushed">It also stops LG force-pushing promoted apps to the TV; to remove those while keeping the LG Content Store working, use Remove LG-pushed apps in the Apps tab.</span></div>
   </div>
+
+  <section class="pv-ab" id="local-check-box" aria-labelledby="local-check-title">
+    <div class="pv-h" id="local-check-title" data-t="pv.connectivity.title">Internet connection</div>
+    <div class="pv-sub" data-t="pv.connectivity.intro">AirPlay may refuse to connect if your router blocks internet access for the TV. Glasshouse can make webOS think the TV is online. Your router settings stay the same.</div>
+    <div class="hm-grid hm-grid-3" role="group" aria-label="Internet check mode" data-t-aria-label="pv.connectivity.mode">
+      <button type="button" class="hm-card" id="local-check-lg" disabled onclick="loadLocalCheck(false)"></button>
+      <button type="button" class="hm-card" id="local-check-custom" disabled onclick="editCustom()" aria-controls="custom-box"></button>
+      <button type="button" class="hm-card" id="local-check-sim" disabled onclick="loadLocalCheck(true)"></button>
+    </div>
+    <div id="custom-box" hidden>
+      <label class="pv-h" for="custom-url" data-t="pv.customCheck.label">Connectivity check URL</label>
+      <div class="pv-sub" id="custom-help" data-t="pv.customCheck.help">Enter a public HTTPS URL without credentials or query parameters. The TV sends a HEAD request and accepts 2xx responses. Redirects are not followed.</div>
+      <form class="toast-form" style="flex-wrap:wrap" onsubmit="event.preventDefault();submitCustom(false)">
+        <input id="custom-url" type="text" inputmode="url" required maxlength="1024" translate="no" placeholder="https://…" aria-describedby="custom-help" autocomplete="off" spellcheck="false" style="flex:1 1 240px;min-width:0" oninput="q('custom-box').dataset.edit='yes';q('custom-cancel').hidden=false;customResult(null)">
+        <button id="custom-test" type="submit" data-t="pv.customCheck.test">Test URL</button>
+        <button id="custom-apply" type="button" onclick="submitCustom(true)" data-t="pv.customCheck.apply">Enable</button>
+        <button id="custom-cancel" type="button" onclick="cancelCustom()" data-t="pv.customCheck.cancel">Cancel</button>
+      </form>
+      <div id="custom-current" class="pv-sub" style="overflow-wrap:anywhere" hidden></div>
+      <div id="custom-result" class="pv-sub" role="status"></div>
+    </div>
+    <div class="pv-note" id="custom-dns-warning" hidden data-t="pv.customCheck.note">The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.</div>
+    <div class="pv-note" id="local-check-dns-warning" hidden data-t="pv.connectivity.dnsWarning">If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router.</div>
+    <div id="local-check-row" aria-live="polite"></div>
+    <details class="pv-d" id="local-check-details" ontoggle="refreshConnectionDetails()">
+      <summary><span data-t="pv.connectivity.details">Test details</span><span class="cur" translate="no">ConnMan</span></summary>
+      <div id="local-check-info"></div>
+      <div id="local-check-service"></div>
+    </details>
+  </section>
 
   <div class="pv-adid-sec">
     <div class="pv-h" data-t="pv.adid">Advertising identifier</div>

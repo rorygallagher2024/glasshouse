@@ -2184,6 +2184,109 @@ function appsRows(d) {
   return r;
 }
 
+// The TV uses the same modes as Privacy on the web. Keep the edit form there.
+var tvCheckState = null, tvCheckTimer = null, tvCheckVersion = 0, tvCheckWriting = false;
+
+function tvCheckRows() {
+  var s = tvCheckState || {}, n = s.network || {};
+  var can = s.writable && !s.pending && !tvCheckWriting;
+  var url = s.url || 'https://rorygallagher2024.github.io/glasshouse/';
+  var site = url.split('/')[2] || '';
+  var mode = s.custom ? 1 : s.enabled ? 2 : 0;
+  var names = [t('tv.connectivity.lg', 'LG server'), t('tv.connectivity.custom', 'Selected website'), t('tv.connectivity.sim', 'Glasshouse simulation')];
+  var next = (mode + 1) % names.length;
+  if (next === 1 && s.customSupported === false) next = 2;
+  var pending = tvCheckWriting || s.pending || s.probing;
+  var failed = s.enabled && (s.error || (s.custom && s.result && !s.result.ok));
+  var online = n.state === 'online' && n.http === true && (!s.enabled || (s.ready && s.last));
+  var retry = n.checking && n.http === false;
+  var wait = pending || (!failed && !online && s.starting);
+  var value = t('pv.connectivity.unknown', 'No data'), cls = 'st note';
+  if (!tvCheckState || wait) {
+    value = t('pv.connectivity.checking', 'Checking…');
+  } else if (failed) {
+    value = s.custom ? t('pv.customCheck.failed', 'Custom check failed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
+    cls = 'st bad';
+  } else if (online) {
+    value = mode === 2 ? t('pv.connectivity.simulated', 'Online · simulated') : t('pv.connectivity.online', 'Online');
+    cls = 'st good';
+  } else if (retry) {
+    value = t('pv.connectivity.retry', 'Retrying');
+    cls = 'st hold';
+  } else if (n.state === 'ready') {
+    value = t('pv.connectivity.ready', 'Local network only');
+    cls = 'st hold';
+  } else if (s.enabled && !s.last) {
+    value = s.custom ? t('pv.customCheck.unverified', 'Custom check not confirmed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
+    cls = 'st hold';
+  } else if (n.http === false || n.state === 'offline' || n.state === 'idle') {
+    value = t('pv.connectivity.offline', 'Offline');
+    cls = 'st bad';
+  }
+  var explanation = mode === 2 ? t('tv.connectivity.simulate', 'Glasshouse simulates a reply from the LG server. Apps see the TV as online, so AirPlay can work on your home network even without internet access.')
+    : mode === 1 ? t('tv.connectivity.site', 'Glasshouse checks whether the TV can reach {host} and reports the result to webOS. You can change the website in the web dashboard under Privacy → Advanced.', { host: site })
+    : t('tv.connectivity.normal', 'The TV contacts an LG server to check its internet connection. If the server is blocked, some apps may think the TV is offline.');
+  return [
+    { tvCheck: true, label: t('tv.connectivity.mode', 'Connection check'),
+      value: s.network ? names[mode] : '—', cls: mode === 2 ? 'warn' : '',
+      act: can ? 'tvCheckMode' : '', body: next === 1 ? { customUrl: url } : { enabled: next === 2 },
+      press: t('tv.connectivity.next', 'Press OK to select “{mode}”', { mode: names[next] + (next === 1 ? ' · ' + site : '') }),
+      hint: explanation, web: mode === 1 ? '/?tab=privacy' : false },
+    { label: t('pv.connectivity.status', 'webOS status'), value: value, cls: cls,
+      hint: s.dnsIssue ? t('pv.customCheck.note', 'The TV still needs a DNS response for the LG test domain. A DNS blocker may be preventing the check.')
+        : mode === 2 && online ? t('tv.connectivity.simStatus', 'Glasshouse tells apps the TV is online. This does not give the TV internet access.') : explanation },
+    { label: t('pv.connectivity.check', 'Check now'), value: pending ? t('pv.connectivity.pending', 'In progress…') : '',
+      act: can ? 'tvCheckNow' : '', body: { check: true }, press: t('tv.connectivity.run', 'Press OK to check the connection'),
+      hint: t('pv.connectivity.hint', 'Check the connection status reported to apps.') }
+  ];
+}
+
+// Only replace these three rows. Preserve the selection and other rows' confirmations.
+function paintTvCheck() {
+  if (T().key !== 'privacy' || sub || document.hidden) return;
+  for (var i = 0; i < rows.length; i++) {
+    if (!rows[i].tvCheck) continue;
+    if (tvCheckState && tvCheckState.supported === false) {
+      rows.splice(i - 1, 4);
+      if (sel >= i - 1) sel = Math.max(0, sel >= i + 3 ? sel - 4 : i - 2);
+      render();
+      return;
+    }
+    var list = tvCheckRows();
+    if (JSON.stringify(rows.slice(i, i + 3)) !== JSON.stringify(list)) {
+      rows.splice(i, 3, list[0], list[1], list[2]);
+      render();
+    }
+    return;
+  }
+}
+function refreshTvCheck(body) {
+  if (T().key !== 'privacy' || sub || document.hidden || tvCheckWriting) return;
+  if (tvCheckTimer !== null) clearTimeout(tvCheckTimer);
+  var id = ++tvCheckVersion;
+  if (body) { tvCheckWriting = true; paintTvCheck(); }
+  var watchdog = setTimeout(function () { finish(null); }, 14000);
+  function finish(state) {
+    if (id !== tvCheckVersion) return;
+    tvCheckVersion++;
+    clearTimeout(watchdog);
+    tvCheckWriting = false;
+    tvCheckState = state || {};
+    if (T().key !== 'privacy' || document.hidden) return;
+    if (!state && body) flash(t('tv.failed', 'That did not work'));
+    paintTvCheck();
+    if (state && state.supported === false) return;
+    var fast = state && (body || state.pending || state.probing || (state.starting && !state.last) ||
+      (state.network.checking && state.network.http === false));
+    tvCheckTimer = setTimeout(function () { refreshTvCheck(); }, fast ? 2000 : 10000);
+  }
+  var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body) } : { cache: 'no-store' };
+  return fetch('/api/local-connectivity', opts).then(function (res) {
+    return res.ok ? res.json() : null;
+  }).then(function (s) { finish(s && (s.network || s.supported === false) ? s : null); }, function () { finish(null); });
+}
+
 function privacyRows(d) {
   if (!d || !d.ok) return [];
   var r = [];
@@ -2248,6 +2351,11 @@ function privacyRows(d) {
                cls: 'st note',
                hint: t('tv.privacy.custom.hint', 'Changed or removed in the browser dashboard: Privacy, then Advanced.') });
     }
+  }
+
+  if (!tvCheckState || tvCheckState.supported !== false) {
+    r.push(head(t('pv.connectivity.title', 'Internet connection')));
+    r = r.concat(tvCheckRows());
   }
 
   // LG's own settings from lgsettings.js; only those the TV has come back.
@@ -2356,6 +2464,7 @@ function closeSub() {
   rows = T().build(data[T().key]) || [];
   sel = subFrom < rows.length ? subFrom : firstSel();
   render();
+  if (T().key === 'privacy') refreshTvCheck();
   if (reread) fetchTab(true);
 }
 
@@ -3530,6 +3639,8 @@ function fetchTab(keepSel) {
 }
 
 function openTab(i, keepSel) {
+  if (tvCheckTimer !== null) clearTimeout(tvCheckTimer);
+  if (!tvCheckWriting) { tvCheckVersion++; tvCheckState = null; }
   if (adjusting) endAdjust();
   if (timer) { clearInterval(timer); timer = null; }
   stopInstallPoll();
@@ -3546,6 +3657,7 @@ function openTab(i, keepSel) {
   render();
   fetchTab(keepSel || !!cached);
   if (T().poll) timer = setInterval(function () { fetchTab(true); }, T().poll);
+  if (T().key === 'privacy') refreshTvCheck();
   if (T().key === 'update') checkUpdateOnOpen();
 }
 
@@ -3993,6 +4105,9 @@ function activate() {
       return send({ action: 'standbyLight', value: !r.on }, r.on ? t('tv.flash.standbyOff', 'Standby light turned off') : t('tv.flash.standbyOn', 'Standby light turned on'));
     case 'logoLight':
       return send({ action: 'logoLight', value: !r.on }, r.on ? t('tv.flash.logoLightOff', 'Logo light turned off') : t('tv.flash.logoLightOn', 'Logo light turned on'));
+    case 'tvCheckMode':
+    case 'tvCheckNow':
+      return refreshTvCheck(r.body);
     case 'adblock':
       // Everything may stop the app store and updates working, so it takes a
       // second press, as uninstalling does.
@@ -4235,8 +4350,8 @@ document.addEventListener('webOSRelaunch', reloadPage);
 // Back in front by any other way, ask at once rather than at the next sixth tick.
 document.addEventListener('visibilitychange', function () {
   renderScreenshotPreview(rows[sel]);
-  if (document.hidden) closeScreenshot();
-  else refreshCaps();
+  if (document.hidden) { closeScreenshot(); clearTimeout(tvCheckTimer); }
+  else { refreshCaps(); refreshTvCheck(); }
 });
 
 function leaveApp() {

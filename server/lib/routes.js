@@ -78,6 +78,8 @@ var telemetryModule = null;
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
 var privacyModule = null;
+/** @type {typeof import('./local-connectivity') | null} */
+var localConnectivityModule = null;
 /** @type {typeof import('./lgsettings')} */
 var lgSettingsModule = null;
 /** @type {typeof import('./audio')} */
@@ -1581,6 +1583,16 @@ function handleHomeRoute(req, res, u, pathname) {
       return homeModule.status(function (st) {
         st.writable = !!config.allowControl || fromTV(req);
         st.launchers = homeLauncherModule ? homeLauncherModule.status() : null;
+        if (st.launchers && st.launchers.launchers && catalogModule && catalogModule.entryInfo) {
+          for (var li = 0; li < st.launchers.launchers.length; li++) {
+            var ln = st.launchers.launchers[li];
+            if (ln && ln.id && ln.id.indexOf('community-') === 0) {
+              var info = catalogModule.entryInfo('launcher', ln.id.slice('community-'.length));
+              if (!ln.preview && info.previewUrl) ln.preview = info.previewUrl;
+              if (!ln.description && info.description) ln.description = info.description;
+            }
+          }
+        }
         st.bar = homebarModule ? homebarModule.status() : null;
         st.launcherUpload = sideloadVia(req) !== null;
         // What the Home pane draws its colour previews' clock as.
@@ -2738,8 +2750,8 @@ function handleRequest(req, res) {
   }
 
   if (pathname === '/api/ha/bar/open' && req.method === 'POST' && haBarModule) {
-    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    if (!config.allowControl) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!fromTV(req) && !config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
     return haBarModule.open(function (r) {
@@ -3044,6 +3056,17 @@ function handleRequest(req, res) {
     });
   }
 
+  // getExternalPqData as a modern LG answers it, from the stored slot files. The
+  // reply carries table bytes, so it is behind auth and is not logged.
+  if (pathname === '/api/externalpq/getExternalPqData' && req.method === 'POST') {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return readJsonBody(req, res, function (body) {
+      lutSlots.readTable(body && body.command, body && body.picMode, body && body.profileNo, body && body.colorSpace, function (r) {
+        send(res, 200, JSON.stringify(r));
+      });
+    });
+  }
+
   if (pathname === '/api/oledcare') {
     return telemetryModule.collectStats(function (st) {
       var oledData = (st && st.oled) || {};
@@ -3181,6 +3204,9 @@ function handleRequest(req, res) {
     // A rescan only by POST, so a page load never forces one.
     return storageScanModule.query(req.method === 'POST', function (d) { send(res, 200, JSON.stringify(d)); });
   }
+  if (pathname === '/api/tv-activity' && perfHistoryModule && req.method === 'GET') {
+    return send(res, 200, JSON.stringify(perfHistoryModule.activity()));
+  }
   if (pathname === '/api/perf' && perfHistoryModule) {
     return send(res, 200, JSON.stringify(perfHistoryModule.query(String(u.query.range || '5m'))));
   }
@@ -3279,6 +3305,57 @@ function handleRequest(req, res) {
       privacyModule.setCustomHosts(cj, function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); });
     });
     return;
+  }
+
+  if (pathname === '/api/local-connectivity') {
+    var localCheck = localConnectivityModule;
+    if (!localCheck || !localCheck.supported) return send(res, req.method === 'GET' ? 200 : 405, '{"supported":false}');
+    if (req.method === 'GET' && u.query.details === '1') {
+      return localCheck.connectionDetails().then(function (service) {
+        send(res, 200, JSON.stringify({service:service}));
+      });
+    }
+    function localReply() {
+      localCheck.readNetwork().then(function (network) {
+        var out = { writable: !!config.allowControl, network: network };
+        var st = localCheck.status();
+        var keys = Object.keys(st);
+        for (var i = 0; i < keys.length; i++) out[keys[i]] = st[keys[i]];
+        send(res, 200, JSON.stringify(out));
+      });
+    }
+    if (req.method === 'GET') return localReply();
+    if (req.method !== 'POST') return send(res, 405, '{}');
+    if (!config.allowControl) return send(res, 403, '{}');
+    return readJsonBody(req, res, function (body) {
+      if (Object.keys(body).length === 1 && ('testUrl' in body || 'customUrl' in body)) {
+        if (!localCheck.customSupported) return send(res, 405, '{}');
+        var test = 'testUrl' in body;
+        var url;
+        try { url = localCheck.checkedUrl(test ? body.testUrl : body.customUrl); }
+        catch (_) { return send(res, 400, JSON.stringify({ok:false,reason:'url'})); }
+        if (test) return localCheck.testUrl(url).then(function (result) {
+          send(res, 200, JSON.stringify(result));
+        }).catch(function () { send(res, 502, '{}'); });
+        var applying;
+        try { applying = localCheck.set(true, url); }
+        catch (_) { return send(res, 500, '{}'); }
+        return Promise.resolve(applying).then(localReply, function () { send(res, 500, '{}'); });
+      }
+      if (body.check === true && Object.keys(body).length === 1) {
+        return localCheck.forceCheck().then(function (code) {
+          if (code === 200) return localReply();
+          send(res, code, '{}');
+        }).catch(function () { send(res, 502, '{}'); });
+      }
+      if (typeof body.enabled !== 'boolean' || Object.keys(body).length !== 1) return send(res, 400, '{}');
+      var updating;
+      try { updating = localCheck.set(body.enabled); }
+      catch (e) { return send(res, 500, JSON.stringify({error:e.message})); }
+      return Promise.resolve(updating).then(localReply, function (e) {
+        send(res, 500, JSON.stringify({error: (e && e.message) || 'failed'}));
+      });
+    }, 4096);
   }
 
   if (pathname === '/api/privacy') {
@@ -3585,9 +3662,19 @@ function handleRequest(req, res) {
         send(res, 200, JSON.stringify({ ok: true, url: '/api/hacamera/hls/' + camToken + '/master_playlist.m3u8' }));
       });
     }
+    // How Home Assistant can play the card's camera: a camera it offers
+    // WebRTC for plays that way first, as on its dashboard.
+    if (pathname === '/api/hacamera/stream-types') {
+      var typesEntity = haCameraModule.cameraFor(camToken);
+      if (!typesEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
+      return haEntityModule.cameraStreamTypes(typesEntity, function (err, types) {
+        if (err) console.log('hacamera: ' + typesEntity + ': no stream types: ' + err);
+        send(res, 200, JSON.stringify(err ? { ok: false } : { ok: true, types: types }));
+      });
+    }
     // WebRTC, for a camera Home Assistant has no HLS stream for (a Ring live
-    // view): the ICE servers, the page's offer, its candidates, and a poll
-    // for Home Assistant's answer and candidates.
+    // view) or offers WebRTC for: the ICE servers, the page's offer, its
+    // candidates, and a poll for Home Assistant's answer and candidates.
     if (pathname === '/api/hacamera/webrtc-config') {
       var cfgEntity = haCameraModule.cameraFor(camToken);
       if (!cfgEntity || !haEntityModule) return send(res, 200, JSON.stringify({ ok: false }));
@@ -3978,6 +4065,7 @@ function init(opts) {
   if (opts.telemetry) telemetryModule = opts.telemetry;
   if (opts.oled) oledModule = opts.oled;
   if (opts.privacy) privacyModule = opts.privacy;
+  if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
   if (opts.lgSettings) lgSettingsModule = opts.lgSettings;
   if (opts.audio) audioModule = opts.audio;
   if (opts.btAudio) btAudioModule = opts.btAudio;

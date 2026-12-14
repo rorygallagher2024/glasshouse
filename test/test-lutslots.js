@@ -37,7 +37,62 @@ lutslots.readSlots(function (r) {
   assert.strictEqual(r.slots[0].sha256.length, 64);
   assert.strictEqual(r.slots[1].sizeMatches, false);
   assert.ok(!r.slots[0].hasOwnProperty('data'));
-  finish();
+  tables();
+  function tables() {
+    var NO_FILE = 'no file path from tvservice';
+    var b709 = new Buffer(215622), b2020 = new Buffer(215622);
+    b709.fill(197); b2020.fill(228);
+    fs.writeFileSync(path.join(tmp, 'filmMaker_profile0_BT709_3D_LUT_DATA'), b709);
+    fs.writeFileSync(path.join(tmp, 'filmMaker_profile0_BT2020_3D_LUT_DATA'), b2020);
+    fs.writeFileSync(path.join(tmp, 'hdr_cinema_profile0_BT2020_3D_LUT_DATA'), b2020);
+    fs.writeFileSync(path.join(tmp, 'dolby_cinema_dark_profile0_BT2020_3D_LUT_DATA'), b2020);
+    var cases = [
+      ['GET_CHARACTERISTICS', 'cinema', 0], ['hasOwnProperty', 'cinema', 0],
+      ['GET_1D_DPG_DATA', undefined, 0], ['GET_1D_DPG_DATA', 'nosuch', 0],
+      ['GET_3D_LUT_DATA', undefined, 0], ['GET_3D_LUT_DATA', '../x', 0],
+      ['GET_3D_LUT_DATA', 'cinema', '0/../out'], ['GET_3D_LUT_DATA', 'cinema', -1],
+      ['GET_3D_LUT_DATA', 'cinema', 1.5], ['GET_3D_LUT_DATA', 'hdr', 0],
+      ['GET_3D_LUT_DATA', 'filmMaker', 0],
+      ['GET_3D_LUT_DATA', 'filmMaker', 0, 'BT2020x'], ['GET_3D_LUT_DATA', 'filmMaker', 0, '../x']
+    ];
+    // The 1D file is the 6144-byte one written above (all bytes 1).
+    lutslots.readTable('GET_1D_DPG_DATA', 'cinema', 0, undefined, function (one) {
+      assert.strictEqual(one.returnValue, true);
+      assert.strictEqual(one.source, 'stored');
+      assert.strictEqual(one.file, 'cinema_profile0_1D_DPG_DATA');
+      assert.strictEqual(one.dataCount, 3072);
+      assert.strictEqual(one.dataType, 'unsigned integer16');
+      assert.strictEqual(new Buffer(one.data, 'base64').length, 6144);
+      lutslots.readTable('GET_3D_LUT_DATA', 'filmMaker', 0, 'BT709', function (v) {
+        assert.strictEqual(v.file, 'filmMaker_profile0_BT709_3D_LUT_DATA');
+        assert.strictEqual(v.dataCount, 107811);
+        assert.strictEqual(new Buffer(v.data, 'base64')[0], 197);
+        lutslots.readTable('GET_3D_LUT_DATA', 'hdrCinema', 0, undefined, function (h) {
+          assert.strictEqual(h.file, 'hdr_cinema_profile0_BT2020_3D_LUT_DATA');
+          lutslots.readTable('GET_3D_LUT_DATA', 'dolbyCinemaDark', 0, undefined, function (d) {
+            assert.strictEqual(d.file, 'dolby_cinema_dark_profile0_BT2020_3D_LUT_DATA');
+            // A wrongly sized 1D file is a failure, not a short table.
+            fs.writeFileSync(path.join(tmp, 'short_profile0_1D_DPG_DATA'), new Buffer(10));
+            cases.push(['GET_1D_DPG_DATA', 'short', 0]);
+            next(0);
+          });
+        });
+      });
+    });
+    function next(i) {
+      if (i === cases.length) {
+        ['filmMaker_profile0_BT709_3D_LUT_DATA', 'filmMaker_profile0_BT2020_3D_LUT_DATA',
+         'hdr_cinema_profile0_BT2020_3D_LUT_DATA', 'dolby_cinema_dark_profile0_BT2020_3D_LUT_DATA',
+         'short_profile0_1D_DPG_DATA'].forEach(function (n) { fs.unlinkSync(path.join(tmp, n)); });
+        return finish();
+      }
+      lutslots.readTable(cases[i][0], cases[i][1], cases[i][2], cases[i][3], function (bad) {
+        assert.strictEqual(bad.returnValue, false, 'case ' + i);
+        assert.strictEqual(bad.errorText, NO_FILE, 'case ' + i);
+        next(i + 1);
+      });
+    }
+  }
   function finish() {
     // The hash is cached by size and mtime: same mtime keeps it, a new mtime re-reads.
     var file = path.join(tmp, 'cinema_profile0_1D_DPG_DATA');

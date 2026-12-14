@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.173.0';
+var TVWEB_VERSION = '0.175.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -65,6 +65,7 @@ var haVoice = require('./lib/havoice');
 var preload = require('./lib/preload');
 var appDns = require('./lib/appdns');
 var appHosts = require('./lib/apphosts');
+var localConnectivity = require('./lib/local-connectivity');
 var doh = require('./lib/doh');
 var quickAccess = require('./lib/quickaccess');
 var remoteKeys = require('./lib/remotekeys');
@@ -970,6 +971,7 @@ telemetry.init({
 resettime.init({ luna: luna, config: CONFIG, alwaysOnSupported: telemetry.alwaysOnSupported });
 
 var liveState = stateModule.init({
+  keepApplication: true,
   inputNameMap: telemetry.inputNameMap,
   inputKey: telemetry.inputKey,
   formatSoundOutput: telemetry.formatSoundOutput,
@@ -1256,6 +1258,7 @@ function checkHomebrewChannelApp() {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
         forgetHomeAssistant(function () {
           // LG's block list outlives the server, so its entries come off it first.
+          localConnectivity.stop();
           servicesModule.releaseBlocked();
           // A stub stays mounted over LG's program, even with its file deleted, until unmounted.
           var unstub = servicesModule.stubTargets().map(function (t) { return 'umount ' + JSON.stringify(t) + ' 2>/dev/null; '; }).join('');
@@ -1465,6 +1468,7 @@ routes.init({
   telemetry: telemetry,
   oled: oled,
   privacy: privacy,
+  localConnectivity: localConnectivity,
   lgSettings: lgSettings,
   game: game,
   apps: appsModule,
@@ -1581,6 +1585,7 @@ if (!CLI_MODE && !webEnabled && !mqttEnabled) {
 }
 
 privacy.checkBootAdBlock(CLI_MODE);
+if (!CLI_MODE) localConnectivity.start(luna);
 if (!CLI_MODE) {
   // Put back the table where another tool took it off (#1716), and keep LG's
   // update check off while TV updates are blocked (#1363).
@@ -2894,8 +2899,10 @@ if (!CLI_MODE) {
 
   history.init({ config: CONFIG, luna: luna, liveState: liveState, appTitle: telemetry.appTitle });
   history.start();
-  perfHistory.init({ liveState: liveState, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
+  perfHistory.init({ liveState: liveState, appTitle: telemetry.appTitle, presentCpus: telemetry.presentCpus, socTemp: telemetry.socTemp, socMhz: telemetry.socMhz });
   perfHistory.start();
+  liveState.startGroup('application');
+  screensavers.onLaunchedChange(perfHistory.screensaverChanged);
   // The HDMI view's link error counts, kept from when a link comes up.
   require('./lib/hdmilink').startTally(telemetry.readHdmiReceiverStatus);
   storageScan.init({

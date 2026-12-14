@@ -543,7 +543,7 @@
       $('now').className = 'previewing';
       stageClass();
       showBand();
-      renderPmsg();
+      if (adopt) renderPmsg();
     }
 
     function expandFrom(pv, r) {
@@ -1988,7 +1988,7 @@
     function clearGuideCache() {
       guide.byDay = {};
       guide.days = {};
-      guide.loadedAt = Date.now();
+      guide.loadedAt = guide.open ? Date.now() : 0;
     }
 
     function closeGuide() {

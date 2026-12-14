@@ -1,6 +1,7 @@
 """Exercise the real worker loop with disconnected/nonblocking evdev fds."""
 import errno
 import importlib.util
+import json
 import pathlib
 import struct
 import io
@@ -10,10 +11,17 @@ from unittest.mock import patch
 SPEC = importlib.util.spec_from_file_location(
     "remote_buttons", pathlib.Path(__file__).parents[1] / "server/lib/remotebuttons.py")
 worker = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(worker)
+with patch.dict("sys.modules", {"json": None}):
+    SPEC.loader.exec_module(worker)
 
 
 class WorkerTests(unittest.TestCase):
+    def test_device_name_fits_one_ascii_line_without_json_module(self):
+        name = 'LG "RCU"\\\n\t\x00\u00e9\U0001f4fa'
+        encoded = worker.quote_device_name(name)
+        self.assertTrue(all(32 <= ord(c) < 127 for c in encoded))
+        self.assertEqual(json.loads(encoded), name)
+
     def exercise(self, result):
         worker.running = True
         watches = []

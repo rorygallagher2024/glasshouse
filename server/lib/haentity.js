@@ -525,6 +525,18 @@ function cameraWebRtcConfig(entityId, cb) {
   wsCommand({ type: 'camera/webrtc/get_client_config', entity_id: entityId }, cb);
 }
 
+/*
+ * How Home Assistant's dashboard can play a camera (camera/capabilities):
+ * cb('', types), types such as ['hls', 'web_rtc'], or cb(why).
+ */
+function cameraStreamTypes(entityId, cb) {
+  wsCommand({ type: 'camera/capabilities', entity_id: entityId }, function (err, result) {
+    if (err) return cb(err);
+    var types = result && result.frontend_stream_types;
+    cb('', Array.isArray(types) ? types.filter(function (t) { return typeof t === 'string'; }) : []);
+  });
+}
+
 // The files of Home Assistant's HLS stream, as it names them in its playlists.
 var HLS_WAIT_MS = 30000;
 var HLS_FILE = /^(master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(\.\d+)?\.m4s)$/;
@@ -720,51 +732,80 @@ function encodeWsFrame(payload, opcode) {
  * joined; it returns false once the socket is no use.
  */
 function WsFrameReader(onFrame) {
-  this.buffer = allocBuffer(0);
+  // Two header bytes, up to eight length bytes and an optional four-byte mask.
+  this.header = allocBuffer(14);
+  this.headerUsed = 0;
+  this.headerSize = 2;
+  this.payload = null;
+  this.used = 0;
   this.fragments = [];
   this.fragmentOpcode = 0;
   this.onFrame = onFrame;
 }
 
-WsFrameReader.prototype.push = function (chunk) {
-  this.buffer = Buffer.concat([this.buffer, chunk]);
-  for (;;) {
-    var b = this.buffer;
-    if (b.length < 2) return true;
-    var finalFragment = (b[0] & 0x80) !== 0;
-    var opcode = b[0] & 0x0f;
-    var masked = (b[1] & 0x80) !== 0;
-    var length = b[1] & 0x7f;
-    var offset = 2;
-    if (length === 126) {
-      if (b.length < 4) return true;
-      length = b.readUInt16BE(2);
-      offset = 4;
-    } else if (length === 127) {
-      if (b.length < 10) return true;
-      if (b.readUInt32BE(2) !== 0 || b.readUInt32BE(6) > MAX_LIST_BYTES) return false;
-      length = b.readUInt32BE(6);
-      offset = 10;
-    }
-    var maskOffset = offset;
-    if (masked) offset += 4;
-    if (b.length < offset + length) return true;
-    var payload = allocBuffer(length);
-    b.copy(payload, 0, offset, offset + length);
-    if (masked) for (var i = 0; i < length; i++) payload[i] ^= b[maskOffset + (i % 4)];
-    this.buffer = b.slice(offset + length);
-    if (opcode >= 8) {
-      if (this.onFrame(opcode, payload) === false) return false;
-    } else {
-      if (opcode !== 0) { this.fragments = []; this.fragmentOpcode = opcode; }
-      this.fragments.push(payload);
-      if (finalFragment) {
-        var whole = Buffer.concat(this.fragments);
-        this.fragments = [];
-        if (this.onFrame(this.fragmentOpcode, whole) === false) return false;
-      }
-    }
+WsFrameReader.prototype.startFrame = function () {
+  var b = this.header;
+  var length = b[1] & 0x7f;
+  if (length === 126) length = b.readUInt16BE(2);
+  else if (length === 127) {
+    if (b.readUInt32BE(2) !== 0) return false;
+    length = b.readUInt32BE(6);
   }
+  if (length > MAX_LIST_BYTES) return false;
+  this.payload = allocBuffer(length);
+  this.used = 0;
+  return true;
+};
+
+WsFrameReader.prototype.finishFrame = function () {
+  var b = this.header, payload = this.payload;
+  var finalFragment = (b[0] & 0x80) !== 0;
+  var opcode = b[0] & 0x0f;
+  if (b[1] & 0x80) {
+    var maskOffset = this.headerSize - 4;
+    for (var i = 0; i < payload.length; i++) payload[i] ^= b[maskOffset + (i % 4)];
+  }
+  this.payload = null;
+  this.headerUsed = 0;
+  this.headerSize = 2;
+
+  // Control frames can arrive between the parts of a fragmented message.
+  if (opcode >= 8) return this.onFrame(opcode, payload) !== false;
+  if (opcode !== 0) {
+    this.fragments.length = 0;
+    this.fragmentOpcode = opcode;
+    if (finalFragment) return this.onFrame(opcode, payload) !== false;
+  }
+  this.fragments.push(payload);
+  if (!finalFragment) return true;
+  var whole = Buffer.concat(this.fragments);
+  this.fragments = [];
+  return this.onFrame(this.fragmentOpcode, whole) !== false;
+};
+
+WsFrameReader.prototype.push = function (chunk) {
+  var at = 0;
+  while (at < chunk.length) {
+    if (!this.payload) {
+      while (this.headerUsed < this.headerSize) {
+        if (at === chunk.length) return true;
+        this.header[this.headerUsed++] = chunk[at++];
+        if (this.headerUsed === 2) {
+          var size = this.header[1] & 0x7f;
+          this.headerSize += size === 126 ? 2 : size === 127 ? 8 : 0;
+          if (this.header[1] & 0x80) this.headerSize += 4;
+        }
+      }
+      if (!this.startFrame()) return false;
+    }
+    // Fill one frame across reads instead of copying the prefix again on every chunk.
+    var count = Math.min(chunk.length - at, this.payload.length - this.used);
+    if (count) chunk.copy(this.payload, this.used, at, at + count);
+    this.used += count;
+    at += count;
+    if (this.used === this.payload.length && !this.finishFrame()) return false;
+  }
+  return true;
 };
 
 function wsSend(socket, message) {
@@ -993,13 +1034,16 @@ function wsConnect() {
       }
       return true;
     });
-    socket.on('data', function (chunk) { reader.push(chunk); });
+    function receive(chunk) {
+      if (!reader.push(chunk) && ws === socket) wsScheduleReconnect();
+    }
+    socket.on('data', receive);
     socket.on('error', wsScheduleReconnect);
     socket.on('close', wsScheduleReconnect);
     // Bytes the server wrote right after its 101 response can arrive in the
     // same packet, already consumed by the HTTP parser rather than left for
     // a 'data' event.
-    if (head && head.length) reader.push(head);
+    if (head && head.length) receive(head);
   });
   req.on('response', function (res) { res.resume(); wsScheduleReconnect(); });
   req.on('error', wsScheduleReconnect);
@@ -1307,6 +1351,7 @@ function statistics(entityId, sinceMs, cb) {
 }
 
 module.exports = {
+  WsFrameReader: WsFrameReader,
   init: init,
   read: read,
   history: history,
@@ -1321,6 +1366,7 @@ module.exports = {
   assistPipelines: assistPipelines,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
+  cameraStreamTypes: cameraStreamTypes,
   relayHls: relayHls,
   configured: configured,
   hasCredentials: hasCredentials,

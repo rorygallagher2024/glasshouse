@@ -4,6 +4,14 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
+
+On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4
+check in `/etc/connman/main.conf`. With internet access blocked at the router,
+AirPlay reported that it needed a network connection after a restart.
+A local HTTP 200 response with `X-ConnMan-Status: online` let ConnMan report
+online and AirPlay screen mirroring worked over the LAN.
+
 ## LG DS90TR over Wi-Fi with HDMI eARC (webOS 10.3.1)
 
 A DS90TR connected to a TV on firmware 33.31.61 answered the LG Wi-Fi Speaker status requests on TCP port 9741 from a computer on the LAN. It advertised itself as an S90T over Google Cast and identified itself as DS90TR in the local control protocol. Its settings included Night mode, woofer, center, side, height and rear levels, bass, midrange and treble. Its woofer value was 19 with a reported range of −15 to +6. The local protocol counts levels from the minimum, giving +4. The bar also reported a calibration status.
@@ -832,6 +840,15 @@ Found while playing a Ring doorbell's live view in the camera card, on 10 Decemb
 - **The B8's browser** (Chrome 53) has only `webkitRTCPeerConnection`, no `RTCRtpReceiver` and no `MediaStreamTrackProcessor` or `VideoDecoder`: frames could only be shown through `<video>`. It keeps the stills.
 - **A Ring camera's stills stop once its live view starts**: the card's picture went black for about two seconds between the two, until the card held the last still instead.
 - **A Generic camera with only a stream URL** (an RTSP feed of the same Ring cameras) gives a still from `camera_proxy` in about 3.7 s, but `camera_proxy_stream` (MJPEG) ends at once with no frames, so its card shows no picture on a TV without video.
+
+## WebRTC frames on webOS 11 (G5, webOS 11.2.0)
+
+Found on 11 December 2026 on an OLED G5 (webOS 11.2.0, Chrome 132), playing a Frigate camera (Home Assistant 2026.12.2, its built-in go2rtc) and a Ring doorbell's live view in the camera card over WebRTC.
+
+- **A WebRTC track's frames read as black.** The connection came up and frames arrived through `MediaStreamTrackProcessor` at the camera's rate, reporting `I420` at the picture's size (720x720), but every byte `copyTo` gave was zero, and the card drew black. The track is decoded in hardware, whose frames cannot be read here, as with WebCodecs' hardware decoding on the C3 (above).
+- **Encoded insertable streams work.** With `encodedInsertableStreams: true` in the `RTCPeerConnection` config, `receiver.createEncodedStreams()` hands over the encoded H.264 frames (`type` `key` or `delta`, the RTP timestamp, the payload type in `getMetadata()`), Annex B with no `description` needed. Fed to WebCodecs' `VideoDecoder` with `prefer-software`, they decode to frames that draw with the right colours. Frames not written back to the stream's `writable` never reach the browser's own decoder.
+- **Times.** The answer came about 0.3 s after the offer, and go2rtc's first frame is a key frame: the Frigate camera's first frame was drawn about 0.7 s after the card. Ring's live view (`avc1.4d001f`) gave its first frame in about 3.7 s.
+- **`camera/capabilities`** gives a camera's `frontend_stream_types`, which are what Home Assistant's dashboard plays: `["hls", "web_rtc"]` for a Frigate camera with go2rtc, `["web_rtc"]` for Ring's live view.
 
 ## Broadcast HDR and preview metadata (G3, webOS 9.2.2)
 
@@ -3330,6 +3347,12 @@ Reported on an OLED77B46LA, webOS 10.3.2 (33.31.75), Glasshouse 0.146.2, with Gl
 - With the same mount on 0.143.1, Netflix, Prime Video and the Apple TV app played (#1315).
 - sam took the change through `blockSystemApp` and `releaseBlockSystemApp`, never a restart. Where the CX above (webOS 5.6.2) lost both keys with the mount, this TV kept them.
 
+## Tvheadend MPEG-TS startup on an LG CX
+
+On an OLED55CX6LA (webOS SDK 5.6.2, firmware 04.64.00), the native player reported `playing` with its clock still at zero, then emitted `waiting`. Channel 4 delivered data throughout the wait. In one tune the wait lasted about 3.1 seconds before the clock advanced. Glasshouse keeps **Connecting** visible until the clock first moves.
+
+The native video plane also followed the CSS width limit of the preview element. Applying the limit only to the small preview gave the full-screen player a 3840 × 2160 output rectangle on the same panel.
+
 ## IPTV after Active Standby (webOS 5.6.2, CX)
 
 Measured on an OLED65CX9LA, Glasshouse 0.143.0, Quick Start+ off. Active Standby, for 8 seconds and for about 3.5 hours, left the server running. The power state went Active Standby to Active, on by `remoteKey`.
@@ -5123,3 +5146,72 @@ there.
 "There is no matched result from DB". `setSystemSettings` with the whole
 `eulaStatus` and one flag changed is accepted, reads back changed, and kept
 across a reboot.
+
+## Qt 5 image format plugins on webOS 4 vs webOS 9 (B8, C2)
+
+Checked `/usr/lib/qt5/plugins/imageformats/` on an OLED65B8SLC (webOS 4.4) and
+an OLED42C24LA (webOS 9.2):
+
+- **webOS 4.4 (B8):** ships only `libqgif.so`, `libqico.so` and `libqjpeg.so`
+  (plus Qt's built-in PNG and BMP decoders). There is no `libqwebp.so`, so QML
+  `Image` elements pointing at `.webp` files fail silently and draw nothing.
+- **webOS 9.2 (C2):** ships `libqgif.so`, `libqicns.so`, `libqjpeg.so`,
+  `libqtga.so`, `libqtiff.so`, `libqwbmp.so` and `libqwebp.so`.
+
+Web launchers are unaffected because Chromium/WebKit decodes WebP itself.
+
+## Hiding apps (49UF850V, webOS 2.2.3)
+
+LG's Home lists sam's launch points, not `listApps`. sam ignores
+`"visible": false` in a bind-mounted `appinfo.json`, whether mounted before or
+after an `initctl restart sam`, and has no `blockSystemApp` (its schemas in
+`/etc/palm/schemas/sam/` have `removeLaunchPoint` and `deletedSystemAppList`).
+`applicationManager/removeLaunchPoint` with `<id>_default` removes a removable
+preinstalled app's tile (Netflix, Amazon, BBC iPlayer, Wuaki.tv from the
+read-only `/mnt/otncabi`) and adds the id to
+`/var/preferences/com.webos.applicationManager/deletedSystemAppList.json`
+(`{"deletedList": [...]}`), which holds across reboots. Taking the id out of
+that file and restarting sam brings the tile back. LG's built-in apps answer
+"It's not removable"; an id already deleted answers "cannot find launch point
+info". `appInstallService/remove` on those preinstalled apps is accepted and
+does nothing.
+
+## Custom screen savers (49UF850V, webOS 2.2.3)
+
+LG's screen saver is `com.webos.app.screensaver` with `"type": "native_builtin"`
+and `"main": "screensaver"`, a 228 KB native program. sam has no
+`blockSystemApp` or `releaseBlockSystemApp` and no configd to nudge it, and
+reads a bind-mounted `appinfo.json` only after `initctl restart sam`; the
+restart took each time it was tried, with no loss of picture, sound or inputs.
+After it, with `"type": "qml"` and `"main": "qml/main.qml"`, a launch runs
+`/usr/bin/qml-runner` (`QmlRunnerPath` in `/etc/palm/sam-conf.json`).
+
+- The window must be a `WebOSWindow` from `Eos.Window 0.1` with
+  `windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"` and the app's `appId`: a
+  plain `Rectangle` root was shown for 2.3 s with an empty app id and then
+  minimized behind Live TV.
+- Qt is 5.2.1: `import QtQuick 2.4` makes qml-runner exit at once, and with
+  2.2 every built-in screen saver loaded. A property the version lacks fails
+  the whole file even when set to its default, as `Image.autoTransform`
+  (Qt 5.5) did in Art's `Frame.qml` until it was set from script.
+- qml-runner writes nothing to stderr or `/var/log/messages`; a load error
+  shows only as the process ending. `Qt.createComponent(...).errorString()`
+  posted over `XMLHttpRequest` to a listener on the TV gave the reasons above.
+- Launched with `applicationManager/launch`, the screen saver closed on the
+  remote's OK button and not on Back. Started by the TV after its idle delay,
+  LG's own and a custom one both closed on Back.
+- A saver that fails to load still leaves tvpower in `Screen Saver`, with
+  nothing drawn: the app under it stays on screen as it was until a key is
+  pressed. A `main.qml` importing only QtQuick 2.0 that loads the saver with
+  `Qt.createComponent` and `createObject(null)` showed the saver's own window
+  when it loaded, and stayed running to show its own when it did not.
+- The idle start is tvpowerd's no-operation policy `[POLICY]ScreenSaver` in
+  `/etc/palm/nop-conf.json`: after `screenSaverTimeout` minutes without a key,
+  read from `com.webos.service.tv.systemproperty/getSystemInfo` (60 on this
+  TV), it calls `tvpower/power/turnOnScreenSaver`. tvpowerd reads both when it
+  starts. With that timer bind-mounted to a 2-minute constant and
+  `initctl restart tvpowerd`, the TV started the chosen custom saver by itself
+  2 minutes after the last key, and LG's the same way. The settings service's
+  `screenSaverTimeout` is not the one it reads. Past the 15-minute no-input
+  switch-off (`autoOff15Min` in the `time` category), when that is on, the
+  screen saver never comes.

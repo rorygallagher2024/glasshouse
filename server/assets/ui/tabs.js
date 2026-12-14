@@ -108,6 +108,7 @@ function showTab(name) {
     if (cpuPanelOpen()) { loadProcesses(); startCpuPolling(); }
     else stopCpuPolling();
     if (typeof perfViewChanged === 'function') perfViewChanged();
+    if (typeof tvActivityViewChanged === 'function') tvActivityViewChanged();
     if (typeof storageViewChanged === 'function') storageViewChanged();
     if (typeof hdmiViewChanged === 'function') hdmiViewChanged();
   }

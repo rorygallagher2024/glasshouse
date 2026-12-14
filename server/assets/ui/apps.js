@@ -1841,6 +1841,7 @@ async function toggleTileVisibility(appId, makeHidden) {
   renderHome();
   const ep = makeHidden ? '/api/apps/hide' : '/api/apps/unhide';
   let error = null;
+  let afterRestart = false;
   try {
     const res = await fetch(api(ep), {
       method: 'POST',
@@ -1849,6 +1850,7 @@ async function toggleTileVisibility(appId, makeHidden) {
     });
     const d = await res.json();
     if (!d || !d.ok) error = (d && d.error) || t('common.unknownError', 'unknown error');
+    else afterRestart = !!d.afterRestart;
   } catch (e) {
     error = e.message;
   }
@@ -1859,6 +1861,8 @@ async function toggleTileVisibility(appId, makeHidden) {
   if (Object.keys(tilePending).length) renderHome();
   else await loadHome();
   if (error) alert(t('apps.tile.failed', 'Could not update tile: {error}', { error }));
+  // webOS 2 without the experimental switch: sam rereads its list at the next start.
+  else if (afterRestart) alert(t('apps.tile.afterRestart', 'The app comes back on the Home screen after the TV next restarts. To bring it back straight away, turn on Home screen tile hiding under Server → Advanced → Experimental features.'));
 }
 
 async function setTileHiding(enabled) {
@@ -1881,6 +1885,7 @@ async function setTileHiding(enabled) {
         renderHome();
       }
       await loadHome();
+      if (d.afterRestart) alert(t('apps.tiles.afterRestart', 'The apps hidden here come back on the Home screen after the TV next restarts.'));
     } else {
       alert(t('apps.tiles.failed', 'Could not update tile hiding: {error}', { error: (d && d.error) || t('common.unknownError', 'unknown error') }));
       renderHome();
