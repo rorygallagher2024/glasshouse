@@ -130,7 +130,8 @@ function updateSsPreview(d) {
   for (const button of q('ss-list').querySelectorAll('[data-ss-live-preview]')) {
     const playing = button.dataset.ssLivePreview === d.previewing;
     button.disabled = !playing && (!d.writable || d.switching || !!preview);
-    button.classList.toggle('playing', playing);
+    button.classList.toggle('active', playing);
+    button.classList.toggle('idle', !playing);
     const label = playing ? t('ss.closePreview', 'Close preview') : t('ss.previewOnTv', 'Preview on TV');
     setIfChanged(button, 'textContent', label);
     button.setAttribute('aria-label', playing ? label : button.dataset.previewLabel);
