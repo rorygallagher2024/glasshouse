@@ -372,6 +372,20 @@ isolated; root access survived and no persistent kernel or firmware
 modifications were made. `audiooutputd` maps `libasound.so.2.0.0`,
 but the writer of the eARC mixing control has not been identified.
 
+## Magic Remote audio checks (OLED55CX6LA, webOS 5.6.2)
+
+On firmware 04.64.00 with HDMI ARC, LG's voice input service supplied mono
+16 kHz PCM while PulseAudio played stereo tones. The remote picked up all
+15 frequencies from 80 Hz to 7.5 kHz on both passes. It could be unavailable
+after sleeping. Moving it before the run allowed five separate captures.
+
+The median gap from the playback monitor to the microphone was 182.1 ms in
+one run. It includes buffering, the receiver, sound travel and the microphone.
+There is no picture reference. Independent tests with offsets in the source
+signal tracked 20, 40 and 60 ms within one sample in a continuous stream.
+Changing the ARC delay slider had no measurable effect on these local tones
+with Pass Through selected.
+
 ## C9 HAWK2 audio EDID (webOS 4.10.2)
 
 OLED65C9PUA, firmware 05.50.00, reported in #1078 on 28 October 2026.
