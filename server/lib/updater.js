@@ -17,6 +17,9 @@ var UPDATE_REPO = 'rorygallagher2024/glasshouse';
 // the installed version brings.
 var UPDATE_API = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases?per_page=10';
 var WHATS_NEW_MAX = 5;
+// The installed release and those before it, kept on the Server tab whether
+// or not a newer one is out.
+var RECENT_MAX = 3;
 var UPDATE_TARBALL = 'https://codeload.github.com/' + UPDATE_REPO + '/tar.gz/refs/tags/v';
 // The Homebrew Channel package each release carries, and the manifest naming
 // its file and sha256 (.github/workflows/homebrew-channel.yml).
@@ -35,6 +38,7 @@ var UPDATE = {
   notes: null,
   whatsNew: [],
   whatsNewMore: 0,
+  recent: [],
   checked: 0,       // last check that got an answer
   attempted: 0,     // last check, answered or not
   error: null,
@@ -128,6 +132,7 @@ function updateSummary() {
     notes: UPDATE.notes,
     whatsNew: UPDATE.whatsNew,
     whatsNewMore: UPDATE.whatsNewMore,
+    recent: UPDATE.recent,
     error: UPDATE.error,
     client: fetch.client(),
     autoCheck: !!(config.update && config.update.check),
@@ -183,6 +188,7 @@ function checkForUpdate(force, cb) {
     UPDATE.notes = found.notes;
     UPDATE.whatsNew = found.whatsNew;
     UPDATE.whatsNewMore = found.more;
+    UPDATE.recent = found.recent;
     UPDATE.checked = Date.now();
     setUpdateState(verNewer(UPDATE.latest, currentVersion) ? 'available' : 'current');
     console.log('update: installed v' + shownVersion + ', latest v' + UPDATE.latest +
@@ -211,8 +217,10 @@ function releaseSummary(body) {
 /*
  * From GitHub's release list (newest first): the latest release, and the
  * summaries of those newer than `installed`, newest first, as { latest, url,
- * notes, whatsNew: [{ version, summary, url }], more }. more counts the newer
- * ones beyond WHATS_NEW_MAX or without a summary. null for no release.
+ * notes, whatsNew: [{ version, summary, url }], more, recent }. more counts the
+ * newer ones beyond WHATS_NEW_MAX or without a summary. recent holds, the same
+ * way, up to RECENT_MAX of the installed release and those before it that have
+ * a summary. null for no release.
  */
 function linkOf(r) {
   return typeof r.html_url === 'string' && /^https:\/\//.test(r.html_url) ? r.html_url : null;
@@ -226,10 +234,12 @@ function readReleases(list, installed) {
     return r && /^v?\d+\.\d+/.test(String(r.tag_name || '')) && !r.draft && !r.prerelease;
   });
   if (!stable.length) return null;
-  var newer = [];
+  var newer = [], recent = [];
   stable.forEach(function (r) {
     var v = String(r.tag_name).replace(/^v/i, '');
-    if (verNewer(v, installed)) newer.push({ version: v, summary: releaseSummary(r.body), url: linkOf(r) });
+    var entry = { version: v, summary: releaseSummary(r.body), url: linkOf(r) };
+    if (verNewer(v, installed)) newer.push(entry);
+    else if (entry.summary && recent.length < RECENT_MAX) recent.push(entry);
   });
   var shown = newer.filter(function (r) { return r.summary; }).slice(0, WHATS_NEW_MAX);
   return {
@@ -237,7 +247,8 @@ function readReleases(list, installed) {
     url: linkOf(stable[0]),
     notes: releaseSummary(stable[0].body),
     whatsNew: shown,
-    more: newer.length - shown.length
+    more: newer.length - shown.length,
+    recent: recent
   };
 }
 

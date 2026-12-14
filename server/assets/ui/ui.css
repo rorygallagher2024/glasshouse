@@ -642,6 +642,17 @@ html.nav-hidden body.nav-open{overflow:hidden}
 .pointer-pad.dragging{border-color:var(--w100);background:var(--w06);color:var(--w100)}
 .pointer-setting{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px;font-size:13px;color:var(--w60)}
 .pointer-setting .pill-sel{max-width:100%}
+/* On the Server tab, each label above its menu, in the column beside the switch. */
+#serverpane .pointer-setting{flex-direction:column;align-items:flex-start;gap:6px;margin-top:18px}
+/* Pointer input: the switch beside its text in the first column, and while it
+   is on, its settings in the second, level with it. One column when narrow. */
+#serverpane .ptr-row{display:grid;grid-template-columns:1fr;column-gap:clamp(30px,4vw,52px);row-gap:4px;align-items:start}
+#serverpane .ptr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;min-width:0}
+#serverpane .ptr-settings .pointer-setting:first-child{margin-top:0}
+@container (min-width:732px){
+  #serverpane .prot-table>.prot-row.ptr-row{grid-template-columns:1fr 1fr;padding-right:0}
+  #serverpane .ptr-settings .pointer-setting:first-child{margin-top:2px}
+}
 /* Collapsed groups. Picture mode, sound output and the app list are
    set-and-forget: they were taking the majority of the column's height for
    the things you would least often reach for from a phone. */
@@ -1140,12 +1151,33 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .ss-pool-item input[type="checkbox"]{width:16px;height:16px;margin:0;cursor:pointer;flex-shrink:0;accent-color:var(--green)}
 .ss-pool-item.dis input[type="checkbox"]{cursor:default}
 .ss-pool-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.upd{margin-top:22px}
+.upd{margin-top:0}
+/* The version and how Glasshouse updates, in the first column, beside the
+   release notes; one column on a narrow page. */
+.upd-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+  column-gap:clamp(30px,4vw,52px);row-gap:28px;align-items:start}
+.upd-ver-block{padding:16px 0 20px;border-bottom:1px solid var(--w06)}
+.upd-ver-top{display:flex;align-items:center;min-height:32px}
+.upd-ver-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+.upd-ver{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(24px,2.4vw,28px);
+  line-height:1.1;color:var(--w100);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.upd-build{margin-left:10px;font:400 13px 'Manrope',sans-serif;letter-spacing:.02em;color:var(--w60)}
+/* Memory and uptime, a quiet line under the version. */
+.upd-health{margin-top:6px;font-size:14px;color:var(--w60);font-variant-numeric:tabular-nums}
+.upd-health>span:not([hidden])+span:not([hidden])::before{content:'\00b7';margin:0 8px}
+#serverpane .prot-table.upd-opts{grid-template-columns:1fr}
+/* The General sub-tab's groups: a little more room above each than between rows. */
+#serverpane .upd>.pv-g{margin-top:clamp(30px,4vw,42px)}
 /* The update actions sit under the version, as small as the row's other
    controls. Rolling back is rarely wanted, so it is a link, not a button. */
 .upd-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-/* What each release since the installed one brings, from its notes' summary. */
-.upd-new{margin-top:12px;max-width:62ch}
+/* Check now is an action, not a switch that is off: the colour of the page's
+   other buttons rather than the grey of an Off switch. */
+.upd-btns .pill.idle{color:var(--w80)}
+.upd-btns .pill.idle:enabled:hover{color:var(--w100);border-color:var(--w70)}
+/* Release notes, from each release's summary: newer ones first while an
+   update is out, then the installed one and those before it. */
+.upd-new{max-width:72ch}
 .ss-li-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;max-width:440px;margin:2px 0 6px}
 .ss-li-head label{font-size:14px;color:var(--w90);font-weight:500}
 .ss-li-count{font-size:13px;color:var(--w70)}
@@ -1164,11 +1196,19 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .ss-li-acts{display:flex;gap:4px;flex:none}
 .ss-li-acts button{width:34px;height:34px;min-height:0;padding:0;font-size:15px;line-height:1;text-transform:none;letter-spacing:0}
 .ss-li-label{margin-top:8px;padding-left:28px}
-.upd-new-h{font-weight:500;font-size:13px;letter-spacing:.11em;text-transform:uppercase;color:var(--w60);margin-bottom:6px}
-.upd-new-r{margin-bottom:10px;font-size:14px;color:var(--w80);line-height:1.5}
-.upd-new-r p{margin:0 0 4px;white-space:pre-line}
-.upd-new-v{font-weight:600;color:var(--w100);margin-right:8px}
+.upd-notes{padding-top:16px}
+.upd-new-h{font-family:'Manrope',sans-serif;font-weight:500;font-size:var(--h-grp);letter-spacing:.12em;text-transform:uppercase;
+  color:var(--w60);min-height:32px;display:flex;align-items:center}
+.upd-new-r{padding:14px 0;border-bottom:1px solid var(--w06);font-size:14px;color:var(--w80);line-height:1.5}
+.upd-new-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.upd-new-r p{margin:0 0 6px;white-space:pre-line}
+.upd-new-v{font-weight:600;color:var(--w100);font-variant-numeric:tabular-nums}
+.upd-new-r .app-badge{padding:2px 8px;font-size:13px}
+.upd-new-r.new .app-badge{color:var(--cand);border-color:var(--cand);background:none}
+.upd-new-r.installed .app-badge{color:var(--green);border-color:var(--green);background:none}
+.upd-new-more{padding-top:12px}
 .upd-new a{color:var(--w60);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+.upd-new a:hover{color:var(--w100)}
 .backup-btns{max-width:420px}
 .restore-apps{margin-bottom:16px}
 .link-btn{background:none;border:0;padding:0;min-height:0;margin-top:10px;cursor:pointer;
@@ -1176,10 +1216,6 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
   text-decoration:underline;text-underline-offset:2px}
 .link-btn:hover:not([disabled]){color:var(--w100);border:0}
 .link-btn[disabled]{opacity:.45;cursor:default}
-/* Advanced folds away, a section header like the others with + and −. */
-.srv-adv{margin-top:clamp(34px,4.5vw,48px)}
-.srv-adv>summary{border-top:0;border-bottom:1px solid var(--w25);padding:0 0 12px;margin-bottom:16px}
-.srv-adv>summary span:first-child{font-size:var(--h-sec)}
 .theme-seg{display:flex;gap:6px}
 .theme-seg button{height:32px;min-height:0;padding:0 12px;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .upd #upd-msg{margin-top:12px}
@@ -1367,6 +1403,8 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
 #appspane[data-apps-view="network"] [data-apps-sub]:not([data-apps-sub="network"]){display:none !important}
 #toolspane[data-tools-view="logs"] [data-tools-sub]:not([data-tools-sub="logs"]),
 #toolspane[data-tools-view="screenshots"] [data-tools-sub]:not([data-tools-sub="screenshots"]){display:none !important}
+#serverpane[data-server-view="general"] [data-server-sub]:not([data-server-sub="general"]),
+#serverpane[data-server-view="advanced"] [data-server-sub]:not([data-server-sub="advanced"]){display:none !important}
 .apps-sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;
   border-radius:999px;font:700 11px/1 'Manrope',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums;
   background:var(--cand);color:#161002}
@@ -1479,6 +1517,10 @@ button.pill.busy[disabled], button.pill.flash[disabled]{opacity:1;cursor:default
    rule still crosses the page. Two columns start at 680px plus the gap. */
 #audiopane .prot-table{container-type:inline-size}
 @container (min-width:732px){#audiopane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
+/* The same on the Server tab, so a switch on its own, such as Pointer input,
+   stays beside its text. */
+#serverpane .prot-table{container-type:inline-size}
+@container (min-width:732px){#serverpane .prot-table>.row-alone{padding-right:calc((100% + clamp(30px,4vw,52px)) / 2)}}
 #advpane .prot-row,#serverpane .prot-row,#inputspane .prot-row,#remotepane .prot-row,#audiopane .prot-row,#ambientpane .prot-row,#privpane .prot-row,#appspane .prot-table:not(.catalog-grid):not(.apps-surface) .prot-row,.home-custom-table .prot-row,#iptvpane .prot-row{align-items:flex-start;padding:16px 0}
 #advpane .prot-title,#serverpane .prot-title,#inputspane .prot-title,#remotepane .prot-title,#privpane .prot-title,#homepane .prot-title,#iptvpane .prot-title{font-size:var(--h-row);font-weight:600;letter-spacing:.02em;color:var(--w90)}
 #advpane .prot-desc,#serverpane .prot-desc,#inputspane .prot-desc,#remotepane .prot-desc,#privpane .prot-desc,#homepane .prot-desc,#iptvpane .prot-desc{font-size:14px;line-height:1.5;margin-top:4px;max-width:none}
