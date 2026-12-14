@@ -936,8 +936,14 @@ function renderTvmLineup() {
     const fromEdit = ed && ed.kind === 'from' && ed.id === s.id;
     const rows = collapsed ? '' : list.map((c, i) => {
       const renaming = ed && ed.kind === 'name' && ed.id === c.id;
+      const unplayableText = c.unplayable === 'drm' ? t('home.tv.drm', 'Protected (DRM): can’t play here')
+        : c.unplayable === 'headers' ? t('home.tv.headers', 'Needs a player that sends its own headers')
+        : c.unplayable === 'offline' ? t('home.tv.offline', 'Stream offline or unreachable')
+        : c.unplayable === 'blocked' ? t('home.tv.blocked', 'Stream blocked or requires login')
+        : c.unplayable === 'gone' ? t('home.tv.unavailable', 'Stream unavailable')
+        : t('home.tvm.unplayable', 'Can’t be played here');
       const state = c.missing ? t('home.tv.missing', 'Not in the playlist any more') : c.pending ? t('home.tvm.pending', 'Being read') :
-        c.unplayable ? t('home.tvm.unplayable', 'Can’t be played here') : '';
+        c.unplayable ? unplayableText : '';
       return `<li class="tvm-lc${c.fav ? ' fav' : ''}${c.missing || c.unplayable ? ' bad' : ''}" data-id="${esc(c.id)}" data-sel="${esc(c.id)}"
           ${can ? `draggable="true" ondragstart="tvmDragStart(event, ${tvmArg(s.id)}, ${tvmArg(c.id)})" ondragend="tvmDragEnd()"` : ''}>
         <span class="tvm-num num">${esc(c.number)}</span>
