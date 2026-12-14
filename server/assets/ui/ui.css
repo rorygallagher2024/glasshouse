@@ -1163,7 +1163,7 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .upd-ver-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
 .upd-ver{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:clamp(24px,2.4vw,28px);
   line-height:1.1;color:var(--w100);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.upd-build{margin-left:10px;font:400 13px 'Manrope',sans-serif;letter-spacing:.02em;color:var(--w60)}
+.upd-build{margin-left:10px;font:400 14px 'Manrope',sans-serif;letter-spacing:.02em;color:var(--w60)}
 /* Memory and uptime, a quiet line under the version. */
 .upd-health{margin-top:6px;font-size:14px;color:var(--w60);font-variant-numeric:tabular-nums}
 .upd-health>span:not([hidden])+span:not([hidden])::before{content:'\00b7';margin:0 8px}
@@ -1205,17 +1205,17 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .upd-new-top{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px}
 .upd-new-r p{margin:0 0 6px;white-space:pre-line}
 .upd-new-v{font-weight:600;color:var(--w100);font-variant-numeric:tabular-nums}
-.upd-new-r .app-badge{padding:2px 8px;font-size:13px}
+.upd-new-r .app-badge{padding:2px 8px;font-size:14px}
 .upd-new-r.new .app-badge{color:var(--cand);border-color:var(--cand);background:none}
 .upd-new-r.installed .app-badge{color:var(--green);border-color:var(--green);background:none}
 .upd-new-more{padding-top:12px}
-.upd-new a{color:var(--w60);text-decoration:underline;text-underline-offset:2px;font-size:13px}
+.upd-new a{color:var(--w80);text-decoration:underline;text-underline-offset:3px;font-size:14px}
 .upd-new a:hover{color:var(--w100)}
 .backup-btns{max-width:420px}
 .restore-apps{margin-bottom:16px}
 .link-btn{background:none;border:0;padding:0;min-height:0;margin-top:10px;cursor:pointer;
-  font:400 13px 'Manrope';letter-spacing:.02em;text-transform:none;color:var(--w60);
-  text-decoration:underline;text-underline-offset:2px}
+  font:400 14px 'Manrope';letter-spacing:.02em;text-transform:none;color:var(--w80);
+  text-decoration:underline;text-underline-offset:3px}
 .link-btn:hover:not([disabled]){color:var(--w100);border:0}
 .link-btn[disabled]{opacity:.45;cursor:default}
 .theme-seg{display:flex;gap:6px}
@@ -3934,6 +3934,6 @@ html[lang="vi"] .tvm-tile-logo::before {
 .comm-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .comm-title{font-weight:600;color:var(--w100);font-size:15px}
 .comm-desc{font-size:13.5px;color:var(--w70);line-height:1.45}
-.comm-meta{font-size:12px;color:var(--w60);margin-top:auto}
+.comm-meta{font-size:14px;color:var(--w60);margin-top:auto}
 .comm-src{color:var(--w80);text-decoration:underline;text-underline-offset:2px}
 .comm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
