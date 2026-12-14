@@ -192,6 +192,14 @@ console.log('Running test-updater.js ...');
   assert.deepEqual(found.whatsNew.map(function (r) { return r.version + ' ' + r.summary; }), ['0.92.0 Second.', '0.91.0 First.']);
   assert.strictEqual(found.more, 1, 'the one without a summary is counted');
   assert.strictEqual(updater.readReleases(list, '0.92.0').whatsNew.length, 0, 'nothing new when up to date');
+  assert.deepEqual(found.recent.map(function (r) { return r.version + ' ' + r.summary; }), ['0.89.1 Installed.'],
+    'the installed release is kept with its notes');
+  var upToDate = updater.readReleases(list, '0.92.0');
+  assert.deepEqual(upToDate.recent.map(function (r) { return r.version; }), ['0.92.0', '0.91.0', '0.89.1'],
+    'up to date, the installed and earlier releases with notes are kept, a pre-release and one without notes left out');
+  assert.strictEqual(upToDate.recent[0].url, 'https://x/v0.92.0');
+  assert.deepEqual(updater.readReleases(list, '0.92.0+abc123.dirty').recent.map(function (r) { return r.version; })[0], '0.92.0',
+    'a local build of a release counts as that release');
   assert.strictEqual(updater.readReleases({ message: 'API rate limit exceeded' }, '0.89.1'), null);
   assert.strictEqual(updater.readReleases(rel('0.92.0', 'One.\n\n## Details\nx'), '0.91.0').latest, '0.92.0', 'a single release still reads');
   // Whatever GitHub sends, nothing throws, a stray tag is not the latest, and

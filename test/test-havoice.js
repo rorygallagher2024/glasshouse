@@ -362,4 +362,73 @@ step(function (done) {
   });
 });
 
+// TTS on a Home Assistant media_player + opt-in brief card dismissal.
+step(function (done) {
+  var serviceCalls = [];
+  ha.list = function (cb) {
+    cb({ ok: true, entities: [
+      { id: 'light.kitchen', name: 'Kitchen' },
+      { id: 'media_player.sonos_living', name: 'Living Room Sonos', area: 'Living Room', playMedia: true },
+      { id: 'media_player.offline_speaker', name: 'Offline Speaker', playMedia: true, unavailable: true },
+      { id: 'media_player.dumb_amp', name: 'Dumb Amp' }
+    ] });
+  };
+  ha.callService = function (domain, service, data, cb) {
+    serviceCalls.push({ domain: domain, service: service, data: data });
+    cb({ ok: true });
+  };
+  ha.resolveUrl = function (u) { return /^https?:/.test(u) ? u : 'http://ha.local:8123' + u; };
+  haVoice.init({ luna: luna, subscription: Subscription, ha: ha, voiceInputBin: bin, connect: connect, stateDir: dir });
+  haVoice.setMediaPlayer('light.kitchen', function (bad) {
+    assert.strictEqual(bad.ok, false, 'non-media_player entity is rejected');
+    haVoice.setMediaPlayer('media_player.sonos_living', function (ok1) {
+      assert.ok(ok1.ok);
+      haVoice.setBriefCard(true, function (ok2) {
+        assert.ok(ok2.ok && ok2.briefCard === true);
+        haVoice.status(function (st) {
+          assert.strictEqual(st.mediaPlayer, 'media_player.sonos_living');
+          assert.strictEqual(st.briefCard, true);
+          assert.strictEqual(st.mediaPlayers.length, 1, 'only media_player entities with playMedia are listed');
+          assert.strictEqual(st.mediaPlayers[0].id, 'media_player.sonos_living');
+          haVoice.press(41, function () {
+            assert.strictEqual(runs[0].opts.tts, true, 'assistRun requests tts stage when mediaPlayer is set');
+            runs[0].onEvent({ type: 'stt-end', data: { stt_output: { text: 'what time is it' } } });
+            runs[0].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'It is 2 PM.' } } } } } });
+            settle(function () {
+              assert.strictEqual(last().state, 'done');
+              assert.strictEqual(last().reply, 'It is 2 PM.');
+              assert.strictEqual(last().brief, true, 'card carries brief flag when opted in');
+              runs[0].onEvent({ type: 'tts-end', data: { tts_output: { media_id: 'media-source://tts/piper?message=hi', mime_type: 'audio/mpeg' } } });
+              assert.strictEqual(serviceCalls.length, 1);
+              assert.strictEqual(serviceCalls[0].domain, 'media_player');
+              assert.strictEqual(serviceCalls[0].service, 'play_media');
+              assert.deepEqual(serviceCalls[0].data, {
+                entity_id: 'media_player.sonos_living',
+                media_content_id: 'media-source://tts/piper?message=hi',
+                media_content_type: 'audio/mpeg',
+                announce: true
+              });
+              // A TTS-stage error after intent-end must not overwrite the written answer on screen.
+              haVoice.press(42, function () {
+                runs[1].onEvent({ type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'Lights off.' } } } } } });
+                runs[1].onEvent({ type: 'error', data: { code: 'tts-failed', message: 'No TTS engine' } });
+                settle(function () {
+                  assert.strictEqual(last().state, 'done', 'written reply stays on screen when TTS fails');
+                  assert.strictEqual(last().reply, 'Lights off.');
+                  delete ha.list;
+                  delete ha.callService;
+                  delete ha.resolveUrl;
+                  fs.unlinkSync(path.join(dir, 'havoice.json'));
+                  console.log('  ✓ TTS plays Assist replies on the chosen media_player with announce and optional brief card');
+                  done();
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 next();

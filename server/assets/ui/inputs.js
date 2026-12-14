@@ -4,6 +4,34 @@ const INPUT_BAR = 'com.tvweb.inputbar';
 let inputsData = null;
 let inputsCat = null;
 let inputsSaving = false;
+let inputsTopView = 'inputs';
+let inputsAllowCommunity = false;
+
+function setInputsTopView(view) {
+  inputsTopView = view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
+  syncInputsTopView(inputsAllowCommunity);
+  if (inputsTopView === 'community' && typeof commState === 'object' && commState.nosignal && !commState.nosignal.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('nosignal', false);
+  }
+}
+
+function syncInputsTopView(allow) {
+  inputsAllowCommunity = !!allow;
+  const pane = q('inputspane');
+  const nav = q('inputs-top-subnav');
+  const commBtn = q('inputs-top-community');
+  if (commBtn) commBtn.hidden = !inputsAllowCommunity;
+  if (!inputsAllowCommunity && inputsTopView === 'community') inputsTopView = 'inputs';
+  if (nav) {
+    nav.hidden = !inputsAllowCommunity;
+    const btns = nav.querySelectorAll('button[data-inputs-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-inputs-top') === inputsTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-inputs-top', inputsTopView);
+}
 
 async function loadInputs() {
   // The remote keys say whether a key opens the input bar; the Apps data has them.
@@ -373,11 +401,7 @@ function renderNoSignal() {
     nsCommPreviewRequested = true;
     loadCommunity('nosignal', false);
   }
-  const commDisc = q('disc-ns-community');
-  if (commDisc) {
-    commDisc.hidden = !ns.custom && !ns.art;
-    if (!commDisc.hidden && commDisc.open && typeof loadCommunity === 'function') loadCommunity('nosignal', false);
-  }
+  syncInputsTopView(!!(ns.custom || ns.art));
   // While the picture frame is the No Signal screen: what it shows now, and its
   // settings, shared with the Screensaver tab.
   const frame = q('inputs-frame');

@@ -475,7 +475,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       clearInterval(vPoll);
       vPoll = null;
       clearTimeout(vTimer);
-      vTimer = setTimeout(voiceClose, Math.min(20000, 4000 + 60 * String(c.reply || '').length));
+      var wait = (c.brief && c.state === 'done') ? 2500 : Math.min(20000, 4000 + 60 * String(c.reply || '').length);
+      vTimer = setTimeout(voiceClose, wait);
     }
   }
   function voiceClose() {

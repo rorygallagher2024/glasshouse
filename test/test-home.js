@@ -1068,6 +1068,69 @@ step('opening an unstarred IPTV channel accepts the lineup and refuses an unknow
   });
 });
 
+step('a C1 lists a Sony receiver as both a tuner and an audio system on HDMI 2', function (done) {
+  start({ deviceNames: { 'hdmi2:str-an1000': 'Receiver' } });
+  var port = { id: 'HDMI_2', hdmiPlugIn: true, lastUniqueId: -1, subList: [
+    { id: 'SIMPLINK', depth: 1, physicalAddress: 8192, uniqueId: 3, osdName: 'STR-AN1000' },
+    { id: 'SIMPLINK', depth: 1, physicalAddress: 8192, uniqueId: 5, osdName: 'STR-AN1000' }
+  ] };
+  tv.devices = [port];
+  foreground('com.webos.app.hdmi2');
+  home.catalogue(function (c) {
+    var on = c.devices.filter(function (d) { return d.port === 2; });
+    assert.equal(on.length, 1, 'one tile for both CEC roles');
+    assert.equal(on[0].id, 'hdmi2:str-an1000');
+    assert.equal(home.portName('hdmi2', port), 'Receiver');
+    home.now(function (r) {
+      assert.equal(r.title, 'Receiver');
+      home.open({ kind: 'dev', id: on[0].id }, function (result) {
+        assert.ok(result.ok);
+        assert.deepEqual(tv.launches, [{ id: 'com.webos.app.hdmi2', params: { id: 'uniqueId', value: '5' } }]);
+        done();
+      });
+    });
+  });
+});
+
+step('either CEC role selects the receiver, leaving the player behind it separate', function (done) {
+  start({ deviceNames: { 'hdmi2:str-an1000': 'Receiver' } });
+  var port = { id: 'HDMI_2', hdmiPlugIn: true, lastUniqueId: 3, subList: [
+    { id: 'SIMPLINK', depth: 1, physicalAddress: 8192, uniqueId: 5, osdName: 'STR-AN1000' },
+    { id: 'SIMPLINK', depth: 1, physicalAddress: 8192, uniqueId: 3, osdName: ' STR-AN1000 ' },
+    { id: 'SIMPLINK', depth: 2, physicalAddress: 9216, uniqueId: 8, osdName: 'Player' }
+  ] };
+  tv.devices = [port];
+  foreground('com.webos.app.hdmi2');
+  var cases = [[3, 'Receiver', null], [5, 'Receiver', null], [8, 'Player', 'Receiver'], [-1, 'Receiver / Player', null]];
+  (function nextCase() {
+    var c = cases.shift();
+    if (!c) return done();
+    port.lastUniqueId = c[0];
+    home.now(function (r) {
+      assert.deepEqual([r.title, r.via], c.slice(1), 'selection ' + c[0]);
+      nextCase();
+    });
+  })();
+});
+
+step('a matching name alone does not identify a CEC device', function (done) {
+  start(null);
+  tv.devices = [{ id: 'HDMI_2', hdmiPlugIn: true, subList: [
+    { id: 'SIMPLINK', depth: 2, physicalAddress: 8704, uniqueId: 4, osdName: 'Player' },
+    { id: 'SIMPLINK', depth: 2, physicalAddress: 9216, uniqueId: 8, osdName: 'Player' },
+    { id: 'SIMPLINK', depth: 2, uniqueId: 3, osdName: 'Box' },
+    { id: 'SIMPLINK', depth: 2, uniqueId: 5, osdName: 'Box' },
+    { id: 'SIMPLINK', depth: 1, physicalAddress: 65535, uniqueId: 1, osdName: 'TV' },
+    { id: 'SIMPLINK', depth: 1, physicalAddress: 65535, uniqueId: 2, osdName: 'TV' },
+    { id: 'SIMPLINK', depth: 2, physicalAddress: 9216, uniqueId: 11, osdName: 'Player+' }
+  ] }];
+  home.catalogue(function (c) {
+    var on = c.devices.filter(function (d) { return d.port === 2; });
+    assert.deepEqual(on.map(function (d) { return d.uniqueId; }), [4, 8, 3, 5, 1, 2, 11]);
+    done();
+  });
+});
+
 step('last watched on a receiver\'s port is the device the TV last selected there', function (done) {
   start(null);
   var hdmi2 = { id: 'HDMI_2', hdmiPlugIn: true, subList: [
