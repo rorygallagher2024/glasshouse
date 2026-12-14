@@ -4043,5 +4043,8 @@
  "oled.slots": {"from": "Stored calibration files", "text": "Tệp hiệu chỉnh đã lưu"},
  "oled.slots.note": {"from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen.", "text": "Trạng thái đã lưu, đọc từ các tệp trên TV. Bản ghi hiệu chỉnh chưa lưu sẽ chỉ nằm trong bộ nhớ và không hiển thị ở đây, và mỗi tệp thuộc về chế độ hình ảnh nơi bắt đầu hiệu chỉnh chứ không phải chế độ đang hiển thị trên màn hình."},
  "oled.slots.size": {"from": "{n} bytes", "text": "{n} byte"},
- "oled.slots.badSize": {"from": "unexpected size", "text": "kích thước bất ngờ"}
+ "oled.slots.badSize": {"from": "unexpected size", "text": "kích thước bất ngờ"},
+ "ctl.signalInfo": {"text": "Thông tin tín hiệu", "from": "Signal info"},
+ "ctl.signalInfoHide": {"text": "Ẩn thông tin tín hiệu", "from": "Hide signal info"},
+ "srv.remoteKeys.signalInfo": {"text": "Thông tin tín hiệu (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"}
 }

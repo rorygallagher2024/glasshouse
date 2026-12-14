@@ -4027,5 +4027,8 @@
  "oled.slots": {"text": "Archivos de calibración guardados", "from": "Stored calibration files"},
  "oled.slots.note": {"text": "Estado guardado, leído de los archivos de la TV. Una escritura de calibración que no se guarda queda en memoria y no aparece aquí, y cada archivo pertenece al modo de imagen en el que se inició una calibración, no al modo en pantalla.", "from": "Stored state, read from the files on the TV. A calibration write that is not saved stays in memory and does not show here, and each file belongs to the picture mode a calibration was started in, not the mode on screen."},
  "oled.slots.size": {"text": "{n} bytes", "from": "{n} bytes"},
- "oled.slots.badSize": {"text": "tamaño inesperado", "from": "unexpected size"}
+ "oled.slots.badSize": {"text": "tamaño inesperado", "from": "unexpected size"},
+ "ctl.signalInfo": {"text": "Info de señal", "from": "Signal info"},
+ "ctl.signalInfoHide": {"text": "Ocultar info de señal", "from": "Hide signal info"},
+ "srv.remoteKeys.signalInfo": {"text": "Info de señal (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"}
 }
