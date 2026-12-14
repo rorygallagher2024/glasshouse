@@ -313,6 +313,12 @@ function configure(patch, cb) {
  */
 function init(opts) {
   opts = opts || {};
+  clearTimeout(settleTimer);
+  clearTimeout(restartTimer);
+  sub = runSub = null;
+  running = null;
+  lastSignature = null;
+  failures = 0;
   lunaFn = opts.luna || null;
   if (opts.stateDir) stateDir = opts.stateDir;
   if (typeof opts.stats === 'function') statsFn = opts.stats;
