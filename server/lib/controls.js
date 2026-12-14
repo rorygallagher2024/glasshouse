@@ -528,6 +528,11 @@ function doControl(action, value, cb) {
       return luna('com.webos.service.tvpower/power/turnOffScreen', {},
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
 
+    case 'signalInfo':   // LG's VRR / HDMI signal info; a second call moves it, 'hide' closes it
+      return luna('com.webos.applicationManager/launch',
+                  { id: 'com.webos.app.tvhotkey', params: { activateType: value === 'hide' ? 'hide-force' : 'freesync-info' } },
+                  function (r) { cb({ ok: !!(r && r.returnValue) }); });
+
     case 'screenOn':
       return luna('com.webos.service.tvpower/power/turnOnScreen', {},
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
