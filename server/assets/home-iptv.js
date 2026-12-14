@@ -573,6 +573,8 @@
       tvStream.gen++;
       clearTimeout(tvStream.retryTimer);
       tvStream.retryTimer = null;
+      clearTimeout(tvStream.radioCheck);
+      tvStream.radioCheck = null;
       clearInterval(tvStream.watch);
       tvStream.watch = null;
       tvStream.item = null;
@@ -774,6 +776,28 @@
           tvStream.everPlayed = true;
           tracksReady(gen);
           say('playing');
+          // Audio-only streams whose playlist gave no radio hint report 0x0 video
+          // once playing; switch to radio art after a short grace period so slow
+          // video starts are not mistaken for radio.
+          clearTimeout(tvStream.radioCheck);
+          tvStream.radioCheck = null;
+          if (!tvStream.radio && v.videoWidth === 0 && v.videoHeight === 0) {
+            tvStream.radioCheck = setTimeout(function () {
+              tvStream.radioCheck = null;
+              if (gen !== tvStream.gen || !tvStream.playing || tvStream.radio) return;
+              if (v.videoWidth === 0 && v.videoHeight === 0) {
+                tvStream.radio = true;
+                say('playing');
+              }
+            }, 1500);
+          }
+        };
+        v.onresize = function () {
+          if (gen !== tvStream.gen) return;
+          if (tvStream.radio && !r.radio && v.videoWidth > 0 && v.videoHeight > 0) {
+            tvStream.radio = false;
+            say('format');
+          }
         };
         v.onloadedmetadata = function () { if (gen === tvStream.gen) say('format'); };
         // A live stream has no end: one that ends was closed by the provider.

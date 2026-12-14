@@ -55,10 +55,18 @@ var M3U = '﻿#EXTM3U url-tvg="http://g.example/a.xml,http://g.example/b.xml.gz"
 });
 console.log('  ✓ M3U: a BOM, CRLF, quoted commas, #EXTGRP, headers, DRM, films and series, in chunks of any size');
 
-var radio = readM3u('#EXTM3U\n#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n#EXTINF:-1 tvg-type="radio",Typed Radio\nhttp://r.example/2.aac\n' +
-  '#EXTINF:-1 radio="false",Not Radio\nhttp://r.example/3.m3u8\n#EXTINF:-1 group-title="Radio",Named Only\nhttp://r.example/4.m3u8\n').entries;
-assert.deepEqual(radio.map(function (e) { return e.radio; }), [true, true, false, false]);
-console.log('  ✓ M3U: radio="true" and tvg-type="radio" mark a radio station; a group named Radio alone does not');
+var radio = readM3u('#EXTM3U\n' +
+  '#EXTINF:-1 radio="true",Kodi Radio\nhttp://r.example/1.mp3\n' +
+  '#EXTINF:-1 tvg-type="radio",Typed Radio\nhttp://r.example/2.aac\n' +
+  '#EXTINF:-1 radio="false",Not Radio\nhttp://r.example/3.m3u8\n' +
+  '#EXTINF:-1 group-title="Radio",Named Only\nhttp://r.example/4.m3u8\n' +
+  '#EXTINF:-1 tvg-id="BBCRadio1.uk" group-title="UK",BBC Radio 1\nhttp://r.example/5.m3u8\n' +
+  '#EXTINF:-1 tvg-id="BBCRadioAsianNetwork.uk" group-title="UK",BBC Asian Network\nhttp://r.example/6.m3u8\n' +
+  '#EXTINF:-1 group-title="UK",Classic FM\nhttp://r.example/7.mp3\n' +
+  '#EXTINF:-1 group-title="Music",Radio Italia TV\nhttp://r.example/8.m3u8\n' +
+  '#EXTINF:-1 group-title="UK",BBC One\nhttp://r.example/9.m3u8\n').entries;
+assert.deepEqual(radio.map(function (e) { return e.radio; }), [true, true, false, true, true, true, true, false, false]);
+console.log('  ✓ M3U: explicit tags, Radio groups, radio names/tvg-ids and audio extensions mark radio; radio="false" and Radio TV channels stay TV');
 
 var bare = readM3u('#EXTINF:-1,One\nhttp://x.example/1\n');
 assert.equal(bare.entries.length, 1);
