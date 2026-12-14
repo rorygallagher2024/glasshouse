@@ -1165,7 +1165,13 @@
   <div class="prot-table" id="svc-rows"></div>
 </section>
 
-<section class="priv panel" id="sspane" role="tabpanel" hidden>
+<section class="priv panel" id="sspane" role="tabpanel" data-ss-top="savers" hidden>
+  <div class="subtabs home-top-subnav" id="ss-top-subnav" role="tablist" aria-label="Screensaver" data-t-aria-label="tab.screensaver">
+    <button type="button" class="subtab on" role="tab" data-ss-top="savers" aria-selected="true" onclick="setSsTopView('savers')" data-t="ss.top.savers">Screen savers</button>
+    <button type="button" class="subtab" role="tab" id="ss-top-community" data-ss-top="community" aria-selected="false" tabindex="-1" onclick="setSsTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="ss-comm-updates" hidden></span></button>
+  </div>
+
+  <div id="ss-main-panel" data-ss-top-panel="savers">
   <!-- On webOS 12 and later custom screen savers are experimental (#366, #768). -->
   <div class="prot-table ss-exp" id="ss-exp" hidden>
     <div class="prot-row">
@@ -1305,14 +1311,20 @@
     <div class="comm-upd-bar" id="ss-comm-update-bar" hidden></div>
     <div id="ss-list" class="ss-grid"></div>
   </div>
+  </div>
 
-  <details class="pv-d comm-disc" id="disc-ss-community" ontoggle="commOnToggle('screensaver')">
-    <summary><span class="comm-sum-title"><span data-t="community.ss.heading">Community screen savers</span><span class="comm-upd-badge" id="ss-comm-updates" hidden></span></span> <span class="cur" id="ss-community-summary"></span></summary>
-    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-head-bar">
-      <button type="button" class="pill good" id="ss-community-update-all" hidden onclick="communityUpdateAll('screensaver')" data-t="community.updateAll">Update all</button>
-      <button type="button" class="pill idle" id="ss-community-refresh" onclick="loadCommunity('screensaver', true)" data-t="community.refresh">Refresh</button>
+  <div id="ss-community-panel" data-ss-top-panel="community">
+    <div class="ss-gallery-head home-comm-head">
+      <div>
+        <div class="pv-sec" style="margin-top:0" data-t="community.ss.heading">Community screen savers</div>
+        <div class="pv-sub" id="ss-community-summary"></div>
+      </div>
+      <div class="comm-head-acts">
+        <button type="button" class="pill good" id="ss-community-update-all" hidden onclick="communityUpdateAll('screensaver')" data-t="community.updateAll">Update all</button>
+        <button type="button" class="pill idle" id="ss-community-refresh" onclick="loadCommunity('screensaver', true)" data-t="community.refresh">Refresh</button>
+      </div>
     </div>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
     <div class="comm-grid" id="ss-community-list"></div>
     <div class="sub" id="ss-community-note" role="status"></div>
     <div class="prot-table">
@@ -1329,7 +1341,7 @@
       </div>
     </div>
     <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-SCREENSAVERS/" target="_blank" rel="noopener" data-t="community.ss.docs">Writing a screen saver</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
-  </details>
+  </div>
 </section>
 
 <section class="priv panel" id="appspane" role="tabpanel" data-apps-view="installed" hidden>
@@ -1628,8 +1640,13 @@
   </div>
 </section>
 
-<section class="priv panel" id="inputspane" role="tabpanel" hidden>
-  <div class="lbl" data-t="tab.inputs">Inputs</div>
+<section class="priv panel" id="inputspane" role="tabpanel" data-inputs-top="inputs" hidden>
+  <div class="subtabs home-top-subnav" id="inputs-top-subnav" role="tablist" aria-label="Inputs" data-t-aria-label="tab.inputs" hidden>
+    <button type="button" class="subtab on" role="tab" data-inputs-top="inputs" aria-selected="true" onclick="setInputsTopView('inputs')" data-t="tab.inputs">Inputs</button>
+    <button type="button" class="subtab" role="tab" id="inputs-top-community" data-inputs-top="community" aria-selected="false" tabindex="-1" onclick="setInputsTopView('community')"><span data-t="home.top.community">Community</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></button>
+  </div>
+
+  <div id="inputs-main-panel" data-inputs-top-panel="inputs">
 
   <div class="tab-grp" id="inputs-grp-bar" hidden>
     <div class="pv-sec" data-t="apps.inputBar">Glasshouse Input bar</div>
@@ -1690,30 +1707,6 @@
       <div class="comm-upd-bar" id="ns-comm-update-bar" hidden></div>
       <div id="ns-list" class="ss-grid"></div>
     </div>
-    <details class="pv-d comm-disc" id="disc-ns-community" ontoggle="commOnToggle('nosignal')" hidden>
-      <summary><span class="comm-sum-title"><span data-t="community.ns.heading">Community No Signal screens</span><span class="comm-upd-badge" id="ns-comm-updates" hidden></span></span> <span class="cur" id="ns-community-summary"></span></summary>
-      <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-      <div class="comm-head-bar">
-        <button type="button" class="pill good" id="ns-community-update-all" hidden onclick="communityUpdateAll('nosignal')" data-t="community.updateAll">Update all</button>
-        <button type="button" class="pill idle" id="ns-community-refresh" onclick="loadCommunity('nosignal', true)" data-t="community.refresh">Refresh</button>
-      </div>
-      <div class="comm-grid" id="ns-community-list"></div>
-      <div class="sub" id="ns-community-note" role="status"></div>
-      <div class="prot-table">
-        <div class="prot-row">
-          <div class="prot-main">
-            <div class="prot-title" data-t="community.urlTitle">Install from a GitHub link or .zip URL</div>
-            <div class="prot-desc" data-t="community.ns.urlDesc">For testing unlisted No Signal screens from an https:// GitHub repository or direct archive link.</div>
-            <div class="pv-note" id="ns-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
-            <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('nosignal');">
-              <input type="text" id="ns-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
-              <button type="submit" id="ns-community-url-btn" data-t="community.install">Install</button>
-            </form>
-          </div>
-        </div>
-      </div>
-      <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-NOSIGNAL/" target="_blank" rel="noopener" data-t="community.ns.docs">Writing a No Signal screen</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
-    </details>
   </div>
 
   <div class="tab-grp" id="inputs-grp-banner" hidden>
@@ -1737,6 +1730,37 @@
   </div>
 
   <div class="pv-note" id="inputs-none" hidden data-t="inputs.none">Nothing about this TV&rsquo;s inputs can be changed from here.</div>
+  </div>
+
+  <div id="inputs-community-panel" data-inputs-top-panel="community">
+    <div class="ss-gallery-head home-comm-head">
+      <div>
+        <div class="pv-sec" style="margin-top:0" data-t="community.ns.heading">Community No Signal screens</div>
+        <div class="pv-sub" id="ns-community-summary"></div>
+      </div>
+      <div class="comm-head-acts">
+        <button type="button" class="pill good" id="ns-community-update-all" hidden onclick="communityUpdateAll('nosignal')" data-t="community.updateAll">Update all</button>
+        <button type="button" class="pill idle" id="ns-community-refresh" onclick="loadCommunity('nosignal', true)" data-t="community.refresh">Refresh</button>
+      </div>
+    </div>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+    <div class="comm-grid" id="ns-community-list"></div>
+    <div class="sub" id="ns-community-note" role="status"></div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="community.urlTitle">Install from a GitHub link or .zip URL</div>
+          <div class="prot-desc" data-t="community.ns.urlDesc">For testing unlisted No Signal screens from an https:// GitHub repository or direct archive link.</div>
+          <div class="pv-note" id="ns-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('nosignal');">
+            <input type="text" id="ns-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit" id="ns-community-url-btn" data-t="community.install">Install</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-NOSIGNAL/" target="_blank" rel="noopener" data-t="community.ns.docs">Writing a No Signal screen</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
+  </div>
 </section>
 
 <section class="priv panel" id="remotepane" role="tabpanel" hidden>

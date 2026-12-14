@@ -4984,5 +4984,6 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Visszaállítja ezt a kimenetet, ha a tévé két másodpercnél hosszabb ideig másikat használ."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Várakozás, amíg a hang vezetékes fejhallgatón vagy Bluetooth-eszközön, akár hangszórón szól."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Szüneteltetés fejhallgató használatakor"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Válasszon elérhető hangkimenetet."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Válasszon elérhető hangkimenetet."},
+  "ss.top.savers": {"text": "Képernyővédők", "from": "Screen savers"}
 }

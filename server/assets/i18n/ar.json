@@ -4830,5 +4830,6 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "استعد هذا الإخراج إذا انتقل التلفزيون إلى إخراج آخر لأكثر من ثانيتين."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "انتظر أثناء توجيه الصوت إلى سماعات الرأس السلكية أو أجهزة صوت بلوتوث، بما فيها مكبرات الصوت."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "إيقاف مؤقت أثناء استخدام سماعات الرأس"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."},
+  "ss.top.savers": {"text": "شاشات التوقف", "from": "Screen savers"}
 }

@@ -4830,5 +4830,6 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Repõe esta saída se o televisor utilizar outra durante mais de dois segundos."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Aguarde enquanto o som é reproduzido em auscultadores com fios ou dispositivos Bluetooth, incluindo colunas."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pausar ao usar auscultadores"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Escolha uma saída de som disponível."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Escolha uma saída de som disponível."},
+  "ss.top.savers": {"text": "Protetores de ecrã", "from": "Screen savers"}
 }

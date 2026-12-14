@@ -4950,5 +4950,6 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Återställer den här utgången om TV:n använder en annan i mer än två sekunder."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Vänta medan ljud spelas upp via trådbundna hörlurar eller Bluetooth-enheter, inklusive högtalare."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pausa när hörlurar används"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."},
+  "ss.top.savers": {"text": "Skärmsläckare", "from": "Screen savers"}
 }

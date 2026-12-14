@@ -4937,5 +4937,6 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "TV iki saniyeden uzun süre başka bir çıkışa geçerse bu çıkışı geri yükler."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Ses kablolu kulaklıklardan veya hoparlörler dahil Bluetooth cihazlarından gelirken bekle."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Kulaklık kullanırken duraklat"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."},
+  "ss.top.savers": {"text": "Ekran koruyucular", "from": "Screen savers"}
 }
