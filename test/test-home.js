@@ -6045,4 +6045,20 @@ step('with nothing on screen and the TV on, Glasshouse Home is opened again, onl
   });
 });
 
+step('catalogueReply({ iptvOnly: true }) skips apps, inputs, channels, wallpapers and Luna calls', function (done) {
+  start(null);
+  tv.calls = [];
+  home.catalogueReply(function (c) {
+    assert.strictEqual(c.ok, true);
+    assert.deepEqual(c.apps, []);
+    assert.deepEqual(c.devs, []);
+    assert.deepEqual(c.ch, []);
+    assert.deepEqual(c.rec, []);
+    assert.strictEqual(c.wallpapers, null);
+    assert.ok(c.layout && typeof c.rev === 'string' && c.rev.length === 16);
+    assert.deepEqual(tv.calls, [], 'no Luna calls needed for standalone IPTV catalogue');
+    done();
+  }, { iptvOnly: true });
+});
+
 next();

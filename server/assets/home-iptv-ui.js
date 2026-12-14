@@ -1997,6 +1997,7 @@
       if (!it) return toast(r.title, t('home.tv.recNoChannel', 'Its channel is no longer in the lineup'));
       var back = { group: REC_TAB, fromTop: 0, start: guide.start, archive: 0 };
       guide.open = false; stopLongTitles();
+      clearGuideDom();
       stageClass();
       openPlayer(it, { start: r.start, end: r.end, title: r.title, rid: r.rid, part: 1, parts: r.parts || 1,
         url: '/api/iptv/recording?rid=' + encodeURIComponent(r.rid) + '&part=1' });
@@ -2062,10 +2063,16 @@
       guide.loadedAt = guide.open ? Date.now() : 0;
     }
 
+    function clearGuideDom() {
+      var body = $('gBody');
+      if (body) body.innerHTML = '';
+    }
+
     function closeGuide() {
       if (!guide.open) return;
       var it = guide.list[guide.row];
       guide.open = false; stopLongTitles();
+      clearGuideDom();
       stopPreview();
       var ri = h.layout().rows.indexOf('iptv');
       if (ri !== -1 && it) {
@@ -2445,6 +2452,7 @@
       if (p && p.end <= now && !archived) return toast(p.title, t('home.tv.finished', 'That has finished'));
       var back = { group: guide.groups[guide.group], fromTop: guide.row - guide.top, start: guide.start, archive: archived ? p.start : 0 };
       guide.open = false; stopLongTitles();
+      clearGuideDom();
       stageClass();
       openPlayer(it, archived ? p : null, guide.group > 0 ? guide.groups[guide.group] : null);
       player.fromGuide = back;

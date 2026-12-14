@@ -1632,7 +1632,7 @@ function handleHomeRoute(req, res, u, pathname) {
       return homeModule.catalogueReply(function (c) {
         if (c && typeof c === 'object') c.clockHour12 = clockHour12();
         reply(c);
-      });
+      }, { iptvOnly: !!(u.query && u.query.mode === 'iptv') });
     }
     if (pathname === '/api/home/channels') {
       return homeModule.channelList(function (list) { reply({ ok: true, channels: list, tuner: !!list }); });

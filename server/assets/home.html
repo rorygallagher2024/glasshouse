@@ -1179,6 +1179,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Still while covered (the screen saver, another app) or hidden, so that it
   // is not drawn again, and shown where it stopped the moment Home is back.
   function driftTick() {
+    if (iptvAppMode) return;
     if (!driftOff() && !document.hidden && !document.documentElement.classList.contains('resting')) {
       if (drift.step + drift.dir < 0 || drift.step + drift.dir > drift.steps) drift.dir = -drift.dir;
       drift.step += drift.dir;
@@ -2461,6 +2462,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function hz(v) { return String(Math.round(v * 100) / 100); }
 
   function renderPicture() {
+    if (iptvAppMode) return;
     var p = picture;
     var s = p && p.signal;
     // The last HDMI input can still have no signal while Home itself is
@@ -6050,7 +6052,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   // Runs while Home is on screen; with reduced motion asked for, one still frame.
   function animRun() {
-    if (anim.style === 'off' || anim.raf || document.hidden || document.documentElement.classList.contains('resting')) return;
+    if (iptvAppMode || anim.style === 'off' || anim.raf || document.hidden || document.documentElement.classList.contains('resting')) return;
     anim.still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (anim.still) { anim.t = 20; animDraw(0); return; }
     anim.raf = window.requestAnimationFrame(animFrame);
@@ -6268,7 +6270,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
     };
     bootMark('catalogueSent');
-    getJson('/api/home/catalogue', function applyCatalogue(r) {
+    getJson(iptvAppMode ? '/api/home/catalogue?mode=iptv' : '/api/home/catalogue', function applyCatalogue(r) {
       bootMark('catalogueReply');
       if (loading === mine) loading = null;
       if (!r || !r.ok) {
@@ -6344,10 +6346,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (iptv.guide.open) iptv.renderGuide();
       answer(true);
     });
-    refreshNow(function () {
+    if (iptvAppMode) {
       mine.nowBack = true;
       answerLoad(mine.waiting, 'onNow');
-    });
+    } else {
+      refreshNow(function () {
+        mine.nowBack = true;
+        answerLoad(mine.waiting, 'onNow');
+      });
+    }
   }
 
   /*
@@ -6371,6 +6378,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   var nowSent = 0, nowApplied = 0;
   function refreshNow(cb) {
+    if (iptvAppMode) { if (cb) cb(); return; }
     var request = ++nowSent;
     getJson('/api/home/now', function (r) {
       if (r && request > nowApplied) {
@@ -6387,6 +6395,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
 
   var guideRequest = 0;
   function refreshGuide() {
+    if (iptvAppMode) return;
     var request = ++guideRequest;
     if (!layout || !layout.channels.length) return;
     var channels = JSON.stringify(layout.channels);
