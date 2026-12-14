@@ -1,30 +1,36 @@
 # Server
 
-The **Server** tab, `/?tab=server`, holds Glasshouse's own settings: Glasshouse itself and an Advanced section for developers and home-lab setups. Preferences for this browser (theme, sidebar, screen glow and language) are in the sidebar, and search finds each of them.
+The **Server** tab, `/?tab=server`, holds Glasshouse's own settings in two sub-tabs: **General** and **Advanced**, for developers and home-lab setups (`/?tab=server&open=advanced`). The sub-tab last chosen opens again in that browser. Preferences for this browser (theme, sidebar, screen glow and language) are in the sidebar, and search finds each of them.
 
-![Server tab: Glasshouse's version and updates, server health, the daily update check, watch time, the settings backup and daily backup, the app on the TV's home screen, and the Advanced section](../screenshots/server.png)
+## General
 
-*Glasshouse's updates, watch time, settings backups and the Advanced section.*
+![General: the version, memory and uptime, Check now and the update switches beside the release notes, then This TV, Viewing and privacy, and Backup](../screenshots/server.png)
 
-## Glasshouse
+*The version and updates beside the release notes, then the TV's name and app, watch time and screen glow, and backups.*
 
-![Glasshouse: the version and Check now, server health, daily update check, watch time, settings backup, daily backup and the app on the home screen](../screenshots/server-glasshouse.png)
+### Glasshouse
 
-Shows the installed version and whether a newer release is out. **Check now** looks straight away, and **Install** appears when there is something to install, with **What's new**: a short summary of what each release since the installed one brings, newest first, and a link to its full notes. Package installs close the Glasshouse app and keep no rollback copy. For installs made with `deploy.sh`, **Roll back**, under the version, puts back the version installed before, after asking first. [Updating](../managing.md#updating) covers installs from before the tab existed.
+Shows the installed version, the server's memory and how long it has been running, and whether a newer release is out. **Check now** looks straight away, and **Install** appears when there is something to install. **Release notes** beside it give a short summary of each release, with a link to its full notes: while an update is out, each release since the installed one, marked **New**, then the installed release, marked **Installed**, and the two before it. They come with each update check, so they stay whether or not there is an update. Package installs close the Glasshouse app and keep no rollback copy. For installs made with `deploy.sh`, **Roll back**, under the version, puts back the version installed before, after asking first. [Updating](../managing.md#updating) covers installs from before the tab existed.
 
-**Check for updates daily** looks once a day on its own, and lets Home Assistant offer the update.
+Under the version, **Check for updates daily** looks once a day on its own, and lets Home Assistant offer the update.
 
 **Ask on the TV**, with the daily check on, puts a release it finds to whoever switches the TV on, with the [question dialog](../HOME-ASSISTANT.md#8-ask-a-question-on-the-tv): the release's summary, **Update now**, which installs it as **Install** does, and **Later**, which has the focus, so an OK pressed for something else installs nothing. It asks about 20 seconds after the TV wakes from standby, never while something is being watched, over a screen saver or over a question from Home Assistant, which it waits for. Unanswered, the question goes after a minute and comes back after the next wake; answered, that release is not asked about again, and the next release is asked about anew. After **Update now** the card stays up and follows the update a step at a time, with a bar: checking the release, downloading it, installing the files and restarting Glasshouse, then says the new version is installed and closes. A failed update says why on the card and in a notice; **Back** closes the card and leaves the update to finish. It needs controls on, and is off by default.
 
 **Update pop-up** shows a pop-up in the browser it is switched on in when a newer release is out, over whichever tab is open, with the release's one-line summary. **Update** installs it the way **Install** does, with its progress in the pop-up, and **Dismiss** leaves it until the next release. It is off by default and kept per browser. Where controls are off, the pop-up only says it is out.
 
+### This TV
+
 **TV name** is the name under Glasshouse in the sidebar, and the TV's name in Home Assistant. Left empty, it is LG and the model, such as LG OLED42C24LA. A new name shows at once, with no restart.
 
-**Server health** shows the background process uptime and memory footprint on the TV.
+**App on the TV's home screen** adds or removes [the dashboard's own app](../apps/tv-app.md), which opens it on the TV and is driven by the remote.
+
+### Viewing and privacy
 
 **Watch time** counts how long the screen is on, per app and input, for [the Metrics tab](metrics.md#watch-time) and Home Assistant. It is off by default, as it records what the household watches. **Clear history** deletes what has been kept, whether counting is on or off.
 
 **Screen glow** lets a dashboard light the top of its page with the colours on the TV's screen, the left and right halves each lighting their side, as a room takes its light from the TV. Each browser switches it on under **Preferences** in the sidebar, or with the glow button beside the light and dark switch at the foot of the page, and it is off until then. Searching for "glow" finds both. While it is on and the page shows, the dashboard reads the colours every 3 seconds: the TV captures its screen at 64 by 36 pixels, works out the colours and deletes the capture, so only the colours leave the TV. It pauses while the source says a game is playing, or while PicCap or Hue Sync is capturing the screen, and gives nothing over protected video, such as Netflix's, which the TV captures as black. Switched off here, no dashboard can turn the glow on. On a TV with no screen capture service, the row says so in place of the switch, and the glow is not offered. See [Screen glow](index.md#screen-glow).
+
+### Backup
 
 **Settings backup** saves the TV's settings to a file, and restores one, on the same TV or another. A restore sets only the settings the TV has and offers, each the way its switch on the dashboard would, skips those LG greys out at the moment, such as an HDMI input's settings while another input is on screen, and says how many it changed and skipped. Glasshouse restarts if its own settings changed. A backup also lists the apps installed from the Homebrew Channel or by hand. A restore installs none of them itself: those the TV lacks and the Homebrew Channel catalog has are offered on the [Apps tab](apps.md) with **Install all**, each through its usual preview, which stops for a choice such as root, and those not in the catalog are named to install by hand.
 
@@ -43,13 +49,11 @@ A remote key or Quick Access key set to an app the TV doesn't have is named as n
 
 **Daily backup** saves the same backup on the TV once a day, in `/var/lib/tvweb/backups`, and keeps the last 7. It is off by default. Switched on, it saves that day's at once, then one each day the TV is on, as the server checks hourly. Each one kept is listed by its date with **Download** and **Restore**. Switching it off keeps those saved.
 
-**App on the TV's home screen** adds or removes [the dashboard's own app](../apps/tv-app.md), which opens it on the TV and is driven by the remote.
-
 ## Advanced
 
-![Advanced opened: time server, Prometheus metrics, the web app debugger, SSH keys and experimental features](../screenshots/server-advanced.png)
+![Advanced: time server, dashboard port, Prometheus metrics, the web app debugger, SSH keys, pointer input and experimental features](../screenshots/server-advanced.png)
 
-Folded away, since nothing in it needs changing for everyday use. Once opened, it stays open in that browser.
+Nothing here needs changing for everyday use.
 
 * **Dashboard port** is the port the dashboard answers on, 8080 unless changed. Change it when another app on the TV needs 8080 (Stremio's background service binds it, and fails to start while the dashboard holds it). Saving checks the port is free, writes `port` to `config.json` and restarts the server; the page then opens on the new address. The TV apps that open the dashboard follow the new port at the server's next start.
 * **Set the clock from a time server** switches the TV over to [a time server on the local network](../ntp.md), for networks that run one. Switched on, it asks for the server's address. Switched off, the address is kept for next time.

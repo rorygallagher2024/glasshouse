@@ -8,18 +8,18 @@ const commState = {
 
 function commIds(kind) {
   if (kind === 'screensaver') {
-    return { disc: 'disc-ss-community', summary: 'ss-community-summary', list: 'ss-community-list',
+    return { summary: 'ss-community-summary', list: 'ss-community-list',
       note: 'ss-community-note', url: 'ss-community-url', btn: 'ss-community-url-btn',
       off: 'ss-community-url-off', refresh: 'ss-community-refresh',
       badge: 'ss-comm-updates', bar: 'ss-comm-update-bar', updateAll: 'ss-community-update-all' };
   }
   if (kind === 'nosignal') {
-    return { disc: 'disc-ns-community', summary: 'ns-community-summary', list: 'ns-community-list',
+    return { summary: 'ns-community-summary', list: 'ns-community-list',
       note: 'ns-community-note', url: 'ns-community-url', btn: 'ns-community-url-btn',
       off: 'ns-community-url-off', refresh: 'ns-community-refresh',
       badge: 'ns-comm-updates', bar: 'ns-comm-update-bar', updateAll: 'ns-community-update-all' };
   }
-  return { disc: '', summary: 'home-community-summary', list: 'home-community-list',
+  return { summary: 'home-community-summary', list: 'home-community-list',
     note: 'home-community-note', url: 'home-community-url', btn: 'home-community-url-btn',
     off: 'home-community-url-off', refresh: 'home-community-refresh',
     badge: 'home-comm-updates', bar: 'home-comm-update-bar', updateAll: 'home-community-update-all' };
@@ -30,11 +30,13 @@ function communityOpenSection(kind) {
     if (typeof setHomeTopView === 'function') setHomeTopView('community');
     return;
   }
-  const d = q(commIds(kind).disc);
-  if (!d) return;
-  d.open = true;
-  if (!commState[kind].loaded) loadCommunity(kind, false);
-  if (d.scrollIntoView) d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (kind === 'screensaver') {
+    if (typeof setSsTopView === 'function') setSsTopView('community');
+    return;
+  }
+  if (kind === 'nosignal') {
+    if (typeof setInputsTopView === 'function') setInputsTopView('community');
+  }
 }
 
 function renderCommunityUpdateBar(kind, updates, locked, busy) {
@@ -66,11 +68,6 @@ function renderCommunityUpdateBar(kind, updates, locked, busy) {
       <button type="button" class="pill good" ${locked ? 'disabled' : ''} onclick="communityUpdateAll('${esc(kind)}')">${esc(btnLbl)}</button>
       <button type="button" class="pill idle" onclick="communityOpenSection('${esc(kind)}')">${esc(t('community.view', 'View'))}</button>
     </div>`;
-}
-
-function commOnToggle(kind) {
-  const d = q(commIds(kind).disc);
-  if (d && d.open && !commState[kind].loaded) loadCommunity(kind, false);
 }
 
 async function loadCommunity(kind, refresh) {

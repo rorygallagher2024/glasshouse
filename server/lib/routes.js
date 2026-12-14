@@ -1899,6 +1899,7 @@ function handleIptvRoute(req, res, u, pathname) {
       return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0);
     }
     if (pathname === '/api/iptv/lineup') return reply(iptvModule.lineup());
+    if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
     // Home's search: channels and programmes from the guide, never a link.
     if (pathname === '/api/iptv/find') return iptvModule.find(String(qs.q || ''), reply);
     // Home's Sport row: the events the lineup's event channels are named after.
@@ -2002,6 +2003,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (pathname === '/api/iptv/timeshift') return reply(iptvModule.setTimeshift(body));
       if (pathname === '/api/iptv/events') return reply(iptvModule.setEvents(body));
       if (pathname === '/api/iptv/check') return iptvModule.checkStream(String(body && body.pl || ''), String(body && body.key || ''), reply);
+      if (pathname === '/api/iptv/health') return iptvModule.checkLineup(reply);
       if (pathname === '/api/iptv/open') {
         if (!iptvModule.hasPlaylists()) return reply({ ok: false, error: msg('srv.iptv.noPlaylists', 'no playlists added') });
         var launcherOn = !!(homeLauncherModule && homeLauncherModule.status().chosen);
@@ -3520,7 +3522,9 @@ function handleRequest(req, res) {
       function done(r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r)); }
       if (body && typeof body.on === 'boolean') return haVoiceModule.setOn(body.on, done);
       if (body && typeof body.pipeline === 'string') return haVoiceModule.setPipeline(body.pipeline, done);
-      done({ ok: false, error: 'on or pipeline expected' });
+      if (body && typeof body.mediaPlayer === 'string') return haVoiceModule.setMediaPlayer(body.mediaPlayer, done);
+      if (body && typeof body.briefCard === 'boolean') return haVoiceModule.setBriefCard(body.briefCard, done);
+      done({ ok: false, error: 'on, pipeline, mediaPlayer or briefCard expected' });
     });
   }
   // webOS 11: the card's state, for the input bar's app that draws it.
