@@ -206,8 +206,9 @@ function renderUpdate(d) {
   const pbRow = q('exp-palmbus-row');
   if (pbRow) {
     const pb = d.palmbus;
-    pbRow.hidden = !(pb && pb.available);
-    if (pb && pb.available) {
+    const showPb = !!(pb && pb.available && (pb.standing !== 'tried' || pb.off || pb.setting === false));
+    pbRow.hidden = !showPb;
+    if (showPb) {
       updateToggle('exp-palmbus', {
         cls: pb.on ? 'good' : 'idle',
         label: pb.on ? t('common.on', 'On') : t('common.off', 'Off'),
