@@ -4857,5 +4857,14 @@
   "home.tv.heroHiddenNote": {"text": "{n} non disponibili nascosti.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "Paese iptv-org", "from": "iptv-org country"},
   "home.tv.orgAdd": {"text": "Aggiungi iptv-org", "from": "Add iptv-org"},
-  "ss.top.savers": {"text": "Salvaschermo", "from": "Screen savers"}
+  "ss.top.savers": {"text": "Salvaschermo", "from": "Screen savers"},
+  "ha.voice.player": {"text": "Riproduci risposte su", "from": "Speak replies on"},
+  "ha.voice.playerDesc": {"text": "Riproduce la risposta vocale di Assist su un altoparlante Home Assistant usando la sintesi vocale della pipeline.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
+  "ha.voice.playerOff": {"text": "Disattivato (solo scheda)", "from": "Off (card only)"},
+  "ha.voice.noTtsEngine": {"text": "Questa pipeline Assist non ha un motore di sintesi vocale impostato in Home Assistant.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
+  "ha.voice.noPlayers": {"text": "Home Assistant non ha elencato alcun altoparlante.", "from": "Home Assistant did not list any speakers."},
+  "ha.voice.noPlayersFound": {"text": "Nessun lettore multimediale Home Assistant compatibile con gli annunci trovato.", "from": "No Home Assistant media players that can play announcements were found."},
+  "ha.voice.brief": {"text": "Nascondi scheda rapidamente", "from": "Dismiss card quickly"},
+  "ha.voice.briefDesc": {"text": "Nasconde la scheda sullo schermo dopo pochi secondi mentre l'altoparlante termina di leggere la risposta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
+  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"}
 }
