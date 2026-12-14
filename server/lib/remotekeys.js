@@ -106,6 +106,7 @@ var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
 // The signal info overlay (lib/signalinfo.js), opened by a plain launch: it reads the press itself.
 var SIGNAL_INFO = 'com.tvweb.signalinfo';
+var SIGNAL_INFO_DIR = '/media/developer/apps/usr/palm/applications/' + SIGNAL_INFO;
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
@@ -2945,7 +2946,8 @@ function restoreKeys(done, native) {
   // Glasshouse Bar's app stays while it is the launcher: lib/homebar removes it then.
   var homeBarGoes = opensHomeBar() && !homeBarLauncherFn();
   var haBarGoes = opensHaBar() && !haBarKeptFn();
-  var signalInfoGoes = opensSignalInfo() && !signalInfoKeptFn();
+  // Uninstalling removes it whatever the owner's switch says: the app lives outside the server's folder.
+  var signalInfoGoes = opensSignalInfo() || fs.existsSync(SIGNAL_INFO_DIR);
   function cb(ok) {
     if (ok) {
       followColorButtons({});

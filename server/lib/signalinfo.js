@@ -218,6 +218,7 @@ function changed() {
 }
 
 function signalMessage() {
+  reconcile();
   if (settleTimer) clearTimeout(settleTimer);
   if (!wantsAuto()) { lastSignature = null; return; }
   settleTimer = setTimeout(changed, settleMs);
@@ -230,6 +231,12 @@ function runningChanged(r) {
   var was = running;
   running = now;
   if (!now && was !== false) keepUp(3000);
+  else reconcile();
+}
+
+// Always mode, when a saver ends or the picture returns: nothing else says the overlay is wanted again.
+function reconcile() {
+  if (running === false && !restartTimer && wantsAlways()) keepUp(3000);
 }
 
 // Always mode: the overlay is opened again if it is gone.
@@ -238,12 +245,23 @@ function keepUp(ms) {
   restartTimer = setTimeout(function () {
     restartTimer = null;
     if (!wantsAlways() || running !== false || failures >= MAX_FAILURES) return;
-    launch({ always: true }, function (ok) {
-      if (ok) failures = 0;
-      else failures++;
+    // Not over a screen saver or a dark screen: the page closes itself there.
+    read(function (r) {
+      if (!r.ok) return retryLaunch();
+      if (r.screenSaver || !r.on) return;
+      launch({ always: true }, function (ok) {
+        if (ok) failures = 0;
+        else retryLaunch();
+      });
     });
   }, ms);
   if (restartTimer.unref) restartTimer.unref();
+}
+
+// A launch that failed is tried again, further apart each time, up to MAX_FAILURES.
+function retryLaunch() {
+  failures++;
+  if (failures < MAX_FAILURES) keepUp(Math.min(60000, 5000 * Math.pow(2, failures - 1)));
 }
 
 function start() {
@@ -258,9 +276,13 @@ function start() {
 }
 
 // The TV switched on, or the settings changed.
-function poke() {
-  lastSignature = null;
+function poke(keepBaseline) {
   failures = 0;
+  if (!keepBaseline) {
+    lastSignature = null;
+    // The current signal is the baseline, so the first change after it shows.
+    if (wantsAuto()) read(function (r) { if (r.ok && lastSignature === null) lastSignature = signatureOf(r.signal); });
+  }
   keepUp(5000);
 }
 
@@ -272,25 +294,27 @@ function poke() {
 function configure(patch, cb) {
   patch = patch || {};
   if (!allowed()) return cb({ ok: false, error: msg('srv.signalInfo.notOffered', 'Signal info is not offered on this TV.') });
+  var before = settings();
   var next = settings();
   if (typeof patch.enabled === 'boolean') next.enabled = patch.enabled;
   if (patch.mode !== undefined) {
-    if (MODES.indexOf(patch.mode) === -1) return cb({ ok: false, error: 'mode auto, always or off expected' });
+    if (MODES.indexOf(patch.mode) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badMode', 'Mode must be auto, always or off.') });
     next.mode = patch.mode;
   }
   if (patch.corner !== undefined) {
-    if (CORNERS.indexOf(patch.corner) === -1) return cb({ ok: false, error: 'corner tl, tr, bl or br expected' });
+    if (CORNERS.indexOf(patch.corner) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badCorner', 'Corner must be tl, tr, bl or br.') });
     next.corner = patch.corner;
   }
   if (patch.background !== undefined) {
-    if (BACKGROUNDS.indexOf(patch.background) === -1) return cb({ ok: false, error: 'background black or glass expected' });
+    if (BACKGROUNDS.indexOf(patch.background) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badBackground', 'Background must be black or glass.') });
     next.background = patch.background;
   }
   function finish() {
     try { save(next); } catch (e) {
       return cb({ ok: false, error: msg('srv.signalInfo.save', 'Could not save the change: {error}', { error: e.message }) });
     }
-    poke();
+    // A position or background change leaves the baseline of what the signal was.
+    poke(before.enabled === next.enabled && before.mode === next.mode);
     cb({ ok: true, settings: next });
   }
   if (next.enabled && !installed()) {

@@ -161,7 +161,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (closing) return;
       if (!j || !j.ok) return view === 'hidden' ? close() : null;
       data = j;
-      mode = j.settings && j.settings.mode === 'always' ? 'always' : 'auto';
+      // Kept up only while the owner's switch is on as well: a key opens the overlay either way.
+      var kept = j.settings && j.settings.enabled === true && j.settings.mode === 'always' ? 'always' : 'auto';
+      var modeChanged = kept !== mode;
+      mode = kept;
+      // Leaving Always while the strip is up starts its idle timer, which Always never had.
+      if (modeChanged && view !== 'hidden') armIdle();
       // A screen saver hides it, and an overlay left up would burn into the panel.
       if (j.screenSaver || !j.on) return close();
       if (cb) cb();
