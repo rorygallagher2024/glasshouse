@@ -460,6 +460,9 @@ if [ -f /var/lib/tvweb/screensaver/.tvweb-screensaver ]; then
         echo "$(date): sam read the screen saver again after a block and release, without a restart"
       elif sam_nudge && sam_reports com.webos.app.screensaver "\"type\": *\"$staged_type\""; then
         echo "$(date): sam read the screen saver again, without a restart"
+      elif [ "$webos_major" = "2" ] && { initctl restart sam >/dev/null 2>&1 || true; } &&
+           sam_reports com.webos.app.screensaver "\"type\": *\"$staged_type\""; then
+        echo "$(date): sam restarted to read the screen saver again (webOS 2)"
       else
         # sam still runs LG's: put LG's files back under it rather than restart it.
         umount "$ssapp" 2>/dev/null || true

@@ -5166,3 +5166,43 @@ that file and restarting sam brings the tile back. LG's built-in apps answer
 "It's not removable"; an id already deleted answers "cannot find launch point
 info". `appInstallService/remove` on those preinstalled apps is accepted and
 does nothing.
+
+## Custom screen savers (49UF850V, webOS 2.2.3)
+
+LG's screen saver is `com.webos.app.screensaver` with `"type": "native_builtin"`
+and `"main": "screensaver"`, a 228 KB native program. sam has no
+`blockSystemApp` or `releaseBlockSystemApp` and no configd to nudge it, and
+reads a bind-mounted `appinfo.json` only after `initctl restart sam`; the
+restart took each time it was tried, with no loss of picture, sound or inputs.
+After it, with `"type": "qml"` and `"main": "qml/main.qml"`, a launch runs
+`/usr/bin/qml-runner` (`QmlRunnerPath` in `/etc/palm/sam-conf.json`).
+
+- The window must be a `WebOSWindow` from `Eos.Window 0.1` with
+  `windowType: "_WEBOS_WINDOW_TYPE_SCREENSAVER"` and the app's `appId`: a
+  plain `Rectangle` root was shown for 2.3 s with an empty app id and then
+  minimized behind Live TV.
+- Qt is 5.2.1: `import QtQuick 2.4` makes qml-runner exit at once, and with
+  2.2 every built-in screen saver loaded. A property the version lacks fails
+  the whole file even when set to its default, as `Image.autoTransform`
+  (Qt 5.5) did in Art's `Frame.qml` until it was set from script.
+- qml-runner writes nothing to stderr or `/var/log/messages`; a load error
+  shows only as the process ending. `Qt.createComponent(...).errorString()`
+  posted over `XMLHttpRequest` to a listener on the TV gave the reasons above.
+- Launched with `applicationManager/launch`, the screen saver closed on the
+  remote's OK button and not on Back. Started by the TV after its idle delay,
+  LG's own and a custom one both closed on Back.
+- A saver that fails to load still leaves tvpower in `Screen Saver`, with
+  nothing drawn: the app under it stays on screen as it was until a key is
+  pressed. A `main.qml` importing only QtQuick 2.0 that loads the saver with
+  `Qt.createComponent` and `createObject(null)` showed the saver's own window
+  when it loaded, and stayed running to show its own when it did not.
+- The idle start is tvpowerd's no-operation policy `[POLICY]ScreenSaver` in
+  `/etc/palm/nop-conf.json`: after `screenSaverTimeout` minutes without a key,
+  read from `com.webos.service.tv.systemproperty/getSystemInfo` (60 on this
+  TV), it calls `tvpower/power/turnOnScreenSaver`. tvpowerd reads both when it
+  starts. With that timer bind-mounted to a 2-minute constant and
+  `initctl restart tvpowerd`, the TV started the chosen custom saver by itself
+  2 minutes after the last key, and LG's the same way. The settings service's
+  `screenSaverTimeout` is not the one it reads. Past the 15-minute no-input
+  switch-off (`autoOff15Min` in the `time` category), when that is on, the
+  screen saver never comes.

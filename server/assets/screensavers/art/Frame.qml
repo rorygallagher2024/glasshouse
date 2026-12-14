@@ -53,8 +53,9 @@ Item {
         asynchronous: true
         cache: false
         smooth: true
-        // A phone's photo, turned as its camera says.
-        autoTransform: true
+        // A phone's photo, turned as its camera says. Set from script: Qt 5.2
+        // (webOS 2) has no autoTransform, and naming it here would fail the load.
+        Component.onCompleted: if ("autoTransform" in img) img.autoTransform = true
         fillMode: frame.filling ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         // Decoded at the screen's size: a museum's 3400 pixel print would take
         // a tenfold share of the TV's memory otherwise.
