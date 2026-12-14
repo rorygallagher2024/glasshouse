@@ -4935,10 +4935,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "TV iki saniyeden uzun süre başka bir çıkışa geçerse bu çıkışı geri yükler."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Ses kablolu kulaklıklardan veya hoparlörler dahil Bluetooth cihazlarından gelirken bekle."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Kulaklık kullanırken duraklat"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."},
- "home.bar.short": {"from": "Bottom bar over the picture", "text": "Görüntünün üzerinde alt çubuk"},
- "home.customShort": {"from": "Your own web app or page", "text": "Kendi web uygulamanız veya sayfanız"},
- "home.ghShort": {"from": "Clock, rows, wallpapers & preview", "text": "Saat, satırlar, duvar kâğıtları ve önizleme"},
- "home.lgHomeShort": {"from": "LG’s built-in home screen", "text": "LG’nin yerleşik ana ekranı"},
- "home.minimalShort": {"from": "Plain text lists on black", "text": "Siyah üzerinde düz metin listeleri"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Kullanılabilir bir ses çıkışı seçin."}
 }

@@ -174,3 +174,29 @@ setTimeout(function () {
     assert.strictEqual(writes, 1, 'manual changes remain available');
   });
 }, 45000);
+
+// Repeated rapid ARC flaps back off for 60 s instead of retrying every 2 s.
+setTimeout(function () {
+  events.length = 0;
+  config.audioPauseHeadphones = false;
+  snapshot.audio.output = 'HDMI ARC';
+  audio.refreshOutputPreference();
+  output('TV Speaker');
+  setTimeout(function () {
+    assert.strictEqual(events.length, 1, 'first attempt fires after 2 s');
+    output('HDMI ARC');
+    output('TV Speaker');
+  }, 2100);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 2, 'second rapid attempt fires after 2 s');
+    output('HDMI ARC');
+    output('TV Speaker');
+  }, 4200);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 2, 'third rapid attempt held back during 60 s cooldown');
+  }, 15000);
+  setTimeout(function () {
+    assert.strictEqual(events.length, 3, 'retries again once the 60 s cooldown ends');
+    console.log('Repeated rapid output bounces back off during cooldown.');
+  }, 64500);
+}, 50000);

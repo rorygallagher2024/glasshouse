@@ -4961,10 +4961,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Восстанавливает этот выход, если телевизор переключился на другой более чем на две секунды."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Подождать, пока звук воспроизводится через проводные наушники или устройства Bluetooth, включая колонки."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Приостановить при использовании наушников"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Выберите доступный аудиовыход."},
- "home.lgHomeShort": {"text": "Встроенный главный экран LG", "from": "LG’s built-in home screen"},
- "home.ghShort": {"text": "Часы, ряды, обои и предпросмотр", "from": "Clock, rows, wallpapers & preview"},
- "home.minimalShort": {"text": "Простые текстовые списки на чёрном", "from": "Plain text lists on black"},
- "home.bar.short": {"text": "Нижняя панель поверх изображения", "from": "Bottom bar over the picture"},
- "home.customShort": {"text": "Своё веб-приложение или страница", "from": "Your own web app or page"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Выберите доступный аудиовыход."}
 }

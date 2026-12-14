@@ -4982,10 +4982,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Visszaállítja ezt a kimenetet, ha a tévé két másodpercnél hosszabb ideig másikat használ."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Várakozás, amíg a hang vezetékes fejhallgatón vagy Bluetooth-eszközön, akár hangszórón szól."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Szüneteltetés fejhallgató használatakor"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Válasszon elérhető hangkimenetet."},
- "home.lgHomeShort": {"text": "Az LG beépített kezdőképernyője", "from": "LG’s built-in home screen"},
- "home.ghShort": {"text": "Óra, sorok, hátterek és előnézet", "from": "Clock, rows, wallpapers & preview"},
- "home.minimalShort": {"text": "Egyszerű szöveges listák feketén", "from": "Plain text lists on black"},
- "home.bar.short": {"text": "Alsó sáv a kép fölött", "from": "Bottom bar over the picture"},
- "home.customShort": {"text": "Saját webes alkalmazás vagy oldal", "from": "Your own web app or page"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Válasszon elérhető hangkimenetet."}
 }

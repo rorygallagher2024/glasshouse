@@ -838,9 +838,23 @@ function setOverride(on, cb) {
 }
 
 // Refresh the preferred output only after a real change has had time to settle.
+var OUTPUT_SETTLE_MS = 2000;
+// Two failed or bouncing attempts within this window pause retries for a minute
+// so an unplugged or powered-off soundbar cannot cause an endless ARC loop.
+var OUTPUT_FLAP_MS = 15000;
+var OUTPUT_COOLDOWN_MS = 60000;
 var outputPreference = null;
 var outputTimer = null;
 var outputApplying = false;
+var outputRetries = 0;
+var outputLastAttempt = 0;
+var outputCooldownUntil = 0;
+
+function resetOutputBackoff() {
+  outputRetries = 0;
+  outputLastAttempt = 0;
+  outputCooldownUntil = 0;
+}
 
 function preferredMismatch() {
   var o = outputPreference;
@@ -857,6 +871,8 @@ function schedulePreferredOutput() {
   clearTimeout(outputTimer);
   outputTimer = null;
   if (outputApplying || !preferredMismatch()) return;
+  var now = Date.now();
+  var delay = outputCooldownUntil > now ? Math.max(OUTPUT_SETTLE_MS, outputCooldownUntil - now) : OUTPUT_SETTLE_MS;
   outputTimer = setTimeout(function () {
     outputTimer = null;
     var mismatch = preferredMismatch();
@@ -865,6 +881,17 @@ function schedulePreferredOutput() {
     outputApplying = true;
     outputPreference.control('soundOutput', target, function (result) {
       outputApplying = false;
+      var doneAt = Date.now();
+      var failed = !result || !result.ok;
+      var rapid = outputLastAttempt > 0 && doneAt - outputLastAttempt < OUTPUT_FLAP_MS;
+      outputLastAttempt = doneAt;
+      if (failed || rapid) {
+        outputRetries++;
+        if (outputRetries >= 2) outputCooldownUntil = doneAt + OUTPUT_COOLDOWN_MS;
+      } else {
+        outputRetries = 1;
+        outputCooldownUntil = 0;
+      }
       if (result && result.restored) {
         console.log('audio: restored preferred output ' + target);
         if (outputPreference.onRestored) outputPreference.onRestored({
@@ -872,26 +899,32 @@ function schedulePreferredOutput() {
           from_output: result.fromOutput || mismatch.from,
           to_output: names.soundOutput(target).display
         });
-      } else if (!result || !result.ok) {
+      } else if (failed) {
         console.warn('audio: could not confirm preferred output ' + target);
       }
       // A new selection made during the command can still take effect.
       if (outputPreference.config.audioOutputPreference !== target) schedulePreferredOutput();
     }, true);
-  }, 2000);
+  }, delay);
   if (outputTimer.unref) outputTimer.unref();
 }
 
 function refreshOutputPreference() {
+  resetOutputBackoff();
   if (outputPreference.config.audioOutputPreference) outputPreference.state.startGroup('audio');
   schedulePreferredOutput();
 }
 
 function initOutputPreference(opts) {
   outputPreference = opts;
+  resetOutputBackoff();
   opts.state.state.onChange(function (ev) {
-    if ((ev.group === 'audio' && ev.key === 'output') ||
-        (ev.group === 'power' && ev.key === 'systemOn')) schedulePreferredOutput();
+    if (ev.group === 'power' && ev.key === 'systemOn') {
+      resetOutputBackoff();
+      schedulePreferredOutput();
+    } else if (ev.group === 'audio' && ev.key === 'output') {
+      schedulePreferredOutput();
+    }
   });
   refreshOutputPreference();
 }

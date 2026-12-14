@@ -4935,10 +4935,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Obnoví tento výstup, pokud televizor přepne na jiný na déle než dvě sekundy."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Počkat, dokud zvuk vychází z kabelových sluchátek nebo zařízení Bluetooth včetně reproduktorů."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pozastavit při používání sluchátek"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Vyberte dostupný zvukový výstup."},
- "home.bar.short": {"from": "Bottom bar over the picture", "text": "Spodní lišta nad obrazem"},
- "home.customShort": {"from": "Your own web app or page", "text": "Vaše vlastní webová aplikace nebo stránka"},
- "home.ghShort": {"from": "Clock, rows, wallpapers & preview", "text": "Hodiny, řádky, tapety a náhled"},
- "home.lgHomeShort": {"from": "LG’s built-in home screen", "text": "Vestavěná domovská obrazovka LG"},
- "home.minimalShort": {"from": "Plain text lists on black", "text": "Prosté textové seznamy na černém pozadí"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Vyberte dostupný zvukový výstup."}
 }

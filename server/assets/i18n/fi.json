@@ -4958,10 +4958,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Palauttaa tämän lähdön, jos TV käyttää toista lähtöä yli kaksi sekuntia."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Odota, kunnes ääntä ei enää toisteta langallisilla kuulokkeilla tai Bluetooth-laitteilla, kuten kaiuttimilla."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Keskeytä kuulokkeita käytettäessä"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Valitse käytettävissä oleva äänilähtö."},
- "home.bar.short": {"from": "Bottom bar over the picture", "text": "Alapalkki kuvan päällä"},
- "home.customShort": {"from": "Your own web app or page", "text": "Oma verkkosovelluksesi tai -sivusi"},
- "home.ghShort": {"from": "Clock, rows, wallpapers & preview", "text": "Kello, rivit, taustakuvat ja esikatselu"},
- "home.lgHomeShort": {"from": "LG’s built-in home screen", "text": "LG:n sisäänrakennettu aloitusnäyttö"},
- "home.minimalShort": {"from": "Plain text lists on black", "text": "Pelkät tekstiluettelot mustalla"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Valitse käytettävissä oleva äänilähtö."}
 }

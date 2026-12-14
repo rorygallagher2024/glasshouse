@@ -4822,10 +4822,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Khôi phục đầu ra này nếu TV chuyển sang đầu ra khác trong hơn hai giây."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Chờ khi âm thanh đang phát qua tai nghe có dây hoặc thiết bị Bluetooth, kể cả loa."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Tạm dừng khi dùng tai nghe"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."},
- "home.bar.short": {"text": "Thanh dưới cùng phủ trên hình ảnh", "from": "Bottom bar over the picture"},
- "home.customShort": {"text": "Ứng dụng hoặc trang web của riêng bạn", "from": "Your own web app or page"},
- "home.ghShort": {"text": "Đồng hồ, các hàng, hình nền và xem trước", "from": "Clock, rows, wallpapers & preview"},
- "home.lgHomeShort": {"text": "Màn hình chính tích hợp sẵn của LG", "from": "LG’s built-in home screen"},
- "home.minimalShort": {"text": "Danh sách chữ đơn giản trên nền đen", "from": "Plain text lists on black"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Chọn một đầu ra âm thanh khả dụng."}
 }

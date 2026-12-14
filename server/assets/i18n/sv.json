@@ -4948,10 +4948,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "Återställer den här utgången om TV:n använder en annan i mer än två sekunder."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "Vänta medan ljud spelas upp via trådbundna hörlurar eller Bluetooth-enheter, inklusive högtalare."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "Pausa när hörlurar används"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."},
- "home.bar.short": {"from": "Bottom bar over the picture", "text": "Fält längst ner ovanpå bilden"},
- "home.customShort": {"from": "Your own web app or page", "text": "Din egen webbapp eller sida"},
- "home.ghShort": {"from": "Clock, rows, wallpapers & preview", "text": "Klocka, rader, bakgrunder och förhandsvisning"},
- "home.lgHomeShort": {"from": "LG’s built-in home screen", "text": "LG:s inbyggda hemskärm"},
- "home.minimalShort": {"from": "Plain text lists on black", "text": "Enkla textlistor på svart"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "Välj en tillgänglig ljudutgång."}
 }

@@ -4828,10 +4828,5 @@
  "audio.outputPreference.desc": {"from": "Restore this output if the TV switches to another one for more than two seconds.", "text": "استعد هذا الإخراج إذا انتقل التلفزيون إلى إخراج آخر لأكثر من ثانيتين."},
  "audio.outputPreference.pauseDesc": {"from": "Wait while sound goes to wired headphones or Bluetooth audio, including speakers.", "text": "انتظر أثناء توجيه الصوت إلى سماعات الرأس السلكية أو أجهزة صوت بلوتوث، بما فيها مكبرات الصوت."},
  "audio.outputPreference.pause": {"from": "Pause while using headphones", "text": "إيقاف مؤقت أثناء استخدام سماعات الرأس"},
- "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."},
- "home.lgHomeShort": {"text": "شاشة LG الرئيسية المدمجة", "from": "LG’s built-in home screen"},
- "home.ghShort": {"text": "ساعة وصفوف وخلفيات ومعاينة", "from": "Clock, rows, wallpapers & preview"},
- "home.minimalShort": {"text": "قوائم نصية بسيطة على خلفية سوداء", "from": "Plain text lists on black"},
- "home.bar.short": {"text": "شريط سفلي فوق الصورة", "from": "Bottom bar over the picture"},
- "home.customShort": {"text": "تطبيق ويب أو صفحة خاصة بك", "from": "Your own web app or page"}
+ "srv.audio.outputPreferenceInvalid": {"from": "Choose an available sound output.", "text": "اختر إخراج صوت متاحًا."}
 }
