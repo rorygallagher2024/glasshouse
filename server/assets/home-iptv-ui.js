@@ -586,28 +586,79 @@
      * logo drifts slowly, so an OLED panel does not keep it.
      */
     var RADIO_DEFAULT = '#3a4f78';
+    var RADIO_ROAM_MS = 75000;
+    var radioRoamTimer = null;
+    var radioRoamPos = { x: 0, y: 0 };
+    function stopRadioRoam() {
+      clearTimeout(radioRoamTimer);
+      radioRoamTimer = null;
+    }
+    function pickRadioSpot(prev) {
+      var x = 0, y = 0;
+      for (var tries = 0; tries < 8; tries++) {
+        x = Math.round((Math.random() * 2 - 1) * 660);
+        y = Math.round((Math.random() * 2 - 1) * 340);
+        if (!prev) break;
+        var dx = x - prev.x, dy = y - prev.y;
+        if (dx * dx + dy * dy >= 350 * 350) break;
+      }
+      return { x: x, y: y };
+    }
+    function applyRadioPos(el, pos) {
+      var tr = 'translate(' + pos.x + 'px,' + pos.y + 'px)';
+      el.style.webkitTransform = tr;
+      el.style.transform = tr;
+    }
+    function startRadioRoam(el) {
+      stopRadioRoam();
+      if (!el) return;
+      radioRoamPos = pickRadioSpot(null);
+      el.style.webkitTransition = 'none';
+      el.style.transition = 'none';
+      applyRadioPos(el, radioRoamPos);
+      // Force layout so the first random start doesn't animate from (0,0), then roam slowly.
+      void el.offsetWidth;
+      el.style.webkitTransition = '';
+      el.style.transition = '';
+      function step() {
+        radioRoamPos = pickRadioSpot(radioRoamPos);
+        applyRadioPos(el, radioRoamPos);
+        radioRoamTimer = setTimeout(step, RADIO_ROAM_MS);
+      }
+      radioRoamTimer = setTimeout(step, 50);
+    }
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
-      var on = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var mode = (h.layout() && h.layout().radioScreen) || 'glow';
+      var withLogo = !!(it && hasLogo(it));
+      var on = mode !== 'black' && (mode === 'glow' || withLogo) && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
+        stopRadioRoam();
         if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.className = '';
         box.innerHTML = '';
         box.removeAttribute('data-for');
         return;
       }
-      var withLogo = hasLogo(it);
-      var key = it.id + (withLogo ? ':' + it.logo : '');
+      var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : '');
       if (box.getAttribute('data-for') !== key) {
+        stopRadioRoam();
+        if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.setAttribute('data-for', key);
-        box.innerHTML = '<canvas class="glow"></canvas>' + (withLogo ? '<div class="soft"></div>' : '');
-        var canvas = box.firstChild;
-        h.radioGlow.start(canvas, RADIO_DEFAULT);
-        if (withLogo) {
-          box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
-          logoColour(it.logo, function (hex) {
-            if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
-          });
+        box.innerHTML = (mode === 'glow' ? '<canvas class="glow"></canvas>' : '') + (withLogo ? '<div class="soft"></div>' : '');
+        if (mode === 'glow') {
+          var canvas = box.firstChild;
+          h.radioGlow.start(canvas, RADIO_DEFAULT);
+          if (withLogo) {
+            box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+            startRadioRoam(box.lastChild);
+            logoColour(it.logo, function (hex) {
+              if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
+            });
+          }
+        } else if (withLogo) {
+          box.firstChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          startRadioRoam(box.firstChild);
         }
       }
       box.className = 'on';

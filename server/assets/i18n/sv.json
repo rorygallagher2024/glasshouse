@@ -4972,5 +4972,11 @@
   "ha.voice.noPlayersFound": {"text": "Inga Home Assistant-mediespelare som stöder meddelanden hittades.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Dölj kortet snabbt", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Döljer kortet på skärmen efter några sekunder medan högtalaren läser klart svaret.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Den mediespelaren är inte giltig", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Den mediespelaren är inte giltig", "from": "That media player is not valid"},
+  "home.tv.radioScreen": {"text": "Radioskärm", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Vad TV:n visar när du lyssnar på radio. Logotypen rör sig över skärmen för att skydda OLED-paneler; Svart skärm håller skärmen mörk.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Sken och logotyp", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Endast logotyp", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Svart skärm", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Den här kanalen kan inte spelas upp på TV:n", "from": "This channel cannot be played on the TV"}
 }

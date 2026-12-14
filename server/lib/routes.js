@@ -2021,8 +2021,9 @@ function handleIptvRoute(req, res, u, pathname) {
         }
         var chId = playPl + ':' + playKey;
         var luPlay = iptvModule.lineup();
-        var inLineup = (luPlay && luPlay.channels || []).some(function (c) { return c.id === chId; });
-        if (!inLineup) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
+        var chPlay = (luPlay && luPlay.channels || []).filter(function (c) { return c.id === chId; })[0];
+        if (!chPlay) return reply({ ok: false, error: msg('srv.iptv.unknownChannel', 'channel not in lineup') });
+        if (chPlay.unplayable) return reply({ ok: false, error: msg('srv.iptv.unplayableChannel', 'This channel cannot be played on the TV') });
         var launcherOnPlay = !!(homeLauncherModule && homeLauncherModule.status().chosen);
         if (!homeModule || !homeModule.playChannel) {
           return reply({ ok: false, error: msg('srv.home.notInUse', 'Glasshouse Home is not in use') });

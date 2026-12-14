@@ -5006,5 +5006,11 @@
   "ha.voice.noPlayersFound": {"text": "Nem található bejelentéseket támogató Home Assistant médialejátszó.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Kártya gyors elrejtése", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Néhány másodperc után elrejti a kártyát, miközben a hangszóró befejezi a válasz felolvasását.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Ez a médialejátszó érvénytelen", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Ez a médialejátszó érvénytelen", "from": "That media player is not valid"},
+  "home.tv.radioScreen": {"text": "Rádió képernyő", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Mit mutat a TV rádióhallgatás közben. A logó az OLED-panel védelme érdekében mozog a képernyőn; a Fekete képernyő sötéten tartja a kijelzőt.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Fény és logó", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Csak logó", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Fekete képernyő", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Ez a csatorna nem játszható le a TV-n", "from": "This channel cannot be played on the TV"}
 }

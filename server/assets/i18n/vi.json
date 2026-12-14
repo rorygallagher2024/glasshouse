@@ -4846,5 +4846,11 @@
   "ha.voice.noPlayersFound": {"text": "Không tìm thấy trình phát đa phương tiện Home Assistant nào hỗ trợ thông báo.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Ẩn thẻ nhanh", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Ẩn thẻ trên màn hình sau vài giây trong khi loa tiếp tục đọc hết câu trả lời.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Trình phát đa phương tiện đó không hợp lệ", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Trình phát đa phương tiện đó không hợp lệ", "from": "That media player is not valid"},
+  "home.tv.radioScreen": {"text": "Màn hình radio", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Nội dung TV hiển thị khi nghe radio. Logo di chuyển khắp màn hình để bảo vệ tấm nền OLED; Màn hình đen giữ màn hình tối.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Ánh sáng và logo", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Chỉ logo", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Màn hình đen", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Không thể phát kênh này trên TV", "from": "This channel cannot be played on the TV"}
 }

@@ -4852,5 +4852,11 @@
   "ha.voice.noPlayersFound": {"text": "Aucun lecteur multimédia Home Assistant compatible avec les annonces n'a été trouvé.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Masquer la carte rapidement", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Masque la carte à l'écran après quelques secondes pendant que l'enceinte termine la lecture.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Ce lecteur multimédia n'est pas valide", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Ce lecteur multimédia n'est pas valide", "from": "That media player is not valid"},
+  "home.tv.radioScreen": {"text": "Écran radio", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Ce que le téléviseur affiche pendant l'écoute de la radio. Le logo se déplace sur tout l'écran pour protéger les dalles OLED ; Écran noir garde l'affichage éteint.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Lueur et logo", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Logo uniquement", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Écran noir", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Cette chaîne ne peut pas être lue sur le téléviseur", "from": "This channel cannot be played on the TV"}
 }

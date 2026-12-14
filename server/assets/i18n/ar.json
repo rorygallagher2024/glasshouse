@@ -4852,5 +4852,11 @@
   "ha.voice.noPlayersFound": {"text": "لم يتم العثور على مشغلات وسائط في Home Assistant تدعم الإعلانات.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "إخفاء البطاقة بسرعة", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "إخفاء البطاقة على الشاشة بعد بضع ثوانٍ بينما يكمل مكبر الصوت قراءة الرد.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "مشغل الوسائط هذا غير صالح", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "مشغل الوسائط هذا غير صالح", "from": "That media player is not valid"},
+  "home.tv.radioScreen": {"text": "شاشة الراديو", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "ما يعرضه التلفزيون أثناء الاستماع إلى محطة راديو. يتحرك الشعار عبر الشاشة لحماية شاشات OLED؛ وتبقي الشاشة السوداء العرض مظلمًا.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "توهج وشعار", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "الشعار فقط", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "شاشة سوداء", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "لا يمكن تشغيل هذه القناة على التلفزيون", "from": "This channel cannot be played on the TV"}
 }

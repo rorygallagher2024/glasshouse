@@ -156,6 +156,10 @@ async function iptvPlayChannel(pl, key) {
     setTimeout(refreshPlaying, 4500);
   } catch (e) {
     showErr(e.message);
+    try {
+      const lu = await homeGet('/api/iptv/lineup');
+      if (lu && lu.ok) { homeTvLineup = lu; renderIptvWatchChips(); }
+    } catch (e2) {}
   } finally {
     iptvPlayingId = null;
     renderIptvWatchGrid();
@@ -456,6 +460,24 @@ async function homeShowTvLogos() {
   renderIptvLogos();
 }
 
+function renderIptvRadioScreen() {
+  const sel = q('home-radio-screen');
+  if (!sel) return;
+  sel.value = (homeLayout && homeLayout.radioScreen) || 'glow';
+  sel.disabled = !iptvWritable();
+}
+
+async function homeSetRadioScreen(val) {
+  if (!iptvWritable()) return;
+  const next = val === 'logo' || val === 'black' ? val : 'glow';
+  try {
+    const r = await homePost('/api/home/layout', { radioScreen: next });
+    if (r && r.layout) homeLayout = r.layout;
+    else if (homeLayout) homeLayout.radioScreen = next;
+  } catch (e) { showErr(e.message); }
+  renderIptvRadioScreen();
+}
+
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
   try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) { iptvApp = null; }
@@ -530,6 +552,19 @@ function homeTvLogosHtml() {
     <div class="prot-main"><div class="prot-title">${esc(t('home.showTvLogos', 'Channel logos'))}</div>
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
+function homeTvRadioScreenHtml() {
+  const cur = (homeLayout && homeLayout.radioScreen) || 'glow';
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioScreen', 'Radio screen'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.radioScreenDesc', 'What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark.'))}</div></div>
+    <div class="prot-status"><select class="pill-sel" id="home-radio-screen" aria-label="${esc(t('home.tv.radioScreen', 'Radio screen'))}" ${iptvWritable() ? '' : 'disabled'} onchange="homeSetRadioScreen(this.value)">
+      <option value="glow"${cur === 'glow' ? ' selected' : ''}>${esc(t('home.tv.radioScreenGlow', 'Glow and logo'))}</option>
+      <option value="logo"${cur === 'logo' ? ' selected' : ''}>${esc(t('home.tv.radioScreenLogo', 'Logo only'))}</option>
+      <option value="black"${cur === 'black' ? ' selected' : ''}>${esc(t('home.tv.radioScreenBlack', 'Black screen'))}</option>
+    </select></div>
   </div>`;
 }
 
@@ -687,7 +722,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>
