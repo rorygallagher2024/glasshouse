@@ -1087,16 +1087,16 @@ function heldBack() {
 }
 
 function onByDefault() {
-  return slowSwitch() && /^1[01]\./.test(String(webosVersion || ''));
+  return slowSwitch() && (webos2() || /^1[01]\./.test(String(webosVersion || '')));
 }
 
 /*
  * webOS 2 (a 49UF850V on 2.2.3): LG's screen saver is a native program
  * ("native_builtin"), not Flutter, and sam can neither block and release one
  * app nor be nudged, so it is restarted to take a change of runner, also at
- * boot. It has always taken that there without the trouble #366 saw on
- * webOS 10, but on one TV only, so custom ones stay experimental there. Its Qt
- * is 5.2: QtQuick 2.2 at most, so newer imports are put down to that (oldQt).
+ * boot. It has taken that there without the trouble #366 saw on webOS 10, so
+ * custom screen savers are on by default there too. Its Qt is 5.2: QtQuick
+ * 2.2 at most, so newer imports are put down to that (oldQt).
  */
 function webos2() {
   return parseInt(String(webosVersion || ''), 10) === 2;
