@@ -4867,6 +4867,10 @@
   "ha.voice.brief": {"text": "Nascondi scheda rapidamente", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Nasconde la scheda sullo schermo dopo pochi secondi mentre l'altoparlante termina di leggere la risposta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"},
-  "home.tv.radioArt": {"text": "Bagliore schermo radio", "from": "Radio screen glow"},
-  "home.tv.radioArtDesc": {"text": "Mostra un bagliore ambientale e il logo sfocato della stazione mentre ascolti la radio. Disattivato mantiene lo schermo nero.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
+  "home.tv.radioScreen": {"text": "Schermo radio", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Cosa mostra la TV durante l'ascolto della radio. Il logo si muove sullo schermo per proteggere i pannelli OLED; Schermo nero mantiene il display spento.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Bagliore e logo", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Solo logo", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Schermo nero", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Questo canale non può essere riprodotto sulla TV", "from": "This channel cannot be played on the TV"}
 }

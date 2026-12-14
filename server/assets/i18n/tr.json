@@ -4960,6 +4960,10 @@
   "ha.voice.brief": {"text": "Kartı hızlıca gizle", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Hoparlör yanıtı okumayı sürdürürken ekrandaki kartı birkaç saniye sonra gizler.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Bu medya oynatıcı geçerli değil", "from": "That media player is not valid"},
-  "home.tv.radioArt": {"text": "Radyo ekran ışığı", "from": "Radio screen glow"},
-  "home.tv.radioArtDesc": {"text": "Radyo dinlerken yumuşak bir ışık ve bulanık istasyon logosu gösterir. Kapalıyken ekran siyah kalır.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
+  "home.tv.radioScreen": {"text": "Radyo ekranı", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Radyo dinlerken TV'nin ne göstereceği. Logo OLED panelleri korumak için ekranda dolaşır; Siyah ekran görüntüyü karanlık tutar.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Işık ve logo", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Yalnızca logo", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Siyah ekran", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Bu kanal TV'de oynatılamaz", "from": "This channel cannot be played on the TV"}
 }

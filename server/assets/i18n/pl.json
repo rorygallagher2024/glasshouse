@@ -5006,6 +5006,10 @@
   "ha.voice.brief": {"text": "Ukryj kartę szybciej", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Ukrywa kartę na ekranie po kilku sekundach, gdy głośnik kończy czytać odpowiedź.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Ten odtwarzacz multimediów jest nieprawidłowy", "from": "That media player is not valid"},
-  "home.tv.radioArt": {"text": "Poświata ekranu dla radia", "from": "Radio screen glow"},
-  "home.tv.radioArtDesc": {"text": "Wyświetla delikatną poświatę i rozmyte logo stacji podczas słuchania radia. Wyłączone pozostawia czarny ekran.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
+  "home.tv.radioScreen": {"text": "Ekran radia", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Co telewizor wyświetla podczas słuchania radia. Logo przesuwa się po ekranie, aby chronić matrycę OLED; Czarny ekran utrzymuje wyświetlacz ciemny.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Poświata i logo", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Tylko logo", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Czarny ekran", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Tego kanału nie można odtworzyć na telewizorze", "from": "This channel cannot be played on the TV"}
 }

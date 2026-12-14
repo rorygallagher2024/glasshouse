@@ -588,8 +588,9 @@
     var RADIO_DEFAULT = '#3a4f78';
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
-      var artOn = !(h.layout() && h.layout().showRadioArt === false);
-      var on = artOn && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var mode = (h.layout() && h.layout().radioScreen) || 'glow';
+      var withLogo = !!(it && hasLogo(it));
+      var on = mode !== 'black' && (mode === 'glow' || withLogo) && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
         if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.className = '';
@@ -597,18 +598,22 @@
         box.removeAttribute('data-for');
         return;
       }
-      var withLogo = hasLogo(it);
-      var key = it.id + (withLogo ? ':' + it.logo : '');
+      var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : '');
       if (box.getAttribute('data-for') !== key) {
+        if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.setAttribute('data-for', key);
-        box.innerHTML = '<canvas class="glow"></canvas>' + (withLogo ? '<div class="soft"></div>' : '');
-        var canvas = box.firstChild;
-        h.radioGlow.start(canvas, RADIO_DEFAULT);
-        if (withLogo) {
-          box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
-          logoColour(it.logo, function (hex) {
-            if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
-          });
+        box.innerHTML = (mode === 'glow' ? '<canvas class="glow"></canvas>' : '') + (withLogo ? '<div class="soft"></div>' : '');
+        if (mode === 'glow') {
+          var canvas = box.firstChild;
+          h.radioGlow.start(canvas, RADIO_DEFAULT);
+          if (withLogo) {
+            box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+            logoColour(it.logo, function (hex) {
+              if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
+            });
+          }
+        } else if (withLogo) {
+          box.firstChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
         }
       }
       box.className = 'on';

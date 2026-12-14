@@ -4986,6 +4986,10 @@
   "ha.voice.brief": {"text": "Быстро скрывать карточку", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Скрывает карточку на экране через несколько секунд, пока колонка дочитывает ответ.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"},
-  "home.tv.radioArt": {"text": "Свечение экрана для радио", "from": "Radio screen glow"},
-  "home.tv.radioArtDesc": {"text": "Показывает мягкое свечение и размытый логотип станции при прослушивании радио. Если выключено, экран остаётся чёрным.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
+  "home.tv.radioScreen": {"text": "Экран радио", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Что показывает телевизор при прослушивании радио. Логотип перемещается по экрану для защиты OLED-панели; Чёрный экран оставляет дисплей тёмным.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Свечение и логотип", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Только логотип", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Чёрный экран", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Этот канал нельзя воспроизвести на телевизоре", "from": "This channel cannot be played on the TV"}
 }

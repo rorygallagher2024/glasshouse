@@ -1584,6 +1584,10 @@
   "ha.voice.brief": {"text": "Karte schnell ausblenden", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Blendet die Karte nach wenigen Sekunden aus, während der Lautsprecher die Antwort weiter vorliest.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Dieser Mediaplayer ist ungültig", "from": "That media player is not valid"},
-  "home.tv.radioArt": {"text": "Radio-Bildschirmleuchten", "from": "Radio screen glow"},
-  "home.tv.radioArtDesc": {"text": "Zeigt beim Radiohören ein dezentes Leuchten und das weichgezeichnete Senderlogo. Aus hält den Bildschirm schwarz.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
+  "home.tv.radioScreen": {"text": "Radio-Bildschirm", "from": "Radio screen"},
+  "home.tv.radioScreenDesc": {"text": "Was der Fernseher beim Radiohören zeigt. Das Logo wandert zum Schutz von OLED-Panels über den Bildschirm; Schwarzer Bildschirm lässt das Display dunkel.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
+  "home.tv.radioScreenGlow": {"text": "Leuchten und Logo", "from": "Glow and logo"},
+  "home.tv.radioScreenLogo": {"text": "Nur Logo", "from": "Logo only"},
+  "home.tv.radioScreenBlack": {"text": "Schwarzer Bildschirm", "from": "Black screen"},
+  "srv.iptv.unplayableChannel": {"text": "Dieser Sender kann auf dem Fernseher nicht abgespielt werden", "from": "This channel cannot be played on the TV"}
 }
