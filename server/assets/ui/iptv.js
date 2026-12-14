@@ -456,6 +456,25 @@ async function homeShowTvLogos() {
   renderIptvLogos();
 }
 
+function renderIptvRadioArt() {
+  const btn = q('home-show-radio-art');
+  if (!btn) return;
+  const on = !homeLayout || homeLayout.showRadioArt !== false;
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !iptvWritable();
+}
+
+async function homeShowRadioArt() {
+  if (!iptvWritable()) return;
+  const next = !(!homeLayout || homeLayout.showRadioArt !== false);
+  try {
+    const r = await homePost('/api/home/layout', { showRadioArt: next });
+    if (r && r.layout) homeLayout = r.layout;
+    else if (homeLayout) homeLayout.showRadioArt = next;
+  } catch (e) { showErr(e.message); }
+  renderIptvRadioArt();
+}
+
 async function homeTvLoad() {
   try { homeTv = await homeGet('/api/iptv/playlists'); } catch (e) { homeTv = null; }
   try { iptvApp = await homeGet('/api/iptv/app'); } catch (e) { iptvApp = null; }
@@ -530,6 +549,15 @@ function homeTvLogosHtml() {
     <div class="prot-main"><div class="prot-title">${esc(t('home.showTvLogos', 'Channel logos'))}</div>
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
+function homeTvRadioArtHtml() {
+  const on = !homeLayout || homeLayout.showRadioArt !== false;
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.radioArt', 'Radio screen glow'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.radioArtDesc', 'Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-radio-art" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowRadioArt()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
 }
 
@@ -687,7 +715,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvRadioArtHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

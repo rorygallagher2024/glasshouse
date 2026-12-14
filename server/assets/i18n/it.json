@@ -4866,5 +4866,7 @@
   "ha.voice.noPlayersFound": {"text": "Nessun lettore multimediale Home Assistant compatibile con gli annunci trovato.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Nascondi scheda rapidamente", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Nasconde la scheda sullo schermo dopo pochi secondi mentre l'altoparlante termina di leggere la risposta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"},
+  "home.tv.radioArt": {"text": "Bagliore schermo radio", "from": "Radio screen glow"},
+  "home.tv.radioArtDesc": {"text": "Mostra un bagliore ambientale e il logo sfocato della stazione mentre ascolti la radio. Disattivato mantiene lo schermo nero.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
 }

@@ -4985,5 +4985,7 @@
   "ha.voice.noPlayersFound": {"text": "В Home Assistant не найдено медиаплееров с поддержкой объявлений.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Быстро скрывать карточку", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Скрывает карточку на экране через несколько секунд, пока колонка дочитывает ответ.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"},
+  "home.tv.radioArt": {"text": "Свечение экрана для радио", "from": "Radio screen glow"},
+  "home.tv.radioArtDesc": {"text": "Показывает мягкое свечение и размытый логотип станции при прослушивании радио. Если выключено, экран остаётся чёрным.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
 }

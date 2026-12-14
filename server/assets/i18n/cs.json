@@ -4959,5 +4959,7 @@
   "ha.voice.noPlayersFound": {"text": "V Home Assistant nebyl nalezen žádný přehrávač médií podporující oznámení.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Rychle skrýt kartu", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Skryje kartu na obrazovce po několika sekundách, zatímco reproduktor dočítá odpověď.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Tento přehrávač médií není platný", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Tento přehrávač médií není platný", "from": "That media player is not valid"},
+  "home.tv.radioArt": {"text": "Záře obrazovky pro rádio", "from": "Radio screen glow"},
+  "home.tv.radioArtDesc": {"text": "Zobrazí při poslechu rádia jemnou záři a rozostřené logo stanice. Vypnuto ponechá obrazovku černou.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
 }

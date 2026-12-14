@@ -588,7 +588,8 @@
     var RADIO_DEFAULT = '#3a4f78';
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
-      var on = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var artOn = !(h.layout() && h.layout().showRadioArt === false);
+      var on = artOn && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
         if (box.getAttribute('data-for')) h.radioGlow.stop();
         box.className = '';

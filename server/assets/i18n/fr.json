@@ -4852,5 +4852,7 @@
   "ha.voice.noPlayersFound": {"text": "Aucun lecteur multimédia Home Assistant compatible avec les annonces n'a été trouvé.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Masquer la carte rapidement", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Masque la carte à l'écran après quelques secondes pendant que l'enceinte termine la lecture.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Ce lecteur multimédia n'est pas valide", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Ce lecteur multimédia n'est pas valide", "from": "That media player is not valid"},
+  "home.tv.radioArt": {"text": "Lueur d'écran radio", "from": "Radio screen glow"},
+  "home.tv.radioArtDesc": {"text": "Affiche une lueur ambiante et le logo flouté de la station pendant l'écoute de la radio. Désactivé garde l'écran noir.", "from": "Show an ambient glow and blurred station logo while listening to a radio station. Off keeps the screen black."}
 }
