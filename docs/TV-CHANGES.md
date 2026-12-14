@@ -358,6 +358,21 @@ remote-key mapping. The filter consumes the key and the running server captures
 once per press from an identified IR or Magic Remote evdev device. The TV shows
 a notice pointing to the gallery or reporting an error. **As LG has it** or
 `tvwebctl restore-keys` removes the assignment.
+### Internet connection check
+
+The custom and simulated checks save the mode and any chosen URL in
+`/var/lib/tvweb/local-connectivity.enabled`. Glasshouse listens on the TV's
+active IPv4 address on TCP port 18762. The `GH_LG_ONLINE` iptables chain
+redirects local HTTP traffic for the LG probe addresses to that listener.
+A DNS answer of `0.0.0.0` maps to the TV's own address. The listener checks
+socket ownership and relays other identified clients to their original
+destinations. It drops connections whose owner it cannot identify.
+
+Selecting **LG check** removes the redirect and closes the listener. The
+custom URL stays saved. `tvwebctl stop` also removes `GH_LG_ONLINE` if the
+server was killed before exiting cleanly. No mode changes router or DNS
+settings.
+
 ### Color shortcuts on webOS 11
 
 Color assignments are kept with the other keys in `/var/lib/tvweb/remotekeys.json`, included in settings backups and retained by the updater. While a color is assigned, the existing remote-button worker reads the physical key and the server launches the saved app or input. No native library, LG mapping or filter chain is changed. The original key still reaches LG and the foreground app. **As LG has it** removes that shortcut; `tvwebctl restore-keys` clears all shortcuts and releases the reader when no other feature needs it.

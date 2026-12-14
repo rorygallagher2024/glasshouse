@@ -475,6 +475,18 @@ node scripts/check-dashboards.js
 
 The web dashboard check moves the pointer over disabled buttons and presses them. Their colours and position must stay fixed, the row underneath must receive no click, and enabled buttons must still respond to hover.
 
+Run `node test/test-local-connectivity.js` on Node 16.20 or newer to test the
+ConnMan responder with simulated DNS, HTTPS and firewall operations.
+On Node 0.10, 0.12 and 8 the test checks that the module loads and stays
+inactive without calling Luna or modifying firewall rules. On the TV, support
+depends on the DNS resolver, the ConnMan probe URL, the relay port range and
+the installed system tools. Checking a custom site also requires URL parsing
+and request cancellation. Verify the actual network response on hardware.
+`CHECK_JOB=connectivity node scripts/check-dashboards.js` exercises both
+privacy panels in all dashboard languages. The regular tabs job runs the
+English case. Playwright supplies the connection status and records mode
+changes without contacting a TV or the selected website.
+
 A check that finds a problem runs once more on its own before the run fails:
 one that passes the second time is listed as `flaky:` with what it first found,
 and does not fail the run, while one that fails twice does. CI's runners are
