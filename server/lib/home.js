@@ -2069,10 +2069,37 @@ function catalogue(cb) {
  * moves with every IPTV programme boundary while the rows carry no
  * programmes: a view that has this rev already has nothing to draw again.
  */
-function catalogueReply(cb) {
+/**
+ * @param {function(Object): void} cb
+ * @param {{ iptvOnly?: boolean }=} opts
+ */
+function catalogueReply(cb, opts) {
   // A list can change while the reply is being built. Its newer version must
   // still reach the view at the next beat if this reply used the old list.
   var version = layoutVersion();
+  if (opts && opts.iptvOnly) {
+    var st = viewStatus();
+    var tv = iptvModule ? iptvModule.rowItems() : [];
+    var slim = {
+      ok: true,
+      apps: [],
+      devs: [],
+      ch: [],
+      rec: [],
+      iptv: tv,
+      iptvStatus: iptvModule ? iptvModule.rowStatus() : null,
+      order: { app: [], dev: [], ch: [], rec: [], iptv: tv.map(function (t) { return t.id; }), ha: [] },
+      sources: { iptv: iptvModule ? iptvModule.hasPlaylists() : false },
+      layout: st.layout,
+      enabled: st.enabled,
+      supported: st.supported,
+      wallpapers: null,
+      text: {}
+    };
+    slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
+    slim.layoutVersion = version;
+    return cb(slim);
+  }
   catalogue(function (c) {
     markNoSignal(c, function () {
       var st = viewStatus();
