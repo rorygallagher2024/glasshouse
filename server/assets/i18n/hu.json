@@ -4997,5 +4997,14 @@
   "home.tv.heroHiddenNote": {"text": "{n} nem elérhető elrejtve.", "from": "{n} unavailable hidden."},
   "home.tv.orgCountry": {"text": "iptv-org ország", "from": "iptv-org country"},
   "home.tv.orgAdd": {"text": "iptv-org hozzáadása", "from": "Add iptv-org"},
-  "ss.top.savers": {"text": "Képernyővédők", "from": "Screen savers"}
+  "ss.top.savers": {"text": "Képernyővédők", "from": "Screen savers"},
+  "ha.voice.player": {"text": "Válaszok felolvasása itt", "from": "Speak replies on"},
+  "ha.voice.playerDesc": {"text": "Lejátssza az Assist beszédválaszát egy Home Assistant hangszórón a folyamat szövegfelolvasó hangjával.", "from": "Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice."},
+  "ha.voice.playerOff": {"text": "Ki (csak kártya)", "from": "Off (card only)"},
+  "ha.voice.noTtsEngine": {"text": "Ehhez az Assist folyamathoz nincs szövegfelolvasó beállítva a Home Assistantban.", "from": "This Assist pipeline has no text-to-speech engine set in Home Assistant."},
+  "ha.voice.noPlayers": {"text": "A Home Assistant nem adott vissza hangszórókat.", "from": "Home Assistant did not list any speakers."},
+  "ha.voice.noPlayersFound": {"text": "Nem található bejelentéseket támogató Home Assistant médialejátszó.", "from": "No Home Assistant media players that can play announcements were found."},
+  "ha.voice.brief": {"text": "Kártya gyors elrejtése", "from": "Dismiss card quickly"},
+  "ha.voice.briefDesc": {"text": "Néhány másodperc után elrejti a kártyát, miközben a hangszóró befejezi a válasz felolvasását.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
+  "srv.haVoice.badMediaPlayer": {"text": "Ez a médialejátszó érvénytelen", "from": "That media player is not valid"}
 }

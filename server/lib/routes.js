@@ -3522,7 +3522,9 @@ function handleRequest(req, res) {
       function done(r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r)); }
       if (body && typeof body.on === 'boolean') return haVoiceModule.setOn(body.on, done);
       if (body && typeof body.pipeline === 'string') return haVoiceModule.setPipeline(body.pipeline, done);
-      done({ ok: false, error: 'on or pipeline expected' });
+      if (body && typeof body.mediaPlayer === 'string') return haVoiceModule.setMediaPlayer(body.mediaPlayer, done);
+      if (body && typeof body.briefCard === 'boolean') return haVoiceModule.setBriefCard(body.briefCard, done);
+      done({ ok: false, error: 'on, pipeline, mediaPlayer or briefCard expected' });
     });
   }
   // A key the sound system's volume bar took on webOS 11, sent on to the app under it (lib/volumeoverlay).

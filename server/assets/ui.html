@@ -2936,6 +2936,20 @@
           </div>
           <select class="pill-sel" id="ha-voice-pipeline" onchange="haVoicePipeline(this.value)"></select>
         </div>
+        <div class="pv-row" id="ha-voice-player-row">
+          <div>
+            <div class="n"><label for="ha-voice-player" data-t="ha.voice.player">Speak replies on</label></div>
+            <div class="d" id="ha-voice-player-note" data-t="ha.voice.playerDesc">Play Assist's spoken reply on a Home Assistant speaker using the pipeline's text-to-speech voice.</div>
+          </div>
+          <select class="pill-sel" id="ha-voice-player" onchange="haVoicePlayer(this.value)"></select>
+        </div>
+        <div class="pv-row" id="ha-voice-brief-row" hidden>
+          <div>
+            <div class="n" data-t="ha.voice.brief">Dismiss card quickly</div>
+            <div class="d" data-t="ha.voice.briefDesc">Hide the on-screen card after a few seconds while the speaker finishes reading the reply.</div>
+          </div>
+          <button type="button" class="pill idle" id="ha-voice-brief-btn" onclick="haVoiceToggleBrief()">&mdash;</button>
+        </div>
       </div>
       <div class="pv-sub ha-bar-remote-hint">
         <span data-t="ha.voice.otherKeys">Another button can be set to Home Assistant voice on the</span>
