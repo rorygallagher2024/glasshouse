@@ -771,6 +771,15 @@ function doControl(action, value, cb, verifyRouting) {
         cb({ ok: ok });
       });
 
+    case 'openChannel': {
+      var channelId = typeof value === 'string' ? value.trim() : '';
+      if (!channelId || channelId.length > 128) return cb({ ok: false, error: 'channelId required' });
+      return luna('com.webos.service.apiadapter/tv/openChannel', { channelId: channelId }, function (r) {
+        var ok = !!(r && r.returnValue);
+        cb({ ok: ok, error: ok ? undefined : ((r && r.errorText) || 'could not tune channel') });
+      });
+    }
+
     case 'playback':
     case 'media':
       return sendMediaKey(value, function (ok) {

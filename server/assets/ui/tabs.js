@@ -121,7 +121,7 @@ function showTab(name) {
   if (name === 'oledcare') loadOledCare();
   if (name === 'home') loadHome();
   if (name === 'iptv') loadIptvTab();
-  if (name === 'control') loadControlBluetooth();
+  if (name === 'control') { loadControlBluetooth(); loadControlChannels(); }
   if (name === 'audio') loadAudio();
   audioPolling(name === 'audio');
   soundbarViewChanged();

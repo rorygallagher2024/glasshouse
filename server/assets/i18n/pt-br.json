@@ -4884,5 +4884,10 @@
   "home.snow.weather": {"text": "Quando neva", "from": "When it snows"},
   "home.snowDesc": {"text": "Flocos de neve descem devagar sobre o Home, cada um no seu ritmo e tamanho. \"Quando neva\" segue o clima do Home, do Home Assistant ou da internet, e para quando a neve para.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
   "home.snowSettle": {"text": "A neve se acumula nos blocos", "from": "Snow settles on the tiles"},
-  "home.snowSettleDesc": {"text": "Enquanto neva no Home, um pouco de neve se acumula nos ícones e blocos em cinco minutos, também sob o protetor de tela, nunca sobre os nomes. Ela some ao sair do Home. A −5° ou menos, também crescem pingentes de gelo sob os ícones.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+  "home.snowSettleDesc": {"text": "Enquanto neva no Home, um pouco de neve se acumula nos ícones e blocos em cinco minutos, também sob o protetor de tela, nunca sobre os nomes. Ela some ao sair do Home. A −5° ou menos, também crescem pingentes de gelo sob os ícones.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."},
+  "ctl.channels": {"text": "Canais", "from": "Channels"},
+  "ctl.channels.lgChannels": {"text": "LG Channels", "from": "LG Channels"},
+  "ctl.channels.noMatch": {"text": "Nenhum canal corresponde à pesquisa.", "from": "No channels match your search."},
+  "ctl.channels.search": {"text": "Pesquisar canais…", "from": "Search channels…"},
+  "ctl.channels.tv": {"text": "TV", "from": "TV"}
 }

@@ -374,7 +374,11 @@
 
 </section>
 
-<section class="panel" id="tab-control" role="tabpanel" hidden>
+<section class="panel" id="tab-control" role="tabpanel" data-ctl-view="controls" hidden>
+  <div class="subtabs ctl-subnav" id="ctl-subnav" role="tablist" aria-label="Control" data-t-aria-label="tab.control" hidden>
+    <button type="button" class="subtab on" role="tab" data-ctl-view="controls" aria-selected="true" onclick="setCtlSubView('controls')" data-t="tab.control">Control</button>
+    <button type="button" class="subtab" role="tab" data-ctl-view="channels" aria-selected="false" tabindex="-1" onclick="setCtlSubView('channels')" data-t="ctl.channels">Channels</button>
+  </div>
   <div class="col-controls">
     <div class="col-sec" data-t="tab.control">Control</div>
 
@@ -637,6 +641,22 @@
         <button id="prb" onclick="powerAction('reboot')" data-t="ctl.reboot">Reboot</button>
       </div>
     </div>
+  </div>
+  <div id="ctl-channels" class="ctl-channels">
+    <div class="iptv-watch-bar">
+      <div class="chips iptv-chips" id="ctl-ch-chips" role="group"></div>
+      <div class="iptv-search-wrap">
+        <svg class="iptv-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input type="text" id="ctl-ch-search" placeholder="Search channels…" data-t-placeholder="ctl.channels.search" aria-label="Search channels…" data-t-aria-label="ctl.channels.search" autocomplete="off" spellcheck="false" oninput="renderCtlChannels()">
+        <button type="button" class="iptv-search-clr" id="ctl-ch-clear" hidden aria-label="Clear search" data-t-aria-label="search.clear" onclick="clearCtlChannelSearch()">&times;</button>
+      </div>
+    </div>
+    <div class="iptv-watch-grid" id="ctl-ch-grid"></div>
+    <div class="iptv-more" id="ctl-ch-more" hidden>
+      <span class="iptv-more-info num" id="ctl-ch-more-info"></span>
+      <button type="button" class="pill idle" onclick="showMoreCtlChannels()" data-t="home.tv.watchMore">Show more</button>
+    </div>
+    <div class="iptv-watch-empty" id="ctl-ch-empty" hidden data-t="ctl.channels.noMatch">No channels match your search.</div>
   </div>
 </section>
 

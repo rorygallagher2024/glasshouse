@@ -4884,5 +4884,10 @@
   "home.snow.weather": {"text": "عند تساقط الثلج", "from": "When it snows"},
   "home.snowDesc": {"text": "تتساقط رقاقات الثلج ببطء فوق Home، كلٌّ بسرعته وحجمه. يتبع «عند تساقط الثلج» الطقس في Home، من Home Assistant أو الإنترنت، ويتوقف عند توقف الثلج.", "from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does."},
   "home.snowSettle": {"text": "يتراكم الثلج على المربعات", "from": "Snow settles on the tiles"},
-  "home.snowSettleDesc": {"text": "أثناء تساقط الثلج في Home، يتراكم قليل من الثلج على الأيقونات والمربعات خلال خمس دقائق، حتى تحت شاشة التوقف، دون أن يغطي أسماءها أبدًا. ويختفي عند مغادرة Home. عند −5° أو أبرد، تنمو أيضًا رقاقات جليدية متدلية تحت الأيقونات.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."}
+  "home.snowSettleDesc": {"text": "أثناء تساقط الثلج في Home، يتراكم قليل من الثلج على الأيقونات والمربعات خلال خمس دقائق، حتى تحت شاشة التوقف، دون أن يغطي أسماءها أبدًا. ويختفي عند مغادرة Home. عند −5° أو أبرد، تنمو أيضًا رقاقات جليدية متدلية تحت الأيقونات.", "from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too."},
+  "ctl.channels": {"text": "القنوات", "from": "Channels"},
+  "ctl.channels.lgChannels": {"text": "LG Channels", "from": "LG Channels"},
+  "ctl.channels.noMatch": {"text": "لا توجد قنوات تطابق بحثك.", "from": "No channels match your search."},
+  "ctl.channels.search": {"text": "البحث عن القنوات…", "from": "Search channels…"},
+  "ctl.channels.tv": {"text": "تلفاز", "from": "TV"}
 }
