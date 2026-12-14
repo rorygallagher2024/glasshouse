@@ -5004,5 +5004,10 @@
   "home.snow.weather": {"from": "When it snows", "text": "När det snöar"},
   "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Snöflingor dalar sakta ner över Home, i olika takt och storlek. När det snöar följer vädret på Home, från Home Assistant eller internet, och slutar när snöandet gör det."},
   "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Snön lägger sig på rutorna"},
-  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Medan det snöar på Home byggs lite snö upp på ikonerna och rutorna under fem minuter, även under skärmsläckaren, aldrig över namnen. Den försvinner när man lämnar Home. Vid −5° eller kallare växer det också istappar under ikonerna."}
+  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Medan det snöar på Home byggs lite snö upp på ikonerna och rutorna under fem minuter, även under skärmsläckaren, aldrig över namnen. Den försvinner när man lämnar Home. Vid −5° eller kallare växer det också istappar under ikonerna."},
+  "ctl.channels": {"text": "Kanaler", "from": "Channels"},
+  "ctl.channels.lgChannels": {"text": "LG Channels", "from": "LG Channels"},
+  "ctl.channels.noMatch": {"text": "Inga kanaler matchar sökningen.", "from": "No channels match your search."},
+  "ctl.channels.search": {"text": "Sök kanaler…", "from": "Search channels…"},
+  "ctl.channels.tv": {"text": "TV", "from": "TV"}
 }

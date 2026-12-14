@@ -4991,5 +4991,10 @@
   "home.snow.weather": {"from": "When it snows", "text": "Když sněží"},
   "home.snowDesc": {"from": "Snowflakes drift slowly down over Home, at their own pace and size. When it snows follows the weather on Home, from Home Assistant or the internet, and stops when it does.", "text": "Sněhové vločky pomalu padají přes Home, každá svým tempem a velikostí. „Když sněží“ se řídí počasím na Home, z Home Assistant nebo z internetu, a skončí, když přestane sněžit."},
   "home.snowSettle": {"from": "Snow settles on the tiles", "text": "Sníh zůstává na dlaždicích"},
-  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Když na Home sněží, na ikonách a dlaždicích se během pěti minut usadí trochu sněhu, i pod spořičem obrazovky, nikdy přes jejich názvy. Zmizí po opuštění Home. Při −5° nebo méně pod ikonami narostou i rampouchy."}
+  "home.snowSettleDesc": {"from": "While it snows on Home, a little snow builds up on the icons and tiles over five minutes, under the screen saver too, never over their names. It goes when Home is left. At −5° or colder, icicles grow under the icons too.", "text": "Když na Home sněží, na ikonách a dlaždicích se během pěti minut usadí trochu sněhu, i pod spořičem obrazovky, nikdy přes jejich názvy. Zmizí po opuštění Home. Při −5° nebo méně pod ikonami narostou i rampouchy."},
+  "ctl.channels": {"text": "Kanály", "from": "Channels"},
+  "ctl.channels.lgChannels": {"text": "LG Channels", "from": "LG Channels"},
+  "ctl.channels.noMatch": {"text": "Žádné kanály neodpovídají hledání.", "from": "No channels match your search."},
+  "ctl.channels.search": {"text": "Hledat kanály…", "from": "Search channels…"},
+  "ctl.channels.tv": {"text": "TV", "from": "TV"}
 }
