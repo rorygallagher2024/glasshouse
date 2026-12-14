@@ -4959,5 +4959,11 @@
   "ha.voice.noPlayersFound": {"text": "V Home Assistant nebyl nalezen žádný přehrávač médií podporující oznámení.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Rychle skrýt kartu", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Skryje kartu na obrazovce po několika sekundách, zatímco reproduktor dočítá odpověď.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Tento přehrávač médií není platný", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Tento přehrávač médií není platný", "from": "That media player is not valid"},
+ "home.clockGap": {"from": "Space under the clock", "text": "Mezera pod hodinami"},
+ "home.clockGap.off": {"from": "Off", "text": "Vypnuto"},
+ "home.clockGap.small": {"from": "A little", "text": "Malá"},
+ "home.clockGap.medium": {"from": "Medium", "text": "Střední"},
+ "home.clockGap.large": {"from": "A lot", "text": "Velká"},
+ "home.clockGapDesc": {"from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom.", "text": "Když je řádků víc, než se vejde na obrazovku, první začíná kousek pod hodinami místo těsně pod nimi a poslední čekají pod obrazovkou. Bez účinku s Řádky dole."}
 }

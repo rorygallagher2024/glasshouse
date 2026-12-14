@@ -4985,5 +4985,11 @@
   "ha.voice.noPlayersFound": {"text": "В Home Assistant не найдено медиаплееров с поддержкой объявлений.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Быстро скрывать карточку", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Скрывает карточку на экране через несколько секунд, пока колонка дочитывает ответ.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Недопустимый медиаплеер", "from": "That media player is not valid"},
+ "home.clockGap": {"text": "Отступ под часами", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Выкл.", "from": "Off"},
+ "home.clockGap.small": {"text": "Небольшой", "from": "A little"},
+ "home.clockGap.medium": {"text": "Средний", "from": "Medium"},
+ "home.clockGap.large": {"text": "Большой", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Если рядов больше, чем помещается на экране, первый ряд начинается чуть ниже часов, а не сразу под ними, а последние ждут ниже экрана. Не действует с рядами вдоль нижнего края.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

@@ -4866,5 +4866,11 @@
   "ha.voice.noPlayersFound": {"text": "Nessun lettore multimediale Home Assistant compatibile con gli annunci trovato.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Nascondi scheda rapidamente", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Nasconde la scheda sullo schermo dopo pochi secondi mentre l'altoparlante termina di leggere la risposta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Questo lettore multimediale non è valido", "from": "That media player is not valid"},
+ "home.clockGap": {"text": "Spazio sotto l’orologio", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Disattivato", "from": "Off"},
+ "home.clockGap.small": {"text": "Poco", "from": "A little"},
+ "home.clockGap.medium": {"text": "Medio", "from": "Medium"},
+ "home.clockGap.large": {"text": "Molto", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Con più file di quante ne entrino nello schermo, la prima inizia un po’ sotto l’orologio invece che subito sotto, e le ultime attendono sotto lo schermo. Nessun effetto con File in basso.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

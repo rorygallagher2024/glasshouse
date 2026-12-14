@@ -4852,5 +4852,11 @@
   "ha.voice.noPlayersFound": {"text": "Aucun lecteur multimédia Home Assistant compatible avec les annonces n'a été trouvé.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Masquer la carte rapidement", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Masque la carte à l'écran après quelques secondes pendant que l'enceinte termine la lecture.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Ce lecteur multimédia n'est pas valide", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Ce lecteur multimédia n'est pas valide", "from": "That media player is not valid"},
+ "home.clockGap": {"text": "Espace sous l’horloge", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Désactivé", "from": "Off"},
+ "home.clockGap.small": {"text": "Un peu", "from": "A little"},
+ "home.clockGap.medium": {"text": "Moyen", "from": "Medium"},
+ "home.clockGap.large": {"text": "Beaucoup", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Avec plus de rangées que l’écran n’en contient, la première commence un peu sous l’horloge plutôt que juste en dessous, et les dernières attendent sous l’écran. Sans effet avec Rangées en bas.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }

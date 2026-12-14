@@ -4852,5 +4852,11 @@
   "ha.voice.noPlayersFound": {"text": "Nenhum reprodutor de mídia do Home Assistant compatível com anúncios foi encontrado.", "from": "No Home Assistant media players that can play announcements were found."},
   "ha.voice.brief": {"text": "Ocultar cartão rapidamente", "from": "Dismiss card quickly"},
   "ha.voice.briefDesc": {"text": "Oculta o cartão na tela após alguns segundos enquanto o alto-falante termina de ler a resposta.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
-  "srv.haVoice.badMediaPlayer": {"text": "Esse reprodutor de mídia não é válido", "from": "That media player is not valid"}
+  "srv.haVoice.badMediaPlayer": {"text": "Esse reprodutor de mídia não é válido", "from": "That media player is not valid"},
+ "home.clockGap": {"text": "Espaço sob o relógio", "from": "Space under the clock"},
+ "home.clockGap.off": {"text": "Desligado", "from": "Off"},
+ "home.clockGap.small": {"text": "Pouco", "from": "A little"},
+ "home.clockGap.medium": {"text": "Médio", "from": "Medium"},
+ "home.clockGap.large": {"text": "Muito", "from": "A lot"},
+ "home.clockGapDesc": {"text": "Com mais fileiras do que cabem na tela, a primeira começa um pouco abaixo do relógio em vez de logo embaixo, e as últimas aguardam abaixo da tela. Sem efeito com Fileiras na parte inferior.", "from": "With more rows than fit on the screen, the first row starts this far below the clock rather than right under it, and the last rows wait below the screen. No effect with Rows along the bottom."}
 }
