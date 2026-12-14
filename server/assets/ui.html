@@ -1759,11 +1759,17 @@
   </details>
 </section>
 
-<section class="priv panel" id="homepane" role="tabpanel" hidden>
+<section class="priv panel" id="homepane" role="tabpanel" data-home-top="launchers" hidden>
+  <div class="subtabs home-top-subnav" id="home-top-subnav" role="tablist" aria-label="Home" data-t-aria-label="tab.home">
+    <button type="button" class="subtab on" role="tab" data-home-top="launchers" aria-selected="true" onclick="setHomeTopView('launchers')" data-t="home.top.launchers">Launchers</button>
+    <button type="button" class="subtab" role="tab" id="home-top-community" data-home-top="community" aria-selected="false" tabindex="-1" onclick="setHomeTopView('community')"><span data-t="home.top.community">Community</span><span class="apps-sub-badge" id="home-comm-updates" hidden></span></button>
+  </div>
+
+  <div id="home-launchers-panel" data-home-top-panel="launchers">
   <div id="home-hero">
     <div id="home-choose">
       <div class="pv-sec" data-t="home.choose">Choose your launcher</div>
-      <div class="hm-grid" id="home-mode-btns">
+      <div class="ss-grid home-launcher-grid" id="home-mode-btns">
         <button type="button" id="home-mode-lg" onclick="homeChooseMode(false)">&mdash;</button>
         <button type="button" id="home-switch" onclick="homeChooseMode(true)">&mdash;</button>
         <button type="button" id="home-mode-minimal" onclick="homeLauncherUse('minimal')">&mdash;</button>
@@ -1789,29 +1795,6 @@
   <div class="sub" data-t="home.launcher.intro">A home screen of your own in Glasshouse Home&rsquo;s place: a web app uploaded here, or a web page. The Home and Back buttons open it, as they do Glasshouse Home, and holding Home still opens LG&rsquo;s Home. If it stops working, LG&rsquo;s Home comes back by itself.</div>
   <div class="pv-note warn" data-t="home.launcher.trust">A launcher can do anything on the TV that Glasshouse can. Only use one you trust.</div>
   <div class="prot-table" id="home-launchers"></div>
-  <details class="pv-d comm-disc" id="disc-home-community" ontoggle="commOnToggle('launcher')">
-    <summary><span data-t="community.launcher.heading">Community launchers</span> <span class="cur" id="home-community-summary"></span></summary>
-    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
-    <div class="comm-head-bar">
-      <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
-    </div>
-    <div class="comm-grid" id="home-community-list"></div>
-    <div class="sub" id="home-community-note" role="status"></div>
-    <div class="prot-table">
-      <div class="prot-row">
-        <div class="prot-main">
-          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
-          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
-          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
-          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
-            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
-            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
-          </form>
-        </div>
-      </div>
-    </div>
-    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
-  </details>
   <div class="prot-table">
     <div class="prot-row">
       <div class="prot-main">
@@ -2500,6 +2483,35 @@
       </div>
     </div>
   </div>
+  </div>
+  </div>
+
+  <div id="home-community-panel" data-home-top-panel="community">
+    <div class="ss-gallery-head home-comm-head">
+      <div>
+        <div class="pv-sec" style="margin-top:0" data-t="community.launcher.heading">Community launchers</div>
+        <div class="pv-sub" id="home-community-summary"></div>
+      </div>
+      <button type="button" class="pill idle" id="home-community-refresh" onclick="loadCommunity('launcher', true)" data-t="community.refresh">Refresh</button>
+    </div>
+    <div class="pv-sub" data-t="home.community.intro">Install third-party home screens from the community catalog. Installed launchers appear on the Launchers tab so you can switch between them with one click.</div>
+    <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+    <div class="comm-grid" id="home-community-list"></div>
+    <div class="sub" id="home-community-note" role="status"></div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="community.launcher.urlTitle">Install from a GitHub link or .zip URL</div>
+          <div class="prot-desc" data-t="community.launcher.urlDesc">For testing unlisted web launchers from an https:// GitHub repository or direct archive link.</div>
+          <div class="pv-note" id="home-community-url-off" hidden data-t="community.urlOff">Installing from a link needs Install app from a URL or file switched on (Apps tab), a token, or the TV's browser.</div>
+          <form class="toast-form" onsubmit="event.preventDefault();communityInstallUrl('launcher');">
+            <input type="text" id="home-community-url" placeholder="https://github.com/owner/repo" translate="no" maxlength="2000" autocomplete="off" spellcheck="false">
+            <button type="submit" id="home-community-url-btn" data-t="community.install">Install</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="pv-sub"><a href="https://rorygallagher2024.github.io/glasshouse/development/WRITING-LAUNCHERS/" target="_blank" rel="noopener" data-t="home.launcher.docs">Writing a launcher</a> &middot; <a href="https://github.com/rorygallagher2024/glasshouse-catalog" target="_blank" rel="noopener" data-t="community.submit">Submit to the catalog</a></div>
   </div>
 
 </section>

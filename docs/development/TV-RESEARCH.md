@@ -5143,6 +5143,22 @@ an OLED42C24LA (webOS 9.2):
 
 Web launchers are unaffected because Chromium/WebKit decodes WebP itself.
 
+## Hiding apps (49UF850V, webOS 2.2.3)
+
+LG's Home lists sam's launch points, not `listApps`. sam ignores
+`"visible": false` in a bind-mounted `appinfo.json`, whether mounted before or
+after an `initctl restart sam`, and has no `blockSystemApp` (its schemas in
+`/etc/palm/schemas/sam/` have `removeLaunchPoint` and `deletedSystemAppList`).
+`applicationManager/removeLaunchPoint` with `<id>_default` removes a removable
+preinstalled app's tile (Netflix, Amazon, BBC iPlayer, Wuaki.tv from the
+read-only `/mnt/otncabi`) and adds the id to
+`/var/preferences/com.webos.applicationManager/deletedSystemAppList.json`
+(`{"deletedList": [...]}`), which holds across reboots. Taking the id out of
+that file and restarting sam brings the tile back. LG's built-in apps answer
+"It's not removable"; an id already deleted answers "cannot find launch point
+info". `appInstallService/remove` on those preinstalled apps is accepted and
+does nothing.
+
 ## Custom screen savers (49UF850V, webOS 2.2.3)
 
 LG's screen saver is `com.webos.app.screensaver` with `"type": "native_builtin"`

@@ -495,7 +495,13 @@ elif { [ -z "$stock_type" ] || [ "$stock_type" = "qml" ] ||
   tile_hiding_allowed=1
 fi
 
-if [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
+if [ -f /etc/palm/schemas/sam/deletedSystemAppList.schema ] &&
+   [ -f /etc/palm/schemas/sam/applicationManager.removeLaunchPoint.schema ] &&
+   [ ! -f /etc/palm/schemas/sam/applicationManager.blockSystemApp.schema ]; then
+  # webOS 2: sam keeps hidden tiles in its own deletedSystemAppList.json
+  # (lib/apps.js), so there is nothing to mount at boot.
+  :
+elif [ "$tile_hiding_allowed" -ne 1 ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ]; then
   echo "$(date): tile hiding disabled in config (allowTileHiding not true)"
 elif [ "$tile_hiding_allowed" -eq 1 ] && [ ! -f /var/lib/tvweb/.from-homebrew-channel ] && [ -f /var/lib/tvweb/tile_hiding_enabled ] && [ "$(cat /var/lib/tvweb/tile_hiding_enabled 2>/dev/null)" = "1" ] && [ -f /var/lib/tvweb/hidden_apps ]; then
   mounted=0

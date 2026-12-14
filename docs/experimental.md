@@ -57,6 +57,8 @@ It doesn't happen on every start-up, or on every TV. A TV that already hid apps 
 
 Where the TV has the setting LG uses to block apps by region, the dashboard now has the app manager reread its apps through it, without restarting it, and restarts it only if that doesn't take. webOS 9 has the setting and webOS 4 doesn't; other versions are checked on the TV itself, and fall back to the restart without it. Tile hiding stays experimental until TVs that have shown the fault confirm it is gone.
 
+On webOS 2 hiding needs neither: the app manager deletes a removable preinstalled app's tile itself, and keeps it deleted across reboots, so hiding is offered there without the switch. Showing an app again restarts the app manager only with the switch on; without it, the app comes back after the TV next restarts. LG's built-in apps can't be hidden on webOS 2; the TV refuses, and the dashboard shows its reason.
+
 If it happens, please add to [#366](https://github.com/rorygallagher2024/glasshouse/issues/366) rather than opening a new issue, with the output of these, run before restarting the TV:
 
 ```sh

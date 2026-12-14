@@ -1581,6 +1581,16 @@ function handleHomeRoute(req, res, u, pathname) {
       return homeModule.status(function (st) {
         st.writable = !!config.allowControl || fromTV(req);
         st.launchers = homeLauncherModule ? homeLauncherModule.status() : null;
+        if (st.launchers && st.launchers.launchers && catalogModule && catalogModule.entryInfo) {
+          for (var li = 0; li < st.launchers.launchers.length; li++) {
+            var ln = st.launchers.launchers[li];
+            if (ln && ln.id && ln.id.indexOf('community-') === 0) {
+              var info = catalogModule.entryInfo('launcher', ln.id.slice('community-'.length));
+              if (!ln.preview && info.previewUrl) ln.preview = info.previewUrl;
+              if (!ln.description && info.description) ln.description = info.description;
+            }
+          }
+        }
         st.bar = homebarModule ? homebarModule.status() : null;
         st.launcherUpload = sideloadVia(req) !== null;
         // What the Home pane draws its colour previews' clock as.
@@ -2727,8 +2737,8 @@ function handleRequest(req, res) {
   }
 
   if (pathname === '/api/ha/bar/open' && req.method === 'POST' && haBarModule) {
-    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
-    if (!config.allowControl) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!fromTV(req) && !config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
     return haBarModule.open(function (r) {
