@@ -1298,7 +1298,7 @@ select optgroup option{color:var(--w100);font-weight:400}
 button.pill, button.pill-toggle{background:transparent;font-family:'Manrope';cursor:pointer}
 button.pill:hover:not([disabled]), button.pill-toggle:hover:not([disabled]){background:rgba(var(--fg),.08)}
 button.pill.on, button.pill.active{color:var(--btn-on-fg);background:var(--w100);border-color:var(--w100)}
-button.pill.on:where(:enabled):hover, button.pill.active:where(:enabled):hover{color:var(--btn-on-fg);border-color:var(--w100)}
+button.pill.on:where(:enabled):hover, button.pill.active:where(:enabled):hover{color:var(--btn-on-fg);background:var(--w90);border-color:var(--w90)}
 button.pill[disabled], button.pill-toggle[disabled]{cursor:default;opacity:.45}
 /* An app's own button carries what is happening to it: a busy one fills like
    the update bar as its install goes on, and an outcome holds for a moment.
