@@ -51,8 +51,9 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
  * while a channel, the guide or a panel is up. Each flake is a column as tall
  * as the screen with its flake at the foot, slid from a screen above to just
  * below it while it sways, in one transform the compositor runs without the
- * page's script. Nearer flakes are bigger, brighter and faster. Held still
- * under the screen saver. Measured on a C6 (webOS 11.1): a fall and a sway
+ * page's script. Nearer flakes are bigger, brighter and faster. They are
+ * taken off the page while it does not fall, under the screen saver and while
+ * Home is hidden, so no layer or animation of theirs is kept. Measured on a C6 (webOS 11.1): a fall and a sway
  * animated apart, 84 layers, stuttered; so did flakes behind the rows once
  * snow had settled on the tiles, each tile over a moving flake a layer.
  */
@@ -64,7 +65,6 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 #snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff}
 #snow i.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
 #snow i.far{background:#dfe8f5}
-.resting #snow b{-webkit-animation-play-state:paused;animation-play-state:paused}
 @-webkit-keyframes snowfall{0%{-webkit-transform:translate3d(0,-100%,0)}20%{-webkit-transform:translate3d(14px,-79%,0)}40%{-webkit-transform:translate3d(-10px,-58%,0)}60%{-webkit-transform:translate3d(12px,-37%,0)}80%{-webkit-transform:translate3d(-14px,-16%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
 @keyframes snowfall{0%{transform:translate3d(0,-100%,0)}20%{transform:translate3d(14px,-79%,0)}40%{transform:translate3d(-10px,-58%,0)}60%{transform:translate3d(12px,-37%,0)}80%{transform:translate3d(-14px,-16%,0)}100%{transform:translate3d(0,4%,0)}}
 @-webkit-keyframes snowfallwide{0%{-webkit-transform:translate3d(0,-100%,0)}25%{-webkit-transform:translate3d(-34px,-74%,0)}50%{-webkit-transform:translate3d(28px,-48%,0)}75%{-webkit-transform:translate3d(-30px,-22%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
@@ -1098,6 +1098,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var cl = document.documentElement.classList;
     if (on === cl.contains('resting')) return;
     cl.toggle('resting', on);
+    syncSnowFlakes();
     // Covered, the page is not hidden (webOS 4 keeps it running behind the app
     // in front), so the live preview and the animated background stop here as
     // well: under the screen saver the preview kept the tuner playing (#1209).
@@ -3410,6 +3411,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var mode = layout && layout.snow;
     return mode === 'on' || (mode === 'december' && new Date().getMonth() === 11) || (mode === 'weather' && weatherSnows);
   }
+  // The flakes on the page only while they fall where they can be seen.
+  function syncSnowFlakes() {
+    var box = $('snow');
+    if (!box) return;
+    if (snowFalls() && !document.hidden && !document.documentElement.classList.contains('resting')) makeSnow();
+    else while (box.firstChild) box.removeChild(box.firstChild);
+  }
   function makeSnow() {
     var box = $('snow');
     if (!box || box.childNodes.length) return;
@@ -3440,14 +3448,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * each SNOW_SETTLE_MS it falls on Home, a step shallower for each
    * SNOW_MELT_MS it does not. It goes on settling under the screen saver,
    * which an OLED brings up after two minutes without a key, so it is deeper
-   * on the way back; leaving Home for an app, an input or a channel clears it.
+   * on the way back; leaving Home for an app, an input or a channel clears it,
+   * and so does switching Snow, or its settling, off.
    */
   var SNOW_DEEPEST = 4, SNOW_SETTLE_MS = 75000, SNOW_MELT_MS = 60000;
   var snowDepth = { level: 0, at: Date.now() };
   function settleSnow() {
     if (iptvAppMode) return false;
     var now = Date.now(), before = snowDepth.level;
-    if (document.hidden) {
+    if (document.hidden || !layout || !layout.snow || layout.snow === 'off' || layout.snowSettle === false) {
       snowDepth = { level: 0, at: now };
       return before !== 0;
     }
@@ -3463,10 +3472,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function snowClass() {
     settleSnow();
+    syncSnowFlakes();
     var depth = (snowDepth.level ? ' snowd' + snowDepth.level : '') + (weatherIcy && snowDepth.level >= 2 ? ' icy' : '');
-    if (!snowFalls()) return depth;
-    makeSnow();
-    return ' snow' + depth;
+    return (snowFalls() ? ' snow' : '') + depth;
   }
 
   function stageClass() {
@@ -7067,7 +7075,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   setInterval(driftTick, DRIFT_STEP_MS);
   setInterval(function () { if (settleSnow()) stageClass(); }, 30000);
   // Gone from the tiles at once on leaving Home, not melting away on the way back.
-  document.addEventListener('visibilitychange', function () { if (settleSnow()) stageClass(); });
+  document.addEventListener('visibilitychange', function () {
+    syncSnowFlakes();
+    if (settleSnow()) stageClass();
+  });
 })();
 </script>
 </body>
