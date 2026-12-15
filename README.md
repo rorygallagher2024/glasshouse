@@ -121,6 +121,12 @@ This project is intended to give a rooted webOS TV a useful local control surfac
   <sub><a href="https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/#glasshouse-bar">Glasshouse Bar</a> overlaid on a TV.</sub>
 </p>
 
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/654bf57e-4006-4d48-b397-b78e117e2d3d"><img src="https://github.com/user-attachments/assets/654bf57e-4006-4d48-b397-b78e117e2d3d" alt="Home Assistant Control Bar for controlling smart home devices from the TV" width="890"></a>
+  <br>
+  <sub>The <a href="https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar">Home Assistant Control Bar</a> for controlling smart home devices from the TV.</sub>
+</p>
+
 [More screenshots](https://rorygallagher2024.github.io/glasshouse/#screenshots), including Home Assistant.
 
 ---
