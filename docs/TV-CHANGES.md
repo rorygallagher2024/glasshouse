@@ -1,5 +1,9 @@
 # What the dashboard changes on the TV
 
+## Audio assistant
+
+After on-screen approval the TV plays PCM tones and reads the Magic Remote and playback monitor in memory. The dashboard receives measurements only. A check leaves volume, routing and microphone service settings alone. Switching off voice input prevents capture. The last two readings per check clear when the server stops.
+
 ## Audio capabilities and DTS forwarding
 
 The Audio tabs read LG's capability, settings and ARC services, the current

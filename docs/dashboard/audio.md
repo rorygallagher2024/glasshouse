@@ -10,6 +10,14 @@ background.
 
 **Pause while using headphones** is off by default. Choose a preferred output to enable the switch. While sound goes to wired headphones or Bluetooth audio, including speakers and combined TV outputs, Glasshouse leaves the route alone. Pairing a device has no effect. When that route ends, Glasshouse waits two seconds before restoring the preferred output if needed. Home Assistant can trigger on **Preferred Sound Output Restored** after Glasshouse confirms the output has changed. The event includes the previous and restored output.
 
+## Audio assistant
+
+![Audio assistant report on an LG CX](../screenshots/audio-assistant-cx.png)
+
+On supported sets, pause playback, turn on the sound system at a comfortable volume and choose **Run all five**. Approve with the Magic Remote on the TV, then put it down at your seat with its microphone uncovered. Each check releases the microphone before analysis. If the remote sleeps, wake it and choose **Resume remaining**.
+
+**Your report** suggests what to check. **Diagnostics** shows individual measurements. **Compare results** compares the last two readings for each check until Glasshouse restarts. Keep the volume and remote position fixed. Audio timing includes buffers and measures no picture, so never use the number as a lip-sync correction.
+
 ## Sound
 
 ![Audio tab on a G3: sound output, digital format, balance, automatic volume and eARC](../screenshots/audio-g3-sound.png)

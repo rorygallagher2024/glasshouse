@@ -127,6 +127,7 @@ var audioLevelsModule = null;
 /** @type {typeof import('./haentity')} */
 var haEntityModule = null;
 var haVoiceModule = require('./havoice');
+var audioAssistant = require('./audioassistant');
 var volumeOverlayModule = require('./volumeoverlay');
 /** @type {typeof import('./habar') | null} */
 var haBarModule = null;
@@ -2322,6 +2323,17 @@ function handleRequest(req, res) {
   }
 
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
+  if (pathname === '/api/audio/assistant') {
+    var report = audioAssistant.status();
+    report.writable = !!config.allowControl;
+    if (req.method === 'GET') return send(res, 200, JSON.stringify(report));
+    if (req.method !== 'POST') return send(res, 405, '{}');
+    if (!config.allowControl || !hostAllowed(req)) return send(res, 403, '{}');
+    return readJsonBody(req, res, function (body) {
+      var accepted = audioAssistant.request(body && body.action);
+      send(res, accepted ? 200 : 409, JSON.stringify({ ok: accepted }));
+    });
+  }
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 

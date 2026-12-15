@@ -33,6 +33,10 @@ It checks real filesystem notifications as well as injected watch events
 comes just after a watch starts),
 including `etc` and jail resets that reuse their inodes, and verifies that callbacks
 arriving after shutdown cannot restart watching.
+The Audio assistant tests use a fake TV question and worker to check approval,
+cancellation, voice and playback conflicts, resuming a partial run and comparing
+readings. A separate protocol check calls the Python entry point with a fake
+measurement and checks that progress, results and errors stay on separate lines.
 `test-audiolevels.js` feeds `audiolevels.js` generated tones in place of
 `arecord`, through `init`: a 100 Hz tone fills the 80-160 Hz band and not the
 2.5 kHz one, bass that comes and goes counts beats, a second of quiet reads
