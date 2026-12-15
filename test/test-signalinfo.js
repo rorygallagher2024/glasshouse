@@ -280,6 +280,27 @@ add(function (next) {
   });
 });
 
+// The Markers key switches the layer each press, and the app goes on and off with it.
+add(function (next) {
+  setUp();
+  installed = false;
+  removes = [];
+  signalInfo.configure({ enabled: false, markers: false }, function () {
+    installs = [];
+    signalInfo.toggleMarkers(function (r) {
+      assert.strictEqual(r.ok, true);
+      assert.strictEqual(signalInfo.settings().markers, true, 'on');
+      assert.deepStrictEqual(installs, ['install']);
+      signalInfo.toggleMarkers(function (r2) {
+        assert.strictEqual(r2.ok, true);
+        assert.strictEqual(signalInfo.settings().markers, false, 'and off');
+        assert.deepStrictEqual(removes, ['remove']);
+        next();
+      });
+    });
+  });
+});
+
 // Markers on with the app not running: it is opened for them, with no strip asked for.
 add(function (next) {
   setUp(1);

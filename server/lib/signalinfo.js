@@ -245,6 +245,11 @@ function scope(kind, cb) {
   });
 }
 
+// The marker layer switched the other way, as a remote key asks. cb({ ok, settings }).
+function toggleMarkers(cb) {
+  configure({ markers: !settings().markers }, cb);
+}
+
 function launch(params, cb) {
   if (!lunaFn) return (cb || function () {})(false);
   lunaFn('com.webos.applicationManager/launch', { id: APP, params: params || {} }, function (r) {
@@ -474,6 +479,7 @@ module.exports = {
   scope: scope,
   open: open,
   configure: configure,
+  toggleMarkers: toggleMarkers,
   settings: settings,
   allowed: allowed,
   installed: installed,
