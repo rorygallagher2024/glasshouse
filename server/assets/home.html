@@ -2159,7 +2159,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var stageScale = 1;
   var pointing = false;    // the pointer is showing and was used last
   var pointerX = 0, pointerY = 0;
-  var wheelAnchor = null;
+  var wheelFocused = false;
   var hoverKey = null;     // the row the pointer is over
   var glide = null;        // { key, dir, depth } while it rests on an end
 
@@ -2453,7 +2453,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (layout.wheelDirection === 'vertical' && !recents.open) {
       if (finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
           state.arranging || state.rail || state.bar >= 0) return;
-      wheelAnchor = tileAt(target);
+      wheelFocused = true;
       stopPointing();
       landAll();
       return move(d > 0 ? 1 : -1, 0);
@@ -2475,7 +2475,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // open the new highlight even though the old tile is under the cursor.
       var destination = tiles[colOf(key) + (d > 0 ? 1 : -1)];
       if (!destination) return;
-      wheelAnchor = tileAt(target);
+      wheelFocused = true;
       stopPointing();
       hoverTile(destination);
       return;
@@ -4796,7 +4796,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       scheduleBeat(0);
       return;
     }
-    if (e.keyCode !== KEY.ok) wheelAnchor = null;
+    if (e.keyCode !== KEY.ok) wheelFocused = false;
     if (!e.pointer) soundFrom = 'key';
     stopPointing();
     landAll();
@@ -4963,7 +4963,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return null;
   }
   function onPointer(e) {
-    wheelAnchor = null;
+    wheelFocused = false;
     if (pointerOff()) return;
     soundFrom = 'pointer';
     pointerX = e.clientX;
@@ -5023,7 +5023,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function onClick(e) {
     if (!data || !layout || layoutBusy) return;
-    if (pointerOff() || (wheelAnchor && tileAt(e.target) === wheelAnchor)) return clickAsOk();
+    if (pointerOff()) return clickAsOk();
     if (iptv.player.open) return iptv.playerClick(e.target);
     if (iptv.pinpad.open) return;
     if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
@@ -5041,6 +5041,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (recents.open) return recentsClick(e.target);
     if (finder.open) return finderClick(e.target);
+    // Vertical scrolling can put a different tile under a stationary pointer.
+    if (wheelFocused && !state.arranging) return clickAsOk();
     if (!state.arranging && searchOn() && within(e.target, 'rail')) return openSearch();
     var btn = e.target && e.target.id;
     if (BAR.indexOf(btn) !== -1) return pressBar(BAR.indexOf(btn));
@@ -6895,7 +6897,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // every row where it was scrolled, brought to rest where it was headed.
     state.bar = -1;
     rowsToSettle = true;
-    wheelAnchor = null;
+    wheelFocused = false;
     stopPointing();
     landAll();
     for (var key in tracks) {
@@ -6952,7 +6954,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
     if (sub && sub !== document.body) return;
     var tile = tileAt(e.target);
-    if (tile && tile === wheelAnchor) tile = document.querySelector('.row .tile.focus');
+    if (wheelFocused) tile = document.querySelector('.row .tile.focus');
     if (!tile || !/\bha\b/.test(tile.className)) return;
     var id = tile.getAttribute('data-ha');
     var h = findHaTile(id);

@@ -2162,6 +2162,10 @@ async function visitHomeScrolling(browser, base, problems) {
     if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
     await notch(-1);
     if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
+    await notch(1);
+    const inputClick = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
+    await page.evaluate(() => document.querySelector('.row[data-key="app"] .tile[data-c="0"]').click());
+    if ((await inputClick).postDataJSON().id !== 'hdmi1:box') problems.push('Home: vertical wheel click missed the highlighted input');
   } finally { await page.close(); }
 }
 
