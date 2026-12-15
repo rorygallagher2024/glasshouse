@@ -56,7 +56,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 (function () {
   var PORT = 8080;                // tvweb:port
   var BASE = 'http://localhost:' + PORT;
-  var KEY = { ok: 13, back: 461, backspace: 8 };
+  var KEY = { ok: 13, back: 461, backspace: 8, left: 37, up: 38, right: 39, down: 40 };
   var STRIP_MS = 7000;
   var SCOPE_MS = 120000;
   var PANEL_MS = 20000;
@@ -537,6 +537,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var box = $('box');
     box.className = st.corner || 'tr';
     box.style.display = 'block';
+    placeBox();
     $('strip').innerHTML = stripHtml(data.signal);
     $('panel').innerHTML = view === 'full' ? panelHtml(data.signal) : '';
     var cls = [];
@@ -552,6 +553,29 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var d = (shifts % 4);
     var dx = (d === 1 || d === 2) ? 6 : 0, dy = (d === 2 || d === 3) ? 6 : 0;
     $('box').style.margin = mode === 'always' ? dy + 'px ' + dx + 'px' : '0';
+  }
+  // Arrow keys move the box in steps. The first move turns the corner's right/bottom anchor into
+  // left/top, so a later size change (strip to scopes) does not push the box off the screen.
+  var MOVE_STEP = 40, SCREEN_W = 1920, SCREEN_H = 1080, boxAt = null;
+  function clampBox(x, y, w, h) {
+    return { x: Math.max(0, Math.min(SCREEN_W - w, x)), y: Math.max(0, Math.min(SCREEN_H - h, y)) };
+  }
+  function placeBox() {
+    var s = $('box').style;
+    if (!boxAt) { s.left = s.top = s.right = s.bottom = ''; return; }
+    var c = clampBox(boxAt.x, boxAt.y, $('box').offsetWidth, $('box').offsetHeight);
+    boxAt = c;
+    s.left = c.x + 'px'; s.top = c.y + 'px'; s.right = s.bottom = 'auto';
+  }
+  function moveBox(key) {
+    if (view === 'hidden' || $('box').style.display !== 'block') return false;
+    var b = $('box');
+    if (!boxAt) boxAt = { x: b.offsetLeft - (parseInt(b.style.marginLeft, 10) || 0), y: b.offsetTop - (parseInt(b.style.marginTop, 10) || 0) };
+    boxAt = clampBox(boxAt.x + (key === KEY.right ? MOVE_STEP : key === KEY.left ? -MOVE_STEP : 0),
+      boxAt.y + (key === KEY.down ? MOVE_STEP : key === KEY.up ? -MOVE_STEP : 0), b.offsetWidth, b.offsetHeight);
+    placeBox();
+    armIdle();
+    return true;
   }
   function armIdle() {
     clearTimeout(idle);
@@ -634,6 +658,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     else if (k === KEY.back || k === KEY.backspace) view === 'hidden' ? close() : dismiss();
     // OK on the full panel goes on to the first scope, so the scopes stay reachable without a Scopes key.
     else if (k === KEY.ok) view === 'scope' || view === 'full' ? scopePress() : press();
+    else if (k >= KEY.left && k <= KEY.down) { if (!moveBox(k)) return; }
     else return;
     e.preventDefault();
   }, true);
