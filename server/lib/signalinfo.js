@@ -218,7 +218,7 @@ function scopeText() {
     protectedVideo: say.textForLocale('signalInfo.scope.protected', 'Scopes are off where the picture may be protected video.', locale),
     unverified: say.textForLocale('signalInfo.scope.unverified', 'The TV could not confirm that nothing else is capturing, so the scopes wait.', locale),
     noteBase: say.textForLocale('signalInfo.scope.noteBase', 'Of the displayed picture, after the TV’s picture processing.', locale),
-    noteHdr: say.textForLocale('signalInfo.scope.noteHdr', 'HDR values are unverified.', locale),
+    noteHdr: say.textForLocale('signalInfo.scope.noteHdr', 'HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours.', locale),
     notePrimaries: say.textForLocale('signalInfo.scope.notePrimaries', 'Primaries: {primaries}.', locale),
     noteNext: say.textForLocale('signalInfo.scope.noteNext', 'OK shows the next scope.', locale),
     zebraOutside: say.textForLocale('signalInfo.scope.zebraOutside', '{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame.', locale),

@@ -4251,8 +4251,13 @@ Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrot
 * **Time:** the fastest call took 190 ms, so at most about 5 serial captures a second. In this run `VIDEO` was faster than `DISPLAY` (480x270 BMP: 210 ms against 250 to 260 ms; 1920x1080 BMP: 330 to 340 ms against 780 to 810 ms). `DISPLAY` PNG at 1920x1080 took 1,070 ms.
 * **Services:** `com.webos.service.tv.capture` does not exist on this TV.
 * **PicCap:** not installed on this C1, so whether it still works after a capture was not tested (upstream #1754: on a C1 the capture service takes VT_CAPTURE from PicCap).
-* **Not measured:** pixel values, whether `DISPLAY` and `VIDEO` differ in content, and whether HDR content gives usable values. These need a known HDR10 pattern on screen.
-* **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). Whether HDR10 and Dolby Vision captures carry usable values is still to be measured on a TV, with a known pattern for each.
+* **Pixel values (15 December 2026, C1 webOS 6, the CMI Pi's HDMI patterns, 480x270 and 1920x1080 BMP):** `DISPLAY` and `VIDEO` gave the same values (at most 2 codes apart) on every sampled patch. Which stage of the TV's picture processing either taps is not established. The Pi read back SDR, HDR10 (`eotf` 2) and Dolby Vision (`dv_status` 1, `is_std_dovi` 1) as set.
+  * SDR, grey 10/50/75/100 %: 22, 116, 175, 233. The 75 % bars: R (154,28,32), G (87,188,58), B (27,25,162).
+  * HDR10, grey 10/50/75/100 %: 6, 103, 254, 254. The 75 % bars: R (231,0,16), G (19,255,7), B (3,21,245). PQ 75 % and 100 % read the same on this C1.
+  * Dolby Vision, grey 10/50/75/100 %: about 9, 129, 203, 254, a little off neutral at 480x270 (for example 128,131,128). The 75 % bars: R (185,0,0), G (14,239,4), B (0,0,193).
+  * The HDR captures were not checked as PQ code values, so the scopes' PQ decode of them (including CIE xy and gamut zebra) is not validated as a level or colour reading. Only the shape of the waveform and parade is a reasonable read. HLG was not measured.
+* **Other TVs:** only the C1 was tried. Other webOS versions are not tested and are left for the developer.
+* **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). HDR captures are approximate (HDR10 upper greys read the same on this C1), so the scopes keep them with a note saying so.
 
 ## Stored calibration files (rooted LG OLED)
 

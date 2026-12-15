@@ -4257,7 +4257,7 @@
  "signalInfo.scope.protected": {"text": "Scoperna är av där bilden kan vara skyddad video.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "TV:n kunde inte bekräfta att inget annat fångar skärmen, så scoperna väntar.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Av den visade bilden, efter TV:ns bildbehandling.", "from": "Of the displayed picture, after the TV’s picture processing."},
- "signalInfo.scope.noteHdr": {"text": "HDR-värdena är overifierade.", "from": "HDR values are unverified."},
+ "signalInfo.scope.noteHdr": {"text": "HDR-värden är ungefärliga (på en C1 klipps HDR10:s högdagrar). Läs formen, inte exakta nivåer eller färger.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},
  "signalInfo.scope.notePrimaries": {"text": "Primärfärger: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "OK visar nästa scope.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} av {total} punkter ligger utanför BT.709 (cyan) eller P3 (magenta). En stillbild.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},

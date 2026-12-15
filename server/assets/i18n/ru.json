@@ -4248,7 +4248,7 @@
  "signalInfo.scope.protected": {"text": "Скопы отключены там, где изображение может быть защищённым видео.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "Телевизор не смог подтвердить, что экран больше никто не захватывает, поэтому скопы ждут.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Отображаемого изображения, после обработки изображения телевизором.", "from": "Of the displayed picture, after the TV’s picture processing."},
- "signalInfo.scope.noteHdr": {"text": "Значения HDR не проверены.", "from": "HDR values are unverified."},
+ "signalInfo.scope.noteHdr": {"text": "Показания HDR приблизительные (на C1 света HDR10 обрезаются). Смотрите на форму, а не на точные уровни или цвета.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},
  "signalInfo.scope.notePrimaries": {"text": "Первичные цвета: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "OK показывает следующий скоп.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} из {total} точек за пределами BT.709 (голубой) или P3 (пурпурный). Неподвижный кадр.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
