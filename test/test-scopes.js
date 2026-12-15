@@ -80,6 +80,55 @@ assert.deepEqual(fc.bands, [0, fc.edges.length]);
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'HDR10' }).hdr, true);
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'SDR' }).hdr, false);
 
+// Histogram: a two-tone frame fills two luma bins; red lands in the red counts only.
+var hist = scopes.compute('histogram', field(4, 2, function (x) { return x < 2 ? [0, 0, 0] : [255, 255, 255]; }).map(function (row, y) { return y ? row : [[10, 10, 10], [10, 10, 10], [255, 255, 255], [255, 255, 255]]; }), {});
+assert.strictEqual(sum(hist.luma), 8);
+assert.strictEqual(hist.luma[hist.bins - 1], 4, 'white is in the top bin');
+var redHist = scopes.compute('histogram', field(4, 4, [255, 0, 0]), {});
+assert.strictEqual(redHist.r[redHist.bins - 1], 16);
+assert.strictEqual(redHist.g[0], 16);
+assert.strictEqual(sum(redHist.b), 16);
+
+// The RGB overlay carries the three planes, as the parade does.
+assert.strictEqual(scopes.compute('overlay', field(4, 4, [255, 0, 0]), {}).planes.length, 3);
+
+// Vectorscope graticule: 12 targets, red at 100 % is up and left of the centre, 75 % is nearer the centre, and the skin line is at 123 degrees.
+var vec = scopes.compute('vector', field(4, 4, [128, 128, 128]), {});
+assert.strictEqual(vec.targets.length, 12);
+assert.strictEqual(vec.skin, 123);
+function target(name, amp) { return vec.targets.filter(function (t) { return t.name === name && t.amp === amp; })[0]; }
+assert.ok(target('R', 1).x < 0.5 && target('R', 1).y < 0.5, 'red is in the upper left');
+assert.ok(Math.abs(target('R', 0.75).x - 0.5) < Math.abs(target('R', 1).x - 0.5), '75 % is nearer the centre');
+assert.ok(target('B', 1).x > 0.5, 'blue is on the right');
+assert.ok(target('Yl', 1).y > 0.5, 'yellow is on the lower side');
+var angleOfRed = Math.atan2(0.5 - target('R', 1).y, target('R', 1).x - 0.5) * 180 / Math.PI;
+assert.ok(angleOfRed > 95 && angleOfRed < 110, 'red is at about 103 degrees: ' + angleOfRed);
+
+// u'v': D65 white lands near (0.198, 0.468).
+var uv = scopes.compute('cieuv', field(4, 4, [200, 200, 200]), { hdr: 'SDR', colorimetry: 'BT.709' });
+var ui = uv.counts.indexOf(16);
+assert.strictEqual(uv.space, 'uv');
+assert.ok(Math.abs((ui % 80 + 0.5) / 80 * uv.xMax - 0.1978) < 0.01, 'u of white');
+assert.ok(Math.abs((1 - (Math.floor(ui / 80) + 0.5) / 80) * uv.yMax - 0.4683) < 0.01, 'v of white');
+
+// Peak and average level of the frame, as code values and per cent.
+var st = scopes.compute('waveform', field(2, 1, function (x) { return x ? [255, 255, 255] : [0, 0, 1 + 0]; }), {}).stats;
+assert.strictEqual(st.peak, 255);
+assert.strictEqual(st.peakPct, 100);
+assert.strictEqual(st.avg, 128);
+assert.strictEqual(st.avgPct, 50.1);
+assert.deepEqual(st.rgbPeak, [255, 255, 255]);
+
+// One capture feeds several panels; a still scope or a long list is refused.
+var multi = scopes.compute('waveform,histogram,vector,cie', field(4, 4, [90, 120, 200]), {});
+assert.strictEqual(multi.multi, true);
+assert.deepEqual(Object.keys(multi.panels).sort(), ['cie', 'histogram', 'vector', 'waveform']);
+assert.ok(multi.stats && multi.stats.peak > 0);
+assert.strictEqual(scopes.compute('waveform,zebra', field(4, 4, [90, 120, 200]), {}), null);
+assert.strictEqual(scopes.compute('waveform,vector,cie,parade,overlay', field(4, 4, [90, 120, 200]), {}), null);
+assert.strictEqual(scopes.compute('waveform,nope', field(4, 4, [90, 120, 200]), {}), null);
+assert.deepEqual(scopes.compute('waveform,vector', field(4, 4, [0, 0, 0]), {}), { black: true });
+
 // The guard asks fresh, and only an HDMI input with no HDCP link is shown.
 (function () {
   var freshAsked = [];
@@ -153,6 +202,13 @@ scopes.read('waveform', {}, function (r) {
         assert.ok(removed >= 1, 'the capture file is deleted');
         scopes.read('false', {}, function (r5) {
           assert.strictEqual(r5.still, true);
+          var before = calls.length;
+          scopes.read('waveform,vector,cie,histogram', {}, function (rm) {
+            assert.strictEqual(rm.ok, true);
+            assert.strictEqual(rm.still, false);
+            assert.strictEqual(calls.length - before, 1, 'one capture for four panels');
+            assert.strictEqual(Object.keys(rm.data.panels).length, 4);
+          });
           // A TV with neither capture service is not asked again.
           fakeInit(null, function (uri, params, cb) { calls.push(uri); process.nextTick(function () { cb({ returnValue: false, errorText: 'Service does not exist: ' + uri }); }); });
           scopes.read('waveform', {}, function (r6) {

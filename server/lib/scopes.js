@@ -31,7 +31,12 @@ var MIN_GAP_MS = 150;
 var LEVELS = 64;
 var VEC = 64;
 var CIE = 80, CIE_X = 0.8, CIE_Y = 0.9;
-var KINDS = ['waveform', 'parade', 'vector', 'cie', 'false', 'zebra'];
+// u'v' grid (1976 chromaticity), histogram bins, and the most scopes one capture feeds at once.
+var UV = 80, UV_U = 0.65, UV_V = 0.6;
+var HIST_BINS = 128;
+var MAX_PANELS = 4;
+// 'overlay' is the RGB waveform with the three traces in one plot; 'histogram' carries luma and R, G, B counts for every way the page draws it.
+var KINDS = ['waveform', 'overlay', 'parade', 'histogram', 'vector', 'cie', 'cieuv', 'false', 'zebra'];
 var STILL = { 'false': true, zebra: true };
 
 var lunaFn = null;
@@ -120,25 +125,83 @@ function waveform(rows, channel) {
   return { w: width, h: LEVELS, counts: grid };
 }
 
+// Where a colour sits on the vectorscope, as fractions of its width and height (0,0 is the top left).
+function chromaFraction(coef, p) {
+  var y = lumaOf(coef, p);
+  var cb = (p[2] - y) / (2 * (1 - coef[2]));      // -0.5..0.5 of full range
+  var cr = (p[0] - y) / (2 * (1 - coef[0]));
+  return [cb / 255 + 0.5, 0.5 - cr / 255];
+}
+
+// The graticule targets of a colour bar: the primaries and secondaries at 75 % and 100 % amplitude.
+var TARGET_COLOURS = [['R', 1, 0, 0], ['Yl', 1, 1, 0], ['G', 0, 1, 0], ['Cy', 0, 1, 1], ['B', 0, 0, 1], ['Mg', 1, 0, 1]];
+// The skin tone line lies at 123 degrees counter-clockwise from the right-hand (blue) axis, where red is at about 103.
+var SKIN_DEGREES = 123;
+
+function vectorTargets(coef) {
+  var out = [];
+  [0.75, 1].forEach(function (amp) {
+    TARGET_COLOURS.forEach(function (c) {
+      var f = chromaFraction(coef, [c[1] * amp * 255, c[2] * amp * 255, c[3] * amp * 255]);
+      out.push({ name: c[0], amp: amp, x: f[0], y: f[1] });
+    });
+  });
+  return out;
+}
+
 function vector(rows, coef) {
   var grid = new Array(VEC * VEC), i;
   for (i = 0; i < grid.length; i++) grid[i] = 0;
-  var kb = 2 * (1 - coef[2]), kr = 2 * (1 - coef[0]);
   rows.forEach(function (row) {
     row.forEach(function (p) {
-      var y = lumaOf(coef, p);
-      var cb = (p[2] - y) / kb;      // -0.5..0.5 of full range
-      var cr = (p[0] - y) / kr;
-      var gx = Math.min(VEC - 1, Math.max(0, Math.floor((cb / 255 + 0.5) * VEC)));
-      var gy = Math.min(VEC - 1, Math.max(0, Math.floor((0.5 - cr / 255) * VEC)));
+      var f = chromaFraction(coef, p);
+      var gx = Math.min(VEC - 1, Math.max(0, Math.floor(f[0] * VEC)));
+      var gy = Math.min(VEC - 1, Math.max(0, Math.floor(f[1] * VEC)));
       grid[gy * VEC + gx]++;
     });
   });
-  return { w: VEC, h: VEC, counts: grid };
+  return { w: VEC, h: VEC, counts: grid, targets: vectorTargets(coef), skin: SKIN_DEGREES };
 }
 
-function cie(rows, hdr, primaries) {
+// Pixel counts per level of luma, red, green and blue.
+function histogram(rows, coef) {
+  var out = { bins: HIST_BINS, luma: [], r: [], g: [], b: [] }, i;
+  for (i = 0; i < HIST_BINS; i++) { out.luma.push(0); out.r.push(0); out.g.push(0); out.b.push(0); }
+  rows.forEach(function (row) {
+    row.forEach(function (p) {
+      out.luma[level(lumaOf(coef, p), HIST_BINS)]++;
+      out.r[level(p[0], HIST_BINS)]++;
+      out.g[level(p[1], HIST_BINS)]++;
+      out.b[level(p[2], HIST_BINS)]++;
+    });
+  });
+  return out;
+}
+
+// The frame's brightest and average level, as 8-bit code values and per cent. Of the capture, so approximate in HDR.
+function stats(rows, coef) {
+  var peak = 0, total = 0, count = 0, top = [0, 0, 0];
+  rows.forEach(function (row) {
+    row.forEach(function (p) {
+      var l = lumaOf(coef, p);
+      if (l > peak) peak = l;
+      total += l;
+      count++;
+      for (var c = 0; c < 3; c++) if (p[c] > top[c]) top[c] = p[c];
+    });
+  });
+  var avg = count ? total / count : 0;
+  return {
+    peak: Math.round(peak), peakPct: Math.round(peak / 255 * 1000) / 10,
+    avg: Math.round(avg), avgPct: Math.round(avg / 255 * 1000) / 10,
+    rgbPeak: top
+  };
+}
+
+// space 'uv' counts in CIE 1976 u'v', which spaces colours more evenly than xy; anything else is 1931 xy.
+function cie(rows, hdr, primaries, space) {
   var table = linearTable(hdr), m = MATRIX[primaries];
+  if (space === 'uv') return cieUv(rows, table, m);
   var grid = new Array(CIE * CIE), i;
   for (i = 0; i < grid.length; i++) grid[i] = 0;
   rows.forEach(function (row) {
@@ -153,6 +216,23 @@ function cie(rows, hdr, primaries) {
     });
   });
   return { w: CIE, h: CIE, counts: grid, xMax: CIE_X, yMax: CIE_Y };
+}
+
+function cieUv(rows, table, m) {
+  var grid = new Array(UV * UV), i;
+  for (i = 0; i < grid.length; i++) grid[i] = 0;
+  rows.forEach(function (row) {
+    row.forEach(function (p) {
+      var xyz = mul(m, table[p[0]], table[p[1]], table[p[2]]);
+      var den = xyz[0] + 15 * xyz[1] + 3 * xyz[2];
+      if (den < 1e-7) return;
+      var u = 4 * xyz[0] / den, v = 9 * xyz[1] / den;
+      var gx = Math.floor(u / UV_U * UV), gy = Math.floor((1 - v / UV_V) * UV);
+      if (gx < 0 || gx >= UV || gy < 0 || gy >= UV) return;
+      grid[gy * UV + gx]++;
+    });
+  });
+  return { w: UV, h: UV, counts: grid, xMax: UV_U, yMax: UV_V, space: 'uv' };
 }
 
 // Edges of the false colour bands, in per cent of the luma range, bottom to top.
@@ -209,31 +289,64 @@ function isBlack(rows) {
   return true;
 }
 
+// The kinds a multi-scope request names ('waveform,vector'), or null if one is not a live scope or there are too many.
+function kindList(kind) {
+  var names = String(kind).split(',');
+  if (names.length > MAX_PANELS) return null;
+  for (var i = 0; i < names.length; i++) if (KINDS.indexOf(names[i]) === -1 || STILL[names[i]]) return null;
+  return names;
+}
+
+function validKind(kind) {
+  return KINDS.indexOf(kind) !== -1 || (String(kind).indexOf(',') !== -1 && !!kindList(kind));
+}
+
+function computeOne(kind, rows, signal, primaries, coef) {
+  var out;
+  if (kind === 'waveform') out = waveform(rows, function (p) { return lumaOf(coef, p); });
+  else if (kind === 'parade' || kind === 'overlay') {
+    out = { w: rows[0].length, h: LEVELS, planes: [0, 1, 2].map(function (c) {
+      return waveform(rows, function (p) { return p[c]; }).counts;
+    }) };
+  } else if (kind === 'histogram') out = histogram(rows, coef);
+  else if (kind === 'vector') out = vector(rows, coef);
+  else if (kind === 'cie') out = cie(rows, signal.hdr, primaries);
+  else if (kind === 'cieuv') out = cie(rows, signal.hdr, primaries, 'uv');
+  else if (kind === 'false') out = falseColour(rows, coef);
+  else if (kind === 'zebra') out = zebra(rows, signal.hdr, primaries);
+  else return null;
+  return out;
+}
+
 /*
  * The scope for one kind from the captured rows, or { black: true } for a
- * black screen. signal: { hdr, colorimetry }.
+ * black screen. kind may name several, 'waveform,vector': one capture then
+ * feeds every panel, as { multi: true, panels: { kind: data } }. Each result
+ * carries the frame's peak and average level (stats). signal: { hdr, colorimetry }.
  */
 function compute(kind, rows, signal) {
   signal = signal || {};
   if (!rows || !rows.length || !rows[0].length) return null;
+  if (!validKind(kind)) return null;
   if (isBlack(rows)) return { black: true };
   var primaries = primariesOf(signal.colorimetry);
   var coef = LUMA[primaries];
-  var hdr = isHdr(signal.hdr);
-  /** @type {Object} */
   var out;
-  if (kind === 'waveform') out = waveform(rows, function (p) { return lumaOf(coef, p); });
-  else if (kind === 'parade') {
-    out = { w: rows[0].length, h: LEVELS, planes: [0, 1, 2].map(function (c) {
-      return waveform(rows, function (p) { return p[c]; }).counts;
-    }) };
-  } else if (kind === 'vector') out = vector(rows, coef);
-  else if (kind === 'cie') out = cie(rows, signal.hdr, primaries);
-  else if (kind === 'false') out = falseColour(rows, coef);
-  else if (kind === 'zebra') out = zebra(rows, signal.hdr, primaries);
-  else return null;
+  if (KINDS.indexOf(kind) === -1) {
+    out = { multi: true, panels: {} };
+    var names = kindList(kind);
+    for (var i = 0; i < names.length; i++) {
+      var panel = computeOne(names[i], rows, signal, primaries, coef);
+      if (!panel) return null;
+      out.panels[names[i]] = panel;
+    }
+  } else {
+    out = computeOne(kind, rows, signal, primaries, coef);
+    if (!out) return null;
+  }
+  out.stats = stats(rows, coef);
   out.primaries = primaries;
-  out.hdr = hdr;
+  out.hdr = isHdr(signal.hdr);
   return out;
 }
 
@@ -273,7 +386,7 @@ function capture(cb) {
  * @param {function(Object): void} cb
  */
 function read(kind, signal, cb) {
-  if (KINDS.indexOf(kind) === -1) return cb({ ok: false, reason: 'bad' });
+  if (!validKind(kind)) return cb({ ok: false, reason: 'bad' });
   if (available === false || !lunaFn) return cb({ ok: false, reason: 'unsupported' });
   blockedFn(function (busy) {
     if (busy) return cb({ ok: false, reason: 'blocked', busy: busy });

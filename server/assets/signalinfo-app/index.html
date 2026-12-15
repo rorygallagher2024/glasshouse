@@ -31,6 +31,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #scopeview h2{font-size:30px;margin-bottom:8px;font-weight:normal}
 #scopeview .note{font-size:22px;color:#9e9e9e;margin-top:8px;max-width:760px;white-space:normal}
 #scopeview .msg{font-size:28px;padding:40px 0;max-width:760px;white-space:normal}
+#scopeview .readout{font-size:24px;margin-top:6px;color:#e0e0e0}
 #scopecanvas{display:block;background:#000;border:1px solid #444}
 #still{position:absolute;left:0;top:0;display:none}
 #panel h2{font-size:34px;margin-bottom:10px;font-weight:normal}
@@ -39,7 +40,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <body>
 <canvas id="still" width="1920" height="1080"></canvas>
 <canvas id="markers" width="1920" height="1080"></canvas>
-<div id="box"><div id="strip"></div><div id="panel"></div><div id="scopeview"><h2 id="scopetitle"></h2><canvas id="scopecanvas" width="640" height="384"></canvas><div class="msg" id="scopemsg"></div><div class="note" id="scopenote"></div></div></div>
+<div id="box"><div id="strip"></div><div id="panel"></div><div id="scopeview"><h2 id="scopetitle"></h2><canvas id="scopecanvas" width="640" height="384"></canvas><div class="readout" id="scopereadout"></div><div class="msg" id="scopemsg"></div><div class="note" id="scopenote"></div></div></div>
 <script>
 /*
  * The signal info overlay (lib/signalinfo.js): a strip over the picture with
@@ -217,16 +218,31 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
    * colour and gamut zebra are one still frame.
    */
   var SCOPES = [
-    { kind: 'waveform' },
-    { kind: 'parade' },
-    { kind: 'vector' },
-    { kind: 'cie' },
-    { kind: 'false', still: true },
-    { kind: 'zebra', still: true }
+    { kind: 'waveform', name: 'waveform' },
+    { kind: 'overlay', name: 'overlay' },
+    { kind: 'parade', name: 'parade' },
+    { kind: 'histogram', name: 'histogram', mode: 'luma' },
+    { kind: 'histogram', name: 'histogramRgb', mode: 'rgb' },
+    { kind: 'histogram', name: 'histogramStack', mode: 'stack' },
+    { kind: 'vector', name: 'vector' },
+    { kind: 'cie', name: 'cie' },
+    { kind: 'cieuv', name: 'cieuv' },
+    { kind: 'false', name: 'false', still: true },
+    { kind: 'zebra', name: 'zebra', still: true }
   ];
+  // The 2-up and 4-up layouts: one capture feeds every panel. Panels are laid out in two columns.
+  var LAYOUTS = {
+    2: { cols: 2, rows: 1, panels: [{ kind: 'waveform', name: 'waveform' }, { kind: 'vector', name: 'vector' }] },
+    4: { cols: 2, rows: 2, panels: [{ kind: 'waveform', name: 'waveform' }, { kind: 'histogram', name: 'histogram', mode: 'luma' }, { kind: 'vector', name: 'vector' }, { kind: 'cie', name: 'cie' }] }
+  };
+  var PANEL_W = 480, PANEL_H = 288, SINGLE_W = 640, SINGLE_H = 384;
+  var KEY_BLUE = 406;
   // The words come with each scope, in the TV's menu language; English until the first arrives.
   var ENGLISH = {
     title: '{scope} – of the displayed picture', waveform: 'Luma waveform', parade: 'RGB parade', vector: 'Vectorscope', cie: 'CIE xy',
+    cieuv: 'CIE u′v′', overlay: 'RGB waveform', histogram: 'Luma histogram', histogramRgb: 'RGB histogram', histogramStack: 'RGB histogram, stacked',
+    multi: 'Scopes, {n} at once', readout: 'Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255',
+    noteLayout: 'Blue shows 2 or 4 scopes at once.', noteMulti: 'OK returns to one scope. Blue changes the layout.',
     'false': 'False colour', zebra: 'Gamut zebra', capturing: 'Capturing…',
     black: 'The picture is black, or protected video, which captures black.',
     game: 'Scopes are off in game mode.', piccap: 'PicCap is capturing the screen, so the scopes wait.',
@@ -240,6 +256,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     falseBands: 'A still frame. Bands in per cent of the luma range: {edges}.'
   };
   var words = ENGLISH;
+  var layout = 1;
   function say(key, vars) {
     var s = words[key] || ENGLISH[key] || '';
     for (var name in vars) if (vars.hasOwnProperty(name)) s = s.split('{' + name + '}').join(vars[name]);
@@ -254,6 +271,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     { name: 'P3', colour: '#ffd54a', pts: [[0.68, 0.32], [0.265, 0.69], [0.15, 0.06]] },
     { name: '2020', colour: '#4fc3f7', pts: [[0.708, 0.292], [0.170, 0.797], [0.131, 0.046]] }
   ];
+  var D65 = [0.3127, 0.3290];
+  var TARGET_COLOURS = { R: '#ff5252', Yl: '#ffeb3b', G: '#69f0ae', Cy: '#18ffff', B: '#448aff', Mg: '#ff4081' };
 
   function stopScope() {
     scopeToken++;
@@ -272,59 +291,136 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
     }
   }
-  function graticule(ctx, x0, w, h) {
+  // Text is sized to the panel, so a quarter of the window stays readable.
+  function fontSize(h) { return Math.round(h / 24); }
+  function percentLines(ctx, x0, w, h) {
     ctx.strokeStyle = 'rgba(255,255,255,.35)';
     ctx.fillStyle = 'rgba(255,255,255,.6)';
-    ctx.font = '16px sans-serif';
+    ctx.font = fontSize(h) + 'px sans-serif';
     ctx.lineWidth = 1;
     for (var i = 0; i <= 4; i++) {
       var y = Math.round(h - i * h / 4) - 0.5;
       ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
-      ctx.fillText(String(i * 25), x0 + 4, Math.max(14, y - 3));
+      ctx.fillText((i * 25) + ' %', x0 + 4, Math.max(fontSize(h) - 2, y - 3));
     }
   }
-  function drawWaveform(ctx, d) {
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
-    paintCounts(ctx, d.counts, d.w, d.h, 0, 0, 640 / d.w, 384 / d.h, '120,255,120', 0.35);
-    graticule(ctx, 0, 640, 384);
+  function drawWaveform(ctx, d, w, h) {
+    paintCounts(ctx, d.counts, d.w, d.h, 0, 0, w / d.w, h / d.h, '120,255,120', 0.35);
+    percentLines(ctx, 0, w, h);
   }
-  function drawParade(ctx, d) {
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
+  // The three traces in one plot: where they overlap the colours add, so a neutral grey reads as white.
+  function drawOverlay(ctx, d, w, h) {
+    var colours = ['255,60,60', '60,255,60', '70,110,255'];
+    ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < 3; i++) paintCounts(ctx, d.planes[i], d.w, d.h, 0, 0, w / d.w, h / d.h, colours[i], 0.35);
+    ctx.globalCompositeOperation = 'source-over';
+    percentLines(ctx, 0, w, h);
+  }
+  function drawParade(ctx, d, w, h) {
     var colours = ['255,70,70', '70,255,70', '90,130,255'];
-    var wide = 640 / 3;
-    for (var i = 0; i < 3; i++) paintCounts(ctx, d.planes[i], d.w, d.h, i * wide, 0, wide / d.w, 384 / d.h, colours[i], 0.35);
-    graticule(ctx, 0, 640, 384);
+    var wide = w / 3;
+    for (var i = 0; i < 3; i++) paintCounts(ctx, d.planes[i], d.w, d.h, i * wide, 0, wide / d.w, h / d.h, colours[i], 0.35);
+    percentLines(ctx, 0, w, h);
   }
-  function drawVector(ctx, d) {
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
-    var size = 384, cell = size / d.w, ox = (640 - size) / 2, c = size / 2;
+  // Bars for one list of counts in a band; the height follows the square root, so a big black or white spike does not hide the rest.
+  function bars(ctx, counts, x0, y0, w, h, colour) {
+    var max = 0, i;
+    for (i = 0; i < counts.length; i++) if (counts[i] > max) max = counts[i];
+    if (!max) return;
+    var bw = w / counts.length;
+    ctx.fillStyle = colour;
+    for (i = 0; i < counts.length; i++) {
+      if (!counts[i]) continue;
+      var bh = Math.max(1, Math.sqrt(counts[i] / max) * h);
+      ctx.fillRect(x0 + i * bw, y0 + h - bh, Math.ceil(bw), bh);
+    }
+  }
+  function drawHistogram(ctx, d, w, h, mode) {
+    var i, fs = fontSize(h);
+    if (mode === 'stack') {
+      var names = [['luma', 'rgba(220,220,220,.9)'], ['r', 'rgba(255,70,70,.9)'], ['g', 'rgba(70,255,70,.9)'], ['b', 'rgba(90,130,255,.9)']];
+      var band = h / 4;
+      for (i = 0; i < 4; i++) {
+        bars(ctx, d[names[i][0]], 0, i * band, w, band - 2, names[i][1]);
+        ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(0, (i + 1) * band - 1, w, 1);
+      }
+    } else if (mode === 'rgb') {
+      ctx.globalCompositeOperation = 'lighter';
+      bars(ctx, d.r, 0, 0, w, h, 'rgba(255,40,40,.7)');
+      bars(ctx, d.g, 0, 0, w, h, 'rgba(40,255,40,.7)');
+      bars(ctx, d.b, 0, 0, w, h, 'rgba(60,90,255,.7)');
+      ctx.globalCompositeOperation = 'source-over';
+    } else bars(ctx, d.luma, 0, 0, w, h, 'rgba(230,230,230,.9)');
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = fs + 'px sans-serif'; ctx.lineWidth = 1;
+    for (i = 0; i <= 4; i++) {
+      var x = Math.round(i * w / 4) - 0.5;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      ctx.fillText((i * 25) + ' %', i === 4 ? x - fs * 2.6 : x + 3, h - 4);
+    }
+  }
+  function drawVector(ctx, d, w, h) {
+    var size = Math.min(w, h), cell = size / d.w, ox = (w - size) / 2, c = size / 2, fs = fontSize(h);
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(ox + c, c, c - 2, 0, 6.2832); ctx.stroke();
     ctx.beginPath(); ctx.arc(ox + c, c, (c - 2) / 2, 0, 6.2832); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(ox + c, 0); ctx.lineTo(ox + c, size); ctx.moveTo(ox, c); ctx.lineTo(ox + size, c); ctx.stroke();
+    // The skin tone line, from the centre out at its angle.
+    var a = (d.skin || 123) * Math.PI / 180;
+    ctx.strokeStyle = 'rgba(255,183,77,.9)';
+    ctx.beginPath(); ctx.moveTo(ox + c, c); ctx.lineTo(ox + c + Math.cos(a) * (c - 2), c - Math.sin(a) * (c - 2)); ctx.stroke();
     paintCounts(ctx, d.counts, d.w, d.h, ox, 0, cell, cell, '120,255,255', 0.4);
+    // Targets of the 75 % (small box) and 100 % (large box) primaries and secondaries.
+    ctx.font = fs + 'px sans-serif';
+    var targets = d.targets || [];
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i], tx = ox + t.x * size, ty = t.y * size, half = t.amp === 1 ? fs * 0.7 : fs * 0.4;
+      ctx.strokeStyle = TARGET_COLOURS[t.name] || '#fff';
+      ctx.strokeRect(Math.round(tx - half) + 0.5, Math.round(ty - half) + 0.5, Math.round(half * 2), Math.round(half * 2));
+      if (t.amp === 1) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(t.name, tx + half + 2, ty - half); }
+    }
   }
-  function drawCie(ctx, d) {
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
-    var size = 384, ox = (640 - size) / 2;
-    var sx = size / d.xMax, sy = size / d.yMax;
-    function px(p) { return [ox + p[0] * sx, size - p[1] * sy]; }
+  // 1931 xy to 1976 u′v′.
+  function toUv(p) {
+    var den = -2 * p[0] + 12 * p[1] + 3;
+    return [4 * p[0] / den, 9 * p[1] / den];
+  }
+  function drawCie(ctx, d, w, h) {
+    var size = Math.min(w, h), ox = (w - size) / 2, fs = fontSize(h);
+    var sx = size / d.xMax, sy = size / d.yMax, uv = d.space === 'uv';
+    function px(p) { var q = uv ? toUv(p) : p; return [ox + q[0] * sx, size - q[1] * sy]; }
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255,255,255,.4)';
     ctx.beginPath();
     for (var i = 0; i < LOCUS.length; i++) { var q = px(LOCUS[i]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
     ctx.closePath(); ctx.stroke();
     paintCounts(ctx, d.counts, d.w, d.h, ox, 0, size / d.w, size / d.h, '255,255,255', 0.5);
-    ctx.font = '16px sans-serif';
+    ctx.font = fs + 'px sans-serif';
     for (var t = 0; t < TRIANGLES.length; t++) {
       ctx.strokeStyle = TRIANGLES[t].colour; ctx.fillStyle = TRIANGLES[t].colour;
       ctx.beginPath();
       for (var k = 0; k < 3; k++) { var v = px(TRIANGLES[t].pts[k]); if (k) ctx.lineTo(v[0], v[1]); else ctx.moveTo(v[0], v[1]); }
       ctx.closePath(); ctx.stroke();
-      ctx.fillText(TRIANGLES[t].name, ox + size - 70, 20 + t * 20);
+      ctx.fillText(TRIANGLES[t].name, ox + size - fs * 4, fs + 4 + t * (fs + 4));
     }
-    var w = px([0.3127, 0.3290]);
-    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(w[0], w[1], 4, 0, 6.2832); ctx.stroke();
+    // The D65 white point: a ring with a cross.
+    var wp = px(D65), r = Math.max(4, fs / 3);
+    ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(wp[0], wp[1], r, 0, 6.2832); ctx.moveTo(wp[0] - r * 2, wp[1]); ctx.lineTo(wp[0] + r * 2, wp[1]); ctx.moveTo(wp[0], wp[1] - r * 2); ctx.lineTo(wp[0], wp[1] + r * 2); ctx.stroke();
+    ctx.fillText('D65', wp[0] + r * 2 + 2, wp[1] - 2);
+  }
+  // One panel at (x, y) of w by h in the scope canvas, clipped to it.
+  function drawPanel(ctx, spec, d, x, y, w, h) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    if (spec.kind === 'waveform') drawWaveform(ctx, d, w, h);
+    else if (spec.kind === 'overlay') drawOverlay(ctx, d, w, h);
+    else if (spec.kind === 'parade') drawParade(ctx, d, w, h);
+    else if (spec.kind === 'histogram') drawHistogram(ctx, d, w, h, spec.mode);
+    else if (spec.kind === 'vector') drawVector(ctx, d, w, h);
+    else drawCie(ctx, d, w, h);
+    ctx.restore();
   }
   function drawStill(d, kind) {
     var cv = $('still'), ctx = cv.getContext('2d');
@@ -355,11 +451,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (r.signal && r.signal.colorimetry) parts.push(say('notePrimaries', { primaries: r.data.primaries.replace('bt', 'BT.') }));
     return parts.join(' ');
   }
+  // The canvas takes the size of its layout; setting the size clears it, so it is set only when it changes.
+  function sizeCanvas() {
+    var cv = $('scopecanvas'), lay = LAYOUTS[layout];
+    var w = lay ? lay.cols * PANEL_W : SINGLE_W, h = lay ? lay.rows * PANEL_H : SINGLE_H;
+    if (cv.width !== w) cv.width = w;
+    if (cv.height !== h) cv.height = h;
+  }
+  function kindsAsked(spec) {
+    if (!LAYOUTS[layout]) return spec.kind;
+    var names = [], panels = LAYOUTS[layout].panels;
+    for (var i = 0; i < panels.length; i++) if (names.indexOf(panels[i].kind) === -1) names.push(panels[i].kind);
+    return names.join(',');
+  }
   function showScope(r, spec) {
-    var ctx = $('scopecanvas').getContext('2d');
-    var cv = $('scopecanvas');
+    var cv = $('scopecanvas'), ctx = cv.getContext('2d');
     if (r && r.text) words = r.text;
-    $('scopetitle').textContent = say('title', { scope: say(spec.kind) });
+    var lay = LAYOUTS[layout];
+    $('scopetitle').textContent = say('title', { scope: lay ? say('multi', { n: lay.panels.length }) : say(spec.name) });
+    $('scopereadout').textContent = '';
     if (!r || r.ok === false || (r.data && r.data.black)) {
       cv.style.display = 'none';
       $('scopemsg').textContent = r && r.data && r.data.black ? say('black') :
@@ -370,23 +480,26 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     cv.style.display = 'block';
     $('scopemsg').textContent = '';
     var d = r.data;
-    if (spec.kind === 'waveform') drawWaveform(ctx, d);
-    else if (spec.kind === 'parade') drawParade(ctx, d);
-    else if (spec.kind === 'vector') drawVector(ctx, d);
-    else if (spec.kind === 'cie') drawCie(ctx, d);
-    else {
+    sizeCanvas();
+    if (lay) {
+      for (var i = 0; i < lay.panels.length; i++) {
+        var p = lay.panels[i];
+        if (d.panels && d.panels[p.kind]) drawPanel(ctx, p, d.panels[p.kind], (i % lay.cols) * PANEL_W, Math.floor(i / lay.cols) * PANEL_H, PANEL_W, PANEL_H);
+      }
+    } else if (spec.still) {
       drawStill(d, spec.kind);
       cv.style.display = 'none';
       $('scopemsg').textContent = spec.kind === 'zebra' ?
         (d.outside ? say('zebraOutside', { n: d.outside, total: d.flags.length }) : say('zebraNone')) :
         say('falseBands', { edges: d.edges.join(', ') });
-    }
-    $('scopenote').textContent = scopeNote(r) + (spec.still ? '' : ' ' + say('noteNext'));
+    } else drawPanel(ctx, spec, d, 0, 0, SINGLE_W, SINGLE_H);
+    if (d.stats) $('scopereadout').textContent = say('readout', { peak: d.stats.peak, peakPct: d.stats.peakPct, avg: d.stats.avg, avgPct: d.stats.avgPct });
+    $('scopenote').textContent = scopeNote(r) + (spec.still ? '' : ' ' + (lay ? say('noteMulti') : say('noteNext') + ' ' + say('noteLayout')));
     return true;
   }
   function scopeTick() {
     var token = ++scopeToken, spec = SCOPES[scopeIndex];
-    getJson(BASE + '/api/signalinfo/scope?kind=' + spec.kind, function (r) {
+    getJson(BASE + '/api/signalinfo/scope?kind=' + kindsAsked(spec), function (r) {
       if (closing || token !== scopeToken || view !== 'scope') return;
       if (r && r.reason === 'off') return close();
       var good = showScope(r, spec);
@@ -397,11 +510,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function startScope() {
     var spec = SCOPES[scopeIndex];
     stopScope();
-    $('scopetitle').textContent = say(spec.kind);
+    $('scopetitle').textContent = say(spec.name);
     $('scopemsg').textContent = say('capturing');
     $('scopenote').textContent = '';
+    $('scopereadout').textContent = '';
     $('scopecanvas').style.display = 'none';
     scopeTick();
+  }
+  // The Blue key: one scope, then 2-up, then 4-up. A still frame has only the one.
+  function cycleLayout() {
+    if (view !== 'scope' || SCOPES[scopeIndex].still) return false;
+    layout = layout === 1 ? 2 : layout === 2 ? 4 : 1;
+    startScope();
+    return true;
   }
 
   function draw() {
@@ -435,7 +556,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function setView(v) {
     view = v;
-    if (v !== 'scope') stopScope();
+    if (v !== 'scope') { stopScope(); layout = 1; }
     draw();
     armIdle();
     if (v === 'scope') startScope();
@@ -478,6 +599,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function scopePress() {
     if (view === 'hidden') return load(function () { scopeIndex = 0; setView('scope'); });
     if (view !== 'scope') { scopeIndex = 0; return setView('scope'); }
+    // In 2-up or 4-up, OK goes back to one scope; the next press shows the next.
+    if (layout !== 1) { layout = 1; return setView('scope'); }
     if (scopeIndex < SCOPES.length - 1) { scopeIndex++; return setView('scope'); }
     if (mode === 'always') return setView('strip');
     dismiss();
@@ -502,7 +625,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
-    if (k === KEY.back || k === KEY.backspace) view === 'hidden' ? close() : dismiss();
+    if (k === KEY_BLUE) { if (!cycleLayout()) return; }
+    else if (k === KEY.back || k === KEY.backspace) view === 'hidden' ? close() : dismiss();
     // OK on the full panel goes on to the first scope, so the scopes stay reachable without a Scopes key.
     else if (k === KEY.ok) view === 'scope' || view === 'full' ? scopePress() : press();
     else return;
