@@ -17,6 +17,38 @@ var MAX_FILE_READ = 512 * 1024; // 512 KB tail read
 var POWER_TIMEOUT_LOG = '/mnt/lg/cmn_data/tvpower/timeout.log';
 var POWER_TIMEOUT_READ = 32 * 1024;
 
+// A suspended TV can resume after the deadline without running any timers.
+var debugUntil = 0;
+var debugWindow = 0;
+var debugCount = 0;
+
+function setDebugMinutes(minutes, now) {
+  if (minutes !== 0 && minutes !== 30 && minutes !== 120) return false;
+  debugUntil = minutes ? now + minutes * 60000 : 0;
+  debugWindow = now;
+  debugCount = 0;
+  return true;
+}
+
+function debugRemaining(now) {
+  return Math.max(0, debugUntil - now);
+}
+
+// Bound service chatter without dropping normal log entries or key timings.
+function sampleDebugCall(at) {
+  if (!debugUntil) return false;
+  var now = typeof at === 'number' ? at : Date.now();
+  if (!debugRemaining(now)) {
+    debugUntil = 0;
+    return false;
+  }
+  if (now - debugWindow >= 1000 || now < debugWindow) {
+    debugWindow = now;
+    debugCount = 0;
+  }
+  return ++debugCount <= 2;
+}
+
 function getTvwebLogPath() {
   return process.env.TVWEB_LOG || '/var/lib/tvweb/tvweb.log';
 }
@@ -575,6 +607,9 @@ function shouldLog(levelTag, configuredLevel) {
 
 module.exports = {
   getLogs: getLogs,
+  debugRemaining: debugRemaining,
+  setDebugMinutes: setDebugMinutes,
+  sampleDebugCall: sampleDebugCall,
   getPowerTimeouts: getPowerTimeouts,
   POWER_TIMEOUT_LOG: POWER_TIMEOUT_LOG,
   readLines: readLines,

@@ -44,6 +44,26 @@ function createMockRes(cb) {
   return res;
 }
 
+(function testDebugAccess() {
+  var logs = require('../server/lib/logs');
+  function check(enabled, fixed, minutes, expected) {
+    routes.init({ config: { allowControl: enabled, web: { enabled: false } }, logs: logs, debugConfigured: fixed });
+    var req = createMockReq({ method: 'POST', url: '/api/logs/debug', headers: { 'content-type': 'application/json' } });
+    var res = createMockRes();
+    routes.handleRequest(req, res);
+    req.emit('data', JSON.stringify({ minutes: minutes }));
+    req.emit('end');
+    assert.strictEqual(res.statusCode, expected);
+  }
+  check(false, false, 30, 403);
+  check(true, true, 30, 403);
+  check(true, false, 999, 400);
+  check(true, false, 30, 200);
+  assert.ok(logs.debugRemaining(Date.now()) > 0);
+  check(true, false, 0, 200);
+  assert.strictEqual(logs.debugRemaining(Date.now()), 0);
+})();
+
 // 1. Constants and exports integrity
 (function testExports() {
   assert.strictEqual(typeof routes.init, 'function');
