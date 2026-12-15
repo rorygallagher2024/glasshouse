@@ -4121,6 +4121,7 @@
  "signalInfo.scope.protected": {"text": "A scope-ok ki vannak kapcsolva, ahol a kép védett videó lehet.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "A TV nem tudta megerősíteni, hogy más nem rögzít, ezért a scope-ok várnak.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "A megjelenített képről, a TV képfeldolgozása után.", "from": "Of the displayed picture, after the TV’s picture processing."},
+ "signalInfo.scope.noteHdr": {"text": "A HDR-értékek hozzávetőlegesek (C1-en a HDR10 fényei levágódnak). Az alakot olvasd, ne a pontos szinteket vagy színeket.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},
  "signalInfo.scope.notePrimaries": {"text": "Alapszínek: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "Az OK a következő scope-ot mutatja.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{total} pontból {n} a BT.709 (cián) vagy a P3 (magenta) tartományán kívül van. Állókép.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},

@@ -4123,6 +4123,7 @@
  "signalInfo.scope.protected": {"text": "Các scope bị tắt khi hình ảnh có thể là video được bảo vệ.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "TV không thể xác nhận không có gì khác đang chụp màn hình nên các scope chờ.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Của hình ảnh đang hiển thị, sau khi TV xử lý hình ảnh.", "from": "Of the displayed picture, after the TV’s picture processing."},
+ "signalInfo.scope.noteHdr": {"text": "Số đo HDR chỉ gần đúng (trên C1, vùng sáng HDR10 bị cắt). Hãy xem hình dạng, không phải mức hay màu chính xác.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},
  "signalInfo.scope.notePrimaries": {"text": "Màu cơ bản: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "OK hiển thị scope tiếp theo.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} trên {total} điểm nằm ngoài BT.709 (cyan) hoặc P3 (magenta). Khung hình tĩnh.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},

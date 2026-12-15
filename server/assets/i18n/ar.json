@@ -4107,6 +4107,7 @@
  "signalInfo.scope.protected": {"text": "المقاييس متوقفة حيث قد تكون الصورة فيديو محميًا.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "تعذر على التلفزيون التأكد من عدم وجود التقاط آخر، لذا تنتظر المقاييس.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "للصورة المعروضة، بعد معالجة الصورة في التلفزيون.", "from": "Of the displayed picture, after the TV’s picture processing."},
+ "signalInfo.scope.noteHdr": {"text": "قراءات HDR تقريبية (على C1 تُقصّ الإضاءات العالية في HDR10). اقرأ الشكل لا المستويات أو الألوان الدقيقة.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},
  "signalInfo.scope.notePrimaries": {"text": "الألوان الأساسية: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "يعرض OK المقياس التالي.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} من {total} نقطة خارج BT.709 (سماوي) أو P3 (ماجنتا). إطار ثابت.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
