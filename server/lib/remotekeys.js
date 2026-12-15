@@ -199,7 +199,7 @@ var HOME_GUIDE = 'action:homeGuide';
  * remapped Green key no longer reaches LG's 7-press counter, so this puts it
  * on any key (#832).
  */
-var SIGNAL_INFO = 'action:signalInfo';
+var SIGNAL_INFO_ACTION = 'action:signalInfo';
 var SIGNAL_INFO_APP = 'com.webos.app.tvhotkey';
 var reportedButtons = require('./remotebuttons').buttonNames;
 
@@ -1063,7 +1063,7 @@ function filterSource() {
     // webOS 4 uses Glasshouse Home's standalone app, named by the Home key.
     '                applicationManager.launch(glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
     '            }',
-    '        } else if (id === ' + JSON.stringify(SIGNAL_INFO) + ') {',
+    '        } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
     '            if (pressed && !autoRepeat) {',
     '                console.info("glasshouse keyfilter: key", key, "opens LG\'s signal info");',
     '                applicationManager.launch(' + JSON.stringify(SIGNAL_INFO_APP) + ', JSON.stringify({ "activateType": "freesync-info" }));',
@@ -2287,7 +2287,7 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
-  out.push({ id: SIGNAL_INFO, title: msg('srv.remoteKeys.signalInfoAction', 'Signal info (VRR, HDMI)'), kind: 'action' });
+  out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'Signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'action' });
   return out;
 }

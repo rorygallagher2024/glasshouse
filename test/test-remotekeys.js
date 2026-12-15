@@ -647,6 +647,36 @@ step(function (next) {
   }));
 });
 
+// Glasshouse's own signal info overlay and LG's are two choices with their own
+// ids: a key set to the overlay opens it, not LG's.
+step(function (next) {
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir,
+            signalInfoAllowed: function () { return true; },
+            signalInfoApp: function (action, cb) { cb({ ok: true }); } });
+  rk.getRemoteKeys(guard(function (r) {
+    var overlay = r.choices.filter(function (c) { return c.id === 'com.tvweb.signalinfo'; });
+    var lg = r.choices.filter(function (c) { return c.id === 'action:signalInfo'; });
+    assert.strictEqual(overlay.length, 1, 'the overlay is offered under its app id');
+    assert.strictEqual(overlay[0].kind, 'app');
+    assert.strictEqual(lg.length, 1);
+    assert.strictEqual(lg[0].kind, 'action');
+    rk.setRemoteKey('red', 'open', 'com.tvweb.signalinfo', guard(function (s) {
+      assert.strictEqual(s.ok, true);
+      assert.strictEqual(rk.opensSignalInfo(), true);
+      var f = loadFilter();
+      var before = f.launched.length;
+      f.handle(1004, true, false);
+      f.handle(1004, false, false);
+      assert.ok(!f.launched.slice(before).some(function (l) { return l.id === 'com.webos.app.tvhotkey'; }), 'not LG\'s overlay');
+      rk.setRemoteKey('red', 'lg', '', guard(function () {
+        assert.strictEqual(rk.opensSignalInfo(), false);
+        console.log('  ✓ Glasshouse\'s signal info overlay and LG\'s are separate choices');
+        next();
+      }));
+    }));
+  }));
+});
+
 // The Guide key can open Glasshouse Home's Internet TV guide, where Home is on
 // with a playlist: Home opens as the Home key opens it, asked for its guide.
 step(function (next) {
