@@ -4439,7 +4439,7 @@ function beat(body) {
   checkWallVideoOutput();
   checkSaverTimer();
   return { ok: true, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
-           build: buildId, wallpapers: wallpapers.status(),
+           build: buildId, wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
            layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined,
            // So a push shows within a heartbeat rather than at the next poll.
            weather: currentWeather(), remoteBattery: remoteBatteryBadge(), info: currentInfo(), board: currentBoard(), news: currentNews() };
@@ -5732,7 +5732,7 @@ module.exports = {
   setNewsFeeds: setNewsFeeds,
 
   viewInFront: viewInFront,
-  wheelActive: function () { return powerActive && viewInFront() && !config.showPointer && !viewCovered(); },
+  wheelActive: function () { return powerActive && viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered(); },
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,

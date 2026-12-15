@@ -81,9 +81,10 @@ socket is reused for later requests and closed when the server stops. No input
 device, setting or persistent file is created. Successful pointer input also
 dismisses a Glasshouse screen saver, as movement of the Magic Remote does.
 
-With the pointer off, the existing remote reader sends wheel turns to
-Glasshouse Home over a local event stream while Home is in front. It
-does not inject keys into other apps.
+The existing remote reader forwards wheel turns over a local event
+stream while Glasshouse Home is in front with the pointer off, or while
+Minimal or a launcher using `Glasshouse.onWheel` is in front. It does
+not inject keys into other apps.
 
 ## Files and startup
 

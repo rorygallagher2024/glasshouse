@@ -2172,16 +2172,15 @@ async function visitHomeScrolling(browser, base, problems) {
 async function visitMinimalWheel(browser, base, problems) {
   const page = await browser.newPage();
   try {
-    await page.addInitScript(() => {
-      window.t = (key, fallback) => fallback;
-      window.Glasshouse = {
-        catalogue: cb => cb(null, { wheelDirection: location.search.slice(1),
-          apps: [{ title: 'First' }, { title: 'Second' }], inputs: [{ title: 'HDMI' }] }),
-        onChanged() {}, onCovered() {}, onHome() {}
-      };
-    });
+    const kit = fs.readFileSync(path.join(__dirname, '../server/assets/home-kit.js'), 'utf8');
+    let wheelDirection;
+    await page.route('**/api/home/**', route => route.fulfill({ json: { ok: true, wheelDirection,
+      layout: { wheelDirection }, apps: [{ title: 'First' }, { title: 'Second' }], devices: [{ name: 'HDMI' }] } }));
+    await page.addInitScript({ content: kit });
     for (const direction of ['horizontal', 'vertical']) {
+      wheelDirection = direction;
       await page.goto(base + '/assets/home-minimal.html?' + direction);
+      await page.waitForSelector('#items .on');
       const titles = await page.evaluate(() => [1, -1].map(deltaY => {
         document.dispatchEvent(new WheelEvent('wheel', { deltaY }));
         return document.querySelector('#items .on').textContent;
