@@ -1007,4 +1007,7 @@ color spaces match and no `colorSpace` is supplied.
 
 `test-signalinfo.js` checks what the signal info overlay shows from a C4's HDR10 reading (the fields, a source with no MaxCLL or MaxFALL, a reading with nothing in it), its settings and refused values (the marker settings too), that its app goes on and off with the switch or the markers, that the markers alone are kept up with no strip asked for and stays while a key opens it, that the Markers key's switch turns them on and off, that nothing opens where it is not offered, and that Auto launches the overlay on a change of signal only, not on the first reading, the same reading, with a screen saver running or in Off.
 
+`test-signalinfo-move.js` checks that the signal overlay's arrow-key move (the page's own
+`clampBox`) keeps the box inside the 1920x1080 screen, including a box wider than the screen.
+
 `test-scopes.js` checks what each scope counts from a captured frame (a grey ramp on the waveform, red on the parade and vectorscope, white on the CIE white point, a 2020 green outside 709 and P3 on the gamut zebra, the false colour bands, a black screen), that no capture is taken in game mode, beside PicCap or Hue Sync (each asked afresh), from an app or an HDCP link, or where that cannot be read, that the capture is a `VIDEO` BMP and is deleted, and that a TV with no capture service is not asked again.

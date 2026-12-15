@@ -499,6 +499,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     } else drawPanel(ctx, spec, d, 0, 0, SINGLE_W, SINGLE_H);
     if (d.stats) $('scopereadout').textContent = say('readout', { peak: d.stats.peak, peakPct: d.stats.peakPct, avg: d.stats.avg, avgPct: d.stats.avgPct });
     $('scopenote').textContent = scopeNote(r) + (spec.still ? '' : ' ' + (lay ? say('noteMulti') : say('noteNext') + ' ' + say('noteLayout')));
+    placeBox(); // the canvas and note may have changed the box's size
     return true;
   }
   function scopeTick() {
@@ -537,7 +538,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var box = $('box');
     box.className = st.corner || 'tr';
     box.style.display = 'block';
-    placeBox();
     $('strip').innerHTML = stripHtml(data.signal);
     $('panel').innerHTML = view === 'full' ? panelHtml(data.signal) : '';
     var cls = [];
@@ -553,6 +553,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var d = (shifts % 4);
     var dx = (d === 1 || d === 2) ? 6 : 0, dy = (d === 2 || d === 3) ? 6 : 0;
     $('box').style.margin = mode === 'always' ? dy + 'px ' + dx + 'px' : '0';
+    placeBox();
   }
   // Arrow keys move the box in steps. The first move turns the corner's right/bottom anchor into
   // left/top, so a later size change (strip to scopes) does not push the box off the screen.
@@ -563,9 +564,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function placeBox() {
     var s = $('box').style;
     if (!boxAt) { s.left = s.top = s.right = s.bottom = ''; return; }
-    var c = clampBox(boxAt.x, boxAt.y, $('box').offsetWidth, $('box').offsetHeight);
-    boxAt = c;
-    s.left = c.x + 'px'; s.top = c.y + 'px'; s.right = s.bottom = 'auto';
+    var b = $('box'), w = b.offsetWidth, h = b.offsetHeight;
+    boxAt = clampBox(boxAt.x, boxAt.y, w, h);
+    // The Always-mode shift is a margin on top of left/top: keep the shifted box on the screen too,
+    // without moving the stored position.
+    var mx = parseInt(s.marginLeft, 10) || 0, my = parseInt(s.marginTop, 10) || 0;
+    var c = clampBox(boxAt.x + mx, boxAt.y + my, w, h);
+    s.left = (c.x - mx) + 'px'; s.top = (c.y - my) + 'px'; s.right = s.bottom = 'auto';
   }
   function moveBox(key) {
     if (view === 'hidden' || $('box').style.display !== 'block') return false;
