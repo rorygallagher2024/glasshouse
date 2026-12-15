@@ -90,7 +90,7 @@ Subscription.prototype.start = function () { this.running = true; };
 Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
-var initOpts = { luna: luna, subscription: Subscription, reapplyDelayMs: 5, stateDir: stateDir, filtersDir: filtersDir, inputNames: {}, signalInfoAllowed: function () { return true; } };
+var initOpts = { luna: luna, subscription: Subscription, reapplyDelayMs: 5, stateDir: stateDir, filtersDir: filtersDir, inputNames: {}, signalInfoAllowed: function () { return true; }, signalInfoApp: function (a, cb) { cb({ ok: true }); } };
 rk.init(initOpts);
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
