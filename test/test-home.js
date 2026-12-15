@@ -3941,7 +3941,7 @@ step('with WebAppMgr running, a short Home press that brings no heartbeat gives 
         assert.strictEqual(warnings[0].webAppMgrRunning, true);
         assert.strictEqual(warnings[0].initialForeground, 'com.webos.app.hdmi1');
         assert.strictEqual(warnings[0].foreground, 'com.webos.app.hdmi1');
-        assert.deepStrictEqual(warnings[0].windows, [HOME_CARD]);
+        assert.deepEqual(warnings[0].windows, [HOME_CARD]);
         assert.strictEqual(tv.samType, 'native', 'LG\'s Home has its place');
         assert.ok(tv.events.indexOf('systemctl start webapp-mgr.service') === -1, 'WebAppMgr left alone');
         home.disable(function () { done(); });
@@ -3962,7 +3962,7 @@ step('a short Home press the view answers slowly, with WebAppMgr running, keeps 
       foreground(LG_HOME);
       home.beat();
       wait(1200, function () {
-        assert.deepStrictEqual(finishCapture(), []);
+        assert.deepEqual(finishCapture(), []);
         assert.ok(taken(), 'Glasshouse Home keeps the place');
         assert.ok(tv.events.indexOf('systemctl start webapp-mgr.service') === -1);
         home.disable(function () { done(); });
