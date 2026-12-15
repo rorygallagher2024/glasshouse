@@ -219,6 +219,7 @@ function compute(kind, rows, signal) {
   var primaries = primariesOf(signal.colorimetry);
   var coef = LUMA[primaries];
   var hdr = isHdr(signal.hdr);
+  /** @type {Object} */
   var out;
   if (kind === 'waveform') out = waveform(rows, function (p) { return lumaOf(coef, p); });
   else if (kind === 'parade') {
