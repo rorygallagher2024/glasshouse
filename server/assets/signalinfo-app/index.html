@@ -503,7 +503,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (k === KEY.back || k === KEY.backspace) view === 'hidden' ? close() : dismiss();
-    else if (k === KEY.ok) view === 'scope' ? scopePress() : press();
+    // OK on the full panel goes on to the first scope, so the scopes stay reachable without a Scopes key.
+    else if (k === KEY.ok) view === 'scope' || view === 'full' ? scopePress() : press();
     else return;
     e.preventDefault();
   }, true);
