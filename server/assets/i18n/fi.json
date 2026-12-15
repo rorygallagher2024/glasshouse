@@ -4126,7 +4126,6 @@
  "inputs.banner.closeDesc": {"from": "Switching to an HDMI input shows LG’s banner with its name for 5 seconds, and until it goes the remote does not reach the device. With this on, Glasshouse closes it 2 seconds in, so the remote works on the device straight away. Only for inputs with a device that the TV controls over HDMI-CEC (SIMPLINK).", "text": "Kun vaihdat HDMI-tuloon, LG näyttää bannerin sen nimellä 5 sekunnin ajan, eikä kaukosäädin ohjaa laitetta ennen kuin se katoaa. Kun tämä on päällä, Glasshouse sulkee sen 2 sekunnin kohdalla, jolloin kaukosäädin ohjaa laitetta heti. Vain tuloille, joissa on laite, jota televisio ohjaa HDMI-CEC:n (SIMPLINK) kautta."},
  "ctl.signalInfo": {"text": "Signaalitiedot", "from": "Signal info"},
  "ctl.signalInfoHide": {"text": "Piilota signaalitiedot", "from": "Hide signal info"},
- "srv.remoteKeys.signalInfoAction": {"text": "Signaalitiedot (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"},
  "inputs.signal.background": {"text": "Tausta", "from": "Background"},
  "inputs.signal.backgroundDesc": {"text": "Musta tai puoliksi läpinäkyvä, jolloin kuva näkyy tekstin takana.", "from": "Black, or half see-through so the picture shows behind the text."},
  "inputs.signal.bl": {"text": "Vasen alakulma", "from": "Bottom left"},

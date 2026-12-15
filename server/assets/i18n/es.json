@@ -4058,7 +4058,6 @@
  "oled.slots.badSize": {"text": "tamaño inesperado", "from": "unexpected size"},
  "ctl.signalInfo": {"text": "Info de señal", "from": "Signal info"},
  "ctl.signalInfoHide": {"text": "Ocultar info de señal", "from": "Hide signal info"},
- "srv.remoteKeys.signalInfoAction": {"text": "Info de señal (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"},
  "inputs.signal.background": {"text": "Fondo", "from": "Background"},
  "inputs.signal.backgroundDesc": {"text": "Negro, o semitransparente para que la imagen se vea detrás del texto.", "from": "Black, or half see-through so the picture shows behind the text."},
  "inputs.signal.bl": {"text": "Abajo a la izquierda", "from": "Bottom left"},
