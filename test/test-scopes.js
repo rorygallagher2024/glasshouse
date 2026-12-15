@@ -49,12 +49,12 @@ assert.strictEqual(parade.planes.length, 3);
 assert.strictEqual(sum(parade.planes[0].slice(0, 4)), 4 * 4);
 assert.strictEqual(sum(parade.planes[1].slice(0, parade.w)), 0);
 
-// Vectorscope: grey sits in the centre, red is up and to the right of it.
+// Vectorscope: grey sits in the centre, red is up and slightly left of it, as on a vectorscope.
 var greyVec = scopes.compute('vector', field(4, 4, [128, 128, 128]), {});
 assert.strictEqual(greyVec.counts[32 * 64 + 32] + greyVec.counts[31 * 64 + 31] + greyVec.counts[32 * 64 + 31] + greyVec.counts[31 * 64 + 32], 16);
 var redVec = scopes.compute('vector', field(4, 4, [255, 0, 0]), {});
 var at = redVec.counts.indexOf(16);
-assert.ok(at % 64 >= 32 && Math.floor(at / 64) < 32, 'red is in the upper right');
+assert.ok(at % 64 < 32 && Math.floor(at / 64) < 32, 'red is in the upper left');
 
 // CIE xy: white lands on the white point; a 2020 green is far from a 709 green.
 var white = scopes.compute('cie', field(4, 4, [200, 200, 200]), { hdr: 'SDR', colorimetry: 'BT.709' });
