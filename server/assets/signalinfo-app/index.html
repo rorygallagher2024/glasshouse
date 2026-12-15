@@ -499,7 +499,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     } else drawPanel(ctx, spec, d, 0, 0, SINGLE_W, SINGLE_H);
     if (d.stats) $('scopereadout').textContent = say('readout', { peak: d.stats.peak, peakPct: d.stats.peakPct, avg: d.stats.avg, avgPct: d.stats.avgPct });
     $('scopenote').textContent = scopeNote(r) + (spec.still ? '' : ' ' + (lay ? say('noteMulti') : say('noteNext') + ' ' + say('noteLayout')));
-    placeBox(); // the canvas and note may have changed the box's size
     return true;
   }
   function scopeTick() {
@@ -508,6 +507,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (closing || token !== scopeToken || view !== 'scope') return;
       if (r && r.reason === 'off') return close();
       var good = showScope(r, spec);
+      placeBox(); // the canvas, note or message may have changed the box's size
       if (spec.still && good) return;
       scopeTimer = setTimeout(scopeTick, good ? 100 : 2000);
     });
