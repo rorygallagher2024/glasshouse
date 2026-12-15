@@ -4074,7 +4074,7 @@
  "oled.slots.badSize": {"from": "unexpected size", "text": "kích thước bất ngờ"},
  "ctl.signalInfo": {"text": "Thông tin tín hiệu", "from": "Signal info"},
  "ctl.signalInfoHide": {"text": "Ẩn thông tin tín hiệu", "from": "Hide signal info"},
- "srv.remoteKeys.signalInfo": {"text": "Thông tin tín hiệu (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"},
+ "srv.remoteKeys.signalInfoAction": {"text": "Thông tin tín hiệu (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"},
  "inputs.signal.background": {"text": "Nền", "from": "Background"},
  "inputs.signal.backgroundDesc": {"text": "Màu đen, hoặc nửa trong suốt để thấy hình ảnh phía sau chữ.", "from": "Black, or half see-through so the picture shows behind the text."},
  "inputs.signal.bl": {"text": "Dưới bên trái", "from": "Bottom left"},

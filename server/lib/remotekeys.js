@@ -2287,7 +2287,7 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
-  out.push({ id: SIGNAL_INFO, title: msg('srv.remoteKeys.signalInfo', 'Signal info (VRR, HDMI)'), kind: 'action' });
+  out.push({ id: SIGNAL_INFO, title: msg('srv.remoteKeys.signalInfoAction', 'Signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'action' });
   return out;
 }

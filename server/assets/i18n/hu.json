@@ -4072,7 +4072,7 @@
  "oled.slots.badSize": {"text": "váratlan méret", "from": "unexpected size"},
  "ctl.signalInfo": {"text": "Jelinformáció", "from": "Signal info"},
  "ctl.signalInfoHide": {"text": "Jelinformáció elrejtése", "from": "Hide signal info"},
- "srv.remoteKeys.signalInfo": {"text": "Jelinformáció (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"},
+ "srv.remoteKeys.signalInfoAction": {"text": "Jelinformáció (VRR, HDMI)", "from": "Signal info (VRR, HDMI)"},
  "inputs.signal.background": {"text": "Háttér", "from": "Background"},
  "inputs.signal.backgroundDesc": {"text": "Fekete, vagy félig átlátszó, hogy a kép látsszon a szöveg mögött.", "from": "Black, or half see-through so the picture shows behind the text."},
  "inputs.signal.bl": {"text": "Bal alsó", "from": "Bottom left"},
