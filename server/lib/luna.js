@@ -179,6 +179,7 @@ var PARALLEL = children.OLD_NODE ? 2 : 4;
  * once, since a watchdog reset loses what the page cache still holds.
  */
 var debugCalls = false;
+var sampleDebugCall = null;
 
 /*
  * Every luna-send started, by URI, since the server started: one-shot calls
@@ -200,14 +201,15 @@ function setParallel(n) {
   PARALLEL = n;
 }
 
-function setDebug(on) {
+function setDebug(on, sample) {
+  sampleDebugCall = sample || null;
   debugCalls = !!on;
 }
 
 function noteCall(text) {
-  if (!debugCalls) return;
+  if (!debugCalls && !(sampleDebugCall && sampleDebugCall())) return;
   console.debug('luna: ' + text);
-  try { fs.fsyncSync(1); } catch (e) {}
+  if (debugCalls) { try { fs.fsyncSync(1); } catch (e) {} }
 }
 var running = 0;
 var waiting = [];

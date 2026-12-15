@@ -2200,6 +2200,14 @@ footer{margin-top:38px;font-size:13px;letter-spacing:.08em;text-transform:upperc
 /* ---------------------------------------------------------------
    Tools tab: System logs and diagnostic terminal.
    --------------------------------------------------------------- */
+#tools-debug{flex-wrap:wrap}
+#tools-debug .prot-main{flex:1 1 300px}
+#tools-debug .prot-desc,#tools-debug-left,#tools-debug select{color:var(--w90);font-size:14px}
+#tools-debug select{width:auto}
+#tools-debug-switch{color:var(--w90)}
+#tools-debug-switch.good::before{background:var(--green)}
+#tools-debug-download{white-space:normal;height:auto;min-height:32px;padding-block:6px;max-width:100%}
+#tools-debug-left{font-variant-numeric:tabular-nums}
 .tools-toolbar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:20px 0 14px}
 .tools-toolbar-grp{display:flex;align-items:center;gap:10px;min-width:0}
 .tools-toolbar-lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--w60);font-weight:500}

@@ -3537,6 +3537,22 @@
   <div class="pv-sub" data-t="tools.desc">Logs from the TV, Glasshouse and the TV's hardware, for troubleshooting.</div>
   <div class="pv-sub" id="tools-fwd" hidden></div>
 
+  <div class="prot-row" id="tools-debug" hidden>
+    <div class="prot-main">
+      <div class="prot-title" id="tools-debug-title" data-t="tools.debug.title">Debug logging</div>
+      <div class="prot-desc" id="tools-debug-description" data-t="tools.debug.desc">Records a sample of TV service calls and remote key timings. Stops when the timer ends or Glasshouse restarts.</div>
+    </div>
+    <div class="tools-buttons">
+      <select class="pill-sel" id="tools-debug-duration" aria-labelledby="tools-debug-title">
+        <option value="30" data-t="ctl.sleep.30">30 min</option>
+        <option value="120" data-t="ctl.sleep.120">120 min</option>
+      </select>
+      <span id="tools-debug-left" role="status" hidden></span>
+      <button type="button" class="pill-toggle idle" id="tools-debug-switch" aria-labelledby="tools-debug-title tools-debug-switch" aria-pressed="false" onclick="toggleToolsDebug()" disabled data-t="common.off">Off</button>
+      <button type="button" class="pill" id="tools-debug-download" onclick="downloadDiagnostics()" data-t="tools.debug.download">Download diagnostics</button>
+    </div>
+  </div>
+
   <div class="tools-toolbar">
     <div class="tools-toolbar-grp">
       <span class="tools-toolbar-lbl" data-t="tools.sources">Sources</span>

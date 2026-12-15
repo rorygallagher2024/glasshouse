@@ -227,6 +227,11 @@ gzips without `zlib.gzipSync`. The suites that run the repository's own scripts
 through `execSync`, `test-module-calls.js`, `test-tvwebctl.js` and
 `test-remote-worker.js`, skip on node 0.10.
 
+For temporary debug logging, `test-logs.js` checks expiry, early stop and
+the service log rate limit. `test-routes.js` checks write permissions and
+durations. `test-luna-debug.js` checks that only persistent debug logging
+flushes each service line to disk.
+
 Some of what node 0.10 lacks only fails when the call is made, on a TV. It
 takes `'inherit'` only as a child's whole `stdio`, not in the list, which kept
 the remote's buttons from reaching Home Assistant on webOS 2;
