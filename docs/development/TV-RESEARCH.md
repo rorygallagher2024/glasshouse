@@ -4252,6 +4252,7 @@ Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrot
 * **Services:** `com.webos.service.tv.capture` does not exist on this TV.
 * **PicCap:** not installed on this C1, so whether it still works after a capture was not tested (upstream #1754: on a C1 the capture service takes VT_CAPTURE from PicCap).
 * **Not measured:** pixel values, whether `DISPLAY` and `VIDEO` differ in content, and whether HDR content gives usable values. These need a known HDR10 pattern on screen.
+* **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). Whether HDR10 and Dolby Vision captures carry usable values is still to be measured on a TV, with a known pattern for each.
 
 ## Stored calibration files (rooted LG OLED)
 
