@@ -2258,6 +2258,7 @@
  "home.showCecDesc": {"text": "Minden bemenet csempéjén: a mögötte lévő eszköz HDMI-CEC címe.", "from": "On each input’s tile: the HDMI-CEC address of the device behind it."},
  "home.showPointer": {"text": "Magic Remote mutató", "from": "Magic Remote pointer"},
  "home.group.navigation": {"from": "Navigation", "text": "Navigáció"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Mozogjon az aktuális soron belül vagy a sorok között. A kijelölt csempe megnyitásához nyomja meg a görgőt."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "A balra és jobbra az alkalmazások és a bemenetek között vált. A fel és le a listában lépked."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Ez a beállítás csak a görgő irányát támogató indítókkal működik."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "A Magic Remote görgője"},

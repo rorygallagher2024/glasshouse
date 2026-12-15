@@ -1319,6 +1319,7 @@
  "home.showLastDesc": {"from": "At the top of Glasshouse Home and on the input it was on: what the TV last showed.", "text": "Glasshouse Homen yläreunassa ja sen tulon kohdalla, jossa se oli: mitä TV viimeksi näytti."},
  "home.showPointer": {"from": "Magic Remote pointer", "text": "Magic Remoten osoitin"},
  "home.group.navigation": {"from": "Navigation", "text": "Siirtyminen"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Siirry nykyisellä rivillä tai riviltä toiselle. Avaa korostettu ruutu painamalla rullaa."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Vasemmalle ja oikealle vaihtaa sovellusten ja tulojen välillä. Ylös ja alas siirtyy luettelossa."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Asetus toimii vain käynnistysohjelmissa, jotka tukevat rullan suunnan valintaa."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Magic Remote -kaukosäätimen rulla"},

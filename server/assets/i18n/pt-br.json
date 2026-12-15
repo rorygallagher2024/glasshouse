@@ -808,6 +808,7 @@
  "home.showCecDesc": {"text": "No bloco de cada entrada: o endereço HDMI-CEC do dispositivo conectado.", "from": "On each input’s tile: the HDMI-CEC address of the device behind it."},
  "home.showPointer": {"text": "Ponteiro do Magic Remote", "from": "Magic Remote pointer"},
  "home.group.navigation": {"from": "Navigation", "text": "Navegação"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Mova-se pela linha atual ou entre linhas. Pressione a roda para abrir o bloco destacado."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Esquerda e direita alterna entre Aplicativos e Entradas. Para cima e para baixo percorre a lista."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Esta opção só funciona com launchers que aceitam a direção da roda."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Roda do Magic Remote"},

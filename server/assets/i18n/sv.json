@@ -989,6 +989,7 @@
  "home.showLastDesc": {"from": "At the top of Glasshouse Home and on the input it was on: what the TV last showed.", "text": "Högst upp på Glasshouse Home och på ingången den var på: det TV:n senast visade."},
  "home.showPointer": {"from": "Magic Remote pointer", "text": "Magic Remote-pekare"},
  "home.group.navigation": {"from": "Navigation", "text": "Navigering"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Flytta längs den aktuella raden eller mellan rader. Tryck på hjulet för att öppna den markerade rutan."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Vänster och höger växlar mellan appar och ingångar. Upp och ned flyttar markeringen i listan."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Inställningen fungerar bara med startskärmar som har stöd för hjulets riktning."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Hjulet på Magic Remote"},

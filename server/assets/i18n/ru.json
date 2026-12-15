@@ -2258,6 +2258,7 @@
  "home.showCecDesc": {"text": "На плитке каждого входа: адрес HDMI-CEC подключённого к нему устройства.", "from": "On each input’s tile: the HDMI-CEC address of the device behind it."},
  "home.showPointer": {"text": "Указатель Magic Remote", "from": "Magic Remote pointer"},
  "home.group.navigation": {"from": "Navigation", "text": "Навигация"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Перемещайтесь по текущему ряду или между рядами. Нажмите колёсико, чтобы открыть выделенную плитку."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Влево и вправо переключает между приложениями и входами. Вверх и вниз перемещает выделение по списку."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Настройка работает только в лаунчерах, поддерживающих выбор направления колёсика."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Колёсико Magic Remote"},

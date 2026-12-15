@@ -1,5 +1,6 @@
 {
  "home.group.navigation": {"from": "Navigation", "text": "Navigation"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "In der aktuellen Reihe oder zwischen Reihen navigieren. Das Rad drücken, um die markierte Kachel zu öffnen."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Links und rechts wechselt zwischen Apps und Eingängen. Auf und ab bewegt die Auswahl durch die Liste."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Diese Einstellung funktioniert nur bei Launchern, die die Scrollrichtung unterstützen."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Scrollrad der Magic Remote"},

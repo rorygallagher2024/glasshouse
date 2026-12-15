@@ -989,6 +989,7 @@
  "home.showLastDesc": {"text": "Ở phía trên cùng của Glasshouse Home và trên ô đầu vào tương ứng: hiển thị nội dung TV đã phát gần nhất.", "from": "At the top of Glasshouse Home and on the input it was on: what the TV last showed."},
  "home.showPointer": {"text": "Con trỏ Magic Remote", "from": "Magic Remote pointer"},
  "home.group.navigation": {"from": "Navigation", "text": "Điều hướng"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Di chuyển trong hàng hiện tại hoặc giữa các hàng. Nhấn con lăn để mở ô được tô sáng."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Trái và phải chuyển giữa Ứng dụng và Đầu vào. Lên và xuống di chuyển trong danh sách."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Cài đặt này chỉ hoạt động với các trình khởi chạy hỗ trợ hướng con lăn."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Con lăn Magic Remote"},

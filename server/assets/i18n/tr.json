@@ -1358,6 +1358,7 @@
  "home.showLastDesc": {"from": "At the top of Glasshouse Home and on the input it was on: what the TV last showed.", "text": "Glasshouse Home'un üst kısmında ve açık olduğu girişte: TV'nin en son gösterdiği içerik."},
  "home.showPointer": {"from": "Magic Remote pointer", "text": "Magic Remote imleci"},
  "home.group.navigation": {"from": "Navigation", "text": "Gezinme"},
+ "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "Geçerli satırda veya satırlar arasında gezinin. Vurgulanan kutucuğu açmak için tekerleğe basın."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Sola ve sağa, Uygulamalar ve Girişler arasında geçiş yapar. Yukarı ve aşağı, listede ilerler."},
  "home.wheelCustom": {"from": "This setting only works with launchers that support wheel direction.", "text": "Bu ayar yalnızca tekerlek yönünü destekleyen başlatıcılarda çalışır."},
  "home.wheelDirection": {"from": "Magic Remote wheel", "text": "Magic Remote tekerleği"},

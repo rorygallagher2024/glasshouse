@@ -506,6 +506,7 @@ function renderHome() {
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
   const launcher = homeLauncherOn() && homeLauncherChosen();
   q('home-wheel-row').hidden = !st.supported.ok || !st.enabled || launcher?.kind === 'web';
+  q('home-wheel-home').hidden = !!launcher;
   q('home-wheel-minimal').hidden = launcher?.id !== 'minimal';
   q('home-wheel-custom').hidden = !launcher || launcher.id === 'minimal';
   const wheel = q('home-wheel-direction');
