@@ -2166,6 +2166,44 @@ async function visitHomeScrolling(browser, base, problems) {
     const inputClick = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
     await page.evaluate(() => document.querySelector('.row[data-key="app"] .tile[data-c="0"]').click());
     if ((await inputClick).postDataJSON().id !== 'hdmi1:box') problems.push('Home: vertical wheel click missed the highlighted input');
+
+    // Bottom alignment moves the rows even with just two short lists.
+    layout.rowsBottom = true;
+    await page.reload();
+    await shortRow.first().waitFor();
+    const appRow = page.locator('.row[data-key="app"]');
+    await page.evaluate(() => document.fonts.ready);
+    // The web font can change the row height after the initial layout.
+    const bottomGap = row => row.evaluate(el => document.getElementById('rows').getBoundingClientRect().bottom
+      - el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).marginBottom));
+    const initialY = (await appRow.boundingBox()).y;
+    await page.evaluate(() => {
+      window.__emptyLoads = 0;
+      document.getElementById('pvVideo').load = () => { window.__emptyLoads++; };
+    });
+    await notch(1);
+    await page.waitForFunction(y => document.querySelector('.row[data-key="app"]').getBoundingClientRect().top < y - 5, initialY);
+    await notch(-1);
+    await notch(1);
+    await notch(-1);
+    await page.waitForFunction(() => !document.getElementById('rows').hasAttribute('data-wheeling'));
+    const gap = await bottomGap(appRow);
+    if (Math.abs(gap) > 1)
+      problems.push(`Home: reversing a wheel burst left Apps ${gap}px from its bottom alignment`);
+    if (await appRow.locator('.tile.focus').count() !== 1)
+      problems.push('Home: reversing a wheel burst did not return focus to Apps');
+    if (await page.evaluate(() => window.__emptyLoads)) problems.push('Home: scrolling reloaded an empty preview');
+    layout.smoothScroll = false;
+    await page.reload();
+    await shortRow.first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await notch(1);
+    // The final row can stop flush with the clip edge if scrollHeight
+    // excludes its trailing margin. Check the entire row is already visible.
+    const inputs = await page.locator('.row[data-key="dev"]').boundingBox();
+    const clip = await page.locator('#rows').boundingBox();
+    if (inputs.y < clip.y || inputs.y + inputs.height > clip.y + clip.height + 1)
+      problems.push('Home: with Smooth scrolling off Inputs should be fully visible immediately');
   } finally { await page.close(); }
 }
 

@@ -114,3 +114,19 @@ var timer = setInterval(function () {
 }, 10000);
 JS
 ```
+
+## Vertical wheel scrolling
+
+On the OLED65B8SLC (webOS 4.4.3), use Alternative View with five visible
+rows, Smooth scrolling on, the pointer off and the wheel set to Up and
+down. Repeat four notches down and four up at 65 ms intervals. Compare
+[Home traces](testing.md#measuring-glasshouse-home-on-a-tv) over two
+five-second windows with 77 moves each and no row rebuilds.
+
+| Glasshouse Home | Mean time per move | Animation callbacks per second | Gaps over 33 ms per five seconds |
+| --- | ---: | ---: | ---: |
+| Before (51712938) | 12.8 ms | 39 | 27–29 |
+| Moving the rows together | 3.2 ms | 46.5 | 21–24 |
+
+The callbacks measure how often the browser ran the animation code.
+The panel may display fewer frames.
