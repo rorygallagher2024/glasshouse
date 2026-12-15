@@ -134,7 +134,10 @@ function chromaFraction(coef, p) {
 }
 
 // The graticule targets of a colour bar: the primaries and secondaries at 75 % and 100 % amplitude.
-var TARGET_COLOURS = [['R', 1, 0, 0], ['Yl', 1, 1, 0], ['G', 0, 1, 0], ['Cy', 0, 1, 1], ['B', 0, 0, 1], ['Mg', 1, 0, 1]];
+var TARGET_COLOURS = [
+  { name: 'R', rgb: [1, 0, 0] }, { name: 'Yl', rgb: [1, 1, 0] }, { name: 'G', rgb: [0, 1, 0] },
+  { name: 'Cy', rgb: [0, 1, 1] }, { name: 'B', rgb: [0, 0, 1] }, { name: 'Mg', rgb: [1, 0, 1] }
+];
 // The skin tone line lies at 123 degrees counter-clockwise from the right-hand (blue) axis, where red is at about 103.
 var SKIN_DEGREES = 123;
 
@@ -142,8 +145,8 @@ function vectorTargets(coef) {
   var out = [];
   [0.75, 1].forEach(function (amp) {
     TARGET_COLOURS.forEach(function (c) {
-      var f = chromaFraction(coef, [c[1] * amp * 255, c[2] * amp * 255, c[3] * amp * 255]);
-      out.push({ name: c[0], amp: amp, x: f[0], y: f[1] });
+      var f = chromaFraction(coef, [c.rgb[0] * amp * 255, c.rgb[1] * amp * 255, c.rgb[2] * amp * 255]);
+      out.push({ name: c.name, amp: amp, x: f[0], y: f[1] });
     });
   });
   return out;
@@ -302,6 +305,7 @@ function validKind(kind) {
 }
 
 function computeOne(kind, rows, signal, primaries, coef) {
+  /** @type {Object} */
   var out;
   if (kind === 'waveform') out = waveform(rows, function (p) { return lumaOf(coef, p); });
   else if (kind === 'parade' || kind === 'overlay') {
@@ -331,6 +335,7 @@ function compute(kind, rows, signal) {
   if (isBlack(rows)) return { black: true };
   var primaries = primariesOf(signal.colorimetry);
   var coef = LUMA[primaries];
+  /** @type {Object} */
   var out;
   if (KINDS.indexOf(kind) === -1) {
     out = { multi: true, panels: {} };
