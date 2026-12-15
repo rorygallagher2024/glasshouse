@@ -1252,6 +1252,8 @@ function pictureOnChanged(raw) {
     pictureOffSince = false;
     updateAsk.onWake();
   }
+  // Always mode closed its strip while the screen was off or a saver ran; the TV switching on is not the only way back.
+  if (on && !pictureOn) signalInfo.reconcile();
   pictureOn = on;
 }
 // A new release asked about on the TV after a wake, where switched on on the Server tab.

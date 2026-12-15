@@ -360,6 +360,7 @@ module.exports = {
   init: init,
   start: start,
   poke: poke,
+  reconcile: reconcile,
   read: read,
   open: open,
   configure: configure,
