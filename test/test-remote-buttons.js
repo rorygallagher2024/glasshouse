@@ -11,6 +11,16 @@ var ha = require('../server/lib/ha');
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
+test('only wheel notches become browser steps, with up negative', function () {
+  var steps = [];
+  remotebuttons.init({ onWheel: function (step) { steps.push(step); } });
+  remotebuttons.handleParsedEvent(2, 0, 4);
+  remotebuttons.handleParsedEvent(2, 8, 0);
+  remotebuttons.handleParsedEvent(2, 8, 1);
+  remotebuttons.handleParsedEvent(2, 8, -1);
+  assert.deepEqual(steps, [-1, 1]);
+});
+
 test('BUTTON_CODES maps 398-401 to red, green, yellow, blue', function () {
   assert.strictEqual(remotebuttons.BUTTON_CODES[398], 'red');
   assert.strictEqual(remotebuttons.BUTTON_CODES[399], 'green');

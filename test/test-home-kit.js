@@ -54,6 +54,11 @@ vm.runInNewContext(src, sandbox);
 var G = sandbox.Glasshouse;
 assert.strictEqual(G.version, 3, 'Glasshouse.version should be 3');
 
+routes['GET /api/home/catalogue'] = { body: { ok: true, layout: { wheelDirection: 'vertical' } } };
+var wheelDirection;
+G.catalogue(function (err, cat) { wheelDirection = cat.wheelDirection; });
+assert.strictEqual(wheelDirection, 'vertical');
+
 // 1. Weather unconfigured -> (null, null)
 routes['GET /api/home/weather'] = { status: 200, body: { ok: false } };
 var got = null;

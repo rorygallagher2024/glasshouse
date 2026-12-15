@@ -337,12 +337,16 @@ img.ico{background:none;object-fit:contain}
    */
   var EDGE = 150, EDGE_STEP_MS = 220;
   var edgeDir = 0, edgeTimer = null;
-  function slide(dir) {
+  function slide(dir, wheel) {
     var tiles = $('row').querySelectorAll('.tile');
     if (!tiles.length) return false;
     var step = tiles[1] ? tiles[1].offsetLeft - tiles[0].offsetLeft : tiles[0].offsetWidth;
     var last = tiles[tiles.length - 1];
     var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
+    if (!most && wheel) {
+      if (focus + dir >= 0 && focus + dir < list.length) setFocus(focus + dir, true);
+      return false;
+    }
     var next = Math.max(0, Math.min(most, shift + dir * step));
     if (next === shift) return false;
     shift = next;
@@ -359,7 +363,7 @@ img.ico{background:none;object-fit:contain}
     if (ev.deltaX && Math.abs(ev.deltaX) > Math.abs(d || 0)) d = ev.deltaX;
     if (!d) return;
     ev.preventDefault();
-    slide(d > 0 ? 1 : -1);
+    slide(d > 0 ? 1 : -1, true);
   });
   document.addEventListener('mousemove', function (ev) {
     if (document.body.className.indexOf('on') === -1) return stopEdge();

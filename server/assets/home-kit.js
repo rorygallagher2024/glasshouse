@@ -93,7 +93,7 @@
     version: 3,
 
     /*
-     * cb(err, { apps: [{ id, title, icon, hidden, folder }],
+     * cb(err, { wheelDirection, apps: [{ id, title, icon, hidden, folder }],
      *           inputs: [{ id, title, port, tuner, unused, hidden }] }), in the
      * order arranged on the Home tab. hidden: hidden there, or an input with
      * nothing plugged in where the Home tab leaves those out. folder: put in
@@ -133,7 +133,7 @@
           inputs.push({ id: d.id, title: title, port: d.port || 0, tuner: d.tuner === true, unused: unused,
             hidden: inputsOff || hiddenInputs.indexOf(d.id) !== -1 || (unused && layout.hideUnused === true) });
         }
-        cb(null, { apps: apps, inputs: inputs });
+        cb(null, { apps: apps, inputs: inputs, wheelDirection: layout.wheelDirection || 'horizontal' });
       });
     },
 

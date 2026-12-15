@@ -2145,6 +2145,13 @@ async function visitHomeScrolling(browser, base, problems) {
     if ((await clicked).postDataJSON().id !== 'app2') problems.push('Home: stationary wheel click missed the highlighted tile');
     await shortRow.nth(0).hover();
     if (!await focused(0)) problems.push('Home: moving the pointer after a wheel step did not restore hover');
+    layout.wheelDirection = 'vertical';
+    await page.reload();
+    await shortRow.nth(1).hover();
+    await notch(1);
+    if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
+    await notch(-1);
+    if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
   } finally { await page.close(); }
 }
 
@@ -2814,6 +2821,11 @@ async function visitHomePointerOff(browser, base, problems) {
   const apps = [0, 1, 2, 3].map(i => ({ id: 'app' + i, title: 'App ' + i }));
   const opened = [];
   await page.addInitScript(() => {
+    window.EventSource = function () {
+      window.__wheelStream = this;
+      this.readyState = 1;
+      this.close = () => { this.readyState = 2; };
+    };
     window.__cursor = [];
     window.PalmSystem = { setCursor: function (c) { window.__cursor.push(c); }, launchParams: '{}' };
   });
@@ -2832,6 +2844,12 @@ async function visitHomePointerOff(browser, base, problems) {
     await page.waitForSelector('#rows .tile.focus');
     const cursor = await page.evaluate(() => window.__cursor.slice());
     if (cursor[cursor.length - 1] !== 'blank') problems.push('Home pointer off: the cursor was not hidden (' + cursor.join(', ') + ')');
+    await page.evaluate(() => {
+      window.__wheelStream.onmessage({ data: '1' });
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+    });
+    if (await focused() !== 1) problems.push('Home pointer off: expected one step for a relayed and native notch');
+    await page.evaluate(() => window.__wheelStream.onmessage({ data: '-1' }));
     const last = await page.locator('#rows .tile[data-c="3"]').boundingBox();
     await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
     await page.waitForTimeout(300);

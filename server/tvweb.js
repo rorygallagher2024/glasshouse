@@ -1071,6 +1071,7 @@ remotebuttons.init({
     screensavers.keyPressed(code);
     require('./lib/art').keyPressed(code);
   },
+  onWheel: routes.homeWheel,
   onPointer: function () {
     screensavers.pointerUsed();
   }

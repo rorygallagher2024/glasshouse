@@ -113,11 +113,21 @@ html,body{height:100%;background:#000;color:#fff;overflow:hidden;cursor:default;
     for (var i = 0; i < list.length; i++) if (list[i].id === was.id) at[name] = i;
   }
 
+  var wheelDirection = 'horizontal';
+  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (e) {
+    var d = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
+    if (!d) return;
+    e.preventDefault();
+    if (wheelDirection === 'vertical') move(d > 0 ? 1 : -1);
+    else switchTab(d > 0 ? 'inputs' : 'apps');
+  });
+
   function load() {
     Glasshouse.catalogue(function (err, cat) {
       // Just after the TV starts, Glasshouse may still be starting too.
       if (err) return setTimeout(load, 2000);
       // In the order arranged on the Home tab; those put in More apps come last.
+      wheelDirection = cat.wheelDirection;
       var apps = [], later = [], inputs = [], i;
       for (i = 0; i < cat.apps.length; i++) {
         var a = cat.apps[i];
@@ -166,7 +176,7 @@ html,body{height:100%;background:#000;color:#fff;overflow:hidden;cursor:default;
   });
 
   // The Magic Remote's pointer: a name under it is chosen, and a click opens it.
-  $('items').addEventListener('mouseover', function (e) {
+  $('items').addEventListener('mousemove', function (e) {
     var i = e.target && e.target.getAttribute && e.target.getAttribute('data-i');
     if (i === null || i === undefined || +i === at[tab]) return;
     at[tab] = +i;

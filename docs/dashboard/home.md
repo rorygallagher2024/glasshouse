@@ -22,6 +22,8 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Home remembers the focused tile and scroll position when you return from an app. **Up** and **Down** move to the tile directly above or below.
 
+    Choose **Magic Remote wheel** under **Launchers**. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
+
     Turn the wheel to scroll a long row one tile per notch. When the whole row fits, the highlight moves instead. It stops at either end. Press the wheel to open the highlighted tile, or move the pointer to choose another.
 
     ![Glasshouse highlighted in the Apps row](../screenshots/home-wheel-before.jpg)
@@ -439,7 +441,8 @@ Individual toggles in the **Shown on Home** section control informative badges a
 * **Sound when moving with the pointer:** The same choices for focus moved by the Magic Remote's pointer or wheel, and for a click. It is unavailable while Magic Remote pointer is off, and not shown with no Magic Remote paired. Until Home's settings are first saved after updating, it takes the buttons' sound; **Your own** is the file uploaded above.
 * **Picture details:** Displays the active picture preset, OLED light / backlight level, and signal format in the top-right corner.
 * **CEC addresses:** Displays physical HDMI-CEC port addresses (such as `1.0.0.0` or `2.1.0.0`) on each input tile.
-* **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys to move and OK to open the highlighted tile. On a B8 running webOS 4.4.3, the wheel worked only with the pointer enabled. Apps, inputs and LG's menus keep the pointer.
+* **Magic Remote wheel:** Glasshouse Home moves along a row or between rows. Glasshouse Minimal switches between Apps and Inputs with **Left and right**, or moves through the list with **Up and down**. Glasshouse Bar always moves along its single row. Uploaded launchers can use the same preference. External pages handle the wheel themselves.
+* **Magic Remote pointer:** On by default. Switched off, the remote's pointer is hidden on Glasshouse Home and moving the remote no longer moves the focus, so use the arrow keys or wheel to move and OK to open the highlighted tile. Apps, inputs and LG's menus keep the pointer.
 
 #### Weather badge
 

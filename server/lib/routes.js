@@ -1574,9 +1574,26 @@ function lgHomeOptions(glasshouseHome, cb) {
  * but the layout and what is open, so it needs no allowControl; anything from
  * the network does.
  */
+// Only the TV's Home page needs a wheel stream when webOS hides its cursor.
+var wheelStream = null;
+function homeWheel(step) {
+  if (wheelStream && !wheelStream.finished && homeModule.wheelActive()) {
+    wheelStream.write('data: ' + step + '\n\n');
+  }
+}
+
 function handleHomeRoute(req, res, u, pathname) {
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   if (req.method === 'GET') {
+    if (pathname === '/api/home/wheel') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+      if (wheelStream) wheelStream.end();
+      wheelStream = res;
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+      if (req.socket) req.socket.setTimeout(0);
+      res.on('close', function () { if (wheelStream === res) wheelStream = null; });
+      return res.write('retry: 1500\n\n');
+    }
     // ?with=catalogue,channels adds what the TV app's Home section lists, and
     // lghome LG's Home's own options, in one answer.
     if (pathname === '/api/home') {
@@ -4178,6 +4195,7 @@ function init(opts) {
 }
 
 module.exports = {
+  homeWheel: homeWheel,
   init: init,
   handleRequest: handleRequest,
   send: send,

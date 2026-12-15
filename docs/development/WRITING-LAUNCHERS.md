@@ -131,6 +131,10 @@ behind them may change.
 `Glasshouse.catalogue(cb)`
 :   The TV's apps and inputs, in the order the owner arranged them on the
     Home tab, which applies to a custom launcher as it does to Glasshouse Home.
+    `result.wheelDirection` gives the owner's Magic Remote wheel preference,
+    `horizontal` (default) or `vertical`. Map wheel turns to the matching
+    arrows in the launcher's own wheel handler. Read the catalogue again
+    on `Glasshouse.onChanged` to pick up changes.
     `result.apps` is a list of `{ id, title, icon, hidden, folder }`: `icon` is
     a URL for an `<img>`, or null; `hidden` is true for apps the owner hid,
     such as LG's promotions, which a launcher should leave out; and `folder`

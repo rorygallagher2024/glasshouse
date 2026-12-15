@@ -110,8 +110,8 @@ class WorkerTests(unittest.TestCase):
         worker.running = True
         reads = [
             struct.pack("IIHHi", 0, 0, 2, 0, 8) + struct.pack("IIHHi", 0, 0, 2, 1, 4),
-            struct.pack("IIHHi", 0, 0, 2, 0, 8),
-            struct.pack("IIHHi", 0, 0, 2, 0, 8),
+            struct.pack("IIHHi", 0, 0, 2, 8, 1),
+            struct.pack("IIHHi", 0, 0, 2, 8, -1),
         ]
         times = [100, 100, 100.4, 101.2]
         calls = []
@@ -135,7 +135,7 @@ class WorkerTests(unittest.TestCase):
              patch.object(worker.select, "select", side_effect=select), \
              patch.object(worker.time, "time", side_effect=now):
             worker.main()
-            self.assertEqual(output.getvalue(), "pointer\npointer\n",
+            self.assertEqual(output.getvalue(), "pointer\nwheel -1\nwheel 1\npointer\n",
                              "the first movement, then the next more than a second later")
 
 
