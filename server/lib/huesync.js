@@ -535,7 +535,7 @@ function status(cb, fresh) {
   getStatus(function (state) {
     if (!state.available) return cb(null);
     readSettings(function (snapshot) {
-      var result = { streaming: state.isStreaming === true };
+      var result = { streaming: state.isStreaming === true, fresh: state.fresh === true };
       if (settingsEnabled) result.diagnostics = getDiagnostics();
       if (Object.keys(snapshot).length) result.settings = snapshot;
       cb(result);

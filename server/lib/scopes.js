@@ -252,7 +252,11 @@ function capture(cb) {
         try { rows = screencolour.readBmp(readFile(PATH)); } catch (e) { rows = null; }
       }
       removeFile(PATH);
-      if (!rows) return next();
+      if (!rows) {
+        // A second service is tried only if the owners are still clear.
+        if (!tries.length) return next();
+        return blockedFn(function (busy) { if (busy) return cb(null); next(); });
+      }
       service = uri;
       available = true;
       cb(rows);
@@ -303,14 +307,23 @@ function guard(deps) {
   return function (cb) {
     deps.piccap.status(function (pc) {
       deps.huesync.status(function (hs) {
+        // Absent (null) is clear; present but not freshly read is unknown.
         if (pc && pc.running) return cb('piccap');
         if (hs && hs.streaming) return cb('huesync');
+        if ((pc && pc.fresh !== true) || (hs && hs.fresh !== true)) return cb('unverified');
         deps.luna('com.webos.service.videooutput/getStatus', {}, function (vo) {
-          if (!vo || vo.returnValue === false) return cb('unverified');
-          if (deps.signalFormat(vo).game_mode === true) return cb('game');
-          deps.collectStats(function (stats) {
-            if (!stats || !/^hdmi\d*$/.test(String(stats.app || ''))) return cb('protected');
-            cb(stats.hdmi_diag && stats.hdmi_diag.hdcp ? 'protected' : null);
+          var format = vo && vo.returnValue !== false ? deps.signalFormat(vo) : null;
+          if (!format || typeof format.game_mode !== 'boolean') return cb('unverified');
+          if (format.game_mode) return cb('game');
+          deps.luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+            var appId = fg && typeof fg.appId === 'string' ? fg.appId : '';
+            if (!/^com\.webos\.app\.hdmi\d+$/.test(appId)) return cb('protected');
+            deps.collectStats(function (stats) {
+              // The receiver's diagnostics must be of this input and say the
+              // link is not under HDCP; a receiver that reports none is unknown.
+              var diag = stats && stats.app_id === appId ? stats.hdmi_diag : null;
+              cb(diag && /^(HDCP0|None)$/i.test(String(diag.hdcp || '')) ? null : 'protected');
+            });
           });
         });
       }, true);
