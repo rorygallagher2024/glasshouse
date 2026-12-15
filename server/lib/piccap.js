@@ -178,11 +178,11 @@ function forget() {
 }
 
 // For the dashboard: null where PicCap is not installed, without asking it.
-function status(cb) {
+function status(cb, fresh) {
   if (!isInstalled()) return cb(null);
   getStatus(function (state) {
     cb(state.available ? { running: state.isRunning === true } : null);
-  });
+  }, fresh === true);
 }
 
 // Toggles PicCap capture for a remote key, bypassing the short status cache

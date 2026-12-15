@@ -290,12 +290,41 @@ function read(kind, signal, cb) {
   });
 }
 
+/*
+ * What stops a capture, asked fresh just before it (a cached "not running"
+ * could be seconds old): PicCap or Hue Sync capturing, game mode, and video
+ * that may be protected. Where an answer cannot be had the scopes wait
+ * ('unverified'). Protected video captures black and is never captured: only
+ * an HDMI input with no HDCP link is shown; an app's video, or any source under
+ * HDCP, may be protected. deps: piccap, huesync (status(cb, fresh)), luna,
+ * signalFormat(videooutput reply), collectStats(cb).
+ */
+function guard(deps) {
+  return function (cb) {
+    deps.piccap.status(function (pc) {
+      deps.huesync.status(function (hs) {
+        if (pc && pc.running) return cb('piccap');
+        if (hs && hs.streaming) return cb('huesync');
+        deps.luna('com.webos.service.videooutput/getStatus', {}, function (vo) {
+          if (!vo || vo.returnValue === false) return cb('unverified');
+          if (deps.signalFormat(vo).game_mode === true) return cb('game');
+          deps.collectStats(function (stats) {
+            if (!stats || !/^hdmi\d*$/.test(String(stats.app || ''))) return cb('protected');
+            cb(stats.hdmi_diag && stats.hdmi_diag.hdcp ? 'protected' : null);
+          });
+        });
+      }, true);
+    }, true);
+  };
+}
+
 function supported() { return available; }
 
 module.exports = {
   init: init,
   read: read,
   supported: supported,
+  guard: guard,
   compute: compute,
   primariesOf: primariesOf,
   KINDS: KINDS,

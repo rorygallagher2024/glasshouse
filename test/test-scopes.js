@@ -80,6 +80,31 @@ assert.deepStrictEqual(fc.bands, [0, fc.edges.length]);
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'HDR10' }).hdr, true);
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'SDR' }).hdr, false);
 
+// The guard asks fresh, and only an HDMI input without HDCP is shown.
+(function () {
+  var freshAsked = [];
+  function guardWith(o) {
+    return scopes.guard({
+      piccap: { status: function (cb, fresh) { freshAsked.push('piccap:' + fresh); cb(o.piccap === undefined ? null : o.piccap); } },
+      huesync: { status: function (cb, fresh) { freshAsked.push('huesync:' + fresh); cb(o.huesync === undefined ? null : o.huesync); } },
+      luna: function (uri, params, cb) { cb(o.vo === undefined ? { returnValue: true } : o.vo); },
+      signalFormat: function () { return { game_mode: !!o.game }; },
+      collectStats: function (cb) { cb(o.stats === undefined ? { app: 'hdmi2', hdmi_diag: { hdcp: null } } : o.stats); }
+    });
+  }
+  function busy(o) { var out; guardWith(o)(function (b) { out = b; }); return out; }
+  assert.strictEqual(busy({}), null, 'an HDMI input with no HDCP is shown');
+  assert.deepStrictEqual(freshAsked, ['piccap:true', 'huesync:true']);
+  assert.strictEqual(busy({ piccap: { running: true } }), 'piccap');
+  assert.strictEqual(busy({ huesync: { streaming: true } }), 'huesync');
+  assert.strictEqual(busy({ game: true }), 'game');
+  assert.strictEqual(busy({ vo: { returnValue: false } }), 'unverified', 'game mode unreadable');
+  assert.strictEqual(busy({ vo: null }), 'unverified');
+  assert.strictEqual(busy({ stats: { app: 'netflix' } }), 'protected', 'an app may be protected');
+  assert.strictEqual(busy({ stats: null }), 'protected', 'no reading of the source');
+  assert.strictEqual(busy({ stats: { app: 'hdmi1', hdmi_diag: { hdcp: 'HDCP 2.3' } } }), 'protected', 'HDCP link');
+})();
+
 // Capturing: through the TV's service, nothing taken when blocked, and the file is removed.
 var calls = [], removed = 0, frame = bmp(field(8, 4, [90, 120, 200]));
 function fakeInit(blocked, lunaFn) {

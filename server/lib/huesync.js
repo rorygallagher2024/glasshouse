@@ -528,7 +528,7 @@ function forget() {
 }
 
 // For the dashboard: null where Hue Sync is not installed, without asking it.
-function status(cb) {
+function status(cb, fresh) {
   if (!isInstalled()) { manageSubscription(); return cb(null); }
   dashboardUntil = Date.now() + 60000;
   manageSubscription();
@@ -540,7 +540,7 @@ function status(cb) {
       if (Object.keys(snapshot).length) result.settings = snapshot;
       cb(result);
     });
-  });
+  }, fresh === true);
 }
 
 function init(opts) {

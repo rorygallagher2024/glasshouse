@@ -748,7 +748,7 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   haBarAllowed: function () { return haBar.available(); },
   signalInfoAllowed: function () { return signalInfo.allowed(); },
   signalInfoApp: function (action, cb) { tvApp(action, cb, 'signalinfo-app'); },
-  signalInfoKept: function () { return signalInfo.settings().enabled; },
+  signalInfoKept: function () { return signalInfo.settings().enabled || signalInfo.settings().markers; },
   haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   haBarKept: function () {
     return quickAccess.opensHaBar() ||
@@ -827,21 +827,12 @@ haBar.init({
 // No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
 scopes.init({
   luna: luna,
-  blocked: function (cb) {
-    piccap.status(function (pc) {
-      huesync.status(function (hs) {
-        if (pc && pc.running) return cb('piccap');
-        if (hs && hs.streaming) return cb('huesync');
-        telemetry.collectStats(function (stats) {
-          cb(stats && stats.signal_format && stats.signal_format.game_mode === true ? 'game' : null);
-        });
-      });
-    });
-  }
+  blocked: scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, collectStats: telemetry.collectStats })
 });
 signalInfo.init({
   luna: luna,
   scopes: scopes.read,
+  locale: clockFormat.qtLocale,
   stateDir: __dirname,
   stats: function (cb) { telemetry.collectStats(cb); },
   // The picture details come from Glasshouse Home's reader, once that has started.

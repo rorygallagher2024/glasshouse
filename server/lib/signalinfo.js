@@ -17,6 +17,12 @@
  *   mode        'auto' (about 7 s on a change), 'always' or 'off'
  *   corner      'tl', 'tr', 'bl' or 'br'
  *   background  'black' or 'glass' (half see-through)
+ *   markers     the marker layer is on: it stays up whatever the mode, with
+ *               no strip, and draws what the switches below ask for
+ *   grid, cross, safeAction, safeTitle   which markers are drawn
+ *   pitch       the grid's spacing in pixels of the 1920x1080 window
+ *   colour, thickness   the lines' colour and width in pixels
+ *   aspect      'off', '2.39', '1.85' or '4:3': a frame of that shape
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -24,14 +30,24 @@ var fs = require('fs');
 var path = require('path');
 var luna = require('./luna');
 var util = require('./util');
-var msg = require('./say').msg;
+var say = require('./say');
+var msg = say.msg;
 
 var APP = 'com.tvweb.signalinfo';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP;
 var MODES = ['auto', 'always', 'off'];
 var CORNERS = ['tl', 'tr', 'bl', 'br'];
 var BACKGROUNDS = ['black', 'glass'];
-var DEFAULTS = { enabled: false, mode: 'auto', corner: 'tr', background: 'black' };
+var PITCHES = [60, 120, 240];
+var COLOURS = ['white', 'red', 'green', 'yellow', 'cyan', 'magenta'];
+var THICKNESSES = [1, 2, 4];
+var ASPECTS = ['off', '2.39', '1.85', '4:3'];
+var MARKER_FLAGS = ['markers', 'grid', 'cross', 'safeAction', 'safeTitle'];
+var DEFAULTS = {
+  enabled: false, mode: 'auto', corner: 'tr', background: 'black',
+  markers: false, grid: true, cross: false, safeAction: false, safeTitle: false,
+  pitch: 120, colour: 'white', thickness: 2, aspect: 'off'
+};
 // A change is waited on this long, as the receiver reports a format in steps.
 var SETTLE_MS = 1500;
 var MAX_FAILURES = 5;
@@ -45,8 +61,10 @@ var allowedFn = function () { return false; };
 var keyedFn = function () { return false; };
 var onFn = function () { return true; };
 var existsFn = function (p) { return fs.existsSync(p); };
+var localeFn = function () { return null; };
 var scopesFn = function (kind, signal, cb) { cb({ ok: false, reason: 'unsupported' }); };
 var settleMs = SETTLE_MS;
+var restartMs = null;
 var Subscription = luna.Subscription;
 var sub = null, runSub = null, running = null, settleTimer = null, restartTimer = null;
 var lastSignature = null, failures = 0;
@@ -63,7 +81,16 @@ function settings() {
     enabled: j.enabled === true,
     mode: pick(MODES, j.mode, DEFAULTS.mode),
     corner: pick(CORNERS, j.corner, DEFAULTS.corner),
-    background: pick(BACKGROUNDS, j.background, DEFAULTS.background)
+    background: pick(BACKGROUNDS, j.background, DEFAULTS.background),
+    markers: j.markers === true,
+    grid: j.grid === undefined ? DEFAULTS.grid : j.grid === true,
+    cross: j.cross === true,
+    safeAction: j.safeAction === true,
+    safeTitle: j.safeTitle === true,
+    pitch: pick(PITCHES, j.pitch, DEFAULTS.pitch),
+    colour: pick(COLOURS, j.colour, DEFAULTS.colour),
+    thickness: pick(THICKNESSES, j.thickness, DEFAULTS.thickness),
+    aspect: pick(ASPECTS, j.aspect, DEFAULTS.aspect)
   };
 }
 
@@ -168,17 +195,52 @@ function read(cb) {
 }
 
 /*
+ * The words the scope views show, in the TV's menu language: the overlay is a
+ * file on the TV that loads no translation, so they come with each scope.
+ */
+function scopeText() {
+  var locale = localeFn();
+  var t = function (key, english) { return say.textForLocale(key, english, locale); };
+  return {
+    title: t('signalInfo.scope.title', '{scope} – of the displayed picture'),
+    waveform: t('signalInfo.scope.waveform', 'Luma waveform'),
+    parade: t('signalInfo.scope.parade', 'RGB parade'),
+    vector: t('signalInfo.scope.vector', 'Vectorscope'),
+    cie: t('signalInfo.scope.cie', 'CIE xy'),
+    'false': t('signalInfo.scope.false', 'False colour'),
+    zebra: t('signalInfo.scope.zebra', 'Gamut zebra'),
+    capturing: t('signalInfo.scope.capturing', 'Capturing…'),
+    black: t('signalInfo.scope.black', 'The picture is black, or protected video, which captures black.'),
+    game: t('signalInfo.scope.game', 'Scopes are off in game mode.'),
+    piccap: t('signalInfo.scope.piccap', 'PicCap is capturing the screen, so the scopes wait.'),
+    huesync: t('signalInfo.scope.huesync', 'Hue Sync is capturing the screen, so the scopes wait.'),
+    unsupported: t('signalInfo.scope.unsupported', 'This TV gives no screen capture.'),
+    failed: t('signalInfo.scope.failed', 'The capture failed. Trying again.'),
+    protectedVideo: t('signalInfo.scope.protected', 'Scopes are off where the picture may be protected video.'),
+    unverified: t('signalInfo.scope.unverified', 'The TV could not confirm that nothing else is capturing, so the scopes wait.'),
+    noteBase: t('signalInfo.scope.noteBase', 'Of the displayed picture, after the TV’s picture processing.'),
+    noteHdr: t('signalInfo.scope.noteHdr', 'HDR values are unverified.'),
+    notePrimaries: t('signalInfo.scope.notePrimaries', 'Primaries: {primaries}.'),
+    noteNext: t('signalInfo.scope.noteNext', 'OK shows the next scope.'),
+    zebraOutside: t('signalInfo.scope.zebraOutside', '{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame.'),
+    zebraNone: t('signalInfo.scope.zebraNone', 'Nothing is outside BT.709. A still frame.'),
+    falseBands: t('signalInfo.scope.falseBands', 'A still frame. Bands in per cent of the luma range: {edges}.')
+  };
+}
+
+/*
  * A scope of the displayed picture (lib/scopes) for the overlay's scope views:
  * cb({ ok, kind, data, signal }) or { ok: false, reason }. The signal's HDR
  * type and colorimetry are read first, as they pick the transfer and primaries.
  */
 function scope(kind, cb) {
   read(function (r) {
-    if (!r.ok) return cb({ ok: false, reason: 'failed' });
+    if (!r.ok) return cb({ ok: false, reason: 'failed', text: scopeText() });
     // A saver or a dark screen is no picture to measure, and the page closes there.
     if (r.screenSaver || !r.on) return cb({ ok: false, reason: 'off' });
     scopesFn(kind, { hdr: r.signal.hdr, colorimetry: r.signal.colorimetry }, function (out) {
       out.signal = { hdr: r.signal.hdr, colorimetry: r.signal.colorimetry };
+      out.text = scopeText();
       cb(out);
     });
   });
@@ -220,6 +282,15 @@ function wantsAlways() {
   return s.enabled && s.mode === 'always' && allowed() && onFn();
 }
 
+// The marker layer is kept up like Always mode, with no strip.
+function wantsMarkers() {
+  return settings().markers && allowed() && onFn();
+}
+
+function wantsKeptUp() {
+  return wantsAlways() || wantsMarkers();
+}
+
 function changed() {
   settleTimer = null;
   if (!wantsAuto()) return;
@@ -254,7 +325,7 @@ function runningChanged(r) {
 
 // Always mode, when a saver ends or the picture returns: nothing else says the overlay is wanted again.
 function reconcile() {
-  if (running === false && !restartTimer && wantsAlways()) keepUp(3000);
+  if (running === false && !restartTimer && wantsKeptUp()) keepUp(3000);
 }
 
 // Always mode: the overlay is opened again if it is gone.
@@ -262,17 +333,17 @@ function keepUp(ms) {
   clearTimeout(restartTimer);
   restartTimer = setTimeout(function () {
     restartTimer = null;
-    if (!wantsAlways() || running !== false || failures >= MAX_FAILURES) return;
+    if (!wantsKeptUp() || running !== false || failures >= MAX_FAILURES) return;
     // Not over a screen saver or a dark screen: the page closes itself there.
     read(function (r) {
       if (!r.ok) return retryLaunch();
       if (r.screenSaver || !r.on) return;
-      launch({ always: true }, function (ok) {
+      launch({ always: wantsAlways(), markers: wantsMarkers() }, function (ok) {
         if (ok) failures = 0;
         else retryLaunch();
       });
     });
-  }, ms);
+  }, restartMs === null ? ms : restartMs);
   if (restartTimer.unref) restartTimer.unref();
 }
 
@@ -327,6 +398,24 @@ function configure(patch, cb) {
     if (BACKGROUNDS.indexOf(patch.background) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badBackground', 'Background must be black or glass.') });
     next.background = patch.background;
   }
+  /** @type {{ key: string, allowed: any[] }[]} */
+  var picks = [
+    { key: 'pitch', allowed: PITCHES },
+    { key: 'colour', allowed: COLOURS },
+    { key: 'thickness', allowed: THICKNESSES },
+    { key: 'aspect', allowed: ASPECTS }
+  ];
+  for (var i = 0; i < picks.length; i++) {
+    var choice = picks[i];
+    if (patch[choice.key] === undefined) continue;
+    if (choice.allowed.indexOf(patch[choice.key]) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badMarker', 'The marker setting {key} is not one of {values}.', { key: choice.key, values: choice.allowed.join(', ') }) });
+    next[choice.key] = patch[choice.key];
+  }
+  MARKER_FLAGS.forEach(function (flag) {
+    if (typeof patch[flag] === 'boolean') next[flag] = patch[flag];
+  });
+  // The app is wanted while either the strip or the markers are.
+  var wanted = next.enabled || next.markers;
   function finish() {
     try { save(next); } catch (e) {
       return cb({ ok: false, error: msg('srv.signalInfo.save', 'Could not save the change: {error}', { error: e.message }) });
@@ -335,13 +424,13 @@ function configure(patch, cb) {
     poke(before.enabled === next.enabled && before.mode === next.mode);
     cb({ ok: true, settings: next });
   }
-  if (next.enabled && !installed()) {
+  if (wanted && !installed()) {
     return appFn('install', function (r) {
       if (!r || !r.ok) return cb({ ok: false, error: msg('srv.signalInfo.install', 'Signal info could not be put on the TV. Try again in a moment.') });
       finish();
     });
   }
-  if (!next.enabled && installed() && !keyedFn()) {
+  if (!wanted && installed() && !keyedFn()) {
     // Best effort: an app left behind has no tile and nothing opens it.
     appFn('remove', function () {});
   }
@@ -350,8 +439,8 @@ function configure(patch, cb) {
 
 /*
  * opts: luna, stateDir, stats(cb), picture(kind, port, cb), app(action, cb),
- * scopes(kind, signal, cb) (lib/scopes), allowed(), keyed() whether a remote key opens the overlay, on() whether the
- * TV is on, exists(path), settleMs, Subscription.
+ * scopes(kind, signal, cb) (lib/scopes), locale() the TV's menu language, allowed(), keyed() whether a remote key opens the overlay, on() whether the
+ * TV is on, exists(path), settleMs, restartMs (every wait to open the overlay again), Subscription.
  */
 function init(opts) {
   opts = opts || {};
@@ -371,7 +460,9 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.exists === 'function') existsFn = opts.exists;
   if (typeof opts.scopes === 'function') scopesFn = opts.scopes;
+  if (typeof opts.locale === 'function') localeFn = opts.locale;
   if (typeof opts.settleMs === 'number') settleMs = opts.settleMs;
+  restartMs = typeof opts.restartMs === 'number' ? opts.restartMs : null;
   if (opts.Subscription) Subscription = opts.Subscription;
 }
 

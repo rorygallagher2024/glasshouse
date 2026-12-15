@@ -40,7 +40,7 @@ Each tile shows its name, subtitle (such as HDMI port or source type), and an au
 
 ## Signal info
 
-A strip over the picture with what the picture's signal is, as a reference monitor shows it: the input, resolution, frame rate, HDR type, colorimetry, chroma and bit depth. Pressed a second time, a **Signal info** remote key (set on the [Remote tab](remote.md)) opens a fuller panel: the HDR10 mastering maximum and minimum, MaxCLL and MaxFALL where the source gives them, the link (FRL or TMDS), HDCP, ALLM, VRR (with its range where the TV reads it), the picture mode, and the OLED light (backlight on an LCD). A third press starts the scopes, and each press after that shows the next: luma waveform, RGB parade, vectorscope, CIE xy (with the BT.709, P3 and BT.2020 triangles), false colour and gamut zebra. The first four refresh a few times a second; false colour and zebra are one still frame. Every scope is **of the displayed picture**: it is read from a small screen capture taken after the TV's picture processing, so it is not the input signal's code values. HDR10 and Dolby Vision scopes are marked as unverified, as their capture values have not been checked against a known pattern. There are no scopes in game mode or while PicCap or Hue Sync capture the screen, and a black screen (protected video captures as one) shows a message. Back, or leaving it, closes the overlay. **Show now** opens it from the dashboard.
+A strip over the picture with what the picture's signal is, as a reference monitor shows it: the input, resolution, frame rate, HDR type, colorimetry, chroma and bit depth. Pressed a second time, a **Signal info** remote key (set on the [Remote tab](remote.md)) opens a fuller panel: the HDR10 mastering maximum and minimum, MaxCLL and MaxFALL where the source gives them, the link (FRL or TMDS), HDCP, ALLM, VRR (with its range where the TV reads it), the picture mode, and the OLED light (backlight on an LCD). A third press starts the scopes, and each press after that shows the next: luma waveform, RGB parade, vectorscope, CIE xy (with the BT.709, P3 and BT.2020 triangles), false colour and gamut zebra. The first four refresh a few times a second; false colour and zebra are one still frame. Every scope is **of the displayed picture**: it is read from a small screen capture taken after the TV's picture processing, so it is not the input signal's code values. HDR10 and Dolby Vision scopes are marked as unverified, as their capture values have not been checked against a known pattern. There are no scopes in game mode or while PicCap or Hue Sync capture the screen (each is asked just before every capture), nor where the picture may be protected video: only an HDMI input with no HDCP link is captured, so an app's video and any HDCP source show a message instead. Where the TV cannot say whether another capture is running, the scopes wait. A black screen shows a message too. The scope words follow the TV's menu language. Back, or leaving it, closes the overlay. **Show now** opens it from the dashboard.
 
 **Show signal info** switches on the automatic showing and installs the overlay's app. **When to show it** is:
 
@@ -49,6 +49,18 @@ A strip over the picture with what the picture's signal is, as a reference monit
 * **Off**: only the remote key and **Show now** open it.
 
 It is hidden while a screen saver runs. **Position** is one of the four corners and **Background** is black or half see-through. Offered where the input bar is, on webOS 4 to 10; the panel's fields appear only where the TV reports them.
+
+### Markers
+
+The same overlay window can draw markers over the picture, as a reference monitor does. They are drawn by the overlay and read nothing from the picture, so they work on any input and cost no capture. **Show markers** switches them on, keeps them up and hides them while a screen saver runs; they do not need **Show signal info**, and the strip and panel still come and go over them.
+
+* **Grid** and **Grid spacing** (60, 120 or 240 pixels of a 1920 by 1080 picture, counted out from the centre, so the centre line is always drawn).
+* **Centre cross**.
+* **Action safe area** (93 % of the picture's width and height) and **Title safe area** (90 %).
+* **Aspect frame**: 2.39:1, 1.85:1 or 4:3, centred in the picture.
+* **Line colour** (white, red, green, yellow, cyan or magenta) and **Line width** (1, 2 or 4 pixels). The lines are a little see-through.
+
+The lines stay where they are, so on an OLED switch the markers off after use. Back closes the strip and panel; with only the markers up, it closes the markers too, and Glasshouse opens them again while they are on. If the overlay hears nothing from the server for 15 seconds, it closes, so a stopped server never leaves the lines up.
 
 ## Your inputs
 
