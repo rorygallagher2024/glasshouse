@@ -286,7 +286,7 @@ function renderSignalInfo() {
   if (grp.hidden) return false;
   const s = info.settings;
   const writable = !!(appsData && appsData.writable);
-  const select = (id, key, value, options) => `<select id="${id}" class="pill-sel" ${writable && s.enabled ? '' : 'disabled'} onchange="signalInfoSave({ ${key}: this.value })">${
+  const select = (id, key, value, options, active = s.enabled, numeric = false) => `<select id="${id}" class="pill-sel" ${writable && active ? '' : 'disabled'} onchange="signalInfoSave({ ${key}: ${numeric ? 'Number(this.value)' : 'this.value'} })">${
     options.map(o => `<option value="${o[0]}"${o[0] === value ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
   const row = (title, desc, control) => `<div class="prot-row"><div class="prot-main"><div class="prot-title">${esc(title)}</div>
     <div class="prot-desc">${esc(desc)}</div></div><div class="prot-status">${control}</div></div>`;
@@ -304,6 +304,29 @@ function renderSignalInfo() {
     row(t('inputs.signal.background', 'Background'),
       t('inputs.signal.backgroundDesc', 'Black, or half see-through so the picture shows behind the text.'),
       select('inputs-signal-background', 'background', s.background, [['black', t('inputs.signal.black', 'Black')], ['glass', t('inputs.signal.glass', 'See-through')]]));
+  // The markers are drawn on the overlay with no picture data, and stay up with no strip.
+  const flag = (key, title, desc) => row(title, desc,
+    renderToggle({ id: `inputs-markers-${key}`, cls: s[key] ? 'good' : 'idle', label: s[key] ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: s[key], disabled: !writable || !s.markers, onclick: `signalInfoSave({ ${key}: ${s[key] ? 'false' : 'true'} })` }));
+  const lines = [['white', t('inputs.markers.white', 'White')], ['red', t('inputs.markers.red', 'Red')], ['green', t('inputs.markers.green', 'Green')],
+    ['yellow', t('inputs.markers.yellow', 'Yellow')], ['cyan', t('inputs.markers.cyan', 'Cyan')], ['magenta', t('inputs.markers.magenta', 'Magenta')]];
+  q('inputs-markers-opts').innerHTML =
+    row(t('inputs.markers.enable', 'Show markers'),
+      t('inputs.markers.enableDesc', 'Draws lines over the picture and keeps them up until switched off. They are thin lines that do not move, so switch them off after use on an OLED. Hidden while a screen saver runs.'),
+      renderToggle({ id: 'inputs-markers-enabled', cls: s.markers ? 'good' : 'idle', label: s.markers ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: s.markers, disabled: !writable, onclick: `signalInfoSave({ markers: ${s.markers ? 'false' : 'true'} })` })) +
+    flag('grid', t('inputs.markers.grid', 'Grid'), t('inputs.markers.gridDesc', 'Lines across the picture, spaced from its centre.')) +
+    row(t('inputs.markers.pitch', 'Grid spacing'), t('inputs.markers.pitchDesc', 'The distance between grid lines, in pixels of a 1920 by 1080 picture.'),
+      select('inputs-markers-pitch', 'pitch', String(s.pitch), [['60', '60'], ['120', '120'], ['240', '240']], s.markers, true)) +
+    flag('cross', t('inputs.markers.cross', 'Centre cross'), t('inputs.markers.crossDesc', 'A small cross at the centre of the picture.')) +
+    flag('safeAction', t('inputs.markers.safeAction', 'Action safe area'), t('inputs.markers.safeActionDesc', 'A frame at 93 % of the picture\'s width and height.')) +
+    flag('safeTitle', t('inputs.markers.safeTitle', 'Title safe area'), t('inputs.markers.safeTitleDesc', 'A frame at 90 % of the picture\'s width and height.')) +
+    row(t('inputs.markers.aspect', 'Aspect frame'), t('inputs.markers.aspectDesc', 'A frame of that shape, centred in the picture.'),
+      select('inputs-markers-aspect', 'aspect', s.aspect, [['off', t('inputs.markers.aspectOff', 'Off')], ['2.39', '2.39:1'], ['1.85', '1.85:1'], ['4:3', '4:3']], s.markers)) +
+    row(t('inputs.markers.colour', 'Line colour'), t('inputs.markers.colourDesc', 'The colour of every marker.'),
+      select('inputs-markers-colour', 'colour', s.colour, lines, s.markers)) +
+    row(t('inputs.markers.thickness', 'Line width'), t('inputs.markers.thicknessDesc', 'In pixels of a 1920 by 1080 picture.'),
+      select('inputs-markers-thickness', 'thickness', String(s.thickness), [['1', '1'], ['2', '2'], ['4', '4']], s.markers, true));
   q('inputs-signal-open').disabled = !writable;
   return true;
 }
