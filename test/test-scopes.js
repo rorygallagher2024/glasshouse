@@ -200,24 +200,24 @@ scopes.read('waveform', {}, function (r) {
         assert.strictEqual(calls[0][1].method, 'VIDEO');
         assert.strictEqual(calls[0][1].format, 'BMP');
         assert.ok(removed >= 1, 'the capture file is deleted');
-        scopes.read('false', {}, function (r5) {
-          assert.strictEqual(r5.still, true);
-          var before = calls.length;
-          scopes.read('waveform,vector,cie,histogram', {}, function (rm) {
-            assert.strictEqual(rm.ok, true);
-            assert.strictEqual(rm.still, false);
-            assert.strictEqual(calls.length - before, 1, 'one capture for four panels');
-            assert.strictEqual(Object.keys(rm.data.panels).length, 4);
-          });
-          // A TV with neither capture service is not asked again.
-          fakeInit(null, function (uri, params, cb) { calls.push(uri); process.nextTick(function () { cb({ returnValue: false, errorText: 'Service does not exist: ' + uri }); }); });
-          scopes.read('waveform', {}, function (r6) {
-            assert.strictEqual(r6.reason, 'unsupported');
-            assert.strictEqual(calls.length, 2);
-            scopes.read('waveform', {}, function (r7) {
-              assert.strictEqual(r7.reason, 'unsupported');
-              assert.strictEqual(calls.length, 2, 'not asked again');
-              console.log('test-scopes.js passed');
+        var before = calls.length;
+        scopes.read('waveform,vector,cie,histogram', {}, function (rm) {
+          assert.strictEqual(rm.ok, true);
+          assert.strictEqual(rm.still, false);
+          assert.strictEqual(calls.length - before, 1, 'one capture for four panels');
+          assert.strictEqual(Object.keys(rm.data.panels).length, 4);
+          scopes.read('false', {}, function (r5) {
+            assert.strictEqual(r5.still, true);
+            // A TV with neither capture service is not asked again.
+            fakeInit(null, function (uri, params, cb) { calls.push(uri); process.nextTick(function () { cb({ returnValue: false, errorText: 'Service does not exist: ' + uri }); }); });
+            scopes.read('waveform', {}, function (r6) {
+              assert.strictEqual(r6.reason, 'unsupported');
+              assert.strictEqual(calls.length, 2);
+              scopes.read('waveform', {}, function (r7) {
+                assert.strictEqual(r7.reason, 'unsupported');
+                assert.strictEqual(calls.length, 2, 'not asked again');
+                console.log('test-scopes.js passed');
+              });
             });
           });
         });

@@ -4992,5 +4992,14 @@
  "signalInfo.scope.noteNext": {"text": "يعرض OK المقياس التالي.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} من {total} نقطة خارج BT.709 (سماوي) أو P3 (ماجنتا). إطار ثابت.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "لا شيء خارج BT.709. إطار ثابت.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "إطار ثابت. النطاقات كنسبة مئوية من مدى اللوما: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "إطار ثابت. النطاقات كنسبة مئوية من مدى اللوما: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "شكل موجة RGB", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "مخطط توزيع اللوما", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "مخطط توزيع RGB", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "مخطط توزيع RGB، متراصّ", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "المقاييس، {n} معًا", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "الذروة {peak} ({peakPct} %)، المتوسط {avg} ({avgPct} %)، من 255", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "يعرض الأزرق مقياسين أو 4 مقاييس معًا.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "يعيد OK إلى مقياس واحد. يغيّر الأزرق التخطيط.", "from": "OK returns to one scope. Blue changes the layout."}
 }

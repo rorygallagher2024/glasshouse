@@ -5112,5 +5112,14 @@
  "signalInfo.scope.noteNext": {"text": "OK visar nästa scope.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} av {total} punkter ligger utanför BT.709 (cyan) eller P3 (magenta). En stillbild.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "Inget ligger utanför BT.709. En stillbild.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "En stillbild. Band i procent av lumaområdet: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "En stillbild. Band i procent av lumaområdet: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "RGB-vågform", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "Luma-histogram", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "RGB-histogram", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "RGB-histogram, staplat", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "Scopes, {n} samtidigt", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "Topp {peak} ({peakPct} %), medel {avg} ({avgPct} %), av 255", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "Blå visar 2 eller 4 scopes samtidigt.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "OK går tillbaka till ett scope. Blå ändrar layouten.", "from": "OK returns to one scope. Blue changes the layout."}
 }

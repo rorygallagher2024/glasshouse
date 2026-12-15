@@ -5146,5 +5146,14 @@
  "signalInfo.scope.noteNext": {"text": "Az OK a következő scope-ot mutatja.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{total} pontból {n} a BT.709 (cián) vagy a P3 (magenta) tartományán kívül van. Állókép.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "Semmi sincs a BT.709 tartományán kívül. Állókép.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "Állókép. Sávok a luma tartomány százalékában: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "Állókép. Sávok a luma tartomány százalékában: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "RGB hullámforma", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "Luma hisztogram", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "RGB hisztogram", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "RGB hisztogram, egymás alatt", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "Scope-ok, {n} egyszerre", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "Csúcs {peak} ({peakPct} %), átlag {avg} ({avgPct} %), 255-ből", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "A kék 2 vagy 4 scope-ot mutat egyszerre.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "Az OK egy scope-ra tér vissza. A kék az elrendezést váltja.", "from": "OK returns to one scope. Blue changes the layout."}
 }

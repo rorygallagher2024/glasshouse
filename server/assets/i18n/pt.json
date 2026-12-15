@@ -4992,5 +4992,14 @@
  "signalInfo.scope.noteNext": {"text": "OK mostra o scope seguinte.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} de {total} pontos estão fora de BT.709 (ciano) ou P3 (magenta). Uma imagem parada.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "Nada está fora de BT.709. Uma imagem parada.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "Uma imagem parada. Faixas em percentagem do intervalo de luma: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "Uma imagem parada. Faixas em percentagem do intervalo de luma: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "Forma de onda RGB", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "Histograma de luma", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "Histograma RGB", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "Histograma RGB, empilhado", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "Scopes, {n} em simultâneo", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "Pico {peak} ({peakPct} %), média {avg} ({avgPct} %), de 255", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "Azul mostra 2 ou 4 scopes em simultâneo.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "OK volta a um só scope. Azul muda a disposição.", "from": "OK returns to one scope. Blue changes the layout."}
 }

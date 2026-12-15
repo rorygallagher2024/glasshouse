@@ -5125,5 +5125,14 @@
  "signalInfo.scope.noteNext": {"text": "OK показывает следующий скоп.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} из {total} точек за пределами BT.709 (голубой) или P3 (пурпурный). Неподвижный кадр.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "Ничего за пределами BT.709. Неподвижный кадр.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "Неподвижный кадр. Полосы в процентах диапазона яркости: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "Неподвижный кадр. Полосы в процентах диапазона яркости: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "RGB-осциллограмма", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "Гистограмма яркости", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "RGB-гистограмма", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "RGB-гистограмма, стопкой", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "Скопы, {n} одновременно", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "Пик {peak} ({peakPct} %), среднее {avg} ({avgPct} %), из 255", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "Синяя кнопка показывает 2 или 4 скопа одновременно.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "OK возвращает к одному скопу. Синяя кнопка меняет раскладку.", "from": "OK returns to one scope. Blue changes the layout."}
 }

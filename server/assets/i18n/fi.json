@@ -5122,5 +5122,14 @@
  "signalInfo.scope.noteNext": {"text": "OK näyttää seuraavan scopen.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} pisteestä {total} on BT.709:n (syaani) tai P3:n (magenta) ulkopuolella. Pysäytyskuva.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "Mikään ei ole BT.709:n ulkopuolella. Pysäytyskuva.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "Pysäytyskuva. Kaistat prosentteina luma-alueesta: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "Pysäytyskuva. Kaistat prosentteina luma-alueesta: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "RGB-aaltomuoto", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "Luma-histogrammi", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "RGB-histogrammi", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "RGB-histogrammi, pinottuna", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "Scopet, {n} yhtä aikaa", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "Huippu {peak} ({peakPct} %), keskiarvo {avg} ({avgPct} %), asteikolla 255", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "Sininen näyttää 2 tai 4 scopea yhtä aikaa.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "OK palaa yhteen scopeen. Sininen vaihtaa asettelua.", "from": "OK returns to one scope. Blue changes the layout."}
 }

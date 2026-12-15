@@ -4986,5 +4986,14 @@
  "signalInfo.scope.noteNext": {"text": "OK hiển thị scope tiếp theo.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} trên {total} điểm nằm ngoài BT.709 (cyan) hoặc P3 (magenta). Khung hình tĩnh.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
  "signalInfo.scope.zebraNone": {"text": "Không có gì nằm ngoài BT.709. Khung hình tĩnh.", "from": "Nothing is outside BT.709. A still frame."},
- "signalInfo.scope.falseBands": {"text": "Khung hình tĩnh. Các dải theo phần trăm của dải luma: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."}
+ "signalInfo.scope.falseBands": {"text": "Khung hình tĩnh. Các dải theo phần trăm của dải luma: {edges}.", "from": "A still frame. Bands in per cent of the luma range: {edges}."},
+ "signalInfo.scope.cieuv": {"text": "CIE u′v′", "from": "CIE u′v′"},
+ "signalInfo.scope.overlay": {"text": "Dạng sóng RGB", "from": "RGB waveform"},
+ "signalInfo.scope.histogram": {"text": "Biểu đồ tần suất độ sáng (luma)", "from": "Luma histogram"},
+ "signalInfo.scope.histogramRgb": {"text": "Biểu đồ tần suất RGB", "from": "RGB histogram"},
+ "signalInfo.scope.histogramStack": {"text": "Biểu đồ tần suất RGB, xếp chồng", "from": "RGB histogram, stacked"},
+ "signalInfo.scope.multi": {"text": "Scope, {n} cùng lúc", "from": "Scopes, {n} at once"},
+ "signalInfo.scope.readout": {"text": "Đỉnh {peak} ({peakPct} %), trung bình {avg} ({avgPct} %), trên 255", "from": "Peak {peak} ({peakPct} %), average {avg} ({avgPct} %), of 255"},
+ "signalInfo.scope.noteLayout": {"text": "Nút xanh dương hiển thị 2 hoặc 4 scope cùng lúc.", "from": "Blue shows 2 or 4 scopes at once."},
+ "signalInfo.scope.noteMulti": {"text": "OK quay lại một scope. Nút xanh dương đổi bố cục.", "from": "OK returns to one scope. Blue changes the layout."}
 }
