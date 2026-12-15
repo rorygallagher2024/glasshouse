@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glasshouse Signal Info</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+/* The window is an overlay: the picture shows through all but the box. */
+html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font-family:sans-serif;color:#fff;cursor:default}
+#box{position:absolute;display:none;padding:18px 28px;border-radius:14px;background:#000;white-space:nowrap;font-size:30px;line-height:1.35}
+.glass #box{background:rgba(0,0,0,.55)}
+.dim #box{opacity:.6}
+#markers{position:absolute;left:0;top:0;width:1920px;height:1080px;display:none}
+#box.tl{left:48px;top:40px}
+#box.tr{right:48px;top:40px}
+#box.bl{left:48px;bottom:40px}
+#box.br{right:48px;bottom:40px}
+#strip span{display:inline-block;margin-right:26px}
+#strip span:last-child{margin-right:0}
+#strip .hi{color:#ffd54a}
+#panel{display:none}
+.full #strip{display:none}
+.full #panel{display:block}
+#panel table{border-collapse:collapse}
+#panel td{padding:3px 0;vertical-align:top}
+#panel td.k{color:#9e9e9e;padding-right:36px}
+#panel td.v{text-align:left}
+#scopeview{display:none}
+.scopev #strip,.scopev #panel{display:none}
+.scopev #scopeview{display:block}
+#scopeview h2{font-size:30px;margin-bottom:8px;font-weight:normal}
+#scopeview .note{font-size:22px;color:#9e9e9e;margin-top:8px;max-width:760px;white-space:normal}
+#scopeview .msg{font-size:28px;padding:40px 0;max-width:760px;white-space:normal}
+#scopecanvas{display:block;background:#000;border:1px solid #444}
+#still{position:absolute;left:0;top:0;display:none}
+#panel h2{font-size:34px;margin-bottom:10px;font-weight:normal}
+</style>
+</head>
+<body>
+<canvas id="still" width="1920" height="1080"></canvas>
+<canvas id="markers" width="1920" height="1080"></canvas>
+<div id="box"><div id="strip"></div><div id="panel"></div><div id="scopeview"><h2 id="scopetitle"></h2><canvas id="scopecanvas" width="640" height="384"></canvas><div class="msg" id="scopemsg"></div><div class="note" id="scopenote"></div></div></div>
+<script>
+/*
+ * The signal info overlay (lib/signalinfo.js): a strip over the picture with
+ * the input, resolution, frame rate, HDR, colorimetry, chroma and bit depth,
+ * and a fuller panel on a second press. Opened by the remote key and by the
+ * server, which launches it in Auto mode when the signal changes and keeps it
+ * up in Always mode. The markers (grid, centre cross, safe areas, aspect
+ * frames) are drawn on a canvas over the whole window, with no picture data
+ * read, and keep the window up with the strip hidden; each launch while it runs reaches this page as a
+ * relaunch. It is the app's own page, as the input bar is, and asks the
+ * server for its data. Strict ES5: the TV's own browser runs it.
+ */
+(function () {
+  var PORT = 8080;                // tvweb:port
+  var BASE = 'http://localhost:' + PORT;
+  var KEY = { ok: 13, back: 461, backspace: 8 };
+  var STRIP_MS = 7000;
+  var SCOPE_MS = 120000;
+  var PANEL_MS = 20000;
+  // Always mode moves the box a few pixels now and then, so no pixel is lit for long.
+  var SHIFT_MS = 60000;
+  var REFRESH_MS = 1000;
+  // Static lines left up with no word from the server would burn into an OLED: the window goes after this.
+  var STALE_MS = 15000;
+  // The lines are a little see-through, so the picture shows through them and they burn in less.
+  var COLOURS = { white: '255,255,255', red: '255,64,64', green: '64,255,64', yellow: '255,224,64', cyan: '64,255,255', magenta: '255,64,255' };
+  var LINE_ALPHA = 0.75;
+  var W = 1920, H = 1080;
+  var markersOn = false, markersKey = '';
+  var view = 'hidden', mode = 'auto', data = null, idle = null, refresh = null, shiftTimer = null, shifts = 0, closing = false, scopeIndex = 0, scopeTimer = null, scopeToken = 0, lastOk = Date.now();
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function getJson(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true);
+    x.timeout = 4000;
+    x.onload = function () { var j = null; try { j = JSON.parse(x.responseText); } catch (e) {} cb(j); };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.send();
+  }
+  function close() {
+    if (closing) return;
+    closing = true;
+    stopScope();
+    clearTimeout(idle);
+    clearInterval(refresh);
+    clearInterval(shiftTimer);
+    document.body.className = '';
+    $('box').style.display = 'none';
+    window.close();
+  }
+  // A strip or panel is done: the markers stay up when they are on, else the window goes.
+  function dismiss() {
+    if (!markersOn) return close();
+    clearTimeout(idle);
+    view = 'hidden';
+    document.body.className = '';
+    $('box').style.display = 'none';
+  }
+
+  // A line of the given width, drawn on whole pixels so it is as sharp as it can be.
+  function line(ctx, x1, y1, x2, y2, t) {
+    var off = t % 2 ? 0.5 : 0;
+    ctx.beginPath();
+    ctx.moveTo(Math.round(x1) + off, Math.round(y1) + off);
+    ctx.lineTo(Math.round(x2) + off, Math.round(y2) + off);
+    ctx.stroke();
+  }
+  function frame(ctx, w, h, t) {
+    var x = Math.round((W - w) / 2), y = Math.round((H - h) / 2), r = x + Math.round(w), b = y + Math.round(h);
+    var o = Math.floor(t / 2);
+    // The outline sits inside the shape, so a frame as wide as the window is not cut off.
+    line(ctx, x, y + o, r, y + o, t); line(ctx, x, b - t + o, r, b - t + o, t);
+    line(ctx, x + o, y, x + o, b, t); line(ctx, r - t + o, y, r - t + o, b, t);
+  }
+  function drawMarkers(st) {
+    var cv = $('markers');
+    var key = JSON.stringify([st.markers, st.grid, st.cross, st.safeAction, st.safeTitle, st.pitch, st.colour, st.thickness, st.aspect]);
+    if (!st.markers) { markersKey = ''; cv.style.display = 'none'; return; }
+    cv.style.display = 'block';
+    if (key === markersKey) return;
+    markersKey = key;
+    var ctx = cv.getContext('2d');
+    var t = st.thickness || 2;
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = t;
+    ctx.strokeStyle = 'rgba(' + (COLOURS[st.colour] || COLOURS.white) + ',' + LINE_ALPHA + ')';
+    var i, pitch = st.pitch || 120;
+    // From the centre out, so the grid is the same on both sides of the middle.
+    if (st.grid) {
+      for (i = 0; i * pitch <= W / 2; i++) {
+        line(ctx, W / 2 + i * pitch, 0, W / 2 + i * pitch, H, t);
+        if (i) line(ctx, W / 2 - i * pitch, 0, W / 2 - i * pitch, H, t);
+      }
+      for (i = 0; i * pitch <= H / 2; i++) {
+        line(ctx, 0, H / 2 + i * pitch, W, H / 2 + i * pitch, t);
+        if (i) line(ctx, 0, H / 2 - i * pitch, W, H / 2 - i * pitch, t);
+      }
+    }
+    if (st.cross) {
+      var arm = 40;
+      line(ctx, W / 2 - arm, H / 2, W / 2 + arm, H / 2, t);
+      line(ctx, W / 2, H / 2 - arm, W / 2, H / 2 + arm, t);
+    }
+    // Safe areas as SMPTE gives them: action 93 % and title 90 % of the width and height.
+    if (st.safeAction) frame(ctx, W * 0.93, H * 0.93, t);
+    if (st.safeTitle) frame(ctx, W * 0.90, H * 0.90, t);
+    if (st.aspect && st.aspect !== 'off') {
+      var ratio = st.aspect === '4:3' ? 4 / 3 : parseFloat(st.aspect);
+      // Wider than the window: bars above and below; narrower: bars at the sides.
+      if (ratio >= W / H) frame(ctx, W, W / ratio, t); else frame(ctx, H * ratio, H, t);
+    }
+  }
+  function launchParams() {
+    var p = {};
+    try { p = JSON.parse(window.PalmSystem.launchParams || '{}') || {}; } catch (e) {}
+    return p;
+  }
+
+  function resolution(s) {
+    return s.width && s.height ? s.width + '\u00d7' + s.height : null;
+  }
+  function hz(s) { return s.hz ? s.hz + ' Hz' : null; }
+  function bits(s) { return s.bits ? s.bits + '-bit' : null; }
+  function nits(v) { return v === null || v === undefined ? null : (v < 1 ? v.toFixed(4) : String(Math.round(v * 10) / 10)) + ' cd/m²'; }
+  function yesno(v) { return v === null || v === undefined ? null : (v ? 'On' : 'Off'); }
+
+  function stripHtml(s) {
+    var parts = [s.input, resolution(s), hz(s), s.hdr, s.colorimetry, s.chroma, bits(s)];
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      if (!parts[i]) continue;
+      out += '<span' + (i === 3 && s.hdr && s.hdr !== 'SDR' ? ' class="hi"' : '') + '>' + esc(parts[i]) + '</span>';
+    }
+    return out || '<span>No signal</span>';
+  }
+  function panelHtml(s) {
+    var vrr = s.vrr === null ? null : (s.vrr ? 'On' + (s.vrrMax ? ' (' + (s.vrrMin || '?') + '–' + s.vrrMax + ' Hz)' : '') : 'Off');
+    var meta = s.masteringMax === null && s.maxCll === null ? null : true;
+    var rows = [
+      ['Input', s.input],
+      ['Resolution', [resolution(s), hz(s)].filter(Boolean).join(' @ ') || null],
+      ['HDR', s.hdr],
+      ['Colorimetry', s.colorimetry],
+      ['Chroma / depth', [s.chroma, bits(s)].filter(Boolean).join(', ') || null],
+      ['Mastering max', meta ? nits(s.masteringMax) : null],
+      ['Mastering min', meta ? nits(s.masteringMin) : null],
+      ['MaxCLL', s.maxCll ? nits(s.maxCll) : null],
+      ['MaxFALL', s.maxFall ? nits(s.maxFall) : null],
+      ['Link', s.link],
+      ['HDCP', s.hdcp],
+      ['ALLM', yesno(s.allm)],
+      ['VRR', vrr],
+      ['Picture mode', s.mode],
+      [s.lightName === 'backlight' ? 'Backlight' : 'OLED light', s.light === null ? null : String(s.light)]
+    ];
+    var html = '<h2>Signal info</h2><table>';
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i][1] === null || rows[i][1] === undefined || rows[i][1] === '') continue;
+      html += '<tr><td class="k">' + esc(rows[i][0]) + '</td><td class="v">' + esc(rows[i][1]) + '</td></tr>';
+    }
+    return html + '</table>';
+  }
+
+
+  /*
+   * Scopes (lib/scopes): of the displayed picture, not of the input's code
+   * values, since the capture is taken after the TV's picture processing. The
+   * waveform, parade, vectorscope and CIE xy refresh by themselves; false
+   * colour and gamut zebra are one still frame.
+   */
+  var SCOPES = [
+    { kind: 'waveform' },
+    { kind: 'parade' },
+    { kind: 'vector' },
+    { kind: 'cie' },
+    { kind: 'false', still: true },
+    { kind: 'zebra', still: true }
+  ];
+  // The words come with each scope, in the TV's menu language; English until the first arrives.
+  var ENGLISH = {
+    title: '{scope} – of the displayed picture', waveform: 'Luma waveform', parade: 'RGB parade', vector: 'Vectorscope', cie: 'CIE xy',
+    'false': 'False colour', zebra: 'Gamut zebra', capturing: 'Capturing…',
+    black: 'The picture is black, or protected video, which captures black.',
+    game: 'Scopes are off in game mode.', piccap: 'PicCap is capturing the screen, so the scopes wait.',
+    huesync: 'Hue Sync is capturing the screen, so the scopes wait.', unsupported: 'This TV gives no screen capture.',
+    failed: 'The capture failed. Trying again.', protectedVideo: 'Scopes are off where the picture may be protected video.',
+    unverified: 'The TV could not confirm that nothing else is capturing, so the scopes wait.',
+    noteBase: 'Of the displayed picture, after the TV’s picture processing.', noteHdr: 'HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours.',
+    notePrimaries: 'Primaries: {primaries}.', noteNext: 'OK shows the next scope.',
+    zebraOutside: '{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame.',
+    zebraNone: 'Nothing is outside BT.709. A still frame.',
+    falseBands: 'A still frame. Bands in per cent of the luma range: {edges}.'
+  };
+  var words = ENGLISH;
+  function say(key, vars) {
+    var s = words[key] || ENGLISH[key] || '';
+    for (var name in vars) if (vars.hasOwnProperty(name)) s = s.split('{' + name + '}').join(vars[name]);
+    return s;
+  }
+  var BAND_COLOURS = ['#4a148c', '#1a237e', '#0277bd', '#2e7d32', '#757575', '#9e9e9e', '#f9a825', '#ef6c00', '#d84315', '#ff0000'];
+  var REASONS = { game: 'game', piccap: 'piccap', huesync: 'huesync', unsupported: 'unsupported', failed: 'failed', 'protected': 'protectedVideo', unverified: 'unverified' };
+  // CIE 1931 xy: the spectral locus (every 10 to 20 nm) and the gamut triangles.
+  var LOCUS = [[0.1741, 0.0050], [0.1733, 0.0048], [0.1644, 0.0109], [0.1440, 0.0297], [0.1241, 0.0578], [0.0913, 0.1327], [0.0454, 0.2950], [0.0082, 0.5384], [0.0139, 0.7502], [0.0743, 0.8338], [0.1547, 0.8059], [0.2296, 0.7543], [0.3016, 0.6923], [0.3731, 0.6245], [0.4441, 0.5547], [0.5125, 0.4866], [0.5752, 0.4242], [0.6270, 0.3725], [0.6915, 0.3083], [0.7347, 0.2653]];
+  var TRIANGLES = [
+    { name: '709', colour: '#fff', pts: [[0.64, 0.33], [0.30, 0.60], [0.15, 0.06]] },
+    { name: 'P3', colour: '#ffd54a', pts: [[0.68, 0.32], [0.265, 0.69], [0.15, 0.06]] },
+    { name: '2020', colour: '#4fc3f7', pts: [[0.708, 0.292], [0.170, 0.797], [0.131, 0.046]] }
+  ];
+
+  function stopScope() {
+    scopeToken++;
+    clearTimeout(scopeTimer);
+    $('still').style.display = 'none';
+  }
+  function heat(c, gain) { return Math.min(1, Math.sqrt(c) * gain); }
+  function paintCounts(ctx, counts, cols, rows, x0, y0, cw, ch, rgb, gain) {
+    for (var gy = 0; gy < rows; gy++) {
+      for (var gx = 0; gx < cols; gx++) {
+        var c = counts[gy * cols + gx];
+        if (!c) continue;
+        var v = heat(c, gain);
+        ctx.fillStyle = 'rgba(' + rgb + ',' + (0.25 + 0.75 * v).toFixed(2) + ')';
+        ctx.fillRect(x0 + gx * cw, y0 + gy * ch, Math.ceil(cw), Math.ceil(ch));
+      }
+    }
+  }
+  function graticule(ctx, x0, w, h) {
+    ctx.strokeStyle = 'rgba(255,255,255,.35)';
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.font = '16px sans-serif';
+    ctx.lineWidth = 1;
+    for (var i = 0; i <= 4; i++) {
+      var y = Math.round(h - i * h / 4) - 0.5;
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + w, y); ctx.stroke();
+      ctx.fillText(String(i * 25), x0 + 4, Math.max(14, y - 3));
+    }
+  }
+  function drawWaveform(ctx, d) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
+    paintCounts(ctx, d.counts, d.w, d.h, 0, 0, 640 / d.w, 384 / d.h, '120,255,120', 0.35);
+    graticule(ctx, 0, 640, 384);
+  }
+  function drawParade(ctx, d) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
+    var colours = ['255,70,70', '70,255,70', '90,130,255'];
+    var wide = 640 / 3;
+    for (var i = 0; i < 3; i++) paintCounts(ctx, d.planes[i], d.w, d.h, i * wide, 0, wide / d.w, 384 / d.h, colours[i], 0.35);
+    graticule(ctx, 0, 640, 384);
+  }
+  function drawVector(ctx, d) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
+    var size = 384, cell = size / d.w, ox = (640 - size) / 2, c = size / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(ox + c, c, c - 2, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ox + c, c, (c - 2) / 2, 0, 6.2832); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox + c, 0); ctx.lineTo(ox + c, size); ctx.moveTo(ox, c); ctx.lineTo(ox + size, c); ctx.stroke();
+    paintCounts(ctx, d.counts, d.w, d.h, ox, 0, cell, cell, '120,255,255', 0.4);
+  }
+  function drawCie(ctx, d) {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 640, 384);
+    var size = 384, ox = (640 - size) / 2;
+    var sx = size / d.xMax, sy = size / d.yMax;
+    function px(p) { return [ox + p[0] * sx, size - p[1] * sy]; }
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.4)';
+    ctx.beginPath();
+    for (var i = 0; i < LOCUS.length; i++) { var q = px(LOCUS[i]); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+    ctx.closePath(); ctx.stroke();
+    paintCounts(ctx, d.counts, d.w, d.h, ox, 0, size / d.w, size / d.h, '255,255,255', 0.5);
+    ctx.font = '16px sans-serif';
+    for (var t = 0; t < TRIANGLES.length; t++) {
+      ctx.strokeStyle = TRIANGLES[t].colour; ctx.fillStyle = TRIANGLES[t].colour;
+      ctx.beginPath();
+      for (var k = 0; k < 3; k++) { var v = px(TRIANGLES[t].pts[k]); if (k) ctx.lineTo(v[0], v[1]); else ctx.moveTo(v[0], v[1]); }
+      ctx.closePath(); ctx.stroke();
+      ctx.fillText(TRIANGLES[t].name, ox + size - 70, 20 + t * 20);
+    }
+    var w = px([0.3127, 0.3290]);
+    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(w[0], w[1], 4, 0, 6.2832); ctx.stroke();
+  }
+  function drawStill(d, kind) {
+    var cv = $('still'), ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 1920, 1080);
+    var cw = 1920 / d.w, ch = 1080 / d.h;
+    if (kind === 'false') {
+      ctx.globalAlpha = 1;
+      for (var i = 0; i < d.bands.length; i++) {
+        ctx.fillStyle = BAND_COLOURS[d.bands[i]] || '#000';
+        ctx.fillRect((i % d.w) * cw, Math.floor(i / d.w) * ch, Math.ceil(cw), Math.ceil(ch));
+      }
+    } else {
+      // Hatched cells outside the gamut: cyan outside 709, magenta outside P3.
+      for (var j = 0; j < d.flags.length; j++) {
+        if (!d.flags[j]) continue;
+        var x = (j % d.w) * cw, y = Math.floor(j / d.w) * ch;
+        ctx.fillStyle = d.flags[j] === 2 ? 'rgba(255,0,255,.8)' : 'rgba(0,230,255,.8)';
+        ctx.fillRect(x, y, cw, ch);
+        ctx.strokeStyle = '#000';
+        ctx.beginPath(); ctx.moveTo(x, y + ch); ctx.lineTo(x + cw, y); ctx.stroke();
+      }
+    }
+    cv.style.display = 'block';
+  }
+  function scopeNote(r) {
+    var parts = [say('noteBase')];
+    if (r.data && r.data.hdr) parts.push(say('noteHdr'));
+    if (r.signal && r.signal.colorimetry) parts.push(say('notePrimaries', { primaries: r.data.primaries.replace('bt', 'BT.') }));
+    return parts.join(' ');
+  }
+  function showScope(r, spec) {
+    var ctx = $('scopecanvas').getContext('2d');
+    var cv = $('scopecanvas');
+    if (r && r.text) words = r.text;
+    $('scopetitle').textContent = say('title', { scope: say(spec.kind) });
+    if (!r || r.ok === false || (r.data && r.data.black)) {
+      cv.style.display = 'none';
+      $('scopemsg').textContent = r && r.data && r.data.black ? say('black') :
+        say((r && r.busy && REASONS[r.busy]) || (r && REASONS[r.reason]) || 'failed');
+      $('scopenote').textContent = '';
+      return false;
+    }
+    cv.style.display = 'block';
+    $('scopemsg').textContent = '';
+    var d = r.data;
+    if (spec.kind === 'waveform') drawWaveform(ctx, d);
+    else if (spec.kind === 'parade') drawParade(ctx, d);
+    else if (spec.kind === 'vector') drawVector(ctx, d);
+    else if (spec.kind === 'cie') drawCie(ctx, d);
+    else {
+      drawStill(d, spec.kind);
+      cv.style.display = 'none';
+      $('scopemsg').textContent = spec.kind === 'zebra' ?
+        (d.outside ? say('zebraOutside', { n: d.outside, total: d.flags.length }) : say('zebraNone')) :
+        say('falseBands', { edges: d.edges.join(', ') });
+    }
+    $('scopenote').textContent = scopeNote(r) + (spec.still ? '' : ' ' + say('noteNext'));
+    return true;
+  }
+  function scopeTick() {
+    var token = ++scopeToken, spec = SCOPES[scopeIndex];
+    getJson(BASE + '/api/signalinfo/scope?kind=' + spec.kind, function (r) {
+      if (closing || token !== scopeToken || view !== 'scope') return;
+      if (r && r.reason === 'off') return close();
+      var good = showScope(r, spec);
+      if (spec.still && good) return;
+      scopeTimer = setTimeout(scopeTick, good ? 100 : 2000);
+    });
+  }
+  function startScope() {
+    var spec = SCOPES[scopeIndex];
+    stopScope();
+    $('scopetitle').textContent = say(spec.kind);
+    $('scopemsg').textContent = say('capturing');
+    $('scopenote').textContent = '';
+    $('scopecanvas').style.display = 'none';
+    scopeTick();
+  }
+
+  function draw() {
+    if (!data || !data.signal) return;
+    var st = data.settings || {};
+    if (view === 'hidden') return;
+    var box = $('box');
+    box.className = st.corner || 'tr';
+    box.style.display = 'block';
+    $('strip').innerHTML = stripHtml(data.signal);
+    $('panel').innerHTML = view === 'full' ? panelHtml(data.signal) : '';
+    var cls = [];
+    if (view === 'scope') cls.push('scopev');
+    if (st.background === 'glass') cls.push('glass');
+    if (mode === 'always' && view === 'strip') cls.push('dim');
+    if (view === 'full') cls.push('full');
+    document.body.className = cls.join(' ');
+    shift();
+  }
+  function shift() {
+    // A few pixels either way, in a pattern of four places.
+    var d = (shifts % 4);
+    var dx = (d === 1 || d === 2) ? 6 : 0, dy = (d === 2 || d === 3) ? 6 : 0;
+    $('box').style.margin = mode === 'always' ? dy + 'px ' + dx + 'px' : '0';
+  }
+  function armIdle() {
+    clearTimeout(idle);
+    if (mode === 'always' && view === 'strip') return;
+    var shown = view === 'scope' ? SCOPE_MS : view === 'full' ? PANEL_MS : STRIP_MS;
+    idle = setTimeout(function () { view !== 'strip' && mode === 'always' ? setView('strip') : dismiss(); }, shown);
+  }
+  function setView(v) {
+    view = v;
+    if (v !== 'scope') stopScope();
+    draw();
+    armIdle();
+    if (v === 'scope') startScope();
+  }
+  function load(cb) {
+    getJson(BASE + '/api/signalinfo', function (j) {
+      if (closing) return;
+      if (!j || !j.ok) {
+        if (view === 'hidden' && !markersOn) return close();
+        return Date.now() - lastOk > STALE_MS ? close() : null;
+      }
+      lastOk = Date.now();
+      data = j;
+      var wasMarkers = markersOn;
+      markersOn = !!(j.settings && j.settings.markers);
+      // Kept up only while the owner's switch is on as well: a key opens the overlay either way.
+      var kept = j.settings && j.settings.enabled === true && j.settings.mode === 'always' ? 'always' : 'auto';
+      var modeChanged = kept !== mode;
+      mode = kept;
+      // Leaving Always while the strip is up starts its idle timer, which Always never had.
+      if (modeChanged && view !== 'hidden') armIdle();
+      // A screen saver hides it, and an overlay left up would burn into the panel.
+      if (j.screenSaver || !j.on) return close();
+      drawMarkers(j.settings || {});
+      if (cb) cb();
+      else if (view !== 'hidden') draw();
+      // The markers were switched off with no strip up: nothing is left to show.
+      else if (wasMarkers && !markersOn) close();
+    });
+  }
+  function press() {
+    if (view === 'hidden') return load(function () { setView('strip'); });
+    if (view === 'strip') return setView('full');
+    // The panel is the last of the Signal info key's views; the scopes have a key of their own.
+    if (view === 'scope') return setView('strip');
+    if (mode === 'always') return setView('strip');
+    dismiss();
+  }
+  // The Scopes key: the first scope, then each press the next, and after the last the overlay ends.
+  function scopePress() {
+    if (view === 'hidden') return load(function () { scopeIndex = 0; setView('scope'); });
+    if (view !== 'scope') { scopeIndex = 0; return setView('scope'); }
+    if (scopeIndex < SCOPES.length - 1) { scopeIndex++; return setView('scope'); }
+    if (mode === 'always') return setView('strip');
+    dismiss();
+  }
+  function startRefresh() {
+    clearInterval(refresh);
+    refresh = setInterval(function () { load(); }, REFRESH_MS);
+    clearInterval(shiftTimer);
+    shiftTimer = setInterval(function () { shifts++; shift(); }, SHIFT_MS);
+  }
+  function opened(p) {
+    // Markers alone: drawn with no strip.
+    if (p.markers && !p.auto && !p.always && !p.press) return load(function () { if (!markersOn && view === 'hidden') close(); });
+    if (p.scopes) return scopePress();
+    // The server's own launches (a change of signal in Auto mode, Always mode) show the strip.
+    if (p.auto || p.always) {
+      if (view === 'full' || view === 'scope') return;
+      return load(function () { setView('strip'); });
+    }
+    press();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === KEY.back || k === KEY.backspace) view === 'hidden' ? close() : dismiss();
+    // OK on the full panel goes on to the first scope, so the scopes stay reachable without a Scopes key.
+    else if (k === KEY.ok) view === 'scope' || view === 'full' ? scopePress() : press();
+    else return;
+    e.preventDefault();
+  }, true);
+  document.addEventListener('webOSRelaunch', function (e) { opened((e && e.detail && typeof e.detail === 'object' && (e.detail.auto || e.detail.always || e.detail.press || e.detail.markers || e.detail.scopes)) ? e.detail : launchParams()); });
+
+  var first = launchParams();
+  // A page started hidden in the background, as a preload, draws nothing until opened.
+  if (!first.preload) opened(first);
+  startRefresh();
+})();
+</script>
+</body>
+</html>

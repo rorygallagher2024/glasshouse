@@ -38,6 +38,30 @@ Each tile shows its name, subtitle (such as HDMI port or source type), and an au
 * **Supported versions:** Offered without any experimental switch on **webOS 4 to 10**, where the compositor filter can hand further **Input** presses to the bar. Not offered before webOS 4. On webOS 11, whose remote keys are compiled inside LG's compositor, it is offered only on a TV whose key handler Glasshouse knows how to change (an OLED48C31LA on firmware 44.00.92 and an OLED65C35LA on 43.21.71 so far): choosing the bar changes a few bytes of LG's `libappLaunch.so.1` in a copy mounted over it and restarts the TV's screen once, which takes about 35 s, and again each time the TV starts, and choosing **LG's list** puts it back with another restart.
 * **Fast opening:** Choosing the bar installs a hidden companion app (`com.tvweb.inputbar`) with no Home tile and keeps it preloaded in the background while the TV is on so it appears in roughly 0.4 s. Setting the last key that used it back to LG's (or uninstalling Glasshouse) removes the app.
 
+## Signal info
+
+A strip over the picture with what the picture's signal is, as a reference monitor shows it: the input, resolution, frame rate, HDR type, colorimetry, chroma and bit depth. Pressed a second time, a **Signal info** remote key (set on the [Remote tab](remote.md)) opens a fuller panel: the HDR10 mastering maximum and minimum, MaxCLL and MaxFALL where the source gives them, the link (FRL or TMDS), HDCP, ALLM, VRR (with its range where the TV reads it), the picture mode, and the OLED light (backlight on an LCD). A third press closes the overlay. A **Scopes** remote key opens the scopes instead, and each press after that shows the next: luma waveform, RGB parade, vectorscope, CIE xy (with the BT.709, P3 and BT.2020 triangles), false colour and gamut zebra. The first four refresh a few times a second; false colour and zebra are one still frame. Every scope is **of the displayed picture**: it is read from a small screen capture of the picture, so it is not the input signal's code values. HDR scopes carry a note that their readings are approximate: on the tested C1 (webOS 6), the two brightest HDR10 grey patches (75 % and 100 %) read the same, so read their shape, not exact levels or colours. Other webOS versions are not measured. There are no scopes in game mode or while PicCap or Hue Sync capture the screen (each is asked just before every capture), nor where the picture may be protected video: only an HDMI input with no HDCP link is captured, so an app's video and any HDCP source show a message instead, as does an input whose receiver does not report its HDCP state. Where the TV cannot say whether another capture is running or what the game mode is, the scopes wait. A black screen shows a message too. The scope words follow the TV's menu language. Back, or leaving it, closes the overlay. **Show now** opens it from the dashboard.
+
+**Show signal info** switches on the automatic showing and installs the overlay's app. **When to show it** is:
+
+* **Auto** (the default): about 7 seconds when the signal or its format changes. The first signal after Glasshouse starts or the TV switches on sets the baseline and shows nothing.
+* **Always**: kept up, dimmed, and moved by a few pixels every minute so no pixel stays lit.
+* **Off**: only the remote key and **Show now** open it.
+
+It is hidden while a screen saver runs. **Position** is one of the four corners and **Background** is black or half see-through. Offered where the input bar is, on webOS 4 to 10; the panel's fields appear only where the TV reports them.
+
+### Markers
+
+The same overlay window can draw markers over the picture, as a reference monitor does. They are drawn by the overlay and read nothing from the picture, so they work on any input and cost no capture. A **Markers** remote key switches them on and off, as **Show markers** does. **Show markers** switches them on, keeps them up and hides them while a screen saver runs; they do not need **Show signal info**, and the strip and panel still come and go over them.
+
+* **Grid** and **Grid spacing** (60, 120 or 240 pixels of a 1920 by 1080 picture, counted out from the centre, so the centre line is always drawn).
+* **Centre cross**.
+* **Action safe area** (93 % of the picture's width and height) and **Title safe area** (90 %).
+* **Aspect frame**: 2.39:1, 1.85:1 or 4:3, centred in the picture.
+* **Line colour** (white, red, green, yellow, cyan or magenta) and **Line width** (1, 2 or 4 pixels). The lines are a little see-through.
+
+The lines stay where they are, so on an OLED switch the markers off after use. Back closes the strip and panel; with only the markers up, it closes the markers too, and Glasshouse opens them again while they are on. If the overlay hears nothing from the server for 15 seconds, it closes, so a stopped server never leaves the lines up.
+
 ## Your inputs
 
 Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](home.md), [Glasshouse Bar](launchers.md#glasshouse-bar), [Glasshouse Minimal](launchers.md#glasshouse-minimal), or [Custom](launchers.md#custom-launcher)) is active. Any change here updates both the Input bar and the TV launcher, even when Glasshouse Home itself is switched off.

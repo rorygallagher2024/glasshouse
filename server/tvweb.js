@@ -95,6 +95,7 @@ function compatTv() {
 var homebar = require('./lib/homebar');
 var barPress = require('./lib/barpress');
 var haBar = require('./lib/habar');
+var signalInfo = require('./lib/signalinfo');
 var clockFormat = require('./lib/clock');
 var homeScreen = require('./lib/homescreen');
 /*
@@ -154,6 +155,7 @@ var perfHistory = require('./lib/perfhistory');
 var storageScan = require('./lib/storagescan');
 var sysinfo = require('./lib/sysinfo');
 var screenColour = require('./lib/screencolour');
+var scopes = require('./lib/scopes');
 var sshKeys = require('./lib/sshkeys');
 var screentime = require('./lib/screentime');
 var saverPowerOff = require('./lib/saverpoweroff');
@@ -785,6 +787,10 @@ remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, 
   homeBarLauncher: function () { return homebar.enabled(); },
   onHomeBarKey: function () { homebar.keySet(); },
   haBarAllowed: function () { return haBar.available(); },
+  signalInfoAllowed: function () { return signalInfo.allowed(); },
+  signalInfoApp: function (action, cb) { tvApp(action, cb, 'signalinfo-app'); },
+  signalInfoKept: function () { return signalInfo.settings().enabled || signalInfo.settings().markers; },
+  signalInfoMarkers: function (cb) { signalInfo.toggleMarkers(cb); },
   haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   haBarKept: function () {
     return quickAccess.opensHaBar() ||
@@ -917,6 +923,32 @@ haBar.init({
     return remoteKeys.opensHaBar() || quickAccess.opensHaBar() ||
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   }
+});
+// No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
+var scopesGuard = null;
+scopes.init({
+  luna: luna,
+  // piccap and huesync are created further down, so the guard is built on first use.
+  blocked: function (cb) {
+    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, receiverMap: telemetry.hdmiReceiverMap, hdmiSignal: telemetry.getHdmiSignal });
+    scopesGuard(cb);
+  }
+});
+signalInfo.init({
+  luna: luna,
+  scopes: scopes.read,
+  locale: clockFormat.qtLocale,
+  stateDir: __dirname,
+  stats: function (cb) { telemetry.collectStats(cb); },
+  // The picture details come from Glasshouse Home's reader, once that has started.
+  picture: function (kind, port, cb) {
+    if (!homePicture) return cb(null);
+    try { homePicture.picture(kind, port, cb); } catch (e) { cb(null); }
+  },
+  app: function (action, cb) { tvApp(action, cb, 'signalinfo-app'); },
+  allowed: function () { return inputBar.allowed(); },
+  keyed: function () { return remoteKeys.opensSignalInfo(); },
+  on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; }
 });
 screensavers.init({
   luna: luna,
@@ -1362,6 +1394,8 @@ function pictureOnChanged(raw) {
     pictureOffSince = false;
     updateAsk.onWake();
   }
+  // Always mode closed its strip while the screen was off or a saver ran; the TV switching on is not the only way back.
+  if (on && !pictureOn) signalInfo.reconcile();
   pictureOn = on;
 }
 // A new release asked about on the TV after a wake, where switched on on the Server tab.
@@ -1490,6 +1524,7 @@ routes.init({
   screensavers: screensavers,
   haEntity: haEntity,
   haBar: haBar,
+  signalInfo: signalInfo,
   updater: updater,
   tvApp: tvApp,
   restartSelf: restartSelf,
@@ -1682,6 +1717,10 @@ if (CLI_MODE) {
                 if (r6 && r6.refreshed && r6.ok) console.log('home: blank window app refreshed to current release');
                 tvApp('refresh', function (r7) {
                   if (r7 && r7.refreshed && r7.ok) console.log('iptv: standalone app refreshed to current release');
+                  tvApp('refresh', function (r8) {
+                    if (r8 && r8.refreshed && r8.ok) console.log('signalinfo: app refreshed to current release');
+                    signalInfo.poke();
+                  }, 'signalinfo-app');
                 }, 'iptv-app');
               }, 'wakefocus-app');
             }, 'hacamera-app');
@@ -2982,8 +3021,9 @@ if (!CLI_MODE) {
   inputBar.start();
   homebar.start();
   haBar.start();
+  signalInfo.start();
   liveState.state.onChange(function (ev) {
-    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); }
+    if (ev.group === 'power' && ev.key === 'systemOn' && ev.value === true) { inputBar.poke(); homebar.poke(); haBar.poke(); signalInfo.poke(); }
   });
 
   telemetry.detectDeviceInfo(function() {
