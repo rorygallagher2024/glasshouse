@@ -930,6 +930,8 @@
  "home.rowUp": {"from": "Row up", "text": "Rad upp"},
  "home.rowsBottom": {"from": "Rows along the bottom", "text": "Rader längst ner"},
  "home.rowsBottomDesc": {"from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle.", "text": "Raderna med appar och ingångar ligger längst ner på skärmen, som på LG:s Home, i stället för i mitten."},
+ "home.instantLanguage": {"text": "Följ språkändringar direkt", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Hemskärmen kontrollerar normalt TV:ns menyspråk ungefär en gång i minuten. Snabbare uppdateringar använder extra minne när hemskärmen visas (cirka 0,3 MB på en LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Centrera raderna", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Appar och ingångar i en rad som får plats på skärmen hamnar i mitten i stället för från vänster. En längre rad börjar fortfarande till vänster.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Klockans placering", "from": "Clock position"},

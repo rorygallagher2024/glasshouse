@@ -146,6 +146,7 @@ home.init({ stateDir: dir, webosVersion: '9.2.2', port: 8080 });
 var launcherOpts = { stateDir: dir, version: '1.2.3', df: function (target, cb) { cb(free); } };
 launcher.init(launcherOpts);
 routes.init({ config: { allowControl: true }, home: home, homeLauncher: launcher,
+  clock: { hour12: function () { return false; }, qtLocale: function () { return 'de_DE'; } },
   assetPath: function (rel) { var f = path.join(__dirname, '..', 'server', 'assets', rel); return fs.existsSync(f) ? f : null; } });
 var server = http.createServer(routes.handleRequest), port;
 
@@ -308,6 +309,7 @@ test('only a launcher kept can be chosen, and Home\'s page follows the choice', 
         assert.strictEqual(cIptv, 200, 'the Glasshouse IPTV app keeps its page while a launcher is chosen');
         request('POST', '/api/home/beat', buf('{}'), 'application/json', function (c2, beat) {
           assert.strictEqual(JSON.parse(beat).launcher, launcher.revision());
+          assert.strictEqual(JSON.parse(beat).menuLocale, 'de_DE');
           assert.ok(/^custom-own-\d+$/.test(launcher.revision()));
           post({ choose: false }, function (c3, r3) {
             assert.strictEqual(r3.launchers.chosen, null);

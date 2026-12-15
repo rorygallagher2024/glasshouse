@@ -839,6 +839,8 @@
  "home.rowUp": {"from": "Row up", "text": "Rangée vers le haut"},
  "home.rowsBottom": {"from": "Rows along the bottom", "text": "Rangées en bas"},
  "home.rowsBottomDesc": {"from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle.", "text": "Les rangées d'apps et d'entrées se placent en bas de l'écran, comme sur l'Accueil de LG, plutôt qu'au milieu."},
+ "home.instantLanguage": {"text": "Appliquer immédiatement les changements de langue", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "L’accueil vérifie normalement la langue du menu du téléviseur environ une fois par minute. Une mise à jour plus rapide utilise de la mémoire supplémentaire lorsque l’accueil est visible (environ 0,3 Mo sur un LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Centrer les rangées", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Les applications et entrées d’une rangée qui tient à l’écran sont au centre, au lieu de partir de la gauche. Une rangée plus longue part toujours de la gauche.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Position de l’horloge", "from": "Clock position"},

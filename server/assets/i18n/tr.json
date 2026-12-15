@@ -938,6 +938,8 @@
  "home.cardIconUnknown": {"from": "There is no icon named {name} on the TV.", "text": "TV'de {name} adlı bir simge yok."},
  "home.cardIconUpload": {"from": "Upload", "text": "Yükle"},
  "home.cardIconUploading": {"from": "Uploading…", "text": "Yükleniyor…"},
+ "home.instantLanguage": {"text": "Dil değişikliklerini hemen uygula", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Ana ekran normalde TV menüsünün dilini yaklaşık dakikada bir kontrol eder. Daha hızlı güncellemeler, ana ekran görünürken ek bellek kullanır (LG CX’te yaklaşık 0,3 MB).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"from": "Centre the rows", "text": "Satırları ortala"},
  "home.centerRowsDesc": {"from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left.", "text": "Ekrana sığan bir satırın uygulamaları ve girişleri soldan başlamak yerine ortada durur. Daha uzun satırlar yine soldan başlar."},
  "home.ch.add": {"from": "Add", "text": "Ekle"},

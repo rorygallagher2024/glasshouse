@@ -4798,6 +4798,8 @@
  "habar.empty": {"from": "No entities on bar yet", "text": "Palkissa ei ole vielä entiteettejä"},
  "habar.unavailable": {"from": "Home Assistant unavailable", "text": "Home Assistant ei ole käytettävissä"},
  "habar.unavailableHint": {"from": "Check the Glasshouse dashboard", "text": "Tarkista Glasshousen hallintapaneeli"},
+ "home.instantLanguage": {"text": "Vaihda kieli heti", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Aloitusnäyttö tarkistaa television valikkokielen yleensä noin kerran minuutissa. Nopeampi päivitys käyttää lisämuistia aloitusnäytön ollessa näkyvissä (LG CX:ssä noin 0,3 Mt).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"from": "Centre the rows", "text": "Keskitä rivit"},
  "home.centerRowsDesc": {"from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left.", "text": "Ruudulle mahtuvan rivin sovellukset ja tulot keskitetään ruudulle vasemman reunan sijaan. Pidempi rivi alkaa yhä vasemmalta."},
  "home.clockPosition": {"from": "Clock position", "text": "Kellon sijainti"},

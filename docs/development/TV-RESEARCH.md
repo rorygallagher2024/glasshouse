@@ -4,6 +4,10 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Home after a menu language change (OLED55C21LA, webOS 11.2)
+
+On the [C2 in #2182](https://github.com/rorygallagher2024/glasshouse/issues/2182), closing and launching LG's Home app after changing the menu language left the same Glasshouse Home page running. The dashboard picked up the change on relaunch. Home can read the new menu locale from its existing heartbeat even when the browser keeps its startup language.
+
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
 On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4
@@ -1180,6 +1184,8 @@ locale stays `en_US` whatever the TV's menu language: on an OLED77C64LA
 `settings.localeInfo.locales.UI` (`sv-SE`): on that TV, adding
 `category: "option"` gave an answer without `localeInfo`, and the dates stayed
 English until the key was asked for without a category.
+
+On an LG CX (webOS 5.6.2), subscribing to `localeInfo` without a category reported menu language changes within 205 ms including SSH. The same language can arrive twice. The idle `luna-send` listener used 329–330 KiB proportional set size.
 
 ## Home input titles (G3, webOS 9.2.2)
 

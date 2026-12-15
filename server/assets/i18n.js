@@ -42,6 +42,7 @@
 
   var dict = {};
   var lang = 'en';
+  var requestedLang;
 
   // The choice made on this browser's Server tab: 'en', one of LANGS, or
   // 'auto' (as when nothing is stored) to follow the browser's own language.
@@ -58,18 +59,32 @@
     } catch (e) { /* private window */ }
   }
 
-  function pick() {
+  function pick(menuLocale) {
     var m = /[?&]lang=([a-z]{2}(?:-[a-z]{2})?)/i.exec(location.search);
     var chosen = stored();
     var auto = !m && chosen === 'auto';
+    var menu = page() === 'home' && (menuLocale || (/[?&]menuLang=([a-z-]+)/i.exec(location.search) || [])[1]);
     var want = m ? m[1] : !auto ? chosen
-             : ((navigator.languages && navigator.languages[0]) || navigator.language || 'en');
+             : menu || (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
     want = String(want).toLowerCase();
     // A code with its region, pt-br, is a language of its own; any other
     // region, es-MX, is the language.
     if (LANGS.indexOf(want) < 0) want = want.slice(0, 2);
     if (LANGS.indexOf(want) < 0) return 'en';
     return auto && !covers(want, page()) ? 'en' : want;
+  }
+
+  // A resident Home can keep the old navigator.language even across a reload.
+  // Compare the requested languages, so a missing translation file cannot loop.
+  function homeLanguageUrl(locale) {
+    if (!locale || page() !== 'home') return '';
+    var next = pick(locale.replace(/_/g, '-'));
+    if (next === requestedLang) return '';
+    var query = location.search;
+    var param = 'menuLang=' + next;
+    query = /[?&]menuLang=/.test(query) ? query.replace(/([?&])menuLang=[^&]*/, '$1' + param)
+      : query + (query ? '&' : '?') + param;
+    return location.pathname + query + (location.hash || '');
   }
 
   // Which of the pages this is, for PARTIAL.
@@ -90,7 +105,8 @@
    * page to start over once it arrived.
    */
   function load() {
-    lang = pick();
+    requestedLang = pick();
+    lang = requestedLang;
     if (lang === 'en') return;
     try {
       var x = new XMLHttpRequest();
@@ -208,7 +224,7 @@
   }
 
   root.t = t;
-  root.I18N = { t: t, apply: apply, lang: function () { return lang; }, languages: LANGS, names: NAMES, stored: stored, choose: choose,
+  root.I18N = { homeLanguageUrl: homeLanguageUrl, t: t, apply: apply, lang: function () { return lang; }, languages: LANGS, names: NAMES, stored: stored, choose: choose,
     // Whether a language covers this page in full: one that does not is
     // only used here once chosen.
     complete: function (code) { return covers(code, page()); } };

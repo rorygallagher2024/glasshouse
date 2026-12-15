@@ -2478,6 +2478,8 @@
  "home.showClockDesc": {"text": "Arriba en Glasshouse Home. Si se desactiva, el espacio queda vacío.", "from": "At the top of Glasshouse Home. Switched off, the space stays empty."},
  "home.rowsBottom": {"text": "Filas abajo", "from": "Rows along the bottom"},
  "home.rowsBottomDesc": {"text": "Las filas de apps y entradas se colocan en la parte inferior de la pantalla, como en el inicio de LG, en lugar de en el centro.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
+ "home.instantLanguage": {"text": "Aplicar los cambios de idioma al instante", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Inicio suele comprobar el idioma del menú del televisor una vez por minuto. Las actualizaciones más rápidas usan memoria adicional mientras se muestra Inicio (unos 0,3 MB en un LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Centrar las filas", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Las apps y entradas de una fila que cabe en la pantalla quedan en el centro, en lugar de empezar a la izquierda. Una fila más larga sigue empezando a la izquierda.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Posición del reloj", "from": "Clock position"},

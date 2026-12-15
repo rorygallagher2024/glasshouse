@@ -2381,6 +2381,8 @@
  "home.alternativeDesc": {"text": "ساعة أصغر في الأعلى، وصفوف بأيقونات دائرية شبه شفافة لا تظهر عناوينها إلا أثناء الترتيب.", "from": "A smaller clock on the right, and the rows as rounded, translucent tiles, titled only while arranging."},
  "home.rowsBottom": {"text": "وضع الصفوف في أسفل الشاشة", "from": "Rows along the bottom"},
  "home.rowsBottomDesc": {"text": "تستقر صفوف التطبيقات والمداخل في أسفل الشاشة (كما في واجهة LG) بدلاً من المنتصف.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
+ "home.instantLanguage": {"text": "متابعة تغييرات اللغة فورًا", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "تتحقق الشاشة الرئيسية عادةً من لغة قوائم التلفزيون مرة كل دقيقة تقريبًا. تستخدم التحديثات الأسرع ذاكرة إضافية أثناء عرض الشاشة الرئيسية (حوالي 0.3 ميغابايت على LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "توسيط الصفوف", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "تظهر تطبيقات ومداخل الصف الذي يتسع في الشاشة في منتصفها بدلاً من البدء من اليسار. يظل الصف الأطول يبدأ من اليسار.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "موضع الساعة", "from": "Clock position"},

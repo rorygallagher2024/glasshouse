@@ -2234,6 +2234,8 @@
  "home.showClockDesc": {"text": "Вверху Glasshouse Home. Если выключить, это место остаётся пустым.", "from": "At the top of Glasshouse Home. Switched off, the space stays empty."},
  "home.rowsBottom": {"text": "Ряды внизу", "from": "Rows along the bottom"},
  "home.rowsBottomDesc": {"text": "Ряды приложений и входов располагаются внизу экрана, как на главном экране LG, а не посередине.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
+ "home.instantLanguage": {"text": "Сразу применять изменения языка", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Главный экран обычно проверяет язык меню телевизора примерно раз в минуту. Для более быстрого обновления требуется дополнительная память, пока виден главный экран (около 0,3 МБ на LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Ряды по центру", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Приложения и входы ряда, который помещается на экране, стоят по центру, а не начинаются слева. Более длинный ряд по-прежнему начинается слева.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Положение часов", "from": "Clock position"},
