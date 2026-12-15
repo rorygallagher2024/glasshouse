@@ -57,7 +57,7 @@ https://github.com/user-attachments/assets/a1efd451-681d-4c3b-87d7-8358ff3d19f3
 
 This project is intended to give a rooted webOS TV a useful local control surface instead of requiring the owner to work around the TV's built-in menus, vendor services and cloud dependencies.
 
-1. **[Cleaner Home screens](https://rorygallagher2024.github.io/glasshouse/dashboard/home/).** Glasshouse includes a choice of replacement home screens, and more available for download from the community. All designed to be fast, efficient, customisable, and without ads. Choose 'Glasshouse Minimal' for the lightest, fastest launcher, 'Glasshouse Bar' for a launcher which doesn't get in the way of viewing TV, or Glasshouse Home if you want something fully featured with weather, IPTV and home assistant integrations and tons of customisation options.
+1. **[Cleaner Home screens](https://rorygallagher2024.github.io/glasshouse/dashboard/home/).** Glasshouse includes a choice of replacement home screens, and more available for download from the community. All designed to be fast, efficient, customisable, and without ads. Choose 'Glasshouse Minimal' for the lightest, fastest launcher, 'Glasshouse Bar' for a launcher which doesn't get in the way of viewing TV, or Glasshouse Home if you want something fully featured with weather, IPTV, home assistant integrations and tons of customisation options.
 
 2. **[Controlling the TV without the cloud](https://rorygallagher2024.github.io/glasshouse/dashboard/control/).** Glasshouse facilitates fast, local control of your TV. The web dashboard includes a remote control, and comprehensive controls including D-pad, touchpad and keyboard, volume, inputs, power, sleep timer, Game Optimizer, and much more.
 
