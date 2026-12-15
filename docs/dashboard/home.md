@@ -22,7 +22,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Home remembers the focused tile and scroll position when you return from an app. **Up** and **Down** move to the tile directly above or below.
 
-    Choose **Magic Remote wheel** under **Launchers**. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
+    In **Behavior & startup**, find **Magic Remote wheel** just below **Magic Remote pointer**. With Minimal or a custom launcher, look under **Shown on Home**. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
 
     ![Magic Remote wheel set to Up and down](../screenshots/home-wheel-direction.png)
 

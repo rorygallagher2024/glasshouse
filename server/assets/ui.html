@@ -1843,16 +1843,6 @@
         <div data-t="home.experimentalAny">Experimental: it may not always work as expected. Glasshouse Home, Glasshouse Minimal and custom launchers each replace LG&rsquo;s Home screen. If one misbehaves, hold Home on the remote for a second to open LG&rsquo;s Home, or choose LG Home here to switch back. For the first half minute after the TV starts from cold, Home shows a message that it is starting.</div>
       </details>
     </div>
-
-    <div id="home-wheel-row" class="prot-table home-custom-table" hidden>
-      <div class="prot-row">
-        <div class="prot-main"><label class="prot-title" for="home-wheel-direction" data-t="home.wheelDirection">Magic Remote wheel</label></div>
-        <div class="prot-status"><select class="pill-sel" id="home-wheel-direction" onchange="homeSaveLayout({wheelDirection:this.value})">
-          <option value="horizontal" data-t="home.wheelHorizontal">Left and right</option>
-          <option value="vertical" data-t="home.wheelVertical">Up and down</option>
-        </select></div>
-      </div>
-    </div>
   </div>
 
   <!-- A launcher of the owner's own in Glasshouse Home's place: shown while it is
@@ -2152,6 +2142,13 @@
         <div class="prot-desc" data-t="home.showPointerDesc">With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-show-pointer" onclick="homeShow('showPointer')">&mdash;</button></div>
+    </div>
+    <div id="home-wheel-row" class="prot-row" hidden>
+      <label class="prot-title" for="home-wheel-direction" data-t="home.wheelDirection">Magic Remote wheel</label>
+      <select class="pill-sel" id="home-wheel-direction" onchange="homeSaveLayout({wheelDirection:this.value})">
+        <option value="horizontal" data-t="home.wheelHorizontal">Left and right</option>
+        <option value="vertical" data-t="home.wheelVertical">Up and down</option>
+      </select>
     </div>
     <div id="home-pointer-sound-row" class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">

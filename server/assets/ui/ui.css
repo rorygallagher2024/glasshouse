@@ -2728,6 +2728,7 @@ span.pic-tick{cursor:default}
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}
+#home-wheel-row{justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:8px 16px}
 .home-presets{margin:6px 0 22px}
 .home-presets-head{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1060px}
 .home-presets-head .pv-g{margin:0}
