@@ -4,6 +4,10 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Home after a menu language change (OLED55C21LA, webOS 11.2)
+
+On the [C2 in #2182](https://github.com/rorygallagher2024/glasshouse/issues/2182), closing and launching LG's Home app after changing the menu language left the same Glasshouse Home page running. The dashboard picked up the change on relaunch. Home can read the new menu locale from its existing heartbeat even when the browser keeps its startup language.
+
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
 On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4

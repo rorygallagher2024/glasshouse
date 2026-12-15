@@ -20,7 +20,7 @@ function load(opts) {
   var store = {};
   if (opts.stored) store.lang = opts.stored;
   var win = {
-    navigator: { languages: [opts.browser], language: opts.browser },
+    navigator: { languages: opts.languages || [opts.browser], language: opts.browser },
     location: { pathname: opts.page, search: opts.search || '' },
     localStorage: {
       getItem: function (k) { return store.hasOwnProperty(k) ? store[k] : null; },
@@ -53,6 +53,22 @@ load.hash = function (english) {
 };
 
 var HOME = '/assets/home.html', TV = '/assets/dashboard.html', WEB = '/';
+
+var languages = ['en-GB'];
+var home = load({ browser: 'en-GB', languages: languages, page: HOME, search: '?t=42' });
+assert.strictEqual(home.homeLanguageUrl(''), '');
+assert.strictEqual(home.homeLanguageUrl('en_US'), '');
+languages[0] = 'de-DE'; // The browser can change before the page has redrawn.
+assert.strictEqual(home.homeLanguageUrl('de_DE'), HOME + '?t=42&menuLang=de');
+var german = load({ browser: 'en-GB', page: HOME, search: '?t=42&menuLang=de' });
+assert.strictEqual(german.lang(), 'de');
+assert.strictEqual(german.homeLanguageUrl('de_AT'), '');
+assert.strictEqual(german.homeLanguageUrl('en_GB'), HOME + '?t=42&menuLang=en');
+assert.strictEqual(home.homeLanguageUrl('pt_BR'), HOME + '?t=42&menuLang=pt-br');
+assert.strictEqual(load({ page: HOME, stored: 'fr' }).homeLanguageUrl('de_DE'), '');
+assert.strictEqual(load({ page: HOME, search: '?lang=es' }).homeLanguageUrl('de_DE'), '');
+assert.strictEqual(load({ page: HOME, search: '?menuLang=de', status: 404 }).homeLanguageUrl('de_DE'), '');
+assert.strictEqual(load({ page: WEB, browser: 'en', search: '?menuLang=de' }).lang(), 'en');
 
 // German covers Glasshouse Home in full and nothing else.
 assert.strictEqual(load({ browser: 'de-DE', page: HOME }).lang(), 'de', 'Glasshouse Home, which German covers');

@@ -1124,6 +1124,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var state = { row: 0, col: {}, arranging: false, held: false, bar: -1, barFrom: '', last: null, rail: false };
   var BAR = ['btnHide', 'btnFolder', 'btnReset', 'btnDone'];
   var build = null;
+  var lastMenuLocale = '';
   var okDownAt = 0, okTimer = null, okLong = false, okInRecents = false, okInFolder = false, okInHaCard = false, backDown = false;
   var beatFails = 0;
   // The TV's own 12 or 24 hour setting, which the server repeats with each heartbeat.
@@ -6800,6 +6801,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (typeof r.clockHour12 === 'boolean' && r.clockHour12 !== hour12) {
           hour12 = r.clockHour12;
           renderNow();
+        }
+        if (r.menuLocale && r.menuLocale !== lastMenuLocale && !document.hidden && !r.covered && !r.screenOff &&
+            !state.arranging && !layoutBusy && !iptv.player.open && !iptv.guide.open && !finder.open) {
+          lastMenuLocale = r.menuLocale;
+          var languageUrl = I18N.homeLanguageUrl(r.menuLocale);
+          if (languageUrl) return location.replace(languageUrl);
         }
         // A new release of the server: the page is the old one's until reloaded.
         if (build && r.build && r.build !== build) {
