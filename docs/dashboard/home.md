@@ -6,6 +6,8 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
 ## What is on screen
 
+Glasshouse Home follows the TV's menu language automatically. After a change, allow about a minute for Home to refresh. If the IPTV player or guide is open, or tiles are being arranged, the refresh waits until that finishes. An explicit language choice takes precedence.
+
 **Glasshouse Home** displays a clock and date (following the TV's 12-hour or 24-hour time setting), the last active source or app, and its rows (any row with no visible items is automatically hidden). When there are more rows than fit, they scroll to keep the focused row in view:
 
 <div class="grid cards" markdown>
