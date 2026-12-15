@@ -343,6 +343,7 @@ function configure(patch, cb) {
     if (BACKGROUNDS.indexOf(patch.background) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badBackground', 'Background must be black or glass.') });
     next.background = patch.background;
   }
+  /** @type {{ key: string, allowed: any[] }[]} */
   var picks = [
     { key: 'pitch', allowed: PITCHES },
     { key: 'colour', allowed: COLOURS },
