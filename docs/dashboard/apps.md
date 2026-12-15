@@ -92,6 +92,6 @@ A change takes effect the next time the app starts, including when LG starts it 
 
 ## Notes
 
-* Live TV, Settings, Home, the HDMI inputs, the Homebrew Channel and Glasshouse itself are protected: they can't be hidden or uninstalled.
+* Live TV, Settings, Home, the HDMI inputs, the Homebrew Channel and Glasshouse itself are protected: they can't be hidden or uninstalled. The two Glasshouse screen saver preview helpers stay out of the installed apps list.
 * Everything on this tab also works from the TV app, except saved web pages, closing apps in memory and installing from a URL or a file, which are in the browser dashboard only.
 * Apps that check they were installed from the LG store may refuse to run when installed another way, and apps built for a newer webOS than the TV runs may not launch.

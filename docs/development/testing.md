@@ -227,6 +227,9 @@ gzips without `zlib.gzipSync`. The suites that run the repository's own scripts
 through `execSync`, `test-module-calls.js`, `test-tvwebctl.js` and
 `test-remote-worker.js`, skip on node 0.10.
 
+`test-apps.js` checks that the QML and web screen saver preview helpers stay
+out of the app lists and that Glasshouse refuses to uninstall either one.
+
 For temporary debug logging, `test-logs.js` checks expiry, early stop and
 the service log rate limit. `test-routes.js` checks write permissions and
 durations. `test-luna-debug.js` checks that only persistent debug logging
