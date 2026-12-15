@@ -126,7 +126,7 @@ five-second windows with 77 moves each and no row rebuilds.
 | Glasshouse Home | Mean time per move | Animation callbacks per second | Gaps over 33 ms per five seconds |
 | --- | ---: | ---: | ---: |
 | Before (51712938) | 12.8 ms | 39 | 27–29 |
-| Moving the rows together | 2.9 ms | 49 | 18–21 |
+| Moving the rows together | 3.2 ms | 46.5 | 21–24 |
 
 The callbacks measure how often the browser ran the animation code.
 The panel may display fewer frames.
