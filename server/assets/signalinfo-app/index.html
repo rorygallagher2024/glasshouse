@@ -469,8 +469,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function press() {
     if (view === 'hidden') return load(function () { setView('strip'); });
     if (view === 'strip') return setView('full');
-    if (view === 'full') { scopeIndex = 0; return setView('scope'); }
-    // Each press in the scope view moves to the next scope, and after the last the overlay ends.
+    // The panel is the last of the Signal info key's views; the scopes have a key of their own.
+    if (view === 'scope') return setView('strip');
+    if (mode === 'always') return setView('strip');
+    dismiss();
+  }
+  // The Scopes key: the first scope, then each press the next, and after the last the overlay ends.
+  function scopePress() {
+    if (view === 'hidden') return load(function () { scopeIndex = 0; setView('scope'); });
+    if (view !== 'scope') { scopeIndex = 0; return setView('scope'); }
     if (scopeIndex < SCOPES.length - 1) { scopeIndex++; return setView('scope'); }
     if (mode === 'always') return setView('strip');
     dismiss();
@@ -484,6 +491,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function opened(p) {
     // Markers alone: drawn with no strip.
     if (p.markers && !p.auto && !p.always && !p.press) return load(function () { if (!markersOn && view === 'hidden') close(); });
+    if (p.scopes) return scopePress();
     // The server's own launches (a change of signal in Auto mode, Always mode) show the strip.
     if (p.auto || p.always) {
       if (view === 'full' || view === 'scope') return;
@@ -495,11 +503,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (k === KEY.back || k === KEY.backspace) view === 'hidden' ? close() : dismiss();
-    else if (k === KEY.ok) press();
+    else if (k === KEY.ok) view === 'scope' ? scopePress() : press();
     else return;
     e.preventDefault();
   }, true);
-  document.addEventListener('webOSRelaunch', function (e) { opened((e && e.detail && typeof e.detail === 'object' && (e.detail.auto || e.detail.always || e.detail.press || e.detail.markers)) ? e.detail : launchParams()); });
+  document.addEventListener('webOSRelaunch', function (e) { opened((e && e.detail && typeof e.detail === 'object' && (e.detail.auto || e.detail.always || e.detail.press || e.detail.markers || e.detail.scopes)) ? e.detail : launchParams()); });
 
   var first = launchParams();
   // A page started hidden in the background, as a preload, draws nothing until opened.

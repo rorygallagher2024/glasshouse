@@ -2492,6 +2492,11 @@ function handleRequest(req, res) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return remoteKeysModule.piccapFromFilter(function (r) { send(res, 200, JSON.stringify(r)); });
   }
+  // The key filter's Markers key: the marker layer switched here, as the dashboard does. The TV only.
+  if (pathname === '/api/remotekeys/signalmarkers' && req.method === 'POST' && remoteKeysModule) {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return remoteKeysModule.signalMarkersFromFilter(function (r) { send(res, r && r.ok ? 200 : 502, JSON.stringify(r)); });
+  }
   if (pathname === '/api/ha/bar/act' && req.method === 'POST' && haBarModule) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     if (!fromTV(req) && !config.allowControl) {
