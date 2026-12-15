@@ -130,6 +130,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 </p>
 
 [More screenshots](https://rorygallagher2024.github.io/glasshouse/#screenshots), including Home Assistant.
+
 ---
 
 ## Android app
