@@ -106,13 +106,15 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 </p>
 
 <p align="center">
-  <a href="https://github.com/user-attachments/assets/e89117bb-ef8d-4141-81aa-33f46a52cb24"><img src="https://github.com/user-attachments/assets/e89117bb-ef8d-4141-81aa-33f46a52cb24" alt="Community replacement home screen 1" width="285"></a>
+  <a href="https://github.com/user-attachments/assets/e89117bb-ef8d-4141-81aa-33f46a52cb24"><img src="https://github.com/user-attachments/assets/e89117bb-ef8d-4141-81aa-33f46a52cb24" alt="Community replacement home screen 1" width="440"></a>
   &nbsp;
-  <a href="https://github.com/user-attachments/assets/0fbacfc4-1096-4656-b082-2b66a578ecb2"><img src="https://github.com/user-attachments/assets/0fbacfc4-1096-4656-b082-2b66a578ecb2" alt="Community replacement home screen 2" width="285"></a>
-  &nbsp;
-  <a href="https://github.com/user-attachments/assets/d37905f9-26d4-48de-9e8e-4e1baca6d288"><img src="https://github.com/user-attachments/assets/d37905f9-26d4-48de-9e8e-4e1baca6d288" alt="Community replacement home screen 3" width="285"></a>
+  <a href="https://github.com/user-attachments/assets/0fbacfc4-1096-4656-b082-2b66a578ecb2"><img src="https://github.com/user-attachments/assets/0fbacfc4-1096-4656-b082-2b66a578ecb2" alt="Community replacement home screen 2" width="440"></a>
   <br>
-  <sub>Examples of <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/">replacement home screens available to use in Glasshouse</a>.</sub>
+  <a href="https://github.com/user-attachments/assets/d37905f9-26d4-48de-9e8e-4e1baca6d288"><img src="https://github.com/user-attachments/assets/d37905f9-26d4-48de-9e8e-4e1baca6d288" alt="Community replacement home screen 3" width="440"></a>
+  &nbsp;
+  <a href="https://github.com/user-attachments/assets/90c9ab73-8790-4036-9c36-9b2f48670e0d"><img src="https://github.com/user-attachments/assets/90c9ab73-8790-4036-9c36-9b2f48670e0d" alt="Glasshouse Minimal replacement home screen" width="440"></a>
+  <br>
+<sub>Examples of replacement home screens available to use in Glasshouse including the fully featured <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/">Glasshouse Home</a>, silky smooth hardware accelerated launchers, and the extremely lightweight 'minimal' launcher.</sub>
 </p>
 
 <p align="center">
@@ -128,7 +130,6 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 </p>
 
 [More screenshots](https://rorygallagher2024.github.io/glasshouse/#screenshots), including Home Assistant.
-
 ---
 
 ## Android app
