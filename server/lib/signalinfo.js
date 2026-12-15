@@ -30,7 +30,8 @@ var fs = require('fs');
 var path = require('path');
 var luna = require('./luna');
 var util = require('./util');
-var msg = require('./say').msg;
+var say = require('./say');
+var msg = say.msg;
 
 var APP = 'com.tvweb.signalinfo';
 var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP;
@@ -60,6 +61,8 @@ var allowedFn = function () { return false; };
 var keyedFn = function () { return false; };
 var onFn = function () { return true; };
 var existsFn = function (p) { return fs.existsSync(p); };
+var localeFn = function () { return null; };
+var scopesFn = function (kind, signal, cb) { cb({ ok: false, reason: 'unsupported' }); };
 var settleMs = SETTLE_MS;
 var restartMs = null;
 var Subscription = luna.Subscription;
@@ -188,6 +191,57 @@ function read(cb) {
     }
     if (!port) return done(null);
     pictureFn('input', port, function (pic) { done(pic && pic.ok !== false ? pic : null); });
+  });
+}
+
+/*
+ * The words the scope views show, in the TV's menu language: the overlay is a
+ * file on the TV that loads no translation, so they come with each scope.
+ */
+function scopeText() {
+  var locale = localeFn();
+  return {
+    title: say.textForLocale('signalInfo.scope.title', '{scope} – of the displayed picture', locale),
+    waveform: say.textForLocale('signalInfo.scope.waveform', 'Luma waveform', locale),
+    parade: say.textForLocale('signalInfo.scope.parade', 'RGB parade', locale),
+    vector: say.textForLocale('signalInfo.scope.vector', 'Vectorscope', locale),
+    cie: say.textForLocale('signalInfo.scope.cie', 'CIE xy', locale),
+    'false': say.textForLocale('signalInfo.scope.false', 'False colour', locale),
+    zebra: say.textForLocale('signalInfo.scope.zebra', 'Gamut zebra', locale),
+    capturing: say.textForLocale('signalInfo.scope.capturing', 'Capturing…', locale),
+    black: say.textForLocale('signalInfo.scope.black', 'The picture is black, or protected video, which captures black.', locale),
+    game: say.textForLocale('signalInfo.scope.game', 'Scopes are off in game mode.', locale),
+    piccap: say.textForLocale('signalInfo.scope.piccap', 'PicCap is capturing the screen, so the scopes wait.', locale),
+    huesync: say.textForLocale('signalInfo.scope.huesync', 'Hue Sync is capturing the screen, so the scopes wait.', locale),
+    unsupported: say.textForLocale('signalInfo.scope.unsupported', 'This TV gives no screen capture.', locale),
+    failed: say.textForLocale('signalInfo.scope.failed', 'The capture failed. Trying again.', locale),
+    protectedVideo: say.textForLocale('signalInfo.scope.protected', 'Scopes are off where the picture may be protected video.', locale),
+    unverified: say.textForLocale('signalInfo.scope.unverified', 'The TV could not confirm that nothing else is capturing, so the scopes wait.', locale),
+    noteBase: say.textForLocale('signalInfo.scope.noteBase', 'Of the displayed picture, after the TV’s picture processing.', locale),
+    noteHdr: say.textForLocale('signalInfo.scope.noteHdr', 'HDR values are unverified.', locale),
+    notePrimaries: say.textForLocale('signalInfo.scope.notePrimaries', 'Primaries: {primaries}.', locale),
+    noteNext: say.textForLocale('signalInfo.scope.noteNext', 'OK shows the next scope.', locale),
+    zebraOutside: say.textForLocale('signalInfo.scope.zebraOutside', '{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame.', locale),
+    zebraNone: say.textForLocale('signalInfo.scope.zebraNone', 'Nothing is outside BT.709. A still frame.', locale),
+    falseBands: say.textForLocale('signalInfo.scope.falseBands', 'A still frame. Bands in per cent of the luma range: {edges}.', locale)
+  };
+}
+
+/*
+ * A scope of the displayed picture (lib/scopes) for the overlay's scope views:
+ * cb({ ok, kind, data, signal }) or { ok: false, reason }. The signal's HDR
+ * type and colorimetry are read first, as they pick the transfer and primaries.
+ */
+function scope(kind, cb) {
+  read(function (r) {
+    if (!r.ok) return cb({ ok: false, reason: 'failed', text: scopeText() });
+    // A saver or a dark screen is no picture to measure, and the page closes there.
+    if (r.screenSaver || !r.on) return cb({ ok: false, reason: 'off' });
+    scopesFn(kind, { hdr: r.signal.hdr, colorimetry: r.signal.colorimetry }, function (out) {
+      out.signal = { hdr: r.signal.hdr, colorimetry: r.signal.colorimetry };
+      out.text = scopeText();
+      cb(out);
+    });
   });
 }
 
@@ -384,7 +438,7 @@ function configure(patch, cb) {
 
 /*
  * opts: luna, stateDir, stats(cb), picture(kind, port, cb), app(action, cb),
- * allowed(), keyed() whether a remote key opens the overlay, on() whether the
+ * scopes(kind, signal, cb) (lib/scopes), locale() the TV's menu language, allowed(), keyed() whether a remote key opens the overlay, on() whether the
  * TV is on, exists(path), settleMs, restartMs (every wait to open the overlay again), Subscription.
  */
 function init(opts) {
@@ -404,6 +458,8 @@ function init(opts) {
   if (typeof opts.keyed === 'function') keyedFn = opts.keyed;
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.exists === 'function') existsFn = opts.exists;
+  if (typeof opts.scopes === 'function') scopesFn = opts.scopes;
+  if (typeof opts.locale === 'function') localeFn = opts.locale;
   if (typeof opts.settleMs === 'number') settleMs = opts.settleMs;
   restartMs = typeof opts.restartMs === 'number' ? opts.restartMs : null;
   if (opts.Subscription) Subscription = opts.Subscription;
@@ -415,6 +471,7 @@ module.exports = {
   poke: poke,
   reconcile: reconcile,
   read: read,
+  scope: scope,
   open: open,
   configure: configure,
   settings: settings,

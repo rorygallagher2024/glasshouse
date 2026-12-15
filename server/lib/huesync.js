@@ -528,19 +528,19 @@ function forget() {
 }
 
 // For the dashboard: null where Hue Sync is not installed, without asking it.
-function status(cb) {
+function status(cb, fresh) {
   if (!isInstalled()) { manageSubscription(); return cb(null); }
   dashboardUntil = Date.now() + 60000;
   manageSubscription();
   getStatus(function (state) {
     if (!state.available) return cb(null);
     readSettings(function (snapshot) {
-      var result = { streaming: state.isStreaming === true };
+      var result = { streaming: state.isStreaming === true, fresh: state.fresh === true };
       if (settingsEnabled) result.diagnostics = getDiagnostics();
       if (Object.keys(snapshot).length) result.settings = snapshot;
       cb(result);
     });
-  });
+  }, fresh === true);
 }
 
 function init(opts) {
@@ -563,6 +563,7 @@ function init(opts) {
     refreshAndPublishState: refreshAndPublishState,
     getState: getState,
     handleMqttCommand: handleMqttCommand,
+    isInstalled: isInstalled,
     status: status,
     getSettings: getSettings,
     getDiagnostics: getDiagnostics,
@@ -577,6 +578,7 @@ function initNoop() {
     refreshAndPublishState: function () {},
     getState: function () { return null; },
     handleMqttCommand: function () { return false; },
+    isInstalled: function () { return false; },
     status: function (cb) { cb(null); },
     getSettings: function () { return {}; },
     getDiagnostics: function () { return {}; },

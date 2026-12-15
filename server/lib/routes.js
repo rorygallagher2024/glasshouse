@@ -2369,6 +2369,10 @@ function handleRequest(req, res) {
       send(res, 200, JSON.stringify(r));
     });
   }
+  if (pathname === '/api/signalinfo/scope' && req.method === 'GET' && signalInfoModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return signalInfoModule.scope(String(u.query.kind || 'waveform'), function (r) { send(res, 200, JSON.stringify(r)); });
+  }
   if (pathname === '/api/signalinfo/open' && req.method === 'POST' && signalInfoModule) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     if (!config.allowControl) {

@@ -146,6 +146,7 @@ var perfHistory = require('./lib/perfhistory');
 var storageScan = require('./lib/storagescan');
 var sysinfo = require('./lib/sysinfo');
 var screenColour = require('./lib/screencolour');
+var scopes = require('./lib/scopes');
 var sshKeys = require('./lib/sshkeys');
 var screentime = require('./lib/screentime');
 var saverPowerOff = require('./lib/saverpoweroff');
@@ -823,8 +824,20 @@ haBar.init({
       !!(glasshouseHome && glasshouseHome.haBarInHomeBar() && (homebar.enabled() || remoteKeys.opensHomeBar()));
   }
 });
+// No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
+var scopesGuard = null;
+scopes.init({
+  luna: luna,
+  // piccap and huesync are created further down, so the guard is built on first use.
+  blocked: function (cb) {
+    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, receiverMap: telemetry.hdmiReceiverMap, hdmiSignal: telemetry.getHdmiSignal });
+    scopesGuard(cb);
+  }
+});
 signalInfo.init({
   luna: luna,
+  scopes: scopes.read,
+  locale: clockFormat.qtLocale,
   stateDir: __dirname,
   stats: function (cb) { telemetry.collectStats(cb); },
   // The picture details come from Glasshouse Home's reader, once that has started.
