@@ -116,6 +116,8 @@ var audioLevelsModule = null;
 var haEntityModule = null;
 /** @type {typeof import('./habar') | null} */
 var haBarModule = null;
+/** @type {typeof import('./signalinfo') | null} */
+var signalInfoModule = null;
 /** @type {typeof import('./inputbar')} */
 var inputBarModule = null;
 /** @type {typeof import('./inputbanner')} */
@@ -2359,6 +2361,35 @@ function handleRequest(req, res) {
     });
   }
 
+  // The signal info overlay: its data and settings (the TV's page and the dashboard), opening it and changing the settings.
+  if (pathname === '/api/signalinfo' && req.method === 'GET' && signalInfoModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return signalInfoModule.read(function (r) {
+      r.allowed = signalInfoModule.allowed();
+      send(res, 200, JSON.stringify(r));
+    });
+  }
+  if (pathname === '/api/signalinfo/scope' && req.method === 'GET' && signalInfoModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    return signalInfoModule.scope(String(u.query.kind || 'waveform'), function (r) { send(res, 200, JSON.stringify(r)); });
+  }
+  if (pathname === '/api/signalinfo/open' && req.method === 'POST' && signalInfoModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return signalInfoModule.open(function (r) { send(res, r && r.ok ? 200 : 502, JSON.stringify(r)); });
+  }
+  if (pathname === '/api/signalinfo/settings' && req.method === 'POST' && signalInfoModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      signalInfoModule.configure(body, function (r) { send(res, r && r.ok ? 200 : 400, JSON.stringify(r)); });
+    });
+  }
+
   if (pathname === '/api/ha/bar' && req.method === 'GET' && haBarModule) {
     if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     var haBarCfg = haBarModule.listConfig();
@@ -3380,6 +3411,7 @@ function init(opts) {
   if (opts.audioLevels) audioLevelsModule = opts.audioLevels;
   if (opts.haEntity) haEntityModule = opts.haEntity;
   if (opts.haBar) haBarModule = opts.haBar;
+  if (opts.signalInfo) signalInfoModule = opts.signalInfo;
   if (opts.inputBar) inputBarModule = opts.inputBar;
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;

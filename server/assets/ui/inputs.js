@@ -4,21 +4,24 @@ const INPUT_BAR = 'com.tvweb.inputbar';
 let inputsData = null;
 let inputsCat = null;
 let inputsSaving = false;
+let signalInfoData = null;
 
 async function loadInputs() {
   // The remote keys say whether a key opens the input bar; the Apps data has them.
   if (!appsData) loadApps();
-  const [info, cat] = await Promise.all([
+  const [info, cat, signal] = await Promise.all([
     fetch(api('/api/inputs'), { cache: 'no-store' }).then(r => r.json()).catch(() => null),
-    homeGet('/api/home/catalogue').catch(() => null)
+    homeGet('/api/home/catalogue').catch(() => null),
+    fetch(api('/api/signalinfo'), { cache: 'no-store' }).then(r => r.json()).catch(() => null)
   ]);
+  signalInfoData = signal && signal.ok ? signal : null;
   inputsData = info && info.ok ? info : null;
   if (!inputsSaving) inputsCat = cat;
   renderInputs();
 }
 
 function renderInputs() {
-  const shown = [renderInputBar(), renderInputList(), renderNoSignal(), renderInputBanner()];
+  const shown = [renderInputBar(), renderSignalInfo(), renderInputList(), renderNoSignal(), renderInputBanner()];
   q('inputs-none').hidden = shown.some(Boolean);
 }
 
@@ -269,6 +272,76 @@ function renderInputBar() {
     <div class="prot-status">${renderToggle({ id: 'inputs-bar-transparent', cls: transparent ? 'good' : 'idle', label: transparent ? t('common.on', 'On') : t('common.off', 'Off'),
       on: transparent, disabled: !writable, onclick: `inputsSave({ inputBarTransparent: ${transparent ? 'false' : 'true'} })` })}</div></div>`;
   return true;
+}
+
+/*
+ * The signal info overlay (lib/signalinfo.js): a strip with the picture's
+ * format over it, shown when the signal changes or kept up, and a fuller
+ * panel on a second press. A remote key opens it too (Remote tab).
+ */
+function renderSignalInfo() {
+  const grp = q('inputs-grp-signal');
+  const info = signalInfoData;
+  grp.hidden = !(info && info.allowed);
+  if (grp.hidden) return false;
+  const s = info.settings;
+  const writable = !!(appsData && appsData.writable);
+  const select = (id, key, value, options, active = s.enabled, numeric = false) => `<select id="${id}" class="pill-sel" ${writable && active ? '' : 'disabled'} onchange="signalInfoSave({ ${key}: ${numeric ? 'Number(this.value)' : 'this.value'} })">${
+    options.map(o => `<option value="${o[0]}"${o[0] === value ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const row = (title, desc, control) => `<div class="prot-row"><div class="prot-main"><div class="prot-title">${esc(title)}</div>
+    <div class="prot-desc">${esc(desc)}</div></div><div class="prot-status">${control}</div></div>`;
+  q('inputs-signal-opts').innerHTML =
+    row(t('inputs.signal.enable', 'Show signal info'),
+      t('inputs.signal.enableDesc', 'Puts a strip with the input, resolution, frame rate, HDR type, colorimetry, chroma and bit depth over the picture.'),
+      renderToggle({ id: 'inputs-signal-enabled', cls: s.enabled ? 'good' : 'idle', label: s.enabled ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: s.enabled, disabled: !writable, onclick: `signalInfoSave({ enabled: ${s.enabled ? 'false' : 'true'} })` })) +
+    row(t('inputs.signal.mode', 'When to show it'),
+      t('inputs.signal.modeDesc', 'Auto shows it for about 7 seconds when the signal or its format changes. Always keeps it up, dimmed, and moves it a few pixels now and then. Off shows it only from the remote key. It is hidden while a screen saver runs.'),
+      select('inputs-signal-mode', 'mode', s.mode, [['auto', t('inputs.signal.modeAuto', 'Auto')], ['always', t('inputs.signal.modeAlways', 'Always')], ['off', t('inputs.signal.modeOff', 'Off')]])) +
+    row(t('inputs.signal.corner', 'Position'),
+      t('inputs.signal.cornerDesc', 'The corner of the picture it sits in.'),
+      select('inputs-signal-corner', 'corner', s.corner, [['tl', t('inputs.signal.tl', 'Top left')], ['tr', t('inputs.signal.tr', 'Top right')], ['bl', t('inputs.signal.bl', 'Bottom left')], ['br', t('inputs.signal.br', 'Bottom right')]])) +
+    row(t('inputs.signal.background', 'Background'),
+      t('inputs.signal.backgroundDesc', 'Black, or half see-through so the picture shows behind the text.'),
+      select('inputs-signal-background', 'background', s.background, [['black', t('inputs.signal.black', 'Black')], ['glass', t('inputs.signal.glass', 'See-through')]]));
+  // The markers are drawn on the overlay with no picture data, and stay up with no strip.
+  const flag = (key, title, desc) => row(title, desc,
+    renderToggle({ id: `inputs-markers-${key}`, cls: s[key] ? 'good' : 'idle', label: s[key] ? t('common.on', 'On') : t('common.off', 'Off'),
+      on: s[key], disabled: !writable || !s.markers, onclick: `signalInfoSave({ ${key}: ${s[key] ? 'false' : 'true'} })` }));
+  const lines = [['white', t('inputs.markers.white', 'White')], ['red', t('inputs.markers.red', 'Red')], ['green', t('inputs.markers.green', 'Green')],
+    ['yellow', t('inputs.markers.yellow', 'Yellow')], ['cyan', t('inputs.markers.cyan', 'Cyan')], ['magenta', t('inputs.markers.magenta', 'Magenta')]];
+  q('inputs-markers-opts').innerHTML =
+    row(t('inputs.markers.enable', 'Show markers'),
+      t('inputs.markers.enableDesc', 'Draws lines over the picture and keeps them up until switched off. They are thin lines that do not move, so switch them off after use on an OLED. Hidden while a screen saver runs.'),
+      renderToggle({ id: 'inputs-markers-enabled', cls: s.markers ? 'good' : 'idle', label: s.markers ? t('common.on', 'On') : t('common.off', 'Off'),
+        on: s.markers, disabled: !writable, onclick: `signalInfoSave({ markers: ${s.markers ? 'false' : 'true'} })` })) +
+    flag('grid', t('inputs.markers.grid', 'Grid'), t('inputs.markers.gridDesc', 'Lines across the picture, spaced from its centre.')) +
+    row(t('inputs.markers.pitch', 'Grid spacing'), t('inputs.markers.pitchDesc', 'The distance between grid lines, in pixels of a 1920 by 1080 picture.'),
+      select('inputs-markers-pitch', 'pitch', String(s.pitch), [['60', '60'], ['120', '120'], ['240', '240']], s.markers, true)) +
+    flag('cross', t('inputs.markers.cross', 'Centre cross'), t('inputs.markers.crossDesc', 'A small cross at the centre of the picture.')) +
+    flag('safeAction', t('inputs.markers.safeAction', 'Action safe area'), t('inputs.markers.safeActionDesc', 'A frame at 93 % of the picture\'s width and height.')) +
+    flag('safeTitle', t('inputs.markers.safeTitle', 'Title safe area'), t('inputs.markers.safeTitleDesc', 'A frame at 90 % of the picture\'s width and height.')) +
+    row(t('inputs.markers.aspect', 'Aspect frame'), t('inputs.markers.aspectDesc', 'A frame of that shape, centred in the picture.'),
+      select('inputs-markers-aspect', 'aspect', s.aspect, [['off', t('inputs.markers.aspectOff', 'Off')], ['2.39', '2.39:1'], ['1.85', '1.85:1'], ['4:3', '4:3']], s.markers)) +
+    row(t('inputs.markers.colour', 'Line colour'), t('inputs.markers.colourDesc', 'The colour of every marker.'),
+      select('inputs-markers-colour', 'colour', s.colour, lines, s.markers)) +
+    row(t('inputs.markers.thickness', 'Line width'), t('inputs.markers.thicknessDesc', 'In pixels of a 1920 by 1080 picture.'),
+      select('inputs-markers-thickness', 'thickness', String(s.thickness), [['1', '1'], ['2', '2'], ['4', '4']], s.markers, true));
+  q('inputs-signal-open').disabled = !writable;
+  return true;
+}
+
+async function signalInfoSave(patch) {
+  try {
+    await homePost('/api/signalinfo/settings', patch);
+  } catch (e) { showErr(e.message); }
+  loadInputs();
+}
+
+async function signalInfoOpen() {
+  try {
+    await homePost('/api/signalinfo/open', {});
+  } catch (e) { showErr(e.message); }
 }
 
 async function setInputKey(ours) {
