@@ -5690,6 +5690,45 @@ step('media servers, USB drives, AirPlay, Screen Share and All Inputs appear in 
   });
 });
 
+step('USB drives with long deviceIds stay under 200 chars so reorder, hide, rename and open work', function (done) {
+  start(null);
+  var longA = 'USB_' + new Array(241).join('a');
+  var longB = 'USB_' + new Array(240).join('a') + 'b';
+  tv.extraInputApps = { 'com.webos.app.mediadiscovery': { id: 'com.webos.app.mediadiscovery', title: 'Media' } };
+  tv.attachedDevices = [
+    { deviceId: longA, deviceName: 'SanDisk 3.2Gen1', deviceType: 'usb' },
+    { deviceId: longB, deviceName: 'SanDisk 3.2Gen1 B', deviceType: 'usb' }
+  ];
+  home.catalogue(function (c0) {
+    var usbA = c0.devices.filter(function (d) { return d.deviceId === longA; })[0];
+    var usbB = c0.devices.filter(function (d) { return d.deviceId === longB; })[0];
+    assert.ok(usbA && usbB, 'both USB drives listed');
+    assert.strictEqual(usbA.id.indexOf('usb:'), 0);
+    assert.ok(usbA.id.length <= 200 && usbB.id.length <= 200, 'ids fit saved list limit');
+    assert.notStrictEqual(usbA.id, usbB.id, 'different long suffixes hash distinctly');
+    var namesMap = {};
+    namesMap[usbA.id] = 'My Flash Drive';
+    var nextOrder = [usbA.id].concat(c0.order.dev.filter(function (id) { return id !== usbA.id; }));
+    home.setLayout({ order: { dev: nextOrder }, hidden: { dev: [usbA.id] }, deviceNames: namesMap }, function (lr) {
+      assert.ok(lr.ok);
+      assert.strictEqual(lr.layout.order.dev[0], usbA.id, 'saved order keeps USB drive first');
+      assert.deepEqual(lr.layout.hidden.dev, [usbA.id], 'hidden USB id is kept');
+      assert.strictEqual(lr.layout.deviceNames[usbA.id], 'My Flash Drive', 'custom name is kept');
+      home.catalogue(function (c1) {
+        assert.strictEqual(c1.order.dev[0], usbA.id, 'catalogue returns reordered USB drive first');
+        var renamed = c1.devices.filter(function (d) { return d.id === usbA.id; })[0];
+        assert.strictEqual(renamed.name, 'My Flash Drive');
+        assert.strictEqual(renamed.defaultName, 'SanDisk 3.2Gen1');
+        home.open({ kind: 'dev', id: usbA.id }, function (or) {
+          assert.ok(or.ok);
+          assert.deepEqual(tv.launches.pop(), { id: 'com.webos.app.mediadiscovery', params: { requestDevice: longA } });
+          done();
+        });
+      });
+    });
+  });
+});
+
 step('Screen Share opens Home Hub\'s guide, where Home Hub has one (#1500, #1502)', function (done) {
   var hubMain = path.join(dir, 'homeconnect-main.js');
   start(null, { homeHubMain: hubMain });
