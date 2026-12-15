@@ -100,7 +100,7 @@ function target(name, amp) { return vec.targets.filter(function (t) { return t.n
 assert.ok(target('R', 1).x < 0.5 && target('R', 1).y < 0.5, 'red is in the upper left');
 assert.ok(Math.abs(target('R', 0.75).x - 0.5) < Math.abs(target('R', 1).x - 0.5), '75 % is nearer the centre');
 assert.ok(target('B', 1).x > 0.5, 'blue is on the right');
-assert.ok(target('Yl', 1).y > 0.5, 'yellow is on the lower side');
+assert.ok(target('Yl', 1).x < target('R', 1).x, 'yellow is left of red');
 var angleOfRed = Math.atan2(0.5 - target('R', 1).y, target('R', 1).x - 0.5) * 180 / Math.PI;
 assert.ok(angleOfRed > 95 && angleOfRed < 110, 'red is at about 103 degrees: ' + angleOfRed);
 
