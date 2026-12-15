@@ -61,6 +61,7 @@ var keyedFn = function () { return false; };
 var onFn = function () { return true; };
 var existsFn = function (p) { return fs.existsSync(p); };
 var settleMs = SETTLE_MS;
+var restartMs = null;
 var Subscription = luna.Subscription;
 var sub = null, runSub = null, running = null, settleTimer = null, restartTimer = null;
 var lastSignature = null, failures = 0;
@@ -287,7 +288,7 @@ function keepUp(ms) {
         else retryLaunch();
       });
     });
-  }, ms);
+  }, restartMs === null ? ms : restartMs);
   if (restartTimer.unref) restartTimer.unref();
 }
 
@@ -378,7 +379,7 @@ function configure(patch, cb) {
 /*
  * opts: luna, stateDir, stats(cb), picture(kind, port, cb), app(action, cb),
  * allowed(), keyed() whether a remote key opens the overlay, on() whether the
- * TV is on, exists(path), settleMs, Subscription.
+ * TV is on, exists(path), settleMs, restartMs (every wait to open the overlay again), Subscription.
  */
 function init(opts) {
   opts = opts || {};
@@ -398,6 +399,7 @@ function init(opts) {
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.exists === 'function') existsFn = opts.exists;
   if (typeof opts.settleMs === 'number') settleMs = opts.settleMs;
+  restartMs = typeof opts.restartMs === 'number' ? opts.restartMs : null;
   if (opts.Subscription) Subscription = opts.Subscription;
 }
 

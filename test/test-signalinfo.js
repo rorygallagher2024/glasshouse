@@ -24,10 +24,10 @@ function luna(uri, params, cb) {
   if (uri === 'com.webos.applicationManager/launch') launches.push(params.params);
   process.nextTick(function () { cb({ returnValue: true }); });
 }
-function setUp() {
+function setUp(restartMs) {
   launches = []; installs = []; removes = []; subs = [];
   signalInfo.init({
-    luna: luna, stateDir: dir, Subscription: FakeSubscription, settleMs: 1,
+    luna: luna, stateDir: dir, Subscription: FakeSubscription, settleMs: 1, restartMs: restartMs,
     stats: function (cb) { cb(current); },
     picture: function (kind, port, cb) {
       cb({ ok: true, signal: { bits: 10, allm: false }, mode: { display: 'HDR Eco' }, light: 100, oled: true });
@@ -83,12 +83,17 @@ function run(i) {
 add(function (next) {
   setUp();
   var s = signalInfo.settings();
-  assert.deepStrictEqual(s, { enabled: false, mode: 'auto', corner: 'tr', background: 'black' });
+  assert.deepStrictEqual(s, {
+    enabled: false, mode: 'auto', corner: 'tr', background: 'black',
+    markers: false, grid: true, cross: false, safeAction: false, safeTitle: false,
+    pitch: 120, colour: 'white', thickness: 2, aspect: 'off'
+  });
   signalInfo.configure({ mode: 'sideways' }, function (r) {
     assert.strictEqual(r.ok, false);
     signalInfo.configure({ enabled: true, mode: 'always', corner: 'bl', background: 'glass' }, function (r2) {
       assert.strictEqual(r2.ok, true);
-      assert.deepStrictEqual(signalInfo.settings(), { enabled: true, mode: 'always', corner: 'bl', background: 'glass' });
+      var saved = signalInfo.settings();
+      assert.deepStrictEqual([saved.enabled, saved.mode, saved.corner, saved.background], [true, 'always', 'bl', 'glass']);
       assert.deepStrictEqual(installs, ['install'], 'the app goes on with the switch');
       signalInfo.configure({ enabled: false }, function (r3) {
         assert.strictEqual(r3.ok, true);
@@ -241,6 +246,52 @@ add(function (next) {
         next();
       });
     });
+  });
+});
+
+// Markers: the app goes on with them alone, they are kept up with no strip, and refused values are refused.
+add(function (next) {
+  setUp();
+  installed = false;
+  signalInfo.configure({ markers: true, grid: false, cross: true, safeAction: true, safeTitle: true, pitch: 60, colour: 'cyan', thickness: 4, aspect: '2.39' }, function (r) {
+    assert.strictEqual(r.ok, true);
+    var s = signalInfo.settings();
+    assert.deepStrictEqual([s.markers, s.grid, s.cross, s.safeAction, s.safeTitle, s.pitch, s.colour, s.thickness, s.aspect],
+      [true, false, true, true, true, 60, 'cyan', 4, '2.39']);
+    assert.deepStrictEqual(installs, ['install'], 'the app goes on for the markers alone');
+    assert.strictEqual(s.enabled, false, 'and the strip stays off');
+    signalInfo.configure({ pitch: 100 }, function (r2) {
+      assert.strictEqual(r2.ok, false);
+      signalInfo.configure({ colour: 'pink' }, function (r3) {
+        assert.strictEqual(r3.ok, false);
+        signalInfo.configure({ aspect: '5:4' }, function (r4) {
+          assert.strictEqual(r4.ok, false);
+          assert.strictEqual(signalInfo.settings().pitch, 60, 'a refused value changes nothing');
+          removes = [];
+          signalInfo.configure({ markers: false }, function (r5) {
+            assert.strictEqual(r5.ok, true);
+            assert.deepStrictEqual(removes, ['remove'], 'the app goes when neither the markers nor the strip are on');
+            next();
+          });
+        });
+      });
+    });
+  });
+});
+
+// Markers on with the app not running: it is opened for them, with no strip asked for.
+add(function (next) {
+  setUp(1);
+  installed = true;
+  signalInfo.configure({ markers: true }, function (r) {
+    assert.strictEqual(r.ok, true);
+    signalInfo.start();
+    subs.filter(function (x) { return x.uri === 'com.webos.applicationManager/running'; })[0]
+      .handlers.message({ running: [{ id: 'com.webos.app.hdmi1' }] });
+    setTimeout(function () {
+      assert.ok(launches.some(function (p) { return p && p.markers === true && p.always === false; }), 'launched for the markers only: ' + JSON.stringify(launches));
+      signalInfo.configure({ markers: false }, function () { next(); });
+    }, 50);
   });
 });
 

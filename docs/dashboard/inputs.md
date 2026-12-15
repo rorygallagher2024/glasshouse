@@ -50,6 +50,18 @@ A strip over the picture with what the picture's signal is, as a reference monit
 
 It is hidden while a screen saver runs. **Position** is one of the four corners and **Background** is black or half see-through. Offered where the input bar is, on webOS 4 to 10; the panel's fields appear only where the TV reports them.
 
+### Markers
+
+The same overlay window can draw markers over the picture, as a reference monitor does. They are drawn by the overlay and read nothing from the picture, so they work on any input and cost no capture. **Show markers** switches them on, keeps them up and hides them while a screen saver runs; they do not need **Show signal info**, and the strip and panel still come and go over them.
+
+* **Grid** and **Grid spacing** (60, 120 or 240 pixels of a 1920 by 1080 picture, counted out from the centre, so the centre line is always drawn).
+* **Centre cross**.
+* **Action safe area** (93 % of the picture's width and height) and **Title safe area** (90 %).
+* **Aspect frame**: 2.39:1, 1.85:1 or 4:3, centred in the picture.
+* **Line colour** (white, red, green, yellow, cyan or magenta) and **Line width** (1, 2 or 4 pixels). The lines are a little see-through.
+
+The lines stay where they are, so on an OLED switch the markers off after use. Back closes the strip and panel; with only the markers up, it closes the markers too, and Glasshouse opens them again while they are on.
+
 ## Your inputs
 
 Shows when **Glasshouse Input bar** or a Glasshouse launcher ([Glasshouse Home](home.md), [Glasshouse Bar](launchers.md#glasshouse-bar), [Glasshouse Minimal](launchers.md#glasshouse-minimal), or [Custom](launchers.md#custom-launcher)) is active. Any change here updates both the Input bar and the TV launcher, even when Glasshouse Home itself is switched off.
