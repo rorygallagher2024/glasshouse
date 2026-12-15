@@ -893,6 +893,8 @@ function hdmiDiagnostics(raw, port) {
     hdcp: link.hdcp ? names.hdmiHdcp(link.hdcp).display : null,
     allm: allmMatch ? (allmMatch[1] === '1') : null,
     vrr: (vrrMatch || vrrMinMax) ? !!isVrr : null,
+    vrr_min: vrrMinMax && parseInt(vrrMinMax[2], 10) > 0 ? parseInt(vrrMinMax[1], 10) : null,
+    vrr_max: vrrMinMax && parseInt(vrrMinMax[2], 10) > 0 ? parseInt(vrrMinMax[2], 10) : null,
     qms: link.qms
   };
 }

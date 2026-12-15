@@ -104,6 +104,9 @@ var HOME_APP = 'com.webos.app.home';
 var INPUT_BAR = 'com.tvweb.inputbar';
 var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
+// The signal info overlay (lib/signalinfo.js), opened by a plain launch: it reads the press itself.
+var SIGNAL_INFO = 'com.tvweb.signalinfo';
+var SIGNAL_INFO_DIR = '/media/developer/apps/usr/palm/applications/' + SIGNAL_INFO;
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
 // still set to it opened nothing, and is moved to HOME_APP at start.
@@ -390,6 +393,9 @@ var haBarAppFn = null;
 var haBarAllowedFn = function () { return false; };
 var haBarKeySetFn = null;
 var haBarKeptFn = function () { return false; };
+var signalInfoAppFn = null;
+var signalInfoAllowedFn = function () { return false; };
+var signalInfoKeptFn = function () { return false; };
 // Whether the bar's app can be put on this TV and kept loaded, which the brightness keys' on-screen level needs.
 function barAvailable() { return !!barAppFn && barAllowedFn(); }
 var inputNames = null;
@@ -456,6 +462,9 @@ function init(opts) {
   haBarAllowedFn = typeof opts.haBarAllowed === 'function' ? opts.haBarAllowed : function () { return false; };
   haBarKeySetFn = typeof opts.onHaBarKey === 'function' ? opts.onHaBarKey : null;
   haBarKeptFn = typeof opts.haBarKept === 'function' ? opts.haBarKept : function () { return false; };
+  signalInfoAppFn = typeof opts.signalInfoApp === 'function' ? opts.signalInfoApp : null;
+  signalInfoAllowedFn = typeof opts.signalInfoAllowed === 'function' ? opts.signalInfoAllowed : function () { return false; };
+  signalInfoKeptFn = typeof opts.signalInfoKept === 'function' ? opts.signalInfoKept : function () { return false; };
   inputNames = opts.inputNames || {};
   if (opts.stateDir) stateDir = opts.stateDir;
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
@@ -2305,6 +2314,7 @@ function barChoices(native) {
   if (!native && !!barAppFn && barAllowedFn()) out.push({ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'app' });
   // Opened as the Home key opens it when it is the launcher, with a press number.
   if (!native && !!homeBarAppFn && homeBarAllowedFn()) out.push({ id: HOME_BAR, title: msg('srv.remoteKeys.homeBar', 'Glasshouse Bar'), kind: 'app' });
+  if (!native && !!signalInfoAppFn && signalInfoAllowedFn()) out.push({ id: SIGNAL_INFO, title: msg('srv.remoteKeys.signalInfo', 'Signal info'), kind: 'app' });
   if (!!haBarAppFn && (haBarAllowedFn() || opensHaBar())) out.push({ id: HA_BAR, title: msg('srv.remoteKeys.haBar', 'Home Assistant bar'), kind: 'app' });
   return out;
 }
@@ -2327,6 +2337,14 @@ function dropHomeBarIfUnused(hadBar) {
 }
 
 // Home Assistant bar's app, removed once no key or Glasshouse Bar shortcut opens it.
+// The signal info overlay's app, removed once no key opens it and the owner has not switched it on.
+function dropSignalInfoIfUnused(had) {
+  if (!had || opensSignalInfo() || !signalInfoAppFn || signalInfoKeptFn()) return;
+  signalInfoAppFn('remove', function (r) {
+    if (!r || !r.ok) console.log('remotekeys: could not remove the signal info app: ' + ((r && r.error) || 'no answer'));
+  });
+}
+
 function dropHaBarIfUnused(hadBar) {
   if (!hadBar || opensHaBar() || !haBarAppFn || haBarKeptFn()) return;
   haBarAppFn('remove', function (r) {
@@ -2339,7 +2357,7 @@ function appChoices(apps) {
   var seen = {};
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
-    if (a.id === LIVE_TV || a.id === HA_BAR || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    if (a.id === LIVE_TV || a.id === HA_BAR || a.id === SIGNAL_INFO || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
     seen[a.id] = true;
     return true;
   }).map(function (a) {
@@ -2575,9 +2593,9 @@ function setRemoteKey(key, action, id, cb) {
 
 function setOfferedKey(def, action, id, kind, cb) {
   var map = readMap();
-  var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR;
+  var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR, hadSignal = map[def.key] === SIGNAL_INFO;
   function saved(r) {
-    if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); }
+    if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); dropSignalInfoIfUnused(hadSignal); }
     cb(r);
   }
   if (action === 'lg') {
@@ -2620,9 +2638,10 @@ function setOfferedKey(def, action, id, kind, cb) {
           if (r && r.ok && wantsBar && keySetFn) keySetFn();
           if (r && r.ok && id === HOME_BAR && homeBarKeySetFn) homeBarKeySetFn();
           if (r && r.ok && id === HA_BAR && haBarKeySetFn) haBarKeySetFn();
-          if (wantsBar) { if (r && r.ok) { dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
-          if (id === HOME_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
-          if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); } return cb(r); }
+          if (wantsBar) { if (r && r.ok) { dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); dropSignalInfoIfUnused(hadSignal); } return cb(r); }
+          if (id === HOME_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHaBarIfUnused(hadHaBar); dropSignalInfoIfUnused(hadSignal); } return cb(r); }
+          if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropSignalInfoIfUnused(hadSignal); } return cb(r); }
+          if (id === SIGNAL_INFO) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
           saved(r);
         });
       }
@@ -2636,6 +2655,12 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (id === HOME_BAR && !homeBarLauncherFn()) {
         return homeBarAppFn('install', function (r) {
           if (!r || !r.ok) return cb({ ok: false, error: msg('srv.remoteKeys.homeBarInstall', 'Glasshouse Bar could not be put on the TV. Try again in a moment.') });
+          store();
+        });
+      }
+      if (id === SIGNAL_INFO && signalInfoAppFn) {
+        return signalInfoAppFn('install', function (r) {
+          if (!r || !r.ok) return cb({ ok: false, error: msg('srv.signalInfo.install', 'Signal info could not be put on the TV. Try again in a moment.') });
           store();
         });
       }
@@ -2921,17 +2946,20 @@ function restoreKeys(done, native) {
   // Glasshouse Bar's app stays while it is the launcher: lib/homebar removes it then.
   var homeBarGoes = opensHomeBar() && !homeBarLauncherFn();
   var haBarGoes = opensHaBar() && !haBarKeptFn();
+  // Uninstalling removes it whatever the owner's switch says: the app lives outside the server's folder.
+  var signalInfoGoes = opensSignalInfo() || fs.existsSync(SIGNAL_INFO_DIR);
   function cb(ok) {
     if (ok) {
       followColorButtons({});
       followChannelButtons({});
     }
-    if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes)) return done(ok);
-    var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0);
+    if (!lunaFn || (!barThere && !homeBarGoes && !haBarGoes && !signalInfoGoes)) return done(ok);
+    var left = (barThere ? 1 : 0) + (homeBarGoes ? 1 : 0) + (haBarGoes ? 1 : 0) + (signalInfoGoes ? 1 : 0);
     var one = function () { if (--left === 0) done(ok); };
     if (barThere) lunaFn('com.webos.appInstallService/dev/remove', { id: INPUT_BAR }, one);
     if (homeBarGoes) lunaFn('com.webos.appInstallService/dev/remove', { id: HOME_BAR }, one);
     if (haBarGoes) lunaFn('com.webos.appInstallService/dev/remove', { id: HA_BAR }, one);
+    if (signalInfoGoes) lunaFn('com.webos.appInstallService/dev/remove', { id: SIGNAL_INFO }, one);
   }
   if (native || fs.existsSync(lgFile()) || guidePatch.holdsKeys()) {
     if (!lunaFn) return cb(false);
@@ -3004,8 +3032,15 @@ function opensHaBar() {
   return Object.keys(map).some(function (k) { return map[k] === HA_BAR; });
 }
 
+// Whether a key is set to open the signal info overlay (lib/signalinfo.js).
+function opensSignalInfo() {
+  var map = readMap();
+  return Object.keys(map).some(function (k) { return map[k] === SIGNAL_INFO; });
+}
+
 module.exports = {
   init: init,
+  opensSignalInfo: opensSignalInfo,
   opensInputBar: opensInputBar,
   nativeInputBar: function () { return guidePatch.status().supported; },
   // Glasshouse Bar through the Home key of webOS 11, where the library is one lib/guidepatch lists.
