@@ -76,7 +76,7 @@ assert.strictEqual(scopes.compute('zebra', field(4, 4, [128, 128, 128]), { color
 var fc = scopes.compute('false', field(2, 1, function (x) { return x ? [255, 255, 255] : [1, 1, 1]; }), {});
 assert.deepStrictEqual(fc.bands, [0, fc.edges.length]);
 
-// HDR is flagged for the page to mark it unverified.
+// HDR is flagged for the page to add its clipping note.
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'HDR10' }).hdr, true);
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'SDR' }).hdr, false);
 

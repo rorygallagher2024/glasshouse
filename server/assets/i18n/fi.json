@@ -4175,7 +4175,6 @@
  "signalInfo.scope.protected": {"text": "Scopet ovat pois päältä, kun kuva voi olla suojattua videota.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "Televisio ei voinut varmistaa, ettei mikään muu kaappaa näyttöä, joten scopet odottavat.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Näytettävästä kuvasta, television kuvankäsittelyn jälkeen.", "from": "Of the displayed picture, after the TV’s picture processing."},
- "signalInfo.scope.noteHdr": {"text": "HDR-arvoja ei ole varmistettu.", "from": "HDR values are unverified."},
  "signalInfo.scope.notePrimaries": {"text": "Päävärit: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "OK näyttää seuraavan scopen.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} pisteestä {total} on BT.709:n (syaani) tai P3:n (magenta) ulkopuolella. Pysäytyskuva.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},

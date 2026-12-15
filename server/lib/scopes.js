@@ -11,8 +11,9 @@
  * not the input signal's code values. The file is deleted at once and only
  * counts leave the TV, never a picture (false colour and zebra are band
  * numbers per pixel). The signal's colorimetry picks the primaries and its
- * HDR type the transfer; HDR10 and Dolby Vision captures have not been
- * checked against a known pattern, so they are marked unverified.
+ * HDR type the transfer. On a C1 an HDR10 capture clips highlights (PQ 75 %
+ * and 100 % grey both read 254), so the page says to read HDR scopes for
+ * shape and colour, not level.
  *
  * No capture while the TV is in game mode, while PicCap or Hue Sync capture
  * (a capture of ours beside theirs could stall their stream; on a C1 it takes

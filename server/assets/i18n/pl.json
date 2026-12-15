@@ -4181,7 +4181,6 @@
  "signalInfo.scope.protected": {"text": "Skopy są wyłączone tam, gdzie obraz może być chronionym wideo.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "Telewizor nie mógł potwierdzić, że nic innego nie przechwytuje ekranu, więc skopy czekają.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Wyświetlanego obrazu, po przetworzeniu obrazu przez telewizor.", "from": "Of the displayed picture, after the TV’s picture processing."},
- "signalInfo.scope.noteHdr": {"text": "Wartości HDR są niezweryfikowane.", "from": "HDR values are unverified."},
  "signalInfo.scope.notePrimaries": {"text": "Barwy podstawowe: {primaries}.", "from": "Primaries: {primaries}."},
  "signalInfo.scope.noteNext": {"text": "OK pokazuje następny skop.", "from": "OK shows the next scope."},
  "signalInfo.scope.zebraOutside": {"text": "{n} z {total} punktów leży poza BT.709 (cyjan) lub P3 (magenta). Obraz nieruchomy.", "from": "{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame."},
