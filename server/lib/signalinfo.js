@@ -200,31 +200,30 @@ function read(cb) {
  */
 function scopeText() {
   var locale = localeFn();
-  var t = function (key, english) { return say.textForLocale(key, english, locale); };
   return {
-    title: t('signalInfo.scope.title', '{scope} – of the displayed picture'),
-    waveform: t('signalInfo.scope.waveform', 'Luma waveform'),
-    parade: t('signalInfo.scope.parade', 'RGB parade'),
-    vector: t('signalInfo.scope.vector', 'Vectorscope'),
-    cie: t('signalInfo.scope.cie', 'CIE xy'),
-    'false': t('signalInfo.scope.false', 'False colour'),
-    zebra: t('signalInfo.scope.zebra', 'Gamut zebra'),
-    capturing: t('signalInfo.scope.capturing', 'Capturing…'),
-    black: t('signalInfo.scope.black', 'The picture is black, or protected video, which captures black.'),
-    game: t('signalInfo.scope.game', 'Scopes are off in game mode.'),
-    piccap: t('signalInfo.scope.piccap', 'PicCap is capturing the screen, so the scopes wait.'),
-    huesync: t('signalInfo.scope.huesync', 'Hue Sync is capturing the screen, so the scopes wait.'),
-    unsupported: t('signalInfo.scope.unsupported', 'This TV gives no screen capture.'),
-    failed: t('signalInfo.scope.failed', 'The capture failed. Trying again.'),
-    protectedVideo: t('signalInfo.scope.protected', 'Scopes are off where the picture may be protected video.'),
-    unverified: t('signalInfo.scope.unverified', 'The TV could not confirm that nothing else is capturing, so the scopes wait.'),
-    noteBase: t('signalInfo.scope.noteBase', 'Of the displayed picture, after the TV’s picture processing.'),
-    noteHdr: t('signalInfo.scope.noteHdr', 'HDR values are unverified.'),
-    notePrimaries: t('signalInfo.scope.notePrimaries', 'Primaries: {primaries}.'),
-    noteNext: t('signalInfo.scope.noteNext', 'OK shows the next scope.'),
-    zebraOutside: t('signalInfo.scope.zebraOutside', '{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame.'),
-    zebraNone: t('signalInfo.scope.zebraNone', 'Nothing is outside BT.709. A still frame.'),
-    falseBands: t('signalInfo.scope.falseBands', 'A still frame. Bands in per cent of the luma range: {edges}.')
+    title: say.textForLocale('signalInfo.scope.title', '{scope} – of the displayed picture', locale),
+    waveform: say.textForLocale('signalInfo.scope.waveform', 'Luma waveform', locale),
+    parade: say.textForLocale('signalInfo.scope.parade', 'RGB parade', locale),
+    vector: say.textForLocale('signalInfo.scope.vector', 'Vectorscope', locale),
+    cie: say.textForLocale('signalInfo.scope.cie', 'CIE xy', locale),
+    'false': say.textForLocale('signalInfo.scope.false', 'False colour', locale),
+    zebra: say.textForLocale('signalInfo.scope.zebra', 'Gamut zebra', locale),
+    capturing: say.textForLocale('signalInfo.scope.capturing', 'Capturing…', locale),
+    black: say.textForLocale('signalInfo.scope.black', 'The picture is black, or protected video, which captures black.', locale),
+    game: say.textForLocale('signalInfo.scope.game', 'Scopes are off in game mode.', locale),
+    piccap: say.textForLocale('signalInfo.scope.piccap', 'PicCap is capturing the screen, so the scopes wait.', locale),
+    huesync: say.textForLocale('signalInfo.scope.huesync', 'Hue Sync is capturing the screen, so the scopes wait.', locale),
+    unsupported: say.textForLocale('signalInfo.scope.unsupported', 'This TV gives no screen capture.', locale),
+    failed: say.textForLocale('signalInfo.scope.failed', 'The capture failed. Trying again.', locale),
+    protectedVideo: say.textForLocale('signalInfo.scope.protected', 'Scopes are off where the picture may be protected video.', locale),
+    unverified: say.textForLocale('signalInfo.scope.unverified', 'The TV could not confirm that nothing else is capturing, so the scopes wait.', locale),
+    noteBase: say.textForLocale('signalInfo.scope.noteBase', 'Of the displayed picture, after the TV’s picture processing.', locale),
+    noteHdr: say.textForLocale('signalInfo.scope.noteHdr', 'HDR values are unverified.', locale),
+    notePrimaries: say.textForLocale('signalInfo.scope.notePrimaries', 'Primaries: {primaries}.', locale),
+    noteNext: say.textForLocale('signalInfo.scope.noteNext', 'OK shows the next scope.', locale),
+    zebraOutside: say.textForLocale('signalInfo.scope.zebraOutside', '{n} of {total} points are outside BT.709 (cyan) or P3 (magenta). A still frame.', locale),
+    zebraNone: say.textForLocale('signalInfo.scope.zebraNone', 'Nothing is outside BT.709. A still frame.', locale),
+    falseBands: say.textForLocale('signalInfo.scope.falseBands', 'A still frame. Bands in per cent of the luma range: {edges}.', locale)
   };
 }
 
