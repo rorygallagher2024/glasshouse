@@ -1824,6 +1824,8 @@ function mappingWanted(map, key, lgEntry) {
 function opensApp(id) {
   if (!id) return false;
   if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0) return false;
+  // Scopes and Markers are filter-only choices, not installed apps: LG's list has no app of that id to launch.
+  if (id === SIGNAL_SCOPES || id === SIGNAL_MARKERS) return false;
   return id !== INPUT_BAR && id !== HOME_BAR && id !== INPUT_SWITCHER;
 }
 

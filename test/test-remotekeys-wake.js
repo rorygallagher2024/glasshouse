@@ -165,6 +165,19 @@ step('a key set back to LG\'s has LG\'s own entry back, as LG has it', function 
   });
 });
 
+step('Scopes and Markers are filter-only: their entry in LG\'s list is switched off, not set to launch an app that does not exist', function (next) {
+  set('rakutentv', 'open', 'com.tvweb.signalinfo.scopes', function () {
+    assert.deepEqual(entry('rakutentv'), { launch_param: null, app_id: 'ui30', isActive: false }, 'Scopes: off, LG\'s entry kept');
+    set('rakutentv', 'open', 'com.tvweb.signalinfo.markers', function () {
+      assert.strictEqual(entry('rakutentv').isActive, false, 'Markers: off');
+      set('rakutentv', 'lg', '', function () {
+        assert.deepEqual(entry('rakutentv'), MAPPING[6].rakutentv, 'and LG\'s again');
+        next();
+      });
+    });
+  });
+});
+
 step('LG writes its list back and it is set again', function (next) {
   var before = tv.mappingWrites;
   tv.mapping = copy(MAPPING);
