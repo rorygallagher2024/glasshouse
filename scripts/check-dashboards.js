@@ -3677,6 +3677,11 @@ async function visitHomeAvailability(browser, base, problems) {
       lgHome: lgHome(false, { choice: 'black', own: false, width: 3492, height: 1685 }) }, glasshouse: false, banner: true },
     { name: 'LG Home on supported TV', st: { available: true, enabled: false, lgHomeAvailable: true, lgHome: lgHome(false), homeAutoLaunch: false }, glasshouse: true },
     { name: 'Glasshouse Home on', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true) }, glasshouse: true },
+    ...['minimal', 'app', 'web'].map(kind => ({
+      name: kind, glasshouse: true, wheel: kind === 'minimal' ? 'minimal' : kind === 'app' ? 'custom' : null,
+      st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
+        launchers: { chosen: kind, launchers: [{ id: kind, title: kind, kind: kind === 'web' ? 'web' : 'app', source: kind === 'minimal' ? 'builtin' : 'own' }] } }
+    })),
     // Keep restartsApps coverage alongside webOS 6 standalone (keeps preview options) and webOS 4 (hides them).
     { name: 'restartsApps', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
       supported: { ok: true, experimental: true, restartsApps: true } }, glasshouse: true },
@@ -3720,6 +3725,12 @@ async function visitHomeAvailability(browser, base, problems) {
       }
       if (c.glasshouse && st.enabled && (c.previewOptions !== undefined || st.homeAutoLaunch !== undefined)) {
         await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+      }
+      if (c.wheel !== undefined || c.previewOptions !== undefined || !st.enabled) {
+        const mode = c.previewOptions !== undefined ? 'home' : c.wheel;
+        if (await page.locator('#home-wheel-direction').isVisible() !== !!mode) fail('wheel selector visibility');
+        if (mode && !await page.locator('#home-wheel-' + mode).isVisible()) fail('missing wheel explanation');
+        if (await page.locator('#home-show-pointer').isVisible() !== (mode === 'home')) fail('pointer visibility');
       }
       if (c.previewOptions !== undefined) {
         for (const id of ['#home-preview-sound-row', '#home-preview-always-row', '#home-preview-tile-row']) {
