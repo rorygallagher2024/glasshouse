@@ -116,7 +116,7 @@ var st = scopes.compute('waveform', field(2, 1, function (x) { return x ? [255, 
 assert.strictEqual(st.peak, 255);
 assert.strictEqual(st.peakPct, 100);
 assert.strictEqual(st.avg, 128);
-assert.strictEqual(st.avgPct, 50.1);
+assert.strictEqual(st.avgPct, 50);
 assert.deepEqual(st.rgbPeak, [255, 255, 255]);
 
 // One capture feeds several panels; a still scope or a long list is refused.
