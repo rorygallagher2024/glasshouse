@@ -593,6 +593,17 @@ is already on, so two runs cannot share one.
 scripts/tv.sh 192.168.1.131 frames return
 ```
 
+`frames snow` times Home's snow part by part, with Home in front and the
+snow lying on the tiles: for three beats each it switches one part off or
+changes it (`probe <names>` in the trace file, which the view turns into rules
+of its own) and prints one line a beat: the probe, frames in 5 s, those over
+33 ms and the worst gap. `nocaps`, `noicicles` and `noflakes` take the settled
+snow, the icicles or the falling flakes away, `halfflakes` every second flake,
+`plaincaps` draws the caps as plain white, `capslayer` gives each cap a layer
+of its own, `noglow` takes the glow off the near flakes, `noshadow` the text
+shadow off the rows, and `under` puts the flakes behind the rows. `base` is
+the snow as it is, at the start and the end.
+
 ## Local TV emulation
 
 `scripts/emulate-tv.js` runs the server inside a simulated TV environment with procfs, sysfs, Luna calls, installed apps, remote key filters, and recent apps mocked. It serves the web dashboard, the TV app dashboard, and Glasshouse Home locally for development and visual testing without physical TV hardware:

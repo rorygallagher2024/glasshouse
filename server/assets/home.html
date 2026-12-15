@@ -6707,6 +6707,38 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     } catch (e) {}
   }
 
+  /*
+   * A probe (tv.sh frames snow): each name a rule that switches a part of the
+   * snow off or changes it, in a style element of its own since the page's
+   * and body's classes are rewritten. Reported with the frames of the beat it
+   * was on for the whole of.
+   */
+  var PROBE_RULES = {
+    nocaps: '.tile:before{display:none!important}',
+    noicicles: '.tile:after{display:none!important}',
+    noflakes: '#snow{display:none!important}',
+    halfflakes: '#snow b:nth-child(2n){display:none}',
+    plaincaps: '.tile:before{background:#fff!important}',
+    noshadow: '#now,.row h2,.tile{text-shadow:none!important}',
+    noglow: '#snow b.near{box-shadow:none!important}',
+    under: '#snow{z-index:0!important}',
+    capslayer: '.tile:before{-webkit-transform:translateZ(0);transform:translateZ(0)}'
+  };
+  var probeOn = '', probeWhole = '';
+  function applyProbe(names) {
+    names = names || '';
+    if (names === probeOn) { probeWhole = names; return; }
+    var el = $('probe');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'probe';
+      document.head.appendChild(el);
+    }
+    el.textContent = names.split(' ').map(function (n) { return PROBE_RULES[n] || ''; }).join('\n');
+    probeOn = names;
+    probeWhole = null;
+  }
+
   function stopTrace() {
     if (trace && trace.observer) trace.observer.disconnect();
     trace = null;
@@ -6726,7 +6758,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       req[k] = { n: s.n, avg: Math.round(s.ms / s.n), max: Math.round(s.max) };
     });
     var out = { frames: trace.frames, over33: trace.over33, over100: trace.over100, worst: Math.round(trace.worst), long: trace.long, fn: fn,
-      req: req, rebuilds: trace.rebuilds, rowsReplaced: trace.rowsReplaced, hist: trace.hist, errors: trace.errors };
+      req: req, rebuilds: trace.rebuilds, rowsReplaced: trace.rowsReplaced, hist: trace.hist, errors: trace.errors,
+      probe: probeWhole === null ? 'switching' : probeWhole || undefined };
     var fresh = freshTrace(trace.last);
     fresh.observer = trace.observer;
     // The frame loop and the observer hold the trace object itself.
@@ -6770,6 +6803,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (r.reload) return location.reload();
         if (r.trace && !trace) startTrace();
         else if (!r.trace && trace) stopTrace();
+        applyProbe(r.trace ? r.probe : '');
         var standalone = !!(data && data.supported && data.supported.standalone);
         // webOS 4: switched off, the standalone view closes itself, as Back
         // does, unless it was opened for the guide, which it keeps until left.
