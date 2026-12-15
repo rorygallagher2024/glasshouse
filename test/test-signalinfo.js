@@ -283,6 +283,7 @@ add(function (next) {
 add(function (next) {
   setUp(1);
   installed = true;
+  current = stats;
   signalInfo.configure({ markers: true }, function (r) {
     assert.strictEqual(r.ok, true);
     signalInfo.start();
