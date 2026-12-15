@@ -106,6 +106,11 @@ var HOME_BAR = 'com.tvweb.homebar';
 var HA_BAR = 'com.tvweb.habar';
 // The signal info overlay (lib/signalinfo.js), opened by a plain launch: it reads the press itself.
 var SIGNAL_INFO = 'com.tvweb.signalinfo';
+// Its scopes and its markers are choices of their own. They are not apps: a press asks the overlay's app
+// for the scopes, and the markers switch through the server.
+var SIGNAL_SCOPES = SIGNAL_INFO + '.scopes';
+var SIGNAL_MARKERS = SIGNAL_INFO + '.markers';
+function isSignalChoice(id) { return id === SIGNAL_INFO || id === SIGNAL_SCOPES || id === SIGNAL_MARKERS; }
 var SIGNAL_INFO_DIR = '/media/developer/apps/usr/palm/applications/' + SIGNAL_INFO;
 var INPUT_BAR_DIR = '/media/developer/apps/usr/palm/applications/' + INPUT_BAR;
 // The separate app earlier Glasshouse Home builds installed, now removed; a key
@@ -405,6 +410,7 @@ var haBarKeptFn = function () { return false; };
 var signalInfoAppFn = null;
 var signalInfoAllowedFn = function () { return false; };
 var signalInfoKeptFn = function () { return false; };
+var signalMarkersFn = null;
 // Whether the bar's app can be put on this TV and kept loaded, which the brightness keys' on-screen level needs.
 function barAvailable() { return !!barAppFn && barAllowedFn(); }
 var inputNames = null;
@@ -474,6 +480,7 @@ function init(opts) {
   signalInfoAppFn = typeof opts.signalInfoApp === 'function' ? opts.signalInfoApp : null;
   signalInfoAllowedFn = typeof opts.signalInfoAllowed === 'function' ? opts.signalInfoAllowed : function () { return false; };
   signalInfoKeptFn = typeof opts.signalInfoKept === 'function' ? opts.signalInfoKept : function () { return false; };
+  signalMarkersFn = typeof opts.signalInfoMarkers === 'function' ? opts.signalInfoMarkers : null;
   inputNames = opts.inputNames || {};
   if (opts.stateDir) stateDir = opts.stateDir;
   guidePatch.init({ stateDir: stateDir, library: opts.guideLibrary, systemUiLibrary: opts.systemUiLibrary, preProcessLibrary: opts.preProcessLibrary,
@@ -965,6 +972,15 @@ function filterSource() {
     '        x.send(JSON.stringify({ "app": id, "press": press }));',
     '    } catch (e) {}',
     '}',
+    // The markers' switch is the server's, as the dashboard's is: the app stays up or goes as it does there.
+    'function glasshouseSwitchMarkers() {',
+    '    try {',
+    '        var x = new XMLHttpRequest();',
+    '        x.open("POST", "http://127.0.0.1:' + serverPort + '/api/remotekeys/signalmarkers");',
+    '        x.setRequestHeader("Content-Type", "application/json");',
+    '        x.send("{}");',
+    '    } catch (e) {}',
+    '}',
     'function glasshouseTogglePiccapHere() {',
     '    lunaCall.send("org.webosbrew.piccap.service", "/status", "{}", function (payload) {',
     '        try {',
@@ -1067,6 +1083,16 @@ function filterSource() {
     '            if (pressed && !autoRepeat) {',
     '                console.info("glasshouse keyfilter: key", key, "opens LG\'s signal info");',
     '                applicationManager.launch(' + JSON.stringify(SIGNAL_INFO_APP) + ', JSON.stringify({ "activateType": "freesync-info" }));',
+    '            }',
+    '        } else if (id === ' + JSON.stringify(SIGNAL_SCOPES) + ') {',
+    '            if (pressed && !autoRepeat) {',
+    '                console.info("glasshouse keyfilter: key", key, "opens the signal info scopes");',
+    '                applicationManager.launch(' + JSON.stringify(SIGNAL_INFO) + ', JSON.stringify({ "scopes": true }));',
+    '            }',
+    '        } else if (id === ' + JSON.stringify(SIGNAL_MARKERS) + ') {',
+    '            if (pressed && !autoRepeat) {',
+    '                console.info("glasshouse keyfilter: key", key, "switches the signal info markers");',
+    '                glasshouseSwitchMarkers();',
     '            }',
     '        } else if (id === ' + JSON.stringify(SCREEN_OFF) + ') {',
     '            if (!pressed && glasshouseScreenOffArmed) console.info("glasshouse keyfilter: key", key, "turns the screen off");',
@@ -2058,6 +2084,17 @@ function brightnessFromFilter(delta, from, cb) {
 }
 
 // The filter's Ambient light key, asked of the server (routes.js). cb({ ok }).
+// The filter's Markers key, asked of the server (routes.js). cb({ ok }).
+function signalMarkersFromFilter(cb) {
+  cb = cb || function () {};
+  if (!signalMarkersFn) return cb({ ok: false, error: msg('srv.signalInfo.notOffered', 'Signal info is not offered on this TV.') });
+  console.log('remotekeys: a key switches the signal info markers');
+  signalMarkersFn(function (r) {
+    if (!r || !r.ok) console.log('remotekeys: could not switch the signal info markers' + (r && r.error ? ': ' + r.error : ''));
+    cb(r || { ok: false });
+  });
+}
+
 function piccapFromFilter(cb) {
   cb = cb || function () {};
   if (!piccapToggleFn) return cb({ ok: false, error: msg('srv.piccap.unavailable', 'PicCap is not available') });
@@ -2287,7 +2324,7 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
-  out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'Signal info (VRR, HDMI)'), kind: 'action' });
+  out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.lgSignalInfo', 'LG signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse Home\'s guide'), kind: 'action' });
   return out;
 }
@@ -2329,7 +2366,11 @@ function barChoices(native) {
   if (!native && !!barAppFn && barAllowedFn()) out.push({ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'app' });
   // Opened as the Home key opens it when it is the launcher, with a press number.
   if (!native && !!homeBarAppFn && homeBarAllowedFn()) out.push({ id: HOME_BAR, title: msg('srv.remoteKeys.homeBar', 'Glasshouse Bar'), kind: 'app' });
-  if (!native && !!signalInfoAppFn && signalInfoAllowedFn()) out.push({ id: SIGNAL_INFO, title: msg('srv.remoteKeys.signalInfo', 'Signal info'), kind: 'app' });
+  if (!native && !!signalInfoAppFn && signalInfoAllowedFn()) {
+    out.push({ id: SIGNAL_INFO, title: msg('srv.remoteKeys.signalInfo', 'Signal info'), kind: 'app' });
+    out.push({ id: SIGNAL_SCOPES, title: msg('srv.remoteKeys.signalScopes', 'Scopes'), kind: 'app' });
+    out.push({ id: SIGNAL_MARKERS, title: msg('srv.remoteKeys.signalMarkers', 'Markers'), kind: 'app' });
+  }
   if (!!haBarAppFn && (haBarAllowedFn() || opensHaBar())) out.push({ id: HA_BAR, title: msg('srv.remoteKeys.haBar', 'Home Assistant bar'), kind: 'app' });
   return out;
 }
@@ -2608,7 +2649,7 @@ function setRemoteKey(key, action, id, cb) {
 
 function setOfferedKey(def, action, id, kind, cb) {
   var map = readMap();
-  var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR, hadSignal = map[def.key] === SIGNAL_INFO;
+  var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR, hadSignal = isSignalChoice(map[def.key]);
   function saved(r) {
     if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); dropSignalInfoIfUnused(hadSignal); }
     cb(r);
@@ -2656,7 +2697,7 @@ function setOfferedKey(def, action, id, kind, cb) {
           if (wantsBar) { if (r && r.ok) { dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); dropSignalInfoIfUnused(hadSignal); } return cb(r); }
           if (id === HOME_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHaBarIfUnused(hadHaBar); dropSignalInfoIfUnused(hadSignal); } return cb(r); }
           if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropSignalInfoIfUnused(hadSignal); } return cb(r); }
-          if (id === SIGNAL_INFO) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
+          if (isSignalChoice(id)) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
           saved(r);
         });
       }
@@ -2673,7 +2714,7 @@ function setOfferedKey(def, action, id, kind, cb) {
           store();
         });
       }
-      if (id === SIGNAL_INFO && signalInfoAppFn) {
+      if (isSignalChoice(id) && signalInfoAppFn) {
         return signalInfoAppFn('install', function (r) {
           if (!r || !r.ok) return cb({ ok: false, error: msg('srv.signalInfo.install', 'Signal info could not be put on the TV. Try again in a moment.') });
           store();
@@ -3050,7 +3091,7 @@ function opensHaBar() {
 // Whether a key is set to open the signal info overlay (lib/signalinfo.js).
 function opensSignalInfo() {
   var map = readMap();
-  return Object.keys(map).some(function (k) { return map[k] === SIGNAL_INFO; });
+  return Object.keys(map).some(function (k) { return isSignalChoice(map[k]); });
 }
 
 module.exports = {
@@ -3077,6 +3118,7 @@ module.exports = {
   setBrightnessStep: setBrightnessStep,
   setHomeAdjust: setHomeAdjust,
   piccapFromFilter: piccapFromFilter,
+  signalMarkersFromFilter: signalMarkersFromFilter,
   homeAdjustLast: homeAdjustLast,
   setBrightnessBarStyle: setBrightnessBarStyle,
   getBrightness: levelBar.getBrightness,

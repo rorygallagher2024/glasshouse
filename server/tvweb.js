@@ -749,6 +749,7 @@ remoteKeys.init({ detectRemotes: detectRemotes, luna: luna, subscription: lunaTr
   signalInfoAllowed: function () { return signalInfo.allowed(); },
   signalInfoApp: function (action, cb) { tvApp(action, cb, 'signalinfo-app'); },
   signalInfoKept: function () { return signalInfo.settings().enabled || signalInfo.settings().markers; },
+  signalInfoMarkers: function (cb) { signalInfo.toggleMarkers(cb); },
   haBarApp: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   haBarKept: function () {
     return quickAccess.opensHaBar() ||
