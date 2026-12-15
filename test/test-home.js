@@ -1744,6 +1744,38 @@ step('with Quick Start+ on, LG\'s Home auto launch is left as the owner had it, 
   });
 });
 
+step('a webOS 3 wake logs a missing input once, even after a screen saver', function (done) {
+  start(null, { webosVersion: '3.5.0', allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; }, wakeSettleMs: 40 });
+  tv.settings.quickStartMode = 'on';
+  tv.settings.homeAutoLaunch = 'on';
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    powerState('Active');
+    powerState('Screen Saver');
+    powerState('Active');
+    powerState('Suspend');
+    power(false);
+    foreground('');
+    var log = console.log, prefix = 'home: wake skipped ', lines = [];
+    console.log = function (line) {
+      if (line.indexOf(prefix) === 0) lines.push(JSON.parse(line.slice(prefix.length)));
+    };
+    powerState('Active');
+    power(true);
+    until(function () { return lines.length; }, 500, function () {
+      foreground('com.webos.app.hdmi1');
+      console.log = log;
+      assert.strictEqual(lines.length, 1);
+      assert.strictEqual(lines[0].why, 'no input');
+      assert.strictEqual(typeof lines[0].saverEndedAgoMs, 'number');
+      assert.strictEqual(lines[0].reason, null);
+      assert.strictEqual(tv.launched.indexOf(OLD_APP), -1);
+      home.disable(function () { done(); });
+    });
+  });
+});
+
 step('woken from Active Standby with auto launch held off, Glasshouse Home opens over the input, as LG would have', function (done) {
   start(null);
   tv.settings.homeAutoLaunch = 'on';
