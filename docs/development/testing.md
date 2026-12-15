@@ -522,6 +522,9 @@ Use `NO_MKDOCS_2_WARNING=1 mkdocs serve` to preview the site locally at `http://
 
 ## Measuring Glasshouse Home on a TV
 
+The [Home performance baseline](performance.md) gives launch times, idle CPU
+and server memory on the C2 and B8, with steps to compare a PR against its base.
+
 If Home fails to open, look for `home: open timeout` in `tvweb.log`.
 The warning records the wait in milliseconds, whether this was a retry,
 the foreground app at the start and end of the wait, the window app IDs
