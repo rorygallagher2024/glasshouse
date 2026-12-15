@@ -48,27 +48,27 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 
 /*
  * Snow (layout.snow): flakes over the whole view, the rows included, gone
- * while a channel, the guide or a panel is up. Each flake is a column as tall
- * as the screen with its flake at the foot, slid from a screen above to just
- * below it while it sways, in one transform the compositor runs without the
- * page's script. Nearer flakes are bigger, brighter and faster. They are
- * taken off the page while it does not fall, under the screen saver and while
- * Home is hidden, so no layer or animation of theirs is kept. Measured on a C6 (webOS 11.1): a fall and a sway
- * animated apart, 84 layers, stuttered; so did flakes behind the rows once
- * snow had settled on the tiles, each tile over a moving flake a layer.
+ * while a channel, the guide or a panel is up. Each flake is a small dot that
+ * moves itself down the screen while it sways, as Home Assistant's winter
+ * mode does, in a transform the compositor can run without the page's
+ * script. Nearer flakes are bigger, brighter and faster. They are taken off
+ * the page while it does not fall, under the screen saver and while Home is
+ * hidden. Measured on a C6 (webOS 11.1): a fall and a sway animated apart,
+ * 84 layers, stuttered; so did flakes behind the rows once snow had settled
+ * on the tiles, and with a column as tall as the screen for each flake, its
+ * dot at the foot.
  */
 #snow{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;overflow:hidden;pointer-events:none;display:none}
 .snow #snow{display:block}
 .snow.playing #snow,.snow.guiding #snow,.snow.adding #snow,.snow.finding #snow,.snow.folder #snow,.snow.recents #snow,.snow.arranging #snow{display:none}
-#snow b{position:absolute;top:0;height:100%;will-change:transform;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
+#snow b{position:absolute;top:0;border-radius:50%;background:#fff;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
 #snow b.wide{-webkit-animation-name:snowfallwide;animation-name:snowfallwide}
-#snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff}
-#snow i.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
-#snow i.far{background:#dfe8f5}
-@-webkit-keyframes snowfall{0%{-webkit-transform:translate3d(0,-100%,0)}20%{-webkit-transform:translate3d(14px,-79%,0)}40%{-webkit-transform:translate3d(-10px,-58%,0)}60%{-webkit-transform:translate3d(12px,-37%,0)}80%{-webkit-transform:translate3d(-14px,-16%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
-@keyframes snowfall{0%{transform:translate3d(0,-100%,0)}20%{transform:translate3d(14px,-79%,0)}40%{transform:translate3d(-10px,-58%,0)}60%{transform:translate3d(12px,-37%,0)}80%{transform:translate3d(-14px,-16%,0)}100%{transform:translate3d(0,4%,0)}}
-@-webkit-keyframes snowfallwide{0%{-webkit-transform:translate3d(0,-100%,0)}25%{-webkit-transform:translate3d(-34px,-74%,0)}50%{-webkit-transform:translate3d(28px,-48%,0)}75%{-webkit-transform:translate3d(-30px,-22%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
-@keyframes snowfallwide{0%{transform:translate3d(0,-100%,0)}25%{transform:translate3d(-34px,-74%,0)}50%{transform:translate3d(28px,-48%,0)}75%{transform:translate3d(-30px,-22%,0)}100%{transform:translate3d(0,4%,0)}}
+#snow b.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
+#snow b.far{background:#dfe8f5}
+@-webkit-keyframes snowfall{0%{-webkit-transform:translate(0,-5vh)}20%{-webkit-transform:translate(14px,17vh)}40%{-webkit-transform:translate(-10px,39vh)}60%{-webkit-transform:translate(12px,61vh)}80%{-webkit-transform:translate(-14px,83vh)}100%{-webkit-transform:translate(0,105vh)}}
+@keyframes snowfall{0%{transform:translate(0,-5vh)}20%{transform:translate(14px,17vh)}40%{transform:translate(-10px,39vh)}60%{transform:translate(12px,61vh)}80%{transform:translate(-14px,83vh)}100%{transform:translate(0,105vh)}}
+@-webkit-keyframes snowfallwide{0%{-webkit-transform:translate(0,-5vh)}25%{-webkit-transform:translate(-34px,22vh)}50%{-webkit-transform:translate(28px,50vh)}75%{-webkit-transform:translate(-30px,77vh)}100%{-webkit-transform:translate(0,105vh)}}
+@keyframes snowfallwide{0%{transform:translate(0,-5vh)}25%{transform:translate(-34px,22vh)}50%{transform:translate(28px,50vh)}75%{transform:translate(-30px,77vh)}100%{transform:translate(0,105vh)}}
 /*
  * Snow settling on the tiles (layout.snowSettle): on each app's icon, card
  * or tile, a step deeper (snowd1 to snowd4) for each minute and a bit it
@@ -3429,18 +3429,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // (webOS 11.1), many 33 to 67 ms apart with or without snow, and a slow
       // flake moves too little in one of those to be seen jumping.
       var fall = Math.round(34 - depth * 12 + Math.random() * 6);
-      var col = document.createElement('b');
-      if (Math.random() < 0.35) col.className = 'wide';
-      col.style.left = (Math.random() * 100).toFixed(2) + '%';
-      col.style.width = size + 'px';
-      col.style.webkitAnimationDuration = col.style.animationDuration = fall + 's';
-      col.style.webkitAnimationDelay = col.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
-      var flake = document.createElement('i');
-      flake.className = depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '';
+      var flake = document.createElement('b');
+      flake.className = (depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '') + (Math.random() < 0.35 ? ' wide' : '');
+      flake.style.left = (Math.random() * 100).toFixed(2) + '%';
       flake.style.width = flake.style.height = size + 'px';
       flake.style.opacity = (0.35 + depth * 0.55).toFixed(2);
-      col.appendChild(flake);
-      box.appendChild(col);
+      flake.style.webkitAnimationDuration = flake.style.animationDuration = fall + 's';
+      flake.style.webkitAnimationDelay = flake.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
+      box.appendChild(flake);
     }
   }
   /*
