@@ -599,8 +599,8 @@ changes it (`probe <names>` in the trace file, which the view turns into rules
 of its own) and prints one line a beat: the probe, frames in 5 s, those over
 33 ms and the worst gap. `nocaps`, `noicicles` and `noflakes` take the settled
 snow, the icicles or the falling flakes away, `halfflakes` every second flake,
-`plaincaps` draws the caps as plain white, `capslayer` gives each cap a layer
-of its own, `noglow` takes the glow off the near flakes, `noshadow` the text
+`plaincaps` draws the caps as plain white, `flatcaps` paints the caps and icicles
+with the rows rather than as layers of their own, `noglow` takes the glow off the near flakes, `noshadow` the text
 shadow off the rows, and `under` puts the flakes behind the rows. `base` is
 the snow as it is, at the start and the end.
 

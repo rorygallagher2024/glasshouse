@@ -177,7 +177,7 @@ case "$cmd" in
       # Each probe for three beats: the first is reported as switching, the
       # next two with the probe's name. "base" is the snow as it is.
       snow)
-        for probe in base nocaps noicicles nocaps+noicicles plaincaps capslayer noflakes halfflakes noglow noshadow under base; do
+        for probe in base nocaps noicicles nocaps+noicicles plaincaps flatcaps noflakes halfflakes noglow noshadow under base; do
           names=$(printf %s "$probe" | sed 's/^base$//; s/+/ /g')
           on_tv "echo $(quote "probe $names") > $trace"
           sleep 16
