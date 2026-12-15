@@ -1,4 +1,6 @@
 {
+ "home.instantLanguage": {"from": "Follow language changes immediately", "text": "Sprachänderungen sofort übernehmen"},
+ "home.instantLanguageDesc": {"from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX).", "text": "Home prüft die Menüsprache des Fernsehers normalerweise etwa einmal pro Minute. Schnellere Aktualisierungen benötigen zusätzlichen Speicher, solange Home sichtbar ist (etwa 0,3 MB auf einem LG CX)."},
  "home.group.navigation": {"from": "Navigation", "text": "Navigation"},
  "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "In der aktuellen Reihe oder zwischen Reihen navigieren. Das Rad drücken, um die markierte Kachel zu öffnen."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Links und rechts wechselt zwischen Apps und Eingängen. Auf und ab bewegt die Auswahl durch die Liste."},

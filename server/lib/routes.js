@@ -1574,6 +1574,32 @@ function lgHomeOptions(glasshouseHome, cb) {
  * but the layout and what is open, so it needs no allowControl; anything from
  * the network does.
  */
+var languageStream = null;
+
+function streamHomeLanguage(req, res) {
+  if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
+  if (!homeModule.layout().instantLanguage || !clockModule || !clockModule.watchLocale) {
+    res.writeHead(204);
+    return res.end();
+  }
+  if (languageStream) languageStream();
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+  if (req.socket) req.socket.setTimeout(0);
+  res.write(': connected\n\n');
+  function stop() {
+    if (languageStream !== stop) return;
+    languageStream = null;
+    if (sub) sub.stop();
+    res.end();
+  }
+  languageStream = stop;
+  res.on('close', stop);
+  var sub = clockModule.watchLocale(function () {
+    if (languageStream === stop) res.write('data: changed\n\n');
+  }, stop);
+  if (!sub) stop();
+}
+
 // Only the TV's Home page needs a wheel stream when webOS hides its cursor.
 var wheelStream = null;
 function homeWheel(step) {
@@ -1585,6 +1611,7 @@ function homeWheel(step) {
 function handleHomeRoute(req, res, u, pathname) {
   function reply(r) { send(res, r && r.ok === false ? 400 : 200, JSON.stringify(r)); }
   if (req.method === 'GET') {
+    if (pathname === '/api/home/language') return streamHomeLanguage(req, res);
     if (pathname === '/api/home/wheel') {
       if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false }));
       if (wheelStream) wheelStream.end();

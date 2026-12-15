@@ -755,6 +755,8 @@
  "home.rowUp": {"text": "Fileira acima", "from": "Row up"},
  "home.rowsBottom": {"text": "Fileiras na parte inferior", "from": "Rows along the bottom"},
  "home.rowsBottomDesc": {"text": "As fileiras de apps e entradas ficam na parte inferior da tela, como na tela inicial da LG, em vez de no meio.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
+ "home.instantLanguage": {"text": "Aplicar mudanças de idioma imediatamente", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "A tela inicial normalmente verifica o idioma do menu da TV cerca de uma vez por minuto. Atualizações mais rápidas usam memória extra enquanto a tela inicial está visível (cerca de 0,3 MB em uma LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Centralizar as fileiras", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Os apps e entradas de uma fileira que cabe na tela ficam no centro, em vez de começarem pela esquerda. Uma fileira mais longa continua começando pela esquerda.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Posição do relógio", "from": "Clock position"},

@@ -2387,6 +2387,24 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var lastOkKeyAt = 0;
   var cursorHidden = false;
   function pointerOff() { return !!layout && layout.showPointer === false; }
+  var languageStream = null;
+  var languageUnavailable = false;
+  function syncLanguage() {
+    var need = layout && layout.instantLanguage && !iptvAppMode && !document.hidden &&
+      window.EventSource && !languageUnavailable && I18N.stored() === 'auto' && !/[?&]lang=/.test(location.search);
+    if (!need && languageStream) { languageStream.close(); languageStream = null; }
+    if (!need || languageStream) return;
+    var stream = languageStream = new EventSource('/api/home/language');
+    // Ask the server whether Home is covered before reloading.
+    stream.onmessage = function () { if (stream === languageStream) scheduleBeat(0); };
+    stream.onerror = function () {
+      if (stream !== languageStream) return;
+      languageUnavailable = true;
+      stream.close();
+      languageStream = null;
+    };
+  }
+  document.addEventListener('visibilitychange', syncLanguage);
   var wheelStream = null;
   function syncWheel() {
     var need = pointerOff() && !iptvAppMode && !document.hidden && window.PalmSystem && window.EventSource;
@@ -3485,6 +3503,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
     if (iptvUp !== iptvWasUp) { iptvWasUp = iptvUp; beat(); }
+    syncLanguage();
     applyPointer(false);
     followPreview();
     rowsAboveBanner();

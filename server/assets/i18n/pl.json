@@ -2412,6 +2412,8 @@
  "home.alternativeDesc": {"text": "Mniejszy zegar po prawej, a rzędy jako zaokrąglone, półprzezroczyste kafelki, z tytułami tylko podczas układania.", "from": "A smaller clock on the right, and the rows as rounded, translucent tiles, titled only while arranging."},
  "home.rowsBottom": {"text": "Rzędy u dołu", "from": "Rows along the bottom"},
  "home.rowsBottomDesc": {"text": "Rzędy aplikacji i wejść znajdują się u dołu ekranu, jak w Home od LG, a nie pośrodku.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
+ "home.instantLanguage": {"text": "Natychmiast stosuj zmiany języka", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Ekran główny zwykle sprawdza język menu telewizora mniej więcej raz na minutę. Szybsze aktualizacje zużywają dodatkową pamięć, gdy ekran główny jest widoczny (około 0,3 MB na LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Wyśrodkuj rzędy", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Aplikacje i wejścia z rzędu, który mieści się na ekranie, są pośrodku, a nie od lewej. Dłuższy rząd nadal zaczyna się od lewej.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Położenie zegara", "from": "Clock position"},
