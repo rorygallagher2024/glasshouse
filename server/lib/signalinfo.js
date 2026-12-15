@@ -17,6 +17,12 @@
  *   mode        'auto' (about 7 s on a change), 'always' or 'off'
  *   corner      'tl', 'tr', 'bl' or 'br'
  *   background  'black' or 'glass' (half see-through)
+ *   markers     the marker layer is on: it stays up whatever the mode, with
+ *               no strip, and draws what the switches below ask for
+ *   grid, cross, safeAction, safeTitle   which markers are drawn
+ *   pitch       the grid's spacing in pixels of the 1920x1080 window
+ *   colour, thickness   the lines' colour and width in pixels
+ *   aspect      'off', '2.39', '1.85' or '4:3': a frame of that shape
  *
  * Strict ES5: runs on node 0.12.
  */
@@ -31,7 +37,16 @@ var APP_DIR = '/media/developer/apps/usr/palm/applications/' + APP;
 var MODES = ['auto', 'always', 'off'];
 var CORNERS = ['tl', 'tr', 'bl', 'br'];
 var BACKGROUNDS = ['black', 'glass'];
-var DEFAULTS = { enabled: false, mode: 'auto', corner: 'tr', background: 'black' };
+var PITCHES = [60, 120, 240];
+var COLOURS = ['white', 'red', 'green', 'yellow', 'cyan', 'magenta'];
+var THICKNESSES = [1, 2, 4];
+var ASPECTS = ['off', '2.39', '1.85', '4:3'];
+var MARKER_FLAGS = ['markers', 'grid', 'cross', 'safeAction', 'safeTitle'];
+var DEFAULTS = {
+  enabled: false, mode: 'auto', corner: 'tr', background: 'black',
+  markers: false, grid: true, cross: false, safeAction: false, safeTitle: false,
+  pitch: 120, colour: 'white', thickness: 2, aspect: 'off'
+};
 // A change is waited on this long, as the receiver reports a format in steps.
 var SETTLE_MS = 1500;
 var MAX_FAILURES = 5;
@@ -62,7 +77,16 @@ function settings() {
     enabled: j.enabled === true,
     mode: pick(MODES, j.mode, DEFAULTS.mode),
     corner: pick(CORNERS, j.corner, DEFAULTS.corner),
-    background: pick(BACKGROUNDS, j.background, DEFAULTS.background)
+    background: pick(BACKGROUNDS, j.background, DEFAULTS.background),
+    markers: j.markers === true,
+    grid: j.grid === undefined ? DEFAULTS.grid : j.grid === true,
+    cross: j.cross === true,
+    safeAction: j.safeAction === true,
+    safeTitle: j.safeTitle === true,
+    pitch: pick(PITCHES, j.pitch, DEFAULTS.pitch),
+    colour: pick(COLOURS, j.colour, DEFAULTS.colour),
+    thickness: pick(THICKNESSES, j.thickness, DEFAULTS.thickness),
+    aspect: pick(ASPECTS, j.aspect, DEFAULTS.aspect)
   };
 }
 
@@ -202,6 +226,15 @@ function wantsAlways() {
   return s.enabled && s.mode === 'always' && allowed() && onFn();
 }
 
+// The marker layer is kept up like Always mode, with no strip.
+function wantsMarkers() {
+  return settings().markers && allowed() && onFn();
+}
+
+function wantsKeptUp() {
+  return wantsAlways() || wantsMarkers();
+}
+
 function changed() {
   settleTimer = null;
   if (!wantsAuto()) return;
@@ -236,7 +269,7 @@ function runningChanged(r) {
 
 // Always mode, when a saver ends or the picture returns: nothing else says the overlay is wanted again.
 function reconcile() {
-  if (running === false && !restartTimer && wantsAlways()) keepUp(3000);
+  if (running === false && !restartTimer && wantsKeptUp()) keepUp(3000);
 }
 
 // Always mode: the overlay is opened again if it is gone.
@@ -244,12 +277,12 @@ function keepUp(ms) {
   clearTimeout(restartTimer);
   restartTimer = setTimeout(function () {
     restartTimer = null;
-    if (!wantsAlways() || running !== false || failures >= MAX_FAILURES) return;
+    if (!wantsKeptUp() || running !== false || failures >= MAX_FAILURES) return;
     // Not over a screen saver or a dark screen: the page closes itself there.
     read(function (r) {
       if (!r.ok) return retryLaunch();
       if (r.screenSaver || !r.on) return;
-      launch({ always: true }, function (ok) {
+      launch({ always: wantsAlways(), markers: wantsMarkers() }, function (ok) {
         if (ok) failures = 0;
         else retryLaunch();
       });
@@ -309,6 +342,18 @@ function configure(patch, cb) {
     if (BACKGROUNDS.indexOf(patch.background) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badBackground', 'Background must be black or glass.') });
     next.background = patch.background;
   }
+  var picks = [['pitch', PITCHES], ['colour', COLOURS], ['thickness', THICKNESSES], ['aspect', ASPECTS]];
+  for (var i = 0; i < picks.length; i++) {
+    var key = picks[i][0];
+    if (patch[key] === undefined) continue;
+    if (picks[i][1].indexOf(patch[key]) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badMarker', 'The marker setting {key} is not one of {values}.', { key: key, values: picks[i][1].join(', ') }) });
+    next[key] = patch[key];
+  }
+  MARKER_FLAGS.forEach(function (flag) {
+    if (typeof patch[flag] === 'boolean') next[flag] = patch[flag];
+  });
+  // The app is wanted while either the strip or the markers are.
+  var wanted = next.enabled || next.markers;
   function finish() {
     try { save(next); } catch (e) {
       return cb({ ok: false, error: msg('srv.signalInfo.save', 'Could not save the change: {error}', { error: e.message }) });
@@ -317,13 +362,13 @@ function configure(patch, cb) {
     poke(before.enabled === next.enabled && before.mode === next.mode);
     cb({ ok: true, settings: next });
   }
-  if (next.enabled && !installed()) {
+  if (wanted && !installed()) {
     return appFn('install', function (r) {
       if (!r || !r.ok) return cb({ ok: false, error: msg('srv.signalInfo.install', 'Signal info could not be put on the TV. Try again in a moment.') });
       finish();
     });
   }
-  if (!next.enabled && installed() && !keyedFn()) {
+  if (!wanted && installed() && !keyedFn()) {
     // Best effort: an app left behind has no tile and nothing opens it.
     appFn('remove', function () {});
   }
