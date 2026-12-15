@@ -22,7 +22,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     Hover to focus, click to open, and rest near row edges to glide across off-screen tiles. Home remembers the focused tile and scroll position when you return from an app. **Up** and **Down** move to the tile directly above or below.
 
-    In **Behavior & startup**, find **Magic Remote wheel** just below **Magic Remote pointer**. With Minimal or a custom launcher, look under **Shown on Home**. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
+    Under **Behavior & startup → Navigation**, choose **Magic Remote wheel**. Minimal and uploaded launchers show **Navigation** directly. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
 
     ![Magic Remote wheel set to Up and down](../screenshots/home-wheel-direction.png)
 
@@ -346,7 +346,8 @@ Every setting remains editable afterwards, and **Undo** puts the previous visual
 * **Starting up** (above **Home customisation**, applying to whichever launcher is active): Open Home at power-on (all launchers), plus Let LG's Home open at power-on, Unresponsive remote control after a wake, and Hide LG's Home while the TV starts while any takeover launcher (Glasshouse Home, Minimal, Community, or Custom) is active.
 * While Glasshouse Home is on:
     * **Layout:** Alternative View, Rows along the bottom, Centre the rows, Clock position, Icon shape.
-    * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Sound when moving with the buttons, Sound when moving with the pointer, Weather, Remote battery, Picture details, CEC addresses.
+    * **Navigation:** Magic Remote pointer, wheel direction and sounds for pointer and button navigation.
+    * **Shown on Home:** Clock and date, Last watched, App count, App labels, Apps as cards, Card transparency, Pulse on the app in focus, Weather, Remote battery, Picture details, CEC addresses.
     * **Live preview:** Live preview, with Preview sound, Keep the preview on, Preview in the tile and Preview size once it is on.
     * **Search.**
     * **Animations:** Fade in and out, Wallpaper drift, Wallpaper cross-fade, Smooth scrolling, Sliding panels.
