@@ -444,6 +444,14 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 /* During wheel bursts each new row would repaint the previous tiles'
    fades. Keep the highlight immediate and restore the top mask at rest. */
 #rows[data-wheeling] .tile{-webkit-transition:none;transition:none}
+/* .8 x .725 keeps inactive tiles at .58. Inputs, cards and Arrange
+   have their own opacity rules. */
+#stage:not(.cards):not(.arranging) #rows[data-wheeling] .row:not(.active):not([data-key="dev"]) .track{opacity:.725}
+#stage:not(.cards):not(.arranging) #rows[data-wheeling] .row:not(.active):not([data-key="dev"]) .tile{opacity:.8}
+#rows[data-wheeling] .track{will-change:transform,opacity}
+/* Isolate the remembered selection in each row during vertical scrolling.
+   Promoting every tile would waste memory on long rows. */
+#rows[data-wheeling] .tile[data-selected]{will-change:opacity}
 .row:not(.active) .tile{opacity:.58}
 .tile.focus{background:rgba(20,19,16,.86);outline-color:#ece7df;opacity:1}
 
@@ -2047,6 +2055,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var tiles = rowEl.querySelectorAll('.tile'), c = colOf(kind);
       for (var ci = 0; ci < tiles.length; ci++) {
         var on = active && ci === c;
+        if (ci === c) {
+          if (!tiles[ci].hasAttribute('data-selected')) tiles[ci].setAttribute('data-selected', '');
+        } else if (tiles[ci].hasAttribute('data-selected')) tiles[ci].removeAttribute('data-selected');
         setClass(tiles[ci], tiles[ci].className.replace(/ (focus|held)\b/g, '') + (on ? ' focus' : '') + (on && state.held ? ' held' : ''));
       }
       setClass(rowEl.querySelector('.sort'), 'sort' + (active && c === -1 ? ' focus' : ''));

@@ -2158,7 +2158,12 @@ async function visitHomeScrolling(browser, base, problems) {
     layout.wheelDirection = 'vertical';
     await page.reload();
     await shortRow.nth(1).hover();
-    await notch(1);
+    const dimmed = await shortRow.nth(1).evaluate(tile => {
+      tile.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 1 }));
+      const track = tile.closest('.track');
+      return Number(getComputedStyle(tile).opacity) * Number(getComputedStyle(track).opacity);
+    });
+    if (Math.abs(dimmed - 0.58) > 0.001) problems.push('Home: scrolling changed the brightness of inactive apps');
     if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
     await notch(-1);
     if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');

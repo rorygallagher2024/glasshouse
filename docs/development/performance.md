@@ -130,3 +130,23 @@ five-second windows with 77 moves each and no row rebuilds.
 
 The callbacks measure how often the browser ran the animation code.
 The panel may display fewer frames.
+
+### Dimming inactive rows
+
+On 15 December 2026, the same wheel sequence ran on the B8 and a
+four-row layout on the OLED42C24LA (webOS 9.2.2). The C2 reversed
+direction every three notches. Live preview was off. Each sample covers
+five seconds with 76–78 moves and no row rebuilds. The table gives the
+mean callback rate and the range of gap counts across samples.
+
+| TV | Home | Samples | Callbacks per second | Gaps over 33 ms per five seconds |
+| --- | --- | ---: | ---: | ---: |
+| B8 | 7c6d101a | 3 | 47.7 | 17–22 |
+| B8 | Dimming by row | 5 | 55.1 | 0–4 |
+| C2 | 7c6d101a | 4 | 58.1 | 0–1 |
+| C2 | Dimming by row | 7 | 60.0 | 0 |
+
+During a burst, Home dims the track and asks the browser to composite
+the last selected tile in each row separately. Inputs, app cards and
+Arrange keep their own dimming rules. The B8 still had individual gaps
+as long as 83 ms.
