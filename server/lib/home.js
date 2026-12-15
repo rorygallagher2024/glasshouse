@@ -4707,6 +4707,7 @@ function reopenAfterWake(was, id) {
  */
 function watchOpen(retried, ms) {
   stopOpenWatch();
+  var initialForeground = foreground;
   var gen = openGen, beatsBefore = beats, since = nowMs(), coveredBy = null;
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   function stale() {
@@ -4724,7 +4725,7 @@ function watchOpen(retried, ms) {
        * hung: the watch waits while one is up, and gives the view a first
        * beat's wait once it goes.
        */
-      lgCovering(function (app) {
+      lgCovering(function (app, windows) {
         if (stale()) return;
         if (app) {
           if (coveredBy !== app) console.log('home: Glasshouse Home is behind ' + app + '; waiting for it to close');
@@ -4735,7 +4736,22 @@ function watchOpen(retried, ms) {
           console.log('home: ' + coveredBy + ' closed; waiting for Glasshouse Home');
           return watchOpen(retried, firstBeatGraceMs);
         }
-        recoverView('Glasshouse Home did not open', retried);
+        var now = nowMs();
+        var running = webAppMgrRunning();
+        // A window may still be listed after its page stops answering. Keep
+        // only identifiers and types, never titles or launch parameters.
+        console.warn('home: open timeout ' + JSON.stringify({
+          elapsedMs: now - since,
+          retried: retried,
+          initialForeground: initialForeground,
+          foreground: foreground,
+          windows: windows && windows.filter(Boolean).map(function (w) {
+            return { appId: w.appId, windowType: w.windowType };
+          }),
+          lastBeatAgoMs: lastBeatAt ? now - lastBeatAt : null,
+          webAppMgrRunning: running
+        }));
+        recoverView('Glasshouse Home did not open', retried, running);
       });
     }, wait);
   }
@@ -4746,8 +4762,8 @@ function watchOpen(retried, ms) {
 function lgCovering(cb) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   foregroundWindows(function (windows) {
-    if (!windows) return cb(null);
-    lgCover(windows, homeId, cb);
+    if (!windows) return cb(null, null);
+    lgCover(windows, homeId, function (app) { cb(app, windows); });
   });
 }
 
@@ -4757,7 +4773,7 @@ function lgCovering(cb) {
  * started and the view opened once more; otherwise, or after that, LG's Home
  * has the place.
  */
-function recoverView(why, retried) {
+function recoverView(why, retried, running) {
   if (recovering) return;
   if (retried) return toLgHome(why);
   /*
@@ -4782,7 +4798,8 @@ function recoverView(why, retried) {
       });
     });
   }
-  if (webAppMgrRunning() !== false) return toLgHome(why);
+  if (running === undefined) running = webAppMgrRunning();
+  if (running !== false) return toLgHome(why);
   recovering = true;
   console.error('home: ' + why + ': WebAppMgr is not running; starting it');
   startWebAppMgr(function (ok) {
