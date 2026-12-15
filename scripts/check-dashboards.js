@@ -2166,6 +2166,31 @@ async function visitHomeScrolling(browser, base, problems) {
     const inputClick = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
     await page.evaluate(() => document.querySelector('.row[data-key="app"] .tile[data-c="0"]').click());
     if ((await inputClick).postDataJSON().id !== 'hdmi1:box') problems.push('Home: vertical wheel click missed the highlighted input');
+
+    // Bottom alignment moves the rows even with just two short lists.
+    layout.rowsBottom = true;
+    await page.reload();
+    await shortRow.first().waitFor();
+    const initialY = (await shortRow.first().boundingBox()).y;
+    await page.evaluate(() => {
+      window.__emptyLoads = 0;
+      document.getElementById('pvVideo').load = () => { window.__emptyLoads++; };
+    });
+    await notch(1);
+    await page.waitForFunction(y => document.querySelector('.row[data-key="app"] .tile').getBoundingClientRect().top < y - 5, initialY);
+    await notch(-1);
+    await notch(1);
+    await notch(-1);
+    await page.waitForFunction(() => !document.getElementById('rows').hasAttribute('data-wheeling'));
+    if (Math.abs((await shortRow.first().boundingBox()).y - initialY) > 1 || !await focused(0))
+      problems.push('Home: reversing a wheel burst did not return to the first row');
+    if (await page.evaluate(() => window.__emptyLoads)) problems.push('Home: scrolling reloaded an empty preview');
+    layout.smoothScroll = false;
+    await page.reload();
+    await shortRow.first().waitFor();
+    await notch(1);
+    if ((await shortRow.first().boundingBox()).y >= initialY - 5)
+      problems.push('Home: with Smooth scrolling off a vertical step should land immediately');
   } finally { await page.close(); }
 }
 

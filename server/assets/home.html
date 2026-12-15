@@ -318,16 +318,17 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 /* More rows than fit (a tuner's channels and IPTV's under Apps and
    Inputs) scroll within this area, keeping the row in focus in view, so
    the clock above them stays clear. */
-#rows{position:absolute;left:0;right:0;top:296px;bottom:40px;overflow:hidden;
+#rows{position:absolute;left:0;right:0;top:296px;bottom:40px;overflow:hidden}
+#rowStack{position:relative;height:100%;will-change:transform;
   display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
-#rows.scrolled{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px)}
-#rows:before,#rows:after{content:"";-webkit-flex:1 1 0;flex:1 1 0}
+#rows.scrolled:not([data-wheeling]){-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,#000 44px)}
+#rowStack:before,#rowStack:after{content:"";-webkit-flex:1 1 0;flex:1 1 0}
 /* Along the bottom, as on LG's Home: the row in focus sits at the bottom and
    the rows after it wait below the screen. A spacer the area's height above
    the rows lets even the first row scroll down to the bottom; moving down a
    row scrolls the rows up by one (keepRowInView). */
-.rows-bottom #rows:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
-.rows-bottom #rows:after{-webkit-flex:0 0 0;flex:0 0 0}
+.rows-bottom #rowStack:before{-webkit-flex:0 0 auto;flex:0 0 auto;height:100%}
+.rows-bottom #rowStack:after{-webkit-flex:0 0 0;flex:0 0 0}
 
 /* Alternative View (#999): a smaller clock on the right, Last watched to its
    left, and the rows as rounded, translucent tiles, titled only while arranging. */
@@ -439,6 +440,9 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .tile{position:relative;-webkit-flex:0 0 auto;flex:0 0 auto;margin-right:8px;padding:16px 20px 18px;border-radius:6px;
   outline:2px solid transparent;opacity:.8;
   -webkit-transition:background-color .12s,outline-color .12s,-webkit-transform .12s;transition:background-color .12s,outline-color .12s,transform .12s}
+/* During wheel bursts each new row would repaint the previous tiles'
+   fades. Keep the highlight immediate and restore the top mask at rest. */
+#rows[data-wheeling] .tile{-webkit-transition:none;transition:none}
 .row:not(.active) .tile{opacity:.58}
 .tile.focus{background:rgba(20,19,16,.86);outline-color:#ece7df;opacity:1}
 
@@ -812,7 +816,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     <div id="board" class="none"><div id="boardTitle"></div><div id="boardLines"></div></div>
   </section>
 
-  <main id="rows"></main>
+  <main id="rows"><div id="rowStack"></div></main>
   <div id="wxCredit"></div>
   <div id="news" class="none"><div id="newsRun"></div></div>
   <div id="rail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span class="word" data-t="home.search.rail">Search</span></div>
@@ -1490,7 +1494,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // row and image (130 ms each time on a G3, webOS 9.2.2).
     var changed = rowsStale || html !== renderedRows;
     if (changed) {
-      var rowsEl = $('rows'), kinds = layout.rows.join(',');
+      var rowsEl = $('rowStack'), kinds = layout.rows.join(',');
       if (trace) trace.rebuilds++;
       parkPreview();
       if (renderedRows && kinds === renderedKinds && rowsEl.children.length === sections.length) {
@@ -1522,9 +1526,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // row still moving is left to finish, and settle() then keeps its focus
     // in view.
     applyFocus(true, true);
-    // Along the bottom the row in focus keeps its place as the rows are
-    // rebuilt; switched either way, the rows are placed afresh.
-    if (rowsAtBottom() || rowsAtBottom() !== wasAtBottom) keepRowInView(!rowsScroll.timer);
+    // A transform, unlike scrollTop, needs clamping again if the rows shrink.
+    if (changed || rowsAtBottom() || rowsAtBottom() !== wasAtBottom) keepRowInView(!rowsScroll.pending);
     wasAtBottom = rowsAtBottom();
     placeRows();
     if (!pointing && (!animating || state.arranging)) {
@@ -2031,9 +2034,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // noScroll: focus only, as the pointer does, leaving each row where it is.
   function setClass(el, name) { if (el.className !== name) el.className = name; }
 
-  function applyFocus(instant, noScroll) {
+  function applyFocus(instant, noScroll, previousRow) {
     var rows = document.querySelectorAll('.row');
     for (var ri = 0; ri < rows.length; ri++) {
+      if (previousRow !== undefined && ri !== previousRow && ri !== state.row) continue;
       var rowEl = rows[ri], kind = rowEl.getAttribute('data-key'), active = ri === state.row && state.bar < 0 && !state.rail;
       // Written only where it changes: each write dirties the style the
       // layout reads below then wait on, every key (a G3, webOS 9.2.2).
@@ -2084,17 +2088,26 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * The rows' area scrolls up and down only when they do not all fit, to
    * keep the row in focus whole, its title included.
    */
-  var rowsScroll = { to: 0, timer: null };
+  var rowsScroll = { y: 0, to: 0, from: 0, start: 0, pending: false };
+  var wheelRest = null;
+  function noteRowWheel() {
+    if (!wheelRest) $('rows').setAttribute('data-wheeling', '');
+    else clearTimeout(wheelRest);
+    wheelRest = setTimeout(function () {
+      wheelRest = null;
+      $('rows').removeAttribute('data-wheeling');
+    }, 250);
+  }
   function rowsAtBottom() { return !!layout && layout.rowsBottom === true; }
   /*
    * Along the bottom the row in focus is always brought to the bottom, its
    * own margin below it, so only the rows before it show above and the ones
    * after it are out of sight below the screen.
    */
-  function keepRowInView(instant) {
-    var box = $('rows'), active = box.querySelector('.row.active');
+  function keepRowInView(instant, destination) {
+    var box = $('rows'), active = destination || box.querySelector('.row.active');
     if (!active) return;
-    var view = box.clientHeight, y = box.scrollTop;
+    var view = box.clientHeight, y = rowsScroll.to;
     var top = active.offsetTop - 6, bottom = active.offsetTop + active.offsetHeight + 6;
     if (rowsAtBottom()) {
       y = active.offsetTop + active.offsetHeight + (parseInt(getComputedStyle(active).marginBottom, 10) || 0) - view;
@@ -2102,21 +2115,34 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (bottom > y + view) y = bottom - view;
       if (top < y) y = top;
     }
-    y = Math.max(0, Math.min(y, box.scrollHeight - view));
-    // A scroll already headed there is left to finish.
-    if (y === rowsScroll.to && (rowsScroll.timer || Math.abs(box.scrollTop - y) < 1)) return;
+    y = Math.max(0, Math.min(y, $('rowStack').scrollHeight - view));
+    if (!instant && smoothScroll && rowsScroll.pending && y === rowsScroll.to) return;
+    var from = rowsScroll.y;
     rowsScroll.to = y;
-    box.className = y > firstRowTop(box) ? 'scrolled' : '';
-    clearInterval(rowsScroll.timer);
-    rowsScroll.timer = null;
-    if (instant) { box.scrollTop = y; if (liveTile) placeTilePreview(liveTile); return; }
-    var from = box.scrollTop, start = Date.now();
-    rowsScroll.timer = setInterval(function () {
-      var k = Math.min(1, (Date.now() - start) / 200);
-      box.scrollTop = from + (y - from) * (1 - Math.pow(1 - k, 3));
-      if (liveTile) placeTilePreview(liveTile);
-      if (k >= 1) { clearInterval(rowsScroll.timer); rowsScroll.timer = null; }
-    }, 16);
+    setClass(box, y > firstRowTop(box) ? 'scrolled' : '');
+    if (instant || !smoothScroll || Math.abs(from - y) < 1) {
+      if (from !== y) paintRows(y);
+      return;
+    }
+    // Retarget the pending frame on a burst of notches. A 16 ms interval
+    // can both miss a refresh and write twice before the next one.
+    rowsScroll.from = from;
+    rowsScroll.start = performance.now();
+    if (!rowsScroll.pending) nextFrame(scrollRows);
+    rowsScroll.pending = true;
+  }
+  function paintRows(y) {
+    rowsScroll.y = y;
+    var stack = $('rowStack');
+    stack.style.webkitTransform = stack.style.transform = 'translate3d(0,' + (-y) + 'px,0)';
+    if (liveTile) placeTilePreview(liveTile);
+  }
+  function scrollRows() {
+    rowsScroll.pending = false;
+    if (rowsScroll.y === rowsScroll.to) return;
+    var k = Math.min(1, (performance.now() - rowsScroll.start) / 200);
+    paintRows(rowsScroll.from + (rowsScroll.to - rowsScroll.from) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) { rowsScroll.pending = true; nextFrame(scrollRows); }
   }
   // Where the first row shown starts: scrolled past it, the top edge fades.
   function firstRowTop(box) {
@@ -2456,7 +2482,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       wheelFocused = true;
       stopPointing();
       landAll();
-      return move(d > 0 ? 1 : -1, 0);
+      return move(d > 0 ? 1 : -1, 0, true);
     }
     var key = hoverKey || (recents.open ? 'recents' : rowKey());
     var m = measure(key), tile = m && m.track.querySelector('.tile');
@@ -3256,7 +3282,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return c >= 0 && c < items(toKey).length ? c : -1;
   }
 
-  function move(dr, dc) {
+  function move(dr, dc, wheel) {
     var onSort = colOf(rowKey()) === -1;
     var fromKey = rowKey(), fromCol = colOf(fromKey), fromRow = state.row;
     // Left of any row's first tile is the search rail, outside arranging;
@@ -3273,6 +3299,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var to = nextShown(state.row + dr, dr);
       if (to >= 0 && to < layout.rows.length && shown(to)) state.row = to;
     }
+    if (wheel && state.row === fromRow) return;
     // Up and down from a row's Order go to the next row's.
     if (dr && onSort) state.col[rowKey()] = -1;
     // A row the pointer or the wheel moved is taken up from the tiles in
@@ -3289,6 +3316,17 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       else state.col[kind] = Math.max(state.arranging ? -1 : 0, Math.min(items(kind).length - 1, c + dc));
     }
     if (state.row !== fromRow || colOf(rowKey()) !== fromCol) navTick();
+    // Focus changes dim a whole row. Read both axes before the class
+    // changes, so measuring the destination does not force a layout.
+    if (wheel) {
+      var dest = rowElOf(kind);
+      if (dest) {
+        if (trackOf(kind).max) scrollTrack(dest, dest.querySelectorAll('.tile')[colOf(kind)]);
+        keepRowInView(false, dest);
+        noteRowWheel();
+        return applyFocus(false, true, fromRow);
+      }
+    }
     applyFocus();
   }
 
@@ -3658,6 +3696,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // The player has the <video> while it is open.
     if (iptv.player.open) return;
     var next = previewTarget();
+    // Avoid calling load() on an empty video on every focus change.
+    if (!next && !tilePreview.target && !iptv.tvStream.item && !$('preview').className && !previewHoldsVideo()) return;
     if (next && tilePreview.target && next.key === tilePreview.target.key) {
       applyPreviewSound();
       var moved = tilePreview.target.item !== next.item || tilePreview.target.col !== next.col || tilePreview.target.row !== next.row;
