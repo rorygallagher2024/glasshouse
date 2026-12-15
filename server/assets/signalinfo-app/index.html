@@ -360,6 +360,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function drawVector(ctx, d, w, h) {
     var size = Math.min(w, h), cell = size / d.w, ox = (w - size) / 2, c = size / 2, fs = fontSize(h);
+    // Drawn at 0.9 so the 100 % targets, which sit on the edge of the plot, are not clipped by the panel.
+    ctx.save();
+    ctx.translate(w / 2, h / 2); ctx.scale(0.9, 0.9); ctx.translate(-w / 2, -h / 2);
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(ox + c, c, c - 2, 0, 6.2832); ctx.stroke();
     ctx.beginPath(); ctx.arc(ox + c, c, (c - 2) / 2, 0, 6.2832); ctx.stroke();
@@ -378,6 +381,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       ctx.strokeRect(Math.round(tx - half) + 0.5, Math.round(ty - half) + 0.5, Math.round(half * 2), Math.round(half * 2));
       if (t.amp === 1) { ctx.fillStyle = ctx.strokeStyle; ctx.fillText(t.name, tx + half + 2, ty - half); }
     }
+    ctx.restore();
   }
   // 1931 xy to 1976 u′v′.
   function toUv(p) {
@@ -510,7 +514,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function startScope() {
     var spec = SCOPES[scopeIndex];
     stopScope();
-    $('scopetitle').textContent = say(spec.name);
+    var lay = LAYOUTS[layout];
+    $('scopetitle').textContent = say('title', { scope: lay ? say('multi', { n: lay.panels.length }) : say(spec.name) });
     $('scopemsg').textContent = say('capturing');
     $('scopenote').textContent = '';
     $('scopereadout').textContent = '';
