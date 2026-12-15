@@ -60,7 +60,7 @@ The same overlay window can draw markers over the picture, as a reference monito
 * **Aspect frame**: 2.39:1, 1.85:1 or 4:3, centred in the picture.
 * **Line colour** (white, red, green, yellow, cyan or magenta) and **Line width** (1, 2 or 4 pixels). The lines are a little see-through.
 
-The lines stay where they are, so on an OLED switch the markers off after use. Back closes the strip and panel; with only the markers up, it closes the markers too, and Glasshouse opens them again while they are on.
+The lines stay where they are, so on an OLED switch the markers off after use. Back closes the strip and panel; with only the markers up, it closes the markers too, and Glasshouse opens them again while they are on. If the overlay hears nothing from the server for 15 seconds, it closes, so a stopped server never leaves the lines up.
 
 ## Your inputs
 

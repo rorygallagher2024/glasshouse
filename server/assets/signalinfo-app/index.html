@@ -52,12 +52,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   // Always mode moves the box a few pixels now and then, so no pixel is lit for long.
   var SHIFT_MS = 60000;
   var REFRESH_MS = 1000;
+  // Static lines left up with no word from the server would burn into an OLED: the window goes after this.
+  var STALE_MS = 15000;
   // The lines are a little see-through, so the picture shows through them and they burn in less.
   var COLOURS = { white: '255,255,255', red: '255,64,64', green: '64,255,64', yellow: '255,224,64', cyan: '64,255,255', magenta: '255,64,255' };
   var LINE_ALPHA = 0.75;
   var W = 1920, H = 1080;
   var markersOn = false, markersKey = '';
-  var view = 'hidden', mode = 'auto', data = null, idle = null, refresh = null, shiftTimer = null, shifts = 0, closing = false;
+  var view = 'hidden', mode = 'auto', data = null, idle = null, refresh = null, shiftTimer = null, shifts = 0, closing = false, lastOk = Date.now();
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -231,7 +233,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function load(cb) {
     getJson(BASE + '/api/signalinfo', function (j) {
       if (closing) return;
-      if (!j || !j.ok) return view === 'hidden' && !markersOn ? close() : null;
+      if (!j || !j.ok) {
+        if (view === 'hidden' && !markersOn) return close();
+        return Date.now() - lastOk > STALE_MS ? close() : null;
+      }
+      lastOk = Date.now();
       data = j;
       var wasMarkers = markersOn;
       markersOn = !!(j.settings && j.settings.markers);
@@ -264,7 +270,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
   function opened(p) {
     // Markers alone: drawn with no strip.
-    if (p.markers && !p.auto && !p.always && !p.press) return load(function () {});
+    if (p.markers && !p.auto && !p.always && !p.press) return load(function () { if (!markersOn && view === 'hidden') close(); });
     // The server's own launches (a change of signal in Auto mode, Always mode) show the strip.
     if (p.auto || p.always) {
       if (view === 'full') return;

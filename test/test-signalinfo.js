@@ -6,6 +6,7 @@
  * Strict ES5: runs on node 0.12.
  */
 var assert = require('assert');
+var waitFor = require('./wait-for').waitFor;
 var fs = require('fs');
 var os = require('os');
 var path = require('path');
@@ -289,10 +290,9 @@ add(function (next) {
     signalInfo.start();
     subs.filter(function (x) { return x.uri === 'com.webos.applicationManager/running'; })[0]
       .handlers.message({ running: [{ id: 'com.webos.app.hdmi1' }] });
-    setTimeout(function () {
-      assert.ok(launches.some(function (p) { return p && p.markers === true && p.always === false; }), 'launched for the markers only: ' + JSON.stringify(launches));
+    waitFor(function () { return launches.some(function (p) { return p && p.markers === true && p.always === false; }); }, function () {
       signalInfo.configure({ markers: false }, function () { next(); });
-    }, 50);
+    }, 'a launch for the markers only');
   });
 });
 
