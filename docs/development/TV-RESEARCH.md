@@ -4243,6 +4243,17 @@ On an OLED77C64LA (webOS 11.1, firmware 43.11.77) with a Formuler Z11 Pro Max on
 - **Logs:** the app's own lines (`I_UICTRL`, `FR01_2_INBA_SHOW_LAUNCH`) were not written to `/var/log/messages` though its PmLog context was at info, and the TV has no journal, so when the banner goes cannot be read.
 - **Capture:** `com.webos.service.capture/executeOneShot` on this TV included the HDMI picture under the banner, where webOS 5 and later had captured black on other TVs.
 
+## Screen capture as a scope source (C1, webOS 6)
+
+Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrote temporary images, but the run yielded no pixel measurements, so these are timings, not pixel values.
+
+* **Size and format:** `com.webos.service.capture/executeOneShot` wrote a file at 64x36, 160x90, 320x180, 480x270, 960x540 and 1920x1080, as BMP, PNG and JPEG, with `DISPLAY` and with `VIDEO`.
+* **Time:** the fastest call took 190 ms, so at most about 5 serial captures a second. In this run `VIDEO` was faster than `DISPLAY` (480x270 BMP: 210 ms against 250 to 260 ms; 1920x1080 BMP: 330 to 340 ms against 780 to 810 ms). `DISPLAY` PNG at 1920x1080 took 1,070 ms.
+* **Services:** `com.webos.service.tv.capture` does not exist on this TV.
+* **PicCap:** not installed on this C1, so whether it still works after a capture was not tested (upstream #1754: on a C1 the capture service takes VT_CAPTURE from PicCap).
+* **Not measured:** pixel values, whether `DISPLAY` and `VIDEO` differ in content, and whether HDR content gives usable values. These need a known HDR10 pattern on screen.
+* **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). Whether HDR10 and Dolby Vision captures carry usable values is still to be measured on a TV, with a known pattern for each.
+
 ## Stored calibration files (rooted LG OLED)
 
 A 1D LUT, 3D LUT, 3x3 gamut matrix or enable flag written to the picture
