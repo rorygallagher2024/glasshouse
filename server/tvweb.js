@@ -825,9 +825,14 @@ haBar.init({
   }
 });
 // No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
+var scopesGuard = null;
 scopes.init({
   luna: luna,
-  blocked: scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, receiverMap: telemetry.hdmiReceiverMap, hdmiSignal: telemetry.getHdmiSignal })
+  // piccap and huesync are created further down, so the guard is built on first use.
+  blocked: function (cb) {
+    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, receiverMap: telemetry.hdmiReceiverMap, hdmiSignal: telemetry.getHdmiSignal });
+    scopesGuard(cb);
+  }
 });
 signalInfo.init({
   luna: luna,
