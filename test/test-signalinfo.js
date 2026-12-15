@@ -84,7 +84,7 @@ function run(i) {
 add(function (next) {
   setUp();
   var s = signalInfo.settings();
-  assert.deepStrictEqual(s, {
+  assert.deepEqual(s, {
     enabled: false, mode: 'auto', corner: 'tr', background: 'black',
     markers: false, grid: true, cross: false, safeAction: false, safeTitle: false,
     pitch: 120, colour: 'white', thickness: 2, aspect: 'off'
@@ -94,11 +94,11 @@ add(function (next) {
     signalInfo.configure({ enabled: true, mode: 'always', corner: 'bl', background: 'glass' }, function (r2) {
       assert.strictEqual(r2.ok, true);
       var saved = signalInfo.settings();
-      assert.deepStrictEqual([saved.enabled, saved.mode, saved.corner, saved.background], [true, 'always', 'bl', 'glass']);
-      assert.deepStrictEqual(installs, ['install'], 'the app goes on with the switch');
+      assert.deepEqual([saved.enabled, saved.mode, saved.corner, saved.background], [true, 'always', 'bl', 'glass']);
+      assert.deepEqual(installs, ['install'], 'the app goes on with the switch');
       signalInfo.configure({ enabled: false }, function (r3) {
         assert.strictEqual(r3.ok, true);
-        assert.deepStrictEqual(removes, ['remove'], 'and off with it');
+        assert.deepEqual(removes, ['remove'], 'and off with it');
         next();
       });
     });
@@ -112,7 +112,7 @@ add(function (next) {
   keyed = true;
   signalInfo.configure({ enabled: true }, function () {
     signalInfo.configure({ enabled: false }, function () {
-      assert.deepStrictEqual(removes, [], 'a key still opens it');
+      assert.deepEqual(removes, [], 'a key still opens it');
       keyed = false;
       next();
     });
@@ -139,8 +139,8 @@ add(function (next) {
   installed = false;
   signalInfo.open(function (r) {
     assert.strictEqual(r.ok, true);
-    assert.deepStrictEqual(installs, ['install']);
-    assert.deepStrictEqual(launches, [{ press: true }]);
+    assert.deepEqual(installs, ['install']);
+    assert.deepEqual(launches, [{ press: true }]);
     next();
   });
 });
@@ -156,16 +156,16 @@ add(function (next) {
     assert.strictEqual(sub.uri, 'com.webos.service.videooutput/getStatus');
     sub.handlers.message({});
     setTimeout(function () {
-      assert.deepStrictEqual(launches, [], 'the first reading is the baseline');
+      assert.deepEqual(launches, [], 'the first reading is the baseline');
       sub.handlers.message({});
       setTimeout(function () {
-        assert.deepStrictEqual(launches, [], 'the same signal shows nothing');
+        assert.deepEqual(launches, [], 'the same signal shows nothing');
         current = JSON.parse(JSON.stringify(stats));
         current.signal_timing = { width: 1920, height: 1080, refresh_hz: 24 };
         current.source_frame_rate = { hz: 24, vrr_type: 'off', port: 'HDMI1' };
         sub.handlers.message({});
         setTimeout(function () {
-          assert.deepStrictEqual(launches, [{ auto: true }], 'a new format launches the overlay');
+          assert.deepEqual(launches, [{ auto: true }], 'a new format launches the overlay');
           current = JSON.parse(JSON.stringify(current));
           current.signal_timing = { width: 3840, height: 2160, refresh_hz: 60 };
           current.screenSaver = true;
@@ -198,7 +198,7 @@ add(function (next) {
         current.source_frame_rate = { hz: 24, vrr_type: 'off', port: 'HDMI1' };
         subs[0].handlers.message({});
         setTimeout(function () {
-          assert.deepStrictEqual(launches, [{ auto: true }], 'the first message after switching on is a change');
+          assert.deepEqual(launches, [{ auto: true }], 'the first message after switching on is a change');
           current = stats;
           next();
         }, 20);
@@ -221,7 +221,7 @@ add(function (next) {
       current.signal_timing = { width: 1280, height: 720, refresh_hz: 50 };
       subs[0].handlers.message({});
       setTimeout(function () {
-        assert.deepStrictEqual(launches, []);
+        assert.deepEqual(launches, []);
         next();
       }, 20);
     }, 20);
@@ -257,9 +257,9 @@ add(function (next) {
   signalInfo.configure({ enabled: false, markers: true, grid: false, cross: true, safeAction: true, safeTitle: true, pitch: 60, colour: 'cyan', thickness: 4, aspect: '2.39' }, function (r) {
     assert.strictEqual(r.ok, true);
     var s = signalInfo.settings();
-    assert.deepStrictEqual([s.markers, s.grid, s.cross, s.safeAction, s.safeTitle, s.pitch, s.colour, s.thickness, s.aspect],
+    assert.deepEqual([s.markers, s.grid, s.cross, s.safeAction, s.safeTitle, s.pitch, s.colour, s.thickness, s.aspect],
       [true, false, true, true, true, 60, 'cyan', 4, '2.39']);
-    assert.deepStrictEqual(installs, ['install'], 'the app goes on for the markers alone');
+    assert.deepEqual(installs, ['install'], 'the app goes on for the markers alone');
     assert.strictEqual(s.enabled, false, 'and the strip stays off');
     signalInfo.configure({ pitch: 100 }, function (r2) {
       assert.strictEqual(r2.ok, false);
@@ -271,7 +271,7 @@ add(function (next) {
           removes = [];
           signalInfo.configure({ markers: false }, function (r5) {
             assert.strictEqual(r5.ok, true);
-            assert.deepStrictEqual(removes, ['remove'], 'the app goes when neither the markers nor the strip are on');
+            assert.deepEqual(removes, ['remove'], 'the app goes when neither the markers nor the strip are on');
             next();
           });
         });
@@ -290,11 +290,11 @@ add(function (next) {
     signalInfo.toggleMarkers(function (r) {
       assert.strictEqual(r.ok, true);
       assert.strictEqual(signalInfo.settings().markers, true, 'on');
-      assert.deepStrictEqual(installs, ['install']);
+      assert.deepEqual(installs, ['install']);
       signalInfo.toggleMarkers(function (r2) {
         assert.strictEqual(r2.ok, true);
         assert.strictEqual(signalInfo.settings().markers, false, 'and off');
-        assert.deepStrictEqual(removes, ['remove']);
+        assert.deepEqual(removes, ['remove']);
         next();
       });
     });

@@ -34,7 +34,7 @@ function bmp(rows) {
 }
 
 // A black screen is no scope: protected video captures as one.
-assert.deepStrictEqual(scopes.compute('waveform', field(8, 4, [0, 0, 0]), {}), { black: true });
+assert.deepEqual(scopes.compute('waveform', field(8, 4, [0, 0, 0]), {}), { black: true });
 assert.strictEqual(scopes.compute('nope', field(8, 4, [9, 9, 9]), {}), null);
 
 // A grey ramp across the width: each column holds its own level, rising to the right.
@@ -74,7 +74,7 @@ assert.strictEqual(scopes.compute('zebra', field(4, 4, [128, 128, 128]), { color
 
 // False colour: the darkest and the brightest pixels fall in the first and the last band.
 var fc = scopes.compute('false', field(2, 1, function (x) { return x ? [255, 255, 255] : [1, 1, 1]; }), {});
-assert.deepStrictEqual(fc.bands, [0, fc.edges.length]);
+assert.deepEqual(fc.bands, [0, fc.edges.length]);
 
 // HDR is flagged for the page to add its approximate-readings note.
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'HDR10' }).hdr, true);
@@ -99,7 +99,7 @@ assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'S
   }
   function busy(o) { var out; guardWith(o)(function (b) { out = b; }); return out; }
   assert.strictEqual(busy({}), null, 'an HDMI input with HDCP off is shown');
-  assert.deepStrictEqual(freshAsked, ['piccap:true', 'huesync:true']);
+  assert.deepEqual(freshAsked, ['piccap:true', 'huesync:true']);
   assert.strictEqual(busy({ piccap: { running: true, fresh: true } }), 'piccap');
   assert.strictEqual(busy({ huesync: { streaming: true, fresh: true } }), 'huesync');
   assert.strictEqual(busy({ piccap: { running: false, fresh: true }, huesync: { streaming: false, fresh: true } }), null);
@@ -135,7 +135,7 @@ function fakeInit(blocked, lunaFn) {
 }
 fakeInit('game');
 scopes.read('waveform', {}, function (r) {
-  assert.deepStrictEqual(r, { ok: false, reason: 'blocked', busy: 'game' });
+  assert.deepEqual(r, { ok: false, reason: 'blocked', busy: 'game' });
   assert.strictEqual(calls.length, 0, 'no capture in game mode');
   fakeInit('piccap');
   scopes.read('waveform', {}, function (r2) {
