@@ -5251,3 +5251,13 @@ After it, with `"type": "qml"` and `"main": "qml/main.qml"`, a launch runs
   `screenSaverTimeout` is not the one it reads. Past the 15-minute no-input
   switch-off (`autoOff15Min` in the `time` category), when that is on, the
   screen saver never comes.
+
+## Magic Remote wheel on Glasshouse Home (B8, webOS 4.4.3)
+
+On an OLED65B8SLC with the pointer off, the Magic Remote sent 237
+`REL_WHEEL` events on `/dev/input/event3` while capture listeners on the
+page's window counted zero `wheel` and zero `mousewheel` events. With the
+pointer enabled and visible, the page handled 340 `wheel` events
+(`deltaY` ±53, `wheelDelta` ∓120). A notch moved the highlight on a row
+that fit the screen. The device count alone cannot establish whether
+a web app received the events.
