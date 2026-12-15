@@ -3158,7 +3158,7 @@ function open(body, cb) {
   if (!(body && body.recovery)) {
     viewOpenedAt = nowMs();
     viewOpenedSinceStandby = true;
-    cancelWake();
+    cancelWake('tile opened');
   }
   if (kind === 'lg' || (kind === 'app' && id === LG_HOME_TILE)) {
     /*
@@ -3657,7 +3657,7 @@ function disable(cb) {
   }
   wasEnabled = false;
   escaped = false;
-  cancelWake();
+  cancelWake('Home disabled');
   cancelCompositorReopen();
   stopNothingWatch();
   stopBeatWatch();
@@ -4539,7 +4539,7 @@ function wakeSeen(id) {
     }
     return;
   }
-  if (request.input !== id) cancelWake();
+  if (request.input !== id) cancelWake('foreground changed');
 }
 
 function foregroundChanged(id) {
@@ -4554,7 +4554,7 @@ function foregroundChanged(id) {
   // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
   // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
   if (id !== was) {
-    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake();
+    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake('left Home');
     else wakeSeen(id);
   }
   if (legacyAppPending) tryRemoveLegacyApp();
@@ -4843,7 +4843,16 @@ function startWebAppMgr(cb) {
   });
 }
 
-function cancelWake() {
+function logSkippedWake(request, why) {
+  console.log('home: wake skipped ' + JSON.stringify({
+    why: why, elapsedMs: nowMs() - request.start, initialForeground: request.initialForeground,
+    foreground: foreground, input: request.input, state: powerState,
+    saverEndedAgoMs: request.saverEndedAgoMs, autoLaunch: request.autoLaunch, reason: request.reason
+  }));
+}
+
+function cancelWake(why) {
+  if (why && wakeRequest) logSkippedWake(wakeRequest, why);
   if (wakeTimer) clearTimeout(wakeTimer);
   wakeTimer = null;
   wakeRequest = null;
@@ -4861,7 +4870,7 @@ function homeAtPowerOn(cb) {
   readSettings(['homeAutoLaunch'], function (s) {
     var value = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
     if (!value) console.error('home: could not read LG\'s Home auto launch after the wake');
-    cb(value === 'on');
+    cb(value === 'on', !value);
   });
 }
 
@@ -4880,7 +4889,7 @@ function syncWakeHome(cb) {
     cb();
   }
   if (isStandalone() || !readConfig().enabled) return apply(null);
-  homeAtPowerOn(function (wanted) { apply(readConfig().enabled && wanted ? LG_HOME : null); });
+  homeAtPowerOn(function (wanted, unreadable) { apply(readConfig().enabled && wanted ? LG_HOME : null); });
 }
 
 /*
@@ -4907,7 +4916,7 @@ function powerStateChanged(raw) {
      */
     if (viewInFront() && powerActive && beatTimer) watchBeat(firstBeatGraceMs);
   }
-  cancelWake();
+  cancelWake('power state changed');
   if (!names.powerState(powerState).systemOn) viewOpenedSinceStandby = false;
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
@@ -4917,13 +4926,24 @@ function powerStateChanged(raw) {
   // for a boot input and reopen Home over it.
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   var over = wakeFront();
-  if ((!over && foreground === homeId) || viewOpenedSinceStandby) return;
-  var request = { input: over };
+  var start = nowMs();
+  var request = {
+    input: over, initialForeground: foreground, start: start,
+    saverEndedAgoMs: saverEndedAt ? start - saverEndedAt : null,
+    autoLaunch: null, reason: null
+  };
+  if (viewOpenedSinceStandby) return logSkippedWake(request, 'tile already opened');
+  if (!over && foreground === homeId) return logSkippedWake(request, 'Home already in front');
   wakeRequest = request;
   function canOpen() {
-    return wakeRequest === request && readConfig().enabled &&
-      names.powerState(powerState).systemOn && powerActive && !escaped && isHomeInPlace() &&
-      !!request.input && wakeFront() === request.input;
+    if (wakeRequest !== request) return false;
+    var why = !readConfig().enabled ? 'Home disabled' :
+      !names.powerState(powerState).systemOn ? 'TV off' :
+      !powerActive ? 'screen off' : escaped ? 'LG Home requested' :
+      !isHomeInPlace() ? 'Home unavailable' : !request.input ? 'no input' :
+      wakeFront() !== request.input ? 'input changed' : '';
+    if (why) cancelWake(why);
+    return !why;
   }
   request.settle = function () {
     wakeTimer = null;
@@ -4934,14 +4954,18 @@ function powerStateChanged(raw) {
       wakeAfter(request, Math.max(wakeSettleMs - lgHomeWakeMs, 0));
       return;
     }
-    if (!canOpen()) return cancelWake();
-    homeAtPowerOn(function (wanted) {
+    if (!canOpen()) return;
+    homeAtPowerOn(function (wanted, unreadable) {
       if (wakeRequest !== request) return;
-      if (!wanted || !canOpen()) return cancelWake();
+      request.autoLaunch = unreadable ? null : wanted;
+      if (!wanted) return cancelWake(unreadable ? 'auto launch unreadable' : 'auto launch off');
+      if (!canOpen()) return;
       luna('com.webos.service.tvpower/power/getPowerOnReason', {}, function (r) {
         if (wakeRequest !== request) return;
         var reason = r && typeof r.reason === 'string' ? r.reason : '';
-        if (FULL_HOME_REASONS.indexOf(reason) === -1 || !canOpen()) return cancelWake();
+        request.reason = reason;
+        if (FULL_HOME_REASONS.indexOf(reason) === -1) return cancelWake('power-on reason');
+        if (!canOpen()) return;
         var homeId = isStandalone() ? HOME_APP : LG_HOME;
         var over = request.input;
         cancelWake();
@@ -5201,7 +5225,7 @@ function powerChanged(active) {
     wake11Timer = null;
   }
   if (!was && active && flutterHome() && readConfig().enabled) scheduleRemoteWakeFix();
-  if (!active) cancelWake();
+  if (!active) cancelWake('screen off');
   if (!active) cancelCompositorReopen();
   if (!active) stopNothingWatch();
   else watchNothingInFront();
@@ -5667,7 +5691,7 @@ function stop() {
   if (lgHomeWatch) clearInterval(lgHomeWatch);
   lgHomeWatch = null;
   lgHomeHeld = false;
-  cancelWake();
+  cancelWake('server stopped');
   cancelCompositorReopen();
   stopNothingWatch();
   stopBeatWatch();
