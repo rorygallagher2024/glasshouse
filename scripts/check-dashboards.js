@@ -627,6 +627,16 @@ async function visitHomeBarScroll(browser, base, problems) {
       input: document.querySelector('#row .tile.input').offsetHeight
     }));
     if (heights.app !== 156 || heights.input !== 156) fail('hidden-label heights differed: ' + JSON.stringify(heights));
+    apps.length = 2;
+    devices = [];
+    layout = { wheelDirection: 'vertical' };
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 2 && document.body.classList.contains('on'));
+    const steps = await page.evaluate(() => [1, 1, -1].map(deltaY => {
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+      return document.querySelector('#row .tile.focus').getAttribute('data-i');
+    }));
+    if (steps.join() !== '1,1,0') fail('short row should step along its only axis and stop at the end');
   } finally {
     await page.close();
   }
@@ -2152,6 +2162,29 @@ async function visitHomeScrolling(browser, base, problems) {
     if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
     await notch(-1);
     if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
+  } finally { await page.close(); }
+}
+
+async function visitMinimalWheel(browser, base, problems) {
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(() => {
+      window.t = (key, fallback) => fallback;
+      window.Glasshouse = {
+        catalogue: cb => cb(null, { wheelDirection: location.search.slice(1),
+          apps: [{ title: 'First' }, { title: 'Second' }], inputs: [{ title: 'HDMI' }] }),
+        onChanged() {}, onCovered() {}, onHome() {}
+      };
+    });
+    for (const direction of ['horizontal', 'vertical']) {
+      await page.goto(base + '/assets/home-minimal.html?' + direction);
+      const titles = await page.evaluate(() => [1, -1].map(deltaY => {
+        document.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+        return document.querySelector('#items .on').textContent;
+      }));
+      if (titles.join() !== (direction === 'vertical' ? 'Second,First' : 'HDMI,First'))
+        problems.push('Minimal wheel: ' + direction + ' selected ' + titles.join());
+    }
   } finally { await page.close(); }
 }
 
@@ -6249,7 +6282,7 @@ function groups(web, tv) {
      * failed on them after the groups went side by side (#1126). On CI they
      * have a machine to themselves; run with the rest, they wait for them.
      */
-    { job: 'motion', tabs: [], visits: [visitHomeScrolling, visitHomeMotion], alone: true }
+    { job: 'motion', tabs: [], visits: [visitHomeScrolling, visitHomeMotion, visitMinimalWheel], alone: true }
   ].filter(g => !process.env.CHECK_JOB || g.job === process.env.CHECK_JOB);
 }
 

@@ -24,7 +24,9 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     Choose **Magic Remote wheel** under **Launchers**. **Up and down** moves between rows, like the arrow keys. **Left and right** is the default.
 
-    Turn the wheel to scroll a long row one tile per notch. When the whole row fits, the highlight moves instead. It stops at either end. Press the wheel to open the highlighted tile, or move the pointer to choose another.
+    ![Magic Remote wheel set to Up and down](../screenshots/home-wheel-direction.png)
+
+    With **Left and right**, turn the wheel to scroll a long row one tile per notch. When the whole row fits or the pointer is off, the highlight moves instead. It stops at either end. Press the wheel to open the highlighted tile, or move the pointer to choose another.
 
     ![Glasshouse highlighted in the Apps row](../screenshots/home-wheel-before.jpg)
     ![YouTube highlighted after one notch down](../screenshots/home-wheel-after.jpg)
