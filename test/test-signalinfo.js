@@ -253,7 +253,7 @@ add(function (next) {
 add(function (next) {
   setUp();
   installed = false;
-  signalInfo.configure({ markers: true, grid: false, cross: true, safeAction: true, safeTitle: true, pitch: 60, colour: 'cyan', thickness: 4, aspect: '2.39' }, function (r) {
+  signalInfo.configure({ enabled: false, markers: true, grid: false, cross: true, safeAction: true, safeTitle: true, pitch: 60, colour: 'cyan', thickness: 4, aspect: '2.39' }, function (r) {
     assert.strictEqual(r.ok, true);
     var s = signalInfo.settings();
     assert.deepStrictEqual([s.markers, s.grid, s.cross, s.safeAction, s.safeTitle, s.pitch, s.colour, s.thickness, s.aspect],
