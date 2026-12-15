@@ -2120,6 +2120,31 @@ async function visitHomeScrolling(browser, base, problems) {
     await page.mouse.move(1870, rowY, { steps: 3 });
     await page.waitForTimeout(500);
     if (await x(apps0) <= rowsAt) problems.push('Home scrolling: after Recent apps closed mid-glide, the rows no longer glide');
+
+    // With no overflow the tiles stay still. The pointer stays over App 1
+    // while the wheel moves focus to App 2.
+    apps.length = 4;
+    await page.reload();
+    const shortRow = page.locator(apps0 + ' .tile');
+    await shortRow.nth(1).hover();
+    const focused = index => shortRow.nth(index).evaluate(tile => tile.classList.contains('focus'));
+    const notch = async delta => {
+      await page.evaluate(d => document.querySelector('.row[data-key="app"] .tile[data-c="1"]')
+        .dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: d })), delta);
+    };
+    await notch(1);
+    if (!await focused(2) || await x(apps0)) problems.push('Home: a wheel notch on a short row should move only focus');
+    await notch(1);
+    await notch(1);
+    if (!await focused(3)) problems.push('Home: wheel went past the end of a short row');
+    await notch(-1);
+    if (!await focused(2)) problems.push('Home: reversing the wheel did not step back');
+    const clicked = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
+    await page.mouse.down();
+    await page.mouse.up();
+    if ((await clicked).postDataJSON().id !== 'app2') problems.push('Home: stationary wheel click missed the highlighted tile');
+    await shortRow.nth(0).hover();
+    if (!await focused(0)) problems.push('Home: moving the pointer after a wheel step did not restore hover');
   } finally { await page.close(); }
 }
 
