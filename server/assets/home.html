@@ -2159,6 +2159,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var stageScale = 1;
   var pointing = false;    // the pointer is showing and was used last
   var pointerX = 0, pointerY = 0;
+  var wheelFocused = false;
   var hoverKey = null;     // the row the pointer is over
   var glide = null;        // { key, dir, depth } while it rests on an end
 
@@ -2385,7 +2386,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var lastOkKeyAt = 0;
   var cursorHidden = false;
   function pointerOff() { return !!layout && layout.showPointer === false; }
+  var wheelStream = null;
+  function syncWheel() {
+    var need = pointerOff() && !iptvAppMode && !document.hidden && window.PalmSystem && window.EventSource;
+    if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
+    if (!need || wheelStream) return;
+    var stream = wheelStream = new EventSource('/api/home/wheel');
+    stream.onmessage = function (e) {
+      if (stream !== wheelStream || document.hidden || saverUp || !pointerOff()) return;
+      noteWallVideoInput();
+      wheelStep(document, Number(e.data));
+    };
+  }
+  document.addEventListener('visibilitychange', syncWheel);
   function applyPointer(again) {
+    syncWheel();
     var off = pointerOff();
     if (off === cursorHidden && !(off && again)) return;
     cursorHidden = off;
@@ -2421,19 +2436,51 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    */
   function onWheel(e) {
     e.preventDefault();
-    soundFrom = 'pointer';
-    if (!data || !layout || layoutBusy || state.held || folder.open) return;
+    // Use one source per notch even on TVs that deliver both.
+    if (wheelStream && wheelStream.readyState === 1) return;
     var d = e.deltaY !== undefined ? e.deltaY : -e.wheelDelta;
     if (e.deltaX && Math.abs(e.deltaX) > Math.abs(d || 0)) d = e.deltaX;
     if (!d) return;
-    if (haCard.isOpen()) return haCard.wheel(e.target, d);
+    wheelStep(e.target, d);
+  }
+  function wheelStep(target, d) {
+    if (!data || !layout || layoutBusy || state.held || folder.open) return;
+    soundFrom = pointerOff() ? 'key' : 'pointer';
+    if (haCard.isOpen()) return haCard.wheel(target, d);
     // In the guide and the player's channel list a notch is Down or Up.
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
+    if (layout.wheelDirection === 'vertical' && !recents.open) {
+      if (finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
+          state.arranging || state.rail || state.bar >= 0) return;
+      wheelFocused = true;
+      stopPointing();
+      landAll();
+      return move(d > 0 ? 1 : -1, 0);
+    }
     var key = hoverKey || (recents.open ? 'recents' : rowKey());
     var m = measure(key), tile = m && m.track.querySelector('.tile');
     if (!tile) return;
-    var tr = trackOf(key), step = tile.offsetWidth;
+    var tr = trackOf(key);
+    if (!tr.max || (pointerOff() && !recents.open)) {
+      if (recents.open || finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
+          state.arranging || state.rail || state.bar >= 0 || key !== rowKey()) return;
+      if (pointerOff()) {
+        if (d < 0 && colOf(key) <= 0) return;
+        return move(0, d > 0 ? 1 : -1);
+      }
+      var tiles = m.track.querySelectorAll('.tile');
+      if (tiles.length < 2) return;
+      // The tiles stay still. Until the pointer moves, a wheel click must
+      // open the new highlight even though the old tile is under the cursor.
+      var destination = tiles[colOf(key) + (d > 0 ? 1 : -1)];
+      if (!destination) return;
+      wheelFocused = true;
+      stopPointing();
+      hoverTile(destination);
+      return;
+    }
+    var step = tile.offsetWidth;
     var next = tile.nextSibling;
     if (next && next.offsetLeft) step = next.offsetLeft - tile.offsetLeft;
     // On a row the pointer is gliding, the notch goes a tile further.
@@ -4749,6 +4796,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       scheduleBeat(0);
       return;
     }
+    if (e.keyCode !== KEY.ok) wheelFocused = false;
     if (!e.pointer) soundFrom = 'key';
     stopPointing();
     landAll();
@@ -4915,6 +4963,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     return null;
   }
   function onPointer(e) {
+    wheelFocused = false;
     if (pointerOff()) return;
     soundFrom = 'pointer';
     pointerX = e.clientX;
@@ -4992,6 +5041,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     }
     if (recents.open) return recentsClick(e.target);
     if (finder.open) return finderClick(e.target);
+    // Vertical scrolling can put a different tile under a stationary pointer.
+    if (wheelFocused && !state.arranging) return clickAsOk();
     if (!state.arranging && searchOn() && within(e.target, 'rail')) return openSearch();
     var btn = e.target && e.target.id;
     if (BAR.indexOf(btn) !== -1) return pressBar(BAR.indexOf(btn));
@@ -6846,6 +6897,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // every row where it was scrolled, brought to rest where it was headed.
     state.bar = -1;
     rowsToSettle = true;
+    wheelFocused = false;
     stopPointing();
     landAll();
     for (var key in tracks) {
@@ -6902,6 +6954,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     while (sub && sub !== document.body && !(sub.className && /\b(ha-col|ha-step)\b/.test(sub.className))) sub = sub.parentNode;
     if (sub && sub !== document.body) return;
     var tile = tileAt(e.target);
+    if (wheelFocused) tile = document.querySelector('.row .tile.focus');
     if (!tile || !/\bha\b/.test(tile.className)) return;
     var id = tile.getAttribute('data-ha');
     var h = findHaTile(id);

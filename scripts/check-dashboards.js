@@ -627,6 +627,16 @@ async function visitHomeBarScroll(browser, base, problems) {
       input: document.querySelector('#row .tile.input').offsetHeight
     }));
     if (heights.app !== 156 || heights.input !== 156) fail('hidden-label heights differed: ' + JSON.stringify(heights));
+    apps.length = 2;
+    devices = [];
+    layout = { wheelDirection: 'vertical' };
+    await page.reload();
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 2 && document.body.classList.contains('on'));
+    const steps = await page.evaluate(() => [1, 1, -1].map(deltaY => {
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+      return document.querySelector('#row .tile.focus').getAttribute('data-i');
+    }));
+    if (steps.join() !== '1,1,0') fail('short row should step along its only axis and stop at the end');
   } finally {
     await page.close();
   }
@@ -2120,6 +2130,64 @@ async function visitHomeScrolling(browser, base, problems) {
     await page.mouse.move(1870, rowY, { steps: 3 });
     await page.waitForTimeout(500);
     if (await x(apps0) <= rowsAt) problems.push('Home scrolling: after Recent apps closed mid-glide, the rows no longer glide');
+
+    // With no overflow the tiles stay still. The pointer stays over App 1
+    // while the wheel moves focus to App 2.
+    apps.length = 4;
+    await page.reload();
+    const shortRow = page.locator(apps0 + ' .tile');
+    await shortRow.nth(1).hover();
+    const focused = index => shortRow.nth(index).evaluate(tile => tile.classList.contains('focus'));
+    const notch = async delta => {
+      await page.evaluate(d => document.querySelector('.row[data-key="app"] .tile[data-c="1"]')
+        .dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: d })), delta);
+    };
+    await notch(1);
+    if (!await focused(2) || await x(apps0)) problems.push('Home: a wheel notch on a short row should move only focus');
+    await notch(1);
+    await notch(1);
+    if (!await focused(3)) problems.push('Home: wheel went past the end of a short row');
+    await notch(-1);
+    if (!await focused(2)) problems.push('Home: reversing the wheel did not step back');
+    const clicked = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
+    await page.mouse.down();
+    await page.mouse.up();
+    if ((await clicked).postDataJSON().id !== 'app2') problems.push('Home: stationary wheel click missed the highlighted tile');
+    await shortRow.nth(0).hover();
+    if (!await focused(0)) problems.push('Home: moving the pointer after a wheel step did not restore hover');
+    layout.wheelDirection = 'vertical';
+    await page.reload();
+    await shortRow.nth(1).hover();
+    await notch(1);
+    if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
+    await notch(-1);
+    if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
+    await notch(1);
+    const inputClick = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
+    await page.evaluate(() => document.querySelector('.row[data-key="app"] .tile[data-c="0"]').click());
+    if ((await inputClick).postDataJSON().id !== 'hdmi1:box') problems.push('Home: vertical wheel click missed the highlighted input');
+  } finally { await page.close(); }
+}
+
+async function visitMinimalWheel(browser, base, problems) {
+  const page = await browser.newPage();
+  try {
+    const kit = fs.readFileSync(path.join(__dirname, '../server/assets/home-kit.js'), 'utf8');
+    let wheelDirection;
+    await page.route('**/api/home/**', route => route.fulfill({ json: { ok: true, wheelDirection,
+      layout: { wheelDirection }, apps: [{ title: 'First' }, { title: 'Second' }], devices: [{ name: 'HDMI' }] } }));
+    await page.addInitScript({ content: kit });
+    for (const direction of ['horizontal', 'vertical']) {
+      wheelDirection = direction;
+      await page.goto(base + '/assets/home-minimal.html?' + direction);
+      await page.waitForSelector('#items .on');
+      const titles = await page.evaluate(() => [1, -1].map(deltaY => {
+        document.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+        return document.querySelector('#items .on').textContent;
+      }));
+      if (titles.join() !== (direction === 'vertical' ? 'Second,First' : 'HDMI,First'))
+        problems.push('Minimal wheel: ' + direction + ' selected ' + titles.join());
+    }
   } finally { await page.close(); }
 }
 
@@ -2789,6 +2857,11 @@ async function visitHomePointerOff(browser, base, problems) {
   const apps = [0, 1, 2, 3].map(i => ({ id: 'app' + i, title: 'App ' + i }));
   const opened = [];
   await page.addInitScript(() => {
+    window.EventSource = function () {
+      window.__wheelStream = this;
+      this.readyState = 1;
+      this.close = () => { this.readyState = 2; };
+    };
     window.__cursor = [];
     window.PalmSystem = { setCursor: function (c) { window.__cursor.push(c); }, launchParams: '{}' };
   });
@@ -2807,6 +2880,12 @@ async function visitHomePointerOff(browser, base, problems) {
     await page.waitForSelector('#rows .tile.focus');
     const cursor = await page.evaluate(() => window.__cursor.slice());
     if (cursor[cursor.length - 1] !== 'blank') problems.push('Home pointer off: the cursor was not hidden (' + cursor.join(', ') + ')');
+    await page.evaluate(() => {
+      window.__wheelStream.onmessage({ data: '1' });
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+    });
+    if (await focused() !== 1) problems.push('Home pointer off: expected one step for a relayed and native notch');
+    await page.evaluate(() => window.__wheelStream.onmessage({ data: '-1' }));
     const last = await page.locator('#rows .tile[data-c="3"]').boundingBox();
     await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2);
     await page.waitForTimeout(300);
@@ -3597,6 +3676,11 @@ async function visitHomeAvailability(browser, base, problems) {
       lgHome: lgHome(false, { choice: 'black', own: false, width: 3492, height: 1685 }) }, glasshouse: false, banner: true },
     { name: 'LG Home on supported TV', st: { available: true, enabled: false, lgHomeAvailable: true, lgHome: lgHome(false), homeAutoLaunch: false }, glasshouse: true },
     { name: 'Glasshouse Home on', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true) }, glasshouse: true },
+    ...['minimal', 'app', 'web'].map(kind => ({
+      name: kind, glasshouse: true, wheel: kind === 'minimal' ? 'minimal' : kind === 'app' ? 'custom' : null,
+      st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
+        launchers: { chosen: kind, launchers: [{ id: kind, title: kind, kind: kind === 'web' ? 'web' : 'app', source: kind === 'minimal' ? 'builtin' : 'own' }] } }
+    })),
     // Keep restartsApps coverage alongside webOS 6 standalone (keeps preview options) and webOS 4 (hides them).
     { name: 'restartsApps', st: { available: true, enabled: true, lgHomeAvailable: true, lgHome: lgHome(true),
       supported: { ok: true, experimental: true, restartsApps: true } }, glasshouse: true },
@@ -3640,6 +3724,12 @@ async function visitHomeAvailability(browser, base, problems) {
       }
       if (c.glasshouse && st.enabled && (c.previewOptions !== undefined || st.homeAutoLaunch !== undefined)) {
         await page.locator('#home-subnav button[data-home-view="behavior"]').click();
+      }
+      if (c.wheel !== undefined || c.previewOptions !== undefined || !st.enabled) {
+        const mode = c.previewOptions !== undefined ? 'home' : c.wheel;
+        if (await page.locator('#home-wheel-direction').isVisible() !== !!mode) fail('wheel selector visibility');
+        if (mode && !await page.locator('#home-wheel-' + mode).isVisible()) fail('missing wheel explanation');
+        if (await page.locator('#home-show-pointer').isVisible() !== (mode === 'home')) fail('pointer visibility');
       }
       if (c.previewOptions !== undefined) {
         for (const id of ['#home-preview-sound-row', '#home-preview-always-row', '#home-preview-tile-row']) {
@@ -6206,7 +6296,7 @@ function groups(web, tv) {
      * failed on them after the groups went side by side (#1126). On CI they
      * have a machine to themselves; run with the rest, they wait for them.
      */
-    { job: 'motion', tabs: [], visits: [visitHomeScrolling, visitHomeMotion], alone: true }
+    { job: 'motion', tabs: [], visits: [visitHomeScrolling, visitHomeMotion, visitMinimalWheel], alone: true }
   ].filter(g => !process.env.CHECK_JOB || g.job === process.env.CHECK_JOB);
 }
 

@@ -131,6 +131,8 @@ behind them may change.
 `Glasshouse.catalogue(cb)`
 :   The TV's apps and inputs, in the order the owner arranged them on the
     Home tab, which applies to a custom launcher as it does to Glasshouse Home.
+    `result.wheelDirection` gives the owner's Magic Remote wheel preference,
+    `horizontal` (default) or `vertical`. Use `onWheel` below to receive changes automatically.
     `result.apps` is a list of `{ id, title, icon, hidden, folder }`: `icon` is
     a URL for an `<img>`, or null; `hidden` is true for apps the owner hid,
     such as LG's promotions, which a launcher should leave out; and `folder`
@@ -213,8 +215,15 @@ behind them may change.
 `Glasshouse.ha.openBar(cb)`
 :   Opens Glasshouse's native Home Assistant control bar overlay on the TV.
 
+`Glasshouse.onWheel(fn)`
+:   Calls `fn(step, direction)` once per notch, even when the TV hides the
+    pointer. `step` is 1 for down or right and -1 for up or left. The current
+    `direction` is `horizontal` or `vertical`. Use the same actions as the
+    arrow keys. Pass `null` to stop. Older versions have no `onWheel`, so
+    check for it before registering.
+
 `Glasshouse.version`
-:   3: `storage` was added in 2, and `weather` and `ha` in 3. Raised if a call
+:   4. Version 2 added `storage`, version 3 added `weather` and `ha`, and version 4 added `onWheel`. Raised if a call
     is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`

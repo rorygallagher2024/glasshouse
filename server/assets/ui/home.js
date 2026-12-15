@@ -504,6 +504,14 @@ function renderHome() {
   desc.className = 'pv-sub' + ((st.restorePending || st.lgHomeAfterRestart || (st.enabled && !st.active && !st.lgHomeOpen)) ? ' warn' : '');
   const exp = q('home-exp');
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
+  const launcher = homeLauncherOn() && homeLauncherChosen();
+  q('home-wheel-row').hidden = !st.supported.ok || !st.enabled || launcher?.kind === 'web';
+  q('home-wheel-home').hidden = !!launcher;
+  q('home-wheel-minimal').hidden = launcher?.id !== 'minimal';
+  q('home-wheel-custom').hidden = !launcher || launcher.id === 'minimal';
+  const wheel = q('home-wheel-direction');
+  wheel.value = (st.layout && st.layout.wheelDirection) || 'horizontal';
+  wheel.disabled = !homeWritable();
   const notes = q('home-notes');
   if (notes) notes.hidden = desc.hidden && (!restartNote || restartNote.hidden) && (!exp || exp.hidden);
   const more = q('home-more');

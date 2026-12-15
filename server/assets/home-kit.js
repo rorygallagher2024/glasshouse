@@ -53,9 +53,32 @@
     });
   }
 
+  // The B8 can withhold browser wheel events until the pointer appears.
+  // Only launchers that opt in need the TV's local wheel stream.
+  var wheelHandler = null, wheelStream = null, wheelDirection = 'horizontal';
+  function wheelStep(step) {
+    if (wheelHandler && !covered && !document.hidden && step) wheelHandler(step > 0 ? 1 : -1, wheelDirection);
+  }
+  function syncWheel() {
+    var need = wheelHandler && !covered && !document.hidden && ('PalmSystem' in window) && window.EventSource;
+    if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
+    if (!need || wheelStream) return;
+    var stream = wheelStream = new EventSource('/api/home/wheel');
+    stream.onmessage = function (e) {
+      if (stream === wheelStream) wheelStep(Number(e.data));
+    };
+  }
+  document.addEventListener('visibilitychange', syncWheel);
+  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (/** @type {any} */ e) {
+    if (!wheelHandler || covered || document.hidden) return;
+    e.preventDefault();
+    if (!wheelStream || wheelStream.readyState !== 1) wheelStep(e.deltaY !== undefined ? e.deltaY : -e.wheelDelta);
+  });
+
   function setCovered(now) {
     if (now === covered) return;
     covered = now;
+    syncWheel();
     for (var i = 0; i < coveredFns.length; i++) {
       try { coveredFns[i](covered); } catch (e) {}
     }
@@ -74,6 +97,7 @@
       if (build === null) build = r.build || '';
       else if (r.build && r.build !== build) return location.reload();
       if (r.standalone && r.enabled === false) return window.close();
+      wheelDirection = r.wheelDirection || 'horizontal';
       setCovered(!!r.covered);
       // Apps installed or removed, a device named over HDMI-CEC, channels retuned.
       if (lists !== null && r.layoutVersion !== lists) {
@@ -90,10 +114,15 @@
   var KINDS = { app: 'app', input: 'dev', channel: 'ch' };
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 3,
+    version: 4,
+
+    onWheel: function (fn) {
+      wheelHandler = typeof fn === 'function' ? fn : null;
+      syncWheel();
+    },
 
     /*
-     * cb(err, { apps: [{ id, title, icon, hidden, folder }],
+     * cb(err, { wheelDirection, apps: [{ id, title, icon, hidden, folder }],
      *           inputs: [{ id, title, port, tuner, unused, hidden }] }), in the
      * order arranged on the Home tab. hidden: hidden there, or an input with
      * nothing plugged in where the Home tab leaves those out. folder: put in
@@ -133,7 +162,8 @@
           inputs.push({ id: d.id, title: title, port: d.port || 0, tuner: d.tuner === true, unused: unused,
             hidden: inputsOff || hiddenInputs.indexOf(d.id) !== -1 || (unused && layout.hideUnused === true) });
         }
-        cb(null, { apps: apps, inputs: inputs });
+        wheelDirection = layout.wheelDirection || 'horizontal';
+        cb(null, { apps: apps, inputs: inputs, wheelDirection: wheelDirection });
       });
     },
 

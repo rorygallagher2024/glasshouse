@@ -37,22 +37,51 @@ FakeXHR.prototype.send = function (body) {
   if (typeof this.onload === 'function') this.onload();
 };
 
+var listeners = {};
 var sandbox = {
   window: {},
   document: {
     hasFocus: function () { return true; },
     visibilityState: 'visible',
-    addEventListener: function () {}
+    addEventListener: function (name, fn) { listeners[name] = fn; }
   },
   location: { replace: function () {}, reload: function () {} },
   XMLHttpRequest: FakeXHR,
   setTimeout: function () { return 0; }
 };
+// Node 0.10 copies the sandbox globals when the context is created.
+var steps = [], stream;
+sandbox.PalmSystem = {};
+sandbox.EventSource = function () {
+  stream = this;
+  this.readyState = 1;
+  this.close = function () { this.readyState = 2; };
+};
 sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 3, 'Glasshouse.version should be 3');
+assert.strictEqual(G.version, 4);
+
+routes['GET /api/home/catalogue'] = { body: { ok: true, layout: { wheelDirection: 'vertical' } } };
+var wheelDirection;
+G.catalogue(function (err, cat) { wheelDirection = cat.wheelDirection; });
+assert.strictEqual(wheelDirection, 'vertical');
+G.onWheel(function (step, direction) { steps.push([step, direction]); });
+stream.onmessage({ data: '1' });
+listeners.mousewheel({ wheelDelta: -120, preventDefault: function () {} });
+assert.deepEqual(steps, [[1, 'vertical']], 'one notch when both the reader and browser report it');
+sandbox.document.hidden = true;
+listeners.visibilitychange();
+assert.strictEqual(stream.readyState, 2);
+stream.onmessage({ data: '1' });
+sandbox.document.hidden = false;
+listeners.visibilitychange();
+stream.readyState = 0;
+listeners.mousewheel({ wheelDelta: 120, preventDefault: function () {} });
+G.onWheel(null);
+listeners.mousewheel({ wheelDelta: -120 });
+assert.deepEqual(steps, [[1, 'vertical'], [-1, 'vertical']], 'ignore stale turns and use the browser while reconnecting');
 
 // 1. Weather unconfigured -> (null, null)
 routes['GET /api/home/weather'] = { status: 200, body: { ok: false } };
