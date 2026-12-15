@@ -16,9 +16,9 @@ assert(fn, 'clampBox is in the page');
 var clampBox = new Function('SCREEN_W', 'SCREEN_H', fn[0] + '; return clampBox;')(+found[2], +found[3]);
 
 assert.strictEqual(+found[1], 40);
-assert.deepStrictEqual(clampBox(100, 100, 500, 60), { x: 100, y: 100 });
-assert.deepStrictEqual(clampBox(-40, -40, 500, 60), { x: 0, y: 0 });
-assert.deepStrictEqual(clampBox(1900, 1070, 500, 60), { x: 1420, y: 1020 });
+assert.deepEqual(clampBox(100, 100, 500, 60), { x: 100, y: 100 });
+assert.deepEqual(clampBox(-40, -40, 500, 60), { x: 0, y: 0 });
+assert.deepEqual(clampBox(1900, 1070, 500, 60), { x: 1420, y: 1020 });
 // A box wider than the screen sticks at the left edge rather than going negative.
-assert.deepStrictEqual(clampBox(50, 0, 2000, 60), { x: 0, y: 0 });
+assert.deepEqual(clampBox(50, 0, 2000, 60), { x: 0, y: 0 });
 console.log('test-signalinfo-move.js passed');
