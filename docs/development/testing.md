@@ -522,6 +522,15 @@ Use `NO_MKDOCS_2_WARNING=1 mkdocs serve` to preview the site locally at `http://
 
 ## Measuring Glasshouse Home on a TV
 
+If Home fails to open, look for `home: open timeout` in `tvweb.log`.
+The warning records the wait in milliseconds, whether this was a retry,
+the foreground app at the start and end of the wait, the window app IDs
+and types at timeout, the age of the last heartbeat and whether WebAppMgr
+was running. A null heartbeat age means no heartbeat has arrived since
+initialisation. A null window list means the query failed, an empty list
+means the TV reported no windows. `test-home.js` checks that the warning
+omits window titles and stays silent when the page answers in time.
+
 `scripts/tv.sh <tv> frames [key ...]` measures how smoothly Glasshouse Home
 runs while keys are pressed. While `/var/lib/tvweb/home-trace` exists, the
 view records each frame, the browser's long tasks and the time its main

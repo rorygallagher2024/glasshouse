@@ -3912,17 +3912,36 @@ step('a heartbeat arriving while overlay focus is checked cancels that recovery 
   });
 });
 
+function captureOpenTimeouts() {
+  var warnings = [], warn = console.warn, prefix = 'home: open timeout ';
+  console.warn = function (line) {
+    if (line.indexOf(prefix) === 0) warnings.push(JSON.parse(line.slice(prefix.length)));
+    else warn(line);
+  };
+  return function () { console.warn = warn; return warnings; };
+}
+
 // With WebAppMgr running the view may only be loading: the wait runs to the
 // first beat's (20 s; 7 s here).
 step('with WebAppMgr running, a short Home press that brings no heartbeat gives LG\'s Home its place after the longer wait', function (done) {
   start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 7000 });
   home.start(function () {
     foreground('com.webos.app.hdmi1');
+    var finishCapture = captureOpenTimeouts();
+    tv.windows = [{ appId: LG_HOME, windowType: '_WEBOS_WINDOW_TYPE_CARD', title: 'private' }];
     home.homeKey(true);
     home.homeKey(false);
     wait(5100, function () {
       assert.ok(taken(), 'still waiting at 5 s');
       wait(2000, function () {
+        var warnings = finishCapture();
+        assert.strictEqual(warnings.length, 1);
+        assert.strictEqual(warnings[0].elapsedMs, 7000);
+        assert.strictEqual(warnings[0].lastBeatAgoMs, null);
+        assert.strictEqual(warnings[0].webAppMgrRunning, true);
+        assert.strictEqual(warnings[0].initialForeground, 'com.webos.app.hdmi1');
+        assert.strictEqual(warnings[0].foreground, 'com.webos.app.hdmi1');
+        assert.deepStrictEqual(warnings[0].windows, [HOME_CARD]);
         assert.strictEqual(tv.samType, 'native', 'LG\'s Home has its place');
         assert.ok(tv.events.indexOf('systemctl start webapp-mgr.service') === -1, 'WebAppMgr left alone');
         home.disable(function () { done(); });
@@ -3936,12 +3955,14 @@ step('a short Home press the view answers slowly, with WebAppMgr running, keeps 
   start({ enabled: true }, { systemctl: '/bin/systemctl', slowOpenMs: 7000 });
   home.start(function () {
     foreground('com.webos.app.hdmi1');
+    var finishCapture = captureOpenTimeouts();
     home.homeKey(true);
     home.homeKey(false);
     wait(6000, function () {
       foreground(LG_HOME);
       home.beat();
       wait(1200, function () {
+        assert.deepStrictEqual(finishCapture(), []);
         assert.ok(taken(), 'Glasshouse Home keeps the place');
         assert.ok(tv.events.indexOf('systemctl start webapp-mgr.service') === -1);
         home.disable(function () { done(); });
