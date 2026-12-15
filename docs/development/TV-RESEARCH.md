@@ -2678,7 +2678,14 @@ compositor a new chain destroys the loader, not what it made.
   to 13 s after a press. A C3 (webOS 11.2.0) refused the block outright,
   `errorCode` 1 "exist in listLaunchPoint: amazon.alexa.view": the view has a
   launch point there (`hidden: false`), and sam will not block an app that
-  has one (#1498).
+  has one (#1498). A G5 (OLED65G55LW, webOS 11.2.0, firmware 43.21.96) gave
+  the same answer for a hidden launch point (`hidden: true`); its sam lists
+  `amazon.alexa.view` in `DefaultBlockedAppList` in `/etc/palm/sam-conf-tv.json`.
+  The same block with `forceBlockSystemApp: true` returned true, `getAppInfo`
+  then answered "Invalid appId", and the launch point was gone from
+  `listLaunchPoints`. `releaseBlockSystemApp` brought both back, the launch
+  point with `hidden: false`; `updateLaunchPoint` with `hidden: true` hid it
+  again.
 - **Toasts can be refused, not closed.** `notification/closeToast` with a
   toast's id returned true and the toast stayed its 5 s. After
   `notification/disable` (`exceptions` optional), `createToast` was answered

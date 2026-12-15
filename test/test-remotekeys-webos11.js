@@ -68,6 +68,8 @@ function freshTv() {
     customWrites: 0,
     blocked: {},
     blockCalls: 0,
+    // Alexa's launch point, as a G5 (11.2.0) lists it: hidden until Alexa is set up.
+    alexaPoint: { hidden: true },
     configWrites: [],
     profile: {},
     rescans: 0
@@ -117,15 +119,25 @@ function luna(uri, params, cb) {
     // sam answers a blocked app as it does one it does not have.
     r.returnValue = (params.id === 'amazon.alexa.view' && !tv.blocked[params.id]) || params.id === 'com.webos.app.quickinputpicker';
   } else if (uri === 'com.webos.applicationManager/blockSystemApp') {
-    assert.strictEqual(params.forceBlockSystemApp, false);
+    assert.strictEqual(typeof params.forceBlockSystemApp, 'boolean');
     tv.blockCalls++;
-    // As a C3 on 11.2.0 answers a block of an app with a launch point (#1498).
-    if (tv.refuseBlock) { r.returnValue = false; r.errorCode = 1; r.errorText = 'exist in listLaunchPoint: ' + params.id; return cb(r); }
+    // As a C3 and a G5 on 11.2.0 answer a plain block of an app with a launch point (#1498);
+    // forced, the G5 took it and the launch point went with it.
+    var refused = params.forceBlockSystemApp ? tv.refuseForced : tv.refuseBlock;
+    if (refused) { r.returnValue = false; r.errorCode = 1; r.errorText = 'exist in listLaunchPoint: ' + params.id; return cb(r); }
     // As a C5 on 11.2.0 answers a second block.
     if (tv.blocked[params.id]) { r.returnValue = false; r.errorCode = 1; r.errorText = 'already blocked: ' + params.id; }
     tv.blocked[params.id] = true;
+    if (params.forceBlockSystemApp) tv.alexaPoint = null;
   } else if (uri === 'com.webos.applicationManager/releaseBlockSystemApp') {
     delete tv.blocked[params.id];
+    // The G5 brought the launch point back shown.
+    if (!tv.alexaPoint) tv.alexaPoint = { hidden: false };
+  } else if (uri === 'com.webos.applicationManager/listLaunchPoints') {
+    r.launchPoints = tv.alexaPoint ? [{ id: 'amazon.alexa.view', launchPointId: 'amazon.alexa.view_default', hidden: tv.alexaPoint.hidden }] : [];
+  } else if (uri === 'com.webos.applicationManager/updateLaunchPoint') {
+    assert.strictEqual(params.launchPointId, 'amazon.alexa.view_default');
+    tv.alexaPoint.hidden = params.hidden;
   } else if (uri === 'com.webos.service.systemprofile/debug/rescan') {
     // The generator copies the override file's values into the profile.
     tv.rescans++;
@@ -1212,9 +1224,58 @@ step('the JavaScript filter leaves out the keys only webOS 11 offers, and has ?,
   next();
 });
 
-step('where the TV will not block Alexa\'s app, the write stands, the starting notice is set, and the button is no longer offered (#1498)', function (next) {
+step('the AI and Alexa buttons can open the input bar, which a press launches', function (next) {
+  freshTv();
+  var barApp = [];
+  var opts = {};
+  Object.keys(initOpts).forEach(function (k) { opts[k] = initOpts[k]; });
+  opts.inputBarApp = function (action, cb) { barApp.push(action); cb({ ok: true }); };
+  // As from webOS 11, where no key filter can open the bar.
+  opts.inputBarAllowed = function () { return false; };
+  rk.init(opts);
+  rk.getRemoteKeys(function (r) {
+    var offered = r.keys.filter(function (k) { return k.inputBar; }).map(function (k) { return k.key; }).sort();
+    assert.deepEqual(offered, ['ai', 'alexa']);
+    assert.ok(r.choices.some(function (c) { return c.id === 'com.tvweb.inputbar' && c.kind === 'inputbar'; }));
+    set('ai', 'open', 'com.tvweb.inputbar', function () {
+      assert.deepEqual(barApp, ['install']);
+      launched = [];
+      logLine(AI_LINE);
+      until(function () { return launched.length > 0; }, 2000, function () {
+        assert.deepEqual(launched, ['com.tvweb.inputbar']);
+        rk.setRemoteKey('netflix', 'open', 'com.tvweb.inputbar', function (res) {
+          assert.ok(!res.ok, 'a streaming button is not offered the bar');
+          set('ai', 'lg', '', function () {
+            rk.init(initOpts);
+            next();
+          });
+        });
+      });
+    });
+  });
+});
+
+step('where the TV refuses a plain block of Alexa\'s app, it is forced, the button stays offered, and the release hides the launch point again', function (next) {
   freshTv();
   tv.refuseBlock = true;
+  set('alexa', 'nothing', '', function () {
+    assert.ok(tv.blocked['amazon.alexa.view']);
+    assert.strictEqual(tv.alexaPoint, null);
+    rk.getRemoteKeys(function (r) {
+      assert.ok(r.keys.some(function (k) { return k.key === 'alexa'; }), 'Alexa is still offered');
+      set('alexa', 'lg', '', function () {
+        assert.ok(!tv.blocked['amazon.alexa.view']);
+        assert.deepEqual(tv.alexaPoint, { hidden: true });
+        next();
+      });
+    });
+  });
+});
+
+step('where the TV will not block Alexa\'s app even forced, the write stands, the starting notice is set, and the button is no longer offered (#1498)', function (next) {
+  freshTv();
+  tv.refuseBlock = true;
+  tv.refuseForced = true;
   set('alexa', 'nothing', '', function () {
     assert.ok(!tv.blocked['amazon.alexa.view']);
     var calls = tv.blockCalls;

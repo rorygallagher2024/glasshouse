@@ -904,8 +904,8 @@ function toggleRemoteKey(tile) {
   const ghs = rkGlasshouseFirst(rkData.choices.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
   const apps = rkData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
   const optLabel = text => `<span class="rk-opt-label" translate="no">${esc(text)}</span>`;
-  // webOS 11's Input key: Glasshouse's input bar among its choices.
-  const barChoice = nativeInput ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
+  // webOS 11's Input key, and the AI and Alexa buttons: Glasshouse's input bar among their choices.
+  const barChoice = nativeInput || k.inputBar ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
   const captures = k.noCapture ? [] : rkData.choices.filter(c => c.kind === 'capture');
   const capture = captures.find(c => c.id === cur);
   const captureParts = capture ? capture.id.split(':') : ['capture', 'DISPLAY', '1920x1080'];

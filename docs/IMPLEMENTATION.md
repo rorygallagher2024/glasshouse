@@ -1243,8 +1243,12 @@ starts the adapter on demand, so there is no unit to switch off; it shows
 `amazon.alexa.view`, then Amazon's terms. While the button is set, the view is
 blocked with `applicationManager/blockSystemApp` (`forceBlockSystemApp: false`,
 as webOS 11 requires; a second block is answered "already blocked") and
-released for **As LG has it**, and the press is answered from the log as the
-AI button's is. The adapter's toast is not shortened by `closeToast`, so for
+released for **As LG has it**. Where the view has a launch point, sam refuses
+that block with "exist in listLaunchPoint" (a C3 and a G5, webOS 11.2.0) and
+takes it with `forceBlockSystemApp: true`, which takes the launch point away;
+the release brings it back shown, so a launch point that was hidden is hidden
+again with `updateLaunchPoint`. While the button is set, the press is answered
+from the log as the AI button's is. The adapter's toast is not shortened by `closeToast`, so for
 4 s from the press toasts are switched off with `notification/disable`, which
 makes the service refuse new ones rather than queue them, and back on with
 `enable`; any other toast in that time is refused too. `remotekeys-toasts-off`
@@ -1290,8 +1294,8 @@ What the [Remote](dashboard/remote.md#webos-11) page sums up, button by button:
 * **Brightness up and down, Ambient light:** on the same buttons as Screen off, and the patched channel keys, answered from the system log in the same way. A press is one step; holding a streaming button does not repeat, and two presses less than half a second apart count as one.
 * **Channel up and down:** where the key handler can be changed (an OLED48C54LA on firmware 43.21.77 so far), each can do Nothing, Screen off, Brightness up or down, or open an app or an input, and no longer changes the channel anywhere; setting one, or setting it back, restarts the screen once, about 35 s, and the change is made again at each start. A Brightness key then steps while held, about five a second after the first half second. Without a known key handler, on a TV with a readable remote input device, each can only open an app or an input: the press is read from the remote's own input events rather than taken from LG, so Glasshouse must be running, the key may still change the channel too, and nothing on the TV is changed to offer it. On webOS 4 to 10 they were tried on a B8 (webOS 4.4) and an OLED48C56LB (webOS 10.3.0).
 * **Color keys:** where Glasshouse can read the remote's input devices, Red, Green, Yellow and Blue can open an app, an HDMI input, Live TV or the input switcher. They need the Glasshouse server running, without MQTT or Home Assistant, and are kept with the other keys and in settings backups. The key still reaches the app on screen, so its own action may run too, and Nothing is not offered.
-* **AI:** changing it switches off LG's voice assistant entirely (voice search, the AI assistant and the microphone) until it is As LG has it again. Glasshouse opens the chosen target about 1 s after the press.
-* **Alexa:** changing it stops Alexa from opening, and hides every on-screen notice for 4 s to cover Amazon's "Alexa is loading". Some TVs will not let Alexa be stopped (a C3 with webOS 11.2); there, once the TV has refused, the button is no longer offered and stays as LG has it. See [webOS 11: LG's own values](#webos-11-lgs-own-values).
+* **AI:** changing it switches off LG's voice assistant entirely (voice search, the AI assistant and the microphone) until it is As LG has it again. Glasshouse opens the chosen target about 1 s after the press. AI and Alexa can open the input bar too, which the server launches as it would an app; no key filter is involved, so it is offered on webOS 11 where the Input key's handler is not known.
+* **Alexa:** changing it stops Alexa from opening, and hides every on-screen notice for 4 s to cover Amazon's "Alexa is loading". A TV that will not let Alexa be stopped even when Glasshouse insists no longer offers the button once it has refused, and the button stays as LG has it. See [webOS 11: LG's own values](#webos-11-lgs-own-values).
 * **?:** press and hold are set separately, and it cannot be set to Nothing. A streaming button set to Nothing shows LG's "This function is not supported" notice.
 * **Ivi, Okko, Kinopoisk and LG Shop** are offered under Streaming buttons when LG enables their assignments; they can open an app or input, do nothing, or be As LG has it.
 
