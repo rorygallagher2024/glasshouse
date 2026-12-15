@@ -51,6 +51,10 @@ Under **Choose your launcher** on the web dashboard's **Home** tab, preview card
 
 ![Glasshouse Minimal on a C2 (webOS 9.2.2): Apps and Inputs, with the apps listed as names on black](../screenshots/launcher-minimal.jpg)
 
+Under **Home customisation → Navigation**, set **Magic Remote wheel** to **Up and down** to move through the names. **Left and right** switches between Apps and Inputs.
+
+![Glasshouse Minimal wheel direction in Navigation](../screenshots/launcher-minimal-wheel.png)
+
 ## Glasshouse Bar
 
 **Glasshouse Bar**, under **Choose your launcher**, is a launcher that leaves the picture on screen. The remote's **Home** button brings up a row along the bottom, over whatever is playing: the apps of Glasshouse Home's Apps row, in the order and with the hiding set on this tab (apps in **More apps** and saved web pages are left out), the **LG Home** tile where that row has it, and the inputs and Live TV as the Inputs row has them, the input on screen marked. **Left** and **Right** move along it, **OK** opens, and **Back** or **Home** closes it. With the Magic Remote, pointing at a tile picks it and clicking opens it.
@@ -72,6 +76,10 @@ The Home button on the web dashboard's remote opens it too. A phone remote app t
 A home screen of your own can take Glasshouse Home's place: a launcher you have written or downloaded, or a web page such as a Home Assistant dashboard. Everything above still applies to it. The Home and Back buttons open it, it opens when the TV wakes on Home, holding **Home** opens LG's Home, and if it stops working, LG's Home takes its place by itself.
 
 Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) are browsed and installed on the **Home** tab's **Community** sub-tab (including installing an unlisted GitHub or `.zip` link when **Install app from a URL or file** is enabled). Once installed, each community launcher appears as its own card under **Choose your launcher** on the **Launchers** sub-tab.
+
+Launchers that [support the wheel](../development/WRITING-LAUNCHERS.md) follow the same **Navigation** setting. In Prism 3D 1.1.2, **Left and right** moves between tiles and **Up and down** changes rows. Web pages handle scrolling themselves.
+
+![Prism 3D on a B8 with the second app highlighted after one wheel turn](../screenshots/launcher-prism-wheel.jpg)
 
 Under **Choose your launcher**, **Custom** is dedicated to your own upload or web page. Clicking it opens its settings below:
 

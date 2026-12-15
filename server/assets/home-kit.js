@@ -60,7 +60,7 @@
     if (wheelHandler && !covered && !document.hidden && step) wheelHandler(step > 0 ? 1 : -1, wheelDirection);
   }
   function syncWheel() {
-    var need = wheelHandler && !covered && !document.hidden && window.PalmSystem && window.EventSource;
+    var need = wheelHandler && !covered && !document.hidden && ('PalmSystem' in window) && window.EventSource;
     if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
     if (!need || wheelStream) return;
     var stream = wheelStream = new EventSource('/api/home/wheel');
@@ -69,7 +69,7 @@
     };
   }
   document.addEventListener('visibilitychange', syncWheel);
-  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (e) {
+  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (/** @type {any} */ e) {
     if (!wheelHandler || covered || document.hidden) return;
     e.preventDefault();
     if (!wheelStream || wheelStream.readyState !== 1) wheelStep(e.deltaY !== undefined ? e.deltaY : -e.wheelDelta);
