@@ -49,6 +49,14 @@ var sandbox = {
   XMLHttpRequest: FakeXHR,
   setTimeout: function () { return 0; }
 };
+// Node 0.10 copies the sandbox globals when the context is created.
+var steps = [], stream;
+sandbox.PalmSystem = {};
+sandbox.EventSource = function () {
+  stream = this;
+  this.readyState = 1;
+  this.close = function () { this.readyState = 2; };
+};
 sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
@@ -59,13 +67,6 @@ routes['GET /api/home/catalogue'] = { body: { ok: true, layout: { wheelDirection
 var wheelDirection;
 G.catalogue(function (err, cat) { wheelDirection = cat.wheelDirection; });
 assert.strictEqual(wheelDirection, 'vertical');
-var steps = [], stream;
-sandbox.PalmSystem = {};
-sandbox.EventSource = function () {
-  stream = this;
-  this.readyState = 1;
-  this.close = function () { this.readyState = 2; };
-};
 G.onWheel(function (step, direction) { steps.push([step, direction]); });
 stream.onmessage({ data: '1' });
 listeners.mousewheel({ wheelDelta: -120, preventDefault: function () {} });
@@ -75,13 +76,12 @@ listeners.visibilitychange();
 assert.strictEqual(stream.readyState, 2);
 stream.onmessage({ data: '1' });
 sandbox.document.hidden = false;
-sandbox.EventSource = null;
 listeners.visibilitychange();
+stream.readyState = 0;
 listeners.mousewheel({ wheelDelta: 120, preventDefault: function () {} });
 G.onWheel(null);
 listeners.mousewheel({ wheelDelta: -120 });
-assert.deepEqual(steps, [[1, 'vertical'], [-1, 'vertical']], 'ignore stale turns and use the browser without a stream');
-
+assert.deepEqual(steps, [[1, 'vertical'], [-1, 'vertical']], 'ignore stale turns and use the browser while reconnecting');
 
 // 1. Weather unconfigured -> (null, null)
 routes['GET /api/home/weather'] = { status: 200, body: { ok: false } };
