@@ -45,6 +45,7 @@ var allowedFn = function () { return false; };
 var keyedFn = function () { return false; };
 var onFn = function () { return true; };
 var existsFn = function (p) { return fs.existsSync(p); };
+var scopesFn = function (kind, signal, cb) { cb({ ok: false, reason: 'unsupported' }); };
 var settleMs = SETTLE_MS;
 var Subscription = luna.Subscription;
 var sub = null, runSub = null, running = null, settleTimer = null, restartTimer = null;
@@ -163,6 +164,23 @@ function read(cb) {
     }
     if (!port) return done(null);
     pictureFn('input', port, function (pic) { done(pic && pic.ok !== false ? pic : null); });
+  });
+}
+
+/*
+ * A scope of the displayed picture (lib/scopes) for the overlay's scope views:
+ * cb({ ok, kind, data, signal }) or { ok: false, reason }. The signal's HDR
+ * type and colorimetry are read first, as they pick the transfer and primaries.
+ */
+function scope(kind, cb) {
+  read(function (r) {
+    if (!r.ok) return cb({ ok: false, reason: 'failed' });
+    // A saver or a dark screen is no picture to measure, and the page closes there.
+    if (r.screenSaver || !r.on) return cb({ ok: false, reason: 'off' });
+    scopesFn(kind, { hdr: r.signal.hdr, colorimetry: r.signal.colorimetry }, function (out) {
+      out.signal = { hdr: r.signal.hdr, colorimetry: r.signal.colorimetry };
+      cb(out);
+    });
   });
 }
 
@@ -332,7 +350,7 @@ function configure(patch, cb) {
 
 /*
  * opts: luna, stateDir, stats(cb), picture(kind, port, cb), app(action, cb),
- * allowed(), keyed() whether a remote key opens the overlay, on() whether the
+ * scopes(kind, signal, cb) (lib/scopes), allowed(), keyed() whether a remote key opens the overlay, on() whether the
  * TV is on, exists(path), settleMs, Subscription.
  */
 function init(opts) {
@@ -352,6 +370,7 @@ function init(opts) {
   if (typeof opts.keyed === 'function') keyedFn = opts.keyed;
   if (typeof opts.on === 'function') onFn = opts.on;
   if (typeof opts.exists === 'function') existsFn = opts.exists;
+  if (typeof opts.scopes === 'function') scopesFn = opts.scopes;
   if (typeof opts.settleMs === 'number') settleMs = opts.settleMs;
   if (opts.Subscription) Subscription = opts.Subscription;
 }
@@ -362,6 +381,7 @@ module.exports = {
   poke: poke,
   reconcile: reconcile,
   read: read,
+  scope: scope,
   open: open,
   configure: configure,
   settings: settings,
