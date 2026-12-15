@@ -671,7 +671,8 @@ function renderHome() {
     wakeSel.disabled = !homeWritable();
   }
   // Fading, as Picture details.
-  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows']].forEach(([id, field]) => {
+  [['home-fade', 'fade'], ['home-rows-bottom', 'rowsBottom'], ['home-center-rows', 'centerRows'],
+    ['home-instant-language', 'instantLanguage']].forEach(([id, field]) => {
     const row = q(id + '-row');
     if (row) row.hidden = !st.supported.ok;
     const btn = q(id);
@@ -2808,6 +2809,10 @@ function homeReopenWake(value) {
 
 function homeRowsBottom() {
   homeSaveLayout({ rowsBottom: homeLayout.rowsBottom !== true });
+}
+
+function homeInstantLanguage() {
+  homeSaveLayout({ instantLanguage: homeLayout.instantLanguage !== true });
 }
 
 function homeCenterRows() {

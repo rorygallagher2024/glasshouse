@@ -323,6 +323,33 @@ function statsBody() {
   console.log('  ✓ Glasshouse Bar formats 12-hour and 24-hour time from the server setting (#1855)');
 })();
 
+(function () {
+  var changes = 0;
+  var rejected = false;
+  function Subscription(uri, payload, appId, handlers) {
+    assert.strictEqual(uri, 'com.webos.settingsservice/getSystemSettings');
+    assert.deepEqual(payload, { keys: ['localeInfo'], subscribe: true });
+    this.handlers = handlers;
+    this.start = function () {};
+  }
+  clock.init({ Subscription: Subscription });
+  var sub = clock.watchLocale(function () { changes++; }, function () { rejected = true; });
+  function report(ui) {
+    sub.handlers.message({ settings: { localeInfo: { locales: { UI: ui } } } });
+  }
+  report('en-GB');
+  report('de-DE');
+  report('de-DE');
+  assert.strictEqual(clock.qtLocale(), 'de_DE');
+  assert.strictEqual(changes, 2);
+  report('en-GB');
+  assert.strictEqual(changes, 3);
+  assert.strictEqual(rejected, false);
+  sub.handlers.message({ subscribed: false });
+  assert.strictEqual(rejected, true);
+  assert.strictEqual(clock.qtLocale(), 'en_GB');
+})();
+
 try { fs.unlinkSync(CFG); } catch (e) {}
 try { fs.unlinkSync(SRC); } catch (e) {}
 try { fs.rmdirSync(SRC_DIR); } catch (e) {}

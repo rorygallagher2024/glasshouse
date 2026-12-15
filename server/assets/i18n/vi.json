@@ -930,6 +930,8 @@
  "home.rowUp": {"text": "Chuyển hàng lên", "from": "Row up"},
  "home.rowsBottom": {"text": "Đặt các hàng sát cạnh dưới", "from": "Rows along the bottom"},
  "home.rowsBottomDesc": {"text": "Các hàng ứng dụng và đầu vào nằm dọc cạnh dưới màn hình giống Màn hình chính của LG, thay vì ở giữa.", "from": "The rows of apps and inputs sit along the bottom of the screen, as on LG’s Home, rather than in the middle."},
+ "home.instantLanguage": {"text": "Áp dụng ngay thay đổi ngôn ngữ", "from": "Follow language changes immediately"},
+ "home.instantLanguageDesc": {"text": "Màn hình chính thường kiểm tra ngôn ngữ menu TV khoảng một lần mỗi phút. Cập nhật nhanh hơn sẽ dùng thêm bộ nhớ khi màn hình chính hiển thị (khoảng 0,3 MB trên LG CX).", "from": "Home normally checks the TV’s menu language about once a minute. Faster updates use extra memory while Home is visible (about 0.3 MB on an LG CX)."},
  "home.centerRows": {"text": "Căn giữa các hàng", "from": "Centre the rows"},
  "home.centerRowsDesc": {"text": "Ứng dụng và đầu vào của một hàng vừa với màn hình nằm ở giữa thay vì bắt đầu từ bên trái. Hàng dài hơn vẫn bắt đầu từ bên trái.", "from": "The apps and inputs of a row that fits on the screen sit in the middle of it, rather than from the left. A longer row still starts at the left."},
  "home.clockPosition": {"text": "Vị trí đồng hồ", "from": "Clock position"},

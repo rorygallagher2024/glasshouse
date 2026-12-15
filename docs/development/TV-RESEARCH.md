@@ -1185,6 +1185,8 @@ locale stays `en_US` whatever the TV's menu language: on an OLED77C64LA
 `category: "option"` gave an answer without `localeInfo`, and the dates stayed
 English until the key was asked for without a category.
 
+On an LG CX (webOS 5.6.2), subscribing to `localeInfo` without a category reported menu language changes within 205 ms including SSH. The same language can arrive twice. The idle `luna-send` listener used 329–330 KiB proportional set size.
+
 ## Home input titles (G3, webOS 9.2.2)
 
 HDMI launch points added by Glasshouse are bookmarks with `systemApp: false`.

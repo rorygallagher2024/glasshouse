@@ -18,6 +18,7 @@
 var STALE_MS = 60000;
 
 var lunaFn = null;
+var Subscription = null;
 /** @type {function(boolean): void} */
 var onChangeFn = function () {};
 var is12 = false;
@@ -28,6 +29,7 @@ var uiLocale = '';
 function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna || null;
+  Subscription = opts.Subscription || null;
   onChangeFn = opts.onChange || function () {};
   is12 = false;
   readAt = 0;
@@ -92,15 +94,36 @@ function hour12() {
 // cb(true) once localeInfo.locales.UI has been read from this payload.
 function readLocale(payload, cb) {
   lunaFn('com.webos.settingsservice/getSystemSettings', payload, function (l) {
-    var locales = l && l.settings && l.settings.localeInfo && l.settings.localeInfo.locales;
-    var ui = locales && typeof locales.UI === 'string' ? locales.UI : '';
-    if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,4})*$/.test(ui)) return cb(false);
-    if (ui !== uiLocale) {
-      uiLocale = ui;
-      onChangeFn(is12);
-    }
-    cb(true);
+    cb(acceptLocale(l));
   });
+}
+
+function acceptLocale(reply) {
+  var info = reply && reply.settings && reply.settings.localeInfo;
+  var ui = info && info.locales && info.locales.UI;
+  if (typeof ui !== 'string' || !/^[a-z]{2,3}(-[A-Za-z0-9]{2,4})*$/.test(ui)) return false;
+  if (ui !== uiLocale) {
+    uiLocale = ui;
+    onChangeFn(is12);
+  }
+  return true;
+}
+
+// Some TVs repeat the same locale, including after a change back.
+function watchLocale(changed, unavailable) {
+  if (!Subscription) return null;
+  var sub = new Subscription('com.webos.settingsservice/getSystemSettings',
+    { keys: ['localeInfo'], subscribe: true }, null, {});
+  sub.handlers.message = function (reply) {
+    var previous = uiLocale;
+    if (!reply || reply.returnValue === false || reply.subscribed === false || !acceptLocale(reply)) {
+      return unavailable();
+    }
+    if (previous !== uiLocale) changed();
+  };
+  sub.handlers.close = unavailable;
+  sub.start();
+  return sub;
 }
 
 function qtLocale() {
@@ -113,5 +136,6 @@ module.exports = {
   refresh: refresh,
   set: set,
   hour12: hour12,
+  watchLocale: watchLocale,
   qtLocale: qtLocale
 };

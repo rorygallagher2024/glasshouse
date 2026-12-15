@@ -86,6 +86,8 @@ stream while Glasshouse Home is in front with the pointer off, or while
 Minimal or a launcher using `Glasshouse.onWheel` is in front. It does
 not inject keys into other apps.
 
+With **Follow language changes immediately** enabled, visible Glasshouse Home subscribes to the TV’s menu language through a local event stream. Hiding Home releases the listener. The choice is saved with the Home layout.
+
 ## Files and startup
 
 | Change | Where | Undone by |

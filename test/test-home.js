@@ -4556,6 +4556,21 @@ step('snow is off until In December, When it snows or Always is chosen, and save
   });
 });
 
+step('immediate language changes are opt-in and survive other layout edits', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().instantLanguage, false);
+  home.setLayout({ instantLanguage: true }, function (r) {
+    assert.strictEqual(r.layout.instantLanguage, true);
+    home.setLayout({ rowsBottom: true }, function (next) {
+      assert.strictEqual(next.layout.instantLanguage, true);
+      home.setLayout({ instantLanguage: false }, function (off) {
+        assert.strictEqual(off.layout.instantLanguage, false);
+        done();
+      });
+    });
+  });
+});
+
 step('the rows are centred only when switched on, and saved', function (done) {
   start(null);
   assert.strictEqual(home.layout().centerRows, false);
