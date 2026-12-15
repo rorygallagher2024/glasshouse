@@ -343,12 +343,17 @@ function configure(patch, cb) {
     if (BACKGROUNDS.indexOf(patch.background) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badBackground', 'Background must be black or glass.') });
     next.background = patch.background;
   }
-  var picks = [['pitch', PITCHES], ['colour', COLOURS], ['thickness', THICKNESSES], ['aspect', ASPECTS]];
+  var picks = [
+    { key: 'pitch', allowed: PITCHES },
+    { key: 'colour', allowed: COLOURS },
+    { key: 'thickness', allowed: THICKNESSES },
+    { key: 'aspect', allowed: ASPECTS }
+  ];
   for (var i = 0; i < picks.length; i++) {
-    var key = picks[i][0];
-    if (patch[key] === undefined) continue;
-    if (picks[i][1].indexOf(patch[key]) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badMarker', 'The marker setting {key} is not one of {values}.', { key: key, values: picks[i][1].join(', ') }) });
-    next[key] = patch[key];
+    var choice = picks[i];
+    if (patch[choice.key] === undefined) continue;
+    if (choice.allowed.indexOf(patch[choice.key]) === -1) return cb({ ok: false, error: msg('srv.signalInfo.badMarker', 'The marker setting {key} is not one of {values}.', { key: choice.key, values: choice.allowed.join(', ') }) });
+    next[choice.key] = patch[choice.key];
   }
   MARKER_FLAGS.forEach(function (flag) {
     if (typeof patch[flag] === 'boolean') next[flag] = patch[flag];
