@@ -48,27 +48,27 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 
 /*
  * Snow (layout.snow): flakes over the whole view, the rows included, gone
- * while a channel, the guide or a panel is up. Each flake is a column as tall
- * as the screen with its flake at the foot, slid from a screen above to just
- * below it while it sways, in one transform the compositor runs without the
- * page's script. Nearer flakes are bigger, brighter and faster. Held still
- * under the screen saver. Measured on a C6 (webOS 11.1): a fall and a sway
- * animated apart, 84 layers, stuttered; so did flakes behind the rows once
- * snow had settled on the tiles, each tile over a moving flake a layer.
+ * while a channel, the guide or a panel is up. Each flake is a small dot that
+ * moves itself down the screen while it sways, as Home Assistant's winter
+ * mode does, in a transform the compositor can run without the page's
+ * script. Nearer flakes are bigger, brighter and faster. They are taken off
+ * the page while it does not fall, under the screen saver and while Home is
+ * hidden. Measured on a C6 (webOS 11.1): a fall and a sway animated apart,
+ * 84 layers, stuttered; so did flakes behind the rows once snow had settled
+ * on the tiles, and with a column as tall as the screen for each flake, its
+ * dot at the foot.
  */
 #snow{position:absolute;left:0;top:0;right:0;bottom:0;z-index:3;overflow:hidden;pointer-events:none;display:none}
 .snow #snow{display:block}
 .snow.playing #snow,.snow.guiding #snow,.snow.adding #snow,.snow.finding #snow,.snow.folder #snow,.snow.recents #snow,.snow.arranging #snow{display:none}
-#snow b{position:absolute;top:0;height:100%;will-change:transform;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
+#snow b{position:absolute;top:0;border-radius:50%;background:#fff;-webkit-animation:snowfall linear infinite;animation:snowfall linear infinite}
 #snow b.wide{-webkit-animation-name:snowfallwide;animation-name:snowfallwide}
-#snow i{position:absolute;bottom:0;left:0;border-radius:50%;background:#fff}
-#snow i.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
-#snow i.far{background:#dfe8f5}
-.resting #snow b{-webkit-animation-play-state:paused;animation-play-state:paused}
-@-webkit-keyframes snowfall{0%{-webkit-transform:translate3d(0,-100%,0)}20%{-webkit-transform:translate3d(14px,-79%,0)}40%{-webkit-transform:translate3d(-10px,-58%,0)}60%{-webkit-transform:translate3d(12px,-37%,0)}80%{-webkit-transform:translate3d(-14px,-16%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
-@keyframes snowfall{0%{transform:translate3d(0,-100%,0)}20%{transform:translate3d(14px,-79%,0)}40%{transform:translate3d(-10px,-58%,0)}60%{transform:translate3d(12px,-37%,0)}80%{transform:translate3d(-14px,-16%,0)}100%{transform:translate3d(0,4%,0)}}
-@-webkit-keyframes snowfallwide{0%{-webkit-transform:translate3d(0,-100%,0)}25%{-webkit-transform:translate3d(-34px,-74%,0)}50%{-webkit-transform:translate3d(28px,-48%,0)}75%{-webkit-transform:translate3d(-30px,-22%,0)}100%{-webkit-transform:translate3d(0,4%,0)}}
-@keyframes snowfallwide{0%{transform:translate3d(0,-100%,0)}25%{transform:translate3d(-34px,-74%,0)}50%{transform:translate3d(28px,-48%,0)}75%{transform:translate3d(-30px,-22%,0)}100%{transform:translate3d(0,4%,0)}}
+#snow b.near{box-shadow:0 0 6px rgba(255,255,255,.7)}
+#snow b.far{background:#dfe8f5}
+@-webkit-keyframes snowfall{0%{-webkit-transform:translate(0,-5vh)}20%{-webkit-transform:translate(14px,17vh)}40%{-webkit-transform:translate(-10px,39vh)}60%{-webkit-transform:translate(12px,61vh)}80%{-webkit-transform:translate(-14px,83vh)}100%{-webkit-transform:translate(0,105vh)}}
+@keyframes snowfall{0%{transform:translate(0,-5vh)}20%{transform:translate(14px,17vh)}40%{transform:translate(-10px,39vh)}60%{transform:translate(12px,61vh)}80%{transform:translate(-14px,83vh)}100%{transform:translate(0,105vh)}}
+@-webkit-keyframes snowfallwide{0%{-webkit-transform:translate(0,-5vh)}25%{-webkit-transform:translate(-34px,22vh)}50%{-webkit-transform:translate(28px,50vh)}75%{-webkit-transform:translate(-30px,77vh)}100%{-webkit-transform:translate(0,105vh)}}
+@keyframes snowfallwide{0%{transform:translate(0,-5vh)}25%{transform:translate(-34px,22vh)}50%{transform:translate(28px,50vh)}75%{transform:translate(-30px,77vh)}100%{transform:translate(0,105vh)}}
 /*
  * Snow settling on the tiles (layout.snowSettle): on each app's icon, card
  * or tile, a step deeper (snowd1 to snowd4) for each minute and a bit it
@@ -77,10 +77,13 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
  * cap. A tile's row hides what is more than 6px above it (.wrap), so the snow
  * sits on an app's icon, inside the tile's padding, and only 5px above any
  * other tile, reaching 10px into its padding. Every third tile has clumps of
- * its own. No filter or transform on them: a drop shadow on each made the
- * falling flakes stutter on a C6 (webOS 11.1).
+ * its own. Each is a layer of its own, painted once: painted with the rows,
+ * the caps took a C6 (webOS 11.1) from 225 to 140 frames in 5 s, flakes or
+ * none (tv.sh frames snow). No filter on them: a drop shadow on each made the
+ * falling flakes stutter there.
  */
 .tile:before{content:'';position:absolute;z-index:2;pointer-events:none;height:15px;top:-5px;left:6px;right:6px;opacity:0;border-radius:8px 8px 1px 1px/100% 100% 1px 1px;
+  -webkit-transform:translateZ(0);transform:translateZ(0);
   -webkit-transition:opacity 3s ease;transition:opacity 3s ease}
 .snowd1 .tile:before,.snowd2 .tile:before,.snowd3 .tile:before,.snowd4 .tile:before{opacity:1}
 /* An app's cap lies on its icon or card, whatever the drift above says (where the tile itself is not drawn). */
@@ -88,33 +91,31 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .cards #rows .tile.app:before{width:282px;margin-left:-141px;top:1px}
 /* Alternative View draws each app as a tile of its own: its snow lies along the tile's top, as on any other. */
 .alternative #rows .tile.app:before{left:6px;right:6px;width:auto;margin-left:0;top:-5px;height:15px}
-/* Snow comes as a few small clumps, which grow and run together into a cap. */
-.snowd1 .tile:before{background:radial-gradient(ellipse 7% 41% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 7% 48% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
-.snowd2 .tile:before{background:radial-gradient(ellipse 13% 51% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 47% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 57% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
-.snowd3 .tile:before{background:radial-gradient(ellipse 15% 82% at 12% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 13% 83% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 15% 68% at 18% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 66% at 25% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 86% at 74% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 75% at 89% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
-.snowd4 .tile:before{background:radial-gradient(ellipse 22% 91% at 12% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 85% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 98% at 18% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 90% at 25% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 99% at 47% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 96% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 90% at 74% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 93% at 89% 100%,#fff 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
-.snowd1 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 10% 37% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 9% 50% at 94% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
-.snowd2 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 15% 68% at 15% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 12% 62% at 49% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 64% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 69% at 91% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
-.snowd3 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 14% 77% at 15% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 80% at 46% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 79% at 49% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 73% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 78% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 78% at 94% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
-.snowd4 .tile:nth-child(3n+1):before{background:radial-gradient(ellipse 21% 87% at 15% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 85% at 46% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 87% at 49% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 98% at 50% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 89% at 77% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 93% at 79% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 84% at 91% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 22% 97% at 94% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
-.snowd1 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 8% 38% at 30% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 36% at 87% 100%,#fff 94%,rgba(255,255,255,0) 100%)}
-.snowd2 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 10% 61% at 13% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 10% 56% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 11% 70% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 12% 69% at 67% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%)}
-.snowd3 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 16% 74% at 13% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 14% 68% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 73% at 30% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 87% at 56% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 65% at 67% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 76% at 87% 100%,#fff 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 78%,#eef3f9 80%)}
-.snowd4 .tile:nth-child(3n+2):before{background:radial-gradient(ellipse 15% 96% at 13% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 16% 88% at 14% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 17% 91% at 19% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 100% at 30% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 87% at 56% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 18% 86% at 57% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 20% 80% at 67% 100%,#fff 94%,rgba(255,255,255,0) 100%),radial-gradient(ellipse 19% 95% at 87% 100%,#f2f6fb 94%,rgba(255,255,255,0) 100%),linear-gradient(to bottom,rgba(242,246,251,0) 58%,#eef3f9 60%)}
+/* Snow comes as a few small clumps, which grow and run together into a cap: an image each, which a browser
+   paints far more cheaply than the radial gradients the clumps were first drawn with. */
+.snowd1 .tile:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='47' cy='20' rx='7' ry='8.2' fill='%23fff'/%3E%3Cellipse cx='56' cy='20' rx='7' ry='9.6' fill='%23f2f6fb'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd2 .tile:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='12' cy='20' rx='13' ry='10.2' fill='%23fff'/%3E%3Cellipse cx='15' cy='20' rx='11' ry='14' fill='%23fff'/%3E%3Cellipse cx='47' cy='20' rx='14' ry='13.6' fill='%23f2f6fb'/%3E%3Cellipse cx='89' cy='20' rx='10' ry='11.4' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd3 .tile:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='12' cy='20' rx='15' ry='16.4' fill='%23fff'/%3E%3Cellipse cx='15' cy='20' rx='13' ry='16.6' fill='%23fff'/%3E%3Cellipse cx='18' cy='20' rx='15' ry='13.6' fill='%23fff'/%3E%3Cellipse cx='25' cy='20' rx='17' ry='13.2' fill='%23fff'/%3E%3Cellipse cx='74' cy='20' rx='16' ry='17.2' fill='%23f2f6fb'/%3E%3Cellipse cx='89' cy='20' rx='19' ry='15' fill='%23f2f6fb'/%3E%3Crect x='0' y='16' width='100' height='4' fill='%23eef3f9'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd4 .tile:before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='12' cy='20' rx='22' ry='18.2' fill='%23f2f6fb'/%3E%3Cellipse cx='15' cy='20' rx='18' ry='17' fill='%23fff'/%3E%3Cellipse cx='18' cy='20' rx='16' ry='19.6' fill='%23f2f6fb'/%3E%3Cellipse cx='25' cy='20' rx='22' ry='18' fill='%23f2f6fb'/%3E%3Cellipse cx='47' cy='20' rx='19' ry='19.8' fill='%23fff'/%3E%3Cellipse cx='56' cy='20' rx='16' ry='19.2' fill='%23f2f6fb'/%3E%3Cellipse cx='74' cy='20' rx='17' ry='18' fill='%23fff'/%3E%3Cellipse cx='89' cy='20' rx='22' ry='18.6' fill='%23fff'/%3E%3Crect x='0' y='12' width='100' height='8' fill='%23eef3f9'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd1 .tile:nth-child(3n+1):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='77' cy='20' rx='10' ry='7.4' fill='%23fff'/%3E%3Cellipse cx='94' cy='20' rx='9' ry='10' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd2 .tile:nth-child(3n+1):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='15' cy='20' rx='15' ry='13.6' fill='%23f2f6fb'/%3E%3Cellipse cx='49' cy='20' rx='12' ry='12.4' fill='%23f2f6fb'/%3E%3Cellipse cx='79' cy='20' rx='10' ry='12.8' fill='%23f2f6fb'/%3E%3Cellipse cx='91' cy='20' rx='11' ry='13.8' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd3 .tile:nth-child(3n+1):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='15' cy='20' rx='14' ry='15.4' fill='%23f2f6fb'/%3E%3Cellipse cx='46' cy='20' rx='19' ry='16' fill='%23fff'/%3E%3Cellipse cx='49' cy='20' rx='14' ry='15.8' fill='%23f2f6fb'/%3E%3Cellipse cx='77' cy='20' rx='17' ry='14.6' fill='%23fff'/%3E%3Cellipse cx='79' cy='20' rx='19' ry='15.6' fill='%23f2f6fb'/%3E%3Cellipse cx='94' cy='20' rx='18' ry='15.6' fill='%23f2f6fb'/%3E%3Crect x='0' y='16' width='100' height='4' fill='%23eef3f9'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd4 .tile:nth-child(3n+1):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='15' cy='20' rx='21' ry='17.4' fill='%23fff'/%3E%3Cellipse cx='46' cy='20' rx='16' ry='17' fill='%23fff'/%3E%3Cellipse cx='49' cy='20' rx='18' ry='17.4' fill='%23fff'/%3E%3Cellipse cx='50' cy='20' rx='22' ry='19.6' fill='%23fff'/%3E%3Cellipse cx='77' cy='20' rx='19' ry='17.8' fill='%23fff'/%3E%3Cellipse cx='79' cy='20' rx='17' ry='18.6' fill='%23f2f6fb'/%3E%3Cellipse cx='91' cy='20' rx='20' ry='16.8' fill='%23fff'/%3E%3Cellipse cx='94' cy='20' rx='22' ry='19.4' fill='%23f2f6fb'/%3E%3Crect x='0' y='12' width='100' height='8' fill='%23eef3f9'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd1 .tile:nth-child(3n+2):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='30' cy='20' rx='8' ry='7.6' fill='%23f2f6fb'/%3E%3Cellipse cx='87' cy='20' rx='11' ry='7.2' fill='%23fff'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd2 .tile:nth-child(3n+2):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='13' cy='20' rx='10' ry='12.2' fill='%23fff'/%3E%3Cellipse cx='14' cy='20' rx='10' ry='11.2' fill='%23f2f6fb'/%3E%3Cellipse cx='56' cy='20' rx='11' ry='14' fill='%23f2f6fb'/%3E%3Cellipse cx='67' cy='20' rx='12' ry='13.8' fill='%23f2f6fb'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd3 .tile:nth-child(3n+2):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='13' cy='20' rx='16' ry='14.8' fill='%23fff'/%3E%3Cellipse cx='14' cy='20' rx='14' ry='13.6' fill='%23f2f6fb'/%3E%3Cellipse cx='30' cy='20' rx='18' ry='14.6' fill='%23f2f6fb'/%3E%3Cellipse cx='56' cy='20' rx='19' ry='17.4' fill='%23fff'/%3E%3Cellipse cx='67' cy='20' rx='17' ry='13' fill='%23fff'/%3E%3Cellipse cx='87' cy='20' rx='17' ry='15.2' fill='%23fff'/%3E%3Crect x='0' y='16' width='100' height='4' fill='%23eef3f9'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.snowd4 .tile:nth-child(3n+2):before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cellipse cx='13' cy='20' rx='15' ry='19.2' fill='%23f2f6fb'/%3E%3Cellipse cx='14' cy='20' rx='16' ry='17.6' fill='%23f2f6fb'/%3E%3Cellipse cx='19' cy='20' rx='17' ry='18.2' fill='%23fff'/%3E%3Cellipse cx='30' cy='20' rx='20' ry='20' fill='%23fff'/%3E%3Cellipse cx='56' cy='20' rx='18' ry='17.4' fill='%23f2f6fb'/%3E%3Cellipse cx='57' cy='20' rx='18' ry='17.2' fill='%23f2f6fb'/%3E%3Cellipse cx='67' cy='20' rx='20' ry='16' fill='%23fff'/%3E%3Cellipse cx='87' cy='20' rx='19' ry='19' fill='%23f2f6fb'/%3E%3Crect x='0' y='12' width='100' height='8' fill='%23eef3f9'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 /*
  * Icicles (icy): under each app's icon or card once the snow lies two steps
- * deep and the weather on Home is -5 degrees or colder: a ledge of ice with
- * thin icicles of uneven length, faded in at its edge, hanging into the gap above
+ * deep and the weather on Home is -5 degrees or colder: an image of a ledge
+ * of ice with thin icicles of uneven length, faded in at its edge, hanging into the gap above
  * the app's name (12px, 8px in Alternative View), and short of it.
  */
 #rows .tile.app:after{content:'';position:absolute;z-index:2;pointer-events:none;left:50%;top:126px;width:108px;height:11px;margin-left:-54px;
-  background:-webkit-linear-gradient(top,rgba(240,248,255,.95),rgba(180,214,245,.55));background:linear-gradient(to bottom,rgba(240,248,255,.95),rgba(180,214,245,.55));
-  -webkit-clip-path:polygon(0 0,100% 0,100% 15%,97% 15%,95% 45%,93% 15%,89.8% 15%,87% 90%,84.2% 15%,80.8% 15%,79% 35%,77.2% 15%,72.6% 15%,70% 75%,67.4% 15%,63% 15%,61% 50%,59% 15%,55% 15%,52% 95%,49% 15%,46% 15%,44% 30%,42% 15%,35.5% 15%,33% 80%,30.5% 15%,25.8% 15%,24% 40%,22.2% 15%,17.8% 15%,15% 100%,12.2% 15%,8.2% 15%,6% 55%,3.8% 15%,0 15%);
-  clip-path:polygon(0 0,100% 0,100% 15%,97% 15%,95% 45%,93% 15%,89.8% 15%,87% 90%,84.2% 15%,80.8% 15%,79% 35%,77.2% 15%,72.6% 15%,70% 75%,67.4% 15%,63% 15%,61% 50%,59% 15%,55% 15%,52% 95%,49% 15%,46% 15%,44% 30%,42% 15%,35.5% 15%,33% 80%,30.5% 15%,25.8% 15%,24% 40%,22.2% 15%,17.8% 15%,15% 100%,12.2% 15%,8.2% 15%,6% 55%,3.8% 15%,0 15%);
+  -webkit-transform:translateZ(0);transform:translateZ(0);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f0f8ff' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23b4d6f5' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='0,0 100,0 100,15 97,15 95,45 93,15 89.8,15 87,90 84.2,15 80.8,15 79,35 77.2,15 72.6,15 70,75 67.4,15 63,15 61,50 59,15 55,15 52,95 49,15 46,15 44,30 42,15 35.5,15 33,80 30.5,15 25.8,15 24,40 22.2,15 17.8,15 15,100 12.2,15 8.2,15 6,55 3.8,15 0,15' fill='url%28%23g%29'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat;
   opacity:0;-webkit-transition:opacity 8s ease;transition:opacity 8s ease}
-#rows .tile.app:nth-child(2n):after{
-  -webkit-clip-path:polygon(0 0,100% 0,100% 15%,96.6% 15%,94% 70%,91.4% 15%,87% 15%,85% 50%,83% 15%,78.6% 15%,76% 80%,73.4% 15%,68.8% 15%,67% 40%,65.2% 15%,60.8% 15%,58% 90%,55.2% 15%,51.4% 15%,49% 65%,46.6% 15%,42.8% 15%,41% 30%,39.2% 15%,33% 15%,30% 100%,27% 15%,24% 15%,22% 55%,20% 15%,14.6% 15%,12% 85%,9.4% 15%,6% 15%,4% 40%,2% 15%,0 15%);
-  clip-path:polygon(0 0,100% 0,100% 15%,96.6% 15%,94% 70%,91.4% 15%,87% 15%,85% 50%,83% 15%,78.6% 15%,76% 80%,73.4% 15%,68.8% 15%,67% 40%,65.2% 15%,60.8% 15%,58% 90%,55.2% 15%,51.4% 15%,49% 65%,46.6% 15%,42.8% 15%,41% 30%,39.2% 15%,33% 15%,30% 100%,27% 15%,24% 15%,22% 55%,20% 15%,14.6% 15%,12% 85%,9.4% 15%,6% 15%,4% 40%,2% 15%,0 15%)}
+#rows .tile.app:nth-child(2n):after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23f0f8ff' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23b4d6f5' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='0,0 100,0 100,15 96.6,15 94,70 91.4,15 87,15 85,50 83,15 78.6,15 76,80 73.4,15 68.8,15 67,40 65.2,15 60.8,15 58,90 55.2,15 51.4,15 49,65 46.6,15 42.8,15 41,30 39.2,15 33,15 30,100 27,15 24,15 22,55 20,15 14.6,15 12,85 9.4,15 6,15 4,40 2,15 0,15' fill='url%28%23g%29'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 #rows .tile.app:nth-child(3n):after{-webkit-transition-delay:30s;transition-delay:30s}
 .cards #rows .tile.app:after{top:167px;width:240px;margin-left:-120px}
 /* Alternative View: a 100px icon 12px down, its name 8px under it. */
@@ -1102,6 +1103,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var cl = document.documentElement.classList;
     if (on === cl.contains('resting')) return;
     cl.toggle('resting', on);
+    syncSnowFlakes();
     // Covered, the page is not hidden (webOS 4 keeps it running behind the app
     // in front), so the live preview and the animated background stop here as
     // well: under the screen saver the preview kept the tuner playing (#1209).
@@ -3448,6 +3450,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     var mode = layout && layout.snow;
     return mode === 'on' || (mode === 'december' && new Date().getMonth() === 11) || (mode === 'weather' && weatherSnows);
   }
+  // The flakes on the page only while they fall where they can be seen.
+  function syncSnowFlakes() {
+    var box = $('snow');
+    if (!box) return;
+    if (snowFalls() && !document.hidden && !document.documentElement.classList.contains('resting')) makeSnow();
+    else while (box.firstChild) box.removeChild(box.firstChild);
+  }
   function makeSnow() {
     var box = $('snow');
     if (!box || box.childNodes.length) return;
@@ -3459,18 +3468,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       // (webOS 11.1), many 33 to 67 ms apart with or without snow, and a slow
       // flake moves too little in one of those to be seen jumping.
       var fall = Math.round(34 - depth * 12 + Math.random() * 6);
-      var col = document.createElement('b');
-      if (Math.random() < 0.35) col.className = 'wide';
-      col.style.left = (Math.random() * 100).toFixed(2) + '%';
-      col.style.width = size + 'px';
-      col.style.webkitAnimationDuration = col.style.animationDuration = fall + 's';
-      col.style.webkitAnimationDelay = col.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
-      var flake = document.createElement('i');
-      flake.className = depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '';
+      var flake = document.createElement('b');
+      flake.className = (depth > 0.7 ? 'near' : depth < 0.3 ? 'far' : '') + (Math.random() < 0.35 ? ' wide' : '');
+      flake.style.left = (Math.random() * 100).toFixed(2) + '%';
       flake.style.width = flake.style.height = size + 'px';
       flake.style.opacity = (0.35 + depth * 0.55).toFixed(2);
-      col.appendChild(flake);
-      box.appendChild(col);
+      flake.style.webkitAnimationDuration = flake.style.animationDuration = fall + 's';
+      flake.style.webkitAnimationDelay = flake.style.animationDelay = '-' + (Math.random() * fall).toFixed(1) + 's';
+      box.appendChild(flake);
     }
   }
   /*
@@ -3478,14 +3483,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * each SNOW_SETTLE_MS it falls on Home, a step shallower for each
    * SNOW_MELT_MS it does not. It goes on settling under the screen saver,
    * which an OLED brings up after two minutes without a key, so it is deeper
-   * on the way back; leaving Home for an app, an input or a channel clears it.
+   * on the way back; leaving Home for an app, an input or a channel clears it,
+   * and so does switching Snow, or its settling, off.
    */
   var SNOW_DEEPEST = 4, SNOW_SETTLE_MS = 75000, SNOW_MELT_MS = 60000;
   var snowDepth = { level: 0, at: Date.now() };
   function settleSnow() {
     if (iptvAppMode) return false;
     var now = Date.now(), before = snowDepth.level;
-    if (document.hidden) {
+    if (document.hidden || !layout || !layout.snow || layout.snow === 'off' || layout.snowSettle === false) {
       snowDepth = { level: 0, at: now };
       return before !== 0;
     }
@@ -3501,10 +3507,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function snowClass() {
     settleSnow();
+    syncSnowFlakes();
     var depth = (snowDepth.level ? ' snowd' + snowDepth.level : '') + (weatherIcy && snowDepth.level >= 2 ? ' icy' : '');
-    if (!snowFalls()) return depth;
-    makeSnow();
-    return ' snow' + depth;
+    return (snowFalls() ? ' snow' : '') + depth;
   }
 
   function stageClass() {
@@ -6746,6 +6751,38 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     } catch (e) {}
   }
 
+  /*
+   * A probe (tv.sh frames snow): each name a rule that switches a part of the
+   * snow off or changes it, in a style element of its own since the page's
+   * and body's classes are rewritten. Reported with the frames of the beat it
+   * was on for the whole of.
+   */
+  var PROBE_RULES = {
+    nocaps: '.tile:before{display:none!important}',
+    noicicles: '.tile:after{display:none!important}',
+    noflakes: '#snow{display:none!important}',
+    halfflakes: '#snow b:nth-child(2n){display:none}',
+    plaincaps: '.tile:before{background:#fff!important}',
+    noshadow: '#now,.row h2,.tile{text-shadow:none!important}',
+    noglow: '#snow b.near{box-shadow:none!important}',
+    under: '#snow{z-index:0!important}',
+    flatcaps: '.tile:before,.tile:after{-webkit-transform:none!important;transform:none!important}'
+  };
+  var probeOn = '', probeWhole = '';
+  function applyProbe(names) {
+    names = names || '';
+    if (names === probeOn) { probeWhole = names; return; }
+    var el = $('probe');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'probe';
+      document.head.appendChild(el);
+    }
+    el.textContent = names.split(' ').map(function (n) { return PROBE_RULES[n] || ''; }).join('\n');
+    probeOn = names;
+    probeWhole = null;
+  }
+
   function stopTrace() {
     if (trace && trace.observer) trace.observer.disconnect();
     trace = null;
@@ -6765,7 +6802,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       req[k] = { n: s.n, avg: Math.round(s.ms / s.n), max: Math.round(s.max) };
     });
     var out = { frames: trace.frames, over33: trace.over33, over100: trace.over100, worst: Math.round(trace.worst), long: trace.long, fn: fn,
-      req: req, rebuilds: trace.rebuilds, rowsReplaced: trace.rowsReplaced, hist: trace.hist, errors: trace.errors };
+      req: req, rebuilds: trace.rebuilds, rowsReplaced: trace.rowsReplaced, hist: trace.hist, errors: trace.errors,
+      probe: probeWhole === null ? 'switching' : probeWhole || undefined };
     var fresh = freshTrace(trace.last);
     fresh.observer = trace.observer;
     // The frame loop and the observer hold the trace object itself.
@@ -6809,6 +6847,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         if (r.reload) return location.reload();
         if (r.trace && !trace) startTrace();
         else if (!r.trace && trace) stopTrace();
+        applyProbe(r.trace ? r.probe : '');
         var standalone = !!(data && data.supported && data.supported.standalone);
         // webOS 4: switched off, the standalone view closes itself, as Back
         // does, unless it was opened for the guide, which it keeps until left.
@@ -7107,7 +7146,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   setInterval(driftTick, DRIFT_STEP_MS);
   setInterval(function () { if (settleSnow()) stageClass(); }, 30000);
   // Gone from the tiles at once on leaving Home, not melting away on the way back.
-  document.addEventListener('visibilitychange', function () { if (settleSnow()) stageClass(); });
+  document.addEventListener('visibilitychange', function () {
+    syncSnowFlakes();
+    if (settleSnow()) stageClass();
+  });
 })();
 </script>
 </body>
