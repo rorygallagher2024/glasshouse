@@ -827,7 +827,7 @@ haBar.init({
 // No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
 scopes.init({
   luna: luna,
-  blocked: scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, collectStats: telemetry.collectStats })
+  blocked: scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, receiverMap: telemetry.hdmiReceiverMap, hdmiSignal: telemetry.getHdmiSignal })
 });
 signalInfo.init({
   luna: luna,

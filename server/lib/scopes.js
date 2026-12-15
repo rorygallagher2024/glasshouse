@@ -301,15 +301,17 @@ function read(kind, signal, cb) {
  * ('unverified'). Protected video captures black and is never captured: only
  * an HDMI input with no HDCP link is shown; an app's video, or any source under
  * HDCP, may be protected. deps: piccap, huesync (status(cb, fresh)), luna,
- * signalFormat(videooutput reply), collectStats(cb).
+ * signalFormat(videooutput reply), receiverMap(cb), hdmiSignal(input, map).
  */
 function guard(deps) {
   return function (cb) {
     deps.piccap.status(function (pc) {
       deps.huesync.status(function (hs) {
-        // Absent (null) is clear; present but not freshly read is unknown.
+        // Clear only where the app is confirmed not installed: an installed one
+        // with no valid status (a first read that timed out) may be capturing.
         if (pc && pc.running) return cb('piccap');
         if (hs && hs.streaming) return cb('huesync');
+        if ((!pc && deps.piccap.isInstalled()) || (!hs && deps.huesync.isInstalled())) return cb('unverified');
         if ((pc && pc.fresh !== true) || (hs && hs.fresh !== true)) return cb('unverified');
         deps.luna('com.webos.service.videooutput/getStatus', {}, function (vo) {
           var format = vo && vo.returnValue !== false ? deps.signalFormat(vo) : null;
@@ -317,12 +319,17 @@ function guard(deps) {
           if (format.game_mode) return cb('game');
           deps.luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
             var appId = fg && typeof fg.appId === 'string' ? fg.appId : '';
-            if (!/^com\.webos\.app\.hdmi\d+$/.test(appId)) return cb('protected');
-            deps.collectStats(function (stats) {
-              // The receiver's diagnostics must be of this input and say the
-              // link is not under HDCP; a receiver that reports none is unknown.
-              var diag = stats && stats.app_id === appId ? stats.hdmi_diag : null;
-              cb(diag && /^(HDCP0|None)$/i.test(String(diag.hdcp || '')) ? null : 'protected');
+            var input = /^com\.webos\.app\.hdmi(\d+)$/.exec(appId);
+            if (!input) return cb('protected');
+            // The HDCP state is read from this input's own receiver just now,
+            // not from cached stats, then the foreground is checked again.
+            deps.receiverMap(function (map) {
+              var found = deps.hdmiSignal(parseInt(input[1], 10), map);
+              var hdcp = found && found.diag ? found.diag.hdcp : null;
+              if (!/^(HDCP0|None)$/i.test(String(hdcp || ''))) return cb('protected');
+              deps.luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (again) {
+                cb(again && again.appId === appId ? null : 'protected');
+              });
             });
           });
         });

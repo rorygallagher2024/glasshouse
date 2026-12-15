@@ -86,14 +86,15 @@ assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'S
   var CLEAR = { app: 'hdmi2', app_id: 'com.webos.app.hdmi2', hdmi_diag: { hdcp: 'HDCP0' } };
   function guardWith(o) {
     return scopes.guard({
-      piccap: { status: function (cb, fresh) { freshAsked.push('piccap:' + fresh); cb(o.piccap === undefined ? null : o.piccap); } },
-      huesync: { status: function (cb, fresh) { freshAsked.push('huesync:' + fresh); cb(o.huesync === undefined ? null : o.huesync); } },
+      piccap: { isInstalled: function () { return !!o.piccapInstalled; }, status: function (cb, fresh) { freshAsked.push('piccap:' + fresh); cb(o.piccap === undefined ? null : o.piccap); } },
+      huesync: { isInstalled: function () { return !!o.huesyncInstalled; }, status: function (cb, fresh) { freshAsked.push('huesync:' + fresh); cb(o.huesync === undefined ? null : o.huesync); } },
       luna: function (uri, params, cb) {
         if (/videooutput/.test(uri)) return cb(o.vo === undefined ? { returnValue: true } : o.vo);
         cb(o.fg === undefined ? { appId: 'com.webos.app.hdmi2' } : o.fg);
       },
       signalFormat: function () { return o.format === undefined ? { game_mode: !!o.game } : o.format; },
-      collectStats: function (cb) { cb(o.stats === undefined ? CLEAR : o.stats); }
+      receiverMap: function (cb) { cb({ 2: 1 }); },
+      hdmiSignal: function (input) { var st = o.stats === undefined ? CLEAR : o.stats; return st && st.app_id === 'com.webos.app.hdmi' + input ? { diag: st.hdmi_diag } : null; }
     });
   }
   function busy(o) { var out; guardWith(o)(function (b) { out = b; }); return out; }
@@ -104,6 +105,8 @@ assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'S
   assert.strictEqual(busy({ piccap: { running: false, fresh: true }, huesync: { streaming: false, fresh: true } }), null);
   assert.strictEqual(busy({ piccap: { running: false, fresh: false } }), 'unverified', 'PicCap status read failed');
   assert.strictEqual(busy({ huesync: { streaming: false } }), 'unverified', 'Hue Sync status read failed');
+  assert.strictEqual(busy({ piccapInstalled: true }), 'unverified', 'PicCap installed, no valid status');
+  assert.strictEqual(busy({ huesyncInstalled: true }), 'unverified', 'Hue Sync installed, no valid status');
   assert.strictEqual(busy({ game: true }), 'game');
   assert.strictEqual(busy({ vo: { returnValue: false } }), 'unverified', 'game mode unreadable');
   assert.strictEqual(busy({ vo: null }), 'unverified');
