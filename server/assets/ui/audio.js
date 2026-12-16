@@ -345,7 +345,9 @@ function renderAudio() {
   const sourceBitrate = (signal && signal.bitrateKbps) || 0;
   const sourceText = source ? [
     source.codec,
-    sourceChannels ? t('audio.channels', '{count} channels', { count: sourceChannels }) : null,
+    sourceChannels ? t('audio.channels', '{count} channels', { count: sourceChannels }) +
+      (signal.convertedChannels && signal.convertedChannels !== sourceChannels ?
+        ' → ' + t('audio.channels', '{count} channels', { count: signal.convertedChannels }) : '') : null,
     sourceRate ? (sourceRate / 1000) + ' kHz' : null,
     sourceBitrate ? formatAudioBitrate(sourceBitrate) : null
   ].filter(Boolean).join(' · ') : noInput;
