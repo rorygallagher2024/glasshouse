@@ -333,7 +333,7 @@ function stopWebRtc(c) {
  * whole timeout starts again; Home Assistant hears nothing until it ends.
  */
 function restart(token) {
-  if (!tokenMatches(token)) return false;
+  if (!tokenMatches(token) || pending.extend === false) return false;
   armBackstop(pending);
   return true;
 }

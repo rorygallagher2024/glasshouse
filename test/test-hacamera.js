@@ -126,6 +126,14 @@ assert.strictEqual(haCamera.busy(), false, 'and no card is up');
 assert.strictEqual(haCamera.answer(token, 'unlock'), false, 'answered once');
 console.log('  ✓ a button press is published once, and the camera ends with the card');
 
+// A valid token cannot extend a card that left out the restart button.
+haCamera.show({ id: 'fixed', camera: 'camera.front', options: ['OK'], extend: false });
+assert.strictEqual(haCamera.current(tok()).extend, false);
+var fixedEnd = timers[timers.length - 1];
+assert.strictEqual(haCamera.restart(tok()), false);
+assert.strictEqual(timers[timers.length - 1], fixedEnd, 'the original timeout stays armed');
+haCamera.answer(tok(), '', 'dismissed');
+
 // A compact card reaches the page as compact.
 haCamera.show({ id: 'compact', camera: 'camera.front', size: 'compact' });
 assert.strictEqual(haCamera.current(tok()).size, 'compact');
