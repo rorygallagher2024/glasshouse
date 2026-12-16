@@ -1652,7 +1652,7 @@ if (CLI_MODE) {
                 (fellBack ? ' (IPv4 only, [::] gave ' + fellBack.code + ')' : '') +
                 ' (control: ' + (CONFIG.allowControl ? 'on' : 'off') +
                 ', power: ' + (CONFIG.allowPower ? 'on' : 'off') +
-                ', auth: ' + (CONFIG.token ? 'token' : 'none') + ')');
+                ', auth: ' + (CONFIG.token ? (CONFIG.readToken ? 'token + read token' : 'token') : 'none') + ')');
     if (CONFIG.apps && CONFIG.apps.sideload === true && !CONFIG.token) {
       console.warn('security: apps.sideload is on and no token is set; anyone who can reach port ' +
                     CONFIG.port + ' can install a package from a URL or a file');

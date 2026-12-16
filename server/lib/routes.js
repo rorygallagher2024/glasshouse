@@ -1111,12 +1111,19 @@ function send(res, code, body, type) {
 // only on the configured token's length. node 0.12 has no
 // crypto.timingSafeEqual. charCodeAt past the end is NaN, which | and ^ read
 // as 0; the length check catches the difference.
-function tokenMatches(given) {
-  var want = config.token;
+function secretMatches(given, want) {
   if (typeof given !== 'string') return false;
   var diff = given.length ^ want.length;
   for (var i = 0; i < want.length; i++) diff |= given.charCodeAt(i) ^ want.charCodeAt(i);
   return diff === 0;
+}
+
+function tokenMatches(given) {
+  return secretMatches(given, config.token);
+}
+
+function readTokenMatches(given) {
+  return !!config.readToken && secretMatches(given, config.readToken);
 }
 
 // The token from the tvweb_k cookie set on the first ?k= visit, or ''. Any
@@ -1128,6 +1135,15 @@ function cookieToken(req) {
   var m = /(?:^|;\s*)tvweb_k=([^;]+)/.exec(h);
   if (!m) return '';
   try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
+}
+
+// The read token comes as a header or ?k= only. The tvweb_k cookie is set
+// for the main token alone, and monitors send a header.
+function readAuthed(q, req) {
+  if (!config.token || !config.readToken) return false;
+  var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
+  if (bearer && readTokenMatches(bearer[1])) return true;
+  return !!(q && readTokenMatches(q.k));
 }
 
 function authed(q, req) {
@@ -1161,6 +1177,33 @@ function fromTV(req) {
            (req && req.socket && req.socket.remoteAddress) || '';
   return ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
 }
+
+// What the read token may GET or HEAD; anything else under /api/ is 403.
+// Exact paths, so a route added later stays closed until it is listed.
+var READ_ROUTES = {
+  // Basic liveness and cached TV state for monitoring.
+  '/api/caps': true,
+  '/api/stats': true,
+  '/api/prometheus/metrics': true,
+  '/api/update': true,
+  '/api/perf': true,
+  '/api/tv-activity': true,
+  '/api/cpu': true,
+  '/api/hdmi': true,
+  '/api/inputs': true,
+  // Read-only audio, frame-rate and panel-health summaries.
+  '/api/audio': true,
+  '/api/game/fps': true,
+  '/api/oledcare': true,
+  // IPTV health counts expose no provider credentials.
+  '/api/iptv/health': true,
+  // These log views are forcibly redacted at the gate.
+  '/api/logs': true,
+  '/api/logs/power-timeouts': true,
+  // Read-only history and screen-time status.
+  '/api/history': true,
+  '/api/screentime': true
+};
 
 /*
  * CSRF guard shared by every POST that changes something. No CORS grant is
@@ -2285,7 +2328,15 @@ function handleRequest(req, res) {
   }
 
   if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
-    return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+    if (!readAuthed(u.query, req)) {
+      return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+    }
+    if ((req.method !== 'GET' && req.method !== 'HEAD') ||
+        !Object.prototype.hasOwnProperty.call(READ_ROUTES, pathname)) {
+      return send(res, 403, JSON.stringify({ ok: false, error: 'read-only token' }));
+    }
+    // The read token never sees unredacted logs.
+    if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
   }
 
   if (pathname === '/api/caps') {
