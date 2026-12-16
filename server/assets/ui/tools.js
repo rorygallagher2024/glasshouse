@@ -561,6 +561,27 @@ async function downloadToolsLogs() {
   saveToolsLog(content, 'glasshouse-logs');
 }
 
+// Sample on download, even when Performance has never been opened. A
+// failed or slow sample must not prevent the log from being saved.
+async function diagnosticProcesses(path, unit) {
+  if (typeof AbortController !== 'function') return '';
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await (await fetch(api(path), { cache: 'no-store', signal: ctl.signal })).json();
+    if (!res.ok || !res.top.length) return '';
+    return '\n\n# ' + unit + ' ' + new Date().toISOString() + '\n' + res.top.map(p => {
+      const value = unit === 'CPU' ? p.pct + '%' : p.mb + ' MB';
+      const label = [processOwner(p), p.name].filter(Boolean).join(' · ').replace(/[\r\n\t]/g, ' ');
+      return redactToolsText(`${p.pid}\t${value}\t${label}`);
+    }).join('\n');
+  } catch (err) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // A report can be posted publicly. Always redact it, even when the viewer
 // is showing private details or filtering out Glasshouse entries.
 async function downloadDiagnostics() {
@@ -569,7 +590,9 @@ async function downloadDiagnostics() {
   try {
     const res = await (await fetch(api('/api/logs?sources=glasshouse&limit=1000&redact=1'), { cache: 'no-store' })).json();
     if (!res.ok || !res.entries.length) throw new Error();
-    saveToolsLog(res.entries.map(e => redactToolsText(logLine(e))).join('\n'), 'glasshouse-diagnostics');
+    const samples = await Promise.all([diagnosticProcesses('/api/cpu', 'CPU'), diagnosticProcesses('/api/processes', 'RAM')]);
+    const log = res.entries.map(e => redactToolsText(logLine(e))).join('\n');
+    saveToolsLog(log + samples.join(''), 'glasshouse-diagnostics');
   } catch (err) {
     showErr(t('common.actionFailed', 'Action failed'));
   } finally {

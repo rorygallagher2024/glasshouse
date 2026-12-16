@@ -61,7 +61,17 @@ The **Performance** view (`/?tab=metrics&open=performance`) charts the TV over t
 
 Glasshouse takes a reading every 5 seconds from the start of the server, whether or not a dashboard is open, so the charts are already filled when you open them. The last hour is kept at 5 seconds and the last day at one reading a minute (the average of that minute). Each reading only reads a few system files and asks the TV nothing. The history is kept in memory, never written to the TV's storage, so it begins again when the server restarts.
 
-The process memory and CPU lists sit below the charts and refresh while the view is open.
+The process memory and CPU lists below the charts refresh while Performance is open.
+When the TV identifies a single app for a **WebAppMgr (renderer)** process,
+its name or app ID appears above the process name and number (PID).
+Use the PID to match a row to the TV's logs.
+
+![Example CPU list showing Glasshouse Home and two bars alongside shared processes](../screenshots/metrics-processes.png)
+
+*Example readings. The browser engine and the display manager work for multiple apps. Adding their CPU usage to the app on screen would overstate its share.*
+
+If the TV cannot identify the app, the row keeps its process name and PID.
+[Download diagnostics](tools.md) takes a fresh sample, so start the download while the issue is happening.
 
 ## Storage
 
