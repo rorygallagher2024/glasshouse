@@ -4966,6 +4966,7 @@ Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrot
   * The HDR captures were not checked as PQ code values, so the scopes' PQ decode of them (including CIE xy and gamut zebra) is not validated as a level or colour reading. Only the shape of the waveform and parade is a reasonable read. HLG was not measured.
 * **Other TVs:** only the C1 was tried. Other webOS versions are not tested and are left for the developer.
 * **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). HDR captures are approximate (HDR10 upper greys read the same on this C1), so the scopes keep them with a note saying so.
+* **Apple TV on HDMI 2 (15 December 2026, C1 webOS 6, through the AVR):** `getStatus` reported HDR10 3840x2160 at 30 Hz, RGB limited, with `com.webos.app.hdmi2` in front. A `com.webos.service.capture` JPEG taken then was all black (luma extrema 0, 0), so the TV hides this source (HDCP) from the capture, and the scopes read black there. The server log had no signal info, scope or overlay line for the evening, so the missing strip, panel and markers are not explained by this read.
 
 ## Stored calibration files (rooted LG OLED)
 
