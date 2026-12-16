@@ -1,4 +1,10 @@
 {
+ "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Paleidyklės fonas"},
+ "home.launcher.wallPick": {"from": "Choose picture", "text": "Pasirinkti paveikslėlį"},
+ "home.launcher.wallColour": {"from": "Solid colour", "text": "Vientisa spalva"},
+ "home.launcher.wallReset": {"from": "Restore original", "text": "Atkurti pradinį"},
+ "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG arba WebP iki 25 MB. Paveikslėlis išsaugomas tik šiai paleidyklei."},
+ "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Paleidyklė pasikeitė. Pasirinkite paveikslėlį iš naujo."},
  "adv.alwaysReady": {"from": "Always Ready", "text": "Always Ready"},
  "adv.alwaysReady.desc": {"from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off.", "text": "Išjungtas pultu, televizorius nuo kito išjungimo rodo LG Always Ready ekraną, pavyzdžiui, laikrodį ar meno kūrinį, užuot užgesęs. LG C2 naudoja apie 30 W – beveik tiek, kiek įjungtas. Pirmą kartą televizorius paprašys paspausti OK pultu. Home vėl įjungia televizorių iš laikrodžio; maitinimo mygtukas jį išjungia visiškai."},
  "adv.ambient": {"from": "Ambient Light", "text": "Foninis apšvietimas"},

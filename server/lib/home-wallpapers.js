@@ -444,17 +444,26 @@ function upload(key, req, cb) {
   function refused(text, code) { cb({ ok: false, error: text, status: code || 400 }); }
   var toShuffle = key === 'shuffle';
   if (!toShuffle && SLOTS.indexOf(key) === -1) return refused('unknown wallpaper slot');
-  if (uploading) return refused(msg('srv.home.wallUploading', 'Wait for the wallpaper upload to finish.'), 409);
   if (toShuffle && shufflePictures().length >= MAX_SHUFFLE) {
     return refused(msg('srv.home.wallShuffleFull', 'The collection holds {max} pictures. Remove one to add another.', { max: MAX_SHUFFLE }), 409);
   }
-  uploading = true;
   var dir = toShuffle ? shuffleDir : uploadsDir;
-  var file = path.join(dir, (toShuffle ? newPictureId() : key) + '.jpg'), staging = file + '.part';
+  var file = path.join(dir, (toShuffle ? newPictureId() : key) + '.jpg');
+  saveJpeg(req, file, function (r) {
+    if (!r.ok) return cb(r);
+    if (choice !== (toShuffle ? 'shuffle' : 'own')) ownChosen(toShuffle ? 'shuffle' : 'own');
+    cb({ ok: true, wallpapers: status() });
+  });
+}
+
+// Home and opted-in launchers share one upload limit, validation and disk check.
+function saveJpeg(req, file, cb, stillCurrent) {
+  if (uploading) return cb({ ok: false, error: msg('srv.home.wallUploading', 'Wait for the wallpaper upload to finish.'), status: 409 });
+  uploading = true;
+  var dir = path.dirname(file), staging = file + '.part';
   function finish(text, code) {
     uploading = false;
-    if (text) return refused(text, code);
-    cb({ ok: true, wallpapers: status() });
+    cb(text ? { ok: false, error: text, status: code || 400 } : { ok: true });
   }
   receiveJpeg(req, { maxBytes: MAX_UPLOAD }, function (kind, buf) {
     if (kind === 'size') return finish(msg('srv.home.wallUploadSize', 'The uploaded JPEG must be at most 5 MB and state its size.'), 413);
@@ -470,10 +479,12 @@ function upload(key, req, cb) {
       }
       fs.writeFile(staging, buf, { mode: parseInt('600', 8) }, function (writeError) {
         if (writeError) { util.unlinkQuiet(staging); return finish(writeError.message, 500); }
+        if (stillCurrent && !stillCurrent()) {
+          util.unlinkQuiet(staging);
+          return finish(msg('srv.home.wallUploadChanged', 'The launcher changed. Choose the picture again.'), 409);
+        }
         fs.rename(staging, file, function (renameError) {
           if (renameError) util.unlinkQuiet(staging);
-          // A picture of the owner's own is chosen by uploading it.
-          else if (choice !== (toShuffle ? 'shuffle' : 'own')) ownChosen(toShuffle ? 'shuffle' : 'own');
           finish(renameError && renameError.message, renameError ? 500 : null);
         });
       });
@@ -548,4 +559,4 @@ function removeSet(name) {
 
 module.exports = { init: init, status: status, image: image, upload: upload, removeUploads: removeUploads,
   removePictures: removePictures, choose: choose, setVideoSources: setVideoSources, setVideoOptions: setVideoOptions, videoSources: videoSources,
-  parseVideoEntries: parseVideoEntries, receiveJpeg: receiveJpeg, validJpeg: validJpeg, SETS: SETS, MAX_SHUFFLE: MAX_SHUFFLE, MAX_VIDEO_SOURCES: MAX_VIDEO_SOURCES };
+  parseVideoEntries: parseVideoEntries, receiveJpeg: receiveJpeg, saveJpeg: saveJpeg, validJpeg: validJpeg, SETS: SETS, MAX_SHUFFLE: MAX_SHUFFLE, MAX_VIDEO_SOURCES: MAX_VIDEO_SOURCES };

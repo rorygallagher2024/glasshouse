@@ -1728,6 +1728,13 @@ function handleHomeRoute(req, res, u, pathname) {
     if (!config.allowControl && !fromTV(req)) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
     }
+    if (pathname === '/api/home/launcher/wallpaper' && homeLauncherModule) {
+      if (!postGuard(req, res, 'image/jpeg', true)) return;
+      return homeLauncherModule.setWallpaper(String(u.query && u.query.revision || ''), req, function (r) {
+        if (!r.ok) return refuseUpload(req, res, r.error, r.status || 400);
+        reply(r);
+      });
+    }
     if (pathname === '/api/home/wallpapers/upload') {
       if (!postGuard(req, res, 'image/jpeg', true)) return;
       return homeModule.uploadWallpaper(String(u.query && u.query.slot || ''), req, function (r) {
@@ -1811,6 +1818,8 @@ function handleHomeRoute(req, res, u, pathname) {
       if (pathname === '/api/home/open') return homeModule.open(body, reply);
       if (pathname === '/api/home/idle-saver') return homeModule.startIdleSaver(reply);
       if (pathname === '/api/home/launcher' && homeLauncherModule) {
+        if (body.accent !== undefined) return homeLauncherModule.setAccent(body.revision, body.accent, reply);
+        if (typeof body.restoreWallpaper === 'string') return homeLauncherModule.setWallpaper(body.restoreWallpaper, null, reply);
         if (typeof body.address === 'string') return homeLauncherModule.setAddress(body.address, reply);
         if (typeof body.remove === 'string') return homeLauncherModule.remove(body.remove, reply);
         if (typeof body.choose === 'string' || body.choose === false) return homeLauncherModule.choose(body.choose, reply);

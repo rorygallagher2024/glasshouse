@@ -100,6 +100,41 @@ Home.
 large images, video and timers that keep running cost every app the TV opens.
 `Glasshouse.onCovered` says when to stop.
 
+## Accent colour
+
+To offer a colour picker under **Home → Home customisation → Colours**, add a default accent to the package's root `launcher.json`. Use a hash followed by six hexadecimal digits. The same manifest can also declare a wallpaper.
+
+```json
+{ "accent": "#96ddff" }
+```
+
+Glasshouse adds the selected colour to the start page and reloads it when the colour changes. Read it once when the page opens. Use the default on older Glasshouse releases.
+
+```js
+var setting = document.querySelector('meta[name="glasshouse-accent"]');
+var accent = setting ? setting.content : '#96ddff';
+```
+
+Keep the focus indicator and labels legible even if the owner picks a colour close to the background.
+
+## Wallpaper
+
+To offer a picture picker under **Home → Home customisation**, include a JPEG in the package and name its path in `launcher.json` at the package root. For example, add this field to the existing manifest, or use this file for a personal ZIP.
+
+```json
+{ "wallpaper": "images/sky.jpg" }
+```
+
+Use that same file for the background. For an `index.html` at the root, this can be as simple as
+
+```css
+body { background: #080c1b url(images/sky.jpg) center / cover no-repeat }
+```
+
+Use letters A–Z or a–z, digits, hyphens and underscores in each path component and a `.jpg` or `.jpeg` extension. Keep the manifest within 64 KiB. A standalone HTML upload or web address has no package manifest.
+
+Glasshouse serves a replacement JPEG at the same path and reloads the launcher when the owner changes or restores the wallpaper. A solid colour is a small JPEG, so use **cover** and keep labels readable over light and dark pictures. The bundled file stays in the package and works on older Glasshouse versions without any script or API check.
+
 ## WebGL and 3D launchers
 
 Custom launchers can render with WebGL (`<canvas>`) for smooth GPU-driven
@@ -200,15 +235,25 @@ behind them may change.
 :   The Home Assistant entities the owner added to the Home Assistant bar, as a
     list of `{ id, name, domain, state, active, valueText, subText, adjustable,
     readOnly, pct, currentTemp, targetTemp, tempUnit, minTemp, maxTemp, step,
-    hasTemp, hasColor, kelvin, minKelvin, maxKelvin, deviceClass, error }`, or
-    an empty list when Home Assistant is not configured. Entities are strictly
-    scoped to those configured in Glasshouse; credentials never leave the TV
-    server.
+    hasTemp, hasColor, colorMode, rgb, hs, kelvin, minKelvin, maxKelvin,
+    deviceClass, error }`, or
+    an empty list when Home Assistant is not configured. Credentials stay on the TV.
+
+    For lights, `colorMode` is the current Home Assistant mode (for example,
+    `hs`, `rgb` or `color_temp`), or an empty string if unknown. `rgb` holds
+    red, green and blue (0–255 each). `hs` holds hue in degrees and saturation
+    as a percentage. Each array is `null` when unavailable. Older versions of
+    Glasshouse can omit these fields, so check for them before use.
+
+    Read the list again to pick up scene changes. When `colorMode` is
+    `color_temp`, use `kelvin` for the temperature control even if Home
+    Assistant also reports an RGB value.
 
 `Glasshouse.ha.act(id, [action], [value], cb)`
 :   Controls a configured Home Assistant entity. `action` defaults to
-    `'toggle'` (also accepts `'set_pct'`, `'step_pct'`, `'set_temp'`,
-    `'set_kelvin'` and `'set_rgb'` for adjustable lights and thermostats).
+    `'toggle'`. For lights, use `'brightness'` with a percentage, `'color_temp'`
+    with kelvin, `'color'` with an RGB array or `'hs'` with a hue and saturation
+    pair. Use `'temperature'` for a thermostat or `'step'` for a relative change.
     View-only entities and entities not listed in Glasshouse are refused by the
     server.
 

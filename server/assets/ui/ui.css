@@ -2729,7 +2729,20 @@ span.pic-tick{cursor:default}
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}
-#home-g-navigation .pv-g{color:var(--w80)}
+#home-launcher-wall:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:14px 20px}
+#home-launcher-wall-preview{width:192px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--edge)}
+#home-launcher-wall .prot-main{flex:1 1 300px;min-width:0}
+#home-launcher-wall .prot-desc,#home-launcher-wall-note{font-size:14px;color:var(--w80)}
+#home-launcher-wall-note:not(:empty){margin-top:8px}
+.home-wall-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.home-wall-tools .pill.idle{color:var(--w90);font-size:14px}
+.home-wall-solid{display:inline-flex;align-items:center;gap:6px}
+#home-launcher-swatches{display:flex;gap:10px;margin:0 8px}
+#home-launcher-swatches button{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--edge);cursor:pointer}
+#home-launcher-swatches button:hover,#home-launcher-swatches button[aria-pressed=true]{outline:2px solid var(--w90);outline-offset:2px}
+#home-launcher-accent label{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--w90)}
+#home-launcher-colour,#home-launcher-wall-colour{width:34px;height:34px;padding:1px;background:none;border:1px solid var(--edge);border-radius:7px;cursor:pointer}
+#home-g-launcher-colours .pv-g,#home-g-launcher-wall .pv-g,#home-g-navigation .pv-g{color:var(--w80)}
 #home-g-navigation .prot-row{align-content:flex-start;justify-content:flex-start;align-items:center;flex-wrap:wrap;gap:6px 16px}
 #home-g-navigation .prot-main{display:contents}
 #home-g-navigation .prot-status{padding-top:0}
