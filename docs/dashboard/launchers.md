@@ -79,6 +79,10 @@ Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github
 
 If the launcher [offers an accent colour](../development/WRITING-LAUNCHERS.md#accent-colour), open **Home → Home customisation → Colours**. Choose a swatch or open the square colour picker for a custom shade. The launcher reloads with the new accent. **Restore original** returns to its default. Each launcher remembers its own choice across updates.
 
+![Meridian accent controls with gold selected](../screenshots/launcher-accent.png)
+
+![Meridian with gold highlights on an LG OLED65B8SLC](../screenshots/launcher-accent-meridian.jpg)
+
 For launchers that [support wallpaper changes](../development/WRITING-LAUNCHERS.md#wallpaper), open **Home → Home customisation → Launcher wallpaper**. Choose a JPEG, PNG or WebP picture up to 25 MB, or select a colour with the swatch and press **Solid colour**. The launcher reloads within a few seconds. Prism 3D and Solstice each keep their own background across updates. **Restore original** deletes the replacement and brings back the bundled artwork.
 
 ![Prism 3D wallpaper controls on the Home tab](../screenshots/launcher-wallpaper.png)
