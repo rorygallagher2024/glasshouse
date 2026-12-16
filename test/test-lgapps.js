@@ -43,7 +43,12 @@ function fakeTv() {
     tv.apps[id] = { id: id, title: opts.title, folderPath: folder };
     if (opts.tile) tv.tiles[id] = true;
   };
-  tv.boot = function (id) { write(root + '/proc/sys/kernel/random/boot_id', id + '\n'); write(root + '/proc/mounts', ''); tv.mounted = []; };
+  // A restart: /var/run, in memory, is emptied; webOS may keep the kernel's boot id (id null).
+  tv.boot = function (id) {
+    if (id !== null) write(root + '/proc/sys/kernel/random/boot_id', id + '\n');
+    write(root + '/proc/mounts', ''); tv.mounted = [];
+    try { fs.unlinkSync(root + '/var/run/tvweb-lgapps-boot'); } catch (e) {}
+  };
   function luna(uri, params, cb) {
     tv.calls.push([uri, params]);
     if (/listApps$/.test(uri)) return cb({ returnValue: true, apps: Object.keys(tv.apps).map(function (k) { return tv.apps[k]; }) });
@@ -122,6 +127,37 @@ step('an app with a tile gets a closing copy, from the next restart', function (
         stateOf('com.webos.app.lgchannels', function (s2) {
           assert.strictEqual(s2, 'off');
           done();
+        });
+      });
+    });
+  });
+});
+
+// A G4 (webOS 11.2.0) starts from a snapshot and keeps the kernel's boot id across restarts.
+step('a restart that keeps the kernel\'s boot id still counts as one', function (done) {
+  var tv = fakeTv();
+  tv.addApp('com.webos.app.lgchannels', { title: 'LG Channels', tile: true });
+  lgApps.setOff('com.webos.app.lgchannels', true, function (r) {
+    assert.ok(r.ok, r.error);
+    stateOf('com.webos.app.lgchannels', function (s) {
+      assert.strictEqual(s, 'offAtRestart');
+      tv.boot(null);
+      lgApps.enforce(function () {
+        stateOf('com.webos.app.lgchannels', function (s2) {
+          assert.strictEqual(s2, 'off');
+          lgApps.setOff('com.webos.app.lgchannels', false, function (r2) {
+            assert.ok(r2.ok, r2.error);
+            stateOf('com.webos.app.lgchannels', function (s3) {
+              assert.strictEqual(s3, 'onAtRestart');
+              tv.boot(null);
+              lgApps.enforce(function () {
+                stateOf('com.webos.app.lgchannels', function (s4) {
+                  assert.strictEqual(s4, 'on');
+                  done();
+                });
+              });
+            });
+          });
         });
       });
     });

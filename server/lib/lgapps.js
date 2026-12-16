@@ -112,8 +112,26 @@ function writeState(s) {
   }
 }
 
+/*
+ * This start of the TV. The kernel's boot id alone does not do: a G4 (webOS
+ * 11.2.0) kept the same one across restarts, as webOS starts from a saved
+ * snapshot. So a token is kept in /var/run as well, which is in memory and
+ * gone at each restart.
+ */
+var BOOT_TOKEN = '/var/run/tvweb-lgapps-boot';
 function bootId() {
-  try { return fs.readFileSync(root + '/proc/sys/kernel/random/boot_id', 'utf8').trim(); } catch (e) { return ''; }
+  var kernel = '';
+  try { kernel = fs.readFileSync(root + '/proc/sys/kernel/random/boot_id', 'utf8').trim(); } catch (e) {}
+  var file = root + BOOT_TOKEN, token = '';
+  try { token = fs.readFileSync(file, 'utf8').trim(); } catch (e) {}
+  if (!token) {
+    token = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    try {
+      mkdirp(path.dirname(file));
+      fs.writeFileSync(file, token + '\n');
+    } catch (e) { token = ''; }
+  }
+  return kernel + (token ? ':' + token : '');
 }
 
 function mountedPaths() {
