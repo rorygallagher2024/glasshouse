@@ -2,7 +2,9 @@
 # Put the server this app carries in place, or bring it up to date, and make
 # sure it is running. Run as root by the app's own launch page, through the
 # Homebrew Channel's exec service, whenever the server does not answer with the
-# version the app was built with. Safe to run any number of times.
+# version the app was built with, and by the server's updater once it has
+# installed a newer package. Safe to run any number of times, and at once: a
+# run waits for one already under way.
 #
 # Does what deploy.sh does on the TV, from files that arrived inside the app
 # rather than over SSH. Installs made either way share /var/lib/tvweb, so one
@@ -12,8 +14,9 @@
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRC="$HERE/server"
-D=/var/lib/tvweb
-HOOKDIR=/var/lib/webosbrew/init.d
+D=${TVWEB_DIR:-/var/lib/tvweb}
+HOOKDIR=${TVWEB_HOOKDIR:-/var/lib/webosbrew/init.d}
+LOCK="$D/.hbc-install.lock"
 
 version_of() { sed -n "s/^var TVWEB_VERSION = '\([^']*\)';.*/\1/p" "$1" 2>/dev/null; }
 # Whether dotted version $1 is newer than $2. BusyBox sort has no -V.
@@ -54,7 +57,37 @@ link_hook() {
 }
 fail() { printf '{"ok":false,"error":"%s"}\n' "$1"; exit 0; }
 
+# One run at a time. An update from inside the app has two: the updater runs
+# this once the package is in place, and installing the package closes the app,
+# whose page opens again, finds the old server still answering and runs it too.
+# Sharing the stage, one emptied it while the other was still moving files out,
+# so a few never arrived and the new server stopped at a missing module. The
+# second run waits here, then finds the new version in place and only makes sure
+# it is up. A lock whose run is gone (killed, or the TV turned off) is taken over.
+lock() {
+  waited=0
+  until mkdir "$LOCK" 2>/dev/null; do
+    pid=$(cat "$LOCK/pid" 2>/dev/null)
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+      rm -rf "$LOCK"; continue
+    fi
+    # Its run can be gone before it wrote its pid; past a few minutes it is.
+    if [ -z "$pid" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +5 2>/dev/null)" ]; then
+      rm -rf "$LOCK"; continue
+    fi
+    # 90 s, under the launch page's two minutes, so it hears why.
+    waited=$((waited + 1))
+    [ "$waited" -ge 450 ] && fail "another install is still running"
+    sleep 0.2
+  done
+  echo $$ > "$LOCK/pid"
+  trap 'rm -rf "$LOCK"' EXIT
+  trap 'exit 1' INT TERM HUP
+}
+
 [ -f "$SRC/tvweb.js" ] || fail "the app has no server files in it"
+mkdir -p "$D" || fail "could not create $D"
+lock
 want=$(version_of "$SRC/tvweb.js")
 have=$(version_of "$D/tvweb.js")
 
@@ -71,7 +104,6 @@ fi
 # Copied beside the install and renamed into place, never written over: BusyBox's
 # shell reads a script as it runs it, so overwriting tvwebctl would corrupt the
 # watchdog running out of it.
-mkdir -p "$D" || fail "could not create $D"
 S="$D/.hbc-stage"
 rm -rf "$S"
 cp -r "$SRC" "$S" || fail "could not copy the server files"
@@ -94,6 +126,9 @@ if [ -z "$have" ] && [ ! -f "$D/config.json" ]; then
 fi
 chmod 600 "$D/config.json" 2>/dev/null
 
+# Every file moved, not only tvweb.js: the version alone passed an install that
+# was missing modules.
+[ -z "$(cd "$S" && find . -type f ! -name 50-tvweb.sh)" ] || fail "some server files did not move into place"
 rm -rf "$S"
 
 [ "$(version_of "$D/tvweb.js")" = "$want" ] || fail "the new files did not take"
