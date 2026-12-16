@@ -2349,6 +2349,16 @@ WebAppMgr restarted, or turning Developer Mode off closes it.
 A 50NANO753PR on firmware 03.53.45 (webOS 6.5.3, kernel 4.4.84) has no
 `ip_tables` either, and no `tcpdump` or `strace`.
 
+## Identifying web app processes (OLED65B8SLC, webOS 4.4.3 and OLED42C24LA, webOS 9.2.2)
+
+On both TVs, `com.webos.applicationManager/running` returned a
+`webprocessid` matching the Linux PID of each running web app's
+`WebAppMgr --type=renderer`, including preloaded bars. On the B8,
+Glasshouse Home still had a renderer while HDMI 2 was in front.
+On the C2 the shared browser's command line included the LG browser's
+app directory even when that app was absent from the running list.
+Neither the browser nor `surface-manager` had an individual app owner.
+
 ## App jails and DNS (50NANO753PR, webOS 6.5.3)
 
 Native apps run in a jail, `/var/palm/jail/<id>`, made by `/usr/bin/jailer`
@@ -2390,8 +2400,8 @@ ThinQ adapters, and `wap`.
   ran 34 s in, YouTube was opened from Home at 36 s (its jail reset then), and
   the server was listening at 48 s. That YouTube kept the TV's DNS until it
   left the screen 7 minutes later and a new YouTube process started.
-- **Web apps cannot be told apart.** They all run in WebAppMgr, one process
-  outside any jail. (webOS 4.4.3, B8; webOS 9.2.2, C2)
+- **Web apps share the browser's DNS environment.** WebAppMgr's browser
+  runs outside the per-app jails. Individual renderers have their own PIDs.
 
 The compositor (surface-manager) runs every remote key through a chain of
 JavaScript filters named in the configd key

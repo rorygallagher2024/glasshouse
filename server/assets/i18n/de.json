@@ -1,4 +1,5 @@
 {
+ "metrics.processes.shared": {"text": "Gemeinsamer Systemprozess", "from": "Shared system process"},
  "home.group.navigation": {"from": "Navigation", "text": "Navigation"},
  "home.wheelHome": {"from": "Move along the current row or between rows. Press the wheel to open the highlighted tile.", "text": "In der aktuellen Reihe oder zwischen Reihen navigieren. Das Rad drücken, um die markierte Kachel zu öffnen."},
  "home.wheelMinimal": {"from": "Left and right switches between Apps and Inputs. Up and down moves through the list.", "text": "Links und rechts wechselt zwischen Apps und Eingängen. Auf und ab bewegt die Auswahl durch die Liste."},
@@ -916,6 +917,7 @@
  "apps.remoteKeys.screenshots": {"text": "Screenshots", "from": "Screenshots"},
  "tools.debug.title": {"text": "Debug-Protokollierung", "from": "Debug logging"},
  "tools.debug.desc": {"text": "Zeichnet einige TV-Dienstaufrufe und die Dauer von Fernbedienungsbefehlen auf. Endet nach Ablauf der Zeit oder beim Neustart von Glasshouse.", "from": "Records a sample of TV service calls and remote key timings. Stops when the timer ends or Glasshouse restarts."},
+ "tools.debug.processes": {"text": "Die Diagnose enthält App-Namen sowie die aktuelle CPU- und Speicherauslastung.", "from": "Diagnostics include app names and current CPU and memory usage."},
  "tools.debug.download": {"text": "Diagnosedaten herunterladen", "from": "Download diagnostics"},
  "tools.debug.fixed": {"text": "In den Servereinstellungen aktiviert", "from": "Enabled in server settings"},
  "ctl.sleep.30": {"text": "30 Min.", "from": "30 min"},
