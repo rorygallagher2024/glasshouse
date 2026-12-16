@@ -388,6 +388,8 @@
       <div class="btns">
         <button id="btn-screenoff" onclick="sendCommand('screenOff')" data-t="ctl.screenOff">Screen off</button>
         <button id="btn-screenon" onclick="sendCommand('screenOn')" data-t="ctl.screenOn">Screen on</button>
+        <button id="btn-signalinfo" onclick="sendCommand('signalInfo')" data-t="ctl.signalInfo">Signal info</button>
+        <button id="btn-signalinfo-hide" onclick="sendCommand('signalInfo','hide')" data-t="ctl.signalInfoHide">Hide signal info</button>
         <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
       </div>
     </div>
@@ -1679,6 +1681,16 @@
     </div>
     <div class="pv-sub" id="inputs-bar-choice-note" hidden></div>
     <div class="prot-table" id="inputs-bar-opts" style="margin-top:12px"></div>
+  </div>
+
+  <div class="tab-grp" id="inputs-grp-signal" hidden>
+    <div class="pv-sec" data-t="inputs.signal.title">Signal info</div>
+    <div class="pv-sub apps-grp-d" data-t="inputs.signal.desc">The picture&rsquo;s format over the picture, as a reference monitor shows it. A key on the remote opens it (Remote tab); pressed again, it shows the full panel.</div>
+    <div class="prot-table" id="inputs-signal-opts"></div>
+    <button type="button" class="pill idle" id="inputs-signal-open" onclick="signalInfoOpen()" data-t="inputs.signal.open" style="margin-top:12px">Show now</button>
+    <div class="pv-sec" data-t="inputs.markers.title" style="margin-top:20px">Markers</div>
+    <div class="pv-sub apps-grp-d" data-t="inputs.markers.desc">A grid, a centre cross, safe areas and aspect frames over the picture, as a reference monitor draws them. They are drawn by the overlay and read nothing from the picture.</div>
+    <div class="prot-table" id="inputs-markers-opts"></div>
   </div>
 
   <div class="tab-grp" id="inputs-grp-list" hidden>

@@ -4961,6 +4961,23 @@ On an OLED77C64LA (webOS 11.1, firmware 43.11.77) with a Formuler Z11 Pro Max on
 - **CRIU snapshot vs. lazy QML (C2, webOS 9.2.2):** `sam` snapshots `com.webos.app.inputcommon` in `/tmp/checkpoint/com.webos.app.inputcommon` after `InterfaceLayer.qml` (`InputBannerController.qml`) and `BannerMainView.qml` have already been parsed, so restarting an input process restores those files from the memory checkpoint rather than disk. `UserInterfaceLayer/Containers/MainViewLayer/InputBanner/InputBanner.qml` (like `Screensaver.qml` and `BannerListView.qml`) is absent from the checkpoint and loaded lazily after restore, so bind-mounting `InputBanner.qml` takes effect immediately on input restart without touching the checkpoint.
 - **Capture:** `com.webos.service.capture/executeOneShot` on this TV included the HDMI picture under the banner, where webOS 5 and later had captured black on other TVs.
 
+## Screen capture as a scope source (C1, webOS 6)
+
+Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrote temporary images, but the run yielded no pixel measurements, so these are timings, not pixel values.
+
+* **Size and format:** `com.webos.service.capture/executeOneShot` wrote a file at 64x36, 160x90, 320x180, 480x270, 960x540 and 1920x1080, as BMP, PNG and JPEG, with `DISPLAY` and with `VIDEO`.
+* **Time:** the fastest call took 190 ms, so at most about 5 serial captures a second. In this run `VIDEO` was faster than `DISPLAY` (480x270 BMP: 210 ms against 250 to 260 ms; 1920x1080 BMP: 330 to 340 ms against 780 to 810 ms). `DISPLAY` PNG at 1920x1080 took 1,070 ms.
+* **Services:** `com.webos.service.tv.capture` does not exist on this TV.
+* **PicCap:** not installed on this C1, so whether it still works after a capture was not tested (upstream #1754: on a C1 the capture service takes VT_CAPTURE from PicCap).
+* **Pixel values (15 December 2026, C1 webOS 6, the CMI Pi's HDMI patterns, 480x270 and 1920x1080 BMP):** `DISPLAY` and `VIDEO` gave the same values (at most 2 codes apart) on every sampled patch. Which stage of the TV's picture processing either taps is not established. The Pi read back SDR, HDR10 (`eotf` 2) and Dolby Vision (`dv_status` 1, `is_std_dovi` 1) as set.
+  * SDR, grey 10/50/75/100 %: 22, 116, 175, 233. The 75 % bars: R (154,28,32), G (87,188,58), B (27,25,162).
+  * HDR10, grey 10/50/75/100 %: 6, 103, 254, 254. The 75 % bars: R (231,0,16), G (19,255,7), B (3,21,245). PQ 75 % and 100 % read the same on this C1.
+  * Dolby Vision, grey 10/50/75/100 %: about 9, 129, 203, 254, a little off neutral at 480x270 (for example 128,131,128). The 75 % bars: R (185,0,0), G (14,239,4), B (0,0,193).
+  * The HDR captures were not checked as PQ code values, so the scopes' PQ decode of them (including CIE xy and gamut zebra) is not validated as a level or colour reading. Only the shape of the waveform and parade is a reasonable read. HLG was not measured.
+* **Other TVs:** only the C1 was tried. Other webOS versions are not tested and are left for the developer.
+* **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). HDR captures are approximate (HDR10 upper greys read the same on this C1), so the scopes keep them with a note saying so.
+* **Apple TV on HDMI 2 (15 December 2026, C1 webOS 6, through the AVR):** `getStatus` reported HDR10 3840x2160 at 30 Hz, RGB limited, with `com.webos.app.hdmi2` in front. A `com.webos.service.capture` JPEG taken then was all black (luma extrema 0, 0), so the TV hides this source (HDCP) from the capture, and the scopes read black there. The server log had no signal info, scope or overlay line for the evening, so the missing strip, panel and markers are not explained by this read.
+
 ## Stored calibration files (rooted LG OLED)
 
 A 1D LUT, 3D LUT, 3x3 gamut matrix or enable flag written to the picture

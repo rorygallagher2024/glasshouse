@@ -440,7 +440,7 @@ function rkChoiceIconHint(id) {
 }
 // Glasshouse's own choices, in their own group in this order: its Home, Home's
 // guide, its bars and the dashboard. A choice not listed here keeps its group.
-const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.inputbar', 'com.tvweb.dashboard'];
+const RK_GLASSHOUSE_ORDER = ['com.webos.app.home', 'com.tvweb.home', 'action:homeGuide', 'com.tvweb.homebar', 'com.tvweb.habar', 'com.tvweb.signalinfo', 'com.tvweb.inputbar', 'com.tvweb.dashboard'];
 function rkIsGlasshouse(c) {
   if (c.id === 'com.webos.app.home') return c.icon === 'glasshouse';
   return RK_GLASSHOUSE_ORDER.indexOf(c.id) !== -1 || /^com\.tvweb\./.test(c.id);

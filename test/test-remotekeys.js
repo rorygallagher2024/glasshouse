@@ -178,7 +178,7 @@ step(function (next) {
     assert.ok(r.keys.every(function (k) { return k.action === 'lg' && k.id === ''; }));
     assert.strictEqual(r.inChain, false);
     assert.deepEqual(r.choices.map(function (c) { return c.id; }),
-      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
+      ['action:screenOff', 'action:powerOff', 'action:brightnessUp', 'action:brightnessDown', 'action:signalInfo', 'media:ok', 'media:play', 'media:pause', 'media:stop', 'media:rewind', 'media:fastForward',
        'media:volumeUp', 'media:volumeDown', 'media:mute',
        'com.webos.app.hdmi1', 'com.webos.app.hdmi2', 'com.webos.app.livetv',
        'com.webos.app.home', 'netflix', 'youtube.leanback.v4']);
@@ -763,6 +763,127 @@ step(function (next) {
           rk.setRemoteKey('red', 'lg', '', guard(function () {
             console.log('  ✓ with MQTT on, a key Home Assistant receives can be set to send it there, which the TV then ignores');
             next();
+          }));
+        }));
+      }));
+    }));
+  }));
+});
+
+// A key can open LG's signal info overlay (tvhotkey, "freesync-info"), once on the press.
+step(function (next) {
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir });
+  rk.setRemoteKey('red', 'open', 'action:signalInfo', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    var f = loadFilter();
+    var before = f.launched.length;
+    assert.strictEqual(f.handle(1004, true, false), 'accepted');
+    assert.strictEqual(f.handle(1004, true, true), 'accepted');
+    assert.strictEqual(f.handle(1004, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, before + 1, 'once, on the press');
+    var last = f.launched[before];
+    assert.strictEqual(last.id, 'com.webos.app.tvhotkey');
+    assert.deepEqual(JSON.parse(last.params), { activateType: 'freesync-info' });
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ a key can open LG\'s signal info overlay');
+      next();
+    }));
+  }));
+});
+
+// Glasshouse's own signal info overlay and LG's are two choices with their own
+// ids: a key set to the overlay opens it, not LG's.
+step(function (next) {
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir,
+            signalInfoAllowed: function () { return true; },
+            signalInfoApp: function (action, cb) { cb({ ok: true }); } });
+  rk.getRemoteKeys(guard(function (r) {
+    var overlay = r.choices.filter(function (c) { return c.id === 'com.tvweb.signalinfo'; });
+    var lg = r.choices.filter(function (c) { return c.id === 'action:signalInfo'; });
+    assert.strictEqual(overlay.length, 1, 'the overlay is offered under its app id');
+    assert.strictEqual(overlay[0].kind, 'app');
+    assert.strictEqual(lg.length, 1);
+    assert.strictEqual(lg[0].kind, 'action');
+    rk.setRemoteKey('red', 'open', 'com.tvweb.signalinfo', guard(function (s) {
+      assert.strictEqual(s.ok, true);
+      assert.strictEqual(rk.opensSignalInfo(), true);
+      var f = loadFilter();
+      var before = f.launched.length;
+      f.handle(1004, true, false);
+      f.handle(1004, false, false);
+      assert.ok(!f.launched.slice(before).some(function (l) { return l.id === 'com.webos.app.tvhotkey'; }), 'not LG\'s overlay');
+      rk.setRemoteKey('red', 'lg', '', guard(function () {
+        assert.strictEqual(rk.opensSignalInfo(), false);
+        console.log('  ✓ Glasshouse\'s signal info overlay and LG\'s are separate choices');
+        next();
+      }));
+    }));
+  }));
+});
+
+// Signal info, Scopes and Markers are three choices: each opens only its own function, and
+// the overlay's app stays on the TV while any of them is on a key.
+step(function (next) {
+  var appCalls = [], marked = 0;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir,
+            signalInfoAllowed: function () { return true; },
+            signalInfoApp: function (action, cb) { appCalls.push(action); cb({ ok: true }); },
+            signalInfoMarkers: function (cb) { marked++; cb({ ok: true }); } });
+  rk.getRemoteKeys(guard(function (r) {
+    var byId = {};
+    r.choices.forEach(function (c) { byId[c.id] = c; });
+    assert.strictEqual(byId['com.tvweb.signalinfo'].title, 'Signal info');
+    assert.strictEqual(byId['com.tvweb.signalinfo.scopes'].title, 'Scopes');
+    assert.strictEqual(byId['com.tvweb.signalinfo.markers'].title, 'Markers');
+    assert.strictEqual(byId['action:signalInfo'].title, 'LG signal info (VRR, HDMI)');
+    rk.setRemoteKey('red', 'open', 'com.tvweb.signalinfo.scopes', guard(function (s) {
+      assert.strictEqual(s.ok, true, s.error);
+      var told = [];
+      function MarkXhr() {}
+      MarkXhr.prototype.open = function (method, url) { this.method = method; this.url = url; };
+      MarkXhr.prototype.setRequestHeader = function () {};
+      MarkXhr.prototype.send = function () { told.push(this.method + ' ' + this.url.replace(/:\d+\//, ':PORT/')); };
+      var f = loadFilter(null, { XMLHttpRequest: MarkXhr });
+      f.handle(1004, true, false);
+      f.handle(1004, false, false);
+      assert.deepEqual(f.launched.map(function (l) { return l.id; }), ['com.tvweb.signalinfo']);
+      assert.deepEqual(JSON.parse(f.launched[0].params), { scopes: true }, 'the scopes, not the strip');
+      assert.deepEqual(told, [], 'no markers switch');
+      rk.setRemoteKey('red', 'open', 'com.tvweb.signalinfo.markers', guard(function (s2) {
+        assert.strictEqual(s2.ok, true, s2.error);
+        var g = loadFilter(null, { XMLHttpRequest: MarkXhr });
+        g.handle(1004, true, false);
+        g.handle(1004, true, true);
+        g.handle(1004, false, false);
+        assert.deepEqual(g.launched, [], 'the markers open no app');
+        assert.deepEqual(told, ['POST http://127.0.0.1:PORT/api/remotekeys/signalmarkers'], 'the server is asked once for the markers');
+        rk.signalMarkersFromFilter(guard(function (m) {
+          assert.strictEqual(m.ok, true);
+          assert.strictEqual(marked, 1);
+          appCalls = [];
+          rk.setRemoteKey('red', 'open', 'com.tvweb.signalinfo', guard(function (s3) {
+            assert.strictEqual(s3.ok, true, s3.error);
+            var h = loadFilter();
+            h.handle(1004, true, false);
+            assert.strictEqual(h.launched[0].id, 'com.tvweb.signalinfo');
+            assert.strictEqual(h.launched[0].params, '{}', 'the strip and panel, with no scopes asked for');
+            assert.strictEqual(rk.opensSignalInfo(), true);
+            rk.setRemoteKey('green', 'open', 'com.tvweb.signalinfo.markers', guard(function () {
+              rk.setRemoteKey('red', 'lg', '', guard(function () {
+                setImmediate(guard(function () {
+                  assert.strictEqual(rk.opensSignalInfo(), true, 'a key still has one of them');
+                  assert.ok(appCalls.indexOf('remove') === -1, 'so the app stays');
+                  rk.setRemoteKey('green', 'lg', '', guard(function () {
+                    setImmediate(guard(function () {
+                      assert.strictEqual(rk.opensSignalInfo(), false);
+                      assert.ok(appCalls.indexOf('remove') !== -1, 'and goes with the last');
+                      console.log('  ✓ Signal info, Scopes and Markers are three key choices, each opening only its own function');
+                      next();
+                    }));
+                  }));
+                }));
+              }));
+            }));
           }));
         }));
       }));

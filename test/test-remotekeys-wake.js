@@ -90,7 +90,7 @@ Subscription.prototype.start = function () { this.running = true; };
 Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
-var initOpts = { luna: luna, subscription: Subscription, reapplyDelayMs: 5, stateDir: stateDir, filtersDir: filtersDir, inputNames: {} };
+var initOpts = { luna: luna, subscription: Subscription, reapplyDelayMs: 5, stateDir: stateDir, filtersDir: filtersDir, inputNames: {}, signalInfoAllowed: function () { return true; }, signalInfoApp: function (a, cb) { cb({ ok: true }); } };
 rk.init(initOpts);
 
 function exists(p) { try { fs.statSync(p); return true; } catch (e) { return false; } }
@@ -161,6 +161,19 @@ step('a key set back to LG\'s has LG\'s own entry back, as LG has it', function 
     set('disneyplus', 'lg', '', function () {
       assert.deepEqual(entry('disneyplus'), MAPPING[4].disneyplus, 'an app\'s launch is LG\'s again too');
       next();
+    });
+  });
+});
+
+step('Scopes and Markers are filter-only: their entry in LG\'s list is switched off, not set to launch an app that does not exist', function (next) {
+  set('rakutentv', 'open', 'com.tvweb.signalinfo.scopes', function () {
+    assert.deepEqual(entry('rakutentv'), { launch_param: null, app_id: 'ui30', isActive: false }, 'Scopes: off, LG\'s entry kept');
+    set('rakutentv', 'open', 'com.tvweb.signalinfo.markers', function () {
+      assert.strictEqual(entry('rakutentv').isActive, false, 'Markers: off');
+      set('rakutentv', 'lg', '', function () {
+        assert.deepEqual(entry('rakutentv'), MAPPING[6].rakutentv, 'and LG\'s again');
+        next();
+      });
     });
   });
 });
