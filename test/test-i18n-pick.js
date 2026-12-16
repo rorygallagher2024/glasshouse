@@ -136,4 +136,13 @@ var gone = load({ browser: 'cs-CZ', page: WEB, status: 404, file: 'Not found' })
 assert.strictEqual(gone.t(key, entries[key].from), entries[key].from, 'a catalogue that is not there leaves English');
 console.log('  ✓ Czech text, and English where the catalogue lacks, outdates or fails');
 
+// Lithuanian is complete: it follows the browser on every page.
+[HOME, TV, WEB].forEach(function (p) {
+  assert.strictEqual(load({ browser: 'lt-LT', page: p }).lang(), 'lt', p);
+});
+assert.strictEqual(load({ browser: 'en-US', page: WEB, search: '?lang=lt' }).lang(), 'lt', 'asked for in the address');
+assert.strictEqual(web.complete('lt'), true);
+assert.strictEqual(web.names.lt, 'Lietuvių');
+console.log('  ✓ Lithuanian is picked from the browser or the address');
+
 console.log('ALL test-i18n-pick.js assertions passed!');
