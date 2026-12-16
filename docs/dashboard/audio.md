@@ -72,6 +72,10 @@ one soundbar or receiver is connected over HDMI, the tab then shows **HDMI
 audio device detected**, with its name and HDMI port. That says it is plugged
 in, not that ARC or eARC is working or which formats it takes.
 
+For Dolby and DTS playback, **Incoming audio** can show the format without
+a channel count. Some TVs report only how many channels they use internally
+or for the connection to the receiver.
+
 **No audio** means nothing is playing that the TV can see. **Playing (format
 not reported)** means an audio pipeline is active but the TV did not report a
 codec name for it. **Live
