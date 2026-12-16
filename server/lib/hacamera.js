@@ -24,6 +24,8 @@
  * screen. "size": "full" fills the screen with the picture, the title over
  * its top.
  *
+ * "extend": false leaves out the button that starts the card's timeout again.
+ *
  * The Home Assistant bar (lib/habar.js) opens a card of its own for a camera
  * on it, to watch: watch() below. Home Assistant hears nothing of those.
  *
@@ -120,7 +122,8 @@ function parse(raw) {
       size: size,
       options: options,
       focus: focus,
-      timeout: timeout
+      timeout: timeout,
+      extend: c.extend !== false
     }
   };
 }
@@ -252,6 +255,7 @@ function current(token) {
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
     position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout,
+    extend: pending.extend,
     // Opened from the bar to watch: no countdown shown.
     watch: !!pending.quiet,
     // True while Home Assistant's MJPEG relay is actively delivering multiple frames.
@@ -329,7 +333,7 @@ function stopWebRtc(c) {
  * whole timeout starts again; Home Assistant hears nothing until it ends.
  */
 function restart(token) {
-  if (!tokenMatches(token)) return false;
+  if (!tokenMatches(token) || pending.extend === false) return false;
   armBackstop(pending);
   return true;
 }
