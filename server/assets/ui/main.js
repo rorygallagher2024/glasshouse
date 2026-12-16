@@ -60,8 +60,14 @@ if (openSection === 'metrics' || openSection === 'system' || openSection === 'in
   if (typeof setMetricsSubView === 'function') setMetricsSubView('storage');
 } else if (openSection === 'processes' || openSection === 'performance') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('performance');
+} else if (openSection === 'activity') {
+  if (typeof setMetricsSubView === 'function') setMetricsSubView('activity');
 } else if (openSection === 'watch') {
   if (typeof setMetricsSubView === 'function') setMetricsSubView('watch');
+} else if (openSection === 'screenshots') {
+  if (typeof setToolsSubView === 'function') setToolsSubView('screenshots');
+} else if (openSection === 'advanced' && new URLSearchParams(location.search).get('tab') === 'server') {
+  if (typeof setServerSubView === 'function') setServerSubView('advanced', false);
 }
 
 // The Control tab's remote sections, named by ?open=, or all three in the remote view.

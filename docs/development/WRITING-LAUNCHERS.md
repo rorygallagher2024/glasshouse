@@ -100,6 +100,63 @@ Home.
 large images, video and timers that keep running cost every app the TV opens.
 `Glasshouse.onCovered` says when to stop.
 
+## Accent colour
+
+To offer a colour picker under **Home → Home customisation → Colours**, add a default accent to the package's root `launcher.json`. Use a hash followed by six hexadecimal digits. The same manifest can also declare a wallpaper.
+
+```json
+{ "accent": "#96ddff" }
+```
+
+Glasshouse adds the selected colour to the start page and reloads it when the colour changes. Read it once when the page opens. Use the default on older Glasshouse releases.
+
+```js
+var setting = document.querySelector('meta[name="glasshouse-accent"]');
+var accent = setting ? setting.content : '#96ddff';
+```
+
+Keep the focus indicator and labels legible even if the owner picks a colour close to the background.
+
+## Wallpaper
+
+To offer a picture picker under **Home → Home customisation**, include a JPEG in the package and name its path in `launcher.json` at the package root. For example, add this field to the existing manifest, or use this file for a personal ZIP.
+
+```json
+{ "wallpaper": "images/sky.jpg" }
+```
+
+Use that same file for the background. For an `index.html` at the root, this can be as simple as
+
+```css
+body { background: #080c1b url(images/sky.jpg) center / cover no-repeat }
+```
+
+Use letters A–Z or a–z, digits, hyphens and underscores in each path component and a `.jpg` or `.jpeg` extension. Keep the manifest within 64 KiB. A standalone HTML upload or web address has no package manifest.
+
+Glasshouse serves a replacement JPEG at the same path and reloads the launcher when the owner changes or restores the wallpaper. A solid colour is a small JPEG, so use **cover** and keep labels readable over light and dark pictures. The bundled file stays in the package and works on older Glasshouse versions without any script or API check.
+
+## WebGL and 3D launchers
+
+Custom launchers can render with WebGL (`<canvas>`) for smooth GPU-driven
+transitions, 3D scenes and shaders without DOM reflow.
+[Prism 3D](https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/prism-3d)
+in the community catalog is a single-file WebGL 1 example alongside
+`example-launcher.html`.
+
+- **WebGL 1 vs WebGL 2:** webOS 4's browser only supports WebGL 1; WebGL 2
+  starts on webOS 5. If your launcher requires WebGL 2 without a WebGL 1
+  fallback, set `"requires": { "webos": 5 }` in `launcher.json` or its
+  `registry.json` entry so older TVs do not list it.
+- **Stop rendering when idle or covered:** cancel `requestAnimationFrame` as
+  soon as animations settle, and pause immediately on `Glasshouse.onCovered`
+  and `visibilitychange`. A launcher stays alive behind every open app.
+- **Keep GPU work lean for older TVs:** avoid `antialias: true`, `discard` in
+  fragment shaders, per-frame object/typed-array allocations and heavy
+  full-screen per-pixel fragment effects on webOS 4. Use power-of-two textures
+  (such as `256×256`) so WebGL 1 can generate hardware mipmaps
+  (`LINEAR_MIPMAP_LINEAR`), and size icons close to LG's native `130×130` app
+  icons rather than upscaling them across large quads.
+
 ## `window.Glasshouse`
 
 Each call takes a callback in Node's style, `function (err, result)`. These
@@ -109,6 +166,8 @@ behind them may change.
 `Glasshouse.catalogue(cb)`
 :   The TV's apps and inputs, in the order the owner arranged them on the
     Home tab, which applies to a custom launcher as it does to Glasshouse Home.
+    `result.wheelDirection` gives the owner's Magic Remote wheel preference,
+    `horizontal` (default) or `vertical`. Use `onWheel` below to receive changes automatically.
     `result.apps` is a list of `{ id, title, icon, hidden, folder }`: `icon` is
     a URL for an `<img>`, or null; `hidden` is true for apps the owner hid,
     such as LG's promotions, which a launcher should leave out; and `folder`
@@ -167,8 +226,50 @@ behind them may change.
     `cb(err, { key: value })`. Up to 256 KB in all, for this launcher only.
     Kept when a new version of the launcher is uploaded, and removed with it.
 
+`Glasshouse.weather(cb)`
+:   The TV's cached weather from Glasshouse Home's weather setting, as
+    `{ condition, temp, city }`, or `null` when weather is not configured or has
+    not been fetched yet.
+
+`Glasshouse.ha.entities(cb)`
+:   The Home Assistant entities the owner added to the Home Assistant bar, as a
+    list of `{ id, name, domain, state, active, valueText, subText, adjustable,
+    readOnly, pct, currentTemp, targetTemp, tempUnit, minTemp, maxTemp, step,
+    hasTemp, hasColor, colorMode, rgb, hs, kelvin, minKelvin, maxKelvin,
+    deviceClass, error }`, or
+    an empty list when Home Assistant is not configured. Credentials stay on the TV.
+
+    For lights, `colorMode` is the current Home Assistant mode (for example,
+    `hs`, `rgb` or `color_temp`), or an empty string if unknown. `rgb` holds
+    red, green and blue (0–255 each). `hs` holds hue in degrees and saturation
+    as a percentage. Each array is `null` when unavailable. Older versions of
+    Glasshouse can omit these fields, so check for them before use.
+
+    Read the list again to pick up scene changes. When `colorMode` is
+    `color_temp`, use `kelvin` for the temperature control even if Home
+    Assistant also reports an RGB value.
+
+`Glasshouse.ha.act(id, [action], [value], cb)`
+:   Controls a configured Home Assistant entity. `action` defaults to
+    `'toggle'`. For lights, use `'brightness'` with a percentage, `'color_temp'`
+    with kelvin, `'color'` with an RGB array or `'hs'` with a hue and saturation
+    pair. Use `'temperature'` for a thermostat or `'step'` for a relative change.
+    View-only entities and entities not listed in Glasshouse are refused by the
+    server.
+
+`Glasshouse.ha.openBar(cb)`
+:   Opens Glasshouse's native Home Assistant control bar overlay on the TV.
+
+`Glasshouse.onWheel(fn)`
+:   Calls `fn(step, direction)` once per notch, even when the TV hides the
+    pointer. `step` is 1 for down or right and -1 for up or left. The current
+    `direction` is `horizontal` or `vertical`. Use the same actions as the
+    arrow keys. Pass `null` to stop. Older versions have no `onWheel`, so
+    check for it before registering.
+
 `Glasshouse.version`
-:   2: `storage` was added in 2. Raised if a call is added.
+:   4. Version 2 added `storage`, version 3 added `weather` and `ha`, and version 4 added `onWheel`. Raised if a call
+    is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work
@@ -207,7 +308,7 @@ the launcher and Glasshouse's calls answer only the TV itself.
 
 To publish a custom launcher in **Community launchers**:
 
-1. Keep your web launcher in a GitHub repository (`index.html` at the root or inside one wrapper folder, pure HTML/JS/CSS without native services or binaries) and test it on a TV via **Home → Custom → Community launchers → Install from a GitHub link or .zip URL**.
+1. Keep your web launcher in a GitHub repository (`index.html` at the root or inside one wrapper folder, pure HTML/JS/CSS without native services or binaries) and test it on a TV via **Home → Community → Install from a GitHub link or .zip URL**.
 2. Tag a GitHub release attaching a `.zip` archive or web-app `.ipk` package and compute its SHA-256 checksum (`shasum -a 256 my-launcher.zip` or `sha256sum my-launcher.zip`).
 3. Open a pull request against [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) adding your entry to `registry.json`.
 

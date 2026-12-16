@@ -4,6 +4,34 @@ const INPUT_BAR = 'com.tvweb.inputbar';
 let inputsData = null;
 let inputsCat = null;
 let inputsSaving = false;
+let inputsTopView = 'inputs';
+let inputsAllowCommunity = false;
+
+function setInputsTopView(view) {
+  inputsTopView = view === 'community' && inputsAllowCommunity ? 'community' : 'inputs';
+  syncInputsTopView(inputsAllowCommunity);
+  if (inputsTopView === 'community' && typeof commState === 'object' && commState.nosignal && !commState.nosignal.loaded && typeof loadCommunity === 'function') {
+    loadCommunity('nosignal', false);
+  }
+}
+
+function syncInputsTopView(allow) {
+  inputsAllowCommunity = !!allow;
+  const pane = q('inputspane');
+  const nav = q('inputs-top-subnav');
+  const commBtn = q('inputs-top-community');
+  if (commBtn) commBtn.hidden = !inputsAllowCommunity;
+  if (!inputsAllowCommunity && inputsTopView === 'community') inputsTopView = 'inputs';
+  if (nav) {
+    nav.hidden = !inputsAllowCommunity;
+    const btns = nav.querySelectorAll('button[data-inputs-top]');
+    for (let i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-inputs-top') === inputsTopView);
+    }
+    if (typeof syncSubtabs === 'function') syncSubtabs(nav);
+  }
+  if (pane) pane.setAttribute('data-inputs-top', inputsTopView);
+}
 
 async function loadInputs() {
   // The remote keys say whether a key opens the input bar; the Apps data has them.
@@ -266,6 +294,7 @@ async function setInputKey(ours) {
  */
 let nsListKey_ = '';
 let nsCommunityPreviews = {};
+let nsCommunityUpdates = {};
 let nsCommPreviewRequested = false;
 
 function nsPreviewUrl(url) {
@@ -290,6 +319,14 @@ function noSignalScreens(ns, mode) {
       desc: t('inputs.noSignal.artDesc2', 'The picture frame’s pictures, with “No Signal” on each picture’s label.'),
       preview: '/assets/screensaver-previews/art.jpg' });
   }
+  // One card for Glasshouse's own screen savers; which one is picked beside the stage.
+  const savers = Array.isArray(ns.savers) ? ns.savers : [];
+  if (savers.length) {
+    const picked = savers.find(s => s.id === mode) || savers.find(s => s.id === nsLastSaver()) || savers.find(s => s.saver === 'veils') || savers[0];
+    list.push({ id: mode.indexOf('saver-') === 0 ? mode : picked.id, card: 'saver', name: t('inputs.noSignal.saver', 'A screen saver'),
+      desc: t('inputs.noSignal.saverDesc', 'One of Glasshouse’s screen savers, with “No Signal” drifting over it.'),
+      meta: `<div class="ss-meta">${esc(picked.label)}</div>`, preview: picked.preview });
+  }
   (Array.isArray(ns.customScreens) ? ns.customScreens : []).forEach(s => {
     const bits = [
       s.author ? t('ss.by', 'by {author}', { author: s.author }) : '',
@@ -301,19 +338,36 @@ function noSignalScreens(ns, mode) {
       ? `<div class="ss-meta bad">${esc(s.problem)}</div>`
       : (bits ? `<div class="ss-meta">${esc(bits)}</div>` : '') + (cautions ? `<div class="ss-meta warn">${esc(cautions)}</div>` : '');
     list.push({ id: s.localId, name: s.label || s.id, desc: s.description || '', meta: meta, broken: !!s.problem,
-      preview: nsPreviewUrl(s.preview || nsCommunityPreviews[s.id] || ''), community: true });
+      preview: nsPreviewUrl(s.preview || nsCommunityPreviews[s.id] || ''),
+      updateVersion: nsCommunityUpdates[s.id] || '', community: true });
   });
   return list;
 }
 
+// The screen saver last picked for No Signal, offered again when its card is chosen.
+function nsLastSaver() {
+  try { return localStorage.getItem('nosignalSaver') || ''; } catch (e) { return ''; }
+}
+
 function nsSyncCommunityPreviews(items) {
   let changed = false;
+  const nextUpdates = {};
   (items || []).forEach(it => {
-    if (it && it.id && it.previewUrl && nsCommunityPreviews[it.id] !== it.previewUrl) {
+    if (!it || !it.id) return;
+    if (it.previewUrl && nsCommunityPreviews[it.id] !== it.previewUrl) {
       nsCommunityPreviews[it.id] = it.previewUrl;
       changed = true;
     }
+    if (it.installed && it.updateAvailable && !it.revoked && it.version) {
+      nextUpdates[it.id] = it.version;
+    }
   });
+  const prevKeys = Object.keys(nsCommunityUpdates);
+  const nextKeys = Object.keys(nextUpdates);
+  if (prevKeys.length !== nextKeys.length || nextKeys.some(k => nsCommunityUpdates[k] !== nextUpdates[k])) {
+    nsCommunityUpdates = nextUpdates;
+    changed = true;
+  }
   if (changed && inputsData) renderNoSignal();
 }
 
@@ -328,33 +382,41 @@ function renderNoSignal() {
   const count = t('inputs.noSignal.count', '{n} No Signal screens', { n: screens.length });
   if (q('ns-gallery-count').textContent !== count) q('ns-gallery-count').textContent = count;
   const box = q('ns-list');
-  const key = (locked ? '1' : '0') + '|' + mode + '|' + screens.map(s => [s.id, s.preview, s.name, s.desc, s.meta || ''].join(':')).join('\n');
+  const key = (locked ? '1' : '0') + '|' + mode + '|' + screens.map(s => [s.id, s.preview, s.updateVersion || '', s.name, s.desc, s.meta || ''].join(':')).join('\n');
   if (key !== nsListKey_) {
     nsListKey_ = key;
     box.innerHTML = screens.map(s => galleryCardHtml({
       attr: 'ns', id: s.id, on: s.id === mode, disabled: locked || s.broken,
-      preview: s.preview, name: s.name, desc: s.desc, meta: s.meta
+      preview: s.preview, name: s.name, desc: s.desc, meta: s.meta, updateVersion: s.updateVersion
     })).join('');
   }
   const cur = screens.find(s => s.id === mode);
   fillGalleryHero('ns', cur
     ? { title: cur.name, desc: cur.desc, meta: cur.meta, preview: cur.preview }
     : { title: mode });
-  // A catalog screen without a picture of its own: the catalog's, once read.
-  if (!nsCommPreviewRequested && typeof loadCommunity === 'function' && screens.some(s => s.community && !s.preview)) {
+  // Check the catalog once per session whenever a community screen is installed,
+  // both for previews and to surface available updates.
+  if (!nsCommPreviewRequested && typeof loadCommunity === 'function' && screens.some(s => s.community) &&
+      (typeof commState !== 'object' || !commState.nosignal || (!commState.nosignal.loaded && !commState.nosignal.busy))) {
     nsCommPreviewRequested = true;
     loadCommunity('nosignal', false);
   }
-  const commDisc = q('disc-ns-community');
-  if (commDisc) {
-    commDisc.hidden = !ns.custom && !ns.art;
-    if (!commDisc.hidden && commDisc.open && typeof loadCommunity === 'function') loadCommunity('nosignal', false);
-  }
+  syncInputsTopView(!!(ns.custom || ns.art));
   // While the picture frame is the No Signal screen: what it shows now, and its
   // settings, shared with the Screensaver tab.
   const frame = q('inputs-frame');
   frame.hidden = mode !== 'art';
   if (!frame.hidden && typeof frameLoad === 'function') frameLoad(true);
+  // While a screen saver is: which one, from Glasshouse's own that can be.
+  const saverRow = q('inputs-saver');
+  saverRow.hidden = mode.indexOf('saver-') !== 0;
+  if (!saverRow.hidden) {
+    const sel = q('ns-saver-sel');
+    const opts = (ns.savers || []).map(s => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
+    if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
+    sel.value = mode;
+    sel.disabled = locked;
+  }
   const desc = q('inputs-nosignal-desc');
   q('ns-hero-foot').hidden = !ns.restartPending;
   desc.textContent = !ns.restartPending ? ''
@@ -417,7 +479,8 @@ let inputsNsSwitching = false;
 async function setNoSignal(mode) {
   const ns = (inputsData && inputsData.noSignal) || {};
   const cur = ns.mode || (ns.on ? 'plain' : 'lg');
-  const isCustom = typeof mode === 'string' && mode.indexOf('user-') === 0;
+  const isCustom = typeof mode === 'string' && (mode.indexOf('user-') === 0 || mode.indexOf('saver-') === 0);
+  if (typeof mode === 'string' && mode.indexOf('saver-') === 0) { try { localStorage.setItem('nosignalSaver', mode); } catch (e) {} }
   const next = mode === 'icon' || mode === 'plain' || mode === 'art' || isCustom ? mode : 'lg';
   if (cur === next || inputsNsSwitching) return;
   inputsNsSwitching = true;

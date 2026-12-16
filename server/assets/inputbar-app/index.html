@@ -82,6 +82,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdon #osd{-webkit-transition:none;transition:none}
 #osd .oico{-webkit-flex:0 0 auto;flex:0 0 auto;width:38px;height:38px;margin-right:24px}
 #osd .oico svg{display:block;width:100%;height:100%}
+/* A sound system's volume (lib/volumeoverlay): a speaker for the sun, crossed while muted, the fill and number dimmed. */
+#osd .oico .ovol,.vol #osd .oico .osun,#osd .omute,.muted #osd .owave{display:none}
+.vol #osd .oico .ovol{display:block}
+.muted #osd .omute{display:inline}
+.muted #osd .ofill,.muted #osd .onum{opacity:.4}
 #osd .otrack{-webkit-flex:0 0 460px;flex:0 0 460px;width:460px;height:11px;border-radius:6px;background:rgba(255,255,255,.22);overflow:hidden}
 #osd .ofill{height:100%;width:0;border-radius:6px;background:#fff}
 /* Room for three digits whatever the level, so neither the pill nor the track changes size; the digits hug the right side. */
@@ -96,13 +101,48 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .osdvp #osd .otrack{position:relative;-webkit-flex:0 0 460px;flex:0 0 460px;width:11px;height:460px}
 .osdvp #osd .ofill{position:absolute;left:0;bottom:0;width:100%;height:0}
 .osdvp #osd .onum{width:3ch;margin:24px 0 0;text-align:center}
+/*
+ * The Home Assistant voice card (lib/voicecard's look), where the key filter
+ * cannot draw it in the compositor (webOS 4): a grey capsule at the top with a
+ * round badge in Home Assistant's blue, seven bars that follow the
+ * microphone's level and a word; then what was heard large below it, and the
+ * answer over a shade from the top of the screen.
+ */
+#vshade{position:absolute;left:0;right:0;top:0;height:620px;opacity:0;
+  background:-webkit-linear-gradient(top,rgba(0,0,0,.78),rgba(0,0,0,0));background:linear-gradient(to bottom,rgba(0,0,0,.78),rgba(0,0,0,0));
+  -webkit-transition:opacity .2s ease-out;transition:opacity .2s ease-out}
+#voice{position:absolute;left:0;right:0;top:56px;text-align:center;opacity:0;-webkit-transform:translateY(-24px);transform:translateY(-24px);
+  -webkit-transition:opacity .2s ease-out,-webkit-transform .2s ease-out;transition:opacity .2s ease-out,transform .2s ease-out}
+.von #voice{opacity:1;-webkit-transform:none;transform:none}
+.von.vend #vshade{opacity:1}
+#vcap{display:inline-block;height:96px;border-radius:48px;background:rgba(34,34,36,.94);padding:12px 40px 12px 12px;white-space:nowrap;font-size:0;
+  box-shadow:0 10px 30px rgba(0,0,0,.45);-webkit-transition:padding .25s ease-out;transition:padding .25s ease-out}
+.vend #vcap{padding:12px}
+#vbadge{display:inline-block;vertical-align:middle;position:relative;width:72px;height:72px;border-radius:50%;background:#18BCF2}
+.verr #vbadge{background:#6b6b70}
+#vbadge svg{position:absolute;left:18px;top:18px;width:36px;height:36px}
+#vbadge .vtick,#vbadge .vbang,.vend #vbadge .vmic{display:none}
+.vend.vok #vbadge .vtick,.vend.verr #vbadge .vbang{display:block}
+#vbars{display:inline-block;vertical-align:middle;height:48px;margin:0 22px 0 26px;font-size:0}
+.vend #vbars,.vend #vword{display:none}
+#vbars i{display:inline-block;vertical-align:middle;width:8px;height:8px;margin:0 4px;border-radius:4px;background:#fff;
+  -webkit-transition:height .1s ease-out;transition:height .1s ease-out}
+.vthink #vbars i{-webkit-animation:vwave 1.1s ease-in-out infinite;animation:vwave 1.1s ease-in-out infinite}
+@-webkit-keyframes vwave{0%,100%{height:8px}50%{height:30px}}
+@keyframes vwave{0%,100%{height:8px}50%{height:30px}}
+#vword{display:inline-block;vertical-align:middle;font-size:32px;color:#e6e6e6}
+#vheard{margin:34px auto 0;max-width:1500px;font-size:52px;line-height:1.2;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
+#vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
 </style>
 </head>
 <body>
 <div id="shade"></div>
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
-<div id="osd"><div class="oico"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="vshade"></div><div id="voice"><div id="vcap"><span id="vbadge"><svg class="vmic" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="12" y="3" width="12" height="20" rx="6" fill="#fff" stroke="none"/><path d="M7 17a11 11 0 0 0 22 0M18 28v5"/></svg><svg class="vtick" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19l7 7 13-15"/></svg><svg class="vbang" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M18 7v14"/><circle cx="18" cy="28" r="1.5" fill="#fff"/></svg></span><span id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="vword"></span></div><div id="vheard"></div><div id="vreply"></div></div>
 <script>
 /*
  * The input bar: an overlay over the picture with the HDMI inputs Glasshouse
@@ -157,6 +197,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
+  }
+  function postKey(code) {
+    var x = new XMLHttpRequest();
+    x.open('POST', BASE + '/api/volumeoverlay/key', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.send(JSON.stringify({ keyCode: code }));
   }
   function getJson(url, cb) {
     var x = new XMLHttpRequest();
@@ -215,12 +261,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var OSD_POLL_MS = 120;
   var OSD_FILL_MAX = 547;
   var osdTimer = null, osdPoll = null, osdLevel = -1, osdOpen = false, osdCloseTimer = null, osdStyle = 'osdlg', osdPainted = '';
+  // A sound system's volume rather than the panel's brightness, and whether it is muted.
+  var osdVolume = false, osdMuted = false;
   // The class the body carries while the bar is up: the LG-style bar, unless the launch or the server names another.
   function osdClass(style) {
     osdStyle = style === 'horizontal' ? 'osdh' : style === 'vertical' ? 'osdvp' : 'osdlg';
   }
   function osdBodyClass() {
-    document.body.className = 'osdon ' + osdStyle;
+    document.body.className = 'osdon ' + osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
   }
   // Writes the level to the style on screen only; a change of style paints the other again.
   function osdPaint() {
@@ -254,7 +302,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearInterval(osdPoll);
     osdPoll = null;
     osdOpen = false;
-    document.body.className = '';
+    // Only osdon goes: without its style's class, an upright bar would fade out
+    // from the horizontal one's place, low on the screen.
+    document.body.className = osdStyle + (osdVolume ? ' vol' : '') + (osdVolume && osdMuted ? ' muted' : '');
     // Not closed for real if a press shows the bar again while it fades (osdShow).
     clearTimeout(osdCloseTimer);
     osdCloseTimer = setTimeout(function () { window.close(); }, 170);
@@ -280,10 +330,14 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     closing = false;
     osdOpen = true;
     osdClass(p.style);
+    osdVolume = p.what === 'volume';
+    osdMuted = !!p.muted;
     osdDraw(level);
     osdBodyClass();
     osdStill();
-    osdFollow();
+    // The volume comes with each launch, so there is no level to ask the server for.
+    if (osdVolume) { clearInterval(osdPoll); osdPoll = null; }
+    else osdFollow();
   }
   // What a launch or relaunch carried: the event's detail, else the app's launch parameters.
   function launchParamsNow(e) {
@@ -378,8 +432,108 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     setTimeout(close, 1200);
   }
 
+
+  /*
+   * The Home Assistant voice card. Opened by a launch carrying { glasshouse:
+   * 'voice' } (the key filter, on the microphone key's press, where it cannot
+   * draw the card itself: webOS 4), it follows the server's card state every
+   * VOICE_POLL_MS: listening with the level, thinking with what was heard,
+   * then the answer, for a time that grows with its length, up to 20 s.
+   */
+  var VOICE_POLL_MS = 120;
+  var VOICE_STALE_MS = 25000;
+  var vOpen = false, vPoll = null, vTimer = null, vSince = 0, vSession = null, vLabels = {}, vLast = '';
+  // The shape of the bars at a level, from the middle out.
+  var V_SHAPE = [0.45, 0.7, 0.9, 1, 0.9, 0.7, 0.45];
+  function voiceBars(level) {
+    var bars = $('vbars').getElementsByTagName('i');
+    for (var i = 0; i < bars.length; i++) bars[i].style.height = Math.round(8 + 40 * Math.max(0, Math.min(1, level)) * V_SHAPE[i]) + 'px';
+  }
+  function voiceClass(st) {
+    var cls = 'von';
+    if (st === 'thinking') cls += ' vthink';
+    if (st === 'done') cls += ' vend vok';
+    if (st === 'error') cls += ' vend verr';
+    document.body.className = cls;
+  }
+  function voiceDraw(c) {
+    var key = c.state + '|' + c.session + '|' + c.heard + '|' + c.reply + '|' + c.level;
+    if (key === vLast) return;
+    vLast = key;
+    voiceClass(c.state);
+    if (c.state === 'listening') {
+      $('vword').textContent = vLabels.listening || '';
+      voiceBars(c.level || 0);
+    } else if (c.state === 'thinking') {
+      $('vword').textContent = vLabels.thinking || '';
+      var bars = $('vbars').getElementsByTagName('i');
+      for (var i = 0; i < bars.length; i++) { bars[i].style.height = ''; bars[i].style.webkitAnimationDelay = bars[i].style.animationDelay = (i * 0.09) + 's'; }
+    }
+    $('vheard').textContent = c.heard || '';
+    $('vreply').textContent = c.state === 'done' || c.state === 'error' ? (c.reply || '') : '';
+    if (c.state === 'done' || c.state === 'error') {
+      clearInterval(vPoll);
+      vPoll = null;
+      clearTimeout(vTimer);
+      var wait = (c.brief && c.state === 'done') ? 2500 : Math.min(20000, 4000 + 60 * String(c.reply || '').length);
+      vTimer = setTimeout(voiceClose, wait);
+    }
+  }
+  function voiceClose() {
+    clearInterval(vPoll);
+    vPoll = null;
+    clearTimeout(vTimer);
+    vOpen = false;
+    document.body.className = '';
+    clearTimeout(osdCloseTimer);
+    osdCloseTimer = setTimeout(function () { window.close(); }, 220);
+  }
+  function voiceShow() {
+    clearTimeout(switchTimer);
+    clearTimeout(idle);
+    clearTimeout(osdTimer);
+    clearInterval(osdPoll);
+    osdPoll = null;
+    osdOpen = false;
+    clearTimeout(osdCloseTimer);
+    closing = false;
+    vOpen = true;
+    vSince = Date.now();
+    vSession = null;
+    vLast = '';
+    voiceDraw({ state: 'listening', level: 0 });
+    clearTimeout(vTimer);
+    vTimer = setTimeout(voiceClose, VOICE_STALE_MS);
+    clearInterval(vPoll);
+    vPoll = setInterval(function () {
+      getJson(BASE + '/api/havoice/card', function (j) {
+        if (!vOpen || !j || !j.ok) return;
+        if (j.labels) vLabels = j.labels;
+        var c = j.card;
+        // Only a state from this press: the server's clock is the TV's own.
+        if (!c || typeof c.at !== 'number' || c.at < vSince - 1500) return voiceDraw({ state: 'listening', level: 0, session: vSession });
+        if (vSession === null) vSession = c.session;
+        if (c.session !== vSession) { if (c.session > vSession) vSession = c.session; else return; }
+        voiceDraw(c);
+      });
+    }, VOICE_POLL_MS);
+  }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    // The voice card takes no keys: Back closes it, the rest are left alone.
+    if (vOpen) {
+      if (k === KEY.back || k === KEY.backspace) voiceClose();
+      e.preventDefault();
+      return;
+    }
+    // The volume's bar is up for whatever is on the screen, which the key was meant
+    // for: it goes at once, and the server sends the key on once its window is gone.
+    if (osdOpen && osdVolume) {
+      osdClose();
+      postKey(k);
+      e.preventDefault();
+      return;
+    }
     if (k === KEY.right) setFocus(focus + 1, true);
     else if (k === KEY.left) setFocus(focus - 1, true);
     else if (k === KEY.down && list.length >= 6) {
@@ -511,6 +665,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('webOSRelaunch', function (e) {
     var p = launchParamsNow(e);
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
+    if (p.glasshouse === 'voice') { idleUntilOpened = false; return voiceShow(); }
     // The Input key pressed while the level bar is up: the level bar goes, the input bar opens.
     clearTimeout(osdCloseTimer);
     if (osdOpen) {
@@ -528,6 +683,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   if (firstParams.glasshouse === 'osd') {
     idleUntilOpened = false;
     osdShow(firstParams);
+  } else if (firstParams.glasshouse === 'voice') {
+    idleUntilOpened = false;
+    voiceShow();
   } else if (idleUntilOpened) {
     // Only the icons, so the first open draws at once.
     var icons = document.createElement('script');

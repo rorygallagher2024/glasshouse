@@ -3,7 +3,8 @@
  * a banner, and a picture that fails leaves its place to the text there,
  * where the large card keeps the picture's space. A card with a picture and
  * options has the restart button before them, and a spinner covers the
- * picture until there is something in it.
+ * picture until there is something in it. A camera Home Assistant offers
+ * WebRTC for plays over WebRTC first, with HLS behind it.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -59,6 +60,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     var request = xhrs.filter(function (x) { return x.url.indexOf('/api/hacamera/current') === 0; })[0];
     request.responseText = JSON.stringify({ ok: true, card: card });
     request.onload();
+    els._xhrs = xhrs;
     return els;
   }
 
@@ -92,6 +94,53 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   console.log('  \u2713 a spinner covers the picture until the first still, and not over a failed one');
   console.log('  \u2713 where video is being tried, the spinner stays until its first frame');
 
+  // A camera Home Assistant offers WebRTC for plays over WebRTC first, with
+  // HLS behind it; one with HLS alone plays HLS.
+  function videoTv(players) {
+    function Player(opts) { this.opts = opts; players.push(this); }
+    Player.prototype.stop = function () { this.stopped = true; };
+    return { close: function () {}, PalmSystem: null,
+      CameraLive: { available: function () { return true; }, Player: function () {} },
+      CameraWebRtc: { available: function () { return true; }, Player: Player } };
+  }
+  function answer(els, prefix, body) {
+    var x = els._xhrs.filter(function (r) { return r.url.indexOf(prefix) === 0; })[0];
+    assert.ok(x, 'asked ' + prefix);
+    x.responseText = JSON.stringify(body);
+    x.onload();
+  }
+  function asked(els, prefix) {
+    return els._xhrs.filter(function (r) { return r.url.indexOf(prefix) === 0; }).length;
+  }
+  var players = [];
+  var both = page(card({ size: 'large' }), videoTv(players));
+  assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 0, 'the stream types come first');
+  answer(both, '/api/hacamera/stream-types', { ok: true, types: ['hls', 'web_rtc'] });
+  assert.strictEqual(players.length, 1, 'WebRTC where Home Assistant offers it');
+  assert.strictEqual(players[0].opts.firstFrameMs, 8000, 'given a few seconds before HLS');
+  assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 0);
+  players[0].opts.onFail();
+  assert.strictEqual(asked(both, '/api/hacamera/hls-start'), 1, 'no frame over WebRTC: HLS');
+  console.log('  \u2713 a camera with WebRTC plays over it first, and HLS when no frame comes');
+  players = [];
+  var webrtcOnly = page(card({ size: 'large' }), videoTv(players));
+  answer(webrtcOnly, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  assert.strictEqual(players.length, 1, 'WebRTC alone skips hls-start');
+  assert.strictEqual(players[0].opts.firstFrameMs, undefined, 'uses the full timeout with no HLS fallback');
+  assert.strictEqual(asked(webrtcOnly, '/api/hacamera/hls-start'), 0);
+  players[0].opts.onFail();
+  assert.strictEqual(asked(webrtcOnly, '/api/hacamera/hls-start'), 0, 'no HLS fallback for WebRTC alone');
+  console.log('  \u2713 a camera with WebRTC alone goes straight to WebRTC without trying HLS');
+  players = [];
+  var hlsOnly = page(card({ size: 'large' }), videoTv(players));
+  answer(hlsOnly, '/api/hacamera/stream-types', { ok: true, types: ['hls'] });
+  assert.strictEqual(players.length, 0);
+  assert.strictEqual(asked(hlsOnly, '/api/hacamera/hls-start'), 1, 'HLS alone: HLS, as before');
+  var unknown = page(card({ size: 'large' }), videoTv(players));
+  answer(unknown, '/api/hacamera/stream-types', { ok: false });
+  assert.strictEqual(asked(unknown, '/api/hacamera/hls-start'), 1, 'no answer: HLS, as before');
+  console.log('  \u2713 a camera with HLS alone, or no answer, plays HLS');
+
   var large = page(card({ size: 'large' }));
   assert.strictEqual(large.card.className, 'bottom-right');
   large.cam.onerror();
@@ -119,12 +168,60 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(withButtons.buttons.innerHTML.indexOf('<div class="btn again" data-i="-1">'), 0);
   var noPicture = page(card({ picture: false, options: [{ id: 'ok', label: 'OK' }] }));
   assert.strictEqual(noPicture.buttons.innerHTML.indexOf('data-i="-1"'), -1, 'no restart without a picture');
+  var noExtend = page(card({ extend: false, options: [{ id: 'ok', label: 'OK' }] }));
+  assert.strictEqual(noExtend.buttons.innerHTML, '<div class="btn" data-i="0">OK</div>', 'no restart with extend off');
   assert.strictEqual(largeBare.buttons.innerHTML, '', 'no restart without options, where OK closes the card');
   console.log('  \u2713 the restart button stands before the options on a card with a picture');
 
   assert.notStrictEqual(html.indexOf('#card.compact.bare{width:auto;'), -1, 'bare compact card shrinks to the picture');
   assert.notStrictEqual(html.indexOf('.bare #text{display:none}'), -1, 'bare card hides the empty text column');
   console.log('  ✓ a picture-only compact card gets bare and shrinks to the picture');
+
+  // LIVE badge shows on pop-up cards once video plays, and stays hidden in full screen.
+  players = [];
+  var popupLive = page(card({ size: 'large' }), videoTv(players));
+  answer(popupLive, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  assert.strictEqual(popupLive.liveBadge.className, '', 'no LIVE badge before the first frame');
+  players[0].opts.onFirstFrame();
+  assert.strictEqual(popupLive.liveBadge.className, 'on', 'LIVE badge shows on a large pop-up once video plays');
+
+  players = [];
+  var fullLive = page(card({ size: 'full' }), videoTv(players));
+  answer(fullLive, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  players[0].opts.onFirstFrame();
+  assert.strictEqual(fullLive.liveBadge.className, '', 'no LIVE badge in full screen');
+  assert.notStrictEqual(html.indexOf('.full #liveBadge{display:none !important}'), -1, 'CSS also hides LIVE badge in full screen');
+  console.log('  ✓ LIVE badge shows on pop-up cards when live video starts and stays hidden in full screen');
+
+  // Native <video> fallback on older webOS (no WebCodecs / MediaStreamTrackProcessor):
+  // legacy webkitRTCPeerConnection plays WebRTC-only cameras in pop-ups, skips
+  // WebRTC when HLS is also offered, and tries HLS only in full screen.
+  function FakeLegacyRtc() {}
+  FakeLegacyRtc.prototype.createOffer = function () {};
+  var legacyWin = { close: function () {}, PalmSystem: null, webkitRTCPeerConnection: FakeLegacyRtc };
+
+  var legacyRing = page(card({ size: 'large' }), legacyWin);
+  answer(legacyRing, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  assert.strictEqual(asked(legacyRing, '/api/hacamera/webrtc-config'), 1, 'legacy WebRTC plays WebRTC-only cameras in pop-up');
+  assert.strictEqual(asked(legacyRing, '/api/hacamera/hls-start'), 0);
+
+  var legacyBothPop = page(card({ size: 'large' }), legacyWin);
+  answer(legacyBothPop, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc', 'hls'] });
+  assert.strictEqual(asked(legacyBothPop, '/api/hacamera/webrtc-config'), 0, 'legacy browser skips WebRTC when HLS is also offered');
+  assert.strictEqual(asked(legacyBothPop, '/api/hacamera/hls-start'), 0, 'native HLS is never tried in pop-up cards');
+
+  var legacyBothFull = page(card({ size: 'full' }), legacyWin);
+  answer(legacyBothFull, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc', 'hls'] });
+  assert.strictEqual(asked(legacyBothFull, '/api/hacamera/webrtc-config'), 0);
+  assert.strictEqual(asked(legacyBothFull, '/api/hacamera/hls-start'), 1, 'native HLS is tried in full screen');
+  answer(legacyBothFull, '/api/hacamera/hls-start', { ok: true, url: '/api/hacamera/hls/abc/master_playlist.m3u8' });
+  legacyBothFull.vid.currentTime = 0;
+  legacyBothFull.vid.ontimeupdate();
+  assert.notStrictEqual(legacyBothFull.cam.style.display, 'none', 'stalled HLS at t=0 does not hide stills');
+  legacyBothFull.vid.currentTime = 0.5;
+  legacyBothFull.vid.ontimeupdate();
+  assert.strictEqual(legacyBothFull.cam.style.display, 'none', 'advancing HLS reveals native video');
+  console.log('  ✓ legacy webOS falls back to native WebRTC for WebRTC-only cameras and full-screen HLS');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }

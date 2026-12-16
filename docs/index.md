@@ -134,7 +134,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    Channels from your own IPTV playlist or a satellite receiver on your network, with a TV guide, catch-up, reminders and recording.
+    Channels from your own IPTV playlist, a satellite receiver on your network or the free Free-TV list, with a TV guide, catch-up, reminders and recording.
 
 -   **[Picture and sound settings](dashboard/picture.md)**
 
@@ -182,7 +182,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
     ---
 
-    A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
+    A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Hold the remote's microphone button to ask Home Assistant something, such as "is the back door locked?", and its answer shows at the top of the screen, without LG's voice assistant. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
 
 -   **[Seeing what the TV is actually doing](dashboard/metrics.md)**
 

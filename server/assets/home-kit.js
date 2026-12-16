@@ -53,9 +53,32 @@
     });
   }
 
+  // The B8 can withhold browser wheel events until the pointer appears.
+  // Only launchers that opt in need the TV's local wheel stream.
+  var wheelHandler = null, wheelStream = null, wheelDirection = 'horizontal';
+  function wheelStep(step) {
+    if (wheelHandler && !covered && !document.hidden && step) wheelHandler(step > 0 ? 1 : -1, wheelDirection);
+  }
+  function syncWheel() {
+    var need = wheelHandler && !covered && !document.hidden && ('PalmSystem' in window) && window.EventSource;
+    if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
+    if (!need || wheelStream) return;
+    var stream = wheelStream = new EventSource('/api/home/wheel');
+    stream.onmessage = function (e) {
+      if (stream === wheelStream) wheelStep(Number(e.data));
+    };
+  }
+  document.addEventListener('visibilitychange', syncWheel);
+  document.addEventListener('onwheel' in document ? 'wheel' : 'mousewheel', function (/** @type {any} */ e) {
+    if (!wheelHandler || covered || document.hidden) return;
+    e.preventDefault();
+    if (!wheelStream || wheelStream.readyState !== 1) wheelStep(e.deltaY !== undefined ? e.deltaY : -e.wheelDelta);
+  });
+
   function setCovered(now) {
     if (now === covered) return;
     covered = now;
+    syncWheel();
     for (var i = 0; i < coveredFns.length; i++) {
       try { coveredFns[i](covered); } catch (e) {}
     }
@@ -74,6 +97,7 @@
       if (build === null) build = r.build || '';
       else if (r.build && r.build !== build) return location.reload();
       if (r.standalone && r.enabled === false) return window.close();
+      wheelDirection = r.wheelDirection || 'horizontal';
       setCovered(!!r.covered);
       // Apps installed or removed, a device named over HDMI-CEC, channels retuned.
       if (lists !== null && r.layoutVersion !== lists) {
@@ -90,10 +114,15 @@
   var KINDS = { app: 'app', input: 'dev', channel: 'ch' };
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 2,
+    version: 4,
+
+    onWheel: function (fn) {
+      wheelHandler = typeof fn === 'function' ? fn : null;
+      syncWheel();
+    },
 
     /*
-     * cb(err, { apps: [{ id, title, icon, hidden, folder }],
+     * cb(err, { wheelDirection, apps: [{ id, title, icon, hidden, folder }],
      *           inputs: [{ id, title, port, tuner, unused, hidden }] }), in the
      * order arranged on the Home tab. hidden: hidden there, or an input with
      * nothing plugged in where the Home tab leaves those out. folder: put in
@@ -133,7 +162,8 @@
           inputs.push({ id: d.id, title: title, port: d.port || 0, tuner: d.tuner === true, unused: unused,
             hidden: inputsOff || hiddenInputs.indexOf(d.id) !== -1 || (unused && layout.hideUnused === true) });
         }
-        cb(null, { apps: apps, inputs: inputs });
+        wheelDirection = layout.wheelDirection || 'horizontal';
+        cb(null, { apps: apps, inputs: inputs, wheelDirection: wheelDirection });
       });
     },
 
@@ -176,6 +206,93 @@
 
     // fn() when Home is pressed with the launcher on screen, or it is opened again from an app.
     onHome: function (fn) { if (typeof fn === 'function') document.addEventListener('webOSRelaunch', function () { fn(); }); },
+
+    /*
+     * Cached weather from Glasshouse Home's weather setting: cb(err, { condition, temp, city })
+     * or cb(null, null) where weather is not set up or not yet loaded.
+     */
+    weather: function (cb) {
+      cb = done(cb);
+      request('GET', '/api/home/weather', null, function (err, r) {
+        if (err) {
+          // /api/home/weather answers { ok: false } with HTTP 200 when unconfigured.
+          if (r && r.ok === false && !r.error) return cb(null, null);
+          return cb(err, null);
+        }
+        if (!r || !r.ok) return cb(null, null);
+        cb(null, { condition: r.condition || '', temp: r.temp, city: r.city || '' });
+      });
+    },
+
+    /*
+     * Home Assistant entities configured in Glasshouse (scoped strictly to the
+     * entities the owner added to the Home Assistant bar).
+     */
+    ha: {
+      // cb(err, [{ id, name, domain, state, active, valueText, subText, adjustable, readOnly, ... }])
+      entities: function (cb) {
+        cb = done(cb);
+        request('GET', '/api/ha/bar/state', null, function (err, r) {
+          if (err) {
+            if (r && r.configured === false) return cb(null, []);
+            return cb(err, []);
+          }
+          if (!r || !r.configured || !r.tiles) return cb(null, []);
+          var out = [];
+          for (var i = 0; i < r.tiles.length; i++) {
+            var t = r.tiles[i];
+            if (!t || !t.id) continue;
+            out.push({
+              id: t.id,
+              name: t.label || t.id,
+              domain: t.domain || '',
+              state: t.state || '',
+              active: !!t.active,
+              valueText: t.valueText || '',
+              subText: t.subText || '',
+              adjustable: !!t.adjustable,
+              readOnly: !!t.readOnly,
+              pct: typeof t.pct === 'number' ? t.pct : null,
+              currentTemp: typeof t.currentTemp === 'number' ? t.currentTemp : null,
+              targetTemp: typeof t.targetTemp === 'number' ? t.targetTemp : null,
+              tempUnit: t.tempUnit || '',
+              minTemp: typeof t.minTemp === 'number' ? t.minTemp : null,
+              maxTemp: typeof t.maxTemp === 'number' ? t.maxTemp : null,
+              step: typeof t.step === 'number' ? t.step : null,
+              hasTemp: !!t.hasTemp,
+              hasColor: !!t.hasColor,
+              colorMode: typeof t.colorMode === 'string' ? t.colorMode : '',
+              rgb: Array.isArray(t.rgb) && t.rgb.length === 3 ? t.rgb : null,
+              hs: Array.isArray(t.hs) && t.hs.length === 2 ? t.hs : null,
+              kelvin: typeof t.kelvin === 'number' ? t.kelvin : null,
+              minKelvin: typeof t.minKelvin === 'number' ? t.minKelvin : null,
+              maxKelvin: typeof t.maxKelvin === 'number' ? t.maxKelvin : null,
+              deviceClass: t.deviceClass || '',
+              error: t.error || ''
+            });
+          }
+          cb(null, out);
+        });
+      },
+
+      // act(id, [action], [value], cb): action defaults to 'toggle'.
+      act: function (id, action, value, cb) {
+        if (typeof action === 'function') { cb = action; action = 'toggle'; value = undefined; }
+        else if (typeof value === 'function') { cb = value; value = undefined; }
+        cb = done(cb);
+        var payload = { id: String(id || ''), action: String(action || 'toggle') };
+        if (value !== undefined) payload.value = value;
+        request('POST', '/api/ha/bar/act', payload, function (err, r) {
+          cb(err || null, r || null);
+        });
+      },
+
+      // Opens Glasshouse's native Home Assistant control bar overlay on the TV.
+      openBar: function (cb) {
+        cb = done(cb);
+        request('POST', '/api/ha/bar/open', {}, function (err) { cb(err || null); });
+      }
+    },
 
     /*
      * Values kept by Glasshouse for this launcher, which survive a power-on

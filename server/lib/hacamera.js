@@ -24,6 +24,8 @@
  * screen. "size": "full" fills the screen with the picture, the title over
  * its top.
  *
+ * "extend": false leaves out the button that starts the card's timeout again.
+ *
  * The Home Assistant bar (lib/habar.js) opens a card of its own for a camera
  * on it, to watch: watch() below. Home Assistant hears nothing of those.
  *
@@ -120,7 +122,8 @@ function parse(raw) {
       size: size,
       options: options,
       focus: focus,
-      timeout: timeout
+      timeout: timeout,
+      extend: c.extend !== false
     }
   };
 }
@@ -219,13 +222,18 @@ function watch(camera, title, full, cb) {
 }
 
 /*
- * Whether the TV's browser can play a camera's video in the card: HLS needs
- * WebCodecs' VideoDecoder and WebRTC MediaStreamTrackProcessor, both
- * Chromium 94, which LG's browser engine reached in webOS 23 (webOS 8.x).
- * Older TVs show the camera's stills.
+ * Whether the TV's browser can play a camera's video:
+ * - webOS 8+ (Chromium 94+): WebCodecs VideoDecoder and MediaStreamTrackProcessor
+ *   decode HLS and WebRTC onto a canvas in pop-up and full-screen cards.
+ * - webOS 4-7 (Chromium 53-87): native <video> plays WebRTC streams inside
+ *   Chromium's UI layer (pop-up and full screen) and HLS in full screen.
+ * Older TVs (webOS 2-3) keep the stills.
  */
-function videoOnTv() {
+function canvasVideoOnTv() {
   return webosMajor >= 8;
+}
+function videoOnTv() {
+  return webosMajor >= 4;
 }
 
 // Takes the card away, as when the door was answered elsewhere: id, where
@@ -243,12 +251,22 @@ function tokenMatches(token) {
 // What the page shows: the card waiting, or null, for its token only.
 function current(token) {
   if (!tokenMatches(token)) return null;
+  var mjpegLive = !!(pending.mjpegFrames >= 2 && (Date.now() - pending.mjpegLastAt) < 10000);
   return {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
     position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout,
+    extend: pending.extend,
     // Opened from the bar to watch: no countdown shown.
-    watch: !!pending.quiet
+    watch: !!pending.quiet,
+    // True while Home Assistant's MJPEG relay is actively delivering multiple frames.
+    live: mjpegLive
   };
+}
+
+function noteMjpegFrame(token) {
+  if (!tokenMatches(token)) return;
+  pending.mjpegFrames = (pending.mjpegFrames || 0) + 1;
+  pending.mjpegLastAt = Date.now();
 }
 
 // The camera entity of the card waiting, for its token only, or ''.
@@ -315,7 +333,7 @@ function stopWebRtc(c) {
  * whole timeout starts again; Home Assistant hears nothing until it ends.
  */
 function restart(token) {
-  if (!tokenMatches(token)) return false;
+  if (!tokenMatches(token) || pending.extend === false) return false;
   armBackstop(pending);
   return true;
 }
@@ -364,6 +382,8 @@ module.exports = {
   show: show,
   watch: watch,
   videoOnTv: videoOnTv,
+  canvasVideoOnTv: canvasVideoOnTv,
+  noteMjpegFrame: noteMjpegFrame,
   current: current,
   // Whether a card is up.
   busy: function () { return !!pending; },

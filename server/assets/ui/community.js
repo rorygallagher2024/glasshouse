@@ -8,23 +8,66 @@ const commState = {
 
 function commIds(kind) {
   if (kind === 'screensaver') {
-    return { disc: 'disc-ss-community', summary: 'ss-community-summary', list: 'ss-community-list',
+    return { summary: 'ss-community-summary', list: 'ss-community-list',
       note: 'ss-community-note', url: 'ss-community-url', btn: 'ss-community-url-btn',
-      off: 'ss-community-url-off', refresh: 'ss-community-refresh' };
+      off: 'ss-community-url-off', refresh: 'ss-community-refresh',
+      badge: 'ss-comm-updates', bar: 'ss-comm-update-bar', updateAll: 'ss-community-update-all' };
   }
   if (kind === 'nosignal') {
-    return { disc: 'disc-ns-community', summary: 'ns-community-summary', list: 'ns-community-list',
+    return { summary: 'ns-community-summary', list: 'ns-community-list',
       note: 'ns-community-note', url: 'ns-community-url', btn: 'ns-community-url-btn',
-      off: 'ns-community-url-off', refresh: 'ns-community-refresh' };
+      off: 'ns-community-url-off', refresh: 'ns-community-refresh',
+      badge: 'ns-comm-updates', bar: 'ns-comm-update-bar', updateAll: 'ns-community-update-all' };
   }
-  return { disc: 'disc-home-community', summary: 'home-community-summary', list: 'home-community-list',
+  return { summary: 'home-community-summary', list: 'home-community-list',
     note: 'home-community-note', url: 'home-community-url', btn: 'home-community-url-btn',
-    off: 'home-community-url-off', refresh: 'home-community-refresh' };
+    off: 'home-community-url-off', refresh: 'home-community-refresh',
+    badge: 'home-comm-updates', bar: 'home-comm-update-bar', updateAll: 'home-community-update-all' };
 }
 
-function commOnToggle(kind) {
-  const d = q(commIds(kind).disc);
-  if (d && d.open && !commState[kind].loaded) loadCommunity(kind, false);
+function communityOpenSection(kind) {
+  if (kind === 'launcher') {
+    if (typeof setHomeTopView === 'function') setHomeTopView('community');
+    return;
+  }
+  if (kind === 'screensaver') {
+    if (typeof setSsTopView === 'function') setSsTopView('community');
+    return;
+  }
+  if (kind === 'nosignal') {
+    if (typeof setInputsTopView === 'function') setInputsTopView('community');
+  }
+}
+
+function renderCommunityUpdateBar(kind, updates, locked, busy) {
+  const bar = q(commIds(kind).bar);
+  if (!bar) return;
+  if (!updates.length) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  const heading = updates.length === 1
+    ? t('community.updatesAvailOne', '1 community update available')
+    : t('community.updatesAvail', '{n} community updates available', { n: updates.length });
+  const detail = updates.map(u => u.title + (u.version ? ' v' + u.version : '')).join(' · ');
+  const btnLbl = busy
+    ? t('community.updating', 'Updating…')
+    : updates.length === 1
+      ? t('community.update', 'Update')
+      : t('community.updateAll', 'Update all');
+  bar.hidden = false;
+  bar.innerHTML = `<div class="comm-upd-bar-main">
+      <span class="ss-live-dot" aria-hidden="true"></span>
+      <div class="comm-upd-bar-text">
+        <div class="comm-upd-bar-title">${esc(heading)}</div>
+        <div class="comm-upd-bar-items">${esc(detail)}</div>
+      </div>
+    </div>
+    <div class="comm-upd-bar-acts">
+      <button type="button" class="pill good" ${locked ? 'disabled' : ''} onclick="communityUpdateAll('${esc(kind)}')">${esc(btnLbl)}</button>
+      <button type="button" class="pill idle" onclick="communityOpenSection('${esc(kind)}')">${esc(t('community.view', 'View'))}</button>
+    </div>`;
 }
 
 async function loadCommunity(kind, refresh) {
@@ -57,8 +100,15 @@ function renderCommunity(kind) {
   const items = Array.isArray(d.items) ? d.items : [];
   if (kind === 'screensaver' && typeof ssSyncCommunityPreviews === 'function') ssSyncCommunityPreviews(items);
   if (kind === 'nosignal' && typeof nsSyncCommunityPreviews === 'function') nsSyncCommunityPreviews(items);
+  if (kind === 'launcher' && typeof homeSyncCommunityPreviews === 'function') homeSyncCommunityPreviews(items);
   const installedCount = items.filter(x => x.installed).length;
-  const updateCount = items.filter(x => x.updateAvailable && !x.revoked).length;
+  const updatable = items.filter(x => x.installed && x.updateAvailable && !x.revoked);
+  const updateCount = updatable.length;
+  const badge = q(ids.badge);
+  if (badge) {
+    badge.textContent = updateCount ? String(updateCount) : '';
+    badge.hidden = !updateCount;
+  }
   const sum = q(ids.summary);
   if (sum) {
     sum.textContent = items.length
@@ -70,7 +120,13 @@ function renderCommunity(kind) {
       : '';
   }
 
-  const locked = !d.writable || st.busy;
+  const locked = !d.writable || st.busy || (kind === 'launcher' && typeof homeLauncherBusy === 'boolean' && homeLauncherBusy);
+  renderCommunityUpdateBar(kind, updatable, locked, !!st.busy);
+  const updAllBtn = q(ids.updateAll);
+  if (updAllBtn) {
+    updAllBtn.hidden = !updateCount;
+    updAllBtn.disabled = locked;
+  }
   const urlOff = q(ids.off);
   const urlBtn = q(ids.btn);
   const urlIn = q(ids.url);
@@ -128,7 +184,7 @@ function renderCommunity(kind) {
       ? `<div class="pv-note warn">${esc(item.revokedReason || t('community.revokedDefault', 'Removed from the catalog for safety reasons. Uninstall it now.'))}</div>`
       : '';
 
-    return `<div class="comm-card${item.installed ? ' installed' : ''}${item.revoked ? ' revoked' : ''}">
+    return `<div class="comm-card${item.installed ? ' installed' : ''}${item.installed && item.updateAvailable && !item.revoked ? ' has-update' : ''}${item.revoked ? ' revoked' : ''}">
       ${preview}
       <div class="comm-body">
         <div class="comm-head">
@@ -148,6 +204,46 @@ async function communityRefreshTab(kind) {
   if (kind === 'screensaver') await loadScreensavers();
   else if (kind === 'nosignal') await loadInputs();
   else await loadHome();
+}
+
+async function communityUpdateAll(kind) {
+  const st = commState[kind];
+  const ids = commIds(kind);
+  const note = q(ids.note);
+  if (!st || st.busy || !st.data || !Array.isArray(st.data.items)) return;
+  const updatable = st.data.items.filter(x => x.installed && x.updateAvailable && !x.revoked);
+  if (!updatable.length) return;
+  st.busy = true;
+  renderCommunity(kind);
+  const errors = [];
+  try {
+    for (let i = 0; i < updatable.length; i++) {
+      const item = updatable[i];
+      if (note) {
+        note.textContent = updatable.length === 1
+          ? t('community.updating', 'Updating…')
+          : t('community.updatingProgress', 'Updating {done} of {total}…', { done: i + 1, total: updatable.length });
+      }
+      try {
+        const r = await fetch(api('/api/community/install'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind, id: item.id })
+        });
+        const d = await r.json();
+        if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.installFailed', 'Installation failed.'));
+      } catch (e) {
+        errors.push((item.title || item.id) + ': ' + e.message);
+      }
+    }
+    if (note) note.textContent = errors.join(' · ');
+    if (errors.length && typeof showErr === 'function') showErr(errors.join(' · '));
+    await communityRefreshTab(kind);
+    await loadCommunity(kind, false);
+  } finally {
+    st.busy = false;
+    renderCommunity(kind);
+  }
 }
 
 async function communityInstall(kind, id) {

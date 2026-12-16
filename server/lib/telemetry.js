@@ -258,6 +258,7 @@ function init(opts) {
   resettimeModule = opts.resettime || null;
   remoteBatteryModule = opts.remoteBattery || null;
   homeModule = opts.home || null;
+  soundSystemLevelFn = typeof opts.soundSystemLevel === 'function' ? opts.soundSystemLevel : function () { return -1; };
   onSiliconInfoFn = typeof opts.onSiliconInfo === 'function' ? opts.onSiliconInfo : null;
   siliconTries = typeof opts.siliconInfoTries === 'number' ? opts.siliconInfoTries : SILICON_INFO_TRIES;
   siliconRetryMs = typeof opts.siliconInfoRetryMs === 'number' ? opts.siliconInfoRetryMs : SILICON_INFO_RETRY_MS;
@@ -1638,13 +1639,60 @@ function procName(comm, args) {
   var bin = String(args).split(/\s+/)[0].replace(/^.*\//, '');
 
   if (bin === 'WebAppMgr') {
-    var app = args.match(/\/usr\/palm\/applications\/([^\/\s]+)/);
-    if (app) return 'WebAppMgr (' + app[1].replace(/^com\.webos\.app\./, '') + ')';
     var type = args.match(/--type=(\w+)/);
     return 'WebAppMgr (' + (type ? type[1] : 'browser') + ')';
   }
 
   return (comm && comm.length < 15) ? comm : (bin || comm);
+}
+
+// A browser command line can mention LG's browser even with no browser
+// window open. Only a renderer with one current owner gets an app name.
+var GLASSHOUSE_PROCESSES = {
+  'com.tvweb.home': 'Glasshouse Home',
+  'com.tvweb.homebar': 'Glasshouse Bar',
+  'com.tvweb.habar': 'Glasshouse Home Assistant Bar',
+  'com.tvweb.inputbar': 'Glasshouse Input Bar',
+  'com.tvweb.iptv': 'Glasshouse IPTV',
+  'com.tvweb.hacamera': 'Glasshouse Camera'
+};
+
+function rendererStart(pid) {
+  var stat = readTrimmed('/proc/' + pid + '/stat');
+  return stat && stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+}
+
+function labelProcesses(result, samples, cb) {
+  var starts = {};
+  var renderers = result.top.filter(function (row) {
+    if (row.name === 'WebAppMgr (browser)' || row.name === 'surface-manager' ||
+        row.name === 'surface-manager-starfish') row.shared = true;
+    if (row.name !== 'WebAppMgr (renderer)') return false;
+    starts[row.pid] = samples ? samples[row.pid].start : rendererStart(row.pid);
+    return !!starts[row.pid];
+  });
+  if (!renderers.length || !lunaFn) return cb(result);
+  lunaFn('com.webos.applicationManager/running', {}, function (res) {
+    if (!res || res.returnValue === false || !Array.isArray(res.running)) return cb(result);
+    var owners = Object.create(null);
+    res.running.forEach(function (app) {
+      if (!app || typeof app.id !== 'string' || !app.id) return;
+      var pid = String(app.webprocessid || (app.appType === 'web' && app.processid) || '').trim();
+      if (!/^[1-9][0-9]*$/.test(pid)) return;
+      owners[pid] = owners[pid] === undefined || owners[pid] === app.id ? app.id : null;
+    });
+    renderers.forEach(function (row) {
+      var id = owners[row.pid];
+      // A PID may have been recycled while the app list was in flight.
+      if (id === undefined || starts[row.pid] !== rendererStart(row.pid)) return;
+      if (id === null) { row.shared = true; return; }
+      row.appId = id;
+      if (homeModule && id === homeModule.LG_HOME && homeModule.replacesLgHome()) id = 'com.tvweb.home';
+      var title = GLASSHOUSE_PROCESSES[id] || appTitle(id);
+      row.appName = typeof title === 'string' ? title : id;
+    });
+    cb(result);
+  });
 }
 
 function sampleCpuTicks() {
@@ -1665,6 +1713,7 @@ function sampleCpuTicks() {
       if (close < 0) continue;
       var f = raw.slice(close + 2).split(' ');
       out.procs[entries[n]] = {
+        start: f[19],
         ticks: toInt(f[11], 0) + toInt(f[12], 0),
         comm: raw.slice(raw.indexOf('(') + 1, close)
       };
@@ -1697,13 +1746,13 @@ function collectCpuProcesses(cb, retried) {
     }
 
     var r = cpuProcessRows(first, second, elapsed);
-    cb({
+    labelProcesses({
       ok: true,
       windowMs: CPU_WINDOW_MS,
       busy: r.busy,
       active: r.rows.length,
       top: r.rows.slice(0, 10)
-    });
+    }, second.procs, cb);
   }, CPU_WINDOW_MS);
 }
 
@@ -1713,7 +1762,7 @@ function cpuProcessRows(first, second, elapsed) {
   for (var pid in second.procs) {
     if (!second.procs.hasOwnProperty(pid)) continue;
     var was = first.procs[pid];
-    if (!was) continue;
+    if (!was || was.start !== second.procs[pid].start) continue;
     var delta = second.procs[pid].ticks - was.ticks;
     if (delta <= 0) continue;
     var pct = delta / elapsed * 100;
@@ -1735,7 +1784,7 @@ function collectProcesses(all, cb) {
     var res = parseProcesses(stdout, all);
     var memTotalKb = meminfo().MemTotal || 0;
     if (memTotalKb > 0) res.ramMb = Math.round(memTotalKb / 1024 * 10) / 10;
-    cb(res);
+    labelProcesses(res, null, cb);
   });
 }
 
@@ -2372,6 +2421,10 @@ function readAlwaysOnAndDisplayStats(out, done) {
   });
 }
 
+// A sound system's own level over ARC, where Show the sound system's volume
+// follows it (lib/speakerbar.js); -1 where it does not.
+var soundSystemLevelFn = function () { return -1; };
+
 function readSoundAndMediaStats(out, done) {
   lunaCachedFn('com.webos.audio/getSoundOut', {}, 10000, function (sound) {
     if (sound) {
@@ -2388,6 +2441,11 @@ function readSoundAndMediaStats(out, done) {
       if (sound || vs) out.audio_output = audioOutput(vs, sound);
       out.volume_control = routedVolumeControl(vs, sound);
       if (out.volume_control !== 'level') out.volume = null;
+      // Over ARC the TV counts its keys one level each, whatever the sound
+      // system moved (a Sonos Beam moves two): its own level goes beside the
+      // TV's, which is what setVolume sets.
+      var system = soundSystemLevelFn();
+      if (system >= 0) out.sound_system_volume = system;
       lunaCachedFn('com.webos.service.settings/getSystemSettings',
         { category: 'sound', keys: ['soundOutput', 'soundMode'] }, 15000,
         function (snd) {
@@ -2771,6 +2829,7 @@ module.exports = {
   collectProcesses: collectProcesses,
   parseProcesses: parseProcesses,
   cpuProcessRows: cpuProcessRows,
+  labelProcesses: labelProcesses,
   collectCpuProcesses: collectCpuProcesses,
   detectWebosVersion: detectWebosVersion,
   isWebosLite: isWebosLite,

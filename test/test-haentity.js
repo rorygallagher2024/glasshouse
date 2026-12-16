@@ -122,6 +122,44 @@ function wsServerFrame(obj) {
   return frame;
 }
 
+// Feed exact chunk boundaries without relying on how the network splits a write.
+(function frameReads() {
+  var messages = [];
+  var reader = new haEntity.WsFrameReader(function (op, body) {
+    messages.push([op, body.toString('utf8')]);
+  });
+  var bytes = new Buffer([
+    1, 2, 65, 66,                     // first part of a text message
+    137, 0,                           // ping between fragments
+    128, 130, 1, 2, 3, 4, 66, 70,     // masked continuation: CD
+    129, 0, 129, 1, 69                // empty message and E
+  ]);
+  for (var i = 0; i < bytes.length; i++) assert.ok(reader.push(bytes.slice(i, i + 1)));
+  assert.deepEqual(messages, [[9, ''], [1, 'ABCD'], [1, ''], [1, 'E']]);
+
+  messages.length = 0;
+  var header = new Buffer([129, 127, 0, 0, 0, 0, 0, 1, 0, 0]);
+  reader.push(header.slice(0, 6));
+  reader.push(header.slice(6));
+  var payload = reader.payload;
+  var part = new Buffer(16384);
+  part.fill(65);
+  for (i = 0; i < 4; i++) {
+    assert.strictEqual(reader.payload, payload, 'each read fills the same frame');
+    reader.push(part);
+  }
+  assert.strictEqual(reader.payload, null, 'a completed frame is released');
+  assert.strictEqual(messages[0][1], new Array(65537).join('A'));
+
+  var medium = wsServerFrame({ title: new Array(200).join('x') });
+  reader.push(medium.slice(0, 3));
+  reader.push(Buffer.concat([medium.slice(3), bytes]));
+  assert.strictEqual(JSON.parse(messages[1][1]).title.length, 199);
+  assert.deepEqual(messages.slice(2), [[9, ''], [1, 'ABCD'], [1, ''], [1, 'E']]);
+  assert.strictEqual(reader.push(new Buffer([129, 127, 0, 0, 0, 0, 0, 128, 0, 1])), false);
+  assert.strictEqual(reader.payload, null, 'oversize frames are refused before allocation');
+})();
+
 // One masked client frame off the front of buffer, as lib/haentity.js sends
 // its small, unfragmented JSON messages; null while there is not a whole one yet.
 function wsServerDecodeNext(buffer) {
@@ -141,8 +179,11 @@ function wsServerDecodeNext(buffer) {
   buffer.copy(payload, 0, offset, offset + length);
   if (masked) for (var i = 0; i < length; i++) payload[i] ^= buffer[maskOffset + (i % 4)];
   var message = null;
-  try { message = JSON.parse(payload.toString('utf8')); } catch (e) { /* ignored below */ }
-  return { message: message, rest: buffer.slice(offset + length) };
+  var opcode = buffer[0] & 0x0f;
+  if (opcode === 1) {
+    try { message = JSON.parse(payload.toString('utf8')); } catch (e) { /* ignored below */ }
+  }
+  return { message: message, opcode: opcode, payload: payload, rest: buffer.slice(offset + length) };
 }
 
 // 11 to 15. The socket, on by default: Home Assistant's state triggers for
@@ -435,6 +476,9 @@ function testCameraWebRtc(done) {
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'session', session_id: 'S1' } }));
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'answer', answer: 'v=0 answer' } }));
           socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'candidate', candidate: { candidate: 'candidate:1 1 udp 1 10.0.0.1 5000 typ host', sdpMLineIndex: 0 } } }));
+        } else if (m.type === 'camera/capabilities') {
+          assert.strictEqual(m.entity_id, 'camera.ring');
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: { frontend_stream_types: ['hls', 'web_rtc', 7] } }));
         } else if (m.type === 'camera/webrtc/candidate') {
           assert.strictEqual(m.session_id, 'S1');
           assert.strictEqual(m.candidate.candidate, 'candidate:2');
@@ -454,6 +498,10 @@ function testCameraWebRtc(done) {
       haEntity.cameraWebRtcConfig('camera.ring', function (err, config) {
         assert.strictEqual(err, '');
         assert.strictEqual(config.configuration.iceServers[0].urls, 'stun:stun.example:3478');
+       haEntity.cameraStreamTypes('camera.ring', function (terr, types) {
+        assert.strictEqual(terr, '');
+        assert.deepEqual(types, ['hls', 'web_rtc'], 'the stream types the dashboard has, strings only');
+        console.log('  ✓ a camera\'s stream types, as Home Assistant\'s dashboard reads them');
         var events = [];
         haEntity.cameraWebRtc('camera.ring', 'v=0 offer', function (ev) { events.push(ev); });
         waitFor(function () { return events.length === 3; }, function () {
@@ -472,6 +520,81 @@ function testCameraWebRtc(done) {
             });
           });
         });
+       });
+      });
+    });
+  });
+}
+
+// Home Assistant voice: one Assist run from speech. Audio sent before
+// run-start is held and goes out after it, headed by the handler id, the
+// empty frame ends the speech, and the pipeline's events are handed on.
+function testAssistRun(done) {
+  var clientSocket = null, binary = [], run = null;
+  var srv = http.createServer(function (req, res) { res.writeHead(404); res.end(''); });
+  srv.on('upgrade', function (req, socket) {
+    var key = req.headers['sec-websocket-key'];
+    var accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    clientSocket = socket;
+    var buffer = new Buffer(0);
+    socket.write(wsServerFrame({ type: 'auth_required' }));
+    socket.on('data', function (chunk) {
+      buffer = Buffer.concat([buffer, chunk]);
+      for (;;) {
+        var decoded = wsServerDecodeNext(buffer);
+        if (!decoded) break;
+        buffer = decoded.rest;
+        if (decoded.opcode === 2) {
+          binary.push(decoded.payload);
+          // The empty frame: the speech is over, and Home Assistant answers.
+          if (decoded.payload.length === 1) {
+            socket.write(wsServerFrame({ id: run.id, type: 'event', event: { type: 'stt-end', data: { stt_output: { text: 'turn on the kitchen light' } } } }));
+            socket.write(wsServerFrame({ id: run.id, type: 'event', event: { type: 'intent-end', data: { intent_output: { response: { speech: { plain: { speech: 'Turned on the light' } } } } } } }));
+            socket.write(wsServerFrame({ id: run.id, type: 'event', event: { type: 'run-end', data: null } }));
+          }
+          continue;
+        }
+        var m = decoded.message;
+        if (!m) continue;
+        if (m.type === 'auth') socket.write(wsServerFrame({ type: 'auth_ok' }));
+        else if (m.type === 'assist_pipeline/run') {
+          run = m;
+          socket.write(wsServerFrame({ id: m.id, type: 'result', success: true, result: null }));
+          socket.write(wsServerFrame({ id: m.id, type: 'event', event: { type: 'run-start', data: { pipeline: 'p1', runner_data: { stt_binary_handler_id: 7 } } } }));
+        }
+      }
+    });
+    socket.on('error', function () {});
+  });
+  srv.listen(0, '127.0.0.1', function () {
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok', updateMode: 'polling' } } });
+    var refused = [];
+    haEntity.assistRun({}, function (ev) { refused.push(ev); });
+    assert.strictEqual(refused[0].type, 'error', 'no socket: an error at once');
+    haEntity.init({ config: { homeAssistant: { url: 'http://127.0.0.1:' + srv.address().port, token: 'tok' } }, wsBackoffMs: 20 });
+    waitFor(function () { return haEntity.status().wsConnected === true; }, function () {
+      var events = [];
+      var r = haEntity.assistRun({ sampleRate: 16000 }, function (ev) { events.push(ev); });
+      var audio = new Buffer(20000);
+      for (var i = 0; i < audio.length; i++) audio[i] = i % 251;
+      r.audio(audio);
+      r.end();
+      waitFor(function () { return events.some(function (e) { return e.type === 'run-end'; }); }, function () {
+        assert.strictEqual(run.start_stage, 'stt');
+        assert.strictEqual(run.end_stage, 'intent');
+        assert.strictEqual(run.input.sample_rate, 16000);
+        assert.ok(binary.length >= 3, 'the audio in parts, then the end');
+        binary.forEach(function (b) { assert.strictEqual(b[0], 7, 'each frame headed by the handler id'); });
+        var sent = Buffer.concat(binary.slice(0, -1).map(function (b) { return b.slice(1); }));
+        assert.ok(sent.equals ? sent.equals(audio) : sent.toString('hex') === audio.toString('hex'), 'the audio held until run-start, all of it, in order');
+        assert.strictEqual(binary[binary.length - 1].length, 1, 'an empty frame ends the speech');
+        assert.deepEqual(events.map(function (e) { return e.type; }), ['run-start', 'stt-end', 'intent-end', 'run-end']);
+        console.log('  \u2713 Assist from speech: audio held until run-start, sent headed by the handler id, ended, and the events handed on');
+        haEntity.init({ config: {} });
+        if (clientSocket) clientSocket.destroy();
+        srv.close();
+        done();
       });
     });
   });
@@ -898,7 +1021,9 @@ server.listen(0, '127.0.0.1', function () {
                                                               testNonAdminFallback(function () {
                                                                 testCameraHls(function () {
                                                                   testCameraWebRtc(function () {
-                                                                    console.log('ALL test-haentity.js assertions passed!');
+                                                                    testAssistRun(function () {
+                                                                      console.log('ALL test-haentity.js assertions passed!');
+                                                                    });
                                                                   });
                                                                 });
                                                               });

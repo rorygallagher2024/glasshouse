@@ -15,6 +15,7 @@ fs.writeFileSync(path.join(dir, 'es.json'), JSON.stringify({
   'srv.update.failed': { text: 'La actualización falló: {error}', from: 'The update failed: {error}' },
   'srv.daemon.uploadd': { text: 'Cargador de diagnósticos', from: 'Diagnostics uploader' },
   'srv.privacy.running': { text: '{name} en marcha', from: '{name} is running' },
+  'srv.blank': { text: ' \t\u00a0', from: 'Not connected' },
   'srv.old': { text: 'Viejo', from: 'Old words' },
   'srv.list': { text: '{items} y {last}', from: '{items} and {last}' },
   'srv.consent.acceptedUnder': { text: 'Aceptado en {agreements}.', from: 'Accepted under {agreements}.' }
@@ -67,6 +68,9 @@ console.log('  ✓ display fields are translated, raw values and other text are 
 
 // 4. A translation made from different English is not used
 assert.strictEqual(out.note, 'New words');
+var blank = say.msg('srv.blank', 'Not connected');
+assert.strictEqual(say.forLocale(blank, 'es'), 'Not connected');
+assert.strictEqual(say.textForLocale('srv.blank', blank, 'es'), 'Not connected');
 console.log('  ✓ an outdated translation leaves the English');
 
 // 5. English, or a body that is not JSON, goes out as it came
@@ -120,5 +124,22 @@ console.error = errors;
 assert.strictEqual(reads.filter(function (f) { return f === 'sv.json'; }).length, 1, 'tried once');
 fs.readFileSync = readFileSync;
 console.log('  ✓ each language file is read on first use, once');
+
+// 9. Czech, from the repository's own file: the header, the TV's locale in each
+// spelling, and English where a message has changed
+var czechDir = path.join(__dirname, '..', 'server', 'assets', 'i18n');
+var cs = JSON.parse(fs.readFileSync(path.join(czechDir, 'cs.json'), 'utf8'));
+var csKey = Object.keys(cs).filter(function (k) { return /^srv\./.test(k) && cs[k].from.indexOf('{') < 0 && cs[k].from !== cs[k].text; })[0];
+say.init(czechDir);
+var csEnglish = say.msg(csKey, cs[csKey].from);
+assert.strictEqual(say.langOf({ headers: { 'x-glasshouse-lang': 'cs' } }), 'cs');
+assert.strictEqual(say.langOf({ headers: { 'x-glasshouse-lang': 'CS' } }), 'cs');
+assert.strictEqual(JSON.parse(say.translateBody(JSON.stringify({ message: csEnglish }), 'cs')).message, cs[csKey].text);
+['cs_CZ', 'cs-CZ', 'cs'].forEach(function (locale) {
+  assert.strictEqual(say.forLocale(csEnglish, locale), cs[csKey].text, locale);
+});
+var csChanged = say.msg(csKey, cs[csKey].from + ' and more');
+assert.strictEqual(say.forLocale(csChanged, 'cs_CZ'), csChanged, 'changed English stays English');
+console.log('  ✓ Czech server messages follow the header and the TV\'s locale');
 
 console.log('ALL test-say.js assertions passed!\n');

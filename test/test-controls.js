@@ -860,6 +860,30 @@ console.log('Running test-controls.js ...');
   console.log('  ✓ screensaverEntities validates arguments and delegates to screensavers');
 })();
 
+(function testOpenChannel() {
+  var calls = [];
+  controls.init({
+    config: { allowControl: true },
+    luna: function (uri, payload, cb) {
+      calls.push({ uri: uri, payload: payload });
+      cb({ returnValue: true });
+    },
+    clearLunaCache: function () {},
+    telemetry: { clearCache: function () {} }
+  });
+  controls.doControl('openChannel', '', function (res) {
+    assert.strictEqual(res.ok, false);
+  });
+  assert.strictEqual(calls.length, 0);
+  controls.doControl('openChannel', '7_141_101_101_2050_6943_2', function (res) {
+    assert.strictEqual(res.ok, true);
+  });
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].uri, 'com.webos.service.apiadapter/tv/openChannel');
+  assert.deepEqual(calls[0].payload, { channelId: '7_141_101_101_2050_6943_2' });
+  console.log('  ✓ openChannel validates channelId and calls apiadapter/tv/openChannel');
+})();
+
 console.log('ALL test-controls.js assertions passed!\n');
 
 // 6. A powerOff answered with a failure is read back before trying again

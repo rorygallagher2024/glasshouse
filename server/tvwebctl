@@ -62,6 +62,21 @@ app_running() {
   tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$APP"
 }
 
+clear_local_connectivity() {
+  # Skip during test-tvwebctl.js runs (which point TVWEB_APP at a stand-in).
+  [ -n "$TVWEB_APP" ] && return 0
+  [ -x /usr/sbin/iptables ] && [ -x /usr/sbin/iptables-restore ] || return 0
+  table=$(/usr/sbin/iptables -w 1 -t nat -S 2>/dev/null) || return 0
+  printf '%s\n' "$table" | grep -qxF -- '-N GH_LG_ONLINE' || return 0
+  {
+    echo '*nat'
+    echo '-F GH_LG_ONLINE'
+    printf '%s\n' "$table" | sed -n 's/^-A \(OUTPUT .* -j GH_LG_ONLINE\)$/-D \1/p'
+    echo '-X GH_LG_ONLINE'
+    echo 'COMMIT'
+  } | /usr/sbin/iptables-restore -w 1 --noflush 2>/dev/null || true
+}
+
 stop_app() {
   start-stop-daemon -K -q -p "$PIDFILE" 2>/dev/null
   # Catch instances started before this script existed.
@@ -71,6 +86,7 @@ stop_app() {
     kill -9 "$p" 2>/dev/null
   done
   rm -f "$PIDFILE" "$BEAT"
+  clear_local_connectivity
 }
 
 # Node 0.x keeps its heap at its peak: on a B8 (webOS 4, node 0.12.2) the
@@ -222,6 +238,19 @@ release_home() {
   fi
   [ -x "$NODE" ] || return 0
   "$NODE" "$(dirname "$SELF")/lib/home-takeover.js" --release >/dev/null 2>&1
+}
+
+# LG's volume bar and mute icon back, where the server hid them for a sound
+# system's volume on webOS 11 (lib/volumeoverlay): configd keeps the value, so
+# a stopped server, or one removed with its app, would leave the TV with none.
+release_volume_bar() {
+  marker="$(dirname "$APP")/volume-osd-hidden"
+  [ -f "$marker" ] || return 0
+  if [ -n "$TVWEB_LUNA_SEND" ]; then
+    $TVWEB_LUNA_SEND >/dev/null 2>&1
+  else
+    luna-send -n 1 luna://com.webos.service.config/setConfigs '{"configs":{"com.webos.surfacemanager.volumeOSD":true}}' >/dev/null 2>&1
+  fi && rm -f "$marker"
 }
 
 # A server restarted this many times in RESTART_WINDOW seconds is not coming
@@ -382,7 +411,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home ;;
+  stop)    stop_watch; stop_app; release_home; release_volume_bar ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;

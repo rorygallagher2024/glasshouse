@@ -29,6 +29,7 @@ var execFile = require('child_process').execFile;
 var msg = require('./say').msg;
 var util = require('./util');
 var installer = require('./installer');
+var wallpapers = require('./home-wallpapers');
 
 var archive = installer.archive;
 var MAX_UPLOAD = 50 * 1024 * 1024;
@@ -89,11 +90,13 @@ function init(opts) {
   if (opts.df) dfFn = opts.df;
   kitTag = opts.version ? '<script src="' + KIT_SRC + '?v=' + encodeURIComponent(opts.version) + '"></script>' : KIT_TAG_PLAIN;
   meta = null;
+  appearanceCache = null;
   busy = false;
 }
 
 function metaFile() { return path.join(dir, 'launcher.json'); }
 function appDir(id) { return path.join(dir, 'apps', id); }
+function wallpaperFile(id) { return path.join(dir, 'state', id + '.jpg'); }
 function storeFile(id) { return path.join(dir, 'state', id + '.json'); }
 
 /*
@@ -146,6 +149,11 @@ function describeOne(id, l, chosenId) {
   var out = { id: id, kind: l.kind, title: l.title, source: l.source || OWN, chosen: id === chosenId, at: l.at };
   if (l.kind === 'web') out.address = l.address;
   else { out.files = l.files; out.bytes = l.bytes; }
+  if (id === chosenId && l.kind === 'app') {
+    var look = appearance();
+    if (look.wall) out.wallpaper = look.wall;
+    if (look.accent) out.accent = look.accent;
+  }
   if (l.version) out.version = l.version;
   if (l.author) out.author = l.author;
   if (l.sourceUrl) out.sourceUrl = l.sourceUrl;
@@ -215,6 +223,8 @@ function keep(id, entry, root) {
   }
   rmTree(old);
   entry.at = Date.now();
+  var previous = next.launchers[id];
+  if (previous && previous.accent && entry.kind === 'app') entry.accent = previous.accent;
   next.launchers[id] = entry;
   next.rev = (next.rev || 0) + 1;
   saveMeta(next);
@@ -240,6 +250,7 @@ function remove(id, cb) {
   if (!next.launchers[id] || BUILTIN[id]) return cb({ ok: true, launchers: status() });
   try {
     rmTree(appDir(id));
+    util.unlinkQuiet(wallpaperFile(id));
     try { fs.unlinkSync(storeFile(id)); } catch (e) { /* it saved nothing */ }
     delete next.launchers[id];
     if (next.chosen === id) next.chosen = null;
@@ -248,6 +259,71 @@ function remove(id, cb) {
   } catch (e) { return cb(fail(e.message)); }
   console.log('home: custom launcher ' + id + ' removed');
   cb({ ok: true, launchers: status() });
+}
+
+// Read the manifest once per revision. Older packages can opt in without
+// reinstalling, and neither setting can replace a script.
+var appearanceCache = null;
+function isColour(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+function appearance() {
+  var m = readMeta(), id = m.chosen, rev = revision();
+  if (appearanceCache && appearanceCache.rev === rev) return appearanceCache;
+  var look = { rev: rev, wall: null, accent: null };
+  appearanceCache = look;
+  if (!id || !m.launchers[id] || m.launchers[id].kind !== 'app') return look;
+  var root = appDir(id);
+  try {
+    var manifest = path.join(root, 'launcher.json');
+    if (fs.statSync(manifest).size > 64 * 1024) return look;
+    var data = JSON.parse(fs.readFileSync(manifest, 'utf8').replace(/^\uFEFF/, ''));
+    if (isColour(data.accent)) {
+      var colour = m.launchers[id].accent;
+      look.accent = { value: isColour(colour) ? colour : data.accent, original: data.accent, revision: rev };
+    }
+    var name = data.wallpaper;
+    if (typeof name === 'string' && /^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.jpe?g$/i.test(name) &&
+        fs.statSync(path.join(root, name)).isFile()) {
+      look.wall = { path: name, custom: fs.existsSync(wallpaperFile(id)), revision: rev };
+    }
+  } catch (e) {}
+  return look;
+}
+
+function setAccent(rev, value, cb) {
+  var accent = appearance().accent;
+  if (!accent || accent.revision !== rev || (value !== null && !isColour(value))) {
+    return cb({ ok: false, status: 409, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  var next = copyMeta(), entry = next.launchers[next.chosen];
+  if (value === null || value.toLowerCase() === accent.original.toLowerCase()) delete entry.accent;
+  else entry.accent = value;
+  next.rev = (next.rev || 0) + 1;
+  try { saveMeta(next); } catch (e) { return cb(fail(e.message)); }
+  cb({ ok: true, launchers: status() });
+}
+
+function setWallpaper(rev, req, cb) {
+  var wall = appearance().wall;
+  if (!wall || wall.revision !== rev) {
+    return cb({ ok: false, status: 409, error: msg('srv.home.wallUploadChanged', 'The launcher changed. Choose the picture again.') });
+  }
+  var file = wallpaperFile(readMeta().chosen);
+  function changed() {
+    var next = copyMeta();
+    next.rev = (next.rev || 0) + 1;
+    try { saveMeta(next); } catch (e) { return cb(fail(e.message)); }
+    cb({ ok: true });
+  }
+  if (!req) {
+    try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch (e) { return cb(fail(e.message)); }
+    return changed();
+  }
+  wallpapers.saveJpeg(req, file, function (r) {
+    if (!r.ok) return cb(r);
+    changed();
+  }, function () { return revision() === rev; });
 }
 
 /* ------------------------------------------------------------ storage */
@@ -648,14 +724,16 @@ function escapeHtml(s) {
 }
 
 // The script added first in the start page's head, so window.Glasshouse is there for the page's own.
-function withKit(html) {
+function withKit(html, accent) {
+  var tags = kitTag;
+  if (accent && isColour(accent.value)) tags += '<meta name="glasshouse-accent" content="' + accent.value + '">';
   var head = /<head(\s[^>]*)?>/i.exec(html);
-  if (head) return html.slice(0, head.index + head[0].length) + kitTag + html.slice(head.index + head[0].length);
+  if (head) return html.slice(0, head.index + head[0].length) + tags + html.slice(head.index + head[0].length);
   var top = /<html(\s[^>]*)?>/i.exec(html);
-  if (top) return html.slice(0, top.index + top[0].length) + kitTag + html.slice(top.index + top[0].length);
+  if (top) return html.slice(0, top.index + top[0].length) + tags + html.slice(top.index + top[0].length);
   var doctype = /^(﻿)?\s*<!doctype[^>]*>/i.exec(html);
-  if (doctype) return doctype[0] + kitTag + html.slice(doctype[0].length);
-  return kitTag + html;
+  if (doctype) return doctype[0] + tags + html.slice(doctype[0].length);
+  return tags + html;
 }
 
 /*
@@ -689,10 +767,14 @@ function resolve(rel) {
   try { st = fs.statSync(file); } catch (e) { return null; }
   if (!st.isFile()) return null;
   var type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  if (type === 'image/jpeg') {
+    var wall = appearance().wall;
+    if (wall && wall.custom && wall.path === segs.join('/')) return { file: wallpaperFile(id), type: type };
+  }
   if (segs.join('/') !== m.main) return { file: file, type: type };
   var html;
   try { html = fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
-  return { type: TYPES['.html'], body: withKit(html) };
+  return { type: TYPES['.html'], body: withKit(html, appearance().accent) };
 }
 
 module.exports = {
@@ -702,6 +784,8 @@ module.exports = {
   revision: revision,
   choose: choose,
   setAddress: setAddress,
+  setWallpaper: setWallpaper,
+  setAccent: setAccent,
   remove: remove,
   upload: upload,
   install: install,

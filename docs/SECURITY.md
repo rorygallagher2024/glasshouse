@@ -140,7 +140,8 @@ Anything that installs code on the TV, from a Glasshouse update to an app, a lau
 ## What leaves the TV
 
 - **The Tools tab shows the TV's logs** - its system log, Glasshouse's own and,
-  if asked, the kernel's - to whoever can reach the dashboard, as `/api/logs`.
+  if asked, the kernel's - to whoever can reach the dashboard, as `/api/logs`,
+  and LG's power timeout log as `/api/logs/power-timeouts`.
   They name the apps in use, the network and the broker the TV talks to. A
   token gates them with the rest of the API.
 - **Syslog forwarding is off by default.** With `syslog.server` set in

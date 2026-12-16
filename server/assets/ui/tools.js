@@ -15,6 +15,22 @@ let toolsEntries = [];
 let toolsExpandedKey = null;
 const entryKey = e => e.source + '|' + e.ts + '|' + e.raw;
 let toolsPollTimer = null;
+// Tools' sub-tabs: 'logs' (System logs) or 'screenshots'.
+let toolsSubView = 'logs';
+
+function setToolsSubView(view) {
+  toolsSubView = view === 'screenshots' ? 'screenshots' : 'logs';
+  const pane = q('toolspane');
+  if (pane) pane.setAttribute('data-tools-view', toolsSubView);
+  document.querySelectorAll('#tools-subnav button[data-tools-view]').forEach(b => {
+    const on = b.getAttribute('data-tools-view') === toolsSubView;
+    b.classList.toggle('on', on);
+  });
+  if (typeof syncSubtabs === 'function') syncSubtabs(q('tools-subnav'));
+  if (toolsSubView === 'logs' && activeTab === 'tools') { toolsAutoScroll = true; loadLogs(); }
+  scheduleToolsPoll();
+  if (typeof updateScreenshots === 'function') updateScreenshots();
+}
 let toolsInFlight = false;
 let toolsMeta = null;
 // Where the last read ended, so a poll is sent only what is new. Valid only
@@ -104,9 +120,61 @@ function colorizeJson(obj) {
   });
 }
 
+let debugExpiry = 0;
+let debugRefresh = null;
+let debugChanging = false;
+let debugRevision = 0;
+
+function renderToolsDebug() {
+  clearTimeout(debugRefresh);
+  const fixed = toolsMeta.debugConfigured;
+  const left = Math.max(0, debugExpiry - Date.now());
+  const on = fixed || left > 0;
+  const btn = q('tools-debug-switch');
+  q('tools-debug').hidden = !toolsMeta.debugAllowed && !on;
+  btn.disabled = debugChanging || fixed || !toolsMeta.debugAllowed;
+  btn.classList.toggle('idle', !on);
+  btn.classList.toggle('good', !!on);
+  btn.setAttribute('aria-pressed', String(!!on));
+  q('tools-debug-description').hidden = !!fixed;
+  btn.textContent = on ? t('common.on', 'On') : t('common.off', 'Off');
+  const duration = q('tools-debug-duration');
+  duration.hidden = on;
+  duration.disabled = debugChanging;
+  const status = q('tools-debug-left');
+  status.hidden = !on;
+  if (fixed) status.textContent = t('tools.debug.fixed', 'Enabled in server settings');
+  else if (left) {
+    status.textContent = t('ctl.sleep.minutes', '{n} min', { n: Math.ceil(left / 60000) });
+    debugRefresh = setTimeout(renderToolsDebug, Math.min(60000, left));
+  }
+}
+
+async function toggleToolsDebug() {
+  if (debugChanging || !toolsMeta || toolsMeta.debugConfigured) return;
+  const minutes = debugExpiry > Date.now() ? 0 : Number(q('tools-debug-duration').value);
+  debugChanging = true;
+  renderToolsDebug();
+  try {
+    const res = await (await fetch(api('/api/logs/debug'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ minutes })
+    })).json();
+    if (!res.ok) throw new Error();
+    debugExpiry = Date.now() + res.debugMs;
+  } catch (err) {
+    showErr(t('common.actionFailed', 'Action failed'));
+  } finally {
+    debugRevision++;
+    debugChanging = false;
+    renderToolsDebug();
+  }
+}
+
 async function loadLogs(silent = false) {
   if (toolsInFlight) return;
   toolsInFlight = true;
+  const revision = debugRevision;
   if (!silent) {
     const list = q('tools-log-entries');
     if (list && !toolsEntries.length) {
@@ -127,6 +195,10 @@ async function loadLogs(silent = false) {
       throw new Error((res && res.error) || 'Failed to fetch logs');
     }
     toolsMeta = res;
+    if (!debugChanging && revision === debugRevision) {
+      debugExpiry = Date.now() + (res.debugMs || 0);
+      renderToolsDebug();
+    }
     toolsCursor = res.cursor || '';
     toolsCursorKey = key;
     const fresh = res.entries || [];
@@ -461,17 +533,79 @@ async function copyToolsRaw(idx, btn) {
   }
 }
 
-function downloadToolsLogs() {
+// LG's power timeout log, which names the service that did not answer when
+// the TV last failed to suspend and restarted instead. It outlives that
+// restart, so the export carries it even when the logs above start after it.
+// Empty when the TV has none or does not answer in time.
+async function powerTimeoutsSection() {
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 3000) : null;
+    const r = await (await fetch(api('/api/logs/power-timeouts'), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })).json();
+    if (timer) clearTimeout(timer);
+    if (!r || !r.ok || !r.exists || !r.text) return '';
+    const text = (toolsRedact ? redactToolsText(r.text) : r.text).replace(/\s+$/, '');
+    if (!text) return '';
+    return `\n\n# LG power timeouts (${r.path}${r.truncated ? ', last 32 KB' : ''})\n${text}\n`;
+  } catch (e) {
+    return '';
+  }
+}
+
+async function downloadToolsLogs() {
   const filtered = getFilteredEntries();
   if (!filtered.length) return;
   const header = `# Glasshouse & webOS System Logs\n# Exported: ${new Date().toISOString()}\n# Entries: ${filtered.length}\n# Private details hidden: ${toolsRedact ? 'yes' : 'no'}\n\n`;
   const lines = filtered.map(logLine);
-  const content = header + lines.join('\n');
+  const content = header + lines.join('\n') + await powerTimeoutsSection();
+  saveToolsLog(content, 'glasshouse-logs');
+}
+
+// Sample on download, even when Performance has never been opened. A
+// failed or slow sample must not prevent the log from being saved.
+async function diagnosticProcesses(path, unit) {
+  if (typeof AbortController !== 'function') return '';
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const res = await (await fetch(api(path), { cache: 'no-store', signal: ctl.signal })).json();
+    if (!res.ok || !res.top.length) return '';
+    return '\n\n# ' + unit + ' ' + new Date().toISOString() + '\n' + res.top.map(p => {
+      const value = unit === 'CPU' ? p.pct + '%' : p.mb + ' MB';
+      const label = [processOwner(p), p.name].filter(Boolean).join(' · ').replace(/[\r\n\t]/g, ' ');
+      return redactToolsText(`${p.pid}\t${value}\t${label}`);
+    }).join('\n');
+  } catch (err) {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// A report can be posted publicly. Always redact it, even when the viewer
+// is showing private details or filtering out Glasshouse entries.
+async function downloadDiagnostics() {
+  const button = q('tools-debug-download');
+  button.disabled = true;
+  try {
+    const res = await (await fetch(api('/api/logs?sources=glasshouse&limit=1000&redact=1'), { cache: 'no-store' })).json();
+    if (!res.ok || !res.entries.length) throw new Error();
+    const samples = await Promise.all([diagnosticProcesses('/api/cpu', 'CPU'), diagnosticProcesses('/api/processes', 'RAM')]);
+    const log = res.entries.map(e => redactToolsText(logLine(e))).join('\n');
+    saveToolsLog(log + samples.join(''), 'glasshouse-diagnostics');
+  } catch (err) {
+    showErr(t('common.actionFailed', 'Action failed'));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function saveToolsLog(content, prefix) {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   const nowStr = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   a.href = URL.createObjectURL(blob);
-  a.download = `glasshouse-logs-${nowStr}.txt`;
+  a.download = `${prefix}-${nowStr}.txt`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -482,7 +616,7 @@ function scheduleToolsPoll() {
   if (toolsPollTimer) clearTimeout(toolsPollTimer);
   // Not while the browser tab is hidden: a dashboard left open on this tab in
   // a background window would otherwise poll the TV indefinitely.
-  if (!toolsLive || activeTab !== 'tools' || document.hidden) return;
+  if (!toolsLive || activeTab !== 'tools' || toolsSubView !== 'logs' || document.hidden) return;
   toolsPollTimer = setTimeout(async () => {
     if (activeTab === 'tools' && toolsLive) {
       await loadLogs(true);

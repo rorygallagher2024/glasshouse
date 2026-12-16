@@ -1,0 +1,15 @@
+{
+  "id": "com.tvweb.saverpreview",
+  "version": "1.0.0",
+  "vendor": "tvweb",
+  "type": "qml",
+  "main": "main.qml",
+  "title": "Glasshouse",
+  "icon": "assets/icon80.png",
+  "largeIcon": "assets/icon130.png",
+  "resolution": "1920x1080",
+  "defaultWindowType": "overlay",
+  "visible": false,
+  "noSplashOnLaunch": true,
+  "spinnerOnLaunch": false
+}

@@ -17,6 +17,7 @@ The **Control** tab, `/?tab=control`, turns the TV into a locally controlled dev
 * **Media playback:** Dedicated transport controls (Play, Pause, Stop, Rewind, Fast Forward) for active media players.
 * **Volume and mute:** Volume slider, precision step buttons (`+` and `-`), and a one-click mute toggle. In the [Android app](../apps/android.md) 0.9.0 or later, the phone's volume keys step the TV's volume while this tab shows.
 * **Source selection:** One-click switching across active TV inputs, including HDMI ports and Live TV, with an active indicator marking the current display source.
+* **Channels:** On TVs with tuned broadcast, satellite or cable channels, a **Channels** sub-tab appears beside **Control** (hidden on TVs without tuned channels and omitted from the standalone remote view). Search by channel number or name, filter by **TV**, **Radio** or **LG Channels** where present, and click any channel to tune directly to it on the TV.
 
 ## The remote on its own
 

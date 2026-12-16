@@ -401,27 +401,34 @@ function xtreamStreamUrl(src, id, ext) {
 /*
  * index.tsv, one live channel a line:
  *   key group name number epgId logo flags dupe shift archive
- * flags: h needs headers, d DRM, u not http(s). dupe: "2/3" where entries
+ * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
  * provider keeps (catch-up), on Xtream.
  */
 function indexLine(e) {
-  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '');
+  var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || ''].join('\t');
+    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || ''].join('\t');
 }
 
 function readIndexLine(line) {
   var p = line.split('\t');
   if (p.length < 7) return null;
+  var br = parseInt(p[10], 10) || 0;
   return { key: p[0], group: p[1], name: p[2], number: p[3], epgId: p[4], logo: p[5], flags: p[6], dupe: p[7] || '', shift: parseFloat(p[8]) || 0,
-    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0) };
+    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0), bitrate: br >= 8 && br <= 2048 ? br : 0 };
 }
 
-function Groups() { this.order = []; this.counts = {}; }
-Groups.prototype.add = function (g) {
-  if (!this.counts.hasOwnProperty(g)) { this.counts[g] = 0; this.order.push(g); }
+function Groups() { this.order = []; this.counts = {}; this.radio = {}; }
+Groups.prototype.add = function (g, radio) {
+  if (!this.counts.hasOwnProperty(g)) { this.counts[g] = 0; this.radio[g] = 0; this.order.push(g); }
   this.counts[g]++;
+  if (radio) this.radio[g]++;
+};
+// The groups of radio stations only, for the dashboard to list apart from the TV ones.
+Groups.prototype.radioNames = function (max) {
+  var self = this;
+  return this.order.filter(function (g) { return self.radio[g] > 0 && self.radio[g] === self.counts[g]; }).slice(0, max);
 };
 Groups.prototype.list = function (max) {
   var self = this;
@@ -447,11 +454,104 @@ function playlistJob(cb) {
   var src = job.source;
   if (src.kind === 'xtream') return xtreamPlaylist(src, cb);
   if (src.kind === 'enigma2') return enigma2Playlist(src, cb);
+  if (src.kind === 'hdhomerun') return hdhomerunPlaylist(src, cb);
+  if (src.kind === 'radiobrowser') return radioBrowserPlaylist(src, cb);
   m3uPlaylist(src, cb);
+}
+
+var RADIO_GENRES = [
+  { name: 'News & Talk', re: /\b(news|talk|public radio|bbc|npr|speech|politics|info|current affairs|podcast|comedy)\b/i },
+  { name: 'Sport', re: /\b(sport|sports|football|soccer|cricket|racing)\b/i },
+  { name: '80s & Retro', re: /\b(50s|60s|70s|80s|90s|oldies|retro|classic hits|gold|nostalgia)\b/i },
+  { name: 'Pop & Hits', re: /\b(pop|top 40|top hits|hits|chart|charts|chr|contemporary|adult contemporary|mainstream)\b/i },
+  { name: 'Rock & Indie', re: /\b(rock|indie|alternative|metal|punk|grunge|classic rock|hard rock|britpop)\b/i },
+  { name: 'Dance & Electronic', re: /\b(dance|electronic|edm|house|techno|trance|drum and bass|dnb|club|disco|synth)\b/i },
+  { name: 'Jazz & Blues', re: /\b(jazz|blues|swing|smooth jazz|bossa)\b/i },
+  { name: 'Classical', re: /\b(classical|orchestra|opera|symphony|baroque|piano|instrumental)\b/i },
+  { name: 'Hip-Hop & R&B', re: /\b(hip[\s\-]?hop|rap|rnb|r&b|soul|funk|urban|motown|grime)\b/i },
+  { name: 'Country & Folk', re: /\b(country|folk|americana|bluegrass|acoustic|celtic)\b/i },
+  { name: 'Chill & Ambient', re: /\b(chill|chillout|ambient|lounge|lo[\s\-]?fi|lofi|relax|sleep|meditation|easy listening|smooth)\b/i },
+  { name: 'World', re: /\b(world|latin|reggae|afrobeat|bollywood|asian|arabic|salsa|kpop)\b/i }
+];
+
+function radioGenre(tags) {
+  var s = String(tags || '');
+  for (var i = 0; i < RADIO_GENRES.length; i++) {
+    if (RADIO_GENRES[i].re.test(s)) return RADIO_GENRES[i].name;
+  }
+  return 'General Radio';
+}
+
+function radioBrowserPlaylist(src, cb) {
+  var tmp = job.tmp;
+  var index = new Writer(path.join(tmp, 'index.tsv'));
+  var urls = new Writer(path.join(tmp, 'urls.tsv'));
+  var groups = new Groups(), count = 0, dropped = 0, seen = {};
+  var reader = new parse.JsonArrayReader(function (s) {
+    if (!s || typeof s !== 'object') return;
+    var url = String(s.url_resolved || s.url || '').replace(/^\s+|\s+$/g, '');
+    if (!/^https?:\/\//i.test(url)) { dropped++; return; }
+    var name = String(s.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) { dropped++; return; }
+    var uuid = String(s.stationuuid || '').replace(/[^0-9a-f]/gi, '').slice(0, 12).toLowerCase();
+    var key = 'r' + (uuid || parse.sha1(url).slice(0, 12));
+    if (seen[key]) return;
+    seen[key] = true;
+    var group = radioGenre(s.tags);
+    var logo = String(s.favicon || '').replace(/^\s+|\s+$/g, '');
+    var br = parseInt(s.bitrate, 10) || 0;
+    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true, bitrate: br >= 8 && br <= 2048 ? br : 0 };
+    groups.add(e.group, true);
+    index.line(indexLine(e));
+    urls.line(e.key + '\t' + url);
+    if (++count % 500 === 0) say({ progress: { entries: count } });
+    if (count > parse.LIMITS.entries) throw parse.LimitError('limit-entries');
+  });
+  download(src.url, { maxBytes: CEIL.downloadBytes, timeoutS: 120 }, reader, function (err) {
+    index.close(); urls.close();
+    if (err) return cb(err);
+    if (reader.notArray() !== null) return cb(fail('format', { detail: 'radiobrowser' }));
+    if (!count) return cb(fail('empty'));
+    var meta = { kind: 'radiobrowser', at: Date.now(), channels: count, dropped: dropped,
+      groupsTotal: groups.order.length, groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false };
+    var radioGroups = groups.radioNames(200);
+    if (radioGroups.length) meta.radioGroups = radioGroups;
+    writeMeta(tmp, meta);
+    writeGroups(tmp, groups);
+    cb(null, { channels: count, groups: groups.order.length });
+  });
 }
 
 function m3uPlaylist(src, cb) {
   readM3uFeeds([{ url: src.url }], 'm3u', cb);
+}
+
+function hdhomerunPlaylist(src, cb) {
+  var text = '', host = urlLib.parse(src.server).hostname;
+  download(src.server + '/lineup.json', { maxBytes: 1024 * 1024, timeoutS: 20 }, {
+    push: function (chunk) { text += chunk; }, end: function () {}
+  }, function (err) {
+    if (err) return cb(err);
+    var lineup;
+    try { lineup = JSON.parse(text); } catch (e) { return cb(fail('format')); }
+    if (!Array.isArray(lineup)) return cb(fail('format'));
+    var lines = ['#EXTM3U'], seen = Object.create(null);
+    lineup.forEach(function (channel) {
+      if (!channel || channel.DRM || typeof channel.URL !== 'string' || typeof channel.GuideName !== 'string') return;
+      var number = String(channel.GuideNumber || '');
+      if (!/^\d{1,5}(?:\.\d{1,4})?$/.test(number) || seen[number]) return;
+      var link = urlLib.parse(channel.URL);
+      if (link.protocol !== 'http:' || link.hostname !== host || link.auth ||
+          link.pathname !== '/auto/v' + number) return;
+      var name = channel.GuideName.replace(/[\r\n\t\u0000]/g, ' ').trim();
+      if (!name) return;
+      seen[number] = channel.VideoCodec === 'MPEG2' ? 'mpeg2' : 'other';
+      lines.push('#EXTINF:-1 tvg-chno="' + number + '",' + name, link.href);
+    });
+    readM3uFeeds([{ text: lines.join('\n') + '\n', fix: function (e) {
+      e.mpeg2 = seen[e.number] === 'mpeg2';
+    } }], 'hdhomerun', cb);
+  });
 }
 
 /*
@@ -480,10 +580,16 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var digest = parse.urlDigest(e.url), hint = parse.entryHint(e);
       fresh.push({ digest: digest, hint: hint });
       w.line([digest, hint, dupeId, ord, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : ''),
+        parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : ''),
         e.shift || '', e.url.replace(/[\t\n]/g, '')].join('\t'));
       if (++count % 20000 === 0) say({ progress: { entries: count } });
     }, function (u) { if (parse.safeDerivedUrl(u) && guides.length < 4 && guides.indexOf(u) === -1) guides.push(u); });
+    if (feed.text !== undefined) {
+      reader.push(feed.text);
+      reader.end();
+      sawHeader = !!reader.seenHeader;
+      return readFeed();
+    }
     download(feed.url, { maxBytes: CEIL.downloadBytes, timeoutS: 600, auth: feed.auth }, {
       push: function (s) { reader.push(s); },
       end: function () { reader.end(); }
@@ -520,11 +626,11 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
       var key = keys[i++];
       var total = dupeCount[p[2]];
       var e = { key: key, group: p[4], name: p[5], number: p[6], tvgId: p[7], logo: p[8],
-        headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1,
+        headers: p[9].indexOf('h') !== -1, drm: p[9].indexOf('d') !== -1, unsupported: p[9].indexOf('u') !== -1, radio: p[9].indexOf('r') !== -1, mpeg2: p[9].indexOf('2') !== -1,
         dupe: total > 1 ? p[3] + '/' + total : '', shift: p[10] };
       if (e.headers) flagged.headers++;
       if (e.drm) flagged.drm++;
-      groups.add(e.group);
+      groups.add(e.group, e.radio);
       index.line(indexLine(e));
       urls.line(key + '\t' + p[11]);
       keyFile.line(key + '\t' + p[0] + '\t' + p[1]);
@@ -534,6 +640,8 @@ function readM3uFeeds(feeds, kind, cb, extraMeta) {
     if (guides.length) writeLimited(path.join(tmp, 'guides.txt'), guides.join('\n'), 16384);
     var meta = { kind: kind, at: Date.now(), channels: count, dropped: dropped, groupsTotal: groups.order.length,
       groups: groups.list(200), headers: flagged.headers, drm: flagged.drm, guideInPlaylist: guides.length > 0 };
+    var radioGroups = groups.radioNames(200);
+    if (radioGroups.length) meta.radioGroups = radioGroups;
     if (extraMeta) Object.keys(extraMeta).forEach(function (k) { meta[k] = extraMeta[k]; });
     writeMeta(tmp, meta);
     writeGroups(tmp, groups);
@@ -585,7 +693,7 @@ function xtreamPlaylist(src, cb) {
         var dupeId = parse.sha1([e.name, e.group, e.tvgId].join('\u0001')).slice(0, 16);
         e.ord = dupeCount[dupeId] = (dupeCount[dupeId] || 0) + 1;
         e.dupeId = dupeId;
-        groups.add(e.group);
+        groups.add(e.group, e.radio);
         index.line(indexLine(e));
         urls.line(e.key + '\t' + xtreamStreamUrl(src, id, ext));
         if (++count % 20000 === 0) say({ progress: { entries: count } });
@@ -609,6 +717,8 @@ function xtreamPlaylist(src, cb) {
           groups: groups.list(200), headers: 0, drm: 0, guideInPlaylist: false,
           account: { expires: acct.expires, maxConnections: acct.maxConnections, activeConnections: acct.activeConnections,
             trial: acct.trial, format: ext, formats: acct.formats, utcOffset: acct.utcOffset } };
+        var radioGroups = groups.radioNames(200);
+        if (radioGroups.length) meta.radioGroups = radioGroups;
         writeMeta(tmp, meta);
         writeGroups(tmp, groups);
         cb(null, { channels: count, groups: groups.order.length });
@@ -769,6 +879,9 @@ function enigma2Playlist(src, cb) {
           if (/^1:64:/.test(e.tvgId)) return false;
           // The number of the channel in its bouquet, as the receiver lists it.
           e.number = String(++position);
+          // A radio service: its reference's service type, 2 or 0xA (radio with AAC).
+          var type = parseInt(String(e.tvgId).split(':')[2], 16);
+          if (type === 2 || type === 10) e.radio = true;
           // A receiver with a login puts a session (-sid:token@) into every address, new on each read: the
           // channel's key would move with it and the logo would be refused. The login is sent apart instead.
           e.url = withoutUserInfo(e.url);
@@ -884,6 +997,9 @@ function selectJob(cb) {
       logo: null, headers: e.flags.indexOf('h') !== -1, drm: e.flags.indexOf('d') !== -1,
       unsupported: e.flags.indexOf('u') !== -1, dupe: e.dupe, shift: e.shift || 0 };
     if (e.archive) channels[k].archive = e.archive;
+    if (e.flags.indexOf('r') !== -1) channels[k].radio = true;
+    if (e.bitrate) channels[k].bitrate = e.bitrate;
+    if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
   });
   (job.favs || []).forEach(logoFor);
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });

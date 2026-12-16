@@ -137,6 +137,7 @@ setTimeout(function () {
     holdEl: function () { return fakeHold; },
     getJson: function (url, cb) {
       calls.gets.push(url);
+      if (url.indexOf('key=tvh') >= 0) return cb({ ok: true, url: '/api/iptv/relay?pl=pl1&key=tvh', format: 'ts' });
       cb({ ok: true, url: 'http://cdn.example/live.m3u8', format: 'hls', account: true, switchable: true, timeshift: false });
     },
     postJson: function (url, body) { calls.posts.push({ url: url, body: body }); },
@@ -172,6 +173,22 @@ setTimeout(function () {
   assert.strictEqual(player.state.item, null);
   assert.ok(calls.posts[calls.posts.length - 1].url === '/api/iptv/lease' && calls.posts[calls.posts.length - 1].body.on === false);
   console.log('  \u2713 create() wires play, native playback, events, lease, and stop cleanly');
+
+  fakeHold.getContext = function () { return { fillRect: function () {} }; };
+  states = [];
+  player.play({ pl: 'pl1', key: 'tvh' }, false, function (s) { states.push(s); });
+  fakeVideo.readyState = 4;
+  fakeVideo.onplaying();
+  fakeVideo.ontimeupdate();
+  fakeVideo.onplaying();
+  assert.strictEqual(fakeHold.className, 'on');
+  assert.deepEqual(states, []);
+  fakeVideo.currentTime = 0.17;
+  fakeVideo.ontimeupdate();
+  assert.deepEqual(states, ['playing']);
+  assert.strictEqual(fakeHold.className, '');
+  assert.strictEqual(fakeVideo.ontimeupdate, null);
+  player.stop();
 
   // 4. home.html applies chosen accent & text colours to home-iptv.css (guide, player, channel list).
   (function () {

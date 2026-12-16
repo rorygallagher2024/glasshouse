@@ -4,11 +4,11 @@ People write screen savers, home screens and No Signal screens for Glasshouse an
 
 | Kind | Where to find them | In the catalog now |
 | :--- | :--- | :--- |
-| **Screen savers** | [Screensaver](screen-savers.md#community-screen-savers) tab, under **Community screen savers** | Pigs - Three Different Ones, Music highway |
-| **Launchers** (home screens) | [Home](launchers.md#custom-launcher) tab, under **Custom → Community launchers** | Example launcher, Glasshouse's own starting point |
-| **No Signal screens** | [Inputs](inputs.md) tab, under **No Signal screen → Community No Signal screens** | DVD style |
+| **Screen savers** | [Screensaver](screen-savers.md#community-screen-savers) tab, **Community** sub-tab | Pigs - Three Different Ones, Music highway |
+| **Launchers** (home screens) | [Home](launchers.md#custom-launcher) tab, under the **Community** sub-tab (installed launchers appear under **Launchers**) | Example launcher, Prism 3D, Mantel, Dots, Silk, Capsule, Iris, Horizon, Ink |
+| **No Signal screens** | [Inputs](inputs.md) tab, **Community** sub-tab | DVD style |
 
-Each listing shows what it looks like, who made it, its licence and version, and a link to its source. Each list's summary says how many installed add-ons have an update, and an **Update to** button on the add-on installs it.
+Each listing shows what it looks like, who made it, its licence and version, and a link to its source. Add-ons that require a newer webOS version or audio capture are hidden on TVs that do not support them. When an installed add-on has an update in the catalog, opening its tab checks automatically and shows an update bar above the gallery (with **Update** or **Update all** and **View**), a version badge on the add-on's card, a count badge on its **Community** section or sub-tab, and **Update to** / **Update all** buttons in the catalog list.
 
 ## How safe they are
 

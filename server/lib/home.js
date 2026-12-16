@@ -63,6 +63,7 @@ var ROWS = ['app', 'rec', 'dev', 'ch', 'sport', 'iptv', 'ha'];
 // ('recent'), or, the Channels row only, those watched last first and the rest shuffled ('shuffle').
 var SORTS = ['custom', 'recent', 'shuffle'];
 var SHOW_KEYS = ['showClock', 'showLastOn', 'showAppCount', 'showAppLabels', 'showCec', 'showTvLogos', 'showPointer'];
+var RADIO_SCREENS = { glow: true, logo: true, text: true, black: true };
 // Where the weather badge's weather comes from: nowhere, Home Assistant's pushes, or Open-Meteo.
 var WEATHER_SOURCES = ['off', 'ha', 'internet'];
 // Where the lines beside the clock come from: nowhere, Home Assistant
@@ -102,6 +103,8 @@ var ICON_SHAPES = ['auto', 'square', 'squircle', 'circle', 'leaf', 'arch', 'drop
 // slow drift and its cross-fade between parts of the day, rows easing to the
 // chosen tile, and Recent apps, search and the folder sliding in.
 var MOTION_KEYS = ['wallDrift', 'wallCrossfade', 'smoothScroll', 'slidePanels'];
+// Snow falling over the wallpaper: never, only in December, while the weather on Home is snowy, or always.
+var SNOW_MODES = ['off', 'december', 'weather', 'on'];
 // An input opened from its tile is recorded as that device, not as the whole input.
 var TILE_OPEN_MS = 15000;
 /*
@@ -639,6 +642,15 @@ function traceReloadAsked() {
     return true;
   } catch (e) { return false; }
 }
+// "probe <names>" in the trace file has the view add a probe-<name> class for
+// each, which switches part of the snow off or changes it, to time each part
+// (tv.sh frames snow).
+function traceProbe() {
+  try {
+    var m = /^probe ([a-z ]*)$/.exec(fs.readFileSync(traceFile(), 'utf8').trim());
+    return m ? m[1] : undefined;
+  } catch (e) { return undefined; }
+}
 
 function luna(uri, payload, cb) {
   if (!lunaFn) return cb(null);
@@ -692,8 +704,10 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
+    radioScreen: 'glow',
     // The Magic Remote's pointer on the view (#1212).
     showPointer: true,
+    wheelDirection: 'horizontal',
     // webOS 11's fix for an unresponsive remote control after a wake: off, reopen or focus.
     remoteWakeFix: 'focus',
     // Where the weather comes from, and the place Open-Meteo is asked about.
@@ -759,6 +773,10 @@ function defaults() {
     homeBarClock: true,
     // The view fading in as it comes on screen, and out as a tile opens.
     fade: false,
+    // One of SNOW_MODES.
+    snow: 'off',
+    // Snow settles on the tiles while it falls on Home.
+    snowSettle: true,
     wallDrift: true,
     wallCrossfade: true,
     smoothScroll: true,
@@ -869,6 +887,7 @@ function normalise(raw) {
   d.searchHintSeen = raw.searchHintSeen === true;
   d.picture = raw.picture === true;
   d.livePreview = raw.livePreview === true;
+  if (raw.wheelDirection === 'vertical') d.wheelDirection = 'vertical';
   SHOW_KEYS.forEach(function (k) { d[k] = raw[k] !== false; });
   // Before the choice, a Weather switch: off, or Home Assistant's.
   d.weather = WEATHER_SOURCES.indexOf(raw.weather) !== -1 ? raw.weather : raw.showWeather === false ? 'off' : 'ha';
@@ -886,6 +905,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
+  d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
    * as true, its default, so true says nothing of a choice; false was one and
@@ -923,6 +943,8 @@ function normalise(raw) {
   d.sort.ha = 'custom';
   d.hidden.ha = [];
   d.fade = raw.fade === true;
+  d.snow = SNOW_MODES.indexOf(raw.snow) !== -1 ? raw.snow : 'off';
+  d.snowSettle = raw.snowSettle !== false;
   MOTION_KEYS.forEach(function (k) { d[k] = raw[k] !== false; });
   d.darkening = validDarkening(raw.darkening);
   d.hideUnused = raw.hideUnused === true;
@@ -1149,6 +1171,8 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
+    radioScreen: typeof body.radioScreen === 'string' && RADIO_SCREENS[body.radioScreen] ? body.radioScreen : c.radioScreen,
+    wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
     remoteWakeFix: WAKE_FIXES.indexOf(body.remoteWakeFix) !== -1 ? body.remoteWakeFix : c.remoteWakeFix,
     remoteWakeFixSettled: true,
@@ -1181,6 +1205,8 @@ function setLayout(body, cb) {
     haBarInHomeBar: typeof body.haBarInHomeBar === 'boolean' ? body.haBarInHomeBar : c.haBarInHomeBar,
     homeBarClock: typeof body.homeBarClock === 'boolean' ? body.homeBarClock : c.homeBarClock,
     fade: typeof body.fade === 'boolean' ? body.fade : c.fade,
+    snow: SNOW_MODES.indexOf(body.snow) !== -1 ? body.snow : c.snow,
+    snowSettle: typeof body.snowSettle === 'boolean' ? body.snowSettle : c.snowSettle,
     wallDrift: typeof body.wallDrift === 'boolean' ? body.wallDrift : c.wallDrift,
     wallCrossfade: typeof body.wallCrossfade === 'boolean' ? body.wallCrossfade : c.wallCrossfade,
     smoothScroll: typeof body.smoothScroll === 'boolean' ? body.smoothScroll : c.smoothScroll,
@@ -1321,9 +1347,9 @@ function layoutOf(c) {
     excludedRecents: c.excludedRecents,
     searchHintSeen: c.searchHintSeen, picture: c.picture, livePreview: c.livePreview, search: c.search, recommended: c.recommended,
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
-    fade: c.fade, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
+    fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, showPointer: c.showPointer, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
@@ -1784,6 +1810,7 @@ function namedDevices(c, list) {
     if (renamed) copy.defaultName = d.name;
     if (d.unused) copy.unused = true;
     if (d.uniqueId !== undefined) copy.uniqueId = d.uniqueId;
+    if (d.cecIds) copy.cecIds = d.cecIds;
     if (d.kind) copy.kind = d.kind;
     if (d.appId) copy.appId = d.appId;
     if (d.params) copy.params = d.params;
@@ -1792,15 +1819,48 @@ function namedDevices(c, list) {
   });
 }
 
+// A C1 lists the STR-AN1000 twice on one port, as a tuner and an audio
+// system (#929). Either logical address can be selected. Use the audio
+// system (5) to wake it. A name alone can belong to several players.
+function cecSources(d) {
+  var list = [], seen = Object.create(null);
+  (d && isArray(d.subList) ? d.subList : []).forEach(function (s) {
+    if (!s || s.id !== 'SIMPLINK' || typeof s.osdName !== 'string') return;
+    var name = s.osdName.replace(/\s+/g, ' ').trim();
+    if (!name) return;
+    var n = s.physicalAddress;
+    var key = typeof n === 'number' && n > 0 && n < 0xffff && n % 1 === 0 &&
+      n + ':' + s.depth + ':' + name;
+    var item = key && seen[key];
+    if (item) return addCecRole(item, s.uniqueId);
+    item = { name: name, depth: s.depth, address: cecAddress(n), uniqueId: s.uniqueId };
+    list.push(item);
+    if (key) seen[key] = item;
+  });
+  return list;
+}
+
+function addCecRole(item, id) {
+  if (item.uniqueId === id || !validCecId(id)) return;
+  if (validCecId(item.uniqueId)) {
+    if (!item.cecIds) item.cecIds = [item.uniqueId];
+    if (item.cecIds.indexOf(id) < 0) item.cecIds.push(id);
+    if (id !== 5) return;
+  }
+  item.uniqueId = id;
+}
+
+function validCecId(id) {
+  return typeof id === 'number' && id > 0 && id < 15 && id % 1 === 0;
+}
+
 function portName(key, d) {
   var custom = readConfig().deviceNames;
   if (!custom || !key) return null;
   if (custom[key]) return custom[key];
-  var subs = d && isArray(d.subList) ? d.subList.filter(function (s) {
-    return s && s.id === 'SIMPLINK' && typeof s.osdName === 'string' && s.osdName.trim();
-  }) : [];
+  var subs = cecSources(d);
   if (subs.length === 1) {
-    var devId = key + ':' + slug(subs[0].osdName.replace(/\s+/g, ' ').trim());
+    var devId = key + ':' + slug(subs[0].name);
     if (custom[devId]) return custom[devId];
   }
   return null;
@@ -1939,26 +1999,25 @@ function listDevices(devs, portsPlugged) {
       out.push({ id: input, name: 'HDMI ' + port, input: input, port: port, via: null, address: null, unused: true });
       return;
     }
-    var subs = (isArray(d.subList) ? d.subList : []).filter(function (s) {
-      return s && s.id === 'SIMPLINK' && typeof s.osdName === 'string' && s.osdName.trim();
-    });
+    var subs = cecSources(d);
     if (!subs.length) {
       out.push({ id: input, name: String(d.label || ('HDMI ' + port)), input: input, port: port, via: null, address: null });
       return;
     }
     var top = null;
-    subs.forEach(function (s) { if (s.depth === 1 && !top) top = s.osdName.trim(); });
+    subs.forEach(function (s) { if (s.depth === 1 && !top) top = s.name; });
     subs.forEach(function (s) {
-      var name = s.osdName.replace(/\s+/g, ' ').trim();
-      out.push({
-        id: input + ':' + slug(name),
-        name: name,
+      var tile = {
+        id: input + ':' + slug(s.name),
+        name: s.name,
         input: input,
         port: port,
-        via: s.depth > 1 && top && top !== name ? top : null,
-        address: cecAddress(s.physicalAddress),
+        via: s.depth > 1 && top && top !== s.name ? top : null,
+        address: s.address,
         uniqueId: s.uniqueId
-      });
+      };
+      if (s.cecIds) tile.cecIds = s.cecIds;
+      out.push(tile);
     });
   });
   return out;
@@ -2032,10 +2091,37 @@ function catalogue(cb) {
  * moves with every IPTV programme boundary while the rows carry no
  * programmes: a view that has this rev already has nothing to draw again.
  */
-function catalogueReply(cb) {
+/**
+ * @param {function(Object): void} cb
+ * @param {{ iptvOnly?: boolean }=} opts
+ */
+function catalogueReply(cb, opts) {
   // A list can change while the reply is being built. Its newer version must
   // still reach the view at the next beat if this reply used the old list.
   var version = layoutVersion();
+  if (opts && opts.iptvOnly) {
+    var st = viewStatus();
+    var tv = iptvModule ? iptvModule.rowItems() : [];
+    var slim = {
+      ok: true,
+      apps: [],
+      devs: [],
+      ch: [],
+      rec: [],
+      iptv: tv,
+      iptvStatus: iptvModule ? iptvModule.rowStatus() : null,
+      order: { app: [], dev: [], ch: [], rec: [], iptv: tv.map(function (t) { return t.id; }), ha: [] },
+      sources: { iptv: iptvModule ? iptvModule.hasPlaylists() : false },
+      layout: st.layout,
+      enabled: st.enabled,
+      supported: st.supported,
+      wallpapers: null,
+      text: {}
+    };
+    slim.rev = crypto.createHash('sha1').update(JSON.stringify(slim)).digest('hex').slice(0, 16);
+    slim.layoutVersion = version;
+    return cb(slim);
+  }
   catalogue(function (c) {
     markNoSignal(c, function () {
       var st = viewStatus();
@@ -2847,7 +2933,9 @@ function now(cb) {
     return devices(function (devs) {
       selectedOnPort(port, function (picked) {
         var on = (devs || []).filter(function (d) { return d.port === port; });
-        var chosen = on.filter(function (d) { return d.uniqueId === picked; });
+        var chosen = on.filter(function (d) {
+          return d.uniqueId === picked || (d.cecIds && d.cecIds.indexOf(picked) !== -1);
+        });
         if (chosen.length) on = chosen;
         cb({
           kind: 'input', appId: id, since: since, port: port,
@@ -2885,30 +2973,42 @@ function now(cb) {
 // ---------------------------------------------------------------- opening things
 
 function launch(id, params, cb) {
+  launchAnswered(id, params, function (result) { cb(result); });
+}
+
+// launch, with the TV's own answer after the result, for a caller that acts on its errorCode.
+function launchAnswered(id, params, cb) {
   var payload = { id: id };
   if (params) payload.params = params;
   luna('com.webos.applicationManager/launch', payload, function (r) {
-    if (r && r.returnValue) return cb({ ok: true });
+    if (r && r.returnValue) return cb({ ok: true }, r);
     // The TV's own reason, as an app waiting for an update in LG's store may be
     // refused, and Glasshouse Home has the place where LG's Home would ask (#1927).
     var why = r ? [r.errorCode, r.errorText].filter(function (v) { return v !== undefined && v !== null && v !== ''; }).join(' ') : 'no answer';
     console.error('home: ' + id + ' not opened: ' + (why || 'refused'));
-    cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') });
+    cb({ ok: false, error: msg('srv.home.launchRefused', 'the TV would not open it') + (r && r.errorText ? ' (' + r.errorText + ')' : '') }, r);
   });
 }
+
+// launch's answer while an install over the app runs: -102 "app is locked" (a B4, webOS 10.3.2).
+var APP_LOCKED = -102;
 
 /*
  * A saved page, in the browser chosen on the Apps tab, at its address. Chromium
  * reads target as LG's browser does (lib/browsers). Where the chosen one does
  * not open, as once Chromium is uninstalled, the tile's own app does, as LG's
- * Home would open it.
+ * Home would open it. One locked while an update installs over it is not gone:
+ * the page is left unopened, with the reason, rather than opened in the other.
  */
 function openPage(hit, cb) {
   var params = { target: hit.page };
   var chosen = pageBrowserFn();
   if (chosen === hit.browser) return launch(hit.browser, params, cb);
-  launch(chosen, params, function (r) {
+  launchAnswered(chosen, params, function (r, answer) {
     if (r.ok) return cb(r);
+    if (answer && answer.errorCode === APP_LOCKED) {
+      return cb({ ok: false, error: msg('srv.home.browserUpdating', 'The browser is updating. Try again in a moment.') });
+    }
     launch(hit.browser, params, cb);
   });
 }
@@ -3070,7 +3170,7 @@ function open(body, cb) {
   if (!(body && body.recovery)) {
     viewOpenedAt = nowMs();
     viewOpenedSinceStandby = true;
-    cancelWake();
+    cancelWake('tile opened');
   }
   if (kind === 'lg' || (kind === 'app' && id === LG_HOME_TILE)) {
     /*
@@ -3113,7 +3213,7 @@ function open(body, cb) {
       // LG's picker selects the source behind a receiver through this launch parameter.
       // The G3's IDs match CEC logical addresses (receiver 5, PS5 8): 0 is the
       // TV, 15 broadcast, and EIM reports -1 for none.
-      var params = typeof hit.uniqueId === 'number' && hit.uniqueId > 0 && hit.uniqueId < 15 ?
+      var params = validCecId(hit.uniqueId) ?
         { id: 'uniqueId', value: String(hit.uniqueId) } : null;
       launch(input.app, params, function (r) {
         // A refused tile must not consume the next input switch from the remote.
@@ -3207,6 +3307,18 @@ function toLgHome(why, cb) {
    * handler put the input back over LG's Home a second later.
    */
   if (readConfig().lgDefaultHome === LG_FULLHOME) return launch(LG_FULLHOME, null, cb);
+  // Started by sam from the copy (webOS 11), Glasshouse Home is LG's Home's app
+  // until the TV restarts: opening LG's Home would open it again.
+  takeover.runsStartCopy(function (runsCopy) {
+    if (runsCopy) {
+      console.log('home: LG\'s Home cannot open while sam runs Glasshouse Home in its place');
+      return cb({ ok: false, error: msg('srv.home.lgHomeHidden', 'LG\u2019s Home cannot open while it is hidden at start. Switch off Hide LG\u2019s Home while the TV starts, then restart the TV.') });
+    }
+    escapeToLgHome(cb);
+  });
+}
+
+function escapeToLgHome(cb) {
   escaped = true;
   stopBeatWatch();
   switchTo(false, function (r) {
@@ -3557,7 +3669,7 @@ function disable(cb) {
   }
   wasEnabled = false;
   escaped = false;
-  cancelWake();
+  cancelWake('Home disabled');
   cancelCompositorReopen();
   stopNothingWatch();
   stopBeatWatch();
@@ -3605,13 +3717,29 @@ function setKeepLgAutoLaunch(body, cb) {
 
 function setHideLgHomeAtStart(body, cb) {
   if (!body || typeof body.hideLgHomeAtStart !== 'boolean') return cb({ ok: false, error: 'hideLgHomeAtStart expected' });
-  if (!startLayoutAvailable()) return cb({ ok: false, error: msg('srv.home.startLayoutWebos9', 'LG\'s Home can be hidden at start on webOS 9 only.') });
+  if (!hideAtStartAvailable()) return cb({ ok: false, error: msg('srv.home.hideAtStartVersions', 'LG\'s Home can be hidden at start on webOS 9 and 11 only.') });
   var c = readConfig();
   var before = c.hideLgHomeAtStart;
   c.hideLgHomeAtStart = body.hideLgHomeAtStart;
   if (!saveConfig()) {
     c.hideLgHomeAtStart = before;
     return cb({ ok: false, error: msg('srv.home.saveFailed', 'could not save the layout') });
+  }
+  if (!startLayoutAvailable()) {
+    // webOS 11: the app sam starts with put in place, or taken out, for the next start.
+    if (!c.hideLgHomeAtStart) {
+      takeover.retireStartCopy();
+      return cb({ ok: true });
+    }
+    // Glasshouse Home holds the place, mounted or started by sam from the copy.
+    if (!c.enabled) return cb({ ok: true });
+    var placed = takeover.placeStartCopy();
+    if (placed.ok) return cb({ ok: true });
+    console.error('home: ' + placed.error);
+    c = readConfig();
+    c.hideLgHomeAtStart = before;
+    saveConfig();
+    return cb({ ok: false, error: msg('srv.home.startLayoutFailed', 'the TV would not change LG\'s Home\'s layout') + ' (' + placed.error + ')' });
   }
   if (!takeover.mounted()) return cb({ ok: true });
   var r = takeover.startLayout();
@@ -3694,6 +3822,17 @@ function holdLgAutoLaunch(cb) {
     var check = typeof s.checkHomeAutoLaunchValue === 'string' ? s.checkHomeAutoLaunchValue : null;
     var c = readConfig();
     if (value === 'off') return cb(true);
+    /*
+     * Off chosen on the dashboard stays off. A CX (webOS 5.6.2) read LG's
+     * setting as on again at each start, which was then kept as the owner's
+     * choice, so Open Home at power-on came back on after every reboot (#2048).
+     */
+    if (c.lgAutoLaunch === 'off') {
+      return writeSettings({ homeAutoLaunch: 'off' }, function (ok) {
+        if (!ok) console.log('home: could not switch LG\'s Home auto launch off');
+        cb(ok);
+      });
+    }
     if (c.lgAutoLaunch === null || c.lgAutoLaunch === 'off') c.lgAutoLaunchCheck = check;
     c.lgAutoLaunch = value;
     if (!saveConfig()) return cb(false);
@@ -3850,7 +3989,8 @@ function setAutoLaunch(on, cb) {
     var quickStart = r && r.settings && typeof r.settings.quickStartMode === 'string' ? r.settings.quickStartMode : '';
     var cur = readConfig();
     if (cur.enabled && (escaped || isHomeInPlace()) && quickStart === 'off' && !cur.keepLgAutoLaunch) {
-      cur.lgAutoLaunch = want ? 'on' : null;
+      // Off is kept as off, not as no choice, so LG's setting read at the next start does not replace it.
+      cur.lgAutoLaunch = want ? 'on' : 'off';
       cur.lgAutoLaunchCheck = null;
       if (!saveConfig()) return finish(false);
       return writeSettings({ homeAutoLaunch: 'off' }, finish);
@@ -4308,8 +4448,8 @@ function beat(body) {
   checkWallVideoOutput();
   checkSaverTimer();
   return { ok: true, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
-           build: buildId, wallpapers: wallpapers.status(),
-           layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined,
+           build: buildId, wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
+           layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined, probe: traceProbe(),
            // So a push shows within a heartbeat rather than at the next poll.
            weather: currentWeather(), remoteBattery: remoteBatteryBadge(), info: currentInfo(), board: currentBoard(), news: currentNews() };
 }
@@ -4411,7 +4551,7 @@ function wakeSeen(id) {
     }
     return;
   }
-  if (request.input !== id) cancelWake();
+  if (request.input !== id) cancelWake('foreground changed');
 }
 
 function foregroundChanged(id) {
@@ -4426,7 +4566,7 @@ function foregroundChanged(id) {
   // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
   // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
   if (id !== was) {
-    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake();
+    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake('left Home');
     else wakeSeen(id);
   }
   if (legacyAppPending) tryRemoveLegacyApp();
@@ -4579,6 +4719,7 @@ function reopenAfterWake(was, id) {
  */
 function watchOpen(retried, ms) {
   stopOpenWatch();
+  var initialForeground = foreground;
   var gen = openGen, beatsBefore = beats, since = nowMs(), coveredBy = null;
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   function stale() {
@@ -4596,7 +4737,7 @@ function watchOpen(retried, ms) {
        * hung: the watch waits while one is up, and gives the view a first
        * beat's wait once it goes.
        */
-      lgCovering(function (app) {
+      lgCovering(function (app, windows) {
         if (stale()) return;
         if (app) {
           if (coveredBy !== app) console.log('home: Glasshouse Home is behind ' + app + '; waiting for it to close');
@@ -4607,7 +4748,22 @@ function watchOpen(retried, ms) {
           console.log('home: ' + coveredBy + ' closed; waiting for Glasshouse Home');
           return watchOpen(retried, firstBeatGraceMs);
         }
-        recoverView('Glasshouse Home did not open', retried);
+        var now = nowMs();
+        var running = webAppMgrRunning();
+        // A window may still be listed after its page stops answering. Keep
+        // only identifiers and types, never titles or launch parameters.
+        console.warn('home: open timeout ' + JSON.stringify({
+          elapsedMs: now - since,
+          retried: retried,
+          initialForeground: initialForeground,
+          foreground: foreground,
+          windows: windows && windows.filter(Boolean).map(function (w) {
+            return { appId: w.appId, windowType: w.windowType };
+          }),
+          lastBeatAgoMs: lastBeatAt ? now - lastBeatAt : null,
+          webAppMgrRunning: running
+        }));
+        recoverView('Glasshouse Home did not open', retried, running);
       });
     }, wait);
   }
@@ -4618,8 +4774,8 @@ function watchOpen(retried, ms) {
 function lgCovering(cb) {
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   foregroundWindows(function (windows) {
-    if (!windows) return cb(null);
-    lgCover(windows, homeId, cb);
+    if (!windows) return cb(null, null);
+    lgCover(windows, homeId, function (app) { cb(app, windows); });
   });
 }
 
@@ -4629,7 +4785,7 @@ function lgCovering(cb) {
  * started and the view opened once more; otherwise, or after that, LG's Home
  * has the place.
  */
-function recoverView(why, retried) {
+function recoverView(why, retried, running) {
   if (recovering) return;
   if (retried) return toLgHome(why);
   /*
@@ -4654,7 +4810,8 @@ function recoverView(why, retried) {
       });
     });
   }
-  if (webAppMgrRunning() !== false) return toLgHome(why);
+  if (running === undefined) running = webAppMgrRunning();
+  if (running !== false) return toLgHome(why);
   recovering = true;
   console.error('home: ' + why + ': WebAppMgr is not running; starting it');
   startWebAppMgr(function (ok) {
@@ -4698,7 +4855,16 @@ function startWebAppMgr(cb) {
   });
 }
 
-function cancelWake() {
+function logSkippedWake(request, why) {
+  console.log('home: wake skipped ' + JSON.stringify({
+    why: why, elapsedMs: nowMs() - request.start, initialForeground: request.initialForeground,
+    foreground: foreground, input: request.input, state: powerState,
+    saverEndedAgoMs: request.saverEndedAgoMs, autoLaunch: request.autoLaunch, reason: request.reason
+  }));
+}
+
+function cancelWake(why) {
+  if (why && wakeRequest) logSkippedWake(wakeRequest, why);
   if (wakeTimer) clearTimeout(wakeTimer);
   wakeTimer = null;
   wakeRequest = null;
@@ -4716,7 +4882,7 @@ function homeAtPowerOn(cb) {
   readSettings(['homeAutoLaunch'], function (s) {
     var value = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
     if (!value) console.error('home: could not read LG\'s Home auto launch after the wake');
-    cb(value === 'on');
+    cb(value === 'on', !value);
   });
 }
 
@@ -4735,7 +4901,7 @@ function syncWakeHome(cb) {
     cb();
   }
   if (isStandalone() || !readConfig().enabled) return apply(null);
-  homeAtPowerOn(function (wanted) { apply(readConfig().enabled && wanted ? LG_HOME : null); });
+  homeAtPowerOn(function (wanted, unreadable) { apply(readConfig().enabled && wanted ? LG_HOME : null); });
 }
 
 /*
@@ -4762,7 +4928,7 @@ function powerStateChanged(raw) {
      */
     if (viewInFront() && powerActive && beatTimer) watchBeat(firstBeatGraceMs);
   }
-  cancelWake();
+  cancelWake('power state changed');
   if (!names.powerState(powerState).systemOn) viewOpenedSinceStandby = false;
   if (was === null || names.powerState(was).systemOn || !names.powerState(powerState).systemOn) return;
   if (!readConfig().enabled) return;
@@ -4772,13 +4938,24 @@ function powerStateChanged(raw) {
   // for a boot input and reopen Home over it.
   var homeId = isStandalone() ? HOME_APP : LG_HOME;
   var over = wakeFront();
-  if ((!over && foreground === homeId) || viewOpenedSinceStandby) return;
-  var request = { input: over };
+  var start = nowMs();
+  var request = {
+    input: over, initialForeground: foreground, start: start,
+    saverEndedAgoMs: saverEndedAt ? start - saverEndedAt : null,
+    autoLaunch: null, reason: null
+  };
+  if (viewOpenedSinceStandby) return logSkippedWake(request, 'tile already opened');
+  if (!over && foreground === homeId) return logSkippedWake(request, 'Home already in front');
   wakeRequest = request;
   function canOpen() {
-    return wakeRequest === request && readConfig().enabled &&
-      names.powerState(powerState).systemOn && powerActive && !escaped && isHomeInPlace() &&
-      !!request.input && wakeFront() === request.input;
+    if (wakeRequest !== request) return false;
+    var why = !readConfig().enabled ? 'Home disabled' :
+      !names.powerState(powerState).systemOn ? 'TV off' :
+      !powerActive ? 'screen off' : escaped ? 'LG Home requested' :
+      !isHomeInPlace() ? 'Home unavailable' : !request.input ? 'no input' :
+      wakeFront() !== request.input ? 'input changed' : '';
+    if (why) cancelWake(why);
+    return !why;
   }
   request.settle = function () {
     wakeTimer = null;
@@ -4789,14 +4966,18 @@ function powerStateChanged(raw) {
       wakeAfter(request, Math.max(wakeSettleMs - lgHomeWakeMs, 0));
       return;
     }
-    if (!canOpen()) return cancelWake();
-    homeAtPowerOn(function (wanted) {
+    if (!canOpen()) return;
+    homeAtPowerOn(function (wanted, unreadable) {
       if (wakeRequest !== request) return;
-      if (!wanted || !canOpen()) return cancelWake();
+      request.autoLaunch = unreadable ? null : wanted;
+      if (!wanted) return cancelWake(unreadable ? 'auto launch unreadable' : 'auto launch off');
+      if (!canOpen()) return;
       luna('com.webos.service.tvpower/power/getPowerOnReason', {}, function (r) {
         if (wakeRequest !== request) return;
         var reason = r && typeof r.reason === 'string' ? r.reason : '';
-        if (FULL_HOME_REASONS.indexOf(reason) === -1 || !canOpen()) return cancelWake();
+        request.reason = reason;
+        if (FULL_HOME_REASONS.indexOf(reason) === -1) return cancelWake('power-on reason');
+        if (!canOpen()) return;
         var homeId = isStandalone() ? HOME_APP : LG_HOME;
         var over = request.input;
         cancelWake();
@@ -5056,7 +5237,7 @@ function powerChanged(active) {
     wake11Timer = null;
   }
   if (!was && active && flutterHome() && readConfig().enabled) scheduleRemoteWakeFix();
-  if (!active) cancelWake();
+  if (!active) cancelWake('screen off');
   if (!active) cancelCompositorReopen();
   if (!active) stopNothingWatch();
   else watchNothingInFront();
@@ -5069,7 +5250,25 @@ function powerChanged(active) {
   if (!was && active && lgHomeHeld) preloadLgHome(false);
 }
 
+/*
+ * lgHomeAfterRestart: Glasshouse Home switched off while sam runs it from the
+ * copy (webOS 11), so LG's Home is back only once the TV restarts.
+ * active: also while switched on and sam runs the copy, where nothing is
+ * mounted, as sam started Glasshouse Home in LG's Home's place itself.
+ */
 function status(cb) {
+  takeover.runsStartCopy(function (runsCopy) {
+    statusNow(function (out) {
+      if (out && out.ok) {
+        out.lgHomeAfterRestart = !!runsCopy && !out.enabled;
+        if (runsCopy && out.enabled) out.active = true;
+      }
+      cb(out);
+    });
+  });
+}
+
+function statusNow(cb) {
   var sup = supported();
   takeover.samType(function (type) {
     readSettings(['homeAutoLaunch'], function (s) {
@@ -5093,7 +5292,7 @@ function status(cb) {
         active: isHomeInPlace() && (isStandalone() ? true : type === 'web'),
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
-        hideLgHomeAtStartAvailable: startLayoutAvailable(),
+        hideLgHomeAtStartAvailable: hideAtStartAvailable(),
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
         keepLgAutoLaunchAvailable: quickStart === 'off',
@@ -5107,8 +5306,8 @@ function status(cb) {
         layoutPresets: layoutPresetsInfo(),
         layout: layoutOf(c)
       };
-      if (c.lgAutoLaunch === 'on' || hal === 'on' || hal === 'off') {
-        out.homeAutoLaunch = c.lgAutoLaunch === 'on' || hal === 'on';
+      if (c.lgAutoLaunch === 'on' || c.lgAutoLaunch === 'off' || hal === 'on' || hal === 'off') {
+        out.homeAutoLaunch = c.lgAutoLaunch === 'on' || (c.lgAutoLaunch !== 'off' && hal === 'on');
       }
       cb(out);
     });
@@ -5129,6 +5328,13 @@ function viewStatus() {
 // LG's Home reads its layout from /mnt/lg/cmn_data/manifest on webOS 9 only;
 // webOS 10 and 11 have no writable layout path (TV-RESEARCH).
 function startLayoutAvailable() { return /^9\./.test(String(webosVersion || '')); }
+
+/*
+ * Where LG's Home can be kept off the screen while the TV starts: an empty
+ * layout on webOS 9, and on webOS 11 Glasshouse Home's app in LG's
+ * system-app folder, which sam starts in its place (lib/home-takeover.js).
+ */
+function hideAtStartAvailable() { return startLayoutAvailable() || flutterHome(); }
 
 function init(opts) {
   opts = opts || {};
@@ -5154,7 +5360,7 @@ function init(opts) {
   recommended.init({ luna: lunaFn });
   search.init({ luna: lunaFn, Subscription: opts.Subscription, apps: launchPoints,
     opened: function (id) { noteOpened('app', id); }, enabled: function () { return readConfig().search; },
-    blockedBy: opts.blockedBy, appInfoLaunch: isStandalone });
+    blockedBy: opts.blockedBy, appInfoLaunch: isStandalone, jellyfin: { stateDir: stateDir } });
   takeover.init({
     luna: lunaFn,
     samrescan: opts.samrescan || null,
@@ -5169,6 +5375,9 @@ function init(opts) {
     exec: opts.exec,
     kill: opts.kill,
     blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
+    startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
+    sysAppDir: opts.lgSysAppDir,
+    groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
     restartAllowed: function () { return /^7\./.test(String(webosVersion || '')); }
   });
@@ -5427,7 +5636,11 @@ function start(done) {
       }
       startingNotice(c.enabled);
       // Off, but the Home key's target was never put back: a switch-off cut short.
-      if (!c.enabled) return syncDefaultHome(function () { syncWakeHome(); done(); });
+      if (!c.enabled) {
+        return takeover.dropStartCopy(function () {
+          syncDefaultHome(function () { syncWakeHome(); done(); });
+        });
+      }
       wasEnabled = true;
       switchTo(true, function (r) {
         if (!r.ok) console.error('home: could not ' + (isStandalone() ? 'enable Glasshouse Home' : 'take LG\'s Home\'s place') + ': ' + r.error);
@@ -5490,7 +5703,7 @@ function stop() {
   if (lgHomeWatch) clearInterval(lgHomeWatch);
   lgHomeWatch = null;
   lgHomeHeld = false;
-  cancelWake();
+  cancelWake('server stopped');
   cancelCompositorReopen();
   stopNothingWatch();
   stopBeatWatch();
@@ -5528,6 +5741,7 @@ module.exports = {
   setNewsFeeds: setNewsFeeds,
 
   viewInFront: viewInFront,
+  wheelActive: function () { return powerActive && viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered(); },
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,
@@ -5624,6 +5838,7 @@ module.exports = {
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,
+  replacesLgHome: function () { return !isStandalone() && takeover.mounted(); },
   guideWithoutHome: guideWithoutHome,
   homeViewInUse: homeViewInUse,
   ensureGuideApp: ensureGuideApp,

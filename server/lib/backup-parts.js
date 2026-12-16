@@ -440,6 +440,20 @@ var PARTS = [
     write: function (v, cb) { control('screensaverMode', v, cb); }
   },
   {
+    id: 'audioPauseHeadphones',
+    action: 'audioPauseHeadphones',
+    valid: isBool,
+    read: function (cb) { cb(!!config && config.audioPauseHeadphones === true); },
+    write: function (v, cb) { control('audioPauseHeadphones', v, cb); }
+  },
+  {
+    id: 'audioOutputPreference',
+    action: 'audioOutputPreference',
+    valid: function (v) { return typeof v === 'string' && (v === '' || /^[a-z0-9_]{1,80}$/.test(v)); },
+    read: function (cb) { cb(config ? config.audioOutputPreference : undefined); },
+    write: function (v, cb) { control('audioOutputPreference', v, cb); }
+  },
+  {
     // Minutes of screen saver before the TV switches off, 0 for never.
     id: 'screensaverPowerOff',
     action: 'screensaverPowerOff',
@@ -476,9 +490,9 @@ var NOT_CARRIED = {
   resetAdId: 'action', clearAdCookies: 'action', privacyAllOff: 'action', sleepTimer: 'action',
   piccap: 'action', huesync: 'action', huesyncSetting: 'external Hue Sync app settings, not stored by Glasshouse', serviceMenuOpen: 'action', serviceMenuPin: 'action', tvAppInstall: 'action', tvAppRemove: 'action',
   rcu: 'action', keyboardText: 'action', keyboardKey: 'action', screensaver: 'action', toast: 'action',
-  screensaverRandomPool: 'choose',
+  screensaverPreview: 'action', screensaverRandomPool: 'choose',
   powerOn: 'action', powerOff: 'action', reboot: 'action', refresherSchedule: 'action', refresherCancel: 'action',
-  soundTest: 'action', channel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
+  soundTest: 'action', channel: 'action', openChannel: 'action', pictureReset: 'action', whiteBalanceReset: 'action',
   updateCheck: 'action', update: 'action', updateRollback: 'action', clearHistory: 'action',
   // Picture settings are kept per input and picture mode, and suit the panel.
   picture_mode: 'panel', pictureMode: 'panel', energySaving: 'panel', backlight: 'panel',

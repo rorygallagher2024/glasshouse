@@ -22,8 +22,9 @@ var path = require('path');
 var DISPLAY_FIELDS = {
   error: 1, note: 1, label: 1, name: 1, detail: 1, desc: 1, description: 1,
   title: 1, badge: 1, message: 1, hint: 1, limitTrackingLabel: 1, limitTrackingDetail: 1,
-  // A Home Assistant tile's reading and the line under it (lib/habar.js).
-  valueText: 1, subText: 1,
+  // A Home Assistant tile's reading and the line under it, and on its card
+  // what a climate device is doing and its modes in words (lib/habar.js).
+  valueText: 1, subText: 1, actionText: 1, modeText: 1, hvacModeLabels: 1, labels: 1,
   // What an Ask on the TV progress card says once done (lib/ask.js progress).
   doneText: 1,
   // Lists of the names above, which a page joins into a sentence.
@@ -164,7 +165,7 @@ function englishHash(s) {
 }
 
 function madeFrom(entry, english) {
-  if (!entry) return false;
+  if (!entry || typeof entry.text !== 'string' || !/\S/.test(entry.text)) return false;
   if (typeof entry.from === 'string') return entry.from === english;
   return typeof entry.h === 'string' && entry.h === englishHash(String(english));
 }
@@ -175,7 +176,7 @@ function translateText(text, dict) {
   if (!m) return text;
   var entry = Object.prototype.hasOwnProperty.call(dict, m.key) ? dict[m.key] : null;
   // Made from different English: show the English until it is redone.
-  if (!madeFrom(entry, m.en) || typeof entry.text !== 'string' || !entry.text) return text;
+  if (!madeFrom(entry, m.en)) return text;
   // A value can be a message itself, such as a service's name.
   var vars = null;
   if (m.vars) {
@@ -217,7 +218,7 @@ function textForLocale(key, en, locale) {
   var lang = langOfLocale(locale);
   var dict = lang ? dictFor(lang) : null;
   var entry = dict && Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
-  return madeFrom(entry, en) && typeof entry.text === 'string' && entry.text ? entry.text : en;
+  return madeFrom(entry, en) ? entry.text : en;
 }
 
 // A JSON body for a response, translated in place where a page asked for a
