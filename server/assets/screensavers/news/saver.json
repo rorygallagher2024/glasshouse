@@ -16,6 +16,7 @@
     "pt": "Notícias",
     "pt-br": "Notícias",
     "ru": "Новости",
+    "sr": "Vesti",
     "sv": "Nyheter",
     "tr": "Haberler",
     "vi": "Tin tức"
@@ -35,6 +36,7 @@
     "pt": "A hora e a data, com os títulos dos feeds de notícias adicionados a passar em baixo.",
     "pt-br": "A hora e a data, com as manchetes dos feeds de notícias adicionados passando embaixo.",
     "ru": "Время и дата, а внизу бегут заголовки добавленных новостных лент.",
+    "sr": "Vreme i datum, uz naslove iz izvora vesti koje dodate koji se kreću pri dnu.",
     "sv": "Tid och datum, med rubrikerna från de nyhetsflöden du lägger till rullande längst ner.",
     "tr": "Saat ve tarih; eklediğiniz haber akışlarının başlıkları altta kayar.",
     "vi": "Giờ và ngày, với tiêu đề từ các nguồn tin bạn thêm chạy ở phía dưới."
@@ -61,6 +63,7 @@
       "pt": "Títulos",
       "pt-br": "Manchetes",
       "ru": "Заголовки",
+      "sr": "Naslovi",
       "sv": "Rubriker",
       "tr": "Başlıklar",
       "vi": "Tiêu đề"
@@ -84,6 +87,7 @@
           "pt": "Em baixo à esquerda",
           "pt-br": "Embaixo à esquerda",
           "ru": "Внизу слева",
+          "sr": "Dole levo",
           "sv": "Nere till vänster",
           "tr": "Sol alt",
           "vi": "Dưới bên trái"
@@ -107,6 +111,7 @@
           "pt": "Em baixo ao centro",
           "pt-br": "Embaixo no centro",
           "ru": "Внизу по центру",
+          "sr": "Dole u sredini",
           "sv": "Nere i mitten",
           "tr": "Orta alt",
           "vi": "Dưới ở giữa"
@@ -130,6 +135,7 @@
           "pt": "Em baixo à direita",
           "pt-br": "Embaixo à direita",
           "ru": "Внизу справа",
+          "sr": "Dole desno",
           "sv": "Nere till höger",
           "tr": "Sağ alt",
           "vi": "Dưới bên phải"
@@ -153,6 +159,7 @@
           "pt": "Por baixo do relógio, a acompanhá-lo",
           "pt-br": "Embaixo do relógio, acompanhando-o",
           "ru": "Под часами, вместе с ними",
+          "sr": "Ispod sata, pomera se sa njim",
           "sv": "Under klockan, följer med den",
           "tr": "Saatin altında, onunla birlikte",
           "vi": "Dưới đồng hồ, di chuyển cùng nó"
