@@ -115,10 +115,14 @@ This project is intended to give a rooted webOS TV a useful local control surfac
   <a href="https://github.com/user-attachments/assets/90c9ab73-8790-4036-9c36-9b2f48670e0d"><img src="https://github.com/user-attachments/assets/90c9ab73-8790-4036-9c36-9b2f48670e0d" alt="Glasshouse Minimal replacement home screen" width="440"></a>
   <br>
   <a href="docs/screenshots/launcher-accent-meridian.jpg"><img src="docs/screenshots/launcher-accent-meridian.jpg" alt="Meridian launcher" width="440"></a>
-  &nbsp;
-  <a href="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe"><img src="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe" alt="Glasshouse Bar launcher displayed over live content on a TV" width="440"></a>
   <br>
 <sub>Examples of replacement home screens available to use in Glasshouse including the fully featured <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/">Glasshouse Home</a>, silky smooth hardware accelerated launchers, and the extremely lightweight 'minimal' launcher.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe"><img src="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe" alt="Glasshouse Bar launcher displayed over live content on a TV" width="320"></a>
+  <br>
+  <sub><a href="https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/#glasshouse-bar">Glasshouse Bar</a> overlaid on a TV, and local control via a web browser</sub>
 </p>
 
 <p align="center">
