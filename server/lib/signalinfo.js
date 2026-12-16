@@ -224,7 +224,6 @@ function scopeText() {
     huesync: say.textForLocale('signalInfo.scope.huesync', 'Hue Sync is capturing the screen, so the scopes wait.', locale),
     unsupported: say.textForLocale('signalInfo.scope.unsupported', 'This TV gives no screen capture.', locale),
     failed: say.textForLocale('signalInfo.scope.failed', 'The capture failed. Trying again.', locale),
-    protectedVideo: say.textForLocale('signalInfo.scope.protected', 'Scopes are off where the picture may be protected video.', locale),
     unverified: say.textForLocale('signalInfo.scope.unverified', 'The TV could not confirm that nothing else is capturing, so the scopes wait.', locale),
     noteBase: say.textForLocale('signalInfo.scope.noteBase', 'Of the displayed picture, after the TV’s picture processing.', locale),
     noteHdr: say.textForLocale('signalInfo.scope.noteHdr', 'HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours.', locale),

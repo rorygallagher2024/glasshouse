@@ -4978,7 +4978,6 @@
  "signalInfo.scope.huesync": {"text": "Hue Sync đang chụp màn hình nên các scope chờ.", "from": "Hue Sync is capturing the screen, so the scopes wait."},
  "signalInfo.scope.unsupported": {"text": "TV này không hỗ trợ chụp màn hình.", "from": "This TV gives no screen capture."},
  "signalInfo.scope.failed": {"text": "Chụp thất bại. Đang thử lại.", "from": "The capture failed. Trying again."},
- "signalInfo.scope.protected": {"text": "Các scope bị tắt khi hình ảnh có thể là video được bảo vệ.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "TV không thể xác nhận không có gì khác đang chụp màn hình nên các scope chờ.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Của hình ảnh đang hiển thị, sau khi TV xử lý hình ảnh.", "from": "Of the displayed picture, after the TV’s picture processing."},
  "signalInfo.scope.noteHdr": {"text": "Số đo HDR chỉ gần đúng (trên C1, vùng sáng HDR10 bị cắt). Hãy xem hình dạng, không phải mức hay màu chính xác.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},

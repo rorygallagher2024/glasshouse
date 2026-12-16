@@ -247,7 +247,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     black: 'The picture is black, or protected video, which captures black.',
     game: 'Scopes are off in game mode.', piccap: 'PicCap is capturing the screen, so the scopes wait.',
     huesync: 'Hue Sync is capturing the screen, so the scopes wait.', unsupported: 'This TV gives no screen capture.',
-    failed: 'The capture failed. Trying again.', protectedVideo: 'Scopes are off where the picture may be protected video.',
+    failed: 'The capture failed. Trying again.',
     unverified: 'The TV could not confirm that nothing else is capturing, so the scopes wait.',
     noteBase: 'Of the displayed picture, after the TV’s picture processing.', noteHdr: 'HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours.',
     notePrimaries: 'Primaries: {primaries}.', noteNext: 'OK shows the next scope.',
@@ -263,7 +263,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return s;
   }
   var BAND_COLOURS = ['#4a148c', '#1a237e', '#0277bd', '#2e7d32', '#757575', '#9e9e9e', '#f9a825', '#ef6c00', '#d84315', '#ff0000'];
-  var REASONS = { game: 'game', piccap: 'piccap', huesync: 'huesync', unsupported: 'unsupported', failed: 'failed', 'protected': 'protectedVideo', unverified: 'unverified' };
+  var REASONS = { game: 'game', piccap: 'piccap', huesync: 'huesync', unsupported: 'unsupported', failed: 'failed', unverified: 'unverified' };
   // CIE 1931 xy: the spectral locus (every 10 to 20 nm) and the gamut triangles.
   var LOCUS = [[0.1741, 0.0050], [0.1733, 0.0048], [0.1644, 0.0109], [0.1440, 0.0297], [0.1241, 0.0578], [0.0913, 0.1327], [0.0454, 0.2950], [0.0082, 0.5384], [0.0139, 0.7502], [0.0743, 0.8338], [0.1547, 0.8059], [0.2296, 0.7543], [0.3016, 0.6923], [0.3731, 0.6245], [0.4441, 0.5547], [0.5125, 0.4866], [0.5752, 0.4242], [0.6270, 0.3725], [0.6915, 0.3083], [0.7347, 0.2653]];
   var TRIANGLES = [

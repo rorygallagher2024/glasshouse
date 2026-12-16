@@ -5117,7 +5117,6 @@
  "signalInfo.scope.huesync": {"text": "Hue Sync захватывает экран, поэтому скопы ждут.", "from": "Hue Sync is capturing the screen, so the scopes wait."},
  "signalInfo.scope.unsupported": {"text": "Этот телевизор не поддерживает захват экрана.", "from": "This TV gives no screen capture."},
  "signalInfo.scope.failed": {"text": "Захват не удался. Повторная попытка.", "from": "The capture failed. Trying again."},
- "signalInfo.scope.protected": {"text": "Скопы отключены там, где изображение может быть защищённым видео.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "Телевизор не смог подтвердить, что экран больше никто не захватывает, поэтому скопы ждут.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Отображаемого изображения, после обработки изображения телевизором.", "from": "Of the displayed picture, after the TV’s picture processing."},
  "signalInfo.scope.noteHdr": {"text": "Показания HDR приблизительные (на C1 света HDR10 обрезаются). Смотрите на форму, а не на точные уровни или цвета.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},

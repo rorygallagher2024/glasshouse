@@ -1719,7 +1719,6 @@
  "signalInfo.scope.huesync": {"text": "Hue Sync nimmt den Bildschirm auf, daher warten die Scopes.", "from": "Hue Sync is capturing the screen, so the scopes wait."},
  "signalInfo.scope.unsupported": {"text": "Dieser Fernseher bietet keine Bildschirmaufnahme.", "from": "This TV gives no screen capture."},
  "signalInfo.scope.failed": {"text": "Die Aufnahme ist fehlgeschlagen. Neuer Versuch.", "from": "The capture failed. Trying again."},
- "signalInfo.scope.protected": {"text": "Die Scopes sind aus, wo das Bild geschütztes Video sein kann.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "Der Fernseher konnte nicht bestätigen, dass sonst nichts aufnimmt, daher warten die Scopes.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Vom angezeigten Bild, nach der Bildverarbeitung des Fernsehers.", "from": "Of the displayed picture, after the TV’s picture processing."},
  "signalInfo.scope.noteHdr": {"text": "HDR-Werte sind ungefähr (beim C1 werden HDR10-Spitzlichter abgeschnitten). Die Form lesen, nicht genaue Pegel oder Farben.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},

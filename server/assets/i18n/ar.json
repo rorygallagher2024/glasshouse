@@ -4984,7 +4984,6 @@
  "signalInfo.scope.huesync": {"text": "يلتقط Hue Sync الشاشة، لذا تنتظر المقاييس.", "from": "Hue Sync is capturing the screen, so the scopes wait."},
  "signalInfo.scope.unsupported": {"text": "لا يوفر هذا التلفزيون التقاط الشاشة.", "from": "This TV gives no screen capture."},
  "signalInfo.scope.failed": {"text": "فشل الالتقاط. تجري المحاولة مجددًا.", "from": "The capture failed. Trying again."},
- "signalInfo.scope.protected": {"text": "المقاييس متوقفة حيث قد تكون الصورة فيديو محميًا.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "تعذر على التلفزيون التأكد من عدم وجود التقاط آخر، لذا تنتظر المقاييس.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "للصورة المعروضة، بعد معالجة الصورة في التلفزيون.", "from": "Of the displayed picture, after the TV’s picture processing."},
  "signalInfo.scope.noteHdr": {"text": "قراءات HDR تقريبية (على C1 تُقصّ الإضاءات العالية في HDR10). اقرأ الشكل لا المستويات أو الألوان الدقيقة.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},

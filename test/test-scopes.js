@@ -129,10 +129,9 @@ assert.strictEqual(scopes.compute('waveform,vector,cie,parade,overlay', field(4,
 assert.strictEqual(scopes.compute('waveform,nope', field(4, 4, [90, 120, 200]), {}), null);
 assert.deepEqual(scopes.compute('waveform,vector', field(4, 4, [0, 0, 0]), {}), { black: true });
 
-// The guard asks fresh, and only an HDMI input with no HDCP link is shown.
+// The guard asks fresh and refuses only for PicCap, Hue Sync and game mode; HDCP and apps are captured.
 (function () {
   var freshAsked = [];
-  var CLEAR = { app: 'hdmi2', app_id: 'com.webos.app.hdmi2', hdmi_diag: { hdcp: 'HDCP0' } };
   function guardWith(o) {
     return scopes.guard({
       piccap: { isInstalled: function () { return !!o.piccapInstalled; }, status: function (cb, fresh) { freshAsked.push('piccap:' + fresh); cb(o.piccap === undefined ? null : o.piccap); } },
@@ -141,9 +140,7 @@ assert.deepEqual(scopes.compute('waveform,vector', field(4, 4, [0, 0, 0]), {}), 
         if (/videooutput/.test(uri)) return cb(o.vo === undefined ? { returnValue: true } : o.vo);
         cb(o.fg === undefined ? { appId: 'com.webos.app.hdmi2' } : o.fg);
       },
-      signalFormat: function () { return o.format === undefined ? { game_mode: !!o.game } : o.format; },
-      receiverMap: function (cb) { cb({ 2: 1 }); },
-      hdmiSignal: function (input) { var st = o.stats === undefined ? CLEAR : o.stats; return st && st.app_id === 'com.webos.app.hdmi' + input ? { diag: st.hdmi_diag } : null; }
+      signalFormat: function () { return o.format === undefined ? { game_mode: !!o.game } : o.format; }
     });
   }
   function busy(o) { var out; guardWith(o)(function (b) { out = b; }); return out; }
@@ -161,13 +158,9 @@ assert.deepEqual(scopes.compute('waveform,vector', field(4, 4, [0, 0, 0]), {}), 
   assert.strictEqual(busy({ vo: null }), 'unverified');
   assert.strictEqual(busy({ format: null }), 'unverified', 'no connected sink');
   assert.strictEqual(busy({ format: {} }), 'unverified', 'no game mode flag');
-  assert.strictEqual(busy({ fg: { appId: 'netflix' } }), 'protected', 'an app may be protected');
-  assert.strictEqual(busy({ fg: null }), 'protected', 'no foreground');
-  assert.strictEqual(busy({ stats: null }), 'protected', 'no reading of the source');
-  assert.strictEqual(busy({ stats: { app_id: 'com.webos.app.hdmi1', hdmi_diag: { hdcp: 'HDCP0' } } }), 'protected', 'stats of another input');
-  assert.strictEqual(busy({ stats: { app_id: 'com.webos.app.hdmi2', hdmi_diag: { hdcp: null } } }), 'protected', 'receiver gives no HDCP field');
-  assert.strictEqual(busy({ stats: { app_id: 'com.webos.app.hdmi2', hdmi_diag: null } }), 'protected', 'no diagnostics');
-  assert.strictEqual(busy({ stats: { app_id: 'com.webos.app.hdmi2', hdmi_diag: { hdcp: 'HDCP23' } } }), 'protected', 'HDCP link');
+  assert.strictEqual(busy({ fg: { appId: 'netflix' } }), null, 'an app is captured');
+  assert.strictEqual(busy({ fg: null }), null, 'no foreground');
+  assert.strictEqual(busy({ stats: { app_id: 'com.webos.app.hdmi2', hdmi_diag: { hdcp: 'HDCP23' } } }), null, 'an HDMI input under HDCP 2.3 is captured');
 })();
 
 // Capturing: through the TV's service, nothing taken when blocked, and the file is removed.

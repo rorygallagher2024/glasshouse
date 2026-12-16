@@ -5138,7 +5138,6 @@
  "signalInfo.scope.huesync": {"text": "A Hue Sync rögzíti a képernyőt, ezért a scope-ok várnak.", "from": "Hue Sync is capturing the screen, so the scopes wait."},
  "signalInfo.scope.unsupported": {"text": "Ez a TV nem tud képernyőt rögzíteni.", "from": "This TV gives no screen capture."},
  "signalInfo.scope.failed": {"text": "A rögzítés nem sikerült. Újrapróbálkozás.", "from": "The capture failed. Trying again."},
- "signalInfo.scope.protected": {"text": "A scope-ok ki vannak kapcsolva, ahol a kép védett videó lehet.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "A TV nem tudta megerősíteni, hogy más nem rögzít, ezért a scope-ok várnak.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "A megjelenített képről, a TV képfeldolgozása után.", "from": "Of the displayed picture, after the TV’s picture processing."},
  "signalInfo.scope.noteHdr": {"text": "A HDR-értékek hozzávetőlegesek (C1-en a HDR10 fényei levágódnak). Az alakot olvasd, ne a pontos szinteket vagy színeket.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},

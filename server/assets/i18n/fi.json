@@ -5114,7 +5114,6 @@
  "signalInfo.scope.huesync": {"text": "Hue Sync kaappaa näytön, joten scopet odottavat.", "from": "Hue Sync is capturing the screen, so the scopes wait."},
  "signalInfo.scope.unsupported": {"text": "Tämä televisio ei tue ruudunkaappausta.", "from": "This TV gives no screen capture."},
  "signalInfo.scope.failed": {"text": "Kaappaus epäonnistui. Yritetään uudelleen.", "from": "The capture failed. Trying again."},
- "signalInfo.scope.protected": {"text": "Scopet ovat pois päältä, kun kuva voi olla suojattua videota.", "from": "Scopes are off where the picture may be protected video."},
  "signalInfo.scope.unverified": {"text": "Televisio ei voinut varmistaa, ettei mikään muu kaappaa näyttöä, joten scopet odottavat.", "from": "The TV could not confirm that nothing else is capturing, so the scopes wait."},
  "signalInfo.scope.noteBase": {"text": "Näytettävästä kuvasta, television kuvankäsittelyn jälkeen.", "from": "Of the displayed picture, after the TV’s picture processing."},
  "signalInfo.scope.noteHdr": {"text": "HDR-lukemat ovat likimääräisiä (C1:llä HDR10:n kirkkaimmat kohdat leikkautuvat). Lue muotoa, älä tarkkoja tasoja tai värejä.", "from": "HDR readings are approximate (on a C1, HDR10 highlights clip). Read the shape, not exact levels or colours."},

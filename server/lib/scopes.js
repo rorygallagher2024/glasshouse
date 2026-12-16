@@ -415,12 +415,10 @@ function read(kind, signal, cb) {
 
 /*
  * What stops a capture, asked fresh just before it (a cached "not running"
- * could be seconds old): PicCap or Hue Sync capturing, game mode, and video
- * that may be protected. Where an answer cannot be had the scopes wait
- * ('unverified'). Protected video captures black and is never captured: only
- * an HDMI input with no HDCP link is shown; an app's video, or any source under
- * HDCP, may be protected. deps: piccap, huesync (status(cb, fresh)), luna,
- * signalFormat(videooutput reply), receiverMap(cb), hdmiSignal(input, map).
+ * could be seconds old): PicCap or Hue Sync capturing, and game mode. Where
+ * an answer cannot be had the scopes wait ('unverified'). Protected video is
+ * not refused: if it captures black, compute() says so. deps: piccap, huesync
+ * (status(cb, fresh)), luna, signalFormat(videooutput reply).
  */
 function guard(deps) {
   return function (cb) {
@@ -435,22 +433,9 @@ function guard(deps) {
         deps.luna('com.webos.service.videooutput/getStatus', {}, function (vo) {
           var format = vo && vo.returnValue !== false ? deps.signalFormat(vo) : null;
           if (!format || typeof format.game_mode !== 'boolean') return cb('unverified');
-          if (format.game_mode) return cb('game');
-          deps.luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
-            var appId = fg && typeof fg.appId === 'string' ? fg.appId : '';
-            var input = /^com\.webos\.app\.hdmi(\d+)$/.exec(appId);
-            if (!input) return cb('protected');
-            // The HDCP state is read from this input's own receiver just now,
-            // not from cached stats, then the foreground is checked again.
-            deps.receiverMap(function (map) {
-              var found = deps.hdmiSignal(parseInt(input[1], 10), map);
-              var hdcp = found && found.diag ? found.diag.hdcp : null;
-              if (!/^(HDCP0|None)$/i.test(String(hdcp || ''))) return cb('protected');
-              deps.luna('com.webos.applicationManager/getForegroundAppInfo', {}, function (again) {
-                cb(again && again.appId === appId ? null : 'protected');
-              });
-            });
-          });
+          // No HDCP or foreground check: protected video captures black, which
+          // the scope reports, and a capture that works is shown.
+          cb(format.game_mode ? 'game' : null);
         });
       }, true);
     }, true);

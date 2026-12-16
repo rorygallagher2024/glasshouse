@@ -930,7 +930,7 @@ scopes.init({
   luna: luna,
   // piccap and huesync are created further down, so the guard is built on first use.
   blocked: function (cb) {
-    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat, receiverMap: telemetry.hdmiReceiverMap, hdmiSignal: telemetry.getHdmiSignal });
+    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat });
     scopesGuard(cb);
   }
 });
