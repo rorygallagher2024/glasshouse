@@ -25,7 +25,7 @@ Fails on:
   * visible text, or a title/aria-label/placeholder, without a key inside a part
     of a page already converted (CONVERTED below)
   * a local variable named t in a page that uses t(), which would hide it
-  * a translation with a key no longer used, or with placeholders that differ
+  * a blank translation, a key no longer used, or with placeholders that differ
     from the English
   * a language listed in i18n.js without a file, or a file not listed
 
@@ -367,12 +367,17 @@ for lang, path in files.items():
         problems.append('i18n/%s.json does not parse: %s' % (lang, e))
         continue
     outdated, done = [], 0
+    missing = set(english) - set(tr)
     for key, entry in sorted(tr.items()):
         if key not in english:
             problems.append('i18n/%s.json: "%s" is not used anywhere' % (lang, key))
             continue
         if not isinstance(entry, dict) or not isinstance(entry.get('text'), str) or not isinstance(entry.get('from'), str):
             problems.append('i18n/%s.json: "%s" needs "text" and "from"' % (lang, key))
+            continue
+        if not entry['text'].strip():
+            problems.append('i18n/%s.json: "%s" has blank text' % (lang, key))
+            missing.add(key)
             continue
         if re.search(r'[<&]', entry['text']):
             problems.append('i18n/%s.json: "%s" contains < or &; translations are plain text' % (lang, key))
@@ -383,12 +388,11 @@ for lang, path in files.items():
             outdated.append(key)
         else:
             done += 1
-    missing = sorted(set(english) - set(tr))
     report.append('%s: %d translated, %d outdated, %d missing' % (lang, done, len(outdated), len(missing)))
     for key in outdated:
         report.append('  outdated %s: now "%s"' % (key, english[key]))
     if '--missing' in sys.argv:
-        for key in missing:
+        for key in sorted(missing):
             report.append('  missing  %s: "%s"' % (key, english[key]))
 
 for p in problems:

@@ -59,6 +59,8 @@ change: a docs-only change needs no TV testing or translation.
   Czech, Finnish, French, Hungarian, Italian, Lithuanian, Polish, European and
   Brazilian Portuguese, Russian, Serbian, Spanish, Swedish, Turkish and Vietnamese for the
   dashboards, and German too for Glasshouse Home.
+  Omit untranslated entries from partial translations. Blank text fails the
+  checks, including in screen saver names, descriptions and choices.
   `python3 scripts/check-strings.py --missing` lists what is left.
 * **Docs updated:** the pages that describe what it changes, as in
   [Docs](#docs).

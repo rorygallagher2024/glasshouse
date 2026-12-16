@@ -140,7 +140,7 @@
   }
 
   function madeFrom(entry, english) {
-    if (!entry) return false;
+    if (!entry || typeof entry.text !== 'string' || !/\S/.test(entry.text)) return false;
     if (typeof entry.from === 'string') return entry.from === english;
     return typeof entry.h === 'string' && entry.h === englishHash(String(english));
   }

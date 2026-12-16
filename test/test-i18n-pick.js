@@ -129,6 +129,12 @@ keys.forEach(function (k) { packed[k] = { text: entries[k].text, h: load.hash(en
 var small = load({ browser: 'cs-CZ', page: WEB, file: JSON.stringify(packed) });
 assert.strictEqual(small.t(key, entries[key].from), entries[key].text, 'the packaged form translates');
 assert.strictEqual(small.t(key, entries[key].from + ' (new)'), entries[key].from + ' (new)', 'and drops a translation of other English');
+var blanks = load({ browser: 'cs-CZ', page: WEB, file: JSON.stringify({
+  edit: { from: 'Edit', text: '' },
+  count: { h: load.hash('{n} items'), text: ' \t\u00a0' }
+}) });
+assert.strictEqual(blanks.t('edit', 'Edit'), 'Edit');
+assert.strictEqual(blanks.t('count', '{n} items', { n: 3 }), '3 items');
 var broken = load({ browser: 'cs-CZ', page: WEB, file: '{ broken' });
 assert.strictEqual(broken.lang(), 'en', 'a catalogue that does not parse leaves English');
 assert.strictEqual(broken.t(key, entries[key].from), entries[key].from);

@@ -123,7 +123,24 @@ def check_folder(d, own):
         return ['saver.json is not an object'], []
     if m.get('manifest') != 1:
         bad.append('saver.json: manifest must be 1')
+    def check_text(field, value):
+        if isinstance(value, dict):
+            for lang, text in value.items():
+                if not isinstance(text, str) or not text.strip():
+                    bad.append('saver.json: %s.%s needs non-blank text' % (field, lang))
+        elif isinstance(value, str) and not value.strip():
+            bad.append('saver.json: %s needs non-blank text' % field)
+
+    choices = m.get('choices')
+    if isinstance(choices, dict):
+        check_text('choices.label', choices.get('label'))
+        options = choices.get('options')
+        if isinstance(options, list):
+            for i, option in enumerate(options):
+                if isinstance(option, dict):
+                    check_text('choices.options[%d].name' % i, option.get('name'))
     for field in ('name', 'description'):
+        check_text(field, m.get(field))
         v = m.get(field)
         if own and not (isinstance(v, dict) and v.get('en') and v.get('es')):
             bad.append('saver.json: %s needs en and es' % field)
