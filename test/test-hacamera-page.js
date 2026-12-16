@@ -168,6 +168,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(withButtons.buttons.innerHTML.indexOf('<div class="btn again" data-i="-1">'), 0);
   var noPicture = page(card({ picture: false, options: [{ id: 'ok', label: 'OK' }] }));
   assert.strictEqual(noPicture.buttons.innerHTML.indexOf('data-i="-1"'), -1, 'no restart without a picture');
+  var noExtend = page(card({ extend: false, options: [{ id: 'ok', label: 'OK' }] }));
+  assert.strictEqual(noExtend.buttons.innerHTML, '<div class="btn" data-i="0">OK</div>', 'no restart with extend off');
   assert.strictEqual(largeBare.buttons.innerHTML, '', 'no restart without options, where OK closes the card');
   console.log('  \u2713 the restart button stands before the options on a card with a picture');
 

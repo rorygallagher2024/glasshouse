@@ -635,9 +635,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   }
 
   // The restart button, before the options on a card with a picture and
-  // options: its timeout starts again, to keep watching.
+  // options, unless sent with "extend": false: its timeout starts again, to
+  // keep watching.
   function hasRestart(card) {
-    return !!(card && card.picture && card.options.length);
+    return !!(card && card.picture && card.options.length && card.extend !== false);
   }
   // i: an option's index, or -1 for the restart button.
   function setFocus(i) {

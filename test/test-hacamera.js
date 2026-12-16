@@ -46,6 +46,9 @@ assert.strictEqual(haCamera.parse({ camera: 'camera.x', position: 'middle' }).ca
 assert.strictEqual(p.size, 'large');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'Compact' }).card.size, 'compact');
 assert.strictEqual(haCamera.parse({ camera: 'camera.x', size: 'tiny' }).card.size, 'large');
+// The button that starts the timeout again is there unless turned off.
+assert.strictEqual(p.extend, true);
+assert.strictEqual(haCamera.parse({ camera: 'camera.x', extend: false }).card.extend, false);
 // A missing or wrong camera leaves the card without a picture, not unsent.
 var typo = haCamera.parse({ title: 'Door', camera: 'Camera.Front Door' });
 assert.strictEqual(typo.card.camera, '');
@@ -78,6 +81,7 @@ assert.strictEqual(haCamera.busy(), true, 'a card is up');
 assert.strictEqual(haCamera.current(token).focus, 1);
 assert.strictEqual(haCamera.current(token).camera, undefined, 'the page is not told the entity');
 assert.strictEqual(haCamera.current(token).size, 'large', 'the page is told the size');
+assert.strictEqual(haCamera.current(token).extend, true, 'and whether its time can be extended');
 assert.strictEqual(haCamera.cameraFor(token), 'camera.front');
 assert.strictEqual(haCamera.cameraFor('0000'), '');
 // The HLS stream's folder goes with the card, for its token only.
