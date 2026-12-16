@@ -15,6 +15,7 @@ fs.writeFileSync(path.join(dir, 'es.json'), JSON.stringify({
   'srv.update.failed': { text: 'La actualización falló: {error}', from: 'The update failed: {error}' },
   'srv.daemon.uploadd': { text: 'Cargador de diagnósticos', from: 'Diagnostics uploader' },
   'srv.privacy.running': { text: '{name} en marcha', from: '{name} is running' },
+  'srv.blank': { text: ' \t\u00a0', from: 'Not connected' },
   'srv.old': { text: 'Viejo', from: 'Old words' },
   'srv.list': { text: '{items} y {last}', from: '{items} and {last}' },
   'srv.consent.acceptedUnder': { text: 'Aceptado en {agreements}.', from: 'Accepted under {agreements}.' }
@@ -67,6 +68,9 @@ console.log('  ✓ display fields are translated, raw values and other text are 
 
 // 4. A translation made from different English is not used
 assert.strictEqual(out.note, 'New words');
+var blank = say.msg('srv.blank', 'Not connected');
+assert.strictEqual(say.forLocale(blank, 'es'), 'Not connected');
+assert.strictEqual(say.textForLocale('srv.blank', blank, 'es'), 'Not connected');
 console.log('  ✓ an outdated translation leaves the English');
 
 // 5. English, or a body that is not JSON, goes out as it came
