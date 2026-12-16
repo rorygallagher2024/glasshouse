@@ -1,4 +1,10 @@
 {
+ "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Sfondo del launcher"},
+ "home.launcher.wallPick": {"from": "Choose picture", "text": "Scegli immagine"},
+ "home.launcher.wallColour": {"from": "Solid colour", "text": "Tinta unita"},
+ "home.launcher.wallReset": {"from": "Restore original", "text": "Ripristina originale"},
+ "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG o WebP fino a 25 MB. L’immagine viene salvata solo per questo launcher."},
+ "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Il launcher è cambiato. Scegli di nuovo l’immagine."},
  "metrics.activity.title": {"from": "TV activity", "text": "Attività della TV"},
  "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "Attività delle ultime 24 ore. Viene cancellata al riavvio di Glasshouse."},
  "metrics.activity.saverStart": {"from": "Screensaver started", "text": "Salvaschermo avviato"},

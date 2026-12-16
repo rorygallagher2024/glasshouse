@@ -1,4 +1,10 @@
 {
+ "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "خلفية المشغّل"},
+ "home.launcher.wallPick": {"from": "Choose picture", "text": "اختيار صورة"},
+ "home.launcher.wallColour": {"from": "Solid colour", "text": "لون موحّد"},
+ "home.launcher.wallReset": {"from": "Restore original", "text": "استعادة الخلفية الأصلية"},
+ "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "صورة JPEG أو PNG أو WebP بحجم يصل إلى 25 ميغابايت. تُحفظ الصورة لهذا المشغّل فقط."},
+ "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "تغيّر المشغّل. اختر الصورة مرة أخرى."},
  "metrics.activity.title": {"from": "TV activity", "text": "نشاط التلفزيون"},
  "metrics.activity.retention": {"from": "Recent activity from the last 24 hours. Cleared when Glasshouse restarts.", "text": "النشاط الأخير خلال آخر 24 ساعة. يُمسح عند إعادة تشغيل Glasshouse."},
  "metrics.activity.saverStart": {"from": "Screensaver started", "text": "بدأت شاشة التوقف"},

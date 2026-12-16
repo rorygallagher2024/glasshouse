@@ -29,6 +29,7 @@ var execFile = require('child_process').execFile;
 var msg = require('./say').msg;
 var util = require('./util');
 var installer = require('./installer');
+var wallpapers = require('./home-wallpapers');
 
 var archive = installer.archive;
 var MAX_UPLOAD = 50 * 1024 * 1024;
@@ -89,11 +90,13 @@ function init(opts) {
   if (opts.df) dfFn = opts.df;
   kitTag = opts.version ? '<script src="' + KIT_SRC + '?v=' + encodeURIComponent(opts.version) + '"></script>' : KIT_TAG_PLAIN;
   meta = null;
+  wallpaperCache = null;
   busy = false;
 }
 
 function metaFile() { return path.join(dir, 'launcher.json'); }
 function appDir(id) { return path.join(dir, 'apps', id); }
+function wallpaperFile(id) { return path.join(dir, 'state', id + '.jpg'); }
 function storeFile(id) { return path.join(dir, 'state', id + '.json'); }
 
 /*
@@ -146,6 +149,10 @@ function describeOne(id, l, chosenId) {
   var out = { id: id, kind: l.kind, title: l.title, source: l.source || OWN, chosen: id === chosenId, at: l.at };
   if (l.kind === 'web') out.address = l.address;
   else { out.files = l.files; out.bytes = l.bytes; }
+  if (id === chosenId && l.kind === 'app') {
+    var wall = wallpaper();
+    if (wall) out.wallpaper = wall;
+  }
   if (l.version) out.version = l.version;
   if (l.author) out.author = l.author;
   if (l.sourceUrl) out.sourceUrl = l.sourceUrl;
@@ -240,6 +247,7 @@ function remove(id, cb) {
   if (!next.launchers[id] || BUILTIN[id]) return cb({ ok: true, launchers: status() });
   try {
     rmTree(appDir(id));
+    util.unlinkQuiet(wallpaperFile(id));
     try { fs.unlinkSync(storeFile(id)); } catch (e) { /* it saved nothing */ }
     delete next.launchers[id];
     if (next.chosen === id) next.chosen = null;
@@ -248,6 +256,48 @@ function remove(id, cb) {
   } catch (e) { return cb(fail(e.message)); }
   console.log('home: custom launcher ' + id + ' removed');
   cb({ ok: true, launchers: status() });
+}
+
+// Inspect a package once per revision, including packages installed before
+// wallpaper support. Only an existing JPEG can be replaced, never a script.
+var wallpaperCache = null;
+function wallpaper() {
+  var m = readMeta(), id = m.chosen, rev = revision();
+  if (!id || !m.launchers[id] || m.launchers[id].kind !== 'app') return null;
+  if (wallpaperCache && wallpaperCache.rev === rev) return wallpaperCache.wall;
+  wallpaperCache = { rev: rev, wall: null };
+  var root = appDir(id), name;
+  try {
+    var manifest = path.join(root, 'launcher.json');
+    if (fs.statSync(manifest).size > 64 * 1024) return null;
+    name = JSON.parse(fs.readFileSync(manifest, 'utf8').replace(/^\uFEFF/, '')).wallpaper;
+    if (typeof name !== 'string' || !/^[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\.jpe?g$/i.test(name) ||
+        !fs.statSync(path.join(root, name)).isFile()) return null;
+  } catch (e) { return null; }
+  wallpaperCache.wall = { path: name, custom: fs.existsSync(wallpaperFile(id)), revision: rev };
+  return wallpaperCache.wall;
+}
+
+function setWallpaper(rev, req, cb) {
+  var wall = wallpaper();
+  if (!wall || wall.revision !== rev) {
+    return cb({ ok: false, status: 409, error: msg('srv.home.wallUploadChanged', 'The launcher changed. Choose the picture again.') });
+  }
+  var file = wallpaperFile(readMeta().chosen);
+  function changed() {
+    var next = copyMeta();
+    next.rev = (next.rev || 0) + 1;
+    try { saveMeta(next); } catch (e) { return cb(fail(e.message)); }
+    cb({ ok: true });
+  }
+  if (!req) {
+    try { if (fs.existsSync(file)) fs.unlinkSync(file); } catch (e) { return cb(fail(e.message)); }
+    return changed();
+  }
+  wallpapers.saveJpeg(req, file, function (r) {
+    if (!r.ok) return cb(r);
+    changed();
+  }, function () { return revision() === rev; });
 }
 
 /* ------------------------------------------------------------ storage */
@@ -689,6 +739,10 @@ function resolve(rel) {
   try { st = fs.statSync(file); } catch (e) { return null; }
   if (!st.isFile()) return null;
   var type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+  if (type === 'image/jpeg') {
+    var wall = wallpaper();
+    if (wall && wall.custom && wall.path === segs.join('/')) return { file: wallpaperFile(id), type: type };
+  }
   if (segs.join('/') !== m.main) return { file: file, type: type };
   var html;
   try { html = fs.readFileSync(file, 'utf8'); } catch (e) { return null; }
@@ -702,6 +756,7 @@ module.exports = {
   revision: revision,
   choose: choose,
   setAddress: setAddress,
+  setWallpaper: setWallpaper,
   remove: remove,
   upload: upload,
   install: install,
