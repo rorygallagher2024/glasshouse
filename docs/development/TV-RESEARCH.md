@@ -5261,3 +5261,27 @@ pointer enabled and visible, the page handled 340 `wheel` events
 (`deltaY` ±53, `wheelDelta` ∓120). A notch moved the highlight on a row
 that fit the screen. The device count alone cannot establish whether
 a web app received the events.
+
+## Native RAW audio and HDMI, 16 December 2026
+
+On a G3 (webOS 11) playing MKVs from DLNA, getAudioInputProperty returned raw and no
+channel count for both stereo and six-channel PCM. The dsp0 registry was
+empty. In dsp2, a pcmcvt module marked from-appsrc=1 had 16-bit 48 kHz
+input with two and six channels respectively. Both outputs were 32-bit
+stereo at 48 kHz. The dsp1 output_arc input also reported two channels.
+Unrelated nodes retained compressed codec names. Use the converter ports
+together and keep the result distinct from receiver telemetry.
+
+On a C2 (webOS 10) with a laptop connected over HDMI, audiod reported
+pcm and the active HDMI decoder reported two channels at 48 kHz. DSP0
+also showed stereo. The DSP2 pcmcvt module expanded two channels to
+eight internally and lacked the from-appsrc marker. When the same TV
+played the six-channel MKV over DLNA, audiod returned raw without
+audioSignalExist. The HDMI decoder remained visible with Start=0.
+The previous converter persisted alongside the app converter. Only the
+latter had from-appsrc=1 and showed six channels becoming two at 48 kHz.
+
+In a later dashboard test, the G3 showed six channels becoming two for
+PCM51 and two channels for PCM2. The C2 showed six and two respectively,
+with no conversion arrow. All readings were at 48 kHz. No simultaneous
+graph capture established whether the C2 converted PCM51 in that run.

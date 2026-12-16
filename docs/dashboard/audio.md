@@ -83,6 +83,11 @@ on demand when the Audio tab opens). Where the HDMI source also says
 which speakers they are for, it draws them and names the layout, such as
 **5.1 Surround**.
 
+During native playback, **PCM · 6 channels → 2 channels** shows
+the input and output of the TV's PCM converter. The count after the arrow
+describes that internal processing stage. The receiver may process it further.
+When Glasshouse cannot identify a single suitable converter, RAW can remain visible.
+
 On the B8 (webOS 4.4), with the sound on the TV speakers or headphones,
 **Sound output** also shows **TV audio delay**: how long the TV holds back its
 own sound, AV sync included. It is not the whole delay: the picture's

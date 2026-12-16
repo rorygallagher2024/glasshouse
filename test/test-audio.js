@@ -786,6 +786,77 @@ add('getAudioInputProperty glibc "(null)" marks inputActive true when no DSP dec
   assert.strictEqual(st.live.inputReadable, true);
 });
 
+function pcmGraph(input, output, app) {
+  return ' subgraph cluster_pcmcvt_1 {\n' +
+    '  pcmcvt_1_in0 [label="in0\npassed:4128768\n first(1), prop 00000003,\\l channels=(int)' + input +
+    ',\\l bits-per-sample=(int)16,\\l rate=(int)48000,\\l ' + (app ? 'from-appsrc=(int)1,\\l ' : '') + 'codec=(str)\\l"];\n' +
+    '  pcmcvt_1_out0 [label="out0\npassed:2721792\n channels=(int)' + output + ',\\l rate=(int)48000,\\l"];\n }\n';
+}
+function rawPcm(ch) {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioSignalExist: true, audioInputProperty: [{ codec: 'raw', immersive: 'none' }]
+  };
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = pcmGraph(ch, 2, true);
+}
+add('native six-channel RAW enters a stereo converter', function () { rawPcm(6); }, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000, convertedChannels: 2 });
+});
+add('RAW with no signal field ignores the previous HDMI path', function () {
+  rawPcm(6);
+  delete responses['com.webos.service.audio/tv/getAudioInputProperty'].audioSignalExist;
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=0\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = ' old_in0 [label="in0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];';
+  mock.files['/proc/aaudio/dsp2/dot_registry'] += pcmGraph(2, 8, false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 6, sampleRate: 48000, convertedChannels: 2 });
+});
+add('explicitly absent signal does not pick up a retained decoder or converter', function () {
+  rawPcm(6);
+  responses['com.webos.service.audio/tv/getAudioInputProperty'].audioSignalExist = false;
+  mock.files['/proc/aaudio/dsp0/dot_registry'] = ' old_in0 [label="in0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];';
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+  assert.strictEqual(st.live.signal, null);
+});
+add('native stereo remains stereo', function () { rawPcm(2); }, function (code, st) {
+  assert.deepEqual(st.live.signal, { channels: 2, sampleRate: 48000, convertedChannels: 2 });
+});
+add('HDMI stereo keeps the decoder count when the TV expands it to eight channels', function () {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioInputProperty: [{ codec: 'pcm', immersive: 'none' }]
+  };
+  mock.files['/proc/lgtv-driver/audio/adec.p1'] = 'Start=1\nConnect=HDMI_PORT0\nSrcChannel=2\n';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_pcm_1 {\n  dec_pcm_1_in0 [label="in0\ncodec=(str)pcm, channels=(int)2, rate=(int)48000"];\n }\n';
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = pcmGraph(2, 8, false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'PCM');
+  assert.deepEqual(st.live.signal, { channels: 2, sampleRate: 48000 });
+});
+add('a stale converter with no input traffic leaves RAW alone', function () {
+  rawPcm(6);
+  var path = '/proc/aaudio/dsp2/dot_registry';
+  mock.files[path] = mock.files[path].replace('passed:4128768', 'passed:0');
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+});
+add('RAW without an app source stays RAW', function () {
+  rawPcm(6);
+  mock.files['/proc/aaudio/dsp2/dot_registry'] = pcmGraph(6, 2, false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+});
+add('ambiguous converters leave RAW alone', function () {
+  rawPcm(6);
+  var path = '/proc/aaudio/dsp2/dot_registry';
+  mock.files[path] += mock.files[path];
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'RAW');
+  assert.strictEqual(st.live.signal, null);
+});
+
 add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry with live bitrate', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true,
