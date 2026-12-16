@@ -506,6 +506,7 @@ function renderHome() {
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
   const launcher = homeLauncherOn() && homeLauncherChosen();
   renderLauncherWall(launcher);
+  renderLauncherAccent(launcher);
   q('home-wheel-row').hidden = !st.supported.ok || !st.enabled || launcher?.kind === 'web';
   q('home-wheel-home').hidden = !!launcher;
   q('home-wheel-minimal').hidden = launcher?.id !== 'minimal';
@@ -3145,6 +3146,56 @@ function homeWallChoose(key) {
   const input = q('home-wall-file');
   input.value = '';
   input.click();
+}
+
+let launcherAccentSaving = false;
+function renderLauncherAccent(launcher) {
+  const row = q('home-launcher-accent');
+  const accent = launcher?.accent;
+  row.hidden = !accent;
+  if (!accent) return;
+  const picker = q('home-launcher-colour');
+  q('home-launcher-accent-title').textContent = launcher.title;
+  if (picker.dataset.revision !== accent.revision) {
+    picker.value = accent.value;
+    picker.dataset.revision = accent.revision;
+  }
+  const swatches = q('home-launcher-swatches');
+  if (swatches.dataset.original !== accent.original) {
+    swatches.dataset.original = accent.original;
+    swatches.replaceChildren();
+    for (const colour of new Set([accent.original.toLowerCase(), '#ffffff', '#96ddff', '#87efd0', '#d3b4ff', '#ffcf86'])) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = colour;
+      button.style.backgroundColor = colour;
+      button.onclick = () => homeSaveLauncherAccent(colour);
+      swatches.appendChild(button);
+    }
+  }
+  for (const button of swatches.children) {
+    button.setAttribute('aria-label', t('home.colours.accent', 'Accent') + ' ' + button.title);
+    button.setAttribute('aria-pressed', String(button.title === accent.value.toLowerCase()));
+  }
+  q('home-launcher-accent-reset').hidden = accent.value === accent.original;
+  row.querySelectorAll('button,input').forEach(el => { el.disabled = !homeWritable() || launcherAccentSaving; });
+}
+
+async function homeSaveLauncherAccent(accent) {
+  const launcher = homeLauncherChosen();
+  if (!launcher?.accent || !homeWritable() || launcherAccentSaving || accent === launcher.accent.value) return;
+  const picker = q('home-launcher-colour');
+  launcherAccentSaving = true;
+  renderLauncherAccent(launcher);
+  try {
+    await homePost('/api/home/launcher', { accent, revision: picker.dataset.revision });
+  } catch (e) { showErr(e.message); }
+  finally {
+    launcherAccentSaving = false;
+    delete picker.dataset.revision;
+    await loadHome();
+    renderLauncherAccent(homeLauncherOn() && homeLauncherChosen());
+  }
 }
 
 function renderLauncherWall(launcher) {

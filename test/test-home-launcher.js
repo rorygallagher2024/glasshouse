@@ -428,6 +428,41 @@ test('a launcher without a bundled wallpaper cannot accept a replacement', funct
   });
 });
 
+test('only the chosen launcher can opt into an accent and keep it across updates', function (done) {
+  assert.ok(!own().accent);
+  var key = 'name="glasshouse-accent" content="';
+  makeZip([
+    { name: 'index.html', body: '<head><title>Accent</title></head>' },
+    { name: 'launcher.json', body: '{"accent":"#96ddff","wallpaper":"missing.jpg"}' }
+  ], function (zip) {
+    function update(code) {
+      assert.strictEqual(code, 200);
+      launcher.init(launcherOpts);
+      assert.strictEqual(own().accent.value, '#ffd18a');
+      assert.ok(launcher.resolve('index.html').body.indexOf(key + '#ffd18a"') >= 0);
+      post({ revision: launcher.revision(), accent: null }, function (status) {
+        assert.strictEqual(status, 200);
+        assert.strictEqual(own().accent.value, '#96ddff');
+        done();
+      });
+    }
+    upload('accent.zip', zip, function (code) {
+      assert.strictEqual(code, 200);
+      var rev = launcher.revision();
+      assert.strictEqual(own().accent.value, '#96ddff');
+      assert.ok(!own().wallpaper);
+      launcher.setAccent(rev, '#fff"><script>', function (r) { assert.ok(!r.ok); });
+      assert.strictEqual(launcher.revision(), rev);
+      post({ revision: rev, accent: '#ffd18a' }, function (status) {
+        assert.strictEqual(status, 200);
+        assert.notStrictEqual(launcher.revision(), rev);
+        launcher.setAccent(rev, null, function (r) { assert.strictEqual(r.status, 409); });
+        upload('accent.zip', zip, update);
+      });
+    });
+  });
+});
+
 test('a launcher can offer its bundled wallpaper, keep a replacement across updates and restore the original', function (done) {
   var jpeg = fs.readFileSync(path.join(__dirname, 'fixtures/home-wallpaper.jpg'));
   var url = '/home/launcher/images/sky.jpg';

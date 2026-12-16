@@ -77,6 +77,8 @@ A home screen of your own can take Glasshouse Home's place: a launcher you have 
 
 Third-party launchers from [rorygallagher2024/glasshouse-catalog](https://github.com/rorygallagher2024/glasshouse-catalog) are browsed and installed on the **Home** tab's **Community** sub-tab (including installing an unlisted GitHub or `.zip` link when **Install app from a URL or file** is enabled). Once installed, each community launcher appears as its own card under **Choose your launcher** on the **Launchers** sub-tab.
 
+If the launcher [offers an accent colour](../development/WRITING-LAUNCHERS.md#accent-colour), open **Home → Home customisation → Colours**. Choose a swatch or open the square colour picker for a custom shade. The launcher reloads with the new accent. **Restore original** returns to its default. Each launcher remembers its own choice across updates.
+
 For launchers that [support wallpaper changes](../development/WRITING-LAUNCHERS.md#wallpaper), open **Home → Home customisation → Launcher wallpaper**. Choose a JPEG, PNG or WebP picture up to 25 MB, or select a colour with the swatch and press **Solid colour**. The launcher reloads within a few seconds. Prism 3D and Solstice each keep their own background across updates. **Restore original** deletes the replacement and brings back the bundled artwork.
 
 ![Prism 3D wallpaper controls on the Home tab](../screenshots/launcher-wallpaper.png)
