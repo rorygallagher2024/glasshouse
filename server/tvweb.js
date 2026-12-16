@@ -259,6 +259,11 @@ var CONFIG = {
   // ?k=<token>. Keeps casual LAN devices out.
   token: '',
 
+  // A second token that may only read (GET/HEAD on a short list of /api/
+  // paths): monitoring needs the TV's state, not its power switch. File-only,
+  // like token, and ignored without one (normalizeReadToken).
+  readToken: '',
+
   // Custom screen savers are held back on webOS 12 and later, where they are
   // untried (#366, #768). Set here or from the Server tab. It was named
   // allowOnWebos10 until 0.105, and migrateConfigFile() renames that.
@@ -444,6 +449,19 @@ function argvConfigPath() {
  */
 var CONFIG_FILE = '/var/lib/tvweb/config.json';
 
+function normalizeReadToken(cfg) {
+  var reason = null;
+  if (typeof cfg.readToken !== 'string') reason = 'not a string';
+  else if (!cfg.readToken) return null;
+  else if (!cfg.token) reason = 'no token set';
+  else if (cfg.readToken.length < 16) reason = 'shorter than 16 characters';
+  else if (cfg.readToken === cfg.token) reason = 'same as token';
+  if (!reason) return null;
+  cfg.readToken = '';
+  console.warn('security: readToken ignored: ' + reason);
+  return reason;
+}
+
 function loadConfig() {
   var override = argvConfigPath();
   var paths = override ? [override] : ['/var/lib/tvweb/config.json', './config.json'];
@@ -496,6 +514,7 @@ function loadConfig() {
       console.warn('config: error reading ' + paths[i] + ': ' + e.message);
     }
   }
+  normalizeReadToken(CONFIG);
 }
 loadConfig();
 // Old config keys folded or preserved on upgrade.
