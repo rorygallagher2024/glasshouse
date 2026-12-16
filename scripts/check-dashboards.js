@@ -2158,7 +2158,12 @@ async function visitHomeScrolling(browser, base, problems) {
     layout.wheelDirection = 'vertical';
     await page.reload();
     await shortRow.nth(1).hover();
-    await notch(1);
+    const dimmed = await shortRow.nth(1).evaluate(tile => {
+      tile.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 1 }));
+      const track = tile.closest('.track');
+      return Number(getComputedStyle(tile).opacity) * Number(getComputedStyle(track).opacity);
+    });
+    if (Math.abs(dimmed - 0.58) > 0.001) problems.push('Home: scrolling changed the brightness of inactive apps');
     if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
     await notch(-1);
     if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
@@ -2166,6 +2171,44 @@ async function visitHomeScrolling(browser, base, problems) {
     const inputClick = page.waitForRequest(r => r.url().endsWith('/api/home/open'));
     await page.evaluate(() => document.querySelector('.row[data-key="app"] .tile[data-c="0"]').click());
     if ((await inputClick).postDataJSON().id !== 'hdmi1:box') problems.push('Home: vertical wheel click missed the highlighted input');
+
+    // Bottom alignment moves the rows even with just two short lists.
+    layout.rowsBottom = true;
+    await page.reload();
+    await shortRow.first().waitFor();
+    const appRow = page.locator('.row[data-key="app"]');
+    await page.evaluate(() => document.fonts.ready);
+    // The web font can change the row height after the initial layout.
+    const bottomGap = row => row.evaluate(el => document.getElementById('rows').getBoundingClientRect().bottom
+      - el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el).marginBottom));
+    const initialY = (await appRow.boundingBox()).y;
+    await page.evaluate(() => {
+      window.__emptyLoads = 0;
+      document.getElementById('pvVideo').load = () => { window.__emptyLoads++; };
+    });
+    await notch(1);
+    await page.waitForFunction(y => document.querySelector('.row[data-key="app"]').getBoundingClientRect().top < y - 5, initialY);
+    await notch(-1);
+    await notch(1);
+    await notch(-1);
+    await page.waitForFunction(() => !document.getElementById('rows').hasAttribute('data-wheeling'));
+    const gap = await bottomGap(appRow);
+    if (Math.abs(gap) > 1)
+      problems.push(`Home: reversing a wheel burst left Apps ${gap}px from its bottom alignment`);
+    if (await appRow.locator('.tile.focus').count() !== 1)
+      problems.push('Home: reversing a wheel burst did not return focus to Apps');
+    if (await page.evaluate(() => window.__emptyLoads)) problems.push('Home: scrolling reloaded an empty preview');
+    layout.smoothScroll = false;
+    await page.reload();
+    await shortRow.first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    await notch(1);
+    // The final row can stop flush with the clip edge if scrollHeight
+    // excludes its trailing margin. Check the entire row is already visible.
+    const inputs = await page.locator('.row[data-key="dev"]').boundingBox();
+    const clip = await page.locator('#rows').boundingBox();
+    if (inputs.y < clip.y || inputs.y + inputs.height > clip.y + clip.height + 1)
+      problems.push('Home: with Smooth scrolling off Inputs should be fully visible immediately');
   } finally { await page.close(); }
 }
 
@@ -6230,6 +6273,39 @@ async function visitRemoteThenMenu(browser, base, problems) {
   }
 }
 
+async function visitProcessOwners(browser, base, problems) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const top = [
+    { pid: 4346, name: 'WebAppMgr (renderer)', appName: 'A <b>TV</b> 192.168.1.20', mb: 26, pct: 12 },
+    { pid: 3623, name: 'WebAppMgr (browser)', shared: true, mb: 18, pct: 5 }
+  ];
+  try {
+    await page.route('**/api/cpu*', r => r.fulfill({ json: { ok: true, busy: 17, active: 2, top } }));
+    await page.route('**/api/processes*', r => r.fulfill({ json: { ok: true, count: 2, totalMb: 44, top } }));
+    await page.goto(base + '/?tab=metrics');
+    await page.click('#metrics-subnav [data-metrics-view="performance"]');
+    for (const list of ['#cpu-list', '#proc-list']) {
+      await page.waitForSelector(list + ' .p-name strong');
+      const names = await page.locator(list + ' .p-name').allTextContents();
+      if (!names[0].includes(top[0].appName) || !names[0].includes('4346') ||
+          !names[1].includes('Shared system process') || !names[1].includes('WebAppMgr (browser)'))
+        problems.push('Process ownership: incorrect or unescaped labels in ' + list);
+    }
+    await page.route('**/api/logs?*', r => r.fulfill({ json: { ok: true, entries: [
+      { source: 'glasshouse', level: 'info', proc: 'node', msg: 'test 192.168.1.30' }
+    ] } }));
+    await page.route('**/api/processes*', r => r.fulfill({ json: { ok: false } }));
+    const download = page.waitForEvent('download');
+    await page.evaluate(() => downloadDiagnostics());
+    const text = fs.readFileSync(await (await download).path(), 'utf8');
+    if (!text.includes('test <IP>') || !text.includes('A <b>TV</b> <IP>') ||
+        !text.includes('12%') || text.includes('192.168.') || text.includes('# RAM'))
+      problems.push('Process ownership: incomplete or unredacted diagnostic download');
+  } finally {
+    await page.close();
+  }
+}
+
 // Disabled buttons still receive the pointer for titles and to keep clicks off the row beneath.
 async function visitDisabledButtons(browser, base, problems) {
   const page = await browser.newPage();
@@ -6282,7 +6358,7 @@ function groups(web, tv) {
     return [{ job: 'connectivity', tabs: [], visits: [visitConnectivity] }];
   }
   return [
-    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
+    { job: 'tabs', tabs: web.map(t => ({ path: '/?tab=' + t, label: 'web ' + t })), visits: [visitProcessOwners, visitDisabledButtons, visitHomeAnimations, visitHuesyncSettings, visitHaUseSwitch, visitInputsAndRemote, visitKeyboardKeys, visitBrightnessKeySettings, visitRemoteFolding, visitAdblockCards, visitConnectivity, visitSaverEntitySlots, visitRemoteView, visitRemoteMotion, visitRemoteThenMenu] },
     { job: 'tabs', tabs: tv.map(t => ({ path: '/assets/dashboard.html?tab=' + t, label: 'TV ' + t })),
       visits: [visitTvDashboard, visitTvAudio, visitTvPictureWrites, visitPictureUnavailable, visitTvNonOled, visitTvHuesync, visitTvScreenshots] },
     { job: 'home', tabs: [], visits: [visitHomePicture, visitHomePreview, visitHomePreviewOptions, visitHomePreviewWebos4, visitHomePreviewSize, visitHomePreviewSizeDetails, visitInputBarBehindHome, visitInputBarSwitchOnOk, visitHomeBarPrewarm, visitHomeBarIconsReady, visitHomeBarTiles, visitHomeBarHaTile, visitHomeBarBesideHome, visitHomeBarScroll, visitHaBar, visitHomeHaRow, visitHomeUpDown, visitHomeFolderKeys, visitHomePointerOff, visitHomeOrder, visitHomeAvailability, visitHomeSearch, visitHomeWeather, visitHomeTopOrder, visitHomeTopOrderSetting, visitHomeWeatherSetting, visitHomeRemoteBattery, visitHomeRemoteBatterySetting] },

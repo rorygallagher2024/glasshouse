@@ -642,6 +642,15 @@ function traceReloadAsked() {
     return true;
   } catch (e) { return false; }
 }
+// "probe <names>" in the trace file has the view add a probe-<name> class for
+// each, which switches part of the snow off or changes it, to time each part
+// (tv.sh frames snow).
+function traceProbe() {
+  try {
+    var m = /^probe ([a-z ]*)$/.exec(fs.readFileSync(traceFile(), 'utf8').trim());
+    return m ? m[1] : undefined;
+  } catch (e) { return undefined; }
+}
 
 function luna(uri, payload, cb) {
   if (!lunaFn) return cb(null);
@@ -4440,7 +4449,7 @@ function beat(body) {
   checkSaverTimer();
   return { ok: true, wallVideoOnScreen: onScreen, saverIdleMs: saverIdleMs, enabled: readConfig().enabled, standalone: isStandalone(), covered: viewCovered(saver), saver: saver,
            build: buildId, wheelDirection: config.wheelDirection, wallpapers: wallpapers.status(),
-           layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined,
+           layoutVersion: layoutVersion(), sleeps: sleeps, screenOff: !powerActive, trace: fs.existsSync(traceFile()), reload: traceReloadAsked() || undefined, probe: traceProbe(),
            // So a push shows within a heartbeat rather than at the next poll.
            weather: currentWeather(), remoteBattery: remoteBatteryBadge(), info: currentInfo(), board: currentBoard(), news: currentNews() };
 }
@@ -5829,6 +5838,7 @@ module.exports = {
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,
+  replacesLgHome: function () { return !isStandalone() && takeover.mounted(); },
   guideWithoutHome: guideWithoutHome,
   homeViewInUse: homeViewInUse,
   ensureGuideApp: ensureGuideApp,

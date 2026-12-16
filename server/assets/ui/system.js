@@ -117,9 +117,15 @@ function loadHdmiOnce() {
   loadHdmi();
 }
 
-// The pid the TV's logs name a process by, muted beside its name.
-function procPid(p) {
-  return typeof p.pid === 'number' ? `<span class="p-pid">${p.pid}</span>` : '';
+function processOwner(p) {
+  return p.shared ? t('metrics.processes.shared', 'Shared system process') : p.appName || '';
+}
+
+function processLabel(p) {
+  const owner = processOwner(p);
+  const pid = typeof p.pid === 'number' ? `<span class="p-pid">${p.pid}</span>` : '';
+  const title = owner ? `<strong>${esc(owner)}</strong>` : '';
+  return `<div class="p-name">${title}<bdi>${esc(p.name)}</bdi>${pid}</div>`;
 }
 
 function usageTone(pct, warn, crit) {
@@ -141,7 +147,7 @@ async function loadProcesses() {
       const pctHtml = pct !== null
         ? ` <span class="p-pct ${usageTone(pct, 5, 15)}">${pct.toFixed(1)}%</span>`
         : '';
-      return `<div class="proc"><div class="p-name">${esc(p.name)}${procPid(p)}</div>` +
+      return `<div class="proc">${processLabel(p)}` +
         `<div class="p-mb">${p.mb.toFixed(1)} MB${pctHtml}</div></div>`;
     }).join('');
   } catch (e) {
@@ -166,7 +172,7 @@ async function loadCpu() {
     q('cpu-cur').textContent = t('metrics.cpu.summary', '{busy}% busy · {active} active', { busy: d.busy.toFixed(1), active: d.active });
     q('cpu-list').innerHTML = d.top.length
       ? d.top.map(p =>
-          `<div class="proc"><div class="p-name">${esc(p.name)}${procPid(p)}</div>` +
+          `<div class="proc">${processLabel(p)}` +
           `<div class="p-mb ${usageTone(p.pct, 10, 25)}">${p.pct.toFixed(1)}%</div></div>`).join('')
       : `<div class="sub">${esc(t('metrics.cpu.idle', 'Nothing used any CPU over the sample.'))}</div>`;
   } catch (e) {

@@ -57,7 +57,7 @@ https://github.com/user-attachments/assets/a1efd451-681d-4c3b-87d7-8358ff3d19f3
 
 This project is intended to give a rooted webOS TV a useful local control surface instead of requiring the owner to work around the TV's built-in menus, vendor services and cloud dependencies.
 
-1. **[Cleaner Home screens](https://rorygallagher2024.github.io/glasshouse/dashboard/home/).** Glasshouse includes a choice of replacement home screens, and more available for download from the community. All designed to be fast, efficient, customisable, and without ads. Choose 'Glasshouse Minimal' for the lightest, fastest launcher, 'Glasshouse Bar' for a launcher which doesn't get in the way of viewing TV, or Glasshouse Home if you want something fully featured with weather, IPTV and home assistant integrations and tons of customisation options.
+1. **[Cleaner Home screens](https://rorygallagher2024.github.io/glasshouse/dashboard/home/).** Glasshouse includes a choice of replacement home screens, and more available for download from the community. All designed to be fast, efficient, customisable, and without ads. Choose 'Glasshouse Minimal' for the lightest, fastest launcher, 'Glasshouse Bar' for a launcher which doesn't get in the way of viewing TV, or Glasshouse Home if you want something fully featured with weather, IPTV, home assistant integrations and tons of customisation options.
 
 2. **[Controlling the TV without the cloud](https://rorygallagher2024.github.io/glasshouse/dashboard/control/).** Glasshouse facilitates fast, local control of your TV. The web dashboard includes a remote control, and comprehensive controls including D-pad, touchpad and keyboard, volume, inputs, power, sleep timer, Game Optimizer, and much more.
 
@@ -77,7 +77,7 @@ This project is intended to give a rooted webOS TV a useful local control surfac
 
 10. **[Integrating the TV with a smart home](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/).** Glasshouse integrates with Home Assistant via the Home Assistant API and MQTT. This means full control of your TV via Home Assistant, and control of any device in your home through the TV. 
 
-11. **[Controlling your home from the TV](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar).** A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Hold the remote's microphone button to ask Home Assistant something, such as "is the back door locked?", and its answer shows at the top of the screen, without LG's voice assistant. Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
+11. **[Controlling your home from the TV](https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar).** A remote button brings up a bar of your Home Assistant lights, thermostats, fans, blinds, locks and scenes over whatever is playing, and Glasshouse Home can show them as a row. Hold the remote's microphone button to ask Home Assistant something, such as "is the back door locked?", and its answer shows at the top of the screen, without LG's voice assistant ([Example](https://www.youtube.com/watch?v=yYcizm98UXQ). Home Assistant can also put a question on the screen, such as "Dim the lights for the film?", answered with the remote, and show the values you care about, such as the next bin day, beside the clock. When the doorbell rings, its camera can come up on the TV.
 
 12. **[Seeing what the TV is actually doing](https://rorygallagher2024.github.io/glasshouse/dashboard/metrics/).** SoC temperature, CPU load, memory, Wi-Fi signal and throughput, storage health, watch time and much more.
 
@@ -103,6 +103,30 @@ This project is intended to give a rooted webOS TV a useful local control surfac
   <a href="docs/screenshots/dashboard-light.png"><img src="docs/screenshots/dashboard-light.png" alt="Control tab: panel, source, volume, playback, sleep timer and power, light theme, with the screen glow on (OLED42C24LA)" width="440"></a>
   <br>
   <sub>Metrics and Control tabs, shown in dark and light themes, with the <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/#screen-glow">screen glow</a> taking its colours from the TV.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/e89117bb-ef8d-4141-81aa-33f46a52cb24"><img src="https://github.com/user-attachments/assets/e89117bb-ef8d-4141-81aa-33f46a52cb24" alt="Community replacement home screen 1" width="440"></a>
+  &nbsp;
+  <a href="https://github.com/user-attachments/assets/0fbacfc4-1096-4656-b082-2b66a578ecb2"><img src="https://github.com/user-attachments/assets/0fbacfc4-1096-4656-b082-2b66a578ecb2" alt="Community replacement home screen 2" width="440"></a>
+  <br>
+  <a href="https://github.com/user-attachments/assets/d37905f9-26d4-48de-9e8e-4e1baca6d288"><img src="https://github.com/user-attachments/assets/d37905f9-26d4-48de-9e8e-4e1baca6d288" alt="Community replacement home screen 3" width="440"></a>
+  &nbsp;
+  <a href="https://github.com/user-attachments/assets/90c9ab73-8790-4036-9c36-9b2f48670e0d"><img src="https://github.com/user-attachments/assets/90c9ab73-8790-4036-9c36-9b2f48670e0d" alt="Glasshouse Minimal replacement home screen" width="440"></a>
+  <br>
+<sub>Examples of replacement home screens available to use in Glasshouse including the fully featured <a href="https://rorygallagher2024.github.io/glasshouse/dashboard/home/">Glasshouse Home</a>, silky smooth hardware accelerated launchers, and the extremely lightweight 'minimal' launcher.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe"><img src="https://github.com/user-attachments/assets/af48e945-26c4-47db-b56d-abbb07f0f4fe" alt="Glasshouse Bar launcher displayed over live content on a TV" width="320"></a>
+  <br>
+  <sub><a href="https://rorygallagher2024.github.io/glasshouse/dashboard/launchers/#glasshouse-bar">Glasshouse Bar</a> overlaid on a TV, and local control via a web browser</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/user-attachments/assets/654bf57e-4006-4d48-b397-b78e117e2d3d"><img src="https://github.com/user-attachments/assets/654bf57e-4006-4d48-b397-b78e117e2d3d" alt="Home Assistant Control Bar for controlling smart home devices from the TV" width="890"></a>
+  <br>
+  <sub>The <a href="https://rorygallagher2024.github.io/glasshouse/HOME-ASSISTANT/#home-assistant-control-bar">Home Assistant Control Bar</a> for controlling smart home devices from the TV.</sub>
 </p>
 
 [More screenshots](https://rorygallagher2024.github.io/glasshouse/#screenshots), including Home Assistant.

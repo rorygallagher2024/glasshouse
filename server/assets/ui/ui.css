@@ -1758,13 +1758,14 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .mqtt-net.error .mqtt-net-metric{color:var(--red)}
 .proc{display:grid;grid-template-columns:1fr auto;gap:14px;padding:9px 0;
   border-bottom:1px solid var(--w06);font-size:14px}
-.proc .p-name{color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proc .p-name{color:var(--w80);min-width:0;overflow-wrap:anywhere}
+.proc .p-name strong{display:block;color:var(--w100);font-weight:600}
 .proc .p-mb{color:var(--w100);font-variant-numeric:tabular-nums}
 .proc .p-mb.good,.proc .p-pct.good{color:var(--green)}
 .proc .p-mb.warn,.proc .p-pct.warn{color:var(--cand)}
 .proc .p-mb.bad,.proc .p-pct.bad{color:var(--red)}
 .proc .p-pct{margin-left:8px;font-weight:500}
-.proc .p-pid{color:var(--w50);margin-left:6px;font-size:13px;font-variant-numeric:tabular-nums}
+.proc .p-pid{margin-inline-start:6px;font-variant-numeric:tabular-nums}
 /* ---- Watch time ----
    Distinct palette for the five most watched over 30 days, plus muted Other.
    Each day's bar stacks them from the bottom. */
@@ -1957,7 +1958,7 @@ a.pill.disabled{opacity:.4;cursor:default;pointer-events:none}
 .metrics-adv-cols{display:grid;grid-template-columns:1fr;gap:32px clamp(30px,4vw,52px);align-items:start}
 @media (min-width:860px){.metrics-adv-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .metrics-adv-sec .grp{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.metrics-adv-sec .grp .cur{font-size:13px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w60)}
+.metrics-adv-sec .grp .cur{font-size:14px;font-weight:400;letter-spacing:.02em;text-transform:none;color:var(--w80)}
 /* System info: values as plain text, which a long address or MAC needs;
    pills only for the settings that are on or off. */
 .si-cols .grp{margin-top:0}

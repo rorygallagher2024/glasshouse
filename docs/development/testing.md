@@ -7,6 +7,11 @@ something is wrong, and Home Assistant and the TV's own browser fail quietly.
 
 ## On every pull request
 
+`test-process-owners.js` checks WebAppMgr renderer IDs, shared processes,
+reused PIDs and missing running-app data. The dashboard check
+`visitProcessOwners` checks app labels in both Performance lists and
+a redacted diagnostics download when the memory sample fails.
+
 `test-ha.js` also checks that Home Assistant receives the TV display state, wake reason, and live IPTV programme metadata. It checks every known power state against the display enum, unknown readings, empty IPTV values and removal of retained sensor discovery when the media player is published.
 
 `test-home-iptv-seam.js` checks that moving between visible guide programmes reuses their rows, that a channel with no listings still gets a highlight, and that scrolling brings in new rows. It also checks that expired listings are released while the guide is closed and refreshed while open.
@@ -429,7 +434,9 @@ A check that waits for something to arrive, a reply or a tile opening, waits for
 
 For the Home view, arranging checks cover a late catalogue reply, resetting after moving a tile, and an update noticed while arranging. Picture checks cover a layout with picture details left at their default (off), the plate's single mode and OLED light, an input with no signal keeping its line level with the source's first line, a delayed reply after changing source, and a delayed reply after switching picture details off. Its service replies are simulated; the page and its timers run in Chromium.
 
-On a row of four apps, the wheel moves focus in either direction without moving the row, stops at the end and opens the highlighted app on a stationary click. Moving the pointer restores hover. The Bar steps across a short row in either mode. Minimal uses the launcher kit to switch tabs horizontally and move through the list vertically. The kit test checks duplicate events, hidden pages and the browser fallback. With vertical navigation, a notch moves between Apps and Inputs. A click still opens the highlighted input when a different tile moves under the pointer. With the pointer off, a relayed notch and a browser wheel event together move focus only once.
+On a row of four apps, the wheel moves focus in either direction without moving the row, stops at the end and opens the highlighted app on a stationary click. Moving the pointer restores hover. The Bar steps across a short row in either mode. Minimal uses the launcher kit to switch tabs horizontally and move through the list vertically. The kit test checks duplicate events, hidden pages and the browser fallback. With vertical navigation, a notch moves between Apps and Inputs. Inactive apps keep the same effective opacity during the glide. A click still opens the highlighted input when a different tile moves under the pointer. With the pointer off, a relayed notch and a browser wheel event together move focus only once.
+
+With rows along the bottom, reversing the wheel mid-glide must bring the first row and its highlight back into place without reloading an empty video preview. With Smooth scrolling off, the row must land immediately.
 
 Scrolling checks, on a row of 30 apps under the pointer, cover hovering a tile leaving its row in place, the pointer resting at the screen's side gliding the row and coming to rest when it moves away, a click held still while the row glides opening the tile under the pointer, the wheel moving the row a tile a notch and a click after it opening the tile now under the pointer, moving down a row leaving the scrolled row where it is, the keys focusing a tile in view, and the rows still gliding after Recent apps closes while its cards glide. Motion checks track the row each frame as it accelerates, brakes into its last tile and slows to a stop when the pointer moves away. To compare different refresh rates, the speed check requires at least 1,080 pixels per second over a window of at least 100 ms. A guide check moves a channel's programme on through the minute's refresh and finds its tile left in place rather than the rows rebuilt.
 
@@ -592,6 +599,17 @@ is already on, so two runs cannot share one.
 ```bash
 scripts/tv.sh 192.168.1.131 frames return
 ```
+
+`frames snow` times Home's snow part by part, with Home in front and the
+snow lying on the tiles: for three beats each it switches one part off or
+changes it (`probe <names>` in the trace file, which the view turns into rules
+of its own) and prints one line a beat: the probe, frames in 5 s, those over
+33 ms and the worst gap. `nocaps`, `noicicles` and `noflakes` take the settled
+snow, the icicles or the falling flakes away, `halfflakes` every second flake,
+`plaincaps` draws the caps as plain white, `flatcaps` paints the caps and icicles
+with the rows rather than as layers of their own, `noglow` takes the glow off the near flakes, `noshadow` the text
+shadow off the rows, and `under` puts the flakes behind the rows. `base` is
+the snow as it is, at the start and the end.
 
 ## Local TV emulation
 

@@ -114,3 +114,39 @@ var timer = setInterval(function () {
 }, 10000);
 JS
 ```
+
+## Vertical wheel scrolling
+
+On the OLED65B8SLC (webOS 4.4.3), use Alternative View with five visible
+rows, Smooth scrolling on, the pointer off and the wheel set to Up and
+down. Repeat four notches down and four up at 65 ms intervals. Compare
+[Home traces](testing.md#measuring-glasshouse-home-on-a-tv) over two
+five-second windows with 77 moves each and no row rebuilds.
+
+| Glasshouse Home | Mean time per move | Animation callbacks per second | Gaps over 33 ms per five seconds |
+| --- | ---: | ---: | ---: |
+| Before (51712938) | 12.8 ms | 39 | 27–29 |
+| Moving the rows together | 3.2 ms | 46.5 | 21–24 |
+
+The callbacks measure how often the browser ran the animation code.
+The panel may display fewer frames.
+
+### Dimming inactive rows
+
+On 15 December 2026, the same wheel sequence ran on the B8 and a
+four-row layout on the OLED42C24LA (webOS 9.2.2). The C2 reversed
+direction every three notches. Live preview was off. Each sample covers
+five seconds with 76–78 moves and no row rebuilds. The table gives the
+mean callback rate and the range of gap counts across samples.
+
+| TV | Home | Samples | Callbacks per second | Gaps over 33 ms per five seconds |
+| --- | --- | ---: | ---: | ---: |
+| B8 | 7c6d101a | 3 | 47.7 | 17–22 |
+| B8 | Dimming by row | 5 | 55.1 | 0–4 |
+| C2 | 7c6d101a | 4 | 58.1 | 0–1 |
+| C2 | Dimming by row | 7 | 60.0 | 0 |
+
+During a burst, Home dims the track and asks the browser to composite
+the last selected tile in each row separately. Inputs, app cards and
+Arrange keep their own dimming rules. The B8 still had individual gaps
+as long as 83 ms.
