@@ -100,6 +100,23 @@ Home.
 large images, video and timers that keep running cost every app the TV opens.
 `Glasshouse.onCovered` says when to stop.
 
+## Accent colour
+
+To offer a colour picker under **Home → Home customisation → Colours**, add a default accent to the package's root `launcher.json`. Use a hash followed by six hexadecimal digits. The same manifest can also declare a wallpaper.
+
+```json
+{ "accent": "#96ddff" }
+```
+
+Glasshouse adds the selected colour to the start page and reloads it when the colour changes. Read it once when the page opens. Use the default on older Glasshouse releases.
+
+```js
+var setting = document.querySelector('meta[name="glasshouse-accent"]');
+var accent = setting ? setting.content : '#96ddff';
+```
+
+Keep the focus indicator and labels legible even if the owner picks a colour close to the background.
+
 ## Wallpaper
 
 To offer a picture picker under **Home → Home customisation**, include a JPEG in the package and name its path in `launcher.json` at the package root. For example, add this field to the existing manifest, or use this file for a personal ZIP.

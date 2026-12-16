@@ -2052,6 +2052,21 @@
       </div>
     </div>
   </div>
+  <div class="home-group" id="home-g-launcher-colours" hidden>
+    <div class="pv-g" data-t="home.colours.title">Colours</div>
+    <div class="prot-row" id="home-launcher-accent" hidden>
+      <div class="prot-main">
+        <div class="prot-title" id="home-launcher-accent-title"></div>
+        <div class="home-wall-tools">
+          <label><span data-t="home.colours.accent">Accent</span>
+            <input type="color" id="home-launcher-colour" onchange="homeSaveLauncherAccent(this.value)">
+          </label>
+          <span id="home-launcher-swatches"></span>
+          <button type="button" class="pill idle" id="home-launcher-accent-reset" onclick="homeSaveLauncherAccent(null)" data-t="home.launcher.wallReset">Restore original</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="home-group" id="home-g-launcher-wall" hidden>
     <div class="pv-g" data-t="home.launcher.wallpaper">Launcher wallpaper</div>
     <div class="prot-row" id="home-launcher-wall" hidden>
