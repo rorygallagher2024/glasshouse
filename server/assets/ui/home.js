@@ -505,6 +505,7 @@ function renderHome() {
   const exp = q('home-exp');
   if (exp) exp.hidden = !st.supported.ok || !(st.enabled || homeLauncherOpen);
   const launcher = homeLauncherOn() && homeLauncherChosen();
+  renderLauncherWall(launcher);
   q('home-wheel-row').hidden = !st.supported.ok || !st.enabled || launcher?.kind === 'web';
   q('home-wheel-home').hidden = !!launcher;
   q('home-wheel-minimal').hidden = launcher?.id !== 'minimal';
@@ -3144,6 +3145,69 @@ function homeWallChoose(key) {
   const input = q('home-wall-file');
   input.value = '';
   input.click();
+}
+
+function renderLauncherWall(launcher) {
+  const row = q('home-launcher-wall');
+  const wall = launcher && launcher.wallpaper;
+  row.hidden = !wall;
+  if (!wall) return;
+  const preview = q('home-launcher-wall-preview');
+  const url = api('/home/launcher/' + wall.path + '?v=' + encodeURIComponent(wall.revision));
+  if (preview.getAttribute('src') !== url) {
+    preview.src = url;
+    q('home-launcher-wall-note').textContent = '';
+  }
+  q('home-launcher-wall-title').textContent = launcher.title;
+  q('home-launcher-wall-reset').hidden = !wall.custom;
+  row.querySelectorAll('button,input').forEach(el => { el.disabled = !homeWritable() || !!homeWallUploading; });
+}
+
+function homeLauncherPickPicture() {
+  const input = q('home-launcher-wall-file');
+  input.value = '';
+  input.dataset.revision = homeLauncherChosen().wallpaper.revision;
+  input.click();
+}
+
+function homeLauncherPicture(input) {
+  if (input.files[0]) homeSaveLauncherWall(input.files[0], input.dataset.revision);
+}
+
+function homeLauncherSolid() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 16;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = q('home-launcher-wall-colour').value;
+  ctx.fillRect(0, 0, 16, 16);
+  const rev = homeLauncherChosen().wallpaper.revision;
+  canvas.toBlob(blob => { if (blob) homeSaveLauncherWall(blob, rev); }, 'image/jpeg');
+}
+
+async function homeSaveLauncherWall(file, revision) {
+  const launcher = homeLauncherChosen();
+  if (!launcher?.wallpaper || !homeWritable() || homeWallUploading) return;
+  const note = q('home-launcher-wall-note');
+  homeWallUploading = 'launcher';
+  renderLauncherWall(launcher);
+  note.textContent = file ? t('home.wall.uploading', 'Uploading…') : '';
+  try {
+    if (file) {
+      const blob = await homePrepareWall(file);
+      const res = await fetch(api('/api/home/launcher/wallpaper?revision=' + encodeURIComponent(revision)), {
+        method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob
+      });
+      const r = await res.json();
+      if (!res.ok || !r.ok) throw new Error(r.error || t('home.wall.uploadFailed', 'The image could not be uploaded.'));
+    } else {
+      await homePost('/api/home/launcher', { restoreWallpaper: launcher.wallpaper.revision });
+    }
+    await loadHome();
+  } catch (e) { note.textContent = e.message; }
+  finally {
+    homeWallUploading = false;
+    renderLauncherWall(homeLauncherOn() && homeLauncherChosen());
+  }
 }
 
 function homeWallPicked(input) {

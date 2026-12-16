@@ -410,12 +410,82 @@ test('the chosen launcher keeps values through Glasshouse.storage\'s routes, pas
   });
 });
 
+test('a launcher without a bundled wallpaper cannot accept a replacement', function (done) {
+  makeZip([
+    { name: 'index.html', body: '<title>Plain</title>' },
+    { name: 'launcher.json', body: '{"wallpaper":"missing.jpg"}' }
+  ], function (zip) {
+    upload('plain.zip', zip, function (code) {
+      assert.strictEqual(code, 200);
+      assert.ok(!own().wallpaper);
+      var rev = launcher.revision();
+      request('POST', '/api/home/launcher/wallpaper?revision=' + rev, buf('data'), 'image/jpeg', function (status) {
+        assert.strictEqual(status, 409);
+        assert.strictEqual(launcher.revision(), rev);
+        done();
+      });
+    });
+  });
+});
+
+test('a launcher can offer its bundled wallpaper, keep a replacement across updates and restore the original', function (done) {
+  var jpeg = fs.readFileSync(path.join(__dirname, 'fixtures/home-wallpaper.jpg'));
+  var url = '/home/launcher/images/sky.jpg';
+  function sendPicture(rev, data, expected, next) {
+    request('POST', '/api/home/launcher/wallpaper?revision=' + encodeURIComponent(rev), data, 'image/jpeg', function (code, text) {
+      assert.strictEqual(code, expected, text);
+      next();
+    });
+  }
+  function uploadVersion(zip, cb) {
+    upload('wall.zip', zip, function (code) { assert.strictEqual(code, 200); cb(); });
+  }
+  assert.ok(!own().wallpaper);
+  var before = launcher.revision();
+  makeZip([
+    { name: 'index.html', body: '<title>Wallpaper</title>' },
+    { name: 'launcher.json', body: '{"wallpaper":"images/sky.jpg"}' },
+    { name: 'images/sky.jpg', body: 'original' }
+  ], function (zip) {
+    function verifyUpdate() {
+      launcher.init(launcherOpts);
+      assert.strictEqual(own().wallpaper.custom, true);
+      get(url, function (code, body) {
+        assert.strictEqual(code, 200);
+        assert.strictEqual(body, jpeg.toString('utf8'));
+        post({ restoreWallpaper: launcher.revision() }, function (c, result) {
+          assert.ok(result.ok);
+          assert.strictEqual(own().wallpaper.custom, false);
+          get(url, function (status, original) {
+            assert.strictEqual(original, 'original');
+            sendPicture(launcher.revision(), jpeg, 200, done);
+          });
+        });
+      });
+    }
+    uploadVersion(zip, function () {
+      var rev = launcher.revision();
+      assert.strictEqual(own().wallpaper.path, 'images/sky.jpg');
+      assert.strictEqual(own().wallpaper.custom, false);
+      sendPicture(before, jpeg, 409, function () {
+        sendPicture(rev, jpeg, 200, function () {
+          assert.notStrictEqual(launcher.revision(), rev);
+          sendPicture(launcher.revision(), buf('broken'), 400, function () {
+            uploadVersion(zip, verifyUpdate);
+          });
+        });
+      });
+    });
+  });
+});
+
 test('removing the chosen one gives Glasshouse Home its place', function (done) {
   post({ remove: 'own' }, function (code, r) {
     assert.strictEqual(code, 200);
     assert.strictEqual(r.launchers.chosen, null);
     assert.deepEqual(r.launchers.launchers.map(function (x) { return x.id; }), ['minimal'], 'Minimal stays');
     assert.ok(!fs.existsSync(path.join(dir, 'home-launcher', 'apps', 'own')));
+    assert.ok(!fs.existsSync(path.join(dir, 'home-launcher', 'state', 'own.jpg')));
     assert.ok(!fs.existsSync(path.join(dir, 'home-launcher', 'state', 'own.json')), 'what it saved goes with it');
     get('/home/launcher/', function (c2) {
       assert.strictEqual(c2, 404);

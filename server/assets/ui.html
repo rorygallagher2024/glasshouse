@@ -2052,6 +2052,26 @@
       </div>
     </div>
   </div>
+  <div class="home-group" id="home-g-launcher-wall" hidden>
+    <div class="pv-g" data-t="home.launcher.wallpaper">Launcher wallpaper</div>
+    <div class="prot-row" id="home-launcher-wall" hidden>
+      <img id="home-launcher-wall-preview" alt="">
+      <div class="prot-main">
+        <div class="prot-title" id="home-launcher-wall-title"></div>
+        <div class="prot-desc" data-t="home.launcher.wallHelp">JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.</div>
+        <div class="home-wall-tools">
+          <input id="home-launcher-wall-file" type="file" hidden accept="image/jpeg,image/png,image/webp" onchange="homeLauncherPicture(this)">
+          <button type="button" class="pill idle" onclick="homeLauncherPickPicture()" data-t="home.launcher.wallPick">Choose picture</button>
+          <span class="home-wall-solid">
+            <input id="home-launcher-wall-colour" type="color" value="#101830" aria-label="Solid colour" data-t-aria-label="home.launcher.wallColour">
+            <button type="button" class="pill idle" onclick="homeLauncherSolid()" data-t="home.launcher.wallColour">Solid colour</button>
+          </span>
+          <button type="button" class="pill idle" id="home-launcher-wall-reset" onclick="homeSaveLauncherWall(null)" data-t="home.launcher.wallReset">Restore original</button>
+        </div>
+        <div id="home-launcher-wall-note" role="status"></div>
+      </div>
+    </div>
+  </div>
   <div class="home-group" id="home-g-navigation" data-home-sub="behavior">
   <div class="pv-g" data-t="home.group.navigation">Navigation</div>
   <div class="prot-table home-custom-table">

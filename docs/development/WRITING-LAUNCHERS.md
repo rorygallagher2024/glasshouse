@@ -100,6 +100,24 @@ Home.
 large images, video and timers that keep running cost every app the TV opens.
 `Glasshouse.onCovered` says when to stop.
 
+## Wallpaper
+
+To offer a picture picker under **Home → Home customisation**, include a JPEG in the package and name its path in `launcher.json` at the package root. For example, add this field to the existing manifest, or use this file for a personal ZIP.
+
+```json
+{ "wallpaper": "images/sky.jpg" }
+```
+
+Use that same file for the background. For an `index.html` at the root, this can be as simple as
+
+```css
+body { background: #080c1b url(images/sky.jpg) center / cover no-repeat }
+```
+
+Use letters A–Z or a–z, digits, hyphens and underscores in each path component and a `.jpg` or `.jpeg` extension. Keep the manifest within 64 KiB. A standalone HTML upload or web address has no package manifest.
+
+Glasshouse serves a replacement JPEG at the same path and reloads the launcher when the owner changes or restores the wallpaper. A solid colour is a small JPEG, so use **cover** and keep labels readable over light and dark pictures. The bundled file stays in the package and works on older Glasshouse versions without any script or API check.
+
 ## WebGL and 3D launchers
 
 Custom launchers can render with WebGL (`<canvas>`) for smooth GPU-driven
