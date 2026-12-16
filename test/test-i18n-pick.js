@@ -145,4 +145,13 @@ assert.strictEqual(web.complete('lt'), true);
 assert.strictEqual(web.names.lt, 'Lietuvių');
 console.log('  ✓ Lithuanian is picked from the browser or the address');
 
+// Serbian is complete: it follows the browser on every page.
+[HOME, TV, WEB].forEach(function (p) {
+  assert.strictEqual(load({ browser: 'sr-RS', page: p }).lang(), 'sr', p);
+});
+assert.strictEqual(load({ browser: 'en-US', page: WEB, search: '?lang=sr' }).lang(), 'sr', 'asked for in the address');
+assert.strictEqual(web.complete('sr'), true);
+assert.strictEqual(web.names.sr, 'Srpski');
+console.log('  ✓ Serbian is picked from the browser or the address');
+
 console.log('ALL test-i18n-pick.js assertions passed!');
