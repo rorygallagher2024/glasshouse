@@ -4875,6 +4875,26 @@
     "text": "Otpremanje {name}…",
     "from": "Uploading {name}…"
   },
+  "home.launcher.wallColour": {
+    "text": "Jednobojna pozadina",
+    "from": "Solid colour"
+  },
+  "home.launcher.wallHelp": {
+    "text": "JPEG, PNG ili WebP do 25 MB. Slika se čuva samo za ovaj pokretač.",
+    "from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only."
+  },
+  "home.launcher.wallPick": {
+    "text": "Izaberite sliku",
+    "from": "Choose picture"
+  },
+  "home.launcher.wallReset": {
+    "text": "Vrati original",
+    "from": "Restore original"
+  },
+  "home.launcher.wallpaper": {
+    "text": "Pozadina pokretača",
+    "from": "Launcher wallpaper"
+  },
   "home.layout": {
     "text": "Redovi i pločice",
     "from": "Rows and tiles"
@@ -5988,35 +6008,35 @@
     "from": "From the archive: OK plays it"
   },
   "home.tv.bad.guide": {
-    "text": "",
+    "text": "Veza do programske šeme mora počinjati sa http:// ili https://.",
     "from": "The guide link must start with http:// or https://."
   },
   "home.tv.bad.login": {
-    "text": "",
+    "text": "Potrebni su i korisničko ime i lozinka.",
     "from": "A user name and password are both needed."
   },
   "home.tv.bad.many": {
-    "text": "",
+    "text": "TV može da sačuva najviše osam plejlista.",
     "from": "Eight playlists is the most the TV keeps."
   },
   "home.tv.bad.server": {
-    "text": "",
+    "text": "Adresa servera mora počinjati sa http:// ili https://.",
     "from": "The server must start with http:// or https://."
   },
   "home.tv.bad.streamPort": {
-    "text": "",
+    "text": "Port za strim mora biti broj od 1 do 65535.",
     "from": "The stream port must be a number from 1 to 65535."
   },
   "home.tv.bad.transcodePort": {
-    "text": "",
+    "text": "Port za transkodirani strim mora biti broj od 1 do 65535.",
     "from": "The transcoded stream port must be a number from 1 to 65535."
   },
   "home.tv.bad.tuner": {
-    "text": "",
+    "text": "Unesite adresu tjunera, na primer 192.168.1.10.",
     "from": "Enter the tuner’s address, like 192.168.1.10."
   },
   "home.tv.bad.url": {
-    "text": "",
+    "text": "Veza do plejliste mora počinjati sa http:// ili https://.",
     "from": "The playlist link must start with http:// or https://."
   },
   "home.tv.behind": {
@@ -6024,11 +6044,11 @@
     "from": "{time} behind live. Back goes to live."
   },
   "home.tv.blocked": {
-    "text": "",
+    "text": "Strim je blokiran ili zahteva prijavu",
     "from": "Stream blocked or requires login"
   },
   "home.tv.cantAdd": {
-    "text": "",
+    "text": "TV ne može da prikaže ovaj kanal",
     "from": "this channel can’t play on the TV"
   },
   "home.tv.channels": {
@@ -6040,11 +6060,11 @@
     "from": "Connecting to {name}"
   },
   "home.tv.drm": {
-    "text": "",
+    "text": "Sadržaj je zaštićen (DRM) i ne može se ovde reprodukovati",
     "from": "Protected (DRM): can’t play here"
   },
   "home.tv.drmShort": {
-    "text": "",
+    "text": "DRM",
     "from": "DRM"
   },
   "home.tv.dupe": {
@@ -6052,7 +6072,7 @@
     "from": "{n} of {total}"
   },
   "home.tv.edit": {
-    "text": "",
+    "text": "Izmeni",
     "from": "Edit"
   },
   "home.tv.editTitle": {
@@ -6064,15 +6084,15 @@
     "from": "account ends {date}"
   },
   "home.tv.enigma2": {
-    "text": "",
+    "text": "Satelitski tjuner",
     "from": "Satellite tuner"
   },
   "home.tv.err.aborted": {
-    "text": "",
+    "text": "TV je zaustavio preuzimanje pre nego što je počelo. Pokušaće ponovo kasnije.",
     "from": "The TV stopped the download before it began. It tries again later."
   },
   "home.tv.err.big": {
-    "text": "",
+    "text": "Plejlista je veća od 300 MB.",
     "from": "The playlist is larger than 300 MB."
   },
   "home.tv.err.busy": {
@@ -6080,19 +6100,19 @@
     "from": "The provider asked the TV to wait{status}."
   },
   "home.tv.err.client": {
-    "text": "",
+    "text": "TV nema ni curl ni wget za preuzimanje.",
     "from": "The TV has no curl or wget to download with."
   },
   "home.tv.err.disk": {
-    "text": "",
+    "text": "Na TV-u nema dovoljno prostora za čuvanje plejliste.",
     "from": "The TV ran out of space to keep it."
   },
   "home.tv.err.empty": {
-    "text": "",
+    "text": "Plejlista ne sadrži kanale uživo.",
     "from": "The playlist has no live channels."
   },
   "home.tv.err.format": {
-    "text": "",
+    "text": "TV ne može da pročita ovaj format plejliste.",
     "from": "That isn’t a playlist the TV can read."
   },
   "home.tv.err.http": {
@@ -6100,19 +6120,19 @@
     "from": "The provider answered with an error{status}."
   },
   "home.tv.err.login": {
-    "text": "",
+    "text": "Provajder je odbio prijavu. Proverite podatke za prijavu pa izaberite „Osveži“.",
     "from": "The provider refused the login. Check it, then Refresh."
   },
   "home.tv.err.many": {
-    "text": "",
+    "text": "Plejlista ima više od 500.000 stavki.",
     "from": "The playlist has more than 500,000 entries."
   },
   "home.tv.err.memory": {
-    "text": "",
+    "text": "Plejlista je prevelika za memoriju TV-a.",
     "from": "The playlist is too big for the TV’s memory."
   },
   "home.tv.err.network": {
-    "text": "",
+    "text": "TV nije uspeo da se poveže sa provajderom.",
     "from": "The TV couldn’t reach the provider."
   },
   "home.tv.err.other": {
@@ -6120,47 +6140,47 @@
     "from": "Reading it failed ({code})."
   },
   "home.tv.err.timeout": {
-    "text": "",
+    "text": "Provajder nije odgovorio na vreme.",
     "from": "The provider took too long to answer."
   },
   "home.tv.err.truncated": {
-    "text": "",
+    "text": "Preuzimanje je prekinuto pre završetka.",
     "from": "The download stopped part way."
   },
   "home.tv.failed": {
-    "text": "",
+    "text": "Učitavanje nije uspelo. Pritisnite Nazad pa pokušajte ponovo.",
     "from": "That didn’t load. Back, then try again."
   },
   "home.tv.find": {
-    "text": "",
+    "text": "Pronađi kanal",
     "from": "Find a channel"
   },
   "home.tv.finished": {
-    "text": "",
+    "text": "Završeno",
     "from": "That has finished"
   },
   "home.tv.format": {
-    "text": "",
+    "text": "TV ne može da otvori ovaj strim",
     "from": "A stream this TV can’t open"
   },
   "home.tv.formatShort": {
-    "text": "",
+    "text": "Reprodukcija nije moguća",
     "from": "Can’t play"
   },
   "home.tv.freeAdd": {
-    "text": "",
+    "text": "Dodaj Free-TV",
     "from": "Add Free-TV"
   },
   "home.tv.freeAdding": {
-    "text": "",
+    "text": "Dodavanje…",
     "from": "Adding…"
   },
   "home.tv.freeDesc": {
-    "text": "",
+    "text": "Počnite sa Free-TV (oko 2.000 kanala iz celog sveta po zemljama) ili listom za određenu zemlju sa iptv-org. Neki besplatni strimovi imaju geografska ograničenja ili prestanu da rade. Opcija „Proveri kanale“ sakriva one koji ne rade.",
     "from": "Start with Free-TV (about 2,000 channels worldwide by country) or a country list from iptv-org. Some free streams are geo-restricted or go offline; Check channels hides dead ones."
   },
   "home.tv.freeTitle": {
-    "text": "",
+    "text": "Nemate IPTV provajdera?",
     "from": "No IPTV provider?"
   },
   "home.tv.full": {
@@ -6168,19 +6188,19 @@
     "from": "The row holds {max} channels; remove one first"
   },
   "home.tv.getGuide": {
-    "text": "",
+    "text": "Programska šema koja se otvara tasterom Guide na daljinskom upravljaču",
     "from": "A programme guide, opened with the remote’s Guide button"
   },
   "home.tv.getPause": {
-    "text": "",
+    "text": "Pauziranje programa uživo i snimanje na USB memoriju",
     "from": "Pause live TV and record to a USB stick"
   },
   "home.tv.getRow": {
-    "text": "",
+    "text": "Red sa vašim kanalima na ekranu Glasshouse Home",
     "from": "A row of your channels on Glasshouse Home"
   },
   "home.tv.gone": {
-    "text": "",
+    "text": "Više nije u plejlisti",
     "from": "Not in the playlist any more"
   },
   "home.tv.groupCount": {
@@ -6188,7 +6208,7 @@
     "from": "{n} channels"
   },
   "home.tv.groups": {
-    "text": "",
+    "text": "Grupe",
     "from": "Groups"
   },
   "home.tv.groupsAll": {
@@ -6200,11 +6220,11 @@
     "from": "{n} groups; type to search them all"
   },
   "home.tv.guide": {
-    "text": "",
+    "text": "IPTV vodič",
     "from": "IPTV Guide"
   },
   "home.tv.guideAll": {
-    "text": "",
+    "text": "Svi",
     "from": "All"
   },
   "home.tv.guideAt": {
@@ -6212,11 +6232,11 @@
     "from": "guide updated {when}"
   },
   "home.tv.guideFavourites": {
-    "text": "",
+    "text": "Omiljeni",
     "from": "Favourites"
   },
   "home.tv.guideHint": {
-    "text": "",
+    "text": "Držite OK za meni",
     "from": "Hold OK for the menu"
   },
   "home.tv.guideKey": {
@@ -14187,6 +14207,10 @@
     "text": "nepoznato mesto za pozadinu",
     "from": "unknown wallpaper slot"
   },
+  "srv.home.wallUploadChanged": {
+    "text": "Pokretač je promenjen. Ponovo izaberite sliku.",
+    "from": "The launcher changed. Choose the picture again."
+  },
   "srv.home.wallUploadImage": {
     "text": "Izaberite važeću JPEG sliku veličine do 1920 × 1080 piksela.",
     "from": "Choose a valid JPEG up to 1920 × 1080 pixels."
@@ -15844,31 +15868,31 @@
     "from": "connection dropped, retrying"
   },
   "srv.mqtt.noHost": {
-    "text": "",
+    "text": "potrebna je adresa MQTT brokera",
     "from": "broker host is required"
   },
   "srv.mqtt.timedOut": {
-    "text": "",
+    "text": "isteklo je vreme za povezivanje",
     "from": "connection timed out"
   },
   "srv.mqtt.tryAskMessage": {
-    "text": "",
+    "text": "Probno pitanje iz aplikacije Glasshouse poslato preko vašeg MQTT brokera. Odgovorite daljinskim upravljačem.",
     "from": "A test from Glasshouse, sent through your MQTT broker. Answer it with the remote."
   },
   "srv.mqtt.tryAskTitle": {
-    "text": "",
+    "text": "Vidite li ovo pitanje?",
     "from": "Can you see this question?"
   },
   "srv.mqtt.tryNotify": {
-    "text": "",
+    "text": "Ova poruka je stigla preko vašeg MQTT brokera, kao što bi stigla i poruka iz sistema Home Assistant.",
     "from": "This came through your MQTT broker, as one from Home Assistant would."
   },
   "srv.mqtt.tryOffline": {
-    "text": "",
+    "text": "Nema veze sa brokerom.",
     "from": "Not connected to the broker."
   },
   "srv.nightlyRefresh.unsupported": {
-    "text": "",
+    "text": "ovaj TV ne podržava noćno ponovno pokretanje radi osvežavanja",
     "from": "nightly refresh reboot is not supported on this TV"
   },
   "srv.nosignal.badMain": {
@@ -15876,23 +15900,23 @@
     "from": "{file}: main must name a .qml file."
   },
   "srv.nosignal.noSaver": {
-    "text": "",
+    "text": "Ovaj čuvar ekrana ne može da se koristi kao ekran „Nema signala“.",
     "from": "That screen saver cannot be the No Signal screen."
   },
   "srv.notApplied": {
-    "text": "",
+    "text": "TV je prihvatio promenu, ali je nije primenio",
     "from": "the TV accepted the change without applying it"
   },
   "srv.notTaken": {
-    "text": "",
+    "text": "podešavanje nije primenjeno",
     "from": "the setting did not take"
   },
   "srv.ntp.badPort": {
-    "text": "",
+    "text": "Port posle dvotačke mora biti broj od 1 do 65535",
     "from": "The port after the colon must be a number from 1 to 65535"
   },
   "srv.ntp.badServer": {
-    "text": "",
+    "text": "To nije naziv ni adresa servera",
     "from": "That is not a server name or address"
   },
   "srv.ntp.noAnswer": {
@@ -15920,75 +15944,75 @@
     "from": "server time {time} is before 2026"
   },
   "srv.oled.notOffered": {
-    "text": "",
+    "text": "ovaj TV ne nudi ovu kontrolu",
     "from": "this TV does not offer the control"
   },
   "srv.piccap.noAnswer": {
-    "text": "",
+    "text": "PicCap nije odgovorio",
     "from": "PicCap did not answer"
   },
   "srv.piccap.refused": {
-    "text": "",
+    "text": "PicCap je odbio zahtev",
     "from": "PicCap refused the request"
   },
   "srv.piccap.unavailable": {
-    "text": "",
+    "text": "PicCap nije dostupan",
     "from": "PicCap is not available"
   },
   "srv.picture.galleryLocked": {
-    "text": "",
+    "text": "režim slike je zaključan dok je otvorena Galerija",
     "from": "picture mode is locked while in Gallery"
   },
   "srv.pointer.unavailable": {
-    "text": "",
+    "text": "unos pomoću pokazivača nije dostupan",
     "from": "pointer input is unavailable"
   },
   "srv.port.inUse": {
-    "text": "",
+    "text": "Druga usluga na TV-u već koristi taj port",
     "from": "Another service on the TV is already using that port"
   },
   "srv.port.invalid": {
-    "text": "",
+    "text": "Port mora biti broj od 1024 do 65533, osim brojeva 9996, 9997 i 9998",
     "from": "The port must be a number from 1024 to 65533, other than 9996 to 9998"
   },
   "srv.power.alwaysReady": {
-    "text": "",
+    "text": "Always Ready",
     "from": "Always Ready"
   },
   "srv.power.off": {
-    "text": "",
+    "text": "Isključen",
     "from": "Off"
   },
   "srv.power.on": {
-    "text": "",
+    "text": "Uključen",
     "from": "On"
   },
   "srv.power.screenOff": {
-    "text": "",
+    "text": "Ekran je isključen",
     "from": "Screen off"
   },
   "srv.power.screenSaver": {
-    "text": "",
+    "text": "Čuvar ekrana",
     "from": "Screen Saver"
   },
   "srv.power.standby": {
-    "text": "",
+    "text": "Stanje pripravnosti",
     "from": "Standby"
   },
   "srv.power.starting": {
-    "text": "",
+    "text": "Pokretanje",
     "from": "Starting up"
   },
   "srv.powerOff": {
-    "text": "",
+    "text": "upravljanje napajanjem je isključeno (podesite allowPower)",
     "from": "power actions disabled (set allowPower)"
   },
   "srv.preload.notOffered": {
-    "text": "",
+    "text": "Ova aplikacija ovde nije dostupna",
     "from": "This app is not offered here"
   },
   "srv.preload.saveFailed": {
-    "text": "",
+    "text": "TV nije sačuvao promenu",
     "from": "The TV did not save the change"
   },
   "srv.preload.stateFailed": {
@@ -15996,11 +16020,11 @@
     "from": "could not save the setting: {error}"
   },
   "srv.preload.unsupported": {
-    "text": "",
+    "text": "Ovaj TV nema listu unapred učitanih aplikacija",
     "from": "This TV has no list of preloaded apps"
   },
   "srv.privacy.acr": {
-    "text": "",
+    "text": "Prepoznavanje sadržaja na ekranu",
     "from": "Screen content recognition"
   },
   "srv.privacy.acr.detail": {
