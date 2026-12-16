@@ -1,102 +1,102 @@
 {
   "adv.alwaysReady": {
-    "text": "",
+    "text": "Uvek spreman",
     "from": "Always Ready"
   },
   "adv.alwaysReady.desc": {
-    "text": "",
+    "text": "Kada se isključi daljinskim upravljačem, TV od sledećeg isključivanja prikazuje LG-jev ekran Always Ready, kao što su sat ili umetničke slike, umesto da se potpuno zatamni. Troši oko 30 W na modelu LG C2, slično kao kada je uključen. Prvi put TV traži pritisak na OK na daljinskom upravljaču. Taster Početna ponovo uključuje TV sa ekrana sata, dok ga taster za napajanje potpuno isključuje.",
     "from": "Switched off with the remote, the TV shows LG's Always Ready screen, such as a clock or artwork, instead of going dark, from the next time it is switched off. Uses about 30 W on an LG C2, close to what it uses when on. The first time, the TV asks for OK on the remote. Home turns the TV back on from the clock; the power button switches it fully off."
   },
   "adv.ambient": {
-    "text": "",
+    "text": "Ambijentalno osvetljenje",
     "from": "Ambient Light"
   },
   "adv.clock12": {
-    "text": "",
+    "text": "12-časovni sat",
     "from": "12-hour clock"
   },
   "adv.clock12.desc": {
-    "text": "",
+    "text": "Prikazuje vreme kao 9:40 PM umesto 21:40 na TV kontrolnoj tabli, ekranu Glasshouse Home i čuvarima ekrana sa satom.",
     "from": "Shows the time as 9:40 PM rather than 21:40 on the TV dashboard, Glasshouse Home and the clock screen savers."
   },
   "adv.deviceDetection": {
-    "text": "",
+    "text": "Automatsko otkrivanje uređaja",
     "from": "Auto device detection"
   },
   "adv.deviceDetection.descLg": {
-    "text": "",
+    "text": "LG-jevo sopstveno podešavanje. Omogućava TV-u da pronađe uređaje u domu koje može prikazati na kontrolnoj tabli doma i kontrolisati ih: set-top boks na HDMI ulazu, kao i pametna svetla, utičnice i prekidače na vašoj mreži. Na nekim televizorima, uključujući webOS 11, TV i dalje pretražuje svaku adresu na kućnoj mreži čak i kada je ovo isključeno; opcija Skeniranje mrežnih uređaja to zaustavlja.",
     "from": "LG’s own setting. Lets the TV find devices at home that it can show on its Home Dashboard and control: a set-top box on an HDMI input, and smart lights, plugs and switches on your network. On some TVs, webOS 11 among them, the TV still looks up every address on your home network with this off; Network device scans stops that."
   },
   "adv.deviceScans": {
-    "text": "",
+    "text": "Skeniranje mrežnih uređaja",
     "from": "Network device scans"
   },
   "adv.deviceScans.desc": {
-    "text": "",
+    "text": "Prekidač aplikacije Glasshouse za samo skeniranje: TV pretražuje svaku adresu na vašoj kućnoj mreži, što blokator oglasa na nivou mreže kao što je Pi-hole prikazuje kao stotine zahteva. Kada je isključeno, to prestaje na svakom TV-u bez obzira na podešavanje Automatsko otkrivanje uređaja, a TV ne pronalazi nove uređaje za Home Hub niti LG-jevo podešavanje uređaja. Isključivanje takođe sprečava Magic Remote da upravlja set-top boksom putem LG-jeve univerzalne kontrole.",
     "from": "Glasshouse’s switch for the scans themselves: the TV looking up every address on your home network, which a network-wide ad blocker such as Pi-hole shows as hundreds of requests. Off, they stop on every TV, whatever Auto device detection is set to, and the TV finds no new devices for the Home Hub or LG’s device setup. Off also stops the Magic Remote controlling a set-top box through LG’s universal control."
   },
   "adv.devices": {
-    "text": "",
+    "text": "Uređaji",
     "from": "Devices"
   },
   "adv.display": {
-    "text": "",
+    "text": "Ekran",
     "from": "Display"
   },
   "adv.frontLights": {
-    "text": "",
+    "text": "Prednje lampice",
     "from": "Front lights"
   },
   "adv.hdmi": {
-    "text": "",
+    "text": "HDMI ulazi",
     "from": "HDMI inputs"
   },
   "adv.homeAutoLaunch": {
-    "text": "",
+    "text": "Otvori Početnu pri uključivanju",
     "from": "Open Home at power-on"
   },
   "adv.homeAutoLaunch.desc": {
-    "text": "",
+    "text": "Otvara početni ekran kada se TV uključi, umesto da ostane na poslednjem ulazu. LG ovo naziva Home Auto Launch.",
     "from": "Opens the Home screen when the TV is switched on, rather than staying on the last input. LG calls this Home Auto Launch."
   },
   "adv.huesync": {
-    "text": "",
+    "text": "Hue Sync omogućen",
     "from": "Hue Sync Enabled"
   },
   "adv.huesync.autostart": {
-    "text": "",
+    "text": "Automatsko pokretanje",
     "from": "Automatic start"
   },
   "adv.huesync.autostartnotification": {
-    "text": "",
+    "text": "Obaveštenje o automatskom pokretanju",
     "from": "Automatic start notification"
   },
   "adv.huesync.backgroundlightninggames": {
-    "text": "",
+    "text": "Pozadinsko svetlo (igre)",
     "from": "Background light (game)"
   },
   "adv.huesync.backgroundlightningvideo": {
-    "text": "",
+    "text": "Pozadinsko svetlo (video)",
     "from": "Background light (video)"
   },
   "adv.huesync.brightness": {
-    "text": "",
+    "text": "Osvetljenost",
     "from": "Brightness"
   },
   "adv.huesync.currentec": {
-    "text": "",
+    "text": "Zona zabave",
     "from": "Entertainment area"
   },
   "adv.huesync.desc": {
-    "text": "",
+    "text": "Pokreće ili zaustavlja slanje podataka o bojama sa ekrana u izabranu zonu zabave za ambijentalno osvetljenje.",
     "from": "Starts or stops streaming screen colour data to the selected entertainment area for ambient light."
   },
   "adv.huesync.extreme": {
-    "text": "",
+    "text": "Ekstremno",
     "from": "Extreme"
   },
   "adv.huesync.game": {
-    "text": "",
+    "text": "Igre",
     "from": "Game"
   },
   "adv.huesync.high": {
