@@ -6020,7 +6020,7 @@
     "from": "The playlist link must start with http:// or https://."
   },
   "home.tv.behind": {
-    "text": "",
+    "text": "{time} iza prenosa uživo. Nazad vraća na uživo.",
     "from": "{time} behind live. Back goes to live."
   },
   "home.tv.blocked": {
@@ -6032,11 +6032,11 @@
     "from": "this channel can’t play on the TV"
   },
   "home.tv.channels": {
-    "text": "",
+    "text": "{n} kanala",
     "from": "{n} channels"
   },
   "home.tv.connecting": {
-    "text": "",
+    "text": "Povezivanje sa {name}",
     "from": "Connecting to {name}"
   },
   "home.tv.drm": {
@@ -6048,7 +6048,7 @@
     "from": "DRM"
   },
   "home.tv.dupe": {
-    "text": "",
+    "text": "{n} od {total}",
     "from": "{n} of {total}"
   },
   "home.tv.edit": {
@@ -6056,11 +6056,11 @@
     "from": "Edit"
   },
   "home.tv.editTitle": {
-    "text": "",
+    "text": "Uredi {name}",
     "from": "Edit {name}"
   },
   "home.tv.ends": {
-    "text": "",
+    "text": "nalog ističe {date}",
     "from": "account ends {date}"
   },
   "home.tv.enigma2": {
@@ -6076,7 +6076,7 @@
     "from": "The playlist is larger than 300 MB."
   },
   "home.tv.err.busy": {
-    "text": "",
+    "text": "Provajder je zatražio da TV sačeka{status}.",
     "from": "The provider asked the TV to wait{status}."
   },
   "home.tv.err.client": {
@@ -6096,7 +6096,7 @@
     "from": "That isn’t a playlist the TV can read."
   },
   "home.tv.err.http": {
-    "text": "",
+    "text": "Provajder je odgovorio greškom{status}.",
     "from": "The provider answered with an error{status}."
   },
   "home.tv.err.login": {
@@ -6116,7 +6116,7 @@
     "from": "The TV couldn’t reach the provider."
   },
   "home.tv.err.other": {
-    "text": "",
+    "text": "Čitanje nije uspelo ({code}).",
     "from": "Reading it failed ({code})."
   },
   "home.tv.err.timeout": {
@@ -6164,7 +6164,7 @@
     "from": "No IPTV provider?"
   },
   "home.tv.full": {
-    "text": "",
+    "text": "Red prima {max} kanala; prvo uklonite jedan",
     "from": "The row holds {max} channels; remove one first"
   },
   "home.tv.getGuide": {
@@ -6184,7 +6184,7 @@
     "from": "Not in the playlist any more"
   },
   "home.tv.groupCount": {
-    "text": "",
+    "text": "{n} kanala",
     "from": "{n} channels"
   },
   "home.tv.groups": {
@@ -6192,11 +6192,11 @@
     "from": "Groups"
   },
   "home.tv.groupsAll": {
-    "text": "",
+    "text": "{n} grupa, {channels} kanala uživo",
     "from": "{n} groups, {channels} live channels"
   },
   "home.tv.groupsSome": {
-    "text": "",
+    "text": "{n} grupa; kucajte da pretražite sve",
     "from": "{n} groups; type to search them all"
   },
   "home.tv.guide": {
@@ -6208,7 +6208,7 @@
     "from": "All"
   },
   "home.tv.guideAt": {
-    "text": "",
+    "text": "vodič ažuriran {when}",
     "from": "guide updated {when}"
   },
   "home.tv.guideFavourites": {
@@ -15872,7 +15872,7 @@
     "from": "nightly refresh reboot is not supported on this TV"
   },
   "srv.nosignal.badMain": {
-    "text": "",
+    "text": "{file}: main mora da navodi .qml datoteku.",
     "from": "{file}: main must name a .qml file."
   },
   "srv.nosignal.noSaver": {
@@ -15896,27 +15896,27 @@
     "from": "That is not a server name or address"
   },
   "srv.ntp.noAnswer": {
-    "text": "",
+    "text": "nema odgovora od {server} za {ms} ms",
     "from": "no answer from {server} in {ms} ms"
   },
   "srv.ntp.resolve": {
-    "text": "",
+    "text": "nije moguće razrešiti {server}: {error}",
     "from": "could not resolve {server}: {error}"
   },
   "srv.ntp.send": {
-    "text": "",
+    "text": "nije moguće poslati na {server}: {error}",
     "from": "could not send to {server}: {error}"
   },
   "srv.ntp.slow": {
-    "text": "",
+    "text": "povratno vreme predugo ({ms} ms)",
     "from": "round trip too long ({ms} ms)"
   },
   "srv.ntp.socket": {
-    "text": "",
+    "text": "greška soketa: {error}",
     "from": "socket error: {error}"
   },
   "srv.ntp.tooEarly": {
-    "text": "",
+    "text": "vreme servera {time} je pre 2026.",
     "from": "server time {time} is before 2026"
   },
   "srv.oled.notOffered": {
@@ -15992,7 +15992,7 @@
     "from": "The TV did not save the change"
   },
   "srv.preload.stateFailed": {
-    "text": "",
+    "text": "nije moguće sačuvati podešavanje: {error}",
     "from": "could not save the setting: {error}"
   },
   "srv.preload.unsupported": {
