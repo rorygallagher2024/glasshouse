@@ -138,7 +138,34 @@ assert.strictEqual(got.list[0].name, 'Living Room');
 assert.strictEqual(got.list[0].active, true);
 assert.strictEqual(got.list[0].pct, 80);
 assert.strictEqual(got.list[0].kelvin, 3000);
+assert.strictEqual(got.list[0].rgb, null);
+assert.strictEqual(got.list[0].hs, null);
+assert.strictEqual(got.list[0].colorMode, '');
 console.log('  ✓ Glasshouse.ha.entities normalises configured tiles and empty state');
+
+// A scene can change the colour outside the launcher, including on view-only lights.
+var lamp = routes['GET /api/ha/bar/state'].body.tiles[0];
+lamp.readOnly = true;
+lamp.hasColor = true;
+lamp.colorMode = 'hs';
+lamp.rgb = [0, 128, 255];
+lamp.hs = [210, 100];
+G.ha.entities(function (err, list) { got = { err: err, list: list }; });
+assert.ifError(got.err);
+assert.strictEqual(got.list[0].readOnly, true);
+assert.strictEqual(got.list[0].colorMode, 'hs');
+assert.deepEqual(got.list[0].rgb, [0, 128, 255]);
+assert.deepEqual(got.list[0].hs, [210, 100]);
+lamp.colorMode = 'color_temp';
+lamp.rgb = [255, 190, 115];
+delete lamp.hs;
+G.ha.entities(function (err, list) { got = { err: err, list: list }; });
+assert.ifError(got.err);
+assert.strictEqual(got.list[0].colorMode, 'color_temp');
+assert.strictEqual(got.list[0].kelvin, 3000);
+assert.deepEqual(got.list[0].rgb, [255, 190, 115]);
+assert.strictEqual(got.list[0].hs, null);
+console.log('  ✓ Glasshouse.ha.entities returns the current light colour on each read');
 
 // 5. HA act (default toggle + explicit value) and openBar
 sent.length = 0;
@@ -150,9 +177,9 @@ assert.strictEqual(got.err, null);
 assert.strictEqual(got.r.state, 'off');
 assert.deepEqual(sent[0].body, { id: 'light.living', action: 'toggle' });
 
-G.ha.act('light.living', 'set_pct', 50, function (err) { got = { err: err }; });
+G.ha.act('light.living', 'brightness', 50, function (err) { got = { err: err }; });
 assert.strictEqual(got.err, null);
-assert.deepEqual(sent[1].body, { id: 'light.living', action: 'set_pct', value: 50 });
+assert.deepEqual(sent[1].body, { id: 'light.living', action: 'brightness', value: 50 });
 
 G.ha.openBar(function (err) { got = { err: err }; });
 assert.strictEqual(got.err, null);

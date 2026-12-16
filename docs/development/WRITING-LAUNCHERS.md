@@ -200,15 +200,25 @@ behind them may change.
 :   The Home Assistant entities the owner added to the Home Assistant bar, as a
     list of `{ id, name, domain, state, active, valueText, subText, adjustable,
     readOnly, pct, currentTemp, targetTemp, tempUnit, minTemp, maxTemp, step,
-    hasTemp, hasColor, kelvin, minKelvin, maxKelvin, deviceClass, error }`, or
-    an empty list when Home Assistant is not configured. Entities are strictly
-    scoped to those configured in Glasshouse; credentials never leave the TV
-    server.
+    hasTemp, hasColor, colorMode, rgb, hs, kelvin, minKelvin, maxKelvin,
+    deviceClass, error }`, or
+    an empty list when Home Assistant is not configured. Credentials stay on the TV.
+
+    For lights, `colorMode` is the current Home Assistant mode (for example,
+    `hs`, `rgb` or `color_temp`), or an empty string if unknown. `rgb` holds
+    red, green and blue (0–255 each). `hs` holds hue in degrees and saturation
+    as a percentage. Each array is `null` when unavailable. Older versions of
+    Glasshouse can omit these fields, so check for them before use.
+
+    Read the list again to pick up scene changes. When `colorMode` is
+    `color_temp`, use `kelvin` for the temperature control even if Home
+    Assistant also reports an RGB value.
 
 `Glasshouse.ha.act(id, [action], [value], cb)`
 :   Controls a configured Home Assistant entity. `action` defaults to
-    `'toggle'` (also accepts `'set_pct'`, `'step_pct'`, `'set_temp'`,
-    `'set_kelvin'` and `'set_rgb'` for adjustable lights and thermostats).
+    `'toggle'`. For lights, use `'brightness'` with a percentage, `'color_temp'`
+    with kelvin, `'color'` with an RGB array or `'hs'` with a hue and saturation
+    pair. Use `'temperature'` for a thermostat or `'step'` for a relative change.
     View-only entities and entities not listed in Glasshouse are refused by the
     server.
 
