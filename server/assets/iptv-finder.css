@@ -1,0 +1,102 @@
+/*
+ * The channel finder (iptv-finder.js), in the TV app and on Glasshouse Home: a
+ * search field, the filters and a list of channels, in the face, sizes and
+ * opacity steps of the TV app. The solid white pill is always and only where OK
+ * acts. Home puts its own accent in place of the green (home-iptv.css). A rem is
+ * a tenth of the screen's height: Home draws on a stage of 1080 lines scaled to
+ * the window, where vh would be scaled twice.
+ */
+#ivScreen{display:none;flex:1 1 auto;-webkit-flex:1 1 auto;flex-direction:column;-webkit-flex-direction:column;min-height:0;
+  font-family:'Manrope',sans-serif}
+#ivScreen.on{display:flex;display:-webkit-flex}
+
+#ivAsk{flex:0 0 auto;-webkit-flex:0 0 auto;display:flex;display:-webkit-flex;align-items:center;-webkit-align-items:center;height:.7rem;padding:0 .249rem;
+  border-radius:.08rem;background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);cursor:pointer}
+#ivAsk svg{flex:0 0 auto;-webkit-flex:0 0 auto;width:.3rem;height:.3rem;margin-right:.213rem}
+#ivQuery{flex:1 1 auto;-webkit-flex:1 1 auto;min-width:0;height:.6rem;border:0;outline:0;padding:0;background:transparent;color:#fff;
+  font-family:'Manrope',sans-serif;font-weight:400;font-size:.31rem}
+#ivQuery::-webkit-input-placeholder{color:rgba(255,255,255,.42)}
+#ivQuery::placeholder{color:rgba(255,255,255,.42)}
+#ivCount{flex:0 0 auto;-webkit-flex:0 0 auto;font-size:.23rem;padding-left:.356rem;white-space:nowrap}
+#ivAsk.at{background:#fff;color:#000}
+#ivAsk.at #ivQuery{color:#000}
+#ivAsk.at #ivQuery::-webkit-input-placeholder{color:rgba(0,0,0,.55)}
+#ivAsk.at #ivQuery::placeholder{color:rgba(0,0,0,.55)}
+
+/* Positioned: a chip's offsetLeft, which keeps it in view, counts from here. */
+#ivChips{flex:0 0 auto;-webkit-flex:0 0 auto;position:relative;margin:.14rem 0 .1rem;height:.5rem;white-space:nowrap;overflow:hidden}
+.ivf{display:inline-block;height:.5rem;line-height:.5rem;padding:0 .213rem;border-radius:.25rem;font-size:.24rem;color:rgba(255,255,255,.58);cursor:pointer}
+.ivf i{font-style:normal;font-size:.2rem;opacity:.7;margin-left:.107rem}
+.ivf.on,.ivf.set{color:#fff;font-weight:600}
+.ivf.on{background:rgba(255,255,255,.13)}
+.ivf.opens::after{content:'\203A';margin-left:.124rem;opacity:.7}
+.ivf.at,.ivf.on.at{background:#fff;color:#000;font-weight:600}
+
+#ivList{flex:1 1 auto;-webkit-flex:1 1 auto;position:relative;min-height:0;overflow:hidden}
+#ivRows{position:absolute;left:0;right:.284rem;top:0}
+#ivRows p{font-size:.28rem;line-height:1.5;color:rgba(255,255,255,.7);padding:.4rem .249rem;max-width:10.667rem}
+/* How far down a long list the rows are. */
+#ivBar{position:absolute;right:0;top:0;bottom:0;width:.04rem;border-radius:.02rem;background:rgba(255,255,255,.1);visibility:hidden}
+#ivBar.on{visibility:visible}
+#ivBar i{position:absolute;left:0;right:0;border-radius:.02rem;background:rgba(255,255,255,.55)}
+
+.iv{display:flex;display:-webkit-flex;align-items:center;-webkit-align-items:center;height:.66rem;padding:0 .142rem 0 .249rem;border-radius:.08rem;white-space:nowrap;
+  color:rgba(255,255,255,.72)}
+.iv.focus{background:rgba(255,255,255,.09);color:#fff}
+.iv span{overflow:hidden;text-overflow:ellipsis}
+.iv .no{flex:0 0 .782rem;-webkit-flex:0 0 .782rem;font-size:.24rem;color:rgba(255,255,255,.5);font-variant-numeric:tabular-nums}
+.iv .nm{flex:1 1 auto;-webkit-flex:1 1 auto;min-width:0;font-size:.29rem;font-weight:500;padding-right:.267rem;cursor:pointer}
+.iv .nm.again{color:rgba(255,255,255,.48)}
+.iv.focus .nm{color:#fff;font-weight:600}
+.iv .ql{flex:0 0 1.956rem;-webkit-flex:0 0 1.956rem;font-size:.23rem;font-weight:600}
+.iv .ab{flex:0 0 3.378rem;-webkit-flex:0 0 3.378rem;font-size:.21rem;color:rgba(255,255,255,.52);padding-right:.267rem}
+.iv .ct{flex:0 0 1.067rem;-webkit-flex:0 0 1.067rem;font-size:.24rem;text-align:right;padding-right:.178rem;font-variant-numeric:tabular-nums}
+.iv.focus .ab,.iv.focus .no{color:rgba(255,255,255,.75)}
+.iv.gone .nm,.iv.gone .ql,.iv.gone .ab,.iv.gone .no{opacity:.4}
+.iv.moving{background:rgba(255,255,255,.18)}
+.mine .iv .ql{flex-basis:1.511rem;-webkit-flex-basis:1.511rem}
+.mine .iv .ab{flex-basis:2.489rem;-webkit-flex-basis:2.489rem}
+.find .iv .nm+.ab{flex:0 1 6.044rem;-webkit-flex:0 1 6.044rem}
+
+/* What can be done to the row. On is green, as every On is in the TV app; the pill is the focus. */
+.ivdo{flex:0 0 auto;-webkit-flex:0 0 auto;width:1.707rem;overflow:hidden;height:.48rem;line-height:.48rem;margin-left:.071rem;padding:0 .071rem;border-radius:.24rem;text-align:center;
+  font-size:.22rem;color:rgba(255,255,255,.5);cursor:pointer}
+.ivdo.opens{width:.604rem;font-size:.3rem}
+.ivdo.on{color:#1ec15f;font-weight:600}
+.iv.focus .ivdo{color:rgba(255,255,255,.72)}
+.iv.focus .ivdo.on{color:#1ec15f}
+.iv.focus .ivdo.at{background:#fff;color:#000;font-weight:600}
+.iv.focus .ivdo.on.at{background:#fff;color:#0c7a38}
+
+#ivFoot{flex:0 0 auto;-webkit-flex:0 0 auto;display:flex;display:-webkit-flex;justify-content:space-between;-webkit-justify-content:space-between;height:.44rem;line-height:.44rem;padding:0 .249rem;font-size:.21rem;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden}
+#ivRaw{padding-left:.533rem;color:rgba(255,255,255,.45)}
+
+/* ---- light theme ---- */
+body.light #ivAsk{background:rgba(0,0,0,.07);color:rgba(0,0,0,.65)}
+body.light #ivQuery{color:#000}
+body.light #ivQuery::-webkit-input-placeholder{color:rgba(0,0,0,.5)}
+body.light #ivQuery::placeholder{color:rgba(0,0,0,.5)}
+body.light #ivAsk.at{background:#111;color:#fff}
+body.light #ivAsk.at #ivQuery{color:#fff}
+body.light #ivAsk.at #ivQuery::-webkit-input-placeholder{color:rgba(255,255,255,.6)}
+body.light #ivAsk.at #ivQuery::placeholder{color:rgba(255,255,255,.6)}
+body.light .ivf{color:rgba(0,0,0,.62)}
+body.light .ivf.on,body.light .ivf.set{color:#000}
+body.light .ivf.on{background:rgba(0,0,0,.12)}
+body.light .ivf.at,body.light .ivf.on.at{background:#111;color:#fff}
+body.light #ivRows p{color:rgba(0,0,0,.75)}
+body.light #ivBar{background:rgba(0,0,0,.12)}
+body.light #ivBar i{background:rgba(0,0,0,.5)}
+body.light .iv{color:rgba(0,0,0,.78)}
+body.light .iv.focus{background:rgba(0,0,0,.08);color:#000}
+body.light .iv .no,body.light .iv .ab{color:rgba(0,0,0,.6)}
+body.light .iv.focus .no,body.light .iv.focus .ab{color:rgba(0,0,0,.75)}
+body.light .iv .nm.again{color:rgba(0,0,0,.48)}
+body.light .iv.focus .nm{color:#000}
+body.light .ivdo{color:rgba(0,0,0,.5)}
+body.light .iv.focus .ivdo{color:rgba(0,0,0,.75)}
+body.light .ivdo.on,body.light .iv.focus .ivdo.on{color:#15803d}
+body.light .iv.focus .ivdo.at{background:#111;color:#fff}
+body.light .iv.focus .ivdo.on.at{background:#111;color:#4ade80}
+body.light #ivFoot{color:rgba(0,0,0,.7)}
+body.light #ivRaw{color:rgba(0,0,0,.55)}

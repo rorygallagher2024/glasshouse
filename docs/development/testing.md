@@ -888,7 +888,13 @@ XMLTV guide, and three live HLS test channels from ffmpeg, one without CORS:
 node scripts/fake-iptv.js --port 8090
 node scripts/fake-iptv.js --port 8091 --channels 100000 --guide-channels 16000 --no-video
 node scripts/fake-iptv.js --port 8095 --channels 20000 --groups 120 --no-video
+node scripts/fake-iptv.js --port 8090 --host 127.0.0.1 --groups 120 --copies --no-video
 ```
+
+`--copies` lists each channel at several qualities under every country, to
+search by. `--host` sets the address in its links: `127.0.0.1` for the
+emulator on a computer whose firewall keeps its own network address closed,
+where the logos never arrive and added channels wait for them.
 
 Its last group, `Sport | Events`, is channels named after an event each, in
 the shapes providers write them, two started and three to come, with one from

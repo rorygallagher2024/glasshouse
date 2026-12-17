@@ -1483,10 +1483,13 @@ function qualityCounter() {
 function browseJob(cb) {
   var size = Math.max(1, Math.min(PAGE_MAX, job.size | 0 || PAGE));
   var group = job.group, page = Math.max(0, job.page | 0), skip = page * size;
-  var n = 0, out = [], ql = qualityCounter();
+  var n = 0, out = [], ql = qualityCounter(), region = job.region || '', hidden = {};
+  // Across a country, the groups the owner hid are left out; one opened by name shows.
+  (job.hidden || []).forEach(function (g) { hidden[g] = true; });
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
     if (!e || (group !== null && group !== undefined && e.group !== group) || SEPARATOR.test(e.name)) return;
+    if (region && (parse.regionOf(e.group) !== region || hidden[e.group])) return;
     if (!ql.passes(e.name)) return;
     if (n >= skip && out.length < size) out.push(entryOut(e));
     n++;
@@ -1540,29 +1543,78 @@ function findJob(cb) {
 }
 
 /*
- * Every word of the query somewhere in the name, case and accents aside;
- * names starting with the query first.
+ * How well a channel answers the query, lower first, or -1 where it does not.
+ * Every word is in its name, among its quality marks ("4k") or starts a word of
+ * its group ("uk"), and one of them at least is in the name itself: "harbour"
+ * alone does not list every film channel of a Harbour Cinema group.
+ */
+function searchScore(q, e) {
+  var name = parse.fold(e.name), group = null, marks = null, named = 0, outside = false;
+  for (var i = 0; i < q.words.length; i++) {
+    var w = q.words[i];
+    if (name.indexOf(w.text) !== -1) { if (!w.mark) named++; continue; }
+    if (w.mark) {
+      marks = marks || parse.marks(e.name);
+      if (marks.indexOf(w.mark) !== -1) continue;
+      return -1;
+    }
+    if (group === null) group = ' ' + parse.fold(e.group).replace(/[^a-z0-9\u0100-\uffff]+/g, ' ');
+    if (group.indexOf(' ' + w.text) === -1) return -1;
+    outside = true;
+  }
+  if (q.plain && !named) return -1;
+  e.bare = parse.bareName(e.name);
+  if (outside) return 4;
+  if (e.bare === q.plain) return 0;
+  if (e.bare.indexOf(q.plain) === 0) return 1;
+  return (' ' + e.bare).indexOf(' ' + q.plain) !== -1 ? 2 : 3;
+}
+
+// What a match from a country the owner has no channels of is put back by: past any near one that has the words together.
+var FAR_SCORE = 2.5;
+var MARK_ORDER = { uhd: 0, fhd: 1, hd: 2, sd: 4 };
+// Copies of one channel stand together, the best picture first; "Sport 2" comes before "Sport 10".
+function bySearchOrder(a, b) {
+  return a.score - b.score || (a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0) || a.quality - b.quality || a.at - b.at;
+}
+
+function searchQuery(text) {
+  var words = parse.fold(text).split(/\s+/).filter(Boolean).slice(0, 6).map(function (w) { return { text: w, mark: parse.wordMark(w) }; });
+  return { words: words, plain: words.filter(function (w) { return !w.mark; }).map(function (w) { return w.text; }).join(' ') };
+}
+
+/*
+ * A page of the channels answering a query, best first (searchScore). Only
+ * those the page could need are held: a playlist can have 100,000 channels
+ * and the worker a 24 MB heap.
  */
 function searchJob(cb) {
-  var words = String(job.q || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6);
-  var whole = words.join(' ');
-  var group = job.group;
+  var q = searchQuery(job.q), group = job.group, region = job.region || '';
+  var size = Math.max(1, Math.min(SEARCH_MAX, job.size | 0 || SEARCH_MAX)), page = Math.max(0, job.page | 0), need = (page + 1) * size;
   // Groups the owner hid are left out of a search of the whole playlist.
   var hidden = {};
   (job.hidden || []).forEach(function (g) { hidden[g] = true; });
-  var first = [], rest = [], total = 0, ql = qualityCounter();
+  var near = {};
+  (job.near || []).forEach(function (r) { near[r] = true; });
+  var best = [], total = 0, at = 0, ql = qualityCounter();
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
-    if (!e || (group && e.group !== group) || (!group && hidden[e.group]) || SEPARATOR.test(e.name)) return;
-    var name = e.name.toLowerCase();
-    for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
-    if (!ql.passes(e.name)) return;
+    at++;
+    if (!e || (group && e.group !== group) || (!group && hidden[e.group]) || (region && parse.regionOf(e.group) !== region) || SEPARATOR.test(e.name)) return;
+    var score = searchScore(q, e);
+    if (score === -1 || !ql.passes(e.name)) return;
     total++;
-    if (name.indexOf(whole) === 0) { if (first.length < SEARCH_MAX) first.push(entryOut(e)); }
-    else if (rest.length < SEARCH_MAX) rest.push(entryOut(e));
+    // The copies of a UK channel filed under NL wait behind the UK's for an owner whose channels are the UK's.
+    if (job.near && job.near.length && !near[parse.regionOf(e.group)]) score += FAR_SCORE;
+    var quality = MARK_ORDER[parse.quality(e.name)];
+    best.push({ score: score, sort: e.bare.replace(/\d+/g, function (d) { return ('00000' + d).slice(-Math.max(5, d.length)); }),
+      quality: quality === undefined ? 3 : quality, at: at, out: entryOut(e) });
+    if (best.length > need * 2 + 200) best = best.sort(bySearchOrder).slice(0, need);
   });
   if (!ok) return cb(fail('no-snapshot'));
-  writeResult({ q: whole, total: total, qualities: ql.counts, channels: first.concat(rest).slice(0, SEARCH_MAX) });
+  best = best.sort(bySearchOrder).slice(page * size, need);
+  writeResult({ q: q.words.map(function (w) { return w.text; }).join(' '), page: page, size: size, total: total, qualities: ql.counts,
+    channels: best.map(function (b) { return b.out; }) });
   cb(null, { total: total });
 }
 
