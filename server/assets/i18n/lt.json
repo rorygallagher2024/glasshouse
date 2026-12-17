@@ -1,4 +1,11 @@
 {
+ "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Išjungti, kai pultas nenaudojamas"},
+ "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Išjungia televizorių, kai tiek laiko nepaspaustas joks jo pulto mygtukas, pavyzdžiui, kai kas nors užmiega ar išeina palikęs jį įjungtą. Televizorius įspėja minutę prieš, o bet kuris mygtukas palieka jį įjungtą. Glasshouse ar Home Assistant naudojimas taip pat skaičiuojamas, žymeklio judinimas – ne."},
+ "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Garsumo mygtukai laikomi naudojimu"},
+ "adv.idleOff.volume.desc": {"from": "Off, changing the volume or muting does not keep the TV on, so music still stops overnight.", "text": "Išjungus garsumo keitimas ar nutildymas nepalieka televizoriaus įjungto, todėl muzika naktį vis tiek sustoja."},
+ "adv.idleOff.game": {"from": "Keep on in Game mode", "text": "Palikti įjungtą žaidimų režimu"},
+ "adv.idleOff.game.desc": {"from": "A game console’s controller presses nothing on the TV, so while the picture is in Game mode the TV is not switched off.", "text": "Žaidimų konsolės valdiklis televizoriuje nieko nepaspaudžia, todėl kol vaizdas žaidimų režimu, televizorius neišjungiamas."},
+ "srv.idleOff.warn": {"from": "The remote hasn’t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.", "text": "Pultas nenaudotas {n} min. Televizorius išsijungs po minutės; paspauskite bet kurį mygtuką, kad liktų įjungtas."},
  "home.bar.floating": {"from": "Floating bars", "text": "Slankiosios juostos"},
  "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Rodyti „Glasshouse Bar“ ir „Home Assistant“ juostas kaip slankiuosius skydelius."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Paleidyklės fonas"},

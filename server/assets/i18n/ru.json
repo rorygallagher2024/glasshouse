@@ -1,4 +1,11 @@
 {
+ "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Выключать, когда пультом не пользуются"},
+ "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Выключает телевизор, если за это время на его пульте не нажималась ни одна кнопка, например когда кто-то уснул или ушёл, оставив его включённым. За минуту телевизор предупреждает, и любая кнопка оставляет его включённым. Использование Glasshouse или Home Assistant тоже считается, движение указателя — нет."},
+ "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Кнопки громкости считаются использованием"},
+ "adv.idleOff.volume.desc": {"from": "Off, changing the volume or muting does not keep the TV on, so music still stops overnight.", "text": "Если выключено, изменение громкости или отключение звука не оставляет телевизор включённым, так что музыка ночью всё равно выключится."},
+ "adv.idleOff.game": {"from": "Keep on in Game mode", "text": "Не выключать в игровом режиме"},
+ "adv.idleOff.game.desc": {"from": "A game console’s controller presses nothing on the TV, so while the picture is in Game mode the TV is not switched off.", "text": "Контроллер игровой приставки ничего не нажимает на телевизоре, поэтому, пока изображение в игровом режиме, телевизор не выключается."},
+ "srv.idleOff.warn": {"from": "The remote hasn’t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.", "text": "Пультом не пользовались {n} мин. Телевизор выключится через минуту; нажмите любую кнопку, чтобы он остался включённым."},
  "home.bar.floating": {"from": "Floating bars", "text": "Плавающие панели"},
  "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Показывать Glasshouse Bar и панель Home Assistant в виде плавающих панелей."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Обои лаунчера"},

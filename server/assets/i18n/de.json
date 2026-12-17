@@ -1,4 +1,11 @@
 {
+ "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Ausschalten, wenn die Fernbedienung nicht benutzt wird"},
+ "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Schaltet den Fernseher aus, wenn so lange keine Taste auf seiner Fernbedienung gedrückt wurde, etwa wenn jemand einschläft oder das Haus verlässt. Der Fernseher warnt eine Minute vorher, und jede Taste lässt ihn an. Die Bedienung über Glasshouse oder Home Assistant zählt auch, das Bewegen des Zeigers nicht."},
+ "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Lautstärketasten zählen als Bedienung"},
+ "adv.idleOff.volume.desc": {"from": "Off, changing the volume or muting does not keep the TV on, so music still stops overnight.", "text": "Aus: Lautstärke ändern oder Stummschalten hält den Fernseher nicht an, sodass Musik über Nacht trotzdem endet."},
+ "adv.idleOff.game": {"from": "Keep on in Game mode", "text": "Im Spielmodus anlassen"},
+ "adv.idleOff.game.desc": {"from": "A game console’s controller presses nothing on the TV, so while the picture is in Game mode the TV is not switched off.", "text": "Der Controller einer Spielkonsole drückt am Fernseher nichts, daher wird der Fernseher nicht ausgeschaltet, solange das Bild im Spielmodus ist."},
+ "srv.idleOff.warn": {"from": "The remote hasn’t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.", "text": "Die Fernbedienung wurde seit {n} Minuten nicht benutzt. Der Fernseher schaltet sich in einer Minute aus; drücken Sie eine beliebige Taste, damit er an bleibt."},
  "home.bar.floating": {"from": "Floating bars", "text": "Schwebende Leisten"},
  "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Glasshouse Bar und die Home Assistant-Leiste als schwebendes Dock anzeigen."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Launcher-Hintergrund"},
