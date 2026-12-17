@@ -1,4 +1,11 @@
 {
+ "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Stäng av när fjärrkontrollen inte används"},
+ "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Stänger av tv:n när ingen knapp på dess fjärrkontroll har tryckts på så här länge, för när någon somnar eller går ut med den på. Tv:n varnar en minut innan, och vilken knapp som helst håller den på. Att använda Glasshouse eller Home Assistant räknas också, att röra pekaren gör det inte."},
+ "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Volymknapparna räknas som användning"},
+ "adv.idleOff.volume.desc": {"from": "Off, changing the volume or muting does not keep the TV on, so music still stops overnight.", "text": "Av: att ändra volymen eller stänga av ljudet håller inte tv:n på, så musiken stannar ändå under natten."},
+ "adv.idleOff.game": {"from": "Keep on in Game mode", "text": "Håll på i spelläge"},
+ "adv.idleOff.game.desc": {"from": "A game console’s controller presses nothing on the TV, so while the picture is in Game mode the TV is not switched off.", "text": "En spelkonsols handkontroll trycker inte på något på tv:n, så medan bilden är i spelläge stängs tv:n inte av."},
+ "srv.idleOff.warn": {"from": "The remote hasn’t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.", "text": "Fjärrkontrollen har inte använts på {n} minuter. Tv:n stängs av om en minut; tryck på valfri knapp för att hålla den på."},
  "home.bar.floating": {"from": "Floating bars", "text": "Flytande fält"},
  "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Visa Glasshouse Bar och Home Assistant-fältet som flytande paneler."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Startprogrammets bakgrund"},

@@ -1,4 +1,11 @@
 {
+ "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Kikapcsolás, ha a távirányítót nem használják"},
+ "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Kikapcsolja a tévét, ha ennyi ideig egyik gombot sem nyomták meg a távirányítóján, például ha valaki elalszik vagy elmegy, és bekapcsolva hagyja. A tévé egy perccel előtte figyelmeztet, és bármelyik gomb bekapcsolva tartja. A Glasshouse vagy a Home Assistant használata is számít, a mutató mozgatása nem."},
+ "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "A hangerőgombok használatnak számítanak"},
+ "adv.idleOff.volume.desc": {"from": "Off, changing the volume or muting does not keep the TV on, so music still stops overnight.", "text": "Kikapcsolva a hangerő állítása vagy a némítás nem tartja bekapcsolva a tévét, így a zene éjjel mégis leáll."},
+ "adv.idleOff.game": {"from": "Keep on in Game mode", "text": "Bekapcsolva marad Játék módban"},
+ "adv.idleOff.game.desc": {"from": "A game console’s controller presses nothing on the TV, so while the picture is in Game mode the TV is not switched off.", "text": "Egy játékkonzol kontrollere semmit sem nyom meg a tévén, ezért amíg a kép Játék módban van, a tévé nem kapcsol ki."},
+ "srv.idleOff.warn": {"from": "The remote hasn’t been used for {n} minutes. The TV switches off in a minute; press any button to keep it on.", "text": "A távirányítót {n} perce nem használták. A tévé egy perc múlva kikapcsol; nyomja meg bármelyik gombot, hogy bekapcsolva maradjon."},
  "home.bar.floating": {"from": "Floating bars", "text": "Lebegő sávok"},
  "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "A Glasshouse Bar és a Home Assistant sáv megjelenítése lebegő panelként."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Az indító háttérképe"},

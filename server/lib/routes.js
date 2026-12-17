@@ -175,6 +175,7 @@ var powerModule = null;
 var sshKeysModule = null;
 /** @type {typeof import('./screentime')} */
 var screentimeModule = null;
+var idlePowerOffModule = null;
 /** @type {typeof import('./backup')} */
 var backupModule = null;
 /** @type {typeof import('./screenshots')} */
@@ -3217,6 +3218,32 @@ function handleRequest(req, res) {
     });
   }
 
+  // Power off when the remote isn't used (lib/idlepoweroff).
+  if (pathname === '/api/idlepoweroff' && idlePowerOffModule) {
+    if (req.method !== 'POST') {
+      var ipReply = idlePowerOffModule.status();
+      ipReply.ok = true;
+      ipReply.writable = !!config.allowControl;
+      return send(res, 200, JSON.stringify(ipReply));
+    }
+    if (!config.allowControl) {
+      return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    }
+    return readJsonBody(req, res, function (body) {
+      var ip = idlePowerOffModule.validate(body);
+      if (ip.error) return send(res, 400, JSON.stringify({ ok: false, error: ip.error }));
+      writeSettings({ idlePowerOff: ip.value }, function (err) {
+        if (err) return send(res, 500, JSON.stringify({ ok: false, error: 'could not save setting: ' + err.message }));
+        config.idlePowerOff = ip.value;
+        idlePowerOffModule.apply();
+        var ipSaved = idlePowerOffModule.status();
+        ipSaved.ok = true;
+        ipSaved.writable = true;
+        send(res, 200, JSON.stringify(ipSaved));
+      });
+    });
+  }
+
   // The Performance view's charts: the processor, memory, network and
   // temperature over the last 5 minutes, hour or day.
   // The System info view's fixed facts, and how the TV has been powered on.
@@ -4097,6 +4124,8 @@ function handleRequest(req, res) {
       if (!j || typeof j !== 'object') {
         return send(res, 400, JSON.stringify({ ok: false, error: 'malformed JSON' }));
       }
+      // A command from the dashboard is someone using the TV.
+      if (idlePowerOffModule) idlePowerOffModule.used();
       doControl(j.action, j.value, function (r) { send(res, 200, JSON.stringify(r)); });
     });
     return;
@@ -4168,6 +4197,7 @@ function init(opts) {
   if (opts.power) powerModule = opts.power;
   if (opts.sshKeys) sshKeysModule = opts.sshKeys;
   if (opts.screentime) screentimeModule = opts.screentime;
+  if (opts.idlePowerOff) idlePowerOffModule = opts.idlePowerOff;
   if (opts.backup) backupModule = opts.backup;
   if (opts.fromHomebrewChannel) fromHbcFn = opts.fromHomebrewChannel;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;

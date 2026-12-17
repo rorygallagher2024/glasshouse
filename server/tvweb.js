@@ -157,6 +157,7 @@ var screenColour = require('./lib/screencolour');
 var sshKeys = require('./lib/sshkeys');
 var screentime = require('./lib/screentime');
 var saverPowerOff = require('./lib/saverpoweroff');
+var idlePowerOff = require('./lib/idlepoweroff');
 var remoteBattery = require('./lib/remotebattery');
 var backup = require('./lib/backup');
 var backupParts = require('./lib/backup-parts');
@@ -1070,8 +1071,12 @@ remotebuttons.init({
   onAnyKey: function (code) {
     screensavers.keyPressed(code);
     require('./lib/art').keyPressed(code);
+    idlePowerOff.keyPressed(code);
   },
-  onWheel: routes.homeWheel,
+  onWheel: function (step) {
+    idlePowerOff.used();
+    routes.homeWheel(step);
+  },
   onPointer: function () {
     screensavers.pointerUsed();
   }
@@ -1464,6 +1469,7 @@ routes.init({
   power: power,
   sshKeys: sshKeys,
   screentime: screentime,
+  idlePowerOff: idlePowerOff,
   backup: backup,
   configFile: CONFIG_FILE,
   controls: controls,
@@ -2354,6 +2360,8 @@ function setupHomeAssistant() {
 
   mqttClient.on('message', function(topic, payload) {
     if (topic.indexOf(mqttTopics.commands) !== 0) return;
+    // A command from Home Assistant is someone using the TV.
+    idlePowerOff.used();
     var action = topic.substring(mqttTopics.commands.length);
     var val = payload ? payload.trim() : '';
     // Typed text can be a password, so only its length is logged.
@@ -2923,6 +2931,11 @@ if (!CLI_MODE) {
     launchedShowing: screensavers.launchedShowing, launchedRunning: screensavers.launchedRunning });
   screensavers.onLaunchedChange(saverPowerOff.launchedChanged);
   saverPowerOff.start();
+  idlePowerOff.init({ config: CONFIG, liveState: liveState, control: controls.doControl,
+    translate: function (text) { return say.forLocale(text, clockFormat.qtLocale()); },
+    supported: remotebuttons.isSupported,
+    watchKeys: function (on) { remotebuttons.want('idlePowerOff', on); } });
+  idlePowerOff.start();
 
   if (glasshouseHome && homePicture) startGlasshouseHome();
   else releaseUnloadedHome();
