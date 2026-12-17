@@ -3700,7 +3700,7 @@ h3 .tvm-tags i{font-size:11px}
 .tvm-bulk .modal-card{width:min(620px,100%);max-width:100%;display:flex;flex-direction:column;gap:14px}
 .tvm-bulk h3{font:400 22px/1.2 'Outfit','Onest',sans-serif;color:var(--w100);margin:0}
 .tvm-bulk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
-.tvm-bulk-fields label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--w70)}
+.tvm-bulk-fields label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--w80)}
 .tvm-bulk-list{list-style:none;margin:0;padding:0;max-height:min(280px,34vh);overflow:auto;border-top:1px solid var(--w10)}
 .tvm-bulk-list li{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:8px;padding:8px 2px;border-bottom:1px solid var(--w06);font-size:14px;color:var(--w60);overflow-wrap:anywhere}
 .tvm-bulk-list li.changed > :last-child{color:var(--w100)}
