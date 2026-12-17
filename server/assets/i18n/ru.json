@@ -1,4 +1,8 @@
 {
+ "home.launcher.settings": {"from": "Launcher settings", "text": "Настройки лаунчера"},
+ "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Восстановить значения по умолчанию"},
+ "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Лаунчер изменился. Перезагрузите страницу и попробуйте снова."},
+ "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "Для «{label}» нельзя задать такое значение."},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Выключать, когда пультом не пользуются"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Выключает телевизор, если за это время на его пульте не нажималась ни одна кнопка, например когда кто-то уснул или ушёл, оставив его включённым. За минуту телевизор предупреждает, и любая кнопка оставляет его включённым. Использование Glasshouse или Home Assistant тоже считается, движение указателя — нет."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Кнопки громкости считаются использованием"},

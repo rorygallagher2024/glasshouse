@@ -1,4 +1,8 @@
 {
+ "home.launcher.settings": {"from": "Launcher settings", "text": "Podešavanja pokretača"},
+ "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Vrati podrazumevano"},
+ "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Pokretač se promenio. Ponovo učitajte stranicu i pokušajte ponovo."},
+ "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "{label} ne može da se postavi na tu vrednost."},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Isključi kada se daljinski ne koristi"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Isključuje TV kada se toliko dugo ne pritisne nijedno dugme na njegovom daljinskom, za slučaj da neko zaspi ili izađe i ostavi ga uključenog. TV upozorava minut ranije, a bilo koje dugme ga ostavlja uključenim. Korišćenje Glasshouse-a ili Home Assistant-a se takođe računa, pomeranje pokazivača ne."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "Dugmad za jačinu zvuka se računaju kao korišćenje"},

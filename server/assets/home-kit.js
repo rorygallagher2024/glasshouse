@@ -29,6 +29,7 @@
   // undefined until the launcher calls setIptv: only then does the heartbeat say.
   var iptvShowing;
   var beatTimer = null, beating = false, beatAgain = false;
+  var settingsSeen = null, storeFns = [];
 
   function request(method, url, body, cb) {
     var x = new XMLHttpRequest();
@@ -149,6 +150,17 @@
         }
       }
       lists = r.layoutVersion;
+      // The owner changed the launcher's settings on the dashboard: read the store again.
+      if (settingsSeen !== null && (r.launcherSettings || '') !== settingsSeen) {
+        store = null;
+        loadStore(function (err) {
+          if (err) return;
+          for (var sf = 0; sf < storeFns.length; sf++) {
+            try { storeFns[sf](); } catch (e) {}
+          }
+        });
+      }
+      settingsSeen = r.launcherSettings || '';
       coveredSince = r.covered && !r.saver ? (coveredSince || new Date().getTime()) : 0;
       if (r.standalone && coveredSince && new Date().getTime() - coveredSince > CLOSE_BEHIND_MS) return window.close();
       if (beatFns.length) {
@@ -418,7 +430,8 @@
      * where the page's own localStorage and IndexedDB may not (#1427). Up to
      * 256 KB of JSON in all. get(key, cb) answers cb(err, value), undefined
      * where nothing is kept; set(key, value, cb) keeps a JSON value, null
-     * removing it; all(cb) answers cb(err, { key: value }).
+     * removing it; all(cb) answers cb(err, { key: value }). Settings the
+     * launcher declares in launcher.json are kept here too, under their keys.
      */
     storage: {
       get: function (key, cb) {
@@ -438,7 +451,9 @@
       all: function (cb) {
         cb = done(cb);
         loadStore(function (err, values) { cb(err || null, values ? JSON.parse(JSON.stringify(values)) : {}); });
-      }
+      },
+      // fn() once the values are read again after the owner changes the launcher's settings on the dashboard.
+      onChange: function (fn) { if (typeof fn === 'function') storeFns.push(fn); }
     }
   };
 
