@@ -5,9 +5,9 @@
  * the rest of Home.
  */
 /* IPTV. Its tiles keep the Channels row's box, with the channel's logo
-   in the place of a tuner channel's number, drawn as warm-white type. A logo
-   that fills its own box (a full-colour square, a photo) keeps its colours on
-   a small plate. A channel with no logo, or a broken one, has its name there
+   in the place of a tuner channel's number, in its own colours. One drawn for
+   a white page has its dark parts turned light; one that fills its own box (a
+   full-colour square, a photo) is a small plate. A channel with no logo, or a broken one, has its name there
    instead, in the input tiles' face, and not again beneath it. The logo is
    32px high, so the next programme clears the tile's foot. */
 .tv .glyph{height:32px;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;overflow:hidden;white-space:nowrap}
@@ -15,7 +15,8 @@
 .tv .glyph img{max-width:160px;max-height:32px}
 .tv .gname{display:block;max-width:100%;font-family:'Outfit',sans-serif;font-size:32px;line-height:32px;font-weight:400;overflow:hidden;text-overflow:ellipsis}
 .tv.nologo .nm{display:none}
-.glyph img.mark{-webkit-filter:brightness(0) invert(.93) sepia(.08);filter:brightness(0) invert(.93) sepia(.08)}
+/* Light for dark, with the hues kept: black lettering reads white, a red box stays red. */
+.glyph img.dark{-webkit-filter:invert(1) hue-rotate(180deg);filter:invert(1) hue-rotate(180deg)}
 .glyph img.plate{border-radius:6px;opacity:.85}
 .glyph .mono{font-family:'Outfit',sans-serif;font-size:48px;line-height:.9;font-weight:300;letter-spacing:-.5px}
 .tv .prog.quiet{font-weight:400;color:#6b665e}
