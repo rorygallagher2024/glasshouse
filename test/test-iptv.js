@@ -1140,6 +1140,7 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
 step('full-screen radio lease vetoes tvpower screen saver requests until released', function (done) {
   var subs = [];
   var calls = [];
+  var soundAsked = 0;
   function FakeSub(uri, payload, appId, handlers) {
     this.uri = uri;
     this.payload = payload;
@@ -1151,14 +1152,23 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   FakeSub.prototype.start = function () { this.started = true; };
   FakeSub.prototype.stop = function () { this.stopped = true; };
   iptv.init({
-    luna: function (uri, params, cb) { calls.push({ uri: uri, params: params }); if (cb) cb({ returnValue: true }); },
+    luna: function (uri, params, cb) {
+      // The station's sound is test-iptv-radiosound.js's.
+      if (uri === 'com.webos.media/getActivePipelines') return soundAsked++;
+      calls.push({ uri: uri, params: params });
+      if (cb) cb({ returnValue: true });
+    },
     Subscription: FakeSub
   });
   // Non-radio full-screen lease does not subscribe.
   iptv.lease(true, true, true, false);
   assert.strictEqual(subs.length, 0);
   // Radio full-screen lease subscribes and vetoes requests with ack: false.
+  assert.strictEqual(soundAsked, 0);
   iptv.lease(true, true, true, true);
+  assert.strictEqual(soundAsked, 1, 'and has the station\'s sound looked after');
+  iptv.streamEvent({ event: 'recovered' });
+  assert.strictEqual(soundAsked, 2, 'again after a reconnect');
   assert.strictEqual(subs.length, 1);
   assert.strictEqual(subs[0].uri, 'com.webos.service.tvpower/power/registerScreenSaverRequest');
   assert.strictEqual(subs[0].started, true);

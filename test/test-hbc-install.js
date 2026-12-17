@@ -80,24 +80,40 @@ function setUp(name) {
   return { app: app, d: d, hooks: path.join(base, 'init.d'), lock: path.join(base, 'install.lock') };
 }
 
+/*
+ * cb(res, how): res the JSON line the run printed last, or null; how says how
+ * it ended (exit code or signal, time taken, and the end of its stderr and
+ * stdout), for a check that fails to show why. 'close' rather than 'exit':
+ * 'exit' can come before the last of the output has been read.
+ */
 function run(t, cb) {
   var env = {};
   for (var k in process.env) env[k] = process.env[k];
   env.TVWEB_DIR = t.d;
   env.TVWEB_HOOKDIR = t.hooks;
   env.TVWEB_LOCK = t.lock;
-  var out = '';
+  var out = '', err = '', started = Date.now(), killed = false;
   var p = child.spawn('sh', [path.join(t.app, 'payload', 'install.sh')], { env: env });
   p.stdout.on('data', function (b) { out += b; });
-  var timer = setTimeout(function () { p.kill('SIGKILL'); }, 30000);
-  p.on('exit', function (code) {
+  p.stderr.on('data', function (b) { err += b; });
+  p.on('error', function (e) { err += 'spawn failed: ' + e.message + '\n'; });
+  var timer = setTimeout(function () { killed = true; p.kill('SIGKILL'); }, 30000);
+  p.on('close', function (code, signal) {
     clearTimeout(timer);
     var lines = out.replace(/\s+$/, '').split('\n');
     var res = null;
     try { res = JSON.parse(lines[lines.length - 1]); } catch (e) {}
-    cb(res, code);
+    var tail = function (text) { text = text.replace(/\s+$/, ''); return text.length > 400 ? '...' + text.slice(-400) : text; };
+    var how = (signal ? 'killed by ' + signal + (killed ? ' after 30 s' : '') : 'exit ' + code) +
+      ' after ' + (Date.now() - started) + ' ms' +
+      (err.replace(/\s+$/, '') ? '; stderr: ' + JSON.stringify(tail(err)) : '') +
+      (!res && out.replace(/\s+$/, '') ? '; stdout: ' + JSON.stringify(tail(out)) : '');
+    cb(res, how);
   });
 }
+
+// The run's ending, after a check's text, where its result is not what was wanted.
+function because(ok, how) { return ok ? '' : ' [' + how + ']'; }
 
 function missing(t) {
   var src = path.join(t.app, 'payload', 'server');
@@ -111,14 +127,17 @@ function missing(t) {
 
 function raced(done) {
   var t = setUp('race');
-  var results = [];
-  function one(res) {
+  var results = [], hows = [];
+  function one(res, how) {
     results.push(res);
+    hows.push(how);
     if (results.length < 2) return;
     var bad = missing(t);
+    var both = !!(results[0] && results[0].ok && results[1] && results[1].ok);
+    var whyNot = because(both, 'first: ' + hows[0] + ' | second: ' + hows[1]);
     check(bad.length === 0, 'two runs at once leave every file of the new version in place' +
-      (bad.length ? ' (' + bad.length + ' not: ' + bad.slice(0, 3).join(', ') + ')' : ''));
-    check(results[0] && results[0].ok && results[1] && results[1].ok, 'both runs report success');
+      (bad.length ? ' (' + bad.length + ' not: ' + bad.slice(0, 3).join(', ') + ')' + whyNot : ''));
+    check(both, 'both runs report success' + whyNot);
     var actions = results.map(function (r) { return r && r.action; }).sort().join(',');
     check(actions === 'started,upgraded', 'one run upgrades and the other finds it done (' + actions + ')');
     check(!fs.existsSync(t.lock), 'the lock is gone afterwards');
@@ -134,8 +153,9 @@ function staleLock(done) {
   // A pid no process has: the highest Linux hands out, or far past it elsewhere.
   write(path.join(t.lock, 'pid'), '4194303\n');
   var started = Date.now();
-  run(t, function (res) {
-    check(res && res.ok && res.action === 'upgraded', 'a lock left by a run that is gone is taken over');
+  run(t, function (res, how) {
+    var ok = !!(res && res.ok && res.action === 'upgraded');
+    check(ok, 'a lock left by a run that is gone is taken over' + because(ok, how));
     check(Date.now() - started < 5000, 'without waiting for it');
     check(missing(t).length === 0, 'and the update is complete');
     done();
@@ -148,9 +168,10 @@ function liveLock(done) {
   write(path.join(t.lock, 'pid'), process.pid + '\n');
   setTimeout(function () { rmrf(t.lock); }, 2000);
   var started = Date.now();
-  run(t, function (res) {
+  run(t, function (res, how) {
     var took = Date.now() - started;
-    check(res && res.ok && res.action === 'upgraded', 'a run waits for a lock that is held and then installs');
+    var ok = !!(res && res.ok && res.action === 'upgraded');
+    check(ok, 'a run waits for a lock that is held and then installs' + because(ok, how));
     check(took >= 1800, 'it really waited, in whole seconds (' + took + ' ms)');
     check(missing(t).length === 0, 'and the update is complete');
     done();
@@ -162,8 +183,9 @@ function cutShort(done) {
   // A file where the new version has a folder, so the move of lib/sub/x.js fails.
   write(path.join(t.app, 'payload', 'server', 'lib', 'sub', 'x.js'), '// new\n');
   write(path.join(t.d, 'lib', 'sub'), 'not a folder\n');
-  run(t, function (res) {
-    check(res && res.ok === false && /did not move/.test(res.error || ''), 'a file left behind fails the install (' + (res && res.error) + ')');
+  run(t, function (res, how) {
+    var ok = !!(res && res.ok === false && /did not move/.test(res.error || ''));
+    check(ok, 'a file left behind fails the install (' + (res && res.error) + ')' + because(ok, how));
     check(/'1\.0\.0'/.test(read(path.join(t.d, 'tvweb.js')) || ''), 'and tvweb.js keeps the old version, so the next run does it again');
     check(!fs.existsSync(t.lock), 'the lock is gone afterwards');
     done();
