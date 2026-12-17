@@ -1782,6 +1782,8 @@ function handleHomeRoute(req, res, u, pathname) {
         beatBody.clockHour12 = clockHour12();
         // Which page belongs in Home's place: the page in it reloads when this changes.
         beatBody.launcher = homeLauncherModule ? homeLauncherModule.revision() : '';
+        // Changes when the dashboard saves the launcher's settings, for Glasshouse.storage.onChange.
+        if (homeLauncherModule) beatBody.launcherSettings = homeLauncherModule.settingsRevision();
         reply(beatBody);
       });
     }
@@ -1820,6 +1822,7 @@ function handleHomeRoute(req, res, u, pathname) {
       if (pathname === '/api/home/idle-saver') return homeModule.startIdleSaver(reply);
       if (pathname === '/api/home/launcher' && homeLauncherModule) {
         if (body.accent !== undefined) return homeLauncherModule.setAccent(body.revision, body.accent, reply);
+        if (body.settings !== undefined) return homeLauncherModule.setSettings(body.revision, body.settings, reply);
         if (typeof body.restoreWallpaper === 'string') return homeLauncherModule.setWallpaper(body.restoreWallpaper, null, reply);
         if (typeof body.address === 'string') return homeLauncherModule.setAddress(body.address, reply);
         if (typeof body.remove === 'string') return homeLauncherModule.remove(body.remove, reply);

@@ -1,4 +1,8 @@
 {
+ "home.launcher.settings": {"from": "Launcher settings", "text": "Impostazioni del launcher"},
+ "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Ripristina predefiniti"},
+ "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Il launcher è cambiato. Ricarica la pagina e riprova."},
+ "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "{label} non può assumere questo valore."},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "Spegni quando il telecomando non viene usato"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "Spegne la TV quando nessun tasto del suo telecomando è stato premuto per questo tempo, per quando qualcuno si addormenta o esce lasciandola accesa. La TV avvisa un minuto prima e qualsiasi tasto la tiene accesa. Anche usare Glasshouse o Home Assistant conta; muovere il puntatore no."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "I tasti del volume contano come uso"},

@@ -135,6 +135,56 @@ Use letters A–Z or a–z, digits, hyphens and underscores in each path compone
 
 Glasshouse serves a replacement JPEG at the same path and reloads the launcher when the owner changes or restores the wallpaper. A solid colour is a small JPEG, so use **cover** and keep labels readable over light and dark pictures. The bundled file stays in the package and works on older Glasshouse versions without any script or API check.
 
+## Settings
+
+To let the owner set options from the dashboard, list them under `settings`
+in the package's root `launcher.json`. They appear under **Home → Home
+customisation → Launcher settings** while the launcher is chosen, and are
+saved with `Glasshouse.storage`, under each setting's `key`. This suits
+anything a launcher would otherwise need editing and rebuilding for, such as
+the address of a helper on the owner's network.
+
+```json
+{
+  "settings": [
+    { "key": "helper", "type": "text", "label": "Helper address",
+      "help": "The Pi helper that reads the thermostat.", "placeholder": "http://192.168.1.10:8099" },
+    { "key": "units", "type": "select", "label": { "en": "Temperature", "fr": "Température" },
+      "options": [ { "value": "c", "label": "Celsius" }, { "value": "f", "label": "Fahrenheit" } ],
+      "default": "c" },
+    { "key": "clock24", "type": "toggle", "label": "24-hour clock", "default": true },
+    { "key": "rows", "type": "number", "label": "Rows of apps", "min": 1, "max": 4, "step": 1, "default": 2 }
+  ]
+}
+```
+
+Each setting has:
+
+* `key`: a letter, then up to 63 letters, digits, `_`, `.` or `-`. It is the
+  key the value is kept under.
+* `type`: `toggle` (true or false), `select` (one of `options`, each
+  `{ value, label }` with a string `value`), `number` (with optional `min`,
+  `max` and `step`) or `text` (with optional `maxLength`, up to 500 and 200
+  if left out, and `placeholder`).
+* `label`, and optionally `help`: text, or an object of translations by
+  language code with English (`en`) required. The dashboard uses the one for
+  its own language where there is one, and English otherwise.
+* `default`: used until the owner changes it. Left out, it is false, the first
+  option, `min` or 0, or empty text.
+
+Up to 30 settings are shown. One that does not follow these rules is left
+out, so check the dashboard after adding one.
+
+Read the values with `Glasshouse.storage.get` or `.all`: a setting the owner
+has not changed reads as its default. `Glasshouse.storage.onChange` says when
+the owner saves a change, without reloading the page. The launcher can also
+change a setting itself with `storage.set`, and the dashboard shows the new
+value.
+
+Settings are kept on the TV beside the launcher's other values, across new
+versions of it, and removed with it. Anything on the TV can read them, so do
+not ask for passwords or other secrets this way.
+
 ## WebGL and 3D launchers
 
 Custom launchers can render with WebGL (`<canvas>`) for smooth GPU-driven
@@ -187,9 +237,24 @@ behind them may change.
 
 `Glasshouse.open(kind, id, cb)`
 :   Opens an app, input or channel: `kind` is `'app'`, `'input'` or
-    `'channel'`, and `id` one from `catalogue()` or `channels()`. Only those
-    can be opened. An input opened by its device's tile selects that device
-    through HDMI-CEC, as LG's own input picker does.
+    `'channel'`, and `id` one from `catalogue()` or `channels()`, or `kind` is
+    `'iptv'` and `id` one from `iptv.channels()`. Only those can be opened. An
+    input opened by its device's tile selects that device through HDMI-CEC, as
+    LG's own input picker does. An IPTV channel plays in the Glasshouse IPTV
+    app, which asks for the PIN first where the channel is locked.
+
+`Glasshouse.iptv.channels(cb)`, `.favourites(cb)`
+:   The IPTV channels set up on the dashboard's IPTV tab, as
+    `{ id, number, title, group, logo, favourite, radio, locked, playable }`.
+    `channels` gives the whole lineup in its numbered order, and `favourites`
+    the starred channels in the order of Glasshouse Home's IPTV row. `number`
+    is text, `logo` a URL for an `<img>` or `null`, `locked` true where playing
+    asks for the PIN, and `playable` false for a channel the TV cannot play or
+    that is still being read. Both lists are empty where IPTV is not set up.
+    `onChanged` is called when they may have changed.
+
+`Glasshouse.iptv.guide(cb)`
+:   Opens the IPTV guide in the Glasshouse IPTV app.
 
 `Glasshouse.lgHome(cb)`
 :   Opens LG's Home, until something else is opened or Home is pressed again.
@@ -211,10 +276,11 @@ behind them may change.
     go back to the launcher's first screen.
 
 `Glasshouse.onChanged(fn)`
-:   Calls `fn()` when what `catalogue()` or `channels()` answer may have
-    changed: an app installed or removed, a device behind an input naming
-    itself over HDMI-CEC, channels tuned. An input's id can change with its
-    name, so a launcher should ask again rather than keep the ids it had.
+:   Calls `fn()` when what `catalogue()`, `channels()` or the `iptv` lists
+    answer may have changed: an app installed or removed, a device behind an
+    input naming itself over HDMI-CEC, channels tuned, the IPTV lineup edited.
+    An input's id can change with its name, so a launcher should ask again
+    rather than keep the ids it had.
 
 `Glasshouse.storage.get(key, cb)`, `.set(key, value, cb)`, `.all(cb)`
 :   Values the launcher keeps, such as its tile order or settings, saved by
@@ -225,6 +291,12 @@ behind them may change.
     `set` keeps any JSON value, and `null` removes it; `all` calls
     `cb(err, { key: value })`. Up to 256 KB in all, for this launcher only.
     Kept when a new version of the launcher is uploaded, and removed with it.
+    The launcher's [settings](#settings) are kept here too.
+
+`Glasshouse.storage.onChange(fn)`
+:   Calls `fn()` when the owner saves a change to the launcher's settings on
+    the dashboard, once the values have been read again, so `get` and `all`
+    give the new ones. A launcher's own `set` does not call it.
 
 `Glasshouse.onBeat(fn)`
 :   Calls `fn(view)` after each heartbeat, every 5 seconds, with what Glasshouse
@@ -299,7 +371,8 @@ behind them may change.
 
 `Glasshouse.version`
 :   5. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
-    added `onWheel`, and version 5 added `onBeat` and `setIptv`. Raised if a
+    added `onWheel`, and version 5 added `onBeat`, `setIptv`, `iptv`, opening
+    IPTV channels with `open`, and `storage.onChange`. Raised if a
     call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`

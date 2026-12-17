@@ -1,4 +1,8 @@
 {
+ "home.launcher.settings": {"from": "Launcher settings", "text": "إعدادات المشغّل"},
+ "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "استعادة الإعدادات الافتراضية"},
+ "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "تغيّر المشغّل. أعد تحميل الصفحة وحاول مرة أخرى."},
+ "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "لا يمكن ضبط {label} على هذه القيمة."},
  "adv.idleOff": {"from": "Power off when the remote isn’t used", "text": "إيقاف التشغيل عند عدم استخدام جهاز التحكم"},
  "adv.idleOff.desc": {"from": "Switches the TV off once no button has been pressed on its remote for this long, for when someone falls asleep or goes out with it on. The TV warns a minute before, and any button keeps it on. Using Glasshouse or Home Assistant counts too; moving the pointer does not.", "text": "يطفئ التلفزيون إذا لم يُضغط أي زر على جهاز التحكم طوال هذه المدة، لمن ينام أو يخرج والتلفزيون يعمل. ينبّه التلفزيون قبل دقيقة، وأي زر يبقيه يعمل. استخدام Glasshouse أو Home Assistant يُحتسب أيضًا، أما تحريك المؤشر فلا."},
  "adv.idleOff.volume": {"from": "Volume buttons count as use", "text": "أزرار الصوت تُحتسب استخدامًا"},

@@ -95,6 +95,8 @@ For launchers that [support wallpaper changes](../development/WRITING-LAUNCHERS.
 
 ![Prism 3D with Solstice’s artwork on an LG OLED65B8SLC](../screenshots/launcher-wallpaper-prism.jpg)
 
+If the launcher [has settings of its own](../development/WRITING-LAUNCHERS.md#settings), open **Home → Home customisation → Launcher settings**. Each change is saved at once and reaches the launcher within a few seconds, without reloading it. **Restore defaults** puts back the launcher's own values. Settings are kept across updates of the launcher and removed with it.
+
 Launchers that [support the wheel](../development/WRITING-LAUNCHERS.md) follow the same **Navigation** setting. In Prism 3D 1.1.2, **Left and right** moves between tiles and **Up and down** changes rows. Web pages handle scrolling themselves.
 
 ![Prism 3D on a B8 with the second app highlighted after one wheel turn](../screenshots/launcher-prism-wheel.jpg)
