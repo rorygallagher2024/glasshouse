@@ -627,6 +627,41 @@ async function visitHomeBarScroll(browser, base, problems) {
       input: document.querySelector('#row .tile.input').offsetHeight
     }));
     if (heights.app !== 156 || heights.input !== 156) fail('hidden-label heights differed: ' + JSON.stringify(heights));
+    // A label change on a warm row changes its widths without replacing tiles.
+    await page.keyboard.press('ArrowLeft');
+    const compactEnd = await shift();
+    const rightEdge = await page.evaluate(() => {
+      const last = document.querySelector('#row .tile.input');
+      window.__lastInput = last;
+      return last.offsetLeft + last.offsetWidth;
+    });
+    if (compactEnd !== rightEdge - 1728) fail('wrong scroll limit with hidden labels');
+    layout.showAppLabels = true;
+    await page.evaluate(() => {
+      [71, 72].forEach(press => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { press } })));
+    });
+    await page.waitForFunction(() => document.getElementById('bar').className === '' && document.body.className === 'on');
+    if (await shift() !== 0 || !await page.evaluate(() => document.querySelector('#row .tile.focus').getAttribute('data-i') === '0')) {
+      fail('warm reopen did not reset focus and scroll');
+    }
+    const nav = await page.evaluate(() => {
+      const last = document.querySelector('#row .tile.input');
+      const end = last.offsetLeft + last.offsetWidth - 1728;
+      let reads = 0;
+      for (const tile of document.querySelectorAll('#row .tile')) {
+        for (const prop of ['offsetLeft', 'offsetWidth']) {
+          const getter = Object.getOwnPropertyDescriptor(HTMLElement.prototype, prop).get;
+          Object.defineProperty(tile, prop, { get() { reads++; return getter.call(this); } });
+        }
+      }
+      document.dispatchEvent(new WheelEvent('wheel', { deltaY: 1 }));
+      const wheel = document.getElementById('row').style.transform;
+      document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 37 }));
+      return { end, reads, wheel, reused: last === window.__lastInput };
+    });
+    if (!nav.reused || nav.end <= compactEnd || await shift() !== nav.end || nav.wheel !== 'translateX(-204px)' || nav.reads) {
+      fail('warm row measurements after changing labels: ' + JSON.stringify(nav));
+    }
     apps.length = 2;
     devices = [];
     layout = { wheelDirection: 'vertical' };
