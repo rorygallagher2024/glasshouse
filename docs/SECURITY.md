@@ -29,7 +29,9 @@ it before exposing it more widely.
   only alongside `token`, with at least 16 characters and a different value;
   otherwise the server ignores it and logs `security: readToken ignored: <reason>`.
   Prometheus, Uptime Kuma or a Home Assistant `rest` sensor can then watch the
-  TV without a key that can power it off or install apps.
+  TV without a key that can power it off or install apps. For the read token,
+  `/api/stats` omits the TV's network identity: MAC/IP addresses, host name,
+  Wi-Fi name and the remote's MAC.
 - **Never port-forward this.** It is designed for a trusted LAN.
 - **Bind to `127.0.0.1` to keep the on-TV app but close the port.** With
   `"host": "127.0.0.1"` nothing on the network can connect to port 8080, while

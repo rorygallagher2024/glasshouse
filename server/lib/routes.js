@@ -1205,6 +1205,29 @@ var READ_ROUTES = {
   '/api/screentime': true
 };
 
+// Monitors do not need network identity. Hostnames reverse-resolve addresses;
+// /api/sysinfo stays with the main token too.
+function withoutNetworkIdentity(stats) {
+  if (!stats || typeof stats !== 'object') return stats;
+  var copy = {};
+  for (var key in stats) {
+    if (!Object.prototype.hasOwnProperty.call(stats, key) ||
+        key === 'mac' || key === 'address' || key === 'address6' ||
+        key === 'ssid' || key === 'hostname') continue;
+    copy[key] = stats[key];
+  }
+  if (stats.remote && typeof stats.remote === 'object') {
+    var remote = {};
+    for (var remoteKey in stats.remote) {
+      if (Object.prototype.hasOwnProperty.call(stats.remote, remoteKey) && remoteKey !== 'mac') {
+        remote[remoteKey] = stats.remote[remoteKey];
+      }
+    }
+    copy.remote = remote;
+  }
+  return copy;
+}
+
 /*
  * CSRF guard shared by every POST that changes something. No CORS grant is
  * sent, so another site cannot read the reply - but a POST with a "simple"
@@ -2153,6 +2176,7 @@ function barAsks(u, res) {
 function handleRequest(req, res) {
   var u = parseUrl(req.url);
   var pathname = u.pathname;
+  var readOnly = false;
   /** @type {any} */ (res).glasshouseLang = say.langOf(req);
 
   if (pathname === '/' || pathname === '/index.html') {
@@ -2335,6 +2359,7 @@ function handleRequest(req, res) {
         !Object.prototype.hasOwnProperty.call(READ_ROUTES, pathname)) {
       return send(res, 403, JSON.stringify({ ok: false, error: 'read-only token' }));
     }
+    readOnly = true;
     // The read token never sees unredacted logs.
     if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
   }
@@ -2378,6 +2403,24 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
+      function sendAudioResult(result) {
+        if (readOnly && result.sonos && typeof result.sonos === 'object') {
+          // A Sonos id embeds its MAC; network identity stays with the main token.
+          var safeResult = {};
+          for (var resultKey in result) {
+            if (Object.prototype.hasOwnProperty.call(result, resultKey)) safeResult[resultKey] = result[resultKey];
+          }
+          var safeSonos = {};
+          for (var sonosKey in result.sonos) {
+            if (Object.prototype.hasOwnProperty.call(result.sonos, sonosKey) && sonosKey !== 'id') {
+              safeSonos[sonosKey] = result.sonos[sonosKey];
+            }
+          }
+          safeResult.sonos = safeSonos;
+          result = safeResult;
+        }
+        return send(res, 200, JSON.stringify(result));
+      }
       function sendWithSoundSettings(result) {
         lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
           result.lgSettings = settings.rows;
@@ -2393,13 +2436,13 @@ function handleRequest(req, res) {
             if (!sonosLast || sonosLast.id !== target.id) {
               return readSonos(target, function () {
                 if (sonosLast && sonosLast.id === target.id) result.sonos = sonosLast;
-                send(res, 200, JSON.stringify(result));
+                sendAudioResult(result);
               });
             }
             result.sonos = sonosLast;
             readSonos(target);
           }
-          send(res, 200, JSON.stringify(result));
+          sendAudioResult(result);
         });
       }
       var writable = !!config.allowControl;
@@ -2410,7 +2453,7 @@ function handleRequest(req, res) {
       return audioModule.status(function (r) {
         r.writable = writable;
         if (u.query.with === 'settings') return sendWithSoundSettings(r);
-        send(res, 200, JSON.stringify(r));
+        sendAudioResult(r);
       });
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
@@ -3979,7 +4022,9 @@ function handleRequest(req, res) {
           var keyboardUp = keyboardUpFn();
           // Network device scans, Glasshouse's beside LG's Auto device detection: on unless held down.
           var scans = servicesModule && servicesModule.available('iconnectivity') ? !servicesModule.isDisabled('iconnectivity') : undefined;
-          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && u.query.with !== 'settings') return send(res, 200, JSON.stringify(s));
+          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && u.query.with !== 'settings') {
+            return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(s) : s));
+          }
           // Copied, since s is telemetry's cache.
           var copy = {};
           for (var k in s) copy[k] = s[k];
@@ -3989,12 +4034,14 @@ function handleRequest(req, res) {
           if (scans !== undefined) copy.deviceScans = scans;
           // For the Control tab's keyboard box.
           if (keyboardUp !== null) copy.keyboardUp = keyboardUp;
-          if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(copy));
+          if (u.query.with !== 'settings') {
+            return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
+          }
           // The TV dashboard's System page, which reads one endpoint, also
           // lists the sound and SIMPLINK settings.
           lgSettingsModule.collect(['sound', 'hdmi', 'devices'], function (ls) {
             copy.lgSettings = ls.rows;
-            send(res, 200, JSON.stringify(copy));
+            send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
           });
         });
       });

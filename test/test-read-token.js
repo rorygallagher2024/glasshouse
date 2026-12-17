@@ -8,6 +8,7 @@ var events = require('events');
 var fs = require('fs');
 var path = require('path');
 var routes = require('../server/lib/routes');
+var sonos = require('../server/lib/sonos');
 
 console.log('Running test-read-token.js ...');
 
@@ -103,6 +104,16 @@ var fullConfig = {
   mqtt: { enabled: false },
   device: { id: 'lg' }
 };
+var statsFixture = {
+  ok: true,
+  oled: {},
+  mac: 'aa:bb:cc:dd:ee:ff',
+  address: '192.0.2.10',
+  address6: '2001:db8::10',
+  ssid: 'ExampleSSID',
+  hostname: 'tv.example',
+  remote: { mac: '11:22:33:44:55:66', battery: 80 }
+};
 
 function mqttStatus() {
   return {
@@ -116,7 +127,7 @@ routes.init({
   getMqttStatus: mqttStatus,
   fromHomebrewChannel: function () { return false; },
   telemetry: {
-    collectStats: function (cb) { cb({ ok: true, oled: {} }); },
+    collectStats: function (cb) { cb(statsFixture); },
     hdmiInputs: function (cb) { cb({ ok: true, inputs: [] }); },
     collectCpuProcesses: function (cb) { cb({ ok: true, processes: [] }); },
     inputNameMap: {},
@@ -181,6 +192,108 @@ routes.init({
 (function testHeadStats() {
   expectStatus('HEAD', '/api/stats', { authorization: 'Bearer ' + readToken }, 200);
   console.log('  ✓ readToken can HEAD /api/stats');
+})();
+
+(function testStatsNetworkIdentityTrim() {
+  var hidden = ['mac', 'address', 'address6', 'ssid', 'hostname'];
+  var read = JSON.parse(expectStatus('GET', '/api/stats', {
+    authorization: 'Bearer ' + readToken
+  }, 200).body);
+  for (var i = 0; i < hidden.length; i++) {
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(read, hidden[i]), false, hidden[i] + ' is omitted');
+  }
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(read.remote, 'mac'), false);
+  assert.strictEqual(read.remote.battery, 80);
+  assert.strictEqual(read.ok, true);
+  assert.ok(read.oled);
+
+  var settings = JSON.parse(expectStatus('GET', '/api/stats?with=settings', {
+    authorization: 'Bearer ' + readToken
+  }, 200).body);
+  for (i = 0; i < hidden.length; i++) {
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(settings, hidden[i]), false, hidden[i] + ' is omitted with settings');
+  }
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(settings.remote, 'mac'), false);
+  assert.strictEqual(settings.remote.battery, 80);
+  assert.ok(settings.lgSettings);
+
+  routes.init({
+    config: fullConfig,
+    piccapStatus: function (cb) { cb({ running: false }); }
+  });
+  var copied = JSON.parse(expectStatus('GET', '/api/stats', {
+    authorization: 'Bearer ' + readToken
+  }, 200).body);
+  for (i = 0; i < hidden.length; i++) {
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(copied, hidden[i]), false, hidden[i] + ' is omitted from copied stats');
+  }
+  assert.strictEqual(Object.prototype.hasOwnProperty.call(copied.remote, 'mac'), false);
+  assert.strictEqual(copied.remote.battery, 80);
+
+  routes.init({ config: fullConfig });
+  var main = JSON.parse(expectStatus('GET', '/api/stats', {
+    authorization: 'Bearer ' + mainToken
+  }, 200).body);
+  assert.strictEqual(main.mac, statsFixture.mac);
+  assert.strictEqual(main.address, statsFixture.address);
+  assert.strictEqual(main.address6, statsFixture.address6);
+  assert.strictEqual(main.ssid, statsFixture.ssid);
+  assert.strictEqual(main.hostname, statsFixture.hostname);
+  assert.strictEqual(main.remote.mac, statsFixture.remote.mac);
+  assert.strictEqual(main.remote.battery, 80);
+
+  var mainSettings = JSON.parse(expectStatus('GET', '/api/stats?with=settings', {
+    authorization: 'Bearer ' + mainToken
+  }, 200).body);
+  assert.strictEqual(mainSettings.mac, statsFixture.mac);
+  assert.strictEqual(mainSettings.remote.mac, statsFixture.remote.mac);
+  assert.strictEqual(statsFixture.mac, 'aa:bb:cc:dd:ee:ff');
+  assert.strictEqual(statsFixture.remote.mac, '11:22:33:44:55:66');
+  console.log('  ✓ read-token stats omit network identity without mutating telemetry; main-token stats are unchanged');
+})();
+
+(function testSonosIdentityTrim() {
+  var sonosId = 'RINCON_11223344556601400';
+  var config = {
+    token: mainToken,
+    readToken: readToken,
+    allowControl: true,
+    web: { enabled: false },
+    sonos: { host: '192.0.2.20', id: sonosId }
+  };
+  var originalStatus = sonos.status;
+  sonos.status = function (target, cb) {
+    cb(null, { model: 'Sonos Arc' });
+  };
+  routes.init({
+    config: config,
+    audio: {
+      status: function (cb) { cb({ ok: true }); },
+      soundTestAvailable: function () { return false; }
+    },
+    lgSettings: {
+      collect: function (sections, cb) { cb({ rows: [] }); }
+    },
+    telemetry: {
+      inputNameMap: {},
+      getSoundOutputs: function () { return []; }
+    }
+  });
+  try {
+    var read = JSON.parse(expectStatus('GET', '/api/audio?with=settings&sonos=1', {
+      authorization: 'Bearer ' + readToken
+    }, 200).body);
+    assert.ok(read.sonos);
+    assert.strictEqual(Object.prototype.hasOwnProperty.call(read.sonos, 'id'), false);
+
+    var main = JSON.parse(expectStatus('GET', '/api/audio?with=settings&sonos=1', {
+      authorization: 'Bearer ' + mainToken
+    }, 200).body);
+    assert.strictEqual(main.sonos.id, sonosId);
+    console.log('  ✓ read-token audio omits the Sonos id; main-token audio retains it');
+  } finally {
+    sonos.status = originalStatus;
+  }
 })();
 
 (function testReadTokenDenials() {
