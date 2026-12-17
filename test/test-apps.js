@@ -24,6 +24,7 @@ function init(opts) {
   apps.init(opts);
 }
 
+var previewApps = ['com.tvweb.saverpreview', 'com.tvweb.saverpreview.web'];
 var tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
@@ -119,7 +120,7 @@ test('hideTile rejects protected apps and invalid IDs', function () {
 test('uninstallApp strictly rejects protected applications', function () {
   init({ config: { allowControl: true } });
 
-  ['com.tvweb.dashboard', 'com.tvweb.home', 'com.tvweb.homebar', 'com.tvweb.inputbar'].forEach(function (id) {
+  ['com.tvweb.dashboard', 'com.tvweb.home', 'com.tvweb.homebar', 'com.tvweb.inputbar'].concat(previewApps).forEach(function (id) {
   apps.uninstallApp(id, function (res) {
     assert.strictEqual(res.ok, false);
     assert.ok(res.error.indexOf('Protected') !== -1);
@@ -212,6 +213,13 @@ test('getApps segregates removable apps and built-in system tiles', function (do
     }
   ];
 
+  previewApps.forEach(function (id) {
+    mockAppsList.push({
+      id: id, title: 'Glasshouse', removable: true, systemApp: false,
+      folderPath: '/media/developer/apps/usr/palm/applications/' + id
+    });
+  });
+
   var mockLuna = function (uri, params, cb) {
     if (uri === 'com.webos.applicationManager/listApps') {
       return cb({ apps: mockAppsList });
@@ -233,6 +241,7 @@ test('getApps segregates removable apps and built-in system tiles', function (do
 
     // Protected apps must be excluded
     var allIds = res.installed.concat(res.systemTiles).map(function (x) { return x.id; });
+    previewApps.forEach(function (id) { assert.strictEqual(allIds.indexOf(id), -1, id); });
     assert.strictEqual(allIds.indexOf('com.tvweb.dashboard'), -1);
     assert.strictEqual(allIds.indexOf('com.webos.app.livetv'), -1);
 
