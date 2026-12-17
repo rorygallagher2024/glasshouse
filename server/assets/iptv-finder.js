@@ -32,7 +32,7 @@
   function install(h) {
     var esc = h.esc, names = /** @type {any} */ (window).TVWebIptvNames;
     var lineup = null, byId = {}, groupsOf = {};
-    var ui = null, view = null, edits = [], editing = false, lastEdit = 0, changed = false;
+    var ui = null, view = null, edits = [], editing = false, changed = false, lineupReadId = 0, pollTimer = null;
     var pointerX = -1, pointerY = -1;
 
     /** @returns {any} */
@@ -46,13 +46,15 @@
     function getJson(url, cb) { h.getJson(url, function (d) { cb(d && d.ok !== false ? d : null); }); }
 
     function loadLineup(cb) {
+      var readId = ++lineupReadId;
       getJson('/api/iptv/lineup', function (d) {
+        if (readId !== lineupReadId) return;
         if (d) {
           lineup = d;
           byId = {};
           d.channels.forEach(function (c) { byId[c.id] = c; });
         }
-        if (cb) cb();
+        if (cb) cb(!!d);
       });
     }
 
@@ -70,22 +72,32 @@
       if (editing || !edits.length) return;
       var e = edits.shift();
       editing = true;
+      lineupReadId++;
+      clearTimeout(pollTimer);
       h.postJson('/api/iptv/lineup', e.body, function (r) {
         editing = false;
         r = r || { ok: false };
         var ok = r.ok !== false;
-        if (ok) { lastEdit++; changed = true; }
+        if (ok) changed = true;
         else h.flash(editError(r));
         if (e.done) e.done(ok, r);
         if (edits.length) return nextEdit();
         // What the server made of them, once the last is in.
-        loadLineup(function () { if (!editing && !edits.length) lineupRead(); });
+        if (view && view.closing) return close();
+        if (view) loadLineup(lineupRead);
       });
     }
-    function lineupRead() {
+    function lineupRead(ok) {
       if (!view) return;
-      draw();
-      if (sectionsPending()) setTimeout(function () { if (view && !editing) loadLineup(lineupRead); }, PENDING_POLL_MS);
+      if (!ok) return h.flash(t('home.tv.failed', 'That didn’t load. Back, then try again.'));
+      if (view.kind === 'mine' && view.pending && !view.moving && !view.items.some(function (it) { return it.gone; })) fillMine(true);
+      else draw();
+      watchPending();
+    }
+    function watchPending() {
+      clearTimeout(pollTimer);
+      view.pending = sectionsPending();
+      if (view.pending) pollTimer = setTimeout(function () { if (view && !editing) loadLineup(lineupRead); }, PENDING_POLL_MS);
     }
 
     function editError(r) {
@@ -149,6 +161,9 @@
 
     function close() {
       if (!view) return;
+      // Home must see the last edit even if Back follows OK immediately.
+      if (editing) { view.closing = true; draw(); return; }
+      clearTimeout(pollTimer);
       clearTimeout(view.timer);
       q('ivQuery').blur();
       view = null;
@@ -159,7 +174,7 @@
     // zone: where the focus is ('ask', 'chips' or 'list'). col: the action in focus along a row. nothing: no playlist to look through.
     function newView(kind) {
       return { kind: kind, zone: 'ask', typing: false, q: '', items: [], total: 0, row: 0, top: 0, col: 0, chip: 0, gen: 0, loading: true, timer: null, message: '',
-        list: 'channels', pl: null, region: '', group: null, whole: false, quality: '', qualities: {}, page: 0, filter: 'all', moving: null, confirm: null, places: {}, playlists: [], nothing: false };
+        list: 'channels', pl: null, region: '', group: null, whole: false, quality: '', qualities: {}, page: 0, filter: 'all', moving: null, confirm: null, places: {}, playlists: [], starting: true, nothing: false };
     }
 
     function openFind() {
@@ -180,7 +195,23 @@
           return draw();
         }
         v.pl = v.playlists[0].id;
-        loadLineup(function () { if (view === v) loadGroups(showPlaces); });
+        startLineup(function () { loadGroups(function () { look(0); }); });
+      });
+    }
+
+    function startLineup(then) {
+      var v = view;
+      loadLineup(function (ok) {
+        if (view !== v) return;
+        if (!ok) {
+          v.loading = false;
+          v.nothing = true;
+          v.message = t('home.tv.failed', 'That didn’t load. Back, then try again.');
+          return draw();
+        }
+        v.starting = v.kind === 'find';
+        watchPending();
+        then();
       });
     }
 
@@ -188,17 +219,25 @@
       show(newView('mine'));
       view.filter = filter;
       view.zone = 'list';
-      loadLineup(function () { if (view) fillMine(); });
+      startLineup(fillMine);
       draw();
     }
 
     // ---- finding channels ----
 
     function loadGroups(then) {
-      var v = view;
-      getJson('/api/iptv/groups?pl=' + encodeURIComponent(v.pl), function (d) {
-        if (view !== v) return;
-        if (!d) { v.loading = false; v.message = t('home.tv.failed', 'That didn’t load. Back, then try again.'); return draw(); }
+      var v = view, pl = v.pl;
+      getJson('/api/iptv/groups?pl=' + encodeURIComponent(pl), function (d) {
+        if (view !== v || v.pl !== pl) return;
+        if (v.starting) {
+          v.starting = false;
+          v.loading = false;
+        }
+        if (!d) {
+          v.message = t('home.tv.failed', 'That didn’t load. Back, then try again.');
+          if (v.items.length) h.flash(v.message);
+          return draw();
+        }
         groupsOf[v.pl] = d.groups.filter(function (g) { return !g.hidden; });
         then();
       });
@@ -275,8 +314,9 @@
       getJson(url, function (d) {
         if (view !== v || gen !== v.gen) return;
         v.loading = false;
-        if (!d) {
+        if (!d || (!d.channels.length && v.items.length < d.total)) {
           v.message = t('home.tv.failed', 'That didn’t load. Back, then try again.');
+          if (!v.items.length) v.zone = 'ask';
           return draw();
         }
         v.items = v.items.concat(d.channels.map(foundItem));
@@ -336,7 +376,7 @@
       var words = view.q.toLowerCase().split(' ').filter(Boolean);
       view.items = !lineup ? [] : mineIds(view.filter).map(function (id) { return byId[id]; }).filter(Boolean).map(function (c) {
         var l = label(c);
-        return { kind: 'mine', id: c.id, sid: c.sid, number: c.number, name: l.name, tags: l.tags, raw: c.renamed ? c.provName : c.name, about: names.tidyGroup(c.group), dead: c.missing ? t('home.tv.gone', 'Not in the playlist any more') : '' };
+        return { kind: 'mine', id: c.id, ref: c, sid: c.sid, number: c.number, name: l.name, tags: l.tags, raw: c.renamed ? c.provName : c.name, about: names.tidyGroup(c.group), dead: c.missing ? t('home.tv.gone', 'Not in the playlist any more') : '' };
       }).filter(function (item) {
         var text = (item.number + ' ' + item.name + ' ' + item.tags + ' ' + item.about).toLowerCase();
         return words.every(function (w) { return text.indexOf(w) !== -1; });
@@ -401,7 +441,7 @@
         // Added, but the row on Home had no room for it.
         if (ok && r.full) { mark(item, true, false); h.flash(editError({ error: 'full' })); }
         else if (!ok) { if (was) { was.fav = wasFav; byId[item.id] = was; } else delete byId[item.id]; }
-        if (done) done(ok);
+        if (done) done(ok, r);
         if (view) draw();
       });
       draw();
@@ -416,9 +456,18 @@
     }
 
     function groupEdit(body, note) {
+      var v = view, pl = v.pl;
       edit(body, function (ok) {
         if (ok && note) h.flash(note);
-        if (view) loadGroups(function () { if (view.list !== 'channels') { view.places[view.region] = view.row; var col = view.col; showPlaces(); view.col = col; draw(); } });
+        if (view !== v || v.pl !== pl) return;
+        loadGroups(function () {
+          if (v.list === 'channels') return;
+          v.places[v.region] = v.row;
+          var col = v.col;
+          showPlaces();
+          v.col = col;
+          draw();
+        });
       });
     }
 
@@ -452,8 +501,11 @@
         case 'offHome':
           return change(item, { action: 'star', id: item.id, on: false }, true, false);
         case 'remove':
-          if (item.kind === 'mine') { item.gone = { fav: isFav(item.id), edit: 0, ref: byId[item.id] }; view.col = 0; }
-          return change(item, { action: 'remove', ids: [item.id] }, false, false, function (ok) { if (item.gone) { if (ok) item.gone.edit = lastEdit; else item.gone = null; } });
+          if (item.kind === 'mine') { item.gone = { fav: isFav(item.id), pending: true, ref: item.ref }; view.col = 0; }
+          return change(item, { action: 'remove', ids: [item.id] }, false, false, function (ok, r) {
+            if (!ok) item.gone = null;
+            else if (item.gone) { item.gone.pending = false; item.gone.removal = r.removal; }
+          });
         case 'putBack':
           return putBack(item);
         case 'move':
@@ -468,10 +520,10 @@
     // The last thing done is undone, which returns the channel to its place; anything older is added again, at the end.
     function putBack(item) {
       var gone = item.gone, c = gone.ref, cut = item.id.indexOf(':');
-      if (!gone.edit) return;
+      if (gone.pending) return;
       item.gone = null;
-      change(item, gone.edit === lastEdit && !edits.length ? { action: 'undo' }
-        : { action: 'add', channels: [{ pl: item.id.slice(0, cut), key: item.id.slice(cut + 1), name: c.provName || c.name, group: c.group }], favourite: gone.fav }, true, gone.fav,
+      change(item, { action: 'add', undoRemoval: gone.removal,
+        channels: [{ pl: item.id.slice(0, cut), key: item.id.slice(cut + 1), name: c.provName || c.name, group: c.group }], favourite: gone.fav }, true, gone.fav,
         function (ok) { if (!ok) item.gone = gone; });
     }
 
@@ -492,9 +544,11 @@
       view.moving = null;
       draw();
       if (!moved) return;
-      var kept = view.items.filter(function (x) { return !x.gone; });
-      edit(view.filter === 'home' ? { action: 'favourites', ids: kept.map(function (x) { return x.id; }) }
-        : { action: 'order', section: item.sid, ids: kept.filter(function (x) { return x.sid === item.sid; }).map(function (x) { return x.id; }) });
+      var kept = view.items.filter(function (x) { return !x.gone && (view.filter !== 'home' || isFav(x.id)); });
+      edit(view.filter === 'home' ? { action: 'favourites', keepOthers: true, ids: kept.map(function (x) { return x.id; }) }
+        : { action: 'order', section: item.sid, ids: kept.filter(function (x) { return x.sid === item.sid; }).map(function (x) { return x.id; }) }, function (ok) {
+          if (!ok && view) fillMine(true);
+        });
     }
 
     // ---- the filters above the list ----
@@ -514,6 +568,13 @@
           view.region = '';
           view.group = null;
           view.places = {};
+          view.whole = false;
+          view.gen++;
+          view.items = [];
+          view.total = view.row = view.top = 0;
+          view.message = '';
+          view.loading = view.starting = true;
+          draw();
           loadGroups(function () { look(0); });
         } });
       }
@@ -586,6 +647,8 @@
 
     function footLine() {
       if (view.nothing) return '';
+      if (view.closing) return t('tv.loading', 'Loading…');
+      if (view.message && view.items.length) return view.message;
       if (view.typing) return t('tv.iptv.foot.typing', 'Results show as you type. Down goes to them.');
       if (view.zone === 'ask') return t('tv.iptv.foot.ask', 'OK opens the keyboard. Down for the filters and the list.');
       if (view.zone === 'chips') return t('tv.iptv.foot.chips', 'Left and Right to choose, OK to apply');
@@ -606,6 +669,7 @@
     function draw() {
       if (!view) return;
       q('ivAsk').style.display = view.nothing ? 'none' : '';
+      q('ivQuery').disabled = view.starting || !!view.closing;
       q('ivAsk').className = (view.zone === 'ask' ? 'at' : '') + (view.typing ? ' typing' : '');
       q('ivCount').textContent = countLine();
       drawChips();
@@ -624,7 +688,7 @@
       // The provider's own name, whose marks and prefix tell two copies of a channel apart.
       var at = view.zone === 'list' && view.items[view.row];
       q('ivRaw').textContent = at && at.raw ? at.raw : '';
-      if (view.kind === 'find' && !view.loading && view.list === 'channels' && view.items.length < view.total && view.row > view.items.length - PAGE_AHEAD) look(view.page + 1);
+      if (view.kind === 'find' && !view.loading && !view.message && view.list === 'channels' && view.items.length < view.total && view.row > view.items.length - PAGE_AHEAD) look(view.page + 1);
     }
 
     // ---- the remote ----
@@ -679,7 +743,7 @@
     function moveAcross(d) {
       if (view.moving) return;
       if (view.zone === 'chips') view.chip = Math.max(0, view.chip + d);
-      else if (view.zone === 'list') {
+      else if (view.zone === 'list' && view.items[view.row]) {
         var last = actionsOf(view.items[view.row]).length - 1;
         view.col = Math.max(0, Math.min(last, Math.min(view.col, last) + d));
       }
@@ -689,7 +753,11 @@
     function ok() {
       if (view.typing) return stopTyping(true);
       if (view.zone === 'ask') return startTyping();
-      if (view.zone === 'chips') return chips()[view.chip].pick();
+      if (view.zone === 'chips') {
+        var chip = chips()[view.chip];
+        if (chip) chip.pick();
+        return;
+      }
       var item = view.items[view.row];
       if (!item) return;
       var acts = actionsOf(item);
@@ -702,6 +770,8 @@
      */
     function key(name) {
       if (!view) return false;
+      if (view.closing) return true;
+      if (view.starting) { if (name === 'back') close(); return true; }
       if (view.typing && (name === 'left' || name === 'right' || !name)) return false;
       if (name === 'back') back();
       else if (view.nothing) return true;
@@ -721,15 +791,21 @@
     }
 
     function click(target) {
-      if (!view || view.nothing) return;
+      if (!view || view.nothing || view.starting || view.closing) return;
       var el = target, col = 0;
       if (view.moving) return dropMoved();
       while (el && el !== ui && el !== document) {
         if (el.id === 'ivAsk') return startTyping();
         if (el.getAttribute('data-col') !== null) col = +el.getAttribute('data-col');
-        if (el.getAttribute('data-chip') !== null) { view.zone = 'chips'; view.chip = +el.getAttribute('data-chip'); return ok(); }
+        if (el.getAttribute('data-chip') !== null) {
+          if (view.typing) stopTyping(false);
+          view.zone = 'chips';
+          view.chip = +el.getAttribute('data-chip');
+          return ok();
+        }
         if (el.getAttribute('data-row') !== null) {
           if (view.typing) stopTyping(false);
+          if (!view.items[+el.getAttribute('data-row')]) return;
           view.zone = 'list';
           view.row = +el.getAttribute('data-row');
           view.col = col;
@@ -747,7 +823,7 @@
      * time the rows under it are redrawn, which would undo every press of an arrow.
      */
     function hover(target, x, y) {
-      if (!view || view.typing || view.moving || (x === pointerX && y === pointerY)) return;
+      if (!view || view.starting || view.closing || view.typing || view.moving || (x === pointerX && y === pointerY)) return;
       pointerX = x;
       pointerY = y;
       var col = -1, el = target;

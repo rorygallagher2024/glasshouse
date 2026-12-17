@@ -370,6 +370,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   the lineup has no channels from behind, then by name without the provider's
   prefix and marks, then by quality. `region` keeps to one country, read from
   the group's name (`UK| SPORT`), and `page` and `size` page through.
+  The next page uses the last match's sort key and the same country order.
+  A jump ahead skips up to 6,000 sort keys per pass to fit a 24 MB heap.
 - **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
   the row's favourites, and its short EPG for the favourites every 30
@@ -430,6 +432,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   part way leaves the selection as it was. Moving a channel out of a group
   section adds it to the group's taken-out keys. The server keeps the
   selection as it was before each of the last 20 edits, in memory, for Undo.
+  **Put back** restores that selection only if the removal is still the last
+  edit. After another edit it adds the channel again.
   A failed save leaves both the selection and that history unchanged.
 - **Logos come in batches.** A select job the owner is waiting on fetches 12
   new logos and publishes; later jobs, a minute apart, fetch 300 each (two a

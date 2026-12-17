@@ -878,13 +878,14 @@ function finished(job, err, result, item) {
      */
     var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
     if (newChannels || !cur.guide) {
-      if (hasEpg(p)) enqueue('epg', p.id);
+      if (hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
       if (guideUrls(p).length) enqueue('guide', p.id);
     }
   } else if (job.type === 'guide' || job.type === 'epg') {
     p.state.guide = { ok: t, step: 0, error: null, source: job.type };
     if (job.type === 'epg') delete p.state.epgDown;
-    p.due.epg = t + (p.kind === 'enigma2' ? ENIGMA2_EPG_EVERY_MS : epgDown(p) ? EPG_DOWN_EVERY_MS : EPG_EVERY_MS);
+    // Refreshing XMLTV must not postpone the retry of a failed short EPG.
+    if (!epgDown(p)) p.due.epg = t + (p.kind === 'enigma2' ? ENIGMA2_EPG_EVERY_MS : EPG_EVERY_MS);
     if (job.type === 'guide' || !guideUrls(p).length) p.due.guide = t + GUIDE_EVERY_MS;
   }
   try { saveConfig(); } catch (e) { console.error('iptv: could not save its settings: ' + (e.code || e.message)); }
@@ -913,6 +914,19 @@ function applyRematch(id, added) {
 
 // ---------------------------------------------------------------- interactive
 
+// One page boundary, never the results. Keep the same country order while
+// paging, even when a channel from a new country was just added.
+var nextSearch = null;
+function prepareSearch(job, q) {
+  job.q = q;
+  var key = JSON.stringify([job.snap, q, job.region, job.group, job.quality, job.size, job.hidden]);
+  if (nextSearch && job.page === nextSearch.page && key === nextSearch.key) {
+    job.after = nextSearch.after;
+    job.near = nextSearch.near;
+  } else job.near = ownRegions(job.pl);
+  return key;
+}
+
 /*
  * Browse and search for the dashboard and Home's add panel: one at a time,
  * the newest replacing a running one. cb(err, doc).
@@ -935,11 +949,8 @@ function interactive(type, id, opts, cb) {
     job.region = opts.region;
     job.hidden = selection.hidden[id] || [];
   }
-  if (type === 'search') {
-    job.q = opts.q;
-    job.near = ownRegions(id);
-  }
-  else if (type === 'find') {
+  var searchKey = type === 'search' ? prepareSearch(job, opts.q) : null;
+  if (type === 'find') {
     if (!cur.guide) return cb({ code: 'no-guide' });
     job.q = opts.q;
     job.guide = path.join(plDir(id), cur.guide);
@@ -968,11 +979,12 @@ function interactive(type, id, opts, cb) {
       var bg = running.background;
       if (bg) { bg.requeue = true; bg.end({ code: 'requeue' }); }
     }
-    runWorker(job, 'interactive', function (err) {
+    runWorker(job, 'interactive', function (err, result) {
       if (err) { fs.unlink(out, function () {}); return cb(err); }
       var doc = readSmall(out, 96 * 1024);
       fs.unlink(out, function () {});
       if (!doc) return cb({ code: 'failed' });
+      if (searchKey && result.after) nextSearch = { key: searchKey, page: job.page + 1, after: result.after, near: job.near };
       cb(null, doc);
     });
   });
@@ -1366,7 +1378,9 @@ function playlistsAction(body, cb) {
     // The listings alone: refresh reads the channels, and leaves the guide to its schedule unless there are new ones.
     var g = playlist(body.id);
     if (!g) return cb({ ok: false, error: 'no-playlist' });
+    if (g.loginRefused) return cb({ ok: false, error: 'login' });
     var whole = guideUrls(g).length > 0, short = hasEpg(g) && !(whole && epgDown(g));
+    if (!lineupOf(g.id).length) return cb({ ok: false, error: 'no-guide' });
     if (whole) enqueue('guide', g.id, true);
     if (short) enqueue('epg', g.id, true);
     return cb(whole || short ? { ok: true } : { ok: false, error: 'no-guide' });
@@ -1447,7 +1461,7 @@ function search(id, q, group, cb, quality, at) {
   q = typeof q === 'string' ? q.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : '';
   if (q.replace(/\s+/g, '').length < 2) return cb({ ok: true, q: q, total: 0, channels: [] });
   interactive('search', id, { q: q, group: typeof group === 'string' && group ? group.slice(0, 200) : null, quality: wantedQuality(quality),
-    page: Math.max(0, Math.min(1000, at.page | 0)), size: Math.max(0, Math.min(100, at.size | 0)), region: wantedRegion(at.region) }, function (err, doc) {
+    page: Math.max(0, Math.min(500000, at.page | 0)), size: Math.max(0, Math.min(100, at.size | 0)), region: wantedRegion(at.region) }, function (err, doc) {
     if (err) return cb({ ok: false, error: err.code });
     doc.ok = true;
     markAdded(id, doc.channels);
@@ -1593,6 +1607,10 @@ function markAdded(id, list) {
 function setLineup(body, cb) {
   // A lock changes only with the PIN given just now.
   if (body && body.action === 'lock' && !pinTokenValid(body.token)) return cb({ ok: false, error: 'pin' });
+  // Put back can restore the original position only while this removal
+  // is still the last edit across all dashboards. Otherwise add it normally.
+  var last = undoStack[undoStack.length - 1], removal = null;
+  if (body && body.action === 'add' && last && last.removal && body.undoRemoval === last.removal) body = { action: 'undo' };
   var before = JSON.stringify(selection);
   var r = body && body.action === 'undo' ? undoLineup() : lineupLib.apply(selection, body, lineupCtx);
   if (!r.ok) return cb(r);
@@ -1604,7 +1622,8 @@ function setLineup(body, cb) {
     if (body.action === 'undo') undoStack.pop();
     // A lock is not an edit Undo takes back.
     else if (body.action !== 'lock') {
-      undoStack.push(before);
+      if (body.action === 'remove') removal = stamp();
+      undoStack.push({ before: before, removal: removal });
       if (undoStack.length > UNDO_MAX) undoStack.shift();
     }
     lineupChanged();
@@ -1618,13 +1637,13 @@ function setLineup(body, cb) {
       JSON.parse(before).favourites.forEach(function (c) { was[c.pl + ':' + c.key] = true; });
       var pls = {};
       selection.favourites.forEach(function (c) { if (!was[c.pl + ':' + c.key]) pls[c.pl] = true; });
-      Object.keys(pls).forEach(function (id) { var sp = playlist(id); if (sp && hasEpg(sp)) enqueue('epg', sp.id, true); });
+      Object.keys(pls).forEach(function (id) { var sp = playlist(id); if (sp && hasEpg(sp) && !epgDown(sp)) enqueue('epg', sp.id, true); });
     }
     changed();
   }
   var lu = getLineup();
   cb({ ok: true, section: r.section || null, list: r.list || null, full: !!r.full, starred: r.starred, lineup: lu.channels.length, favourites: lu.favourites.length,
-    revision: lineupRevision, undo: undoStack.length });
+    revision: lineupRevision, undo: undoStack.length, removal: removal || null });
 }
 
 // The last edit taken back. Its generation moves on, never back, when what is carried changes.
@@ -1633,7 +1652,7 @@ function undoLineup() {
   var carriedNow = lineupLib.carried(selection), generation = selection.generation;
   // The locks stay as they are: Undo is no way round the PIN.
   var locked = selection.locked;
-  lineupLib.restore(selection, undoStack[undoStack.length - 1]);
+  lineupLib.restore(selection, undoStack[undoStack.length - 1].before);
   selection.locked = locked;
   var composition = lineupLib.carried(selection) !== carriedNow;
   selection.generation = composition ? generation + 1 : generation;

@@ -2414,14 +2414,13 @@ function openSub(key) {
 
 function closeSub() {
   if (sub === 'catalog') stopInstallPoll();
-  // The IPTV lists change Home's row through another route, so its summary is read again.
   var reread = sub && sub.indexOf('tv') === 0;
   sub = null;
   rows = T().build(data[T().key]) || [];
   sel = subFrom < rows.length ? subFrom : firstSel();
   render();
   if (T().key === 'privacy') refreshTvCheck();
-  if (reread) fetchTab(true);
+  if (reread) refetchIptv();
 }
 
 function nextRow(i) {
@@ -4356,7 +4355,8 @@ document.addEventListener('keydown', function (e) {
   }
 
   if (iptvFinder.isOpen()) {
-    if (iptvFinder.key(keyName(k, c))) e.preventDefault();
+    var name = keyName(k, c);
+    if ((name === 'ok' && e.repeat) || iptvFinder.key(name)) e.preventDefault();
     return;
   }
   // Inside a list opened from a row, Left goes back up to it rather than to

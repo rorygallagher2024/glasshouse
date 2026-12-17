@@ -1583,14 +1583,11 @@ function searchQuery(text) {
   return { words: words, plain: words.filter(function (w) { return !w.mark; }).map(function (w) { return w.text; }).join(' ') };
 }
 
-/*
- * A page of the channels answering a query, best first (searchScore). Only
- * those the page could need are held: a playlist can have 100,000 channels
- * and the worker a 24 MB heap.
- */
-function searchJob(cb) {
-  var q = searchQuery(job.q), group = job.group, region = job.region || '';
-  var size = Math.max(1, Math.min(SEARCH_MAX, job.size | 0 || SEARCH_MAX)), page = Math.max(0, job.page | 0), need = (page + 1) * size;
+// A jump deep into a search must still fit the 24 MB worker. Skip a
+// window at a time, keeping just the sort keys until the final window.
+var SEARCH_WINDOW = 6000, SEARCH_WITH_CHANNELS = 1000;
+function searchWindow(q, after, need, keepChannels) {
+  var group = job.group, region = job.region || '';
   // Groups the owner hid are left out of a search of the whole playlist.
   var hidden = {};
   (job.hidden || []).forEach(function (g) { hidden[g] = true; });
@@ -1607,15 +1604,38 @@ function searchJob(cb) {
     // The copies of a UK channel filed under NL wait behind the UK's for an owner whose channels are the UK's.
     if (job.near && job.near.length && !near[parse.regionOf(e.group)]) score += FAR_SCORE;
     var quality = MARK_ORDER[parse.quality(e.name)];
-    best.push({ score: score, sort: e.bare.replace(/\d+/g, function (d) { return ('00000' + d).slice(-Math.max(5, d.length)); }),
-      quality: quality === undefined ? 3 : quality, at: at, out: entryOut(e) });
+    var match = { score: score, sort: e.bare.replace(/\d+/g, function (d) { return ('00000' + d).slice(-Math.max(5, d.length)); }),
+      quality: quality === undefined ? 3 : quality, at: at };
+    if (after && bySearchOrder(match, after) <= 0) return;
+    if (keepChannels) match.out = entryOut(e);
+    best.push(match);
     if (best.length > need * 2 + 200) best = best.sort(bySearchOrder).slice(0, need);
   });
-  if (!ok) return cb(fail('no-snapshot'));
-  best = best.sort(bySearchOrder).slice(page * size, need);
-  writeResult({ q: q.words.map(function (w) { return w.text; }).join(' '), page: page, size: size, total: total, qualities: ql.counts,
-    channels: best.map(function (b) { return b.out; }) });
-  cb(null, { total: total });
+  return ok ? { best: best.sort(bySearchOrder).slice(0, need), total: total, qualities: ql.counts } : null;
+}
+
+function searchJob(cb) {
+  var q = searchQuery(job.q), size = Math.max(1, Math.min(SEARCH_MAX, job.size | 0 || SEARCH_MAX));
+  var page = Math.max(0, job.page | 0), after = job.after, skip = after ? 0 : page * size;
+  function sendPage(found, best) {
+    var last = best[best.length - 1];
+    writeResult({ q: q.words.map(function (w) { return w.text; }).join(' '), page: page, size: size, total: found.total, qualities: found.qualities,
+      channels: best.map(function (b) { return b.out; }) });
+    if (last) delete last.out;
+    cb(null, { total: found.total, after: last });
+  }
+  // The usual next page starts at the last result and needs only one pass.
+  while (skip + size > SEARCH_WITH_CHANNELS) {
+    var step = Math.min(SEARCH_WINDOW, skip);
+    var part = searchWindow(q, after, step, false);
+    if (!part) return cb(fail('no-snapshot'));
+    if (page * size >= part.total) return sendPage(part, []);
+    after = part.best[step - 1];
+    skip -= step;
+  }
+  var found = searchWindow(q, after, skip + size, true);
+  if (!found) return cb(fail('no-snapshot'));
+  sendPage(found, found.best.slice(skip));
 }
 
 /*

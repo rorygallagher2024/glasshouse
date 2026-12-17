@@ -71,14 +71,14 @@
         peek: mine.slice(0, 6).map(function (c) { return finder.label(c).name; }), peekMore: Math.max(0, mine.length - 6) });
       r.push({ label: t('tv.iptv.onHome', 'On Home'), value: t('home.tvm.someOf', '{n} of {total}', { n: d.selected, total: d.maxSelected }), cls: 'act opens', act: 'iptvMine', key: 'home',
         press: t('tv.home.openList', 'Press OK to open'), hint: t('tv.iptv.onHome.hint', 'The channels on Glasshouse Home’s IPTV row. Put your favourites here and choose their order.') });
-      if (lineup && lineup.sections.length > 1) {
+      if (lineup && lineup.sections.length) {
         r.push({ label: t('tv.iptv.sections', 'Groups and numbering'), value: num(lineup.sections.length), cls: 'act opens', act: 'open', key: 'tvLineup', press: t('tv.home.openList', 'Press OK to open'),
           hint: t('tv.iptv.sections.hint', 'The groups you have added whole, the order they come in, and the number each starts at.') });
       }
       r.push(h.head(t('tv.iptv.head.provider', 'Provider')));
       d.playlists.forEach(function (p) {
         r.push(playlistRow(p));
-        if (d.lineup) r.push(listingsRow(p));
+        if (p.added) r.push(listingsRow(p));
       });
       if (d.timeshift) {
         r.push(h.head(t('tv.iptv.head.settings', 'Settings')));
@@ -89,20 +89,25 @@
       return r;
     }
 
-    // Whether the action was one of this tab's.
+    function failed(x) {
+      if (x && x.ok) return false;
+      h.flash(t('tv.failed', 'That did not work'));
+      return true;
+    }
     function act(r) {
       if (r.act === 'iptvFind') finder.openFind();
       else if (r.act === 'iptvMine') finder.openMine(r.key);
       else if (r.act === 'iptvGuide') {
         h.flash(t('tv.flash.opening', 'Opening…'));
-        h.postJson('/api/iptv/open', {}, function (x) { if (x.ok === false) h.flash(x.error || t('tv.failed', 'That did not work')); });
+        h.postJson('/api/iptv/open', {}, failed);
       } else if (r.act === 'iptvRefresh' || r.act === 'iptvListings') {
         h.postJson('/api/iptv/playlists', { action: r.act === 'iptvListings' ? 'refresh-guide' : 'refresh', id: r.key }, function (x) {
-          h.flash(x.ok === false ? t('tv.failed', 'That did not work') : t('tv.iptv.pl.started', 'Reading it now. This takes a minute or so.'));
+          if (!failed(x)) h.flash(t('tv.iptv.pl.started', 'Reading it now. This takes a minute or so.'));
           h.refetch();
         });
-      } else if (r.act === 'iptvPause') h.postJson('/api/iptv/timeshift', { on: !r.on }, h.refetch);
-      else return false;
+      } else if (r.act === 'iptvPause') {
+        h.postJson('/api/iptv/timeshift', { on: !r.on }, function (x) { if (!failed(x)) h.refetch(); });
+      } else return false;
       return true;
     }
 
