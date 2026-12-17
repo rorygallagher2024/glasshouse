@@ -1,7 +1,8 @@
 /**
  * test/test-hbc-install.js - The Homebrew Channel app's installer, run twice at
  * once as an update from inside the app runs it, moves every server file into
- * place; a lock left by a run that is gone does not hold the next one up
+ * place; a run waits for a live lock and takes over one left by a run that is
+ * gone; a move cut short keeps the old version so the next run does it again
  *
  * Runs hbc/install.sh itself against an app and an install in a temporary
  * directory, with tvwebctl a stub that records what it was asked.
@@ -76,7 +77,7 @@ function setUp(name) {
   write(path.join(app, 'payload', 'server', 'lib', 'zz-new.js'), '// new\n');
   server(d, '1.0.0');
   write(path.join(d, 'config.json'), '{}\n');
-  return { app: app, d: d, hooks: path.join(base, 'init.d') };
+  return { app: app, d: d, hooks: path.join(base, 'init.d'), lock: path.join(base, 'install.lock') };
 }
 
 function run(t, cb) {
@@ -84,10 +85,11 @@ function run(t, cb) {
   for (var k in process.env) env[k] = process.env[k];
   env.TVWEB_DIR = t.d;
   env.TVWEB_HOOKDIR = t.hooks;
+  env.TVWEB_LOCK = t.lock;
   var out = '';
   var p = child.spawn('sh', [path.join(t.app, 'payload', 'install.sh')], { env: env });
   p.stdout.on('data', function (b) { out += b; });
-  var timer = setTimeout(function () { p.kill('SIGKILL'); }, 20000);
+  var timer = setTimeout(function () { p.kill('SIGKILL'); }, 30000);
   p.on('exit', function (code) {
     clearTimeout(timer);
     var lines = out.replace(/\s+$/, '').split('\n');
@@ -119,7 +121,7 @@ function raced(done) {
     check(results[0] && results[0].ok && results[1] && results[1].ok, 'both runs report success');
     var actions = results.map(function (r) { return r && r.action; }).sort().join(',');
     check(actions === 'started,upgraded', 'one run upgrades and the other finds it done (' + actions + ')');
-    check(!fs.existsSync(path.join(t.d, '.hbc-install.lock')), 'the lock is gone afterwards');
+    check(!fs.existsSync(t.lock), 'the lock is gone afterwards');
     check(!fs.existsSync(path.join(t.d, '.hbc-stage')), 'the stage is gone afterwards');
     done();
   }
@@ -130,7 +132,7 @@ function raced(done) {
 function staleLock(done) {
   var t = setUp('stale');
   // A pid no process has: the highest Linux hands out, or far past it elsewhere.
-  write(path.join(t.d, '.hbc-install.lock', 'pid'), '4194303\n');
+  write(path.join(t.lock, 'pid'), '4194303\n');
   var started = Date.now();
   run(t, function (res) {
     check(res && res.ok && res.action === 'upgraded', 'a lock left by a run that is gone is taken over');
@@ -140,15 +142,47 @@ function staleLock(done) {
   });
 }
 
+function liveLock(done) {
+  var t = setUp('live');
+  // Held by this process, which is running, and let go after two seconds.
+  write(path.join(t.lock, 'pid'), process.pid + '\n');
+  setTimeout(function () { rmrf(t.lock); }, 2000);
+  var started = Date.now();
+  run(t, function (res) {
+    var took = Date.now() - started;
+    check(res && res.ok && res.action === 'upgraded', 'a run waits for a lock that is held and then installs');
+    check(took >= 1800, 'it really waited, in whole seconds (' + took + ' ms)');
+    check(missing(t).length === 0, 'and the update is complete');
+    done();
+  });
+}
+
+function cutShort(done) {
+  var t = setUp('cut');
+  // A file where the new version has a folder, so the move of lib/sub/x.js fails.
+  write(path.join(t.app, 'payload', 'server', 'lib', 'sub', 'x.js'), '// new\n');
+  write(path.join(t.d, 'lib', 'sub'), 'not a folder\n');
+  run(t, function (res) {
+    check(res && res.ok === false && /did not move/.test(res.error || ''), 'a file left behind fails the install (' + (res && res.error) + ')');
+    check(/'1\.0\.0'/.test(read(path.join(t.d, 'tvweb.js')) || ''), 'and tvweb.js keeps the old version, so the next run does it again');
+    check(!fs.existsSync(t.lock), 'the lock is gone afterwards');
+    done();
+  });
+}
+
+// One at a time, each in its own folder.
+function series(steps, done) {
+  if (!steps.length) return done();
+  steps[0](function () { series(steps.slice(1), done); });
+}
+
 rmrf(root);
 mkdirp(root);
-raced(function () {
-  staleLock(function () {
-    rmrf(root);
-    if (failures) {
-      console.log(failures + ' test-hbc-install.js assertion(s) FAILED\n');
-      process.exit(1);
-    }
-    console.log('ALL test-hbc-install.js assertions passed!\n');
-  });
+series([raced, staleLock, liveLock, cutShort], function () {
+  rmrf(root);
+  if (failures) {
+    console.log(failures + ' test-hbc-install.js assertion(s) FAILED\n');
+    process.exit(1);
+  }
+  console.log('ALL test-hbc-install.js assertions passed!\n');
 });

@@ -16,7 +16,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 SRC="$HERE/server"
 D=${TVWEB_DIR:-/var/lib/tvweb}
 HOOKDIR=${TVWEB_HOOKDIR:-/var/lib/webosbrew/init.d}
-LOCK="$D/.hbc-install.lock"
+# In /tmp, which is emptied at boot: a lock on /var outlived a power cut, and
+# its pid could by then belong to some other process.
+LOCK=${TVWEB_LOCK:-/tmp/tvweb-hbc-install.lock}
 
 version_of() { sed -n "s/^var TVWEB_VERSION = '\([^']*\)';.*/\1/p" "$1" 2>/dev/null; }
 # Whether dotted version $1 is newer than $2. BusyBox sort has no -V.
@@ -63,7 +65,7 @@ fail() { printf '{"ok":false,"error":"%s"}\n' "$1"; exit 0; }
 # Sharing the stage, one emptied it while the other was still moving files out,
 # so a few never arrived and the new server stopped at a missing module. The
 # second run waits here, then finds the new version in place and only makes sure
-# it is up. A lock whose run is gone (killed, or the TV turned off) is taken over.
+# it is up. A lock whose run was killed is taken over.
 lock() {
   waited=0
   until mkdir "$LOCK" 2>/dev/null; do
@@ -75,10 +77,11 @@ lock() {
     if [ -z "$pid" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +5 2>/dev/null)" ]; then
       rm -rf "$LOCK"; continue
     fi
-    # 90 s, under the launch page's two minutes, so it hears why.
+    # 90 s, under the launch page's two minutes, so it hears why. Whole seconds:
+    # older BusyBox (webOS 4) has no fractional sleep and returns at once.
     waited=$((waited + 1))
-    [ "$waited" -ge 450 ] && fail "another install is still running"
-    sleep 0.2
+    [ "$waited" -ge 90 ] && fail "another install is still running"
+    sleep 1
   done
   echo $$ > "$LOCK/pid"
   trap 'rm -rf "$LOCK"' EXIT
@@ -107,11 +110,17 @@ fi
 S="$D/.hbc-stage"
 rm -rf "$S"
 cp -r "$SRC" "$S" || fail "could not copy the server files"
+# tvweb.js, which carries the version, goes last: a move cut short leaves the
+# old version, so the next run does it again rather than starting what is there.
 ( cd "$S" && find . -type f ) | while read -r f; do
-  case "$f" in ./50-tvweb.sh) continue ;; esac
+  case "$f" in ./50-tvweb.sh|./tvweb.js) continue ;; esac
   mkdir -p "$D/$(dirname "$f")"
   mv -f "$S/$f" "$D/$f"
 done
+# Every file moved, not only tvweb.js: the version alone passed an install that
+# was missing modules.
+[ -z "$(cd "$S" && find . -type f ! -name 50-tvweb.sh ! -path ./tvweb.js)" ] || fail "some server files did not move into place"
+mv -f "$S/tvweb.js" "$D/tvweb.js" || fail "could not move tvweb.js into place"
 chmod +x "$D/tvwebctl" 2>/dev/null
 # ares-package stores plain files as 0666. The server runs as root, so nothing
 # else on the TV may be able to change its code.
@@ -126,9 +135,6 @@ if [ -z "$have" ] && [ ! -f "$D/config.json" ]; then
 fi
 chmod 600 "$D/config.json" 2>/dev/null
 
-# Every file moved, not only tvweb.js: the version alone passed an install that
-# was missing modules.
-[ -z "$(cd "$S" && find . -type f ! -name 50-tvweb.sh)" ] || fail "some server files did not move into place"
 rm -rf "$S"
 
 [ "$(version_of "$D/tvweb.js")" = "$want" ] || fail "the new files did not take"
