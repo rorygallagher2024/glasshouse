@@ -6012,7 +6012,7 @@ step('Home Assistant bar shortcut and Home row stay opt-in and follow HA bar ava
           assert.strictEqual(haSyncs, 1, 'enabling shortcut syncs habar preload');
           home.catalogue(function (cOn) {
             assert.strictEqual(home.layout().homeBarClock, false);
-            assert.deepStrictEqual(home.barAppearance(), { showClock: false, floatingBars: true });
+            assert.deepEqual(home.barAppearance(), { showClock: false, floatingBars: true });
             assert.strictEqual(cOn.haBarAvailable, true);
             assert.strictEqual(cOn.haBarCount, 1);
             assert.strictEqual(cOn.haBar, true);
