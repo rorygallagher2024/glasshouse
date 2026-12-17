@@ -69,7 +69,20 @@ var HARDWARE_INFO = {
 
 var hasLogoLight = null;   // null = not yet determined
 var powerTimersSeen = null; // LG's On and Off Timers, once the TV's settings are read
+/*
+ * Whether the TV has given a light sensor reading, kept across restarts as
+ * Player State is: Ambient Light is withheld until it has, and while it lived
+ * only in memory, a restart whose first reads failed (a TV starting from
+ * standby) took the entity out of Home Assistant and left its statistics
+ * without one, until a reading put it back.
+ */
+var LIGHT_SENSOR_SEEN_FILE = '/var/lib/tvweb/light_sensor_seen';
 var hasLightSensor = false;
+function noteLightSensorSeen() {
+  if (hasLightSensor) return;
+  hasLightSensor = true;
+  try { fs.writeFileSync(LIGHT_SENSOR_SEEN_FILE, '1\n', 'utf8'); } catch (e) {}
+}
 var lightSensorFailures = 0;
 var lastLightSensorProbe = 0;
 /*
@@ -266,6 +279,7 @@ function init(opts) {
   tvwebVersionStr = opts.tvwebVersion || '0.0.0';
   loadHdmiSeen();
   hasMediaState = readTrimmed(MEDIA_SEEN_FILE) !== null;
+  hasLightSensor = readTrimmed(LIGHT_SENSOR_SEEN_FILE) !== null;
 }
 
 function meminfo() {
@@ -2303,7 +2317,7 @@ function probeLightSensor(out, next) {
       }
     }
     out.lightSensor = (lux === null) ? null : { lux: lux };
-    if (out.lightSensor) hasLightSensor = true;
+    if (out.lightSensor) noteLightSensorSeen();
     out.backlight = (ls && typeof ls.backlightValue === 'number') ? ls.backlightValue : null;
     next();
   });
@@ -2751,6 +2765,7 @@ function getCapabilitySignature() {
   var cap = [];
   for (var hs in hdmiSeen) cap.push(hs);
   if (hasMediaState) cap.push('play_state');
+  if (hasLightSensor) cap.push('light_sensor');
   if (powerTimersSeen) {
     cap.push('timers_read');
     if (powerTimersSeen.on) cap.push('on_timer');
