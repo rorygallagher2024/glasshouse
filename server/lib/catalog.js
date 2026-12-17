@@ -165,6 +165,10 @@ function parseEntry(raw, baseUrl) {
   };
 }
 
+function officialLauncher(kind, id) {
+  return kind === 'launcher' && /^(prism-3d|solstice|meridian)$/.test(id);
+}
+
 function fetchCatalogs(force, cb) {
   var now = clock();
   if (!force && cache) {
@@ -210,6 +214,8 @@ function fetchCatalogs(force, cb) {
       for (var k = 0; k < rawItems.length; k++) {
         var parsed = parseEntry(rawItems[k], u);
         if (!parsed) continue;
+        // The Home picker offers these by ID even before the default catalog loads.
+        if (u !== DEFAULT_CATALOG && officialLauncher(parsed.kind, parsed.id)) continue;
         var key = parsed.kind + ':' + parsed.id;
         if (!seen[key]) { seen[key] = true; items.push(parsed); }
       }
@@ -661,10 +667,10 @@ function installFromCatalog(kind, id, cb) {
   });
 }
 
-function slugOf(text, fallback) {
+function urlInstallId(kind, text) {
   var s = String(text || '').toLowerCase().replace(/\.(zip|ipk|git)$/i, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
-  if (!ID_RE.test(s)) return fallback || 'custom';
-  return s;
+  if (!ID_RE.test(s)) return 'custom';
+  return officialLauncher(kind, s) ? 'custom-' + s : s;
 }
 
 function resolveGithubDownload(repoOwner, repoName, kind, cb) {
@@ -698,7 +704,7 @@ function installFromUrl(kind, rawUrl, cb) {
   var gh = /^https:\/\/github\.com\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/i.exec(safe);
   if (gh) {
     var owner = gh[1], repoName = gh[2];
-    var id = slugOf(repoName, 'custom');
+    var id = urlInstallId(kind, repoName);
     return resolveGithubDownload(owner, repoName, kind, function (dlUrl, ver) {
       downloadAndInstall(kind, id, dlUrl, null, {
         title: repoName,
@@ -712,7 +718,7 @@ function installFromUrl(kind, rawUrl, cb) {
 
   var pathname = url.parse(safe).pathname || '';
   var base = path.basename(pathname) || 'custom';
-  var directId = slugOf(base, 'custom');
+  var directId = urlInstallId(kind, base);
   downloadAndInstall(kind, directId, safe, null, {
     title: directId,
     author: '',

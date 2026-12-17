@@ -246,12 +246,17 @@ async function communityUpdateAll(kind) {
   }
 }
 
-async function communityInstall(kind, id) {
+async function communityInstall(kind, id, fromPicker) {
   const st = commState[kind];
   const ids = commIds(kind);
   const note = q(ids.note);
   if (!st || st.busy) return;
   st.busy = true;
+  if (fromPicker) {
+    homeLauncherBusy = true;
+    st.installing = id;
+    renderHome();
+  }
   if (note) note.textContent = t('community.installing', 'Installing…');
   renderCommunity(kind);
   try {
@@ -267,8 +272,14 @@ async function communityInstall(kind, id) {
     await loadCommunity(kind, false);
   } catch (e) {
     if (note) note.textContent = e.message;
+    if (fromPicker) showErr(e.message);
   } finally {
     st.busy = false;
+    if (fromPicker) {
+      homeLauncherBusy = false;
+      st.installing = '';
+      renderHome();
+    }
     renderCommunity(kind);
   }
 }
