@@ -35,6 +35,7 @@ var hits = {};
 // Two transport stream packets: sync byte, then filler.
 var TS_BYTES = Buffer.concat([0, 1].map(function () { var b = Buffer.alloc ? Buffer.alloc(188, 0xff) : new Buffer(188); b.fill(0xff); b[0] = 0x47; return b; }));
 var goQuiet = false, goQuietRest = false;
+var secondDown = false;
 // "NEXT | HARBOUR - QUAY | Sat 05 Dec 12:10 UTC | XX: PPV 3": an event channel's name, its start in UTC.
 function eventName(start) {
   var d = new Date(start), two = function (n) { return (n < 10 ? '0' : '') + n; };
@@ -163,6 +164,19 @@ var provider = http.createServer(function (req, res) {
       '<programme start="' + fmt(t + 3600000) + '" stop="' + fmt(t + 7200000) + '" channel="hs1.uk"><title>Final Score</title></programme></tv>';
     res.writeHead(200);
     return res.end(zlib.gzipSync ? zlib.gzipSync(xml) : xml);
+  }
+  if (u === '/gaps.m3u') {
+    return res.end('#EXTM3U\n#EXTINF:-1 tvg-id="hs1.uk" group-title="Gaps",UK| Harbour Sport 1 FHD\nhttp://s.test/g1.ts\n' +
+      '#EXTINF:-1 group-title="Gaps",UK| Harbour Sport 2 FHD\nhttp://s.test/g2.ts\n');
+  }
+  if (u === '/second.xml') {
+    if (secondDown) { res.writeHead(401); return res.end('no'); }
+    var sn = Date.now(), st = function (ms) { return new Date(ms).toISOString().replace(/[-T:]/g, '').slice(0, 14) + ' +0000'; };
+    var sx = '<tv>';
+    ['HarbourSport1', 'HarbourSport2'].forEach(function (id) {
+      sx += '<channel id="' + id + '.uk"/><programme start="' + st(sn - 600000) + '" stop="' + st(sn + 3600000) + '" channel="' + id + '.uk"><title>Second ' + id + '</title></programme>';
+    });
+    res.writeHead(200); return res.end(sx + '</tv>');
   }
   if (u === '/logo.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
   if (/^\/player_api\.php/.test(u)) {
@@ -1199,6 +1213,48 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   assert.strictEqual(busSubs[1].stopped, true);
   iptv.init({ luna: null, Subscription: null, busSubscribe: null });
   done();
+});
+
+step('a second guide fills only the channels the source\'s own has nothing for, and its login or absence is not the provider\'s', function (done) {
+  var on = function (pl, n) {
+    var c = iptv.lineup().channels.filter(function (x) { return x.name === n && x.id.indexOf(pl + ':') === 0; })[0];
+    var g = c && iptv.nowNext().guide[c.id];
+    return g ? JSON.stringify(g) : '';
+  };
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', label: 'Gaps', url: base + '/gaps.m3u', guide: base + '/guide.xml.gz', extraGuide: 'ftp://x' }, function (bad) {
+    assert.equal(bad.error, 'extraGuide');
+    iptv.playlistsAction({ action: 'add', kind: 'm3u', label: 'Gaps', url: base + '/gaps.m3u', guide: base + '/guide.xml.gz', extraGuide: base + '/second.xml' }, function (r) {
+      assert.equal(r.ok, true, r.error);
+      var id = r.id;
+      assert.equal(r.playlist.hasExtraGuide, true);
+      assert.strictEqual(r.playlist.extraFilled, null, 'not read yet');
+      assert.equal(JSON.stringify(r.playlist).indexOf('second.xml'), -1, 'its address is not told, as the first one\'s is not');
+      wait(function () { return idle() && playlistOf(id).ready; }, function () {
+        iptv.setLineup({ action: 'add-group', pl: id, group: 'Gaps' }, function () {
+          wait(function () { return idle() && playlistOf(id).extraFilled !== null; }, function () {
+            assert.equal(playlistOf(id).extraFilled, 1);
+            assert.ok(/Leeds v Fulham/.test(on(id, 'UK| Harbour Sport 1 FHD')), 'the first guide\'s programme stays');
+            assert.ok(!/Second/.test(on(id, 'UK| Harbour Sport 1 FHD')));
+            assert.ok(/Second HarbourSport2/.test(on(id, 'UK| Harbour Sport 2 FHD')), 'the second fills the gap');
+            secondDown = true;
+            iptv.playlistsAction({ action: 'edit', id: id, extraGuide: base + '/second.xml' }, function () {
+              wait(function () { return idle() && playlistOf(id).extraError; }, function () {
+                assert.equal(playlistOf(id).loginRefused, false, 'a login the second guide refuses does not stop the source');
+                assert.ok(/Leeds v Fulham/.test(on(id, 'UK| Harbour Sport 1 FHD')));
+                assert.ok(/Second HarbourSport2/.test(on(id, 'UK| Harbour Sport 2 FHD')), 'what it gave before stays');
+                secondDown = false;
+                iptv.playlistsAction({ action: 'edit', id: id, extraGuide: '' }, function (off) {
+                  assert.equal(off.playlist.hasExtraGuide, false);
+                  assert.strictEqual(off.playlist.extraError, null);
+                  wait(idle, function () { iptv.playlistsAction({ action: 'remove', id: id }, function () { wait(idle, done); }); });
+                });
+              }, 20000);
+            });
+          }, 20000);
+        });
+      }, 20000);
+    });
+  });
 });
 
 provider.listen(0, '127.0.0.1', function () {

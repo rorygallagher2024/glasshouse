@@ -701,9 +701,56 @@ function marks(name) {
 }
 
 /*
+ * A channel's name as two lists write it alike: "PL| TVP KULTURA FHD", "TVP
+ * Kultura" and the guide id "TVPKultura.pl" are all "tvpkultura". Its
+ * country's prefix, marks of quality and accents are set aside, and + is
+ * spelled out, as guide ids do ("CanalPlusSport.pl").
+ */
+var COUNTRY_PREFIX = /^[\s|]*([a-z]{2})\s*[|:]\s*/;
+var NOT_COUNTRY = { tv: true, hd: true, sd: true };
+var MORE_FOLD = { a: /[\u0101\u0103\u0105]/g, c: /[\u0107\u010d]/g, d: /[\u010f\u0111]/g, e: /[\u0113\u0117\u0119\u011b]/g, g: /\u011f/g,
+  i: /[\u012b\u012f\u0131]/g, l: /[\u013a\u013e\u0142]/g, n: /[\u0144\u0148]/g, o: /[\u014d\u0151]/g, r: /[\u0155\u0159]/g,
+  s: /[\u015b\u015f\u0161\u0219]/g, t: /[\u0163\u0165\u021b]/g, u: /[\u016b\u016f\u0171\u0173]/g, z: /[\u017a\u017c\u017e]/g };
+function sameCountry(cc) { return cc === 'gb' ? 'uk' : cc; }
+function looseName(name) {
+  var s = markText(String(name || '').replace(/&amp;/g, '&')), m = COUNTRY_PREFIX.exec(s);
+  if (m && !NOT_COUNTRY[m[1]]) s = s.slice(m[0].length); else m = null;
+  s = fold(s);
+  for (var k in MORE_FOLD) if (MORE_FOLD.hasOwnProperty(k)) s = s.replace(MORE_FOLD[k], k);
+  s = s.replace(/(^|[^a-z0-9])(?:full ?hd|[uf]?hd|sd|[48]k|raw|hevc|[hx]\.?265)(?![a-z0-9])/g, '$1').replace(/\+/g, 'plus').replace(/[^a-z0-9]+/g, '');
+  return { key: s.length > 1 ? s : '', country: m ? sameCountry(m[1]) : '' };
+}
+// A guide id, whose country is its ending: "TVPKultura.pl".
+function looseId(id) {
+  var m = /^(.+)\.([a-z]{2})$/i.exec(String(id || '')), tail = m ? m[2].toLowerCase() : '';
+  if (!m || NOT_COUNTRY[tail]) return looseName(id);
+  return { key: looseName(m[1]).key, country: sameCountry(tail) };
+}
+// What a channel of the lineup may be found by in guide.byLoose: its name, then its guide id.
+function looseKeys(w) {
+  var n = looseName(w.name), i = looseId(w.epgId), country = n.country || i.country;
+  return { country: country, keys: [n.key, i.key].filter(function (k, at, all) { return k && all.indexOf(k) === at; }) };
+}
+/*
+ * Of the guide's channels of one loose name, [{ id, country }]: the first of
+ * the channel's own country, where that is known (a guide may list "TVP 1"
+ * and "TVP 1 HD" apart); else the only one there is, never another country's.
+ */
+function pickLoose(list, country) {
+  if (!list) return null;
+  if (country) {
+    for (var i = 0; i < list.length; i++) if (list[i].country === country) return list[i].id;
+    list = list.filter(function (c) { return !c.country; });
+  }
+  return list.length === 1 ? list[0].id : null;
+}
+
+/*
  * Which guide channel each wanted channel takes: its epgId exactly, then a
- * normalised id or display name only where exactly one guide channel has it.
- * wanted: [{ key, epgId, name }]; guide: { ids: {id: true}, byNorm: {norm: [ids]} }.
+ * normalised id or display name only where exactly one guide channel has it,
+ * then its loose name (pickLoose).
+ * wanted: [{ key, epgId, name }]; guide: { ids: {id: true}, byNorm: {norm: [ids]},
+ * byLoose: {name: [{ id, country }]} }.
  */
 function matchGuide(wanted, guide) {
   var out = {};
@@ -713,6 +760,12 @@ function matchGuide(wanted, guide) {
     for (var i = 0; i < tries.length; i++) {
       var hit = tries[i] && guide.byNorm[tries[i]];
       if (hit && hit.length === 1) { out[w.key] = hit[0]; return; }
+    }
+    if (!guide.byLoose) return;
+    var loose = looseKeys(w);
+    for (var j = 0; j < loose.keys.length; j++) {
+      var id = pickLoose(guide.byLoose[loose.keys[j]], loose.country);
+      if (id) { out[w.key] = id; return; }
     }
   });
   return out;
@@ -815,6 +868,9 @@ module.exports = {
   MARKS: QUALITIES.concat(EXTRA_MARKS),
   eventOf: eventOf,
   matchGuide: matchGuide,
+  looseName: looseName,
+  looseId: looseId,
+  looseKeys: looseKeys,
   urlDigest: urlDigest,
   entryHint: entryHint,
   carryKeys: carryKeys,

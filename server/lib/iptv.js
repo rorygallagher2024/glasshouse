@@ -578,12 +578,13 @@ function sourceOf(p) {
  * Where the guide comes from: the owner's link, else the playlist's own. An
  * Xtream login has its whole guide as XMLTV too, read every six hours once
  * the lineup goes beyond the favourites, whose short EPG (a request a
- * channel) is read every half hour.
+ * channel) is read every half hour. With an extra guide, the source's own is
+ * read whole for the favourites too, as what it lacks is what that one fills.
  */
 function guideUrls(p) {
   var out = [];
   if (p.guide) out.push(p.guide);
-  if (!p.guide && p.kind === 'xtream' && p.server && lineupOf(p.id).some(function (c) { return !c.fav; })) {
+  if (!p.guide && p.kind === 'xtream' && p.server && lineupOf(p.id).some(function (c) { return !c.fav || !!p.extraGuide; })) {
     out.push(p.server + '/xmltv.php?username=' + encodeURIComponent(p.user) + '&password=' + encodeURIComponent(p.pass));
   }
   var cur = current[p.id] || {};
@@ -596,6 +597,9 @@ function guideUrls(p) {
   }
   return out;
 }
+
+// Whether a guide is read for it on the schedule: its own, the owner's or the extra one.
+function readsGuide(p) { return !!p.extraGuide || guideUrls(p).length > 0; }
 
 function hasEpg(p) {
   var added = cache.added[p.id];
@@ -642,7 +646,8 @@ function makeJob(type, p) {
     if (type === 'guide') {
       job.channels = inLineup.map(asJob);
       job.urls = guideUrls(p);
-      if (!job.urls.length) return null;
+      if (p.extraGuide) job.extraUrls = [p.extraGuide];
+      if (!job.urls.length && !job.extraUrls) return null;
     } else {
       if (p.kind !== 'xtream' && p.kind !== 'enigma2') return null;
       if (p.kind === 'enigma2') {
@@ -653,6 +658,7 @@ function makeJob(type, p) {
         job.carry = inLineup.filter(function (c) { return !c.fav; }).map(function (c) { return c.key; });
       }
       job.source = sourceOf(p);
+      job.extra = !!p.extraGuide;
     }
     if (!job.channels.length) return null;
   } else if (type === 'nownext') {
@@ -816,6 +822,7 @@ function finished(job, err, result, item) {
       // A refused login stops every job for it until the owner edits or
       // refreshes: panels block an address after repeated failures.
       if (err.code === 'login') p.loginRefused = true;
+      if (err.code === 'extra-guide') p.state.extraGuide = { error: err.code };
     }
     saveConfig();
     return changed();
@@ -866,14 +873,19 @@ function finished(job, err, result, item) {
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
     var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
-    if (newChannels || !cur.guide) {
+    // An edited source's too, as its guide link may be new.
+    if (newChannels || !cur.guide || !p.due.guide) {
       if (hasEpg(p)) enqueue('epg', p.id);
-      if (guideUrls(p).length) enqueue('guide', p.id);
+      if (readsGuide(p)) enqueue('guide', p.id);
     }
   } else if (job.type === 'guide' || job.type === 'epg') {
     p.state.guide = { ok: t, step: 0, error: null, source: job.type };
     p.due.epg = t + (p.kind === 'enigma2' ? ENIGMA2_EPG_EVERY_MS : EPG_EVERY_MS);
-    if (job.type === 'guide' || !guideUrls(p).length) p.due.guide = t + GUIDE_EVERY_MS;
+    // Its own guide did not answer and the extra one did: that one again within the hour.
+    if (job.type === 'guide' || !readsGuide(p)) p.due.guide = t + (result && result.mainError ? HOUR : GUIDE_EVERY_MS);
+    if (job.type === 'guide' && job.extraUrls) {
+      p.state.extraGuide = result && result.extraError ? { error: result.extraError } : { filled: result && result.filled || 0 };
+    }
   }
   try { saveConfig(); } catch (e) { console.error('iptv: could not save its settings: ' + (e.code || e.message)); }
   refreshCache(p.id);
@@ -975,7 +987,7 @@ function tick() {
     var selecting = (running.background && running.background.job.type === 'select' && running.background.job.pl === p.id) ||
       queue.some(function (q) { return q.type === 'select' && q.pl === p.id; });
     if (added.logosLeft > 0 && !selecting && cur.selGeneration === selection.generation && t - (selectStarted[p.id] || 0) > MINUTE) enqueue('select', p.id);
-    if (guideUrls(p).length && (!due.guide || t >= due.guide)) enqueue('guide', p.id);
+    if (readsGuide(p) && (!due.guide || t >= due.guide)) enqueue('guide', p.id);
     if (hasEpg(p) && (!due.epg || t >= due.epg)) enqueue('epg', p.id);
     var nn = cache.nownext[p.id];
     if (cur.guide && (!nn || nn.to - t < HOUR)) enqueue('nownext', p.id);
@@ -1171,6 +1183,10 @@ function publicPlaylist(p) {
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     hasGuideLink: !!p.guide,
+    hasExtraGuide: !!p.extraGuide,
+    // How many channels it gave a guide, null before it was read; and why it could not be.
+    extraFilled: p.extraGuide && st.extraGuide && typeof st.extraGuide.filled === 'number' ? st.extraGuide.filled : null,
+    extraError: p.extraGuide && st.extraGuide && st.extraGuide.error || null,
     channels: meta ? meta.channels : null,
     groups: meta ? meta.groupsTotal : null,
     headers: meta ? meta.headers : 0,
@@ -1294,6 +1310,12 @@ function playlistsAction(body, cb) {
       next.guide = body.guide === '' || body.guide === null ? '' : httpUrl(body.guide);
       if (body.guide && !next.guide) return cb({ ok: false, error: 'guide' });
     } else next.guide = p ? p.guide || '' : '';
+    // A second guide, for the channels the first has nothing for. A tuner's own covers every channel it has.
+    if (kind === 'm3u' || kind === 'xtream') {
+      next.extraGuide = body.extraGuide === undefined ? p && p.extraGuide || '' : body.extraGuide ? httpUrl(body.extraGuide) : '';
+      if (body.extraGuide && !next.extraGuide) return cb({ ok: false, error: 'extraGuide' });
+      if (body.extraGuide !== undefined) delete next.state.extraGuide;
+    }
     if (p) {
       config.playlists[config.playlists.indexOf(p)] = next;
       queue = queue.filter(function (q) { return q.pl !== next.id; });

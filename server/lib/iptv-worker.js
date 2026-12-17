@@ -1190,6 +1190,19 @@ function carryGuide(prevGuide, out, keys, progs, now) {
   return carried;
 }
 
+// Whether a published guide has something on now or to come for a channel.
+function aheadIn(guideDir, key, now) {
+  if (!guideDir || !/^[a-z][0-9a-z]{1,24}$/.test(key)) return false;
+  var dir = path.join(guideDir, 'schedule', key), days = [];
+  try { days = fs.readdirSync(dir); } catch (e) { return false; }
+  // A programme is filed under the day it starts.
+  var first = utcDay(now - DAY_MS);
+  return days.some(function (d) {
+    if (!/^\d{8}\.json$/.test(d) || d.slice(0, 8) < first) return false;
+    try { return JSON.parse(fs.readFileSync(path.join(dir, d), 'utf8')).some(function (p) { return p[1] > now; }); } catch (e) { return false; }
+  });
+}
+
 // Past programmes kept for a channel: enough for one every quarter of an hour.
 function pastCap(backMs) { return Math.ceil(backMs / 900000) + 2; }
 
@@ -1249,23 +1262,44 @@ function guideJob(cb) {
    * the address is asked for without it. A link found in a playlist never
    * has one: iptv.js leaves those out.
    */
-  var urls = (job.urls || []).map(guideLogin).filter(function (g) { return parse.safeDerivedUrl(g.url); }).slice(0, 4);
+  var safe = function (g) { return parse.safeDerivedUrl(g.url); };
+  var urls = (job.urls || []).map(guideLogin).filter(safe).slice(0, 4), mains = urls.length;
+  // Read last, and only for the channels the others have nothing to come for.
+  urls = urls.concat((job.extraUrls || []).map(guideLogin).filter(safe).slice(0, 1));
   if (!urls.length) return cb(fail('no-guide'));
   /*
    * Only guide channels that could match an added one are kept: a guide can
    * list 100,000 channels, and indexing all of them by name ran a 64 MB heap
    * out of memory on a 200 MB guide.
    */
-  var guideIds = { ids: {}, byNorm: {} };
-  var wantedIds = {}, wantedNorms = {};
-  wanted.forEach(function (w) {
-    if (w.epgId) wantedIds[w.epgId] = true;
-    [parse.normalise(w.epgId), parse.normalise(w.name)].forEach(function (n) { if (n) wantedNorms[n] = true; });
-  });
-  var map = null, byGuide = {}, matched = 0, anyOk = false, lastErr = null, i = 0;
+  var asked = wanted, guideIds, wantedIds, wantedNorms, wantedLoose;
+  function ask(list) {
+    asked = list;
+    guideIds = { ids: {}, byNorm: {}, byLoose: {} };
+    wantedIds = {}; wantedNorms = {}; wantedLoose = {};
+    list.forEach(function (w) {
+      if (w.epgId) wantedIds[w.epgId] = true;
+      [parse.normalise(w.epgId), parse.normalise(w.name)].forEach(function (n) { if (n) wantedNorms[n] = true; });
+      parse.looseKeys(w).keys.forEach(function (n) { wantedLoose[n] = true; });
+    });
+  }
+  ask(wanted);
+  /*
+   * The channels left for the extra guide. Where the source's own guide did
+   * not answer, one whose last guide still has something to come keeps that.
+   */
+  function gaps() {
+    return wanted.filter(function (w) {
+      if (progs[w.key].some(function (p) { return p.stop === null ? p.start > now : p.stop > now; })) return false;
+      return anyOk || !mains || !aheadIn(job.prevGuide, w.key, now);
+    });
+  }
+  var filled = 0, extraErr = null, mainErr = null;
+  var map = null, byGuide = {}, matched = 0, anyOk = false, i = 0;
+  var lastErr = /** @type {any} */ (null);
   var dirty = true, sourceStarts = {};
   function resolve() {
-    var next = parse.matchGuide(wanted, guideIds);
+    var next = parse.matchGuide(asked, guideIds);
     if (map) {
       // Drop programmes from this feed if a later channel changes the match.
       Object.keys(map).forEach(function (k) {
@@ -1276,7 +1310,7 @@ function guideJob(cb) {
     dirty = false;
     byGuide = {};
     Object.keys(map).forEach(function (k) { (byGuide[map[k]] = byGuide[map[k]] || []).push(k); });
-    matched = Object.keys(map).length;
+    if (i <= mains) matched = Object.keys(map).length;
   }
   (function nextUrl() {
     if (i >= urls.length) {
@@ -1290,10 +1324,23 @@ function guideJob(cb) {
         keepEarlier(progs, job.prevGuide, now, {}, archived);
         archived.forEach(function (k) { progs[k] = tidy(progs[k], 0); });
       }
-      var none = Object.keys(progs).filter(function (k) { return !progs[k].length; });
+      // Those the extra guide was to fill and could not be read for keep what it last gave them.
+      var unfilled = {};
+      if (extraErr) asked.forEach(function (w) { unfilled[w.key] = true; });
+      var none = Object.keys(progs).filter(function (k) { return !progs[k].length || unfilled[k]; });
       var carried = carryGuide(job.prevGuide, job.tmp, none, progs, now);
       writeSchedule(job.tmp, progs, now, carried);
-      return cb(null, { matched: matched, channels: wanted.length, carried: Object.keys(carried).length });
+      return cb(null, { matched: matched, channels: wanted.length, carried: Object.keys(carried).length,
+        filled: filled, extraError: extraErr, mainError: mainErr });
+    }
+    var extra = i >= mains;
+    if (extra) {
+      // A login the provider refuses stops here, as it does with no extra guide.
+      if (!anyOk && lastErr && lastErr.code === 'login') return cb(lastErr);
+      if (!anyOk && lastErr) mainErr = lastErr.code;
+      var left = gaps();
+      if (!left.length) { i++; return nextUrl(); }
+      ask(left);
     }
     var g = urls[i++];
     map = null;
@@ -1317,6 +1364,15 @@ function guideJob(cb) {
           dirty = true;
         }
       });
+      var own = parse.looseId(c.id), took = {};
+      [own].concat(c.names.map(parse.looseName)).forEach(function (n) {
+        if (!n.key || took[n.key] || !wantedLoose[n.key]) return;
+        took[n.key] = true;
+        var l = guideIds.byLoose[n.key] = guideIds.byLoose[n.key] || [];
+        if (l.length >= 24 || l.some(function (x) { return x.id === c.id; })) return;
+        l.push({ id: c.id, country: own.country || n.country });
+        dirty = true;
+      });
     }, function (p) {
       if (dirty) resolve();
       var keys = byGuide[p.channel];
@@ -1334,9 +1390,17 @@ function guideJob(cb) {
       });
     });
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
+      if (err && extra) {
+        // Its refused login is not the provider's, which would be left alone for it.
+        extraErr = err.code;
+        asked.forEach(function (w) { progs[w.key].length = sourceStarts[w.key]; });
+        if (!lastErr) { lastErr = fail('extra-guide'); lastErr.status = err.status; }
+        return nextUrl();
+      }
       if (err) { lastErr = err; return nextUrl(); }
       if (dirty) resolve();
       anyOk = true;
+      if (extra) filled = asked.filter(function (w) { return progs[w.key].length > sourceStarts[w.key]; }).length;
       say({ progress: { guide: i, programmes: reader.programmes } });
       nextUrl();
     });
@@ -1359,6 +1423,8 @@ function epgJob(cb) {
       Object.keys(progs).forEach(function (k) { progs[k] = tidy(progs[k], 0); });
       // The rest of the lineup keeps what the XMLTV guide gave it.
       var others = (job.carry || []).filter(function (k) { return !progs.hasOwnProperty(k); });
+      // A favourite the provider has nothing for keeps what the extra guide gave it.
+      if (job.extra) others = others.concat(Object.keys(progs).filter(function (k) { return !progs[k].some(function (p) { return p.stop > now; }); }));
       var carried = carryGuide(job.prevGuide, job.tmp, others, progs, now);
       writeSchedule(job.tmp, progs, now, carried);
       return cb(null, { channels: okCount, carried: Object.keys(carried).length });
