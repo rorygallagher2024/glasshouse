@@ -1948,9 +1948,16 @@
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="appearance" onclick="setHomeSubView('appearance')" data-t="home.sub.appearance">Appearance &amp; wallpaper</button>
     <button type="button" class="subtab" role="tab" aria-selected="false" tabindex="-1" data-home-view="behavior" onclick="setHomeSubView('behavior')" data-t="home.sub.behavior">Behavior &amp; startup</button>
   </div>
-  <div class="home-group" id="home-g-bar">
+  <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
   <div class="prot-table home-custom-table">
+    <div class="prot-row" id="home-floating-row" hidden>
+      <div class="prot-main">
+        <div class="prot-title" data-t="home.bar.floating">Floating bars</div>
+        <div class="prot-desc" data-t="home.bar.floatingDesc">Use a floating dock for Glasshouse Bar and the Home Assistant bar.</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-floating" onclick="homeSaveLayout({ floatingBars: !homeLayout.floatingBars })">&mdash;</button></div>
+    </div>
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-clock-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.bar.clock">Clock</div>

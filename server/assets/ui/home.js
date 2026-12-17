@@ -346,7 +346,7 @@ function renderHomeCustom(autoVal) {
   }
   if (layout && (!lg || inPlace)) layout.hidden = true;
   const more = q('home-more');
-  if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || (layout && !layout.hidden) || (tiles && !tiles.hidden));
+  if (box) box.hidden = !(st.haBarAvailable || st.bar?.byKey || glasshouseOn || (more && !more.hidden) || (layout && !layout.hidden) || (tiles && !tiles.hidden));
   renderHomePresets(st, glasshouseOn);
   syncHomeSubView();
 }
@@ -714,6 +714,13 @@ function renderHome() {
     alt.disabled = !homeWritable();
   }
   const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
+  const floating = q('home-floating');
+  if (floating) {
+    q('home-floating-row').hidden = !st.layout || !(barUsed || st.bar?.byKey || st.haBarAvailable);
+    const on = !!st.layout?.floatingBars;
+    updateToggle(floating, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    floating.disabled = !homeWritable();
+  }
   const barClockRow = q('home-bar-clock-row');
   if (barClockRow) barClockRow.hidden = !barUsed;
   const barClockBtn = q('home-bar-clock');

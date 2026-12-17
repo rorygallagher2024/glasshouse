@@ -82,6 +82,46 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
 /* The entity card (ha-card.css) over a darker screen. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
+
+/* The dock stays still while the same composited row moves inside it. */
+.floating #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.floating #row{left:32px;top:26px}
+.floating #clock{font-size:36px;text-shadow:0 2px 5px #000}
+
+.floating #bar{height:252px}
+.floating #head{bottom:334px;-webkit-align-items:center;align-items:center}
+.floating #hint{font-size:24px;color:#fff;letter-spacing:0;background:rgba(8,14,23,.86);border-radius:16px;padding:10px 18px;margin-right:32px}
+.floating #hint:empty{padding:0}
+.floating #clock{white-space:nowrap}
+.floating .tile{background:#252e39;border-color:rgba(255,255,255,.08);border-radius:29px;color:white;padding:17px 18px}
+.floating .tile.active{background:linear-gradient(135deg,#193d36,#1d2930)}
+.floating .tile.active.dom-light{background:linear-gradient(135deg,#493722,#262831)}
+.floating .tile.active.dom-climate{background:linear-gradient(135deg,#1b4058,#202935)}
+.floating .tile.active.dom-cover{background:linear-gradient(135deg,#393452,#262939)}
+.floating .tile.err{background:#432329}
+.floating .tile.flash{background:#194c37}
+.floating .tile .ico{width:50px;height:50px;border-radius:25px;background:transparent;color:#dae2ee}
+.floating .tile .ico svg{width:37px;height:37px}
+.floating .tile .nm{font-weight:600;font-size:25px;margin-top:12px}
+.floating .tile .val{color:#d0d9e6;font-size:23px;font-weight:600;margin-top:2px}
+.floating .tile .sub{margin-top:1px;color:#becada}
+.floating .tile.active .ico,.floating .tile.active .val{color:#81efd1}
+.floating .tile.active.dom-climate .ico,.floating .tile.active.dom-climate .val{color:#8fdfff}
+.floating .tile.active.dom-light .ico,.floating .tile.active.dom-light .val{color:#ffdb94}
+.floating .tile.active.dom-cover .ico,.floating .tile.active.dom-cover .val{color:#c2c0ff}
+.floating .tile .meter{height:7px;bottom:11px;left:18px;right:18px}
+.floating .tile.dom-cover .meter-fill{background:#b4adff}
+.floating #row .tile.focus{background:#fafbfd;color:#101820;border-color:white;-webkit-transform:scale(1.04);transform:scale(1.04)}
+.floating #row .tile.focus .ico{background:#243143;color:#fff}
+.floating #row .tile.focus .val{color:#2c4053}
+.floating #row .tile.focus .sub{color:#4f6071}
+.floating #row .tile.focus.active.dom-light .ico{background:#493722;color:#ffdb94!important}
+.floating #row .tile.focus.active.dom-climate .ico{background:#1b4058;color:#8fdfff}
+.floating #row .tile.focus.active.dom-cover .ico{background:#393452;color:#c2c0ff}
+.floating #row .tile.focus.dom-cover .meter-fill{background:#594db2}
+.floating #row .tile.focus.err .ico{background:#772333}
+.floating .tile .step-btn,.floating .tile .color-btn{background:#e5eaf1;padding:7px 9px}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=2">
@@ -89,8 +129,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <body>
 <div id="shade"></div>
 <section id="haCard" role="dialog" aria-modal="true"></section>
-<div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
-<div id="bar"><div id="row"></div></div>
+<div id="shell"><div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
+<div id="bar"><div id="row"></div></div></div>
 <script src="/assets/ha-card.js?r=2"></script>
 <script>
 /*
@@ -356,11 +396,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + inner + '</div>';
   }
   // All entity tiles have the same fixed width. Only the empty message is wider.
+  var floating = false;
   var tileWidth = 0, tileStep = 0, maxShift = 0;
   function measureRow(nodes) {
     tileWidth = nodes.length ? nodes[0].offsetWidth : 0;
     tileStep = nodes.length > 1 ? nodes[1].offsetLeft - nodes[0].offsetLeft : 0;
-    maxShift = Math.max(0, tileStep * (nodes.length - 1) + tileWidth - ROOM);
+    var total = tileStep * (nodes.length - 1) + tileWidth;
+    maxShift = Math.max(0, total - ROOM);
+    var side = Math.round((1920 - Math.min(ROOM, total)) / 2);
+    $('bar').style.left = $('bar').style.right = floating ? (side - 32) + 'px' : '';
+    $('head').style.left = $('head').style.right = floating ? Math.min(360, Math.max(96, side - 20)) + 'px' : '';
   }
   function scrollTo(next) {
     next = Math.max(0, Math.min(maxShift, next));
@@ -519,6 +564,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
         return;
+      }
+      if (floating !== !!j.floatingBars) {
+        floating = !!j.floatingBars;
+        $('shell').className = floating ? 'floating' : '';
+        if ($('row').childNodes.length) measureRow($('row').childNodes);
       }
       useHour12 = !!j.hour12;
       showClock = j.showClock !== false;

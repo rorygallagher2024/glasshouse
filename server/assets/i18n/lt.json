@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Slankiosios juostos"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Rodyti „Glasshouse Bar“ ir „Home Assistant“ juostas kaip slankiuosius skydelius."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Paleidyklės fonas"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Pasirinkti paveikslėlį"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Vientisa spalva"},

@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Barres flottantes"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Afficher Glasshouse Bar et la barre Home Assistant sous forme de panneaux flottants."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Fond d’écran du lanceur"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Choisir une image"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Couleur unie"},

@@ -2729,6 +2729,9 @@ span.pic-tick{cursor:default}
 #home-more.for-launcher .home-row-move{display:none}
 #home-custom.lg-home .home-gh-row:not(.home-bar-row),
 #home-custom.lg-home:not(.for-bar) .home-bar-row{display:none}
+#home-g-bar .prot-desc{color:var(--w80)}
+#home-g-bar .prot-main{flex:0 1 650px}
+#home-g-bar .prot-row{justify-content:flex-start}
 #home-launcher-wall:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:14px 20px}
 #home-launcher-wall-preview{width:192px;max-width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--edge)}
 #home-launcher-wall .prot-main{flex:1 1 300px;min-width:0}

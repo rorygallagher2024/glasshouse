@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Kelluvat palkit"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Näytä Glasshouse Bar ja Home Assistant -palkki kelluvina palkkeina."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Käynnistimen taustakuva"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Valitse kuva"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Yksivärinen"},

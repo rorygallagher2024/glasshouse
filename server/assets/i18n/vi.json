@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Thanh nổi"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Hiển thị Glasshouse Bar và thanh Home Assistant dưới dạng bảng nổi."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Hình nền trình khởi chạy"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Chọn ảnh"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Màu đơn sắc"},

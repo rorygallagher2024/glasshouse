@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "الأشرطة العائمة"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "استخدم شريطًا عائمًا لكل من شريط Glasshouse وشريط Home Assistant."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "خلفية المشغّل"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "اختيار صورة"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "لون موحّد"},

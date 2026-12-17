@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Plutajuće trake"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Prikaži Glasshouse Bar i traku Home Assistant kao plutajuće panele."},
   "adv.alwaysReady": {
     "text": "Uvek spreman",
     "from": "Always Ready"

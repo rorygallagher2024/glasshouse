@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Lebegő sávok"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "A Glasshouse Bar és a Home Assistant sáv megjelenítése lebegő panelként."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Az indító háttérképe"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Kép kiválasztása"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Egyszínű"},

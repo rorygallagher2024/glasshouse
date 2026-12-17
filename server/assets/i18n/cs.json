@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Plovoucí lišty"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Zobrazit lišty Glasshouse Bar a Home Assistant jako plovoucí panely."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Tapeta spouštěče"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Vybrat obrázek"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Jednolitá barva"},
