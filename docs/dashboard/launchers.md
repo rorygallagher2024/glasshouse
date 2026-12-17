@@ -8,6 +8,8 @@ Go to **Home → Launchers** and select a card to switch launchers.
 
 **Prism 3D**, **Solstice** and **Meridian** are official Glasshouse launchers available as optional downloads. Select **Download** to install one without changing the current launcher. Select its card again to use it. Open **Community** to update or remove it.
 
+![Official launcher downloads under Choose your launcher](../screenshots/official-launchers.jpg)
+
 | Launcher | How it works | Availability |
 | :--- | :--- | :--- |
 | **LG Home** | Restores LG's built-in Home screen (`com.webos.app.home`) and hands the Home key back to it. | Every TV |

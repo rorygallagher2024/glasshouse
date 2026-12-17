@@ -3706,7 +3706,8 @@ async function visitHomeLauncher(browser, base, problems) {
       problems.push('Home launcher: unexpected download ' + request.url());
     }
     if (++downloads === 1) return route.fulfill({ json: { ok: false, error: 'Test download failed' } });
-    kept.push({ id: 'community-prism-3d', title: 'Prism 3D', source: 'community', version: '1.0.0' });
+    kept.push({ id: 'community-prism-3d', title: 'Prism 3D', source: 'community', version: '1.0.0',
+      sourceUrl: 'https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/prism-3d' });
     await route.fulfill({ json: { ok: true } });
   });
   const keptRow = title => page.locator('#home-launchers .prot-row', { hasText: title });
@@ -3727,7 +3728,9 @@ async function visitHomeLauncher(browser, base, problems) {
     await download.click();
     await page.locator('#err', { hasText: 'Test download failed' }).waitFor();
     await download.click();
-    await page.locator('[data-home-launcher="community-prism-3d"]:enabled').waitFor();
+    const prism = page.locator('[data-home-launcher="community-prism-3d"]:enabled');
+    await prism.waitFor();
+    if (!/Official · v1.0.0/.test(await prism.innerText())) problems.push('Home launcher: missing official label or version after download');
     if (downloads !== 2 || sent.length || !await marked('home-switch') || await page.locator('#home-mode-btns .ss-name', { hasText: 'Prism 3D' }).count() !== 1) {
       problems.push('Home launcher: retry should install one Prism 3D card and keep Glasshouse Home selected');
     }

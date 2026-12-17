@@ -340,6 +340,17 @@ run([
     });
   },
   function (next) {
+    var url = 'https://example.test/meridian.zip';
+    dlMap[url] = launcherZip;
+    catalog.installFromUrl('launcher', url, function (r) {
+      assert.strictEqual(r.localId, 'community-custom-meridian', r.error);
+      catalog.remove('launcher', 'custom-meridian', function (removed) {
+        assert.strictEqual(removed.ok, true);
+        next();
+      });
+    });
+  },
+  function (next) {
     // Unlisted GitHub repository URL validates QML and installs when sideloading is on.
     var badZipUrl = 'https://example.test/bad-qml.zip';
     dlMap[badZipUrl] = badQmlZip;

@@ -829,21 +829,26 @@ function renderHome() {
     ];
     const installed = new Map(commLaunchers.map(l => [l.id, l]));
     if (!unavailable) official.forEach(info => {
-      addCard(info, true);
-      installed.delete(info.id);
+      const local = installed.get(info.id);
+      // Older URL installs could share an official ID. Keep their own title and artwork.
+      const source = 'https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/' + info.id.slice('community-'.length);
+      if (!local || local.sourceUrl === source) {
+        addCard(local, info);
+        installed.delete(info.id);
+      }
     });
-    installed.forEach(l => addCard(l, false));
+    installed.forEach(l => addCard(l));
 
-    function addCard(l, isOfficial) {
-      const local = installed.get(l.id);
+    function addCard(local, officialInfo) {
+      const l = officialInfo || local;
       const download = !local;
       const slug = l.id.slice('community-'.length);
       const cached = homeCommCache[slug] || {};
-      const prev = isOfficial ? '/assets/launcher-previews/' + slug + '.webp' : l.preview || cached.previewUrl || '';
+      const prev = officialInfo ? '/assets/launcher-previews/' + slug + '.webp' : l.preview || cached.previewUrl || '';
       const desc = l.description || cached.description || t('home.communityCardFallback', 'Installed community launcher.');
       const upd = cached.updateVersion || '';
       const metaParts = [];
-      if (isOfficial) metaParts.push(t('home.official', 'Official'));
+      if (officialInfo) metaParts.push(t('home.official', 'Official'));
       else if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
       if (local && local.version) metaParts.push('v' + local.version);
       const on = chosenId === l.id;
