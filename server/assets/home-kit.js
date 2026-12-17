@@ -162,6 +162,23 @@
 
   var KINDS = { app: 'app', input: 'dev', channel: 'ch' };
 
+  // The IPTV lineup as iptv.channels() gives it: missing channels left out,
+  // and no lineup at all (Glasshouse without IPTV) an empty one.
+  function iptvLineup(cb) {
+    request('GET', '/api/iptv/lineup', null, function (err, r) {
+      if (err) return r && r.error === 'not found' ? cb(null, { channels: [], favourites: [] }) : cb(err, null);
+      var list = [];
+      for (var i = 0; i < (r.channels || []).length; i++) {
+        var c = r.channels[i];
+        if (!c || c.missing) continue;
+        list.push({ id: c.id, number: c.number || '', title: c.name || '', group: c.group || '', logo: c.logo || null,
+          favourite: c.fav === true, radio: c.radio === true, locked: c.locked === true,
+          playable: !c.unplayable && !c.pending });
+      }
+      cb(null, { channels: list, favourites: r.favourites || [] });
+    });
+  }
+
   /** @type {any} */ (window).Glasshouse = {
     version: 5,
 
@@ -230,11 +247,46 @@
       });
     },
 
-    // kind: 'app', 'input' or 'channel', with an id from catalogue() or channels().
+    /*
+     * kind: 'app', 'input' or 'channel', with an id from catalogue() or
+     * channels(), or 'iptv' with one from iptv.channels(). An IPTV channel
+     * plays in the Glasshouse IPTV app, which asks for the PIN where one is locked.
+     */
     open: function (kind, id, cb) {
       cb = done(cb);
-      if (!KINDS[kind]) return cb(new Error('kind must be app, input or channel'));
+      if (kind === 'iptv') {
+        return request('POST', '/api/iptv/play', { id: String(id) }, function (err) { cb(err || null); });
+      }
+      if (!KINDS[kind]) return cb(new Error('kind must be app, input, channel or iptv'));
       request('POST', '/api/home/open', { kind: KINDS[kind], id: String(id) }, function (err) { cb(err || null); });
+    },
+
+    /*
+     * IPTV, as set up on the dashboard's IPTV tab. channels(cb) answers the
+     * lineup in its numbered order, favourites(cb) the starred channels in the
+     * order of Home's IPTV row, each as { id, number, title, group, logo,
+     * favourite, radio, locked, playable }, and an empty list without IPTV.
+     * guide(cb) opens the IPTV guide.
+     */
+    iptv: {
+      channels: function (cb) {
+        cb = done(cb);
+        iptvLineup(function (err, lu) { cb(err, lu ? lu.channels : []); });
+      },
+      favourites: function (cb) {
+        cb = done(cb);
+        iptvLineup(function (err, lu) {
+          if (err) return cb(err, []);
+          var byId = {}, out = [];
+          for (var i = 0; i < lu.channels.length; i++) byId[lu.channels[i].id] = lu.channels[i];
+          for (var j = 0; j < lu.favourites.length; j++) if (byId[lu.favourites[j]]) out.push(byId[lu.favourites[j]]);
+          cb(null, out);
+        });
+      },
+      guide: function (cb) {
+        cb = done(cb);
+        request('POST', '/api/iptv/open', {}, function (err) { cb(err || null); });
+      }
     },
 
     // LG's Home, until something else is opened or Home is pressed again.
