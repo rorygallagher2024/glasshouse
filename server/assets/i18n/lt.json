@@ -1886,6 +1886,7 @@
  "home.tvm.said.restored": {"text": "Grąžinta teikėjo pavadinimų: {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Vaizdo kokybė", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Bet kokia kokybė", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Garso kokybė", "from": "Sound quality"},
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Pridėti visą grupę"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Kanalai, kuriuos teikėjas vėliau pridės į grupę, taip pat bus pridėti"},
  "home.tvm.addShownN": {"from": "Add the {n} shown", "text": "Pridėti rodomus ({n})"},

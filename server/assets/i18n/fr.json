@@ -1244,6 +1244,7 @@
  "home.tvm.said.restored": {"text": "Noms du fournisseur rétablis : {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Qualité d’image", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Toutes les qualités", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Qualité du son", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "TV", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"from": "Add all {n}", "text": "Ajouter les {n}"},

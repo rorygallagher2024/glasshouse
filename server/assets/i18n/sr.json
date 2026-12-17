@@ -7492,6 +7492,10 @@
     "text": "Bilo koji kvalitet",
     "from": "Any quality"
   },
+  "home.tvm.soundQuality": {
+    "text": "Квалитет звука",
+    "from": "Sound quality"
+  },
   "home.tvm.addGroup": {
     "text": "Dodaj celu grupu",
     "from": "Add the whole group"

@@ -701,6 +701,21 @@ function marks(name) {
 }
 
 /*
+ * A radio station's sound format from Radio Browser's codec: 'mp3', 'aac'
+ * (AAC+ too), 'ogg' or 'flac', or '' where it is unknown or another. A
+ * station with a picture has two ("AAC,H.264"): the sound is the first.
+ */
+var CODECS = ['mp3', 'aac', 'ogg', 'flac'];
+function codec(s) {
+  var c = String(s || '').split(',')[0].replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return CODECS.indexOf(c) === -1 ? '' : c;
+}
+// The marks to filter a station by: its format, and 'hq' from 192 kbps up.
+function soundMarks(format, bitrate) {
+  return (format ? [format] : []).concat(bitrate >= 192 ? ['hq'] : []);
+}
+
+/*
  * Which guide channel each wanted channel takes: its epgId exactly, then a
  * normalised id or display name only where exactly one guide channel has it.
  * wanted: [{ key, epgId, name }]; guide: { ids: {id: true}, byNorm: {norm: [ids]} }.
@@ -812,7 +827,9 @@ module.exports = {
   fold: fold,
   quality: quality,
   marks: marks,
-  MARKS: QUALITIES.concat(EXTRA_MARKS),
+  MARKS: QUALITIES.concat(EXTRA_MARKS, CODECS, ['hq']),
+  codec: codec,
+  soundMarks: soundMarks,
   eventOf: eventOf,
   matchGuide: matchGuide,
   urlDigest: urlDigest,

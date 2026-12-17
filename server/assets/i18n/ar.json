@@ -3164,6 +3164,7 @@
  "home.tvm.said.restored": {"text": "استُعيدت أسماء المزوّد لعدد {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "جودة الصورة", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "أي جودة", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "جودة الصوت", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "تلفزيون", "from": "TV"},
  "home.tvm.bandRadio": {"text": "راديو", "from": "Radio"},
  "home.tvm.addFound": {"text": "إضافة الكل ({n})", "from": "Add all {n}"},

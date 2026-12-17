@@ -1364,6 +1364,7 @@
  "home.tvm.said.restored": {"text": "Đã khôi phục tên của nhà cung cấp cho {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Chất lượng hình ảnh", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Mọi chất lượng", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Chất lượng âm thanh", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "TV", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"text": "Thêm tất cả {n}", "from": "Add all {n}"},

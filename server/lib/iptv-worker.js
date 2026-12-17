@@ -400,15 +400,16 @@ function xtreamStreamUrl(src, id, ext) {
 
 /*
  * index.tsv, one live channel a line:
- *   key group name number epgId logo flags dupe shift archive
+ *   key group name number epgId logo flags dupe shift archive bitrate codec
  * flags: h needs headers, d DRM, u not http(s), r a radio station. dupe: "2/3" where entries
  * share name, group and tvg-id. archive: days of past programmes the
- * provider keeps (catch-up), on Xtream.
+ * provider keeps (catch-up), on Xtream. bitrate (kbps) and codec: a radio
+ * station's, on Radio Browser.
  */
 function indexLine(e) {
   var flags = (e.headers ? 'h' : '') + (e.drm ? 'd' : '') + (e.unsupported ? 'u' : '') + (e.radio ? 'r' : '') + (e.mpeg2 ? '2' : '');
   return [e.key, parse.cell(e.group, 120), parse.cell(e.name, 200), parse.cell(e.number, 12), parse.cell(e.tvgId, 200),
-    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || ''].join('\t');
+    parse.safeDerivedUrl(e.logo) ? e.logo.replace(/\t/g, '') : '', flags, e.dupe || '', e.shift || '', e.archive || '', e.bitrate || '', e.codec || ''].join('\t');
 }
 
 function readIndexLine(line) {
@@ -416,7 +417,8 @@ function readIndexLine(line) {
   if (p.length < 7) return null;
   var br = parseInt(p[10], 10) || 0;
   return { key: p[0], group: p[1], name: p[2], number: p[3], epgId: p[4], logo: p[5], flags: p[6], dupe: p[7] || '', shift: parseFloat(p[8]) || 0,
-    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0), bitrate: br >= 8 && br <= 2048 ? br : 0 };
+    archive: Math.min(ARCHIVE_DAYS_MAX, parseInt(p[9], 10) || 0), bitrate: br >= 8 && br <= 2048 ? br : 0,
+    codec: parse.codec(p[11]) };
 }
 
 function Groups() { this.order = []; this.counts = {}; this.radio = {}; }
@@ -500,7 +502,8 @@ function radioBrowserPlaylist(src, cb) {
     var group = radioGenre(s.tags);
     var logo = String(s.favicon || '').replace(/^\s+|\s+$/g, '');
     var br = parseInt(s.bitrate, 10) || 0;
-    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true, bitrate: br >= 8 && br <= 2048 ? br : 0 };
+    var e = { key: key, group: group, name: name, number: '', tvgId: '', logo: logo, radio: true, bitrate: br >= 8 && br <= 2048 ? br : 0,
+      codec: parse.codec(s.codec) };
     groups.add(e.group, true);
     index.line(indexLine(e));
     urls.line(e.key + '\t' + url);
@@ -1457,6 +1460,8 @@ function entryOut(e, dupes) {
   if (e.flags.indexOf('d') !== -1) o.drm = true;
   if (e.flags.indexOf('u') !== -1) o.unsupported = true;
   if (e.dupe) o.dupe = e.dupe;
+  if (e.bitrate) o.bitrate = e.bitrate;
+  if (e.codec) o.codec = e.codec;
   return o;
 }
 
@@ -1470,11 +1475,11 @@ function writeResult(obj) {
   writeLimited(job.out, text, CEIL.resultBytes);
 }
 
-// How many channels name each quality mark, for the filter's choices; and whether one passes it (job.quality).
+// How many channels have each quality mark, by name or a station's sound, for the filter's choices; and whether one passes it (job.quality).
 function qualityCounter() {
   var counts = {};
-  return { counts: counts, passes: function (name) {
-    var marks = parse.marks(name);
+  return { counts: counts, passes: function (e) {
+    var marks = parse.marks(e.name).concat(parse.soundMarks(e.codec, e.bitrate));
     marks.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; });
     return !job.quality || marks.indexOf(job.quality) !== -1;
   } };
@@ -1487,7 +1492,7 @@ function browseJob(cb) {
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
     if (!e || (group !== null && group !== undefined && e.group !== group) || SEPARATOR.test(e.name)) return;
-    if (!ql.passes(e.name)) return;
+    if (!ql.passes(e)) return;
     if (n >= skip && out.length < size) out.push(entryOut(e));
     n++;
   });
@@ -1556,7 +1561,7 @@ function searchJob(cb) {
     if (!e || (group && e.group !== group) || (!group && hidden[e.group]) || SEPARATOR.test(e.name)) return;
     var name = e.name.toLowerCase();
     for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
-    if (!ql.passes(e.name)) return;
+    if (!ql.passes(e)) return;
     total++;
     if (name.indexOf(whole) === 0) { if (first.length < SEARCH_MAX) first.push(entryOut(e)); }
     else if (rest.length < SEARCH_MAX) rest.push(entryOut(e));

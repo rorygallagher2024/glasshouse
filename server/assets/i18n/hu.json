@@ -3163,6 +3163,7 @@
  "home.tvm.said.restored": {"text": "Visszaállított szolgáltatói nevek: {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Képminőség", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Bármilyen minőség", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Hangminőség", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "TV", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Rádió", "from": "Radio"},
  "home.tvm.addFound": {"text": "Mind a(z) {n} hozzáadása", "from": "Add all {n}"},

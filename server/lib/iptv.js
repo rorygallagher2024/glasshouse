@@ -1380,7 +1380,7 @@ function groups(id, cb) {
     }) });
 }
 
-// One of the quality marks a channel's name can have, or null for every channel.
+// One of the quality marks a channel can have, or null for every channel.
 function wantedQuality(v) { return iptvParse.MARKS.indexOf(v) === -1 ? null : v; }
 
 function browse(id, group, page, cb, size, quality) {
