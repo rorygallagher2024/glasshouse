@@ -38,6 +38,9 @@ found nearby are listed within a few seconds, and **Pair** adds one and
 switches the sound to it. If a device doesn't connect, the dashboard says so:
 check it is switched on and nearby.
 
+On a C9 the active output reads **Bluetooth** when the TV sends sound to
+the headphones.
+
 While Bluetooth audio is connected, LG takes Game Optimizer out of the picture
 modes and may switch the picture mode, with its own message on screen. Game
 Optimizer comes back when the device disconnects.

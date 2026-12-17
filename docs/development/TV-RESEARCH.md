@@ -4371,6 +4371,10 @@ Read only, from `luna-send`:
   discovered list first.
 - A device that is off reads `connecting` in `getPairedDevices` for over 12 s
   after `connect` before going back to `disconnected` (B8).
+- On an OLED65C9PUA (webOS 4.10.2), the `bt_soundbar` setting corresponds
+  to the `mastervolume_ext_speaker_bt` scenario from `com.webos.audio/getVolume`
+  while headphones play. The scenario names the active route. The settings
+  service takes the setting key.
 - On the C2, connecting switched the sound output to `bt_soundbar`, showed
   LG's toast, and 2 s later `getSystemSettingValues` for `pictureMode` listed
   `game` as `visible: false`; the picture mode changed, to `normal`, with a

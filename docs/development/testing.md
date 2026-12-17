@@ -186,6 +186,10 @@ Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
 and a failed named read leaves the category's values.
 
+`test-volume.js` checks that the C9's `mastervolume_ext_speaker_bt` reads as
+Bluetooth. `test-names.js` checks its label and `test-ha.js` checks that the
+one Bluetooth choice still sends the setting key `bt_soundbar`.
+
 The TV dashboard check adjusts two picture sliders before the first write
 answers. Both changes must be sent, including when the first write is refused
 or its connection fails. With no picture settings offered, neither dashboard
