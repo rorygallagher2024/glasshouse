@@ -4,7 +4,7 @@ The **Inputs** tab (`/?tab=inputs`) controls how the remote's **Input** key beha
 
 ## Glasshouse Input bar
 
-**Glasshouse Input bar** replaces LG's stock input list with a sleek overlay bar over whatever is playing, opened by the **Input** key (or any key set to **Input bar** under [Remote keys](remote.md#remote-keys)).
+**Glasshouse Input bar** shows inputs in a compact dock over the picture, opened by the **Input** key (or any key set to **Input bar** under [Remote keys](remote.md#remote-keys)).
 
 ![Glasshouse Input bar along the bottom of the picture: Live TV, Apple TV on HDMI 1 in focus with a green dot under it as the input on screen, PlayStation 5, Laptop and AirPlay](../screenshots/inputs-bar.jpg)
 
@@ -17,7 +17,7 @@ The **Inputs** tab (`/?tab=inputs`) controls how the remote's **Input** key beha
 ### How it works
 
 * **Stepping & switching:** Pressing **Input** opens the bar on the current input (marked with a green dot). Over Glasshouse Home or another launcher, it starts on the last watched input with **OK** switching straight back to it. Each press moves to the next input, wrapping round to the first, and the TV switches a second after the last press.
-* **Navigation:** **Left** and **Right** step horizontally (**Up** and **Down** move between rows in the two-row layout), **OK** switches at once, and **Back** closes it. With the Magic Remote pointer, hovering focuses a tile and clicking switches immediately.
+* **Navigation:** **Left** and **Right** step horizontally (**Up** and **Down** move between rows in the two-row layout), **OK** switches at once, and **Back** closes it. With the Magic Remote pointer, hovering focuses a tile and clicking switches immediately. The highlighted tile turns white. Rapid steps skip the zoom animation.
 * **Auto-close:** Left alone, the bar closes after 3 seconds on the input already on screen, or after 6 seconds on another input highlighted by the pointer.
 * **Two-row layout:** When **6 or more** inputs are shown, the bar automatically stacks them into two rows so every source fits on screen without horizontal scrolling.
 
