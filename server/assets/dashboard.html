@@ -2206,8 +2206,9 @@ function tvCheckRows() {
   if (next === 1 && s.customSupported === false) next = 2;
   var pending = tvCheckWriting || s.pending || s.probing;
   var failed = s.enabled && (s.error || (s.custom && s.result && !s.result.ok));
-  var online = n.state === 'online' && n.http === true && (!s.enabled || (s.ready && s.last));
-  var retry = n.checking && n.http === false;
+  var reachable = n.http == null ? n.internet : n.http;
+  var online = n.state === 'online' && reachable === true && (!s.enabled || (s.ready && s.last));
+  var retry = n.checking && reachable === false;
   var wait = pending || (!failed && !online && s.starting);
   var value = t('pv.connectivity.unknown', 'No data'), cls = 'st note';
   if (!tvCheckState || wait) {
@@ -2227,7 +2228,7 @@ function tvCheckRows() {
   } else if (s.enabled && !s.last) {
     value = s.custom ? t('pv.customCheck.unverified', 'Custom check not confirmed') : t('pv.connectivity.unverified', 'Simulation not confirmed');
     cls = 'st hold';
-  } else if (n.http === false || n.state === 'offline' || n.state === 'idle') {
+  } else if (reachable === false || n.state === 'offline' || n.state === 'idle') {
     value = t('pv.connectivity.offline', 'Offline');
     cls = 'st bad';
   }
@@ -2284,8 +2285,9 @@ function refreshTvCheck(body) {
     if (!state && body) flash(t('tv.failed', 'That did not work'));
     paintTvCheck();
     if (state && state.supported === false) return;
+    var network = state && state.network;
     var fast = state && (body || state.pending || state.probing || (state.starting && !state.last) ||
-      (state.network.checking && state.network.http === false));
+      (network && network.checking && (network.http == null ? network.internet : network.http) === false));
     tvCheckTimer = setTimeout(function () { refreshTvCheck(); }, fast ? 2000 : 10000);
   }
   var opts = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' },

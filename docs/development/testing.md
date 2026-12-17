@@ -525,7 +525,13 @@ ConnMan responder with simulated DNS, HTTPS and firewall operations.
 On Node 0.10, 0.12 and 8 the test checks that the module loads and stays
 inactive without calling Luna or modifying firewall rules. On the TV, support
 depends on the DNS resolver, the ConnMan probe URL, the relay port range and
-the installed system tools. Checking a custom site also requires URL parsing
+the installed system tools. The test covers both the `/usr/bin/pidof` and
+`/bin/pidof` layouts, including process lookup and missing executables.
+It also checks the system bus socket layout, including ConnMan queries when
+the socket is only present under `/var/run/dbus`.
+The status checks cover firmware that lacks the HTTP-specific connectivity
+field, and require a local probe response even if webOS already reports online.
+Checking a custom site also requires URL parsing
 and request cancellation. Verify the actual network response on hardware.
 `CHECK_JOB=connectivity node scripts/check-dashboards.js` exercises both
 privacy panels in all dashboard languages. The regular tabs job runs the
