@@ -41,6 +41,7 @@ var crypto = require('crypto');
 var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
+var logoSite = require('./iptv-logos').SITE;
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var Splice = require('./iptv-splice').Splice;
@@ -235,6 +236,7 @@ function loadState() {
     }
   });
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && c.logoLibrary === true) config.logoLibrary = true;
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
   if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
@@ -628,6 +630,8 @@ function makeJob(type, p) {
     job.keys = lineupLib.trackedKeys(selection, p.id);
     job.groups = lineupLib.groupSectionsOf(selection, p.id);
     job.favs = favouritesOf(p.id).map(function (c) { return c.key; });
+    // A tuner's picons are its own, and a radio station is in no TV collection.
+    if (config.logoLibrary === true && p.kind !== 'enigma2' && p.kind !== 'radiobrowser') job.logoLibrary = logoSite;
     // Its picons are behind its login.
     if (p.kind === 'enigma2') job.source = sourceOf(p);
     if (!job.keys.length && !job.groups.length && !cur.sel) return null;
@@ -1229,6 +1233,7 @@ function status() {
     memory: { mode: memoryMode(), fallback: !!(lastPlan && lastPlan.fallback),
       available: memoryRead.available, needed: lastPlan ? lastPlan.needed : null },
     timeshift: { on: config.timeshift === true, stick: timeshift.stickNow() },
+    logoLibrary: { on: config.logoLibrary === true, used: libraryLogosUsed() },
     eventZone: typeof config.eventZone === 'number' ? config.eventZone : null,
     health: healthStatus(),
     revision: revision
@@ -2842,6 +2847,27 @@ function timeshiftStats(id, key) { return timeshift.stats(id + ':' + key); }
  * Whether live IPTV may pause, recorded to a USB stick. Off ends a
  * recording at once and takes its files.
  */
+/*
+ * { library }: whether channels whose own logo is missing or small have one
+ * from the tv-logos collection (lib/iptv-logos). Their logos are read again
+ * at once, and go back to the playlist's when it is turned off.
+ */
+function setLogos(body) {
+  if (!body || typeof body.library !== 'boolean') return { ok: false, error: 'library' };
+  var before = config.logoLibrary;
+  if (body.library) config.logoLibrary = true;
+  else delete config.logoLibrary;
+  try { saveConfig(); } catch (e) { config.logoLibrary = before; return { ok: false, error: 'save' }; }
+  if ((before === true) !== body.library) {
+    config.playlists.forEach(function (p) { if ((current[p.id] || {}).sel) enqueue('select', p.id); });
+  }
+  changed();
+  return { ok: true, library: body.library };
+}
+function libraryLogosUsed() {
+  return config.playlists.reduce(function (n, p) { return n + (cache.added[p.id] && cache.added[p.id].libraryLogos || 0); }, 0);
+}
+
 function setTimeshift(body) {
   if (!body || typeof body.on !== 'boolean') return { ok: false, error: 'on' };
   var before = config.timeshift;
@@ -3411,6 +3437,7 @@ module.exports = {
   soundPick: soundPick,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,
+  setLogos: setLogos,
   timeshiftStatus: timeshiftStatus,
   schedulePath: schedulePath,
   lease: lease,

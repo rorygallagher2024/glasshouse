@@ -595,6 +595,24 @@ function homeTvLogosHtml() {
   </div>`;
 }
 
+// Logos from the tv-logos collection, for channels whose own is missing or small.
+function homeTvLibraryHtml() {
+  const lib = (homeTv && homeTv.logoLibrary) || {};
+  const used = lib.on && lib.used ? ' ' + t('home.tv.libraryUsed', 'In use: {n}.', { n: lib.used }) : '';
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.libraryTitle', 'Sharper logos from tv-logos'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.libraryDesc', 'For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name.') + used)}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${lib.on ? 'good' : 'idle'}" id="home-tv-library" ${iptvWritable() ? '' : 'disabled'} onclick="homeTvLibrary()">${esc(lib.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
+async function homeTvLibrary() {
+  if (!iptvWritable()) return;
+  try { await homePost('/api/iptv/logos', { library: !(homeTv && homeTv.logoLibrary && homeTv.logoLibrary.on) }); } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
+}
+
 function homeTvRadioScreenHtml() {
   const cur = (homeLayout && homeLayout.radioScreen) || 'glow';
   return `<div class="prot-row">
@@ -768,7 +786,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvLibraryHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

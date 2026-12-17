@@ -6288,6 +6288,18 @@
     "text": "kanali popunjeni iz drugog vodiča: {n}",
     "from": "channels filled from the second guide: {n}"
   },
+  "home.tv.libraryTitle": {
+    "text": "Oštriji logotipi iz tv-logos",
+    "from": "Sharper logos from tv-logos"
+  },
+  "home.tv.libraryDesc": {
+    "text": "Za kanale čiji logotip nedostaje ili je mali. Televizor ih preuzima iz kolekcije tv-logos na GitHubu, prema zemlji i nazivu kanala.",
+    "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."
+  },
+  "home.tv.libraryUsed": {
+    "text": "U upotrebi: {n}.",
+    "from": "In use: {n}."
+  },
   "home.tv.extraLink": {
     "text": "Veza do drugog vodiča (XMLTV)",
     "from": "Second guide link (XMLTV)"

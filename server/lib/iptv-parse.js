@@ -722,7 +722,9 @@ function looseName(name) {
 }
 // A guide id, whose country is its ending: "TVPKultura.pl".
 function looseId(id) {
-  var m = /^(.+)\.([a-z]{2})$/i.exec(String(id || '')), tail = m ? m[2].toLowerCase() : '';
+  // iptv-org's ids name the feed after the country: "TVP1.pl@HD".
+  id = String(id || '').replace(/@[a-z0-9]+$/i, '');
+  var m = /^(.+)\.([a-z]{2})$/i.exec(id), tail = m ? m[2].toLowerCase() : '';
   if (!m || NOT_COUNTRY[tail]) return looseName(id);
   return { key: looseName(m[1]).key, country: sameCountry(tail) };
 }

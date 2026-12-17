@@ -28,6 +28,7 @@ var zlib = require('zlib');
 var spawn = require('child_process').spawn;
 var StringDecoder = require('string_decoder').StringDecoder;
 var parse = require('./iptv-parse');
+var logos = require('./iptv-logos');
 var allocBuffer = require('./util').allocBuffer;
 
 var MB = 1024 * 1024;
@@ -984,11 +985,13 @@ function selectJob(cb) {
     });
   }
   // Logos: the favourites' first, as Home's row shows them; then in the lineup's order.
-  var channels = {}, logoJobs = [], queued = {};
+  var channels = {}, logoJobs = [], queued = {}, logoOrder = [];
   function logoFor(k) {
     var e = found[k];
-    if (!e || queued[k] || !e.logo) return;
+    if (!e || queued[k]) return;
     queued[k] = true;
+    logoOrder.push(k);
+    if (!e.logo) return;
     logoJobs.push({ key: k, id: parse.sha1(e.logo).slice(0, 16), url: e.logo });
   }
   Object.keys(found).forEach(function (k) {
@@ -1005,10 +1008,23 @@ function selectJob(cb) {
   (job.keys || []).forEach(function (w) { logoFor(rematch[w.key] || w.key); });
   Object.keys(bySection).forEach(function (sid) { bySection[sid].forEach(logoFor); });
   var prev = job.prevSel ? readJsonSmall(path.join(job.prevSel, 'added.json'), CEIL.addedBytes) : null;
-  fetchLogos(logoJobs, path.join(out, 'logos'), job.prevSel ? path.join(job.prevSel, 'logos') : null, prev && prev.logoFail || {}, function (got, left, logoFail) {
+  var logoDir = path.join(out, 'logos'), logoPrev = job.prevSel ? path.join(job.prevSel, 'logos') : null, logoSum = { total: 0, fetched: 0 };
+  fetchLogos(logoJobs, logoDir, logoPrev, prev && prev.logoFail || {}, logoSum, function (own, ownLeft, ownFail) {
+    if (!job.logoLibrary || job.noLogos) return written(own, ownLeft, ownFail, 0);
+    libraryLogos(logoOrder.filter(function (k) { return !channels[k].radio; }).map(function (k) {
+      return { key: k, name: found[k].name, epgId: found[k].epgId, own: own[k] || null,
+        // Its own is still to be fetched: whether it is a small one shows then.
+        waits: !!found[k].logo && !own[k] && !ownFail[parse.sha1(found[k].logo).slice(0, 16)] };
+    }), logoDir, logoPrev, ownFail, logoSum, function (better, left, fails) {
+      Object.keys(better).forEach(function (k) { own[k] = better[k]; });
+      written(own, ownLeft + left, fails, Object.keys(better).length);
+    });
+  });
+  function written(got, left, logoFail, library) {
     Object.keys(got).forEach(function (k) { if (channels[k]) channels[k].logo = got[k]; });
     var added = { at: Date.now(), channels: channels, groups: bySection, groupsCut: groupsCut, rematch: rematch, missing: missingKeys,
       logosLeft: left, logoFail: logoFail };
+    if (library) added.libraryLogos = library;
     var text = JSON.stringify(added);
     // Names are cut before the file is refused.
     if (Buffer.byteLength(text, 'utf8') > CEIL.addedBytes) {
@@ -1018,7 +1034,7 @@ function selectJob(cb) {
     }
     try { writeLimited(path.join(out, 'added.json'), text, CEIL.addedBytes); } catch (e) { return cb(e); }
     cb(null, { found: Object.keys(found).length, missing: missingKeys.length, rematched: Object.keys(rematch).length, logosLeft: left });
-  });
+  }
 }
 
 function readJsonSmall(file, limit) {
@@ -1042,8 +1058,8 @@ function carryFile(from, to) {
  * Each logo checked by its first bytes and size before it is kept; one the
  * last selection had is carried over. At most two requests a second,
  * LOGOS_PER_RUN new ones a job (the next job fetches more), and 32 MB in
- * all. A logo that failed is not asked for again for a day.
- * cb(got, left, failures).
+ * all (sum: { total, fetched }, kept across calls). A logo that failed is not
+ * asked for again for a day. cb(got, left, failures).
  */
 var LOGO_RETRY_MS = 24 * 3600000;
 
@@ -1056,8 +1072,8 @@ function logoAuth(url) {
   return host && own && host[1].toLowerCase() === own[1].toLowerCase() ? enigma2Auth(src) : null;
 }
 
-function fetchLogos(list, dir, prevDir, failedBefore, cb) {
-  var got = {}, total = 0, i = 0, fetched = 0, left = 0, seen = {}, now = Date.now();
+function fetchLogos(list, dir, prevDir, failedBefore, sum, cb) {
+  var got = {}, i = 0, left = 0, seen = {}, now = Date.now();
   var failures = {};
   Object.keys(failedBefore).forEach(function (id) {
     if (/^[0-9a-f]{16}$/.test(id) && typeof failedBefore[id] === 'number' && now - failedBefore[id] < LOGO_RETRY_MS) failures[id] = failedBefore[id];
@@ -1071,16 +1087,16 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
       // Several channels can share one logo.
       if (seen.hasOwnProperty(l.id)) { if (seen[l.id]) got[l.key] = l.id; continue; }
       if (failures[l.id]) { seen[l.id] = false; continue; }
-      if (prevDir && total < CEIL.logosTotal) {
+      if (prevDir && sum.total < CEIL.logosTotal) {
         try {
-          total += carryFile(path.join(prevDir, l.id), file);
+          sum.total += carryFile(path.join(prevDir, l.id), file);
           seen[l.id] = true;
           got[l.key] = l.id;
           continue;
         } catch (e) {}
       }
-      if (fetched >= (typeof job.logoBudget === 'number' && job.logoBudget > 0 ? job.logoBudget : LOGOS_PER_RUN) || total >= CEIL.logosTotal) { left++; continue; }
-      fetched++;
+      if (sum.fetched >= (typeof job.logoBudget === 'number' && job.logoBudget > 0 ? job.logoBudget : LOGOS_PER_RUN) || sum.total >= CEIL.logosTotal) { left++; continue; }
+      sum.fetched++;
       return download1(l, file);
     }
     cb(got, left, failures);
@@ -1091,10 +1107,10 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
       push: function (b) { bufs.push(b); size += b.length; }
     }, function (err) {
       var buf = err ? null : Buffer.concat(bufs, size);
-      if (buf && parse.imageType(buf) && total + size <= CEIL.logosTotal) {
+      if (buf && parse.imageType(buf) && sum.total + size <= CEIL.logosTotal) {
         try { charge(size); } catch (e) { return cb(got, left, failures); }
         fs.writeFileSync(file, buf, { mode: 384 });
-        total += size;
+        sum.total += size;
         seen[l.id] = true;
         got[l.key] = l.id;
       } else {
@@ -1105,6 +1121,58 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
     });
   }
   next();
+}
+
+/*
+ * The tv-logos collection's logo for each channel whose own is missing or
+ * small (lib/iptv-logos). A folder's list is kept beside the logos for a
+ * week, and one that could not be read is left for a day. An edit the owner
+ * waits for does not wait for a list: the next job reads it.
+ * list: [{ key, name, epgId, own, waits }]; cb(got, left, failures).
+ */
+var LIBRARY_LIST_MS = 7 * DAY_MS, LIBRARY_LIST_BYTES = 4 * MB;
+
+function libraryLogos(list, dir, prevDir, failed, sum, cb) {
+  var site = job.logoLibrary, kept = job.prevSel && readJsonSmall(path.join(job.prevSel, 'library.json'), MB) || {}, now = Date.now();
+  var lists = {}, index = {}, jobs = [], later = 0;
+  var small = function (id) { try { return logos.isSmall(fs.readFileSync(path.join(dir, id))); } catch (e) { return true; } };
+  var wanted = list.filter(function (c) { return !c.waits && logos.foldersFor(c).length && (!c.own || small(c.own)); });
+  function folder(name, done) {
+    if (index.hasOwnProperty(name)) return done(index[name]);
+    var old = kept[name], names = old && Object.prototype.toString.call(old.names) === '[object Array]' ? old.names : null;
+    function use(entry) {
+      lists[name] = entry;
+      done(index[name] = logos.byName(entry.names || []));
+    }
+    if (old && now - old.at < (old.failed ? DAY_MS : LIBRARY_LIST_MS) && now >= old.at) return use(old);
+    if (job.user) {
+      later++;
+      if (old) lists[name] = old;
+      return done(index[name] = logos.byName(names || []));
+    }
+    getJson(site.index + name, LIBRARY_LIST_BYTES, function (err, doc) {
+      var fresh = err ? null : logos.namesIn(doc);
+      setTimeout(function () { use(fresh ? { at: now, names: fresh } : { at: now, names: names, failed: true }); }, REQUEST_GAP_MS);
+    });
+  }
+  (function next(i) {
+    if (finished) return;
+    if (i >= wanted.length) {
+      try { writeLimited(path.join(job.tmp, 'library.json'), JSON.stringify(lists), MB); } catch (e) { if (e.code === 'disk') return cb({}, 0, failed); }
+      return fetchLogos(jobs, dir, prevDir, failed, sum, function (got, left, failures) { cb(got, left + later, failures); });
+    }
+    var c = wanted[i], folders = logos.foldersFor(c);
+    (function look(n) {
+      if (n >= folders.length) return setImmediate(function () { next(i + 1); });
+      folder(folders[n], function (files) {
+        var f = logos.fileFor(c, files);
+        if (!f) return look(n + 1);
+        var url = site.files + folders[n] + '/' + encodeURIComponent(f);
+        jobs.push({ key: c.key, id: parse.sha1(url).slice(0, 16), url: url });
+        setImmediate(function () { next(i + 1); });
+      });
+    })(0);
+  })(0);
 }
 
 // ---------------------------------------------------------------- guide
