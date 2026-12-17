@@ -2996,7 +2996,8 @@ function lease(on, full, open, radio) {
   syncRadioSaverHold(holdRadio);
   timeshift.leased(leaseUntil);
   if (!on) pump();
-  return { ok: true, until: leaseUntil };
+  // The player reads the lineup again when its revision has moved.
+  return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };
 }
 
 /*

@@ -2980,6 +2980,7 @@
  "home.tv.recFull": {"from": "There can be {n} recordings at most", "text": "Puede haber {n} grabaciones como máximo"},
  "home.tv.recLong": {"from": "Longer than eight hours", "text": "Más de ocho horas"},
  "home.tv.recNoChannel": {"from": "Its channel is no longer in the lineup", "text": "Su canal ya no está en la lista"},
+ "home.tv.channelGone": {"from": "This channel is no longer in the lineup", "text": "Este canal ya no está en la lista"},
  "home.tv.recNoStick": {"from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free", "text": "No hay memoria USB con espacio: conecta una, FAT32 o exFAT, con 1 GB libre"},
  "home.tv.recNow": {"from": "Recording to the USB stick, to the programme’s end", "text": "Grabando en la memoria USB, hasta el final del programa"},
  "home.tv.recOff": {"from": "It will not be recorded", "text": "No se grabará"},

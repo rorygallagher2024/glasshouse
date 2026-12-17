@@ -1758,6 +1758,7 @@
  "home.tv.recKind2": {"from": "OK plays it, or removes it", "text": "OK jį paleidžia arba pašalina"},
  "home.tv.recLong": {"from": "Longer than eight hours", "text": "Ilgesnė nei aštuonios valandos"},
  "home.tv.recNoChannel": {"from": "Its channel is no longer in the lineup", "text": "Jos kanalo nebėra rinkinyje"},
+ "home.tv.channelGone": {"from": "This channel is no longer in the lineup", "text": "Šio kanalo nebėra rinkinyje"},
  "home.tv.recNoStick": {"from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free", "text": "Nėra USB atmintinės su vieta: prijunkite FAT32 arba exFAT atmintinę su 1 GB laisvos vietos"},
  "home.tv.recNow": {"from": "Recording to the USB stick, to the programme’s end", "text": "Įrašoma į USB atmintinę iki laidos pabaigos"},
  "home.tv.recOff": {"from": "It will not be recorded", "text": "Nebus įrašyta"},

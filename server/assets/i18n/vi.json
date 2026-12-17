@@ -1162,6 +1162,7 @@
  "home.tv.recFull": {"from": "There can be {n} recordings at most", "text": "Có tối đa {n} bản ghi"},
  "home.tv.recLong": {"from": "Longer than eight hours", "text": "Dài hơn tám tiếng"},
  "home.tv.recNoChannel": {"from": "Its channel is no longer in the lineup", "text": "Kênh của nó không còn trong danh sách"},
+ "home.tv.channelGone": {"from": "This channel is no longer in the lineup", "text": "Kênh này không còn trong danh sách"},
  "home.tv.recNoStick": {"from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free", "text": "Không có USB còn chỗ: cắm một USB FAT32 hoặc exFAT còn trống 1 GB"},
  "home.tv.recNow": {"from": "Recording to the USB stick, to the programme’s end", "text": "Đang ghi vào USB, đến hết chương trình"},
  "home.tv.recOff": {"from": "It will not be recorded", "text": "Sẽ không ghi"},

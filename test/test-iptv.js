@@ -1154,7 +1154,7 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
     Subscription: FakeSub
   });
   // Non-radio full-screen lease does not subscribe.
-  iptv.lease(true, true, true, false);
+  assert.strictEqual(iptv.lease(true, true, true, false).lineupRevision, iptv.lineup().revision, 'a lease tells the player the lineup\'s revision');
   assert.strictEqual(subs.length, 0);
   // Radio full-screen lease subscribes and vetoes requests with ack: false.
   iptv.lease(true, true, true, true);

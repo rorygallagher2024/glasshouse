@@ -6980,6 +6980,10 @@
     "text": "Njegov kanal više nije na listi",
     "from": "Its channel is no longer in the lineup"
   },
+  "home.tv.channelGone": {
+    "text": "Ovaj kanal više nije na listi",
+    "from": "This channel is no longer in the lineup"
+  },
   "home.tv.recNoStick": {
     "text": "Nema USB memorije sa slobodnim prostorom: priključite jednu, FAT32 ili exFAT, sa 1 GB slobodnog prostora",
     "from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free"

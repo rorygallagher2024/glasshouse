@@ -1492,6 +1492,7 @@
  "home.tv.recFull": {"from": "There can be {n} recordings at most", "text": "Tallenteita voi olla enintään {n}"},
  "home.tv.recLong": {"from": "Longer than eight hours", "text": "Yli kahdeksan tuntia"},
  "home.tv.recNoChannel": {"from": "Its channel is no longer in the lineup", "text": "Sen kanava ei ole enää kanavalistassa"},
+ "home.tv.channelGone": {"from": "This channel is no longer in the lineup", "text": "Tämä kanava ei ole enää kanavalistassa"},
  "home.tv.recNoStick": {"from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free", "text": "Ei USB-tikkua, jossa on tilaa: liitä FAT32- tai exFAT-tikku, jossa on 1 Gt vapaana"},
  "home.tv.recNow": {"from": "Recording to the USB stick, to the programme’s end", "text": "Tallennetaan USB-tikulle ohjelman loppuun"},
  "home.tv.recOff": {"from": "It will not be recorded", "text": "Sitä ei tallenneta"},

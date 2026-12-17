@@ -6607,7 +6607,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       iptv.refreshTvGuide();
       openAskedGuide();
       openAskedPlay();
-      // The player keeps its frozen order; its channels' names and guide follow.
+      // The player's channels follow the lineup (freshenPlayer); here their guide does.
       if (iptv.player.open) { iptv.renderBand(); if (iptv.player.list) iptv.renderList(); }
       if (iptv.guide.open) iptv.renderGuide();
       answer(true);
