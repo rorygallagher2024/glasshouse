@@ -2402,7 +2402,7 @@ function handleRequest(req, res) {
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
   if (pathname === '/api/audio' && audioModule) {
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       function sendAudioResult(result) {
         if (readOnly && result.sonos && typeof result.sonos === 'object') {
           // A Sonos id embeds its MAC; network identity stays with the main token.
@@ -3334,7 +3334,7 @@ function handleRequest(req, res) {
     // A rescan only by POST, so a page load never forces one.
     return storageScanModule.query(req.method === 'POST', function (d) { send(res, 200, JSON.stringify(d)); });
   }
-  if (pathname === '/api/tv-activity' && perfHistoryModule && req.method === 'GET') {
+  if (pathname === '/api/tv-activity' && perfHistoryModule && (req.method === 'GET' || req.method === 'HEAD')) {
     return send(res, 200, JSON.stringify(perfHistoryModule.activity()));
   }
   if (pathname === '/api/perf' && perfHistoryModule) {

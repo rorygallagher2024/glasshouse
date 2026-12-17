@@ -184,14 +184,28 @@ routes.init({
   var paths = readRoutesFromSource();
   assert.ok(paths.length > 0, 'READ_ROUTES has entries');
   for (var i = 0; i < paths.length; i++) {
-    expectAllowedRead(paths[i], { authorization: 'Bearer ' + readToken });
+    var get = request('GET', paths[i], { authorization: 'Bearer ' + readToken });
+    assert.notStrictEqual(get.statusCode, 401, paths[i] + ' GET returned 401');
+    assert.notStrictEqual(get.statusCode, 403, paths[i] + ' GET returned 403');
+    var head = request('HEAD', paths[i], { authorization: 'Bearer ' + readToken });
+    assert.strictEqual(head.statusCode, get.statusCode, paths[i] + ' HEAD status differs from GET');
   }
-  console.log('  ✓ every READ_ROUTES path accepts a read-token GET');
+  console.log('  ✓ every READ_ROUTES path accepts read-token GET and matching HEAD statuses');
 })();
 
 (function testHeadStats() {
   expectStatus('HEAD', '/api/stats', { authorization: 'Bearer ' + readToken }, 200);
   console.log('  ✓ readToken can HEAD /api/stats');
+})();
+
+(function testMainTokenHeadMatchesGet() {
+  var paths = ['/api/audio', '/api/tv-activity'];
+  for (var i = 0; i < paths.length; i++) {
+    var get = request('GET', paths[i], { authorization: 'Bearer ' + mainToken });
+    var head = request('HEAD', paths[i], { authorization: 'Bearer ' + mainToken });
+    assert.strictEqual(head.statusCode, get.statusCode, paths[i] + ' main-token HEAD status differs from GET');
+  }
+  console.log('  ✓ main-token HEAD matches GET for audio and tv-activity');
 })();
 
 (function testStatsNetworkIdentityTrim() {
