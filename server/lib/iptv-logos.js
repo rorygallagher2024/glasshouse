@@ -74,7 +74,7 @@ function imageSize(buf) {
   }
   if (type === 'image/webp' && buf.length >= 30) {
     var kind = buf.toString('ascii', 12, 16);
-    if (kind === 'VP8X') return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+    if (kind === 'VP8X') return { w: 1 + (buf.readUInt16LE(24) | buf[26] << 16), h: 1 + (buf.readUInt16LE(27) | buf[29] << 16) };
     if (kind === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
     if (kind === 'VP8L') { var b = buf.readUInt32LE(21); return { w: 1 + (b & 0x3fff), h: 1 + ((b >>> 14) & 0x3fff) }; }
   }
