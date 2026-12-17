@@ -463,6 +463,82 @@ test('only the chosen launcher can opt into an accent and keep it across updates
   });
 });
 
+test('a launcher declares settings that the dashboard saves into its store, checked, and kept across updates', function (done) {
+  var manifest = { settings: [
+    { key: 'helper', type: 'text', label: { en: 'Helper address', fr: 'Adresse' }, help: 'Your Pi helper', maxLength: 40, placeholder: 'http://...' },
+    { key: 'units', type: 'select', label: 'Units', options: [{ value: 'c', label: 'Celsius' }, { value: 'f', label: 'Fahrenheit' }], default: 'f' },
+    { key: 'clock24', type: 'toggle', label: '24-hour clock', default: true },
+    { key: 'rows', type: 'number', label: 'Rows', min: 1, max: 5, step: 1, default: 9 },
+    { key: 'rows', type: 'toggle', label: 'A second rows' },
+    { key: 'bad key', type: 'toggle', label: 'Bad key' },
+    { key: 'nolabel', type: 'toggle' },
+    { key: 'kind', type: 'colour', label: 'Unknown type' },
+    { key: 'empty', type: 'select', label: 'No options', options: [] }
+  ] };
+  function read(cb) { get('/api/home/store', function (code, text) { cb(JSON.parse(text)); }); }
+  function beat(cb) {
+    request('POST', '/api/home/beat', buf('{}'), 'application/json', function (code, text) { cb(JSON.parse(text)); });
+  }
+  makeZip([
+    { name: 'index.html', body: '<title>Settings</title>' },
+    { name: 'launcher.json', body: JSON.stringify(manifest) }
+  ], function (zip) {
+    upload('settings.zip', zip, function (code) {
+      assert.strictEqual(code, 200);
+      var st = own().settings;
+      assert.deepEqual(st.fields.map(function (f) { return f.key; }), ['helper', 'units', 'clock24', 'rows'], 'bad fields left out');
+      assert.deepEqual(st.fields[0].label, { en: 'Helper address', fr: 'Adresse' });
+      assert.deepEqual(st.fields[0].help, { en: 'Your Pi helper' });
+      assert.strictEqual(st.fields[0].value, '');
+      assert.strictEqual(st.fields[1].value, 'f');
+      assert.strictEqual(st.fields[3].default, 5, 'a default outside the range is brought inside it');
+      read(function (r0) {
+        assert.deepEqual(r0.values, { order: ['hdmi1', 'netflix'], helper: '', units: 'f', clock24: true, rows: 5 }, 'defaults before anything is saved, beside what the launcher kept');
+        beat(function (b0) {
+          var before = b0.launcherSettings;
+          assert.ok(before);
+          var pageRev = launcher.revision();
+          post({ revision: st.revision, settings: { helper: 'http://192.168.1.10:8099', rows: 2 } }, function (c1, r1) {
+            assert.strictEqual(c1, 200, JSON.stringify(r1));
+            assert.strictEqual(launcher.revision(), pageRev, 'the page is not reloaded for a setting');
+            post({ revision: st.revision, settings: { rows: 2.5 } }, function (c2, r2) {
+              assert.strictEqual(c2, 400);
+              assert.ok(/Rows/.test(r2.error), r2.error);
+              post({ revision: st.revision, settings: { units: 'k' } }, function (c3) {
+                assert.strictEqual(c3, 400);
+                post({ revision: st.revision, settings: { helper: new Array(42).join('x') } }, function (c4) {
+                  assert.strictEqual(c4, 400, 'held to maxLength');
+                  post({ revision: st.revision, settings: { other: 1 } }, function (c5, r5) {
+                    assert.ok(c5 === 400 && /Reload/.test(r5.error), 'a key it does not declare');
+                    post({ revision: 'old', settings: { rows: 3 } }, function (c6, r6) {
+                      assert.ok(c6 === 400 && /Reload/.test(r6.error), 'a form for another revision');
+                      beat(function (b1) {
+                        assert.notStrictEqual(b1.launcherSettings, before, 'the heartbeat says the settings changed');
+                        upload('settings.zip', zip, function (c7) {
+                          assert.strictEqual(c7, 200);
+                          var again = own().settings;
+                          assert.strictEqual(again.fields[0].value, 'http://192.168.1.10:8099', 'kept past a new upload');
+                          post({ revision: again.revision, settings: { rows: null } }, function (c8) {
+                            assert.strictEqual(c8, 200);
+                            read(function (r9) {
+                              assert.deepEqual(r9.values, { order: ['hdmi1', 'netflix'], helper: 'http://192.168.1.10:8099', units: 'f', clock24: true, rows: 5 }, 'null restores the default');
+                              done();
+                            });
+                          });
+                        });
+                      });
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 test('a launcher can offer its bundled wallpaper, keep a replacement across updates and restore the original', function (done) {
   var jpeg = fs.readFileSync(path.join(__dirname, 'fixtures/home-wallpaper.jpg'));
   var url = '/home/launcher/images/sky.jpg';

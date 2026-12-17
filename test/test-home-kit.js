@@ -1,7 +1,7 @@
 /**
  * test/test-home-kit.js - Custom launcher kit (assets/home-kit.js):
  * Glasshouse.weather, Glasshouse.ha (entities, act, openBar), the wheel,
- * the heartbeat's onBeat and setIptv, and Glasshouse.iptv.
+ * the heartbeat's onBeat and setIptv, Glasshouse.iptv and storage.onChange.
  *
  * Strict ES5: runs on node 0.10 / 0.12.
  */
@@ -300,5 +300,25 @@ assert.strictEqual(sent[sent.length - 1].url, '/api/iptv/open');
 G.open('radio', 'x', function (err) { got = { err: err }; });
 assert.ok(/iptv/.test(got.err.message));
 console.log('  ✓ Glasshouse.iptv lists, plays and opens the guide');
+
+// 9. storage.onChange: the dashboard saved the launcher's settings.
+routes['GET /api/home/store'] = { body: { ok: true, launcher: 'own', values: { units: 'c' } } };
+routes['POST /api/home/beat'] = { body: { ok: true, build: '', launcher: '', layoutVersion: 1, launcherSettings: 'own-1' } };
+nextBeat();
+var units = null, changes = 0;
+G.storage.onChange(function () {
+  changes++;
+  G.storage.get('units', function (err, v) { units = v; });
+});
+G.storage.get('units', function (err, v) { units = v; });
+assert.strictEqual(units, 'c');
+nextBeat();
+assert.strictEqual(changes, 0, 'nothing changed');
+routes['GET /api/home/store'].body.values = { units: 'f' };
+routes['POST /api/home/beat'].body.launcherSettings = 'own-2';
+nextBeat();
+assert.strictEqual(changes, 1);
+assert.strictEqual(units, 'f', 'read again before the launcher is told');
+console.log('  ✓ Glasshouse.storage.onChange follows settings saved on the dashboard');
 
 console.log('test-home-kit.js: all passed');

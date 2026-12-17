@@ -507,6 +507,7 @@ function renderHome() {
   const launcher = homeLauncherOn() && homeLauncherChosen();
   renderLauncherWall(launcher);
   renderLauncherAccent(launcher);
+  renderLauncherSettings(launcher);
   q('home-wheel-row').hidden = !st.supported.ok || !st.enabled || launcher?.kind === 'web';
   q('home-wheel-home').hidden = !!launcher;
   q('home-wheel-minimal').hidden = launcher?.id !== 'minimal';
@@ -3203,6 +3204,100 @@ async function homeSaveLauncherAccent(accent) {
     await loadHome();
     renderLauncherAccent(homeLauncherOn() && homeLauncherChosen());
   }
+}
+
+/*
+ * The settings a launcher declares in its launcher.json, saved into its store
+ * as each is changed. Labels come in the launcher's own languages, English
+ * where it has none for the dashboard's.
+ */
+let launcherSettingsSaving = false;
+function launcherText(map) {
+  if (!map) return '';
+  const lang = I18N.lang();
+  return map[lang] || map[lang.split('-')[0]] || map.en || '';
+}
+
+function renderLauncherSettings(launcher) {
+  const box = q('home-launcher-settings'), end = q('home-launcher-settings-end');
+  const settings = launcher && launcher.settings;
+  if (!settings) {
+    box.replaceChildren();
+    delete box.dataset.drawn;
+    end.hidden = true;
+    return;
+  }
+  const can = homeWritable() && !launcherSettingsSaving;
+  const drawn = JSON.stringify([settings, I18N.lang()]);
+  // Not while a field is being typed in: drawing again would lose it.
+  if (!box.dataset.blurHooked) {
+    box.dataset.blurHooked = '1';
+    box.addEventListener('focusout', () => setTimeout(() => renderLauncherSettings(homeLauncherOn() && homeLauncherChosen()), 0));
+  }
+  if (box.dataset.drawn !== drawn && !box.contains(document.activeElement)) {
+    box.dataset.drawn = drawn;
+    box.dataset.revision = settings.revision;
+    box.innerHTML = settings.fields.map((f, i) => {
+      const id = 'home-ls-' + i;
+      const help = launcherText(f.help);
+      const title = `<label class="prot-title" for="${id}">${esc(launcherText(f.label))}</label>` +
+        (help ? `<div class="prot-desc">${esc(help)}</div>` : '');
+      let control = '';
+      if (f.type === 'toggle') {
+        control = `<button type="button" class="pill pill-toggle ${f.value ? 'good' : 'idle'}" id="${id}" aria-pressed="${f.value}"
+          onclick="homeSaveLauncherSetting(${i}, ${!f.value})">${esc(f.value ? t('common.on', 'On') : t('common.off', 'Off'))}</button>`;
+      } else if (f.type === 'select') {
+        control = `<select class="pill-sel" id="${id}" onchange="homeSaveLauncherSetting(${i}, this.value)">` +
+          f.options.map(o => `<option value="${esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${esc(launcherText(o.label))}</option>`).join('') +
+          '</select>';
+      } else if (f.type === 'number') {
+        const attr = k => f[k] !== undefined ? ` ${k}="${f[k]}"` : '';
+        control = `<input class="pill-sel home-ls-num" type="number" id="${id}" value="${f.value}"${attr('min')}${attr('max')}${attr('step')}
+          onchange="homeSaveLauncherSetting(${i}, this.value === '' ? null : Number(this.value))">`;
+      } else {
+        const ph = launcherText(f.placeholder);
+        return `<div class="prot-row"><div class="prot-main">${title}
+          <input class="home-ls-text" type="text" id="${id}" value="${esc(f.value)}" maxlength="${f.maxLength}" autocomplete="off" spellcheck="false"
+            ${ph ? `placeholder="${esc(ph)}"` : ''} onchange="homeSaveLauncherSetting(${i}, this.value)"></div></div>`;
+      }
+      return `<div class="prot-row"><div class="prot-main">${title}</div><div class="prot-status">${control}</div></div>`;
+    }).join('');
+  }
+  box.querySelectorAll('button,input,select').forEach(el => { el.disabled = !can; });
+  end.hidden = false;
+  const reset = q('home-launcher-settings-reset');
+  reset.disabled = !can || settings.fields.every(f => f.value === f.default);
+}
+
+async function homeSaveLauncherSettings(values) {
+  const launcher = homeLauncherChosen();
+  if (!launcher?.settings || !homeWritable() || launcherSettingsSaving) return;
+  const box = q('home-launcher-settings'), note = q('home-launcher-settings-note');
+  launcherSettingsSaving = true;
+  note.textContent = '';
+  renderLauncherSettings(launcher);
+  try {
+    await homePost('/api/home/launcher', { settings: values, revision: box.dataset.revision });
+  } catch (e) { note.textContent = e.message; }
+  finally {
+    launcherSettingsSaving = false;
+    // Drawn again from what was saved, a refused value included, once no field is being typed in.
+    delete box.dataset.drawn;
+    await loadHome();
+    renderLauncherSettings(homeLauncherOn() && homeLauncherChosen());
+  }
+}
+
+function homeSaveLauncherSetting(i, value) {
+  const f = homeLauncherChosen()?.settings?.fields[i];
+  if (f) homeSaveLauncherSettings({ [f.key]: value });
+}
+
+function homeLauncherSettingsReset() {
+  const fields = homeLauncherChosen()?.settings?.fields || [];
+  const values = {};
+  fields.forEach(f => { if (f.value !== f.default) values[f.key] = null; });
+  if (Object.keys(values).length) homeSaveLauncherSettings(values);
 }
 
 function renderLauncherWall(launcher) {
