@@ -484,7 +484,7 @@ server.listen(0, '127.0.0.1', function () {
     stateDir: dir,
     haEntity: haEntity,
     hour12: function () { return true; },
-    appearance: function () { return { showClock: false, floatingBars: true }; },
+    showClock: function () { return false; },
     Subscription: FakeSub,
     delaysMs: 10,
     byKey: function () { return true; },
@@ -627,7 +627,6 @@ server.listen(0, '127.0.0.1', function () {
         assert.strictEqual(st.configured, true);
         assert.strictEqual(st.hour12, true);
         assert.strictEqual(st.showClock, false);
-        assert.strictEqual(st.floatingBars, true);
         assert.strictEqual(st.showHints, true);
         assert.strictEqual(st.refreshMs, 5000, 'every ask reaches Home Assistant without a cache, so the bar keeps to 5 s');
         assert.strictEqual(st.cached, false, 'Glasshouse Home\'s row keeps its own pace without a cache');

@@ -346,7 +346,7 @@ function renderHomeCustom(autoVal) {
   }
   if (layout && (!lg || inPlace)) layout.hidden = true;
   const more = q('home-more');
-  if (box) box.hidden = !(st.haBarAvailable || st.bar?.byKey || glasshouseOn || (more && !more.hidden) || (layout && !layout.hidden) || (tiles && !tiles.hidden));
+  if (box) box.hidden = !(glasshouseOn || (more && !more.hidden) || (layout && !layout.hidden) || (tiles && !tiles.hidden));
   renderHomePresets(st, glasshouseOn);
   syncHomeSubView();
 }
@@ -715,12 +715,12 @@ function renderHome() {
     alt.disabled = !homeWritable();
   }
   const barUsed = homeBarOn() || !!(st.enabled && st.bar && st.bar.byKey);
-  const floating = q('home-floating');
-  if (floating) {
-    q('home-floating-row').hidden = !st.layout || !(barUsed || st.bar?.byKey || st.haBarAvailable);
-    const on = !!st.layout?.floatingBars;
-    updateToggle(floating, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
-    floating.disabled = !homeWritable();
+  const barLabels = q('home-bar-app-labels');
+  if (barLabels) {
+    q('home-bar-app-labels-row').hidden = !st.layout || !homeBarOn();
+    const on = st.layout?.showAppLabels !== false;
+    updateToggle(barLabels, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    barLabels.disabled = !homeWritable();
   }
   const barClockRow = q('home-bar-clock-row');
   if (barClockRow) barClockRow.hidden = !barUsed;
@@ -1077,16 +1077,10 @@ function renderHomeRows() {
               disabled: !usable, onclick: `homeToggleTile('${kind}', '${jsq(id)}')` })}
         </div></div>`;
     }).join('');
-    const labelsOn = !homeLayout || homeLayout.showAppLabels !== false;
-    const barLabelsRow = kind === 'app' ? `<div class="prot-row home-bar-only">
-      <div class="prot-main"><div class="prot-title">${esc(t('home.showAppLabels', 'App labels'))}</div>
-        <div class="prot-desc">${esc(t('home.showAppLabelsDesc', 'Under each app icon on Glasshouse Home and Glasshouse Bar. Off leaves the icons on their own.'))}</div></div>
-      <div class="prot-status">${renderToggle({ id: 'home-bar-app-labels', cls: labelsOn ? 'good' : 'idle', label: labelsOn ? t('common.on', 'On') : t('common.off', 'Off'),
-        on: labelsOn, disabled: !usable, onclick: "homeShow('showAppLabels')" })}</div></div>` : '';
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
-      <div class="prot-table">${homeSortRow(kind, usable)}${barLabelsRow}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
+      <div class="prot-table">${homeSortRow(kind, usable)}${tiles || `<div class="sub">${esc(kind === 'ch' ? t('home.ch.empty', 'No channels yet. Add them below.') : kind === 'iptv' ? t('home.tv.rowEmpty', 'No channels yet. Add them on the IPTV tab, or from the row on the TV.') : t('home.rowEmpty', 'Nothing to show in this row yet.'))}</div>`}</div>
       ${kind === 'ch' ? homeChannelPicker() : ''}
     </details>`;
   }).join('');

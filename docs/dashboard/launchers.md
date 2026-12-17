@@ -71,11 +71,9 @@ On Glasshouse Bar and the Home Assistant bar, moving quickly through tiles skips
 
 **Clock**, under **Glasshouse Bar** on the Home tab and in the TV app, switches the time above the right end of Glasshouse Bar and the Home Assistant bar on or off (on by default). When the Home Assistant control bar has at least one entity, **Home Assistant bar tile**, under **Glasshouse Bar** on the Home tab and in the TV app, adds a **Home Assistant** tile at the end of Glasshouse Bar that opens the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar).
 
-Switch on **Floating bars** beside **Clock** for a compact row of icons. The name above the row follows the highlight. Hiding app labels keeps input names visible. This setting also changes the Home Assistant bar. Switch it off to return to the original bars.
+Point at an app or move the highlight with the arrow keys to see its name above the bar. Turn off **App labels** beside **Clock** to hide app names here and on Glasshouse Home. Input names stay visible. Switch it off to return to the original bars.
 
 ![Floating Glasshouse Bar with YouTube selected and a green dot under the current input](../screenshots/home-bar-floating.jpg)
-
-![Glasshouse Bar along the bottom of the TV screen with the focused Home Assistant shortcut tile at the end and the matching clock above](../screenshots/home-bar-ha.png)
 
 ## Custom launcher
 

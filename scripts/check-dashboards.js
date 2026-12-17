@@ -512,7 +512,7 @@ async function visitHomeBarPrewarm(browser, base, problems) {
     await page.waitForFunction(n => window.performance.getEntriesByType('resource').filter(r => r.name.indexOf('/api/home/catalogue') !== -1).length > n, beforeCat);
     const post = await page.evaluate(() => ({
       sameNode: document.querySelector('#row .ico') === window.__icoNode,
-      nowNames: Array.from(document.querySelectorAll('#row .tile.now .nm')).map(el => el.textContent),
+      nowNames: Array.from(document.querySelectorAll('#row .tile.now')).map(el => el.getAttribute('aria-label')),
       closed: !!window.closed
     }));
     if (!post.sameNode) problems.push('Glasshouse Bar: redrew icon DOM node when opened with changed active input');
@@ -617,19 +617,15 @@ async function visitHomeBarScroll(browser, base, problems) {
       return el ? el.getAttribute('data-i') : null;
     });
     if (wrappedStart !== '0' || await shift() !== 0) fail('Right from end did not wrap to start (focus ' + wrappedStart + ', shift ' + await shift() + ')');
-    // With app labels hidden, input tiles match the reduced app tile height.
+    // Input names stay visible with app labels off.
     devices = [{ id: 'hdmi1', name: 'HDMI 1', port: 1 }];
     layout = { smoothScroll: false, showAppLabels: false };
     await page.goto(base + '/assets/homebar-app/index.html');
-    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 17 && document.getElementById('bar').className === 'no-app-labels');
-    const heights = await page.evaluate(() => ({
-      app: document.querySelector('#row .tile:not(.input)').offsetHeight,
-      input: document.querySelector('#row .tile.input').offsetHeight
-    }));
-    if (heights.app !== 156 || heights.input !== 156) fail('hidden-label heights differed: ' + JSON.stringify(heights));
-    // A label change on a warm row changes its widths without replacing tiles.
+    await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 17 && !document.getElementById('caption').textContent);
+    // Changing captions leaves the row geometry and existing tiles intact.
     await page.keyboard.press('ArrowLeft');
     const compactEnd = await shift();
+    await page.waitForFunction(() => document.getElementById('caption').textContent === 'HDMI 1');
     const rightEdge = await page.evaluate(() => {
       const last = document.querySelector('#row .tile.input');
       window.__lastInput = last;
@@ -640,7 +636,7 @@ async function visitHomeBarScroll(browser, base, problems) {
     await page.evaluate(() => {
       [71, 72].forEach(press => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { press } })));
     });
-    await page.waitForFunction(() => document.getElementById('bar').className === '' && document.body.className === 'on');
+    await page.waitForFunction(() => document.getElementById('caption').textContent === 'App 0' && document.body.className === 'on');
     if (await shift() !== 0 || !await page.evaluate(() => document.querySelector('#row .tile.focus').getAttribute('data-i') === '0')) {
       fail('warm reopen did not reset focus and scroll');
     }
@@ -659,24 +655,12 @@ async function visitHomeBarScroll(browser, base, problems) {
       document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 37 }));
       return { end, reads, wheel, reused: last === window.__lastInput };
     });
-    if (!nav.reused || nav.end <= compactEnd || await shift() !== nav.end || nav.wheel !== 'translateX(-204px)' || nav.reads) {
+    if (!nav.reused || nav.end !== compactEnd || await shift() !== nav.end || nav.wheel !== 'translateX(-166px)' || nav.reads) {
       fail('warm row measurements after changing labels: ' + JSON.stringify(nav));
     }
-    layout.floatingBars = true;
-    layout.showAppLabels = false;
-    await page.evaluate(() => {
-      [73, 74].forEach(press => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { press } })));
-    });
-    await page.waitForFunction(() => document.querySelector('#shell.floating .no-app-labels .tile.focus') && document.body.className === 'on');
-    const dock = await page.evaluate(() => {
-      const first = document.querySelector('#row .tile');
-      const last = document.querySelector('#row .tile.input');
-      const caption = document.getElementById('caption').textContent;
-      return { caption, width: first.offsetWidth, end: last.offsetLeft + last.offsetWidth - 1728 };
-    });
-    await page.keyboard.press('ArrowLeft');
-    await page.waitForFunction(() => document.getElementById('caption').textContent === 'HDMI 1');
-    if (dock.caption || dock.width !== 142 || await shift() !== dock.end) fail('floating row with hidden labels: ' + JSON.stringify(dock));
+    await page.keyboard.press('ArrowRight');
+    await page.locator('#row .tile').nth(1).hover();
+    await page.waitForFunction(() => document.getElementById('caption').textContent === 'App 1');
     apps.length = 2;
     devices = [];
     layout = { wheelDirection: 'vertical' };
@@ -777,7 +761,7 @@ async function visitHomeBarTiles(browser, base, problems) {
     return page;
   };
   const tiles = page => page.evaluate(() => Array.from(document.querySelectorAll('#row .tile')).map(el => ({
-    name: el.querySelector('.nm').textContent, input: el.classList.contains('input'), svg: !!el.querySelector('svg') })));
+    name: el.getAttribute('aria-label'), input: el.classList.contains('input'), svg: !!el.querySelector('svg') })));
 
   let page = await load({ ok: true, layout: { hidden: { app: ['airplay'] } },
     order: { app: ['app1', 'airplay'], dev: devices.map(d => d.id) },
@@ -808,7 +792,7 @@ async function visitHomeBarTiles(browser, base, problems) {
       var cs = getComputedStyle(document.getElementById('clock'));
       return { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontSize: cs.fontSize };
     });
-    if (clk.fontFamily.indexOf('Manrope') === -1 || clk.fontWeight !== '400' || clk.fontSize !== '40px') {
+    if (clk.fontFamily.indexOf('Manrope') === -1 || clk.fontWeight !== '400' || clk.fontSize !== '36px') {
       fail('unexpected clock style: ' + JSON.stringify(clk));
     }
   } finally {
@@ -909,7 +893,7 @@ async function visitHomeBarBesideHome(browser, base, problems) {
   let page = await load('youtube', null);
   try {
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length > 0);
-    const names = await page.evaluate(() => Array.from(document.querySelectorAll('#row .tile .nm')).map(el => el.textContent));
+    const names = await page.evaluate(() => Array.from(document.querySelectorAll('#row .tile')).map(el => el.getAttribute('aria-label')));
     if (names.indexOf('LG Home') !== -1 || names.indexOf('Test App') === -1) fail('the tiles beside Glasshouse Home: ' + JSON.stringify(names));
     const kept = await page.evaluate(() => window.localStorage.getItem('glasshouse.homebar.home'));
     if (kept !== '1') fail('Glasshouse Home\'s app not kept for the next press: ' + JSON.stringify(kept));
@@ -989,7 +973,7 @@ async function visitHaBar(browser, base, problems) {
       const cs = el ? getComputedStyle(el) : null;
       return cs ? { bg: cs.backgroundColor, color: cs.color } : null;
     });
-    if (!focusStyle || focusStyle.bg !== 'rgb(255, 255, 255)' || focusStyle.color !== 'rgb(17, 17, 17)') {
+    if (!focusStyle || focusStyle.bg !== 'rgb(250, 251, 253)' || focusStyle.color !== 'rgb(16, 24, 32)') {
       fail('focused active light tile contrast mismatch: ' + JSON.stringify(focusStyle));
     }
     // Alternate quickly between types that advertise different actions.
@@ -1040,12 +1024,12 @@ async function visitHaBar(browser, base, problems) {
     const tiles = Array.from({ length: 16 }, (_, i) => ({
       id: 'switch.' + i, label: 'Switch ' + i, domain: 'switch', valueText: 'On', active: true
     }));
-    await page.route('**/api/ha/bar/state**', route => route.fulfill({ json: { ok: true, configured: true, floatingBars: true, tiles } }));
+    await page.route('**/api/ha/bar/state**', route => route.fulfill({ json: { ok: true, configured: true, tiles } }));
     await page.reload();
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16);
     const scroll = await page.evaluate(() => {
       const row = document.getElementById('row');
-      if (!document.querySelector('#shell.floating') || row.offsetLeft !== 32) return false;
+      if (row.offsetLeft !== 32) return false;
       const last = row.lastElementChild;
       const limit = last.offsetLeft + last.offsetWidth - 1728;
       const step = row.children[1].offsetLeft - row.children[0].offsetLeft;
