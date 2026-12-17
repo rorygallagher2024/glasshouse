@@ -121,6 +121,7 @@ On webOS 11 (LG's webOS 26), LG keeps the button settings itself, and allows les
 * **Color keys** can open an app, an input or the input switcher while Glasshouse runs. The key still reaches the app on screen too, so **Nothing** is not offered.
 * **Guide**, **Input** and the **channel keys** need a small change to LG's key handling on the TVs Glasshouse knows. Setting one restarts the TV's screen once, about 35 seconds, and again each time the TV starts.
 * **AI:** changing it turns off LG's voice assistant until it is set back to **Default**.
-* **Alexa:** changing it stops Alexa opening. Some TVs refuse; the button is then no longer offered.
+* **Alexa:** changing it stops Alexa opening. Where Alexa has a tile on LG's Home, the tile goes too, and comes back when the button is set back to **Default**. Some TVs refuse; the button is then no longer offered.
+* **AI** and **Alexa** can also open the [input bar](inputs.md#glasshouse-input-bar), on any webOS 11 TV, while Glasshouse runs.
 
 The details for each button and TV are in [webOS 11 remote keys in detail](../IMPLEMENTATION.md#webos-11-remote-keys-in-detail).

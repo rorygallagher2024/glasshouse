@@ -247,11 +247,12 @@ var NATIVE_SERVICE_KEYS = { ai: 'voiceconductor' };
  */
 var NATIVE_BLOCK_KEYS = { alexa: 'amazon.alexa.view' };
 /*
- * Apps sam would not block, from this start: a C3 (11.2.0) answers the block
- * of amazon.alexa.view, which has a launch point there, with errorCode 1
- * "exist in listLaunchPoint: amazon.alexa.view" (#1498). Its button cannot be
- * changed there, so it is not offered, and the refusal does not fail the rest
- * of a write, which carries the Home key's starting notice.
+ * Apps sam would not block, even forced, from this start. A C3 (11.2.0)
+ * answers a plain block of amazon.alexa.view, which has a launch point there,
+ * with errorCode 1 "exist in listLaunchPoint: amazon.alexa.view" (#1498), and
+ * blockApp then forces it. A button whose app stays unblocked is not offered,
+ * and the refusal does not fail the rest of a write, which carries the Home
+ * key's starting notice.
  */
 var refusedBlocks = {};
 var MESSAGES_LOG = '/var/log/messages';
@@ -2085,11 +2086,61 @@ function switchServices(map, lg, cb) {
   })(0);
 }
 
+// An app's own launch point, as sam names it, and whether it is hidden: cb(hidden), null where it has none.
+function launchPointHidden(id, cb) {
+  lunaFn('com.webos.applicationManager/listLaunchPoints', {}, function (r) {
+    var points = (r && Array.isArray(r.launchPoints)) ? r.launchPoints : [];
+    for (var i = 0; i < points.length; i++) {
+      if (points[i] && points[i].launchPointId === id + '_default') return cb(points[i].hidden === true);
+    }
+    cb(null);
+  });
+}
+
+/*
+ * Blocks one app: cb(done, entry), entry what lg.blocks keeps for it. sam
+ * refuses a plain block of an app with a launch point, "exist in
+ * listLaunchPoint" (a C3 and a G5, webOS 11.2.0), and takes it with
+ * forceBlockSystemApp: true, which takes the launch point away; the release
+ * brings it back shown, so whether it was hidden is kept for the release.
+ */
+function blockApp(id, cb) {
+  var uri = 'com.webos.applicationManager/blockSystemApp';
+  lunaFn(uri, { id: id, forceBlockSystemApp: false }, function (r, raw) {
+    var answer = String((r && r.errorText) || raw || '');
+    // sam answers a second block "already blocked: <id>" (a C5, 11.2.0).
+    if ((r && r.returnValue) || /already\s*blocked/i.test(answer)) return cb(true, true);
+    if (!/exist in listLaunchPoint/i.test(answer)) return cb(false);
+    launchPointHidden(id, function (hidden) {
+      lunaFn(uri, { id: id, forceBlockSystemApp: true }, function (forced, forcedRaw) {
+        var forcedAnswer = String((forced && forced.errorText) || forcedRaw || '');
+        if ((forced && forced.returnValue) || /already\s*blocked/i.test(forcedAnswer)) {
+          return cb(true, { forced: true, hidden: hidden === true });
+        }
+        refusedBlocks[id] = true;
+        console.log('remotekeys: the TV will not block ' + id + ' even forced, so its button stays as LG has it');
+        cb(false, null, true);
+      });
+    });
+  });
+}
+
+// Releases one app, and hides its launch point again where a forced block took a hidden one away. cb(done).
+function releaseApp(id, entry, cb) {
+  lunaFn('com.webos.applicationManager/releaseBlockSystemApp', { id: id }, function (r) {
+    if (!(r && r.returnValue)) return cb(false);
+    if (!entry || entry.hidden !== true) return cb(true);
+    lunaFn('com.webos.applicationManager/updateLaunchPoint', { launchPointId: id + '_default', hidden: true }, function (u) {
+      if (!(u && u.returnValue)) console.error('remotekeys: could not hide ' + id + ' again after its release');
+      cb(true);
+    });
+  });
+}
+
 /*
  * Blocks each app a set key needs kept from opening, and releases each one
- * Glasshouse blocked that no set key needs now. A block already in place is
- * answered "already blocked", which is as good; one sam will not make
- * (refusedBlocks) is left, and not asked again. cb(ok, switched).
+ * Glasshouse blocked that no set key needs now. One sam will not block even
+ * forced (refusedBlocks) is left, and not asked again. cb(ok, switched).
  */
 function switchBlocks(map, lg, cb) {
   var todo = [];
@@ -2104,30 +2155,23 @@ function switchBlocks(map, lg, cb) {
   (function next(i) {
     if (i === todo.length) return cb(ok, switched);
     var job = todo[i];
-    // webOS 11's sam requires forceBlockSystemApp; the release takes the id alone.
-    var uri = job.block ? 'com.webos.applicationManager/blockSystemApp' : 'com.webos.applicationManager/releaseBlockSystemApp';
-    var params = job.block ? { id: job.id, forceBlockSystemApp: false } : { id: job.id };
-    // sam answers a second block "already blocked: <id>" (a C5, 11.2.0).
-    lunaFn(uri, params, function (r, raw) {
-      var answer = String((r && r.errorText) || raw || '');
-      var done = !!(r && r.returnValue) || /already\s*blocked/i.test(answer);
-      if (!done && job.block && /exist in listLaunchPoint/i.test(answer)) {
-        refusedBlocks[job.id] = true;
-        console.log('remotekeys: the TV will not block ' + job.id + ' (it has a launch point), so its button stays as LG has it');
-        return next(i + 1);
-      }
+    function settled(done, entry, refused) {
+      if (refused) return next(i + 1);
       if (done) {
-        if (job.block) lg.blocks[job.id] = true;
+        // A block already in place keeps what was recorded with it.
+        if (job.block) lg.blocks[job.id] = job.was ? lg.blocks[job.id] : entry;
         else delete lg.blocks[job.id];
         if (job.block !== job.was) {
           switched = true;
-          console.log('remotekeys: ' + job.id + (job.block ? ' blocked' : ' released'));
+          console.log('remotekeys: ' + job.id + (job.block ? (entry && entry.forced ? ' blocked (forced)' : ' blocked') : ' released'));
         }
       } else {
         ok = false;
       }
       next(i + 1);
-    });
+    }
+    if (job.block) blockApp(job.id, settled);
+    else releaseApp(job.id, lg.blocks[job.id], settled);
   })(0);
 }
 
@@ -2893,6 +2937,17 @@ function nativeChoices(def, native) {
   return [];
 }
 
+/*
+ * webOS 11's AI and Alexa buttons are answered from the log by the server's
+ * own launch of their target (LOGGED_BUTTONS), so they can open the input bar
+ * where no key filter can (barAllowedFn is false from webOS 11): a plain
+ * launch of its app shows it (a G5, 11.2.0).
+ */
+function loggedBarChoices(def, native) {
+  if (!native || !LOGGED_BUTTONS[def.key] || !barAppFn) return [];
+  return [{ id: INPUT_BAR, title: msg('srv.remoteKeys.inputBar', 'Input bar'), kind: 'inputbar' }];
+}
+
 // cb({ auto, detected }); empty where nothing says which remotes are in use, or the lookup fails.
 function withDetectedRemotes(cb) {
   var none = { auto: [], detected: [] };
@@ -2914,6 +2969,8 @@ function describeKeys(keys, inChain, cb, native) {
     listApps(function (apps) {
       var map = readMap();
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native));
+      var loggedBar = loggedBarChoices({ key: 'ai' }, native);
+      if (loggedBar.length && !guide.some(function (c) { return c.id === INPUT_BAR; })) guide = guide.concat(loggedBar);
       var titles = {};
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
       appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
@@ -2944,6 +3001,7 @@ function describeKeys(keys, inChain, cb, native) {
         if (k.replacesVoice) key.replacesVoice = true;
         if (native && COLOR_CODES[k.key]) { key.observedColor = true; key.noNothing = true; }
         if (native && NATIVE_BLOCK_KEYS[k.key]) key.blocksApp = true;
+        if (loggedBarChoices(k, native).length) key.inputBar = true;
         var channelNative = k.blockCode && guidePatch.status().channel;
         if (native && !SCREEN_OFF_BUTTONS[k.key] && (!k.blockCode || !channelNative)) key.noScreenOff = true;
         if (native && k.blockCode) {
@@ -3069,7 +3127,7 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (nativeInput && !nativeInputOk) {
         return cb({ ok: false, error: msg('srv.remoteKeys.inputOnlyApps', 'On this TV the Input key can open an app, an input or the input bar') });
       }
-      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), appChoices(apps))
+      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), appChoices(apps))
         .some(function (c) { return c.id === id; });
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
