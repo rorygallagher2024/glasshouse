@@ -1981,12 +1981,12 @@
   <div class="home-group" id="home-g-bar" data-home-sub="appearance">
   <div class="pv-g" data-t="home.bar.name">Glasshouse Bar</div>
   <div class="prot-table home-custom-table">
-    <div class="prot-row" id="home-floating-row" hidden>
+    <div class="prot-row" id="home-bar-app-labels-row" hidden>
       <div class="prot-main">
-        <div class="prot-title" data-t="home.bar.floating">Floating bars</div>
-        <div class="prot-desc" data-t="home.bar.floatingDesc">Use a floating dock for Glasshouse Bar and the Home Assistant bar.</div>
+        <div class="prot-title" data-t="home.showAppLabels">App labels</div>
+        <div class="prot-desc" data-t="home.showAppLabelsDesc">Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.</div>
       </div>
-      <div class="prot-status"><button type="button" class="pill idle" id="home-floating" onclick="homeSaveLayout({ floatingBars: !homeLayout.floatingBars })">&mdash;</button></div>
+      <div class="prot-status"><button type="button" class="pill idle" id="home-bar-app-labels" onclick="homeShow('showAppLabels')">&mdash;</button></div>
     </div>
     <div class="prot-row home-gh-row home-bar-row" id="home-bar-clock-row" hidden>
       <div class="prot-main">
@@ -2216,7 +2216,7 @@
     <div class="prot-row home-gh-row home-show-row" hidden>
       <div class="prot-main">
         <div class="prot-title" data-t="home.showAppLabels">App labels</div>
-        <div class="prot-desc" data-t="home.showAppLabelsDesc">Under each app icon on Glasshouse Home and Glasshouse Bar. Off leaves the icons on their own.</div>
+        <div class="prot-desc" data-t="home.showAppLabelsDesc">Show app names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar.</div>
       </div>
       <div class="prot-status"><button type="button" class="pill idle" id="home-show-app-labels" onclick="homeShow('showAppLabels')">&mdash;</button></div>
     </div>

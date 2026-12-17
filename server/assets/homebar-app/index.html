@@ -13,13 +13,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #shade{position:absolute;left:0;right:0;bottom:0;height:460px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.78));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.78));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
-#bar{position:absolute;left:0;right:0;bottom:64px;height:236px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
+#bar{position:absolute;left:0;right:0;bottom:64px;height:194px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #shade,.on #bar{opacity:1}
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-#clock{position:absolute;right:96px;bottom:312px;font-family:'Manrope',sans-serif;font-size:40px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+#clock{position:absolute;right:96px;bottom:278px;font-family:'Manrope',sans-serif;font-size:36px;font-weight:400;color:#fff;opacity:0;text-shadow:0 2px 5px #000}
 #clock.off{display:none}
 .on #clock{opacity:1}
 /*
@@ -35,80 +35,43 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * scrolling on looked no different from off (#1558). A key pressed again
  * mid-glide starts the next from where the row is.
  */
-#row{position:absolute;left:96px;top:18px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .36s cubic-bezier(.25,.25,.15,1);transition:transform .36s cubic-bezier(.25,.25,.15,1)}
-/* Opaque, so a bright picture behind never shows through or hides a name. */
-.tile{display:inline-block;vertical-align:top;position:relative;width:180px;height:200px;margin-right:24px;padding-top:22px;border-radius:24px;
-  text-align:center;background:#1e1e1e;color:#c8c8c8;border:2px solid #2e2e2e;
+.tile{display:inline-block;vertical-align:top;position:relative;width:142px;height:142px;margin-right:24px;border-radius:32px;
+  text-align:center;background:#303944;color:#fff;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 #row.fast .tile{-webkit-transition:none;transition:none}
 .tile:last-child{margin-right:0}
-.tile.input{width:300px;padding:0 22px;text-align:left}
-.tile.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.07);transform:scale(1.07)}
-/*
- * An icon that is a symbol on a clear ground takes the tile's colour as its
- * name does, so it never vanishes into the tile: a light one, as several of
- * LG's own are (Apps, Notifications, Sports on a C2), turns dark on the white
- * tile in focus, and a dark one (AirPlay on a B8) light on the dark tiles.
- * Which icons are which is worked out once, as each is kept (toneIcon), never
- * as the focus moves.
- */
-.tile.focus.lite .ico{-webkit-filter:brightness(.07);filter:brightness(.07)}
-.tile.dark:not(.focus) .ico{-webkit-filter:invert(1) brightness(.78);filter:invert(1) brightness(.78)}
-.ico{display:block;width:112px;height:112px;margin:0 auto 14px;border-radius:20px;background:#333 center/contain no-repeat}
-img.ico{background:none;object-fit:contain}
-.ico.letter{line-height:112px;font-size:52px;font-weight:600;color:#fff;background:#3a3a3a}
+.ico{display:block;width:100%;height:100%;border-radius:32px}
+img.ico{object-fit:contain}
+.ico.letter{line-height:142px;font-size:66px;font-weight:600;color:#fff;background:#3a3a3a}
 .ico.habar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:none}
 .ico.habar svg{width:104px;height:104px;display:block}
-.nm{font-size:24px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.no-app-labels .tile{height:156px;margin-top:22px}
-.no-app-labels .tile:not(.input){width:156px;padding-top:20px}
-.no-app-labels .tile:not(.input) .ico{margin-bottom:0}
-.no-app-labels .tile:not(.input) .nm{display:none}
 .input .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
-.dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:60px;height:60px;margin-right:18px}
 .dico svg{display:block;width:100%;height:100%}
-.txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.input .nm{padding:0;font-size:27px}
-.path{font-size:19px;color:#8a8a8a;margin-top:6px;white-space:nowrap}
-.focus .path{color:#555}
-/* Between the apps and the inputs. */
-.gap{display:inline-block;width:24px}
 /* The input on screen now. */
-.tile.now:after{content:"";position:absolute;left:50%;bottom:-22px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#30de61}
+.tile.now:after{content:"";position:absolute;left:50%;bottom:12px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
 
 /* The dock stays still while the same composited row moves inside it. */
-.floating #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
-.floating #row{left:32px;top:26px}
-.floating #clock{font-size:36px;text-shadow:0 2px 5px #000}
 
-#caption{display:none}
-.floating #bar{height:194px}
-.floating #clock,.floating #caption{bottom:278px}
-.floating #caption{position:absolute;padding:6px 18px;background:rgba(8,14,23,.86);font:32px 'Manrope',sans-serif;
+#caption{display:none;bottom:278px;position:absolute;padding:6px 18px;background:rgba(8,14,23,.86);font:32px 'Manrope',sans-serif;
   border-radius:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.on .floating #caption:not(:empty){display:block}
-.floating #bar .tile{width:142px;height:142px;padding:0;margin-top:0;border:none;border-radius:32px;
-  background:#303944;color:#fff}
-.floating .tile.focus{-webkit-transform:scale(1.045);transform:scale(1.045);
+.on #caption:not(:empty){display:block}
+.tile.focus{-webkit-transform:scale(1.045);transform:scale(1.045);
   box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
-.floating .ico{width:100%;height:100%;margin:0;border-radius:32px}
-.floating .ico.letter{line-height:142px;font-size:66px}
-.floating .tile.focus.lite .ico{-webkit-filter:none;filter:none}
-.floating .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
-.floating .nm,.floating .txt{display:none}
-.floating .input .head{-webkit-justify-content:center;justify-content:center}
-.floating .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
-.floating .input.now:after{bottom:12px;background:#5af4ac}
-.floating .gap{width:12px;height:88px;margin:27px 22px 0 -10px;border-right:2px solid rgba(255,255,255,.24);vertical-align:top}
+.tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
+.input .head{-webkit-justify-content:center;justify-content:center}
+.dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
+.gap{display:inline-block;width:12px;height:88px;margin:27px 22px 0 -10px;border-right:2px solid rgba(255,255,255,.24);vertical-align:top}
 </style>
 </head>
 <body>
 <div id="backdrop"></div>
 <div id="shade"></div>
-<div id="shell"><div id="caption"></div><div id="clock"></div>
-<div id="bar"><div id="row"></div></div></div>
+<div id="caption"></div><div id="clock"></div>
+<div id="bar"><div id="row"></div></div>
 <script>
 /*
  * Glasshouse Bar: a launcher as a row along the bottom of the screen, over
@@ -277,10 +240,8 @@ img.ico{background:none;object-fit:contain}
       // as well, whichever way it was set (#1500, #1502).
       if (!d || hiddenDevs.indexOf(id) !== -1 || byId[id]) return;
       if (d.unused && layout.hideUnused === true) return;
-      var kindText = d.kind === 'dms' ? words.mediaServer || 'Media server'
-        : d.kind === 'component' ? words.component || 'Component' : '';
       var name = !d.defaultName && (d.kind === 'allinputs' && words.allInputs || d.kind === 'screenshare' && words.screenShare) || d.name;
-      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, kindText: kindText, port: d.port, input: d.input,
+      out.push({ dev: true, kind: d.tuner ? 'tuner' : (d.kind || 'input'), id: d.id, name: name, port: d.port, input: d.input,
                  uniqueId: d.uniqueId, appId: d.appId || null, params: d.params || null, deviceId: d.deviceId || null,
                  dicon: window.glasshouseDevIcon ? window.glasshouseDevIcon(d) : '' });
     });
@@ -295,23 +256,18 @@ img.ico{background:none;object-fit:contain}
     var isDev = !!e.dev;
     var cls = 'tile' + (isDev ? ' input' : '') + (e.habar ? ' habar' : '') + (!isDev && e.icon && iconTone[e.icon] ? ' ' + iconTone[e.icon] : '') + (i === focus ? ' focus' : '') +
       (e.kind === 'input' && e.port && e.port === onPort ? ' now' : '');
-    if (e.habar) {
-      return '<div class="' + cls + '" data-i="' + i + '"><span class="ico habar">' + HA_SVG + '</span><div class="nm">' + esc(e.name) + '</div></div>';
-    }
+    var start = '<div class="' + cls + '" data-i="' + i + '" aria-label="' + esc(e.name) + '">';
+    if (e.habar) return start + '<span class="ico habar">' + HA_SVG + '</span></div>';
     if (isDev) {
-      var sub = e.kind === 'input' ? 'HDMI ' + e.port
-        : e.kind === 'av' ? 'AV' : e.kind === 'component' || e.kind === 'dms' ? e.kindText
-        : e.kind === 'usb' ? 'USB' : '';
-      return '<div class="' + cls + '" data-i="' + i + '"><div class="head">' + (e.dicon || (floating ? '<span class="ico letter">' + esc(e.name.slice(0, 1)) + '</span>' : '')) +
-        '<div class="txt"><div class="nm">' + esc(e.name) + '</div>' +
-        (sub ? '<div class="path">' + esc(sub) + '</div>' : '') + '</div></div></div>';
+      var icon = e.dicon || '<span class="ico letter">' + esc(e.name.slice(0, 1)) + '</span>';
+      return start + '<div class="head">' + icon + '</div></div>';
     }
     // An image, decoded in the frame that draws it: a CSS background is decoded
     // after, so a C2 (webOS 9.2.2) showed the tiles first and the icons a
     // moment later.
     var ico = e.icon ? '<img class="ico" src="' + esc(iconSrc(e.icon)) + '" decoding="sync" alt="">'
       : '<span class="ico letter">' + esc(e.letter) + '</span>';
-    return '<div class="' + cls + '" data-i="' + i + '">' + ico + '<div class="nm">' + esc(e.name) + '</div></div>';
+    return start + ico + '</div>';
   }
   function render() {
     var html = '', prevGroup = '';
@@ -340,13 +296,13 @@ img.ico{background:none;object-fit:contain}
   function applyShift() {
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
-  // Tile widths are fixed by the label setting and tile type. Read them
+  // Group dividers affect tile positions. Read the positions
   // together before changing focus can force layout on every key repeat.
   var tiles = [], rightEdges = [], tileStep = 0, maxShift = 0;
-  var floating = false, captionTimer = null;
+  var captionTimer = null;
   function caption() {
     var item = list[focus];
-    if (!floating || !item) return;
+    if (!item) return;
     var label = item.dev || !labelsOff ? item.name : '';
     if (item.kind === 'input' && item.port && label !== 'HDMI ' + item.port) label += '  ·  HDMI ' + item.port;
     $('caption').textContent = label;
@@ -360,12 +316,11 @@ img.ico{background:none;object-fit:contain}
     tileStep = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : total;
     maxShift = Math.max(0, total - ROOM);
     var left = total <= ROOM ? Math.round((1920 - total) / 2) : 96;
-    $('row').style.left = floating ? '' : left + 'px';
-    $('bar').style.left = $('bar').style.right = floating ? (left - 32) + 'px' : '';
+    $('bar').style.left = $('bar').style.right = (left - 32) + 'px';
     // Leave room for both a long input name and a 12-hour clock on short rows.
     var inset = Math.min(560, Math.max(96, left - 20));
-    $('caption').style.left = $('clock').style.right = floating ? inset + 'px' : '';
-    $('caption').style.maxWidth = floating ? (1920 - 2 * inset - 230) + 'px' : '';
+    $('caption').style.left = $('clock').style.right = inset + 'px';
+    $('caption').style.maxWidth = (1920 - 2 * inset - 230) + 'px';
     caption();
     scrollTo();
   }
@@ -440,11 +395,9 @@ img.ico{background:none;object-fit:contain}
     var now = tiles[focus];
     if (now && now.className.indexOf(' focus') === -1) now.className += ' focus';
     moved = true;
-    if (floating) {
-      clearTimeout(captionTimer);
-      if (motion) captionTimer = setTimeout(caption, 100);
-      else caption();
-    }
+    clearTimeout(captionTimer);
+    if (motion) captionTimer = setTimeout(caption, 100);
+    else caption();
     if (!byPointer) scrollTo();
   }
   function choose() {
@@ -617,18 +570,11 @@ img.ico{background:none;object-fit:contain}
       if (inputs[k].className !== cls) inputs[k].className = cls;
     }
   }
-  function applyRow(nextList, port, nextLabelsOff, useDock) {
-    var changed = floating !== !!useDock;
-    if (changed) {
-      floating = !!useDock;
-      $('shell').className = floating ? 'floating' : '';
-    }
+  function applyRow(nextList, port, nextLabelsOff) {
     var nextJson = JSON.stringify(nextList);
-    var barCls = nextLabelsOff ? 'no-app-labels' : '';
-    var labelsChanged = nextLabelsOff !== labelsOff || $('bar').className !== barCls;
+    var labelsChanged = nextLabelsOff !== labelsOff;
     labelsOff = nextLabelsOff;
-    if (labelsChanged) $('bar').className = barCls;
-    if (changed || nextJson !== renderedJson) {
+    if (nextJson !== renderedJson) {
       var keepId = moved && list[focus] ? list[focus].id : null;
       list = nextList;
       onPort = port;
@@ -643,7 +589,7 @@ img.ico{background:none;object-fit:contain}
       onPort = port;
       updateNow();
     }
-    if (labelsChanged) measureRow();
+    if (labelsChanged) caption();
   }
   function openWindow() {
     // Where LG's Home stays drawn under the bar (webOS 11), the server says so and the bar covers it.
@@ -670,7 +616,7 @@ img.ico{background:none;object-fit:contain}
       if (kept && kept.list && kept.list.length) {
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
-        applyRow(kept.list, kept.onPort, !!kept.labelsOff, kept.floatingBars);
+        applyRow(kept.list, kept.onPort, !!kept.labelsOff);
         return true;
       }
     } catch (e) {}
@@ -679,8 +625,8 @@ img.ico{background:none;object-fit:contain}
   function portFrom(j) {
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
-  function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock, useDock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, floatingBars: useDock, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
+  function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*
@@ -738,9 +684,8 @@ img.ico{background:none;object-fit:contain}
       var nextHour12 = typeof preCat.clockHour12 === 'boolean' ? preCat.clockHour12 : useHour12;
       applyHour12(nextHour12);
       applyShowClock(nextShowClock);
-      var useDock = !!(preCat.layout && preCat.layout.floatingBars);
-      saveCache(fresh, onPort, nextLabelsOff, nextHour12, nextShowClock, useDock);
-      applyRow(fresh, onPort, nextLabelsOff, useDock);
+      saveCache(fresh, onPort, nextLabelsOff, nextHour12, nextShowClock);
+      applyRow(fresh, onPort, nextLabelsOff);
     }
     ensureDevIcons(donePrewarm);
     getJson(BASE + '/api/home/catalogue', function (j) { preCat = j; keepHome(j); donePrewarm(); });
@@ -777,9 +722,8 @@ img.ico{background:none;object-fit:contain}
       var port = portFrom(now);
       applyHour12(nextHour12);
       applyShowClock(nextShowClock);
-      var useDock = !!(cat.layout && cat.layout.floatingBars);
-      saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock, useDock);
-      applyRow(fresh, port, nextLabelsOff, useDock);
+      saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock);
+      applyRow(fresh, port, nextLabelsOff);
       if (document.body.className !== 'on') openWindow();
     }
     ensureDevIcons(readyFor);

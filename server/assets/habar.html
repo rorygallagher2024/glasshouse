@@ -12,116 +12,83 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.82));
   background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.82));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
-#head{position:absolute;left:96px;right:96px;bottom:312px;opacity:0;display:-webkit-flex;display:flex;
-  -webkit-align-items:baseline;align-items:baseline;-webkit-justify-content:space-between;justify-content:space-between;
+#head{position:absolute;left:96px;right:96px;bottom:334px;opacity:0;display:-webkit-flex;display:flex;
+  -webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;
   text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .on #shade,.on #head,.on #bar{opacity:1}
-#hint{font-size:24px;color:rgba(255,255,255,.72);letter-spacing:.02em}
-#clock{font-size:40px;font-weight:400;color:#fff}
+#hint{font-size:24px;color:#fff;background:rgba(8,14,23,.86);border-radius:16px;padding:10px 18px;margin-right:32px}
+#clock{font-size:36px;font-weight:400;white-space:nowrap;text-shadow:0 2px 5px #000;color:#fff}
 #clock.off{display:none}
-#bar{position:absolute;left:0;right:0;bottom:64px;height:236px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
+#bar{position:absolute;left:0;right:0;bottom:64px;height:252px;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #bar{-webkit-transform:none;transform:none}
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-#row{position:absolute;left:96px;top:18px;white-space:nowrap;font-size:0;will-change:transform;
+#row{position:absolute;left:32px;top:26px;white-space:nowrap;font-size:0;will-change:transform;
   -webkit-transition:-webkit-transform .32s cubic-bezier(.25,.25,.15,1);transition:transform .32s cubic-bezier(.25,.25,.15,1)}
-.tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:18px 20px;border-radius:24px;
-  text-align:left;background:#1c1c1e;color:#d0d0d4;border:2px solid #2e2e32;overflow:hidden;
+.tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:17px 18px;border-radius:29px;
+  text-align:left;background:#252e39;color:white;border:2px solid rgba(255,255,255,.08);overflow:hidden;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
 #row.fast .tile{-webkit-transition:none;transition:none}
 .tile:last-child{margin-right:0}
 .tile.wide{width:440px}
-.tile.active{background:#23262c;border-color:#44505e;color:#fff}
-.tile.active.dom-light{border-color:#8a6a2a;background:#262118}
-.tile.active.dom-climate{border-color:#2e6b8e;background:#19232a}
-.tile.err{border-color:#6d3232;background:#251a1a}
-.tile.flash{border-color:#3a7d50;background:#182a1e}
-.tile.focus,.tile.focus.active,.tile.focus.active.dom-light,.tile.focus.active.dom-climate,.tile.focus.err,.tile.focus.flash{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.06);transform:scale(1.06)}
+.tile.active{border-color:#44505e}
+.tile.active.dom-light{border-color:#8a6a2a}
+.tile.active.dom-climate{border-color:#2e6b8e}
+.tile.err{border-color:#6d3232}
+.tile.flash{border-color:#3a7d50}
 .tile.busy{opacity:.72}
 .top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
-.ico{width:46px;height:46px;border-radius:14px;background:#2c2c30;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;color:#9ea4b0}
-.ico svg{width:26px;height:26px;display:block}
-.tile.active .ico{background:#23442e;color:#4ae37b}
-.tile.active.dom-light .ico{background:#4b3a17;color:#ffca45}
-.tile.active.dom-climate .ico{background:#1b3e54;color:#5cc8ff}
-.tile.err .ico{background:#462222;color:#ff7b7b}
-.tile.flash .ico{background:#23442e;color:#4ae37b}
-.tile.focus .ico{background:#e9e9ec;color:#222}
-.tile.focus.active .ico{background:#dff5e6;color:#177c3c}
-.tile.focus.active.dom-light .ico{background:#fff0c8;color:#9b6500 !important}
-.tile.focus.active.dom-climate .ico{background:#dceefa;color:#0e5f8f}
-.tile.focus.err .ico{background:#fde2e2;color:#a52828}
+.ico{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.ico svg{display:block}
 .arrows{display:none;-webkit-align-items:center;align-items:center}
 .arrows>*+*{margin-left:4px}
 .tile.adj.focus .arrows,.tile.has-light.focus .arrows{display:-webkit-flex;display:flex}
-.step-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 10px;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.step-btn{border:0;background:#e5eaf1;color:#222;border-radius:10px;padding:7px 9px;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
 .step-btn:active{background:#d4d4d8}
-.nm{font-size:24px;font-weight:600;margin-top:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.val{font-size:21px;margin-top:6px;color:#9a9aa2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:17px;margin-top:4px;color:#7d7d86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile.active .val{color:#a8e9bc}
-.tile.active.dom-light .val{color:#ffd978}
-.tile.active.dom-climate .val{color:#8ad8ff}
-.tile.err .val{color:#ff9b9b}
-.tile.flash .val{color:#4ae37b}
-.tile.focus .val{color:#444}
-.tile.focus .sub{color:#666}
-.tile.focus.active .val{color:#177c3c}
-.tile.focus.active.dom-light .val{color:#8c5b00}
-.tile.focus.active.dom-climate .val{color:#0e5f8f}
-.tile.focus.err .val{color:#a52828}
-.meter{position:absolute;left:20px;right:20px;bottom:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.nm,.val,.sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:17px}
+.meter{position:absolute;left:18px;right:18px;bottom:11px;height:7px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
 .tile.focus .meter{background:rgba(0,0,0,.12)}
 .meter-fill{height:100%;background:#4ae37b}
 .dom-light .meter-fill{background:#f5b82e}
 .dom-climate .meter-fill{background:#47b6f5}
 .tile.focus .meter-fill{background:#177c3c}
 .tile.focus.dom-light .meter-fill{background:#c27d00 !important}
-.color-btn{border:0;background:#ececef;color:#222;border-radius:10px;padding:6px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.color-btn{border:0;background:#e5eaf1;color:#222;border-radius:10px;padding:7px 9px;font-size:16px;line-height:1;cursor:pointer;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .color-btn:active{background:#d4d4d8}
 .color-dot{width:14px;height:14px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
 /* The entity card (ha-card.css) over a darker screen. */
 #shade.card-open{height:1080px;background:rgba(0,0,0,.6)}
 
 /* The dock stays still while the same composited row moves inside it. */
-.floating #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+#bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
-.floating #row{left:32px;top:26px}
-.floating #clock{font-size:36px;text-shadow:0 2px 5px #000}
-
-.floating #bar{height:252px}
-.floating #head{bottom:334px;-webkit-align-items:center;align-items:center}
-.floating #hint{font-size:24px;color:#fff;letter-spacing:0;background:rgba(8,14,23,.86);border-radius:16px;padding:10px 18px;margin-right:32px}
-.floating #hint:empty{padding:0}
-.floating #clock{white-space:nowrap}
-.floating .tile{background:#252e39;border-color:rgba(255,255,255,.08);border-radius:29px;color:white;padding:17px 18px}
-.floating .tile.active{background:linear-gradient(135deg,#193d36,#1d2930)}
-.floating .tile.active.dom-light{background:linear-gradient(135deg,#493722,#262831)}
-.floating .tile.active.dom-climate{background:linear-gradient(135deg,#1b4058,#202935)}
-.floating .tile.active.dom-cover{background:linear-gradient(135deg,#393452,#262939)}
-.floating .tile.err{background:#432329}
-.floating .tile.flash{background:#194c37}
-.floating .tile .ico{width:50px;height:50px;border-radius:25px;background:transparent;color:#dae2ee}
-.floating .tile .ico svg{width:37px;height:37px}
-.floating .tile .nm{font-weight:600;font-size:25px;margin-top:12px}
-.floating .tile .val{color:#d0d9e6;font-size:23px;font-weight:600;margin-top:2px}
-.floating .tile .sub{margin-top:1px;color:#becada}
-.floating .tile.active .ico,.floating .tile.active .val{color:#81efd1}
-.floating .tile.active.dom-climate .ico,.floating .tile.active.dom-climate .val{color:#8fdfff}
-.floating .tile.active.dom-light .ico,.floating .tile.active.dom-light .val{color:#ffdb94}
-.floating .tile.active.dom-cover .ico,.floating .tile.active.dom-cover .val{color:#c2c0ff}
-.floating .tile .meter{height:7px;bottom:11px;left:18px;right:18px}
-.floating .tile.dom-cover .meter-fill{background:#b4adff}
-.floating #row .tile.focus{background:#fafbfd;color:#101820;border-color:white;-webkit-transform:scale(1.04);transform:scale(1.04)}
-.floating #row .tile.focus .ico{background:#243143;color:#fff}
-.floating #row .tile.focus .val{color:#2c4053}
-.floating #row .tile.focus .sub{color:#4f6071}
-.floating #row .tile.focus.active.dom-light .ico{background:#493722;color:#ffdb94!important}
-.floating #row .tile.focus.active.dom-climate .ico{background:#1b4058;color:#8fdfff}
-.floating #row .tile.focus.active.dom-cover .ico{background:#393452;color:#c2c0ff}
-.floating #row .tile.focus.dom-cover .meter-fill{background:#594db2}
-.floating #row .tile.focus.err .ico{background:#772333}
-.floating .tile .step-btn,.floating .tile .color-btn{background:#e5eaf1;padding:7px 9px}
+#hint:empty{padding:0}
+.tile.active{background:linear-gradient(135deg,#193d36,#1d2930)}
+.tile.active.dom-light{background:linear-gradient(135deg,#493722,#262831)}
+.tile.active.dom-climate{background:linear-gradient(135deg,#1b4058,#202935)}
+.tile.active.dom-cover{background:linear-gradient(135deg,#393452,#262939)}
+.tile.err{background:#432329}
+.tile.flash{background:#194c37}
+.tile .ico{width:50px;height:50px;border-radius:25px;background:transparent;color:#dae2ee}
+.tile .ico svg{width:37px;height:37px}
+.tile .nm{font-weight:600;font-size:25px;margin-top:12px}
+.tile .val{color:#d0d9e6;font-size:23px;font-weight:600;margin-top:2px}
+.tile .sub{margin-top:1px;color:#becada}
+.tile.active .ico,.tile.active .val{color:#81efd1}
+.tile.active.dom-climate .ico,.tile.active.dom-climate .val{color:#8fdfff}
+.tile.active.dom-light .ico,.tile.active.dom-light .val{color:#ffdb94}
+.tile.active.dom-cover .ico,.tile.active.dom-cover .val{color:#c2c0ff}
+.tile.dom-cover .meter-fill{background:#b4adff}
+#row .tile.focus{background:#fafbfd;color:#101820;border-color:white;-webkit-transform:scale(1.04);transform:scale(1.04)}
+#row .tile.focus .ico{background:#243143;color:#fff}
+#row .tile.focus .val{color:#2c4053}
+#row .tile.focus .sub{color:#4f6071}
+#row .tile.focus.active.dom-light .ico{background:#493722;color:#ffdb94!important}
+#row .tile.focus.active.dom-climate .ico{background:#1b4058;color:#8fdfff}
+#row .tile.focus.active.dom-cover .ico{background:#393452;color:#c2c0ff}
+#row .tile.focus.dom-cover .meter-fill{background:#594db2}
+#row .tile.focus.err .ico{background:#772333}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=2">
@@ -129,8 +96,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <body>
 <div id="shade"></div>
 <section id="haCard" role="dialog" aria-modal="true"></section>
-<div id="shell"><div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
-<div id="bar"><div id="row"></div></div></div>
+<div id="head"><div id="hint" translate="no">Home Assistant</div><div id="clock"></div></div>
+<div id="bar"><div id="row"></div></div>
 <script src="/assets/ha-card.js?r=2"></script>
 <script>
 /*
@@ -396,7 +363,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + inner + '</div>';
   }
   // All entity tiles have the same fixed width. Only the empty message is wider.
-  var floating = false;
   var tileWidth = 0, tileStep = 0, maxShift = 0;
   function measureRow(nodes) {
     tileWidth = nodes.length ? nodes[0].offsetWidth : 0;
@@ -404,8 +370,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var total = tileStep * (nodes.length - 1) + tileWidth;
     maxShift = Math.max(0, total - ROOM);
     var side = Math.round((1920 - Math.min(ROOM, total)) / 2);
-    $('bar').style.left = $('bar').style.right = floating ? (side - 32) + 'px' : '';
-    $('head').style.left = $('head').style.right = floating ? Math.min(360, Math.max(96, side - 20)) + 'px' : '';
+    $('bar').style.left = $('bar').style.right = (side - 32) + 'px';
+    $('head').style.left = $('head').style.right = Math.min(360, Math.max(96, side - 20)) + 'px';
   }
   function scrollTo(next) {
     next = Math.max(0, Math.min(maxShift, next));
@@ -564,11 +530,6 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
         return;
-      }
-      if (floating !== !!j.floatingBars) {
-        floating = !!j.floatingBars;
-        $('shell').className = floating ? 'floating' : '';
-        if ($('row').childNodes.length) measureRow($('row').childNodes);
       }
       useHour12 = !!j.hour12;
       showClock = j.showClock !== false;
