@@ -226,6 +226,36 @@ behind them may change.
     `cb(err, { key: value })`. Up to 256 KB in all, for this launcher only.
     Kept when a new version of the launcher is uploaded, and removed with it.
 
+`Glasshouse.onBeat(fn)`
+:   Calls `fn(view)` after each heartbeat, every 5 seconds, with what Glasshouse
+    Home's own view shows, so a launcher never needs a heartbeat or polling loop
+    of its own:
+
+    * `covered`, `saver` and `screenOff`: true while something is over the
+      launcher, while the screen saver is showing, and while the screen is off.
+    * `weather`: `{ condition, temp, city }` as `Glasshouse.weather` gives it,
+      or `null`.
+    * `info`: the Home Info lines the owner set up, as a list of
+      `{ icon, label, value, unit, before }`. `icon` is a Material Design Icons
+      name without its `mdi:` prefix, or empty. `value` is the text as Home
+      Assistant gives it, which can be a raw number or date. `unit` and
+      `before` are text to put after and before it, often empty.
+    * `board`: `{ title, lines: [{ icon, label, value }] }`, or `null`.
+    * `news`: the news strip's headlines, or an empty list.
+    * `remoteBattery`: `{ level, step, low }` when the owner chose to show the
+      remote's battery, or `null`. `level` is a percentage or `null`, and
+      `step` is `'low'`, `'mid'` or `'high'` on a remote that gives only that.
+
+    Each list is empty and each object `null` while it is not set up. Older
+    versions have no `onBeat`, so check for it before registering.
+
+`Glasshouse.setIptv(showing)`
+:   Says whether the launcher's own IPTV guide or player is showing, so Home
+    Assistant's media player shows IPTV as the source. Call it with `true` when
+    the guide or player opens and `false` when it closes. Glasshouse is told at
+    once, and again with every heartbeat until it changes. A launcher that never
+    calls it leaves the source to the rest of Glasshouse.
+
 `Glasshouse.weather(cb)`
 :   The TV's cached weather from Glasshouse Home's weather setting, as
     `{ condition, temp, city }`, or `null` when weather is not configured or has
@@ -268,8 +298,9 @@ behind them may change.
     check for it before registering.
 
 `Glasshouse.version`
-:   4. Version 2 added `storage`, version 3 added `weather` and `ha`, and version 4 added `onWheel`. Raised if a call
-    is added.
+:   5. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
+    added `onWheel`, and version 5 added `onBeat` and `setIptv`. Raised if a
+    call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work

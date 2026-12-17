@@ -1,6 +1,7 @@
 /**
  * test/test-home-kit.js - Custom launcher kit (assets/home-kit.js):
- * Glasshouse.weather and Glasshouse.ha (entities, act, openBar).
+ * Glasshouse.weather, Glasshouse.ha (entities, act, openBar), the wheel,
+ * and the heartbeat's onBeat and setIptv.
  *
  * Strict ES5: runs on node 0.10 / 0.12.
  */
@@ -24,10 +25,21 @@ function FakeXHR() {
 }
 FakeXHR.prototype.open = function (m, u) { this.method = m; this.url = u; };
 FakeXHR.prototype.setRequestHeader = function (k, v) { this.headers[k] = v; };
+// While hold is set, requests wait in held until release() answers them.
+var hold = false, held = [];
+function release() {
+  var list = held; held = [];
+  list.forEach(function (x) { x.answer(); });
+}
 FakeXHR.prototype.send = function (body) {
-  var self = this;
   var parsed = body ? JSON.parse(body) : null;
   sent.push({ method: this.method, url: this.url, body: parsed });
+  this.parsed = parsed;
+  if (hold) { held.push(this); return; }
+  this.answer();
+};
+FakeXHR.prototype.answer = function () {
+  var parsed = this.parsed;
   var key = this.method + ' ' + this.url;
   var reply = routes[key];
   if (typeof reply === 'function') reply = reply(parsed);
@@ -38,6 +50,7 @@ FakeXHR.prototype.send = function (body) {
 };
 
 var listeners = {};
+var timers = [];
 var sandbox = {
   window: {},
   document: {
@@ -47,7 +60,8 @@ var sandbox = {
   },
   location: { replace: function () {}, reload: function () {} },
   XMLHttpRequest: FakeXHR,
-  setTimeout: function () { return 0; }
+  setTimeout: function (fn) { timers.push(fn); return timers.length; },
+  clearTimeout: function (id) { if (id) timers[id - 1] = null; }
 };
 // Node 0.10 copies the sandbox globals when the context is created.
 var steps = [], stream;
@@ -61,7 +75,9 @@ sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 4);
+assert.strictEqual(G.version, 5);
+assert.strictEqual(sent[0].url, '/api/home/beat');
+assert.strictEqual('iptv' in sent[0].body, false, 'no IPTV flag until the launcher sets one');
 
 routes['GET /api/home/catalogue'] = { body: { ok: true, layout: { wheelDirection: 'vertical' } } };
 var wheelDirection;
@@ -185,5 +201,61 @@ G.ha.openBar(function (err) { got = { err: err }; });
 assert.strictEqual(got.err, null);
 assert.strictEqual(sent[2].url, '/api/ha/bar/open');
 console.log('  ✓ Glasshouse.ha.act and openBar send expected payloads');
+
+// 6. onBeat: the heartbeat's readings, in the documented shape.
+function nextBeat() {
+  for (var i = timers.length - 1; i >= 0; i--) {
+    if (timers[i]) { var fn = timers[i]; timers[i] = null; return fn(); }
+  }
+  throw new Error('no heartbeat scheduled');
+}
+routes['POST /api/home/beat'] = { body: { ok: true, covered: false, saver: false, screenOff: false,
+  build: '', launcher: '', layoutVersion: 1, internalField: 'x',
+  weather: { condition: 'Rain', temp: 9, city: 'Leeds', source: 'internet' },
+  info: [{ icon: 'trash-can', label: 'Bins', value: 'Tuesday' },
+         { icon: 'thermometer', label: 'Hall', before: '', v: '19.5', unit: '°C' }],
+  board: { title: 'Scores', lines: [{ icon: '', label: 'Leeds 2-1 Hull', value: "67'" }] },
+  news: ['Headline one'],
+  remoteBattery: { level: 12, step: null, low: true } } };
+var views = [];
+G.onBeat(function (v) { views.push(v); });
+G.onBeat(function () { throw new Error('a launcher error does not stop the others'); });
+nextBeat();
+assert.strictEqual(views.length, 1);
+assert.deepEqual(views[0], {
+  covered: false, saver: false, screenOff: false,
+  weather: { condition: 'Rain', temp: 9, city: 'Leeds' },
+  info: [{ icon: 'trash-can', label: 'Bins', value: 'Tuesday', unit: '', before: '' },
+         { icon: 'thermometer', label: 'Hall', value: '19.5', unit: '°C', before: '' }],
+  board: { title: 'Scores', lines: [{ icon: '', label: 'Leeds 2-1 Hull', value: "67'" }] },
+  news: ['Headline one'],
+  remoteBattery: { level: 12, step: null, low: true }
+});
+routes['POST /api/home/beat'].body = { ok: true, build: '', launcher: '', layoutVersion: 1 };
+nextBeat();
+assert.deepEqual(views[1], { covered: false, saver: false, screenOff: false, weather: null,
+  info: [], board: null, news: [], remoteBattery: null }, 'nothing set up');
+console.log('  ✓ Glasshouse.onBeat passes the heartbeat readings and nothing else');
+
+// 7. setIptv: sent at once, then with every heartbeat; one heartbeat loop throughout.
+sent.length = 0;
+G.setIptv(true);
+assert.strictEqual(sent.length, 1, 'a heartbeat at once');
+assert.strictEqual(sent[0].body.iptv, true);
+G.setIptv(true);
+assert.strictEqual(sent.length, 1, 'no change, no extra heartbeat');
+nextBeat();
+assert.strictEqual(sent[1].body.iptv, true, 'kept on later heartbeats');
+assert.strictEqual(timers.filter(Boolean).length, 1, 'still one heartbeat loop');
+hold = true;
+nextBeat();
+G.setIptv(false);
+assert.strictEqual(sent.length, 3, 'waits for the heartbeat on its way');
+hold = false;
+release();
+assert.strictEqual(sent.length, 4);
+assert.strictEqual(sent[3].body.iptv, false);
+assert.strictEqual(timers.filter(Boolean).length, 1, 'one heartbeat loop after the change');
+console.log('  ✓ Glasshouse.setIptv says so at once and with each heartbeat');
 
 console.log('test-home-kit.js: all passed');
