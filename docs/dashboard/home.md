@@ -141,6 +141,10 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
 ## Inputs and connected devices
 
+The standard layout fits four inputs across the screen. Each HDMI device shows its port and connection status below its name.
+
+![Four inputs on Glasshouse Home with sample apps and guide data](../screenshots/home-inputs.jpg)
+
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
 * **Live TV tuner:** A **TV** tile comes first on TVs with channels tuned, showing the last active channel; selecting it opens Live TV.
