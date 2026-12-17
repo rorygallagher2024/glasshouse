@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Yüzen çubuklar"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Glasshouse Bar ve Home Assistant çubuğunu yüzen paneller olarak göster."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Başlatıcı duvar kâğıdı"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Resim seç"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Düz renk"},

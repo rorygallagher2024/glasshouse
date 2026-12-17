@@ -909,7 +909,7 @@ haBar.init({
   stateDir: __dirname,
   haEntity: haEntity,
   hour12: clockFormat.hour12,
-  showClock: function () { return !glasshouseHome || glasshouseHome.layout().homeBarClock !== false; },
+  appearance: function () { return glasshouseHome ? glasshouseHome.barAppearance() : {}; },
   app: function (action, cb) { tvApp(action, cb, 'habar-app'); },
   camera: haCamera,
   on: function () { return !liveState || (liveState.state.snapshot().power || {}).systemOn !== false; },

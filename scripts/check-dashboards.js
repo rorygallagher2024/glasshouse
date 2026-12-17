@@ -662,6 +662,21 @@ async function visitHomeBarScroll(browser, base, problems) {
     if (!nav.reused || nav.end <= compactEnd || await shift() !== nav.end || nav.wheel !== 'translateX(-204px)' || nav.reads) {
       fail('warm row measurements after changing labels: ' + JSON.stringify(nav));
     }
+    layout.floatingBars = true;
+    layout.showAppLabels = false;
+    await page.evaluate(() => {
+      [73, 74].forEach(press => document.dispatchEvent(new CustomEvent('webOSRelaunch', { detail: { press } })));
+    });
+    await page.waitForFunction(() => document.querySelector('#shell.floating .no-app-labels .tile.focus') && document.body.className === 'on');
+    const dock = await page.evaluate(() => {
+      const first = document.querySelector('#row .tile');
+      const last = document.querySelector('#row .tile.input');
+      const caption = document.getElementById('caption').textContent;
+      return { caption, width: first.offsetWidth, end: last.offsetLeft + last.offsetWidth - 1728 };
+    });
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForFunction(() => document.getElementById('caption').textContent === 'HDMI 1');
+    if (dock.caption || dock.width !== 142 || await shift() !== dock.end) fail('floating row with hidden labels: ' + JSON.stringify(dock));
     apps.length = 2;
     devices = [];
     layout = { wheelDirection: 'vertical' };
@@ -1025,11 +1040,12 @@ async function visitHaBar(browser, base, problems) {
     const tiles = Array.from({ length: 16 }, (_, i) => ({
       id: 'switch.' + i, label: 'Switch ' + i, domain: 'switch', valueText: 'On', active: true
     }));
-    await page.route('**/api/ha/bar/state**', route => route.fulfill({ json: { ok: true, configured: true, tiles } }));
+    await page.route('**/api/ha/bar/state**', route => route.fulfill({ json: { ok: true, configured: true, floatingBars: true, tiles } }));
     await page.reload();
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16);
     const scroll = await page.evaluate(() => {
       const row = document.getElementById('row');
+      if (!document.querySelector('#shell.floating') || row.offsetLeft !== 32) return false;
       const last = row.lastElementChild;
       const limit = last.offsetLeft + last.offsetWidth - 1728;
       const step = row.children[1].offsetLeft - row.children[0].offsetLeft;

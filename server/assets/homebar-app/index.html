@@ -76,13 +76,39 @@ img.ico{background:none;object-fit:contain}
 .gap{display:inline-block;width:24px}
 /* The input on screen now. */
 .tile.now:after{content:"";position:absolute;left:50%;bottom:-22px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#30de61}
+
+/* The dock stays still while the same composited row moves inside it. */
+.floating #bar{overflow:hidden;border-radius:52px;background:linear-gradient(160deg,rgba(42,53,64,.97),rgba(12,18,27,.96) 58%,rgba(24,31,41,.97));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.floating #row{left:32px;top:26px}
+.floating #clock{font-size:36px;text-shadow:0 2px 5px #000}
+
+#caption{display:none}
+.floating #bar{height:194px}
+.floating #clock,.floating #caption{bottom:278px}
+.floating #caption{position:absolute;padding:6px 18px;background:rgba(8,14,23,.86);font:32px 'Manrope',sans-serif;
+  border-radius:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on .floating #caption:not(:empty){display:block}
+.floating #bar .tile{width:142px;height:142px;padding:0;margin-top:0;border:none;border-radius:32px;
+  background:#303944;color:#fff}
+.floating .tile.focus{-webkit-transform:scale(1.045);transform:scale(1.045);
+  box-shadow:0 0 0 4px #151e29,0 0 0 9px white}
+.floating .ico{width:100%;height:100%;margin:0;border-radius:32px}
+.floating .ico.letter{line-height:142px;font-size:66px}
+.floating .tile.focus.lite .ico{-webkit-filter:none;filter:none}
+.floating .tile.dark .ico{-webkit-filter:invert(1) brightness(.88);filter:invert(1) brightness(.88)}
+.floating .nm,.floating .txt{display:none}
+.floating .input .head{-webkit-justify-content:center;justify-content:center}
+.floating .dico{margin:0;width:66px;height:66px;-webkit-flex-basis:66px;flex-basis:66px}
+.floating .input.now:after{bottom:12px;background:#5af4ac}
+.floating .gap{width:12px;height:88px;margin:27px 22px 0 -10px;border-right:2px solid rgba(255,255,255,.24);vertical-align:top}
 </style>
 </head>
 <body>
 <div id="backdrop"></div>
 <div id="shade"></div>
-<div id="clock"></div>
-<div id="bar"><div id="row"></div></div>
+<div id="shell"><div id="caption"></div><div id="clock"></div>
+<div id="bar"><div id="row"></div></div></div>
 <script>
 /*
  * Glasshouse Bar: a launcher as a row along the bottom of the screen, over
@@ -276,7 +302,7 @@ img.ico{background:none;object-fit:contain}
       var sub = e.kind === 'input' ? 'HDMI ' + e.port
         : e.kind === 'av' ? 'AV' : e.kind === 'component' || e.kind === 'dms' ? e.kindText
         : e.kind === 'usb' ? 'USB' : '';
-      return '<div class="' + cls + '" data-i="' + i + '"><div class="head">' + (e.dicon || '') +
+      return '<div class="' + cls + '" data-i="' + i + '"><div class="head">' + (e.dicon || (floating ? '<span class="ico letter">' + esc(e.name.slice(0, 1)) + '</span>' : '')) +
         '<div class="txt"><div class="nm">' + esc(e.name) + '</div>' +
         (sub ? '<div class="path">' + esc(sub) + '</div>' : '') + '</div></div></div>';
     }
@@ -317,6 +343,14 @@ img.ico{background:none;object-fit:contain}
   // Tile widths are fixed by the label setting and tile type. Read them
   // together before changing focus can force layout on every key repeat.
   var tiles = [], rightEdges = [], tileStep = 0, maxShift = 0;
+  var floating = false, captionTimer = null;
+  function caption() {
+    var item = list[focus];
+    if (!floating || !item) return;
+    var label = item.dev || !labelsOff ? item.name : '';
+    if (item.kind === 'input' && item.port && label !== 'HDMI ' + item.port) label += '  ·  HDMI ' + item.port;
+    $('caption').textContent = label;
+  }
   function measureRow() {
     rightEdges = [];
     for (var i = 0; i < tiles.length; i++) {
@@ -325,7 +359,14 @@ img.ico{background:none;object-fit:contain}
     var total = rightEdges[tiles.length - 1] || 0;
     tileStep = tiles.length > 1 ? tiles[1].offsetLeft - tiles[0].offsetLeft : total;
     maxShift = Math.max(0, total - ROOM);
-    $('row').style.left = (total <= ROOM ? Math.round((1920 - total) / 2) : 96) + 'px';
+    var left = total <= ROOM ? Math.round((1920 - total) / 2) : 96;
+    $('row').style.left = floating ? '' : left + 'px';
+    $('bar').style.left = $('bar').style.right = floating ? (left - 32) + 'px' : '';
+    // Leave room for both a long input name and a 12-hour clock on short rows.
+    var inset = Math.min(560, Math.max(96, left - 20));
+    $('caption').style.left = $('clock').style.right = floating ? inset + 'px' : '';
+    $('caption').style.maxWidth = floating ? (1920 - 2 * inset - 230) + 'px' : '';
+    caption();
     scrollTo();
   }
   function scrollTo() {
@@ -399,6 +440,11 @@ img.ico{background:none;object-fit:contain}
     var now = tiles[focus];
     if (now && now.className.indexOf(' focus') === -1) now.className += ' focus';
     moved = true;
+    if (floating) {
+      clearTimeout(captionTimer);
+      if (motion) captionTimer = setTimeout(caption, 100);
+      else caption();
+    }
     if (!byPointer) scrollTo();
   }
   function choose() {
@@ -571,13 +617,18 @@ img.ico{background:none;object-fit:contain}
       if (inputs[k].className !== cls) inputs[k].className = cls;
     }
   }
-  function applyRow(nextList, port, nextLabelsOff) {
+  function applyRow(nextList, port, nextLabelsOff, useDock) {
+    var changed = floating !== !!useDock;
+    if (changed) {
+      floating = !!useDock;
+      $('shell').className = floating ? 'floating' : '';
+    }
     var nextJson = JSON.stringify(nextList);
     var barCls = nextLabelsOff ? 'no-app-labels' : '';
     var labelsChanged = nextLabelsOff !== labelsOff || $('bar').className !== barCls;
     labelsOff = nextLabelsOff;
     if (labelsChanged) $('bar').className = barCls;
-    if (nextJson !== renderedJson) {
+    if (changed || nextJson !== renderedJson) {
       var keepId = moved && list[focus] ? list[focus].id : null;
       list = nextList;
       onPort = port;
@@ -619,7 +670,7 @@ img.ico{background:none;object-fit:contain}
       if (kept && kept.list && kept.list.length) {
         applyHour12(kept.hour12);
         applyShowClock(kept.showClock !== false);
-        applyRow(kept.list, kept.onPort, !!kept.labelsOff);
+        applyRow(kept.list, kept.onPort, !!kept.labelsOff, kept.floatingBars);
         return true;
       }
     } catch (e) {}
@@ -628,8 +679,8 @@ img.ico{background:none;object-fit:contain}
   function portFrom(j) {
     return j && j.kind === 'input' && j.behindHome !== true ? j.port : null;
   }
-  function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock) {
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
+  function saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock, useDock) {
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, floatingBars: useDock, labelsOff: nextLabelsOff, hour12: !!nextHour12, showClock: nextShowClock !== false })); } catch (e) {}
   }
 
   /*
@@ -687,8 +738,9 @@ img.ico{background:none;object-fit:contain}
       var nextHour12 = typeof preCat.clockHour12 === 'boolean' ? preCat.clockHour12 : useHour12;
       applyHour12(nextHour12);
       applyShowClock(nextShowClock);
-      saveCache(fresh, onPort, nextLabelsOff, nextHour12, nextShowClock);
-      applyRow(fresh, onPort, nextLabelsOff);
+      var useDock = !!(preCat.layout && preCat.layout.floatingBars);
+      saveCache(fresh, onPort, nextLabelsOff, nextHour12, nextShowClock, useDock);
+      applyRow(fresh, onPort, nextLabelsOff, useDock);
     }
     ensureDevIcons(donePrewarm);
     getJson(BASE + '/api/home/catalogue', function (j) { preCat = j; keepHome(j); donePrewarm(); });
@@ -725,8 +777,9 @@ img.ico{background:none;object-fit:contain}
       var port = portFrom(now);
       applyHour12(nextHour12);
       applyShowClock(nextShowClock);
-      saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock);
-      applyRow(fresh, port, nextLabelsOff);
+      var useDock = !!(cat.layout && cat.layout.floatingBars);
+      saveCache(fresh, port, nextLabelsOff, nextHour12, nextShowClock, useDock);
+      applyRow(fresh, port, nextLabelsOff, useDock);
       if (document.body.className !== 'on') openWindow();
     }
     ensureDevIcons(readyFor);

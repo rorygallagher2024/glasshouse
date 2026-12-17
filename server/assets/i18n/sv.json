@@ -1,4 +1,6 @@
 {
+ "home.bar.floating": {"from": "Floating bars", "text": "Flytande fält"},
+ "home.bar.floatingDesc": {"from": "Use a floating dock for Glasshouse Bar and the Home Assistant bar.", "text": "Visa Glasshouse Bar och Home Assistant-fältet som flytande paneler."},
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Startprogrammets bakgrund"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Välj bild"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Enfärgad"},
