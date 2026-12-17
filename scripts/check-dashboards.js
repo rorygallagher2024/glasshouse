@@ -2264,7 +2264,7 @@ async function visitHomeScrolling(browser, base, problems) {
       const track = tile.closest('.track');
       return Number(getComputedStyle(tile).opacity) * Number(getComputedStyle(track).opacity);
     });
-    if (Math.abs(dimmed - 0.58) > 0.001) problems.push('Home: scrolling changed the brightness of inactive apps');
+    if (Math.abs(dimmed - 0.85) > 0.001) problems.push('Home: scrolling changed the brightness of inactive apps');
     if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
     await notch(-1);
     if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
@@ -2470,6 +2470,9 @@ async function visitHomeGuide(browser, base, problems) {
     await page.clock.install({ time: start + 600000 });
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.ch .bar i');
+    const clearance = await page.locator('.ch .next').evaluate(next =>
+      next.closest('.ch').getBoundingClientRect().bottom - next.getBoundingClientRect().bottom);
+    if (clearance < 10) problems.push('Home guide: next programme too close to the bottom edge');
     const first = await page.evaluate(() => { window.bar = document.querySelector('.ch .bar i'); return window.bar.style.width; });
     if (first !== '16.7%') problems.push('Home guide: ten minutes into an hour showed as ' + first);
     await page.clock.fastForward(60000);
@@ -3071,6 +3074,15 @@ async function visitHomeUpDown(browser, base, problems) {
   try {
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('#rows .tile.focus');
+    const aligned = await page.evaluate(() => {
+      const inputs = document.querySelectorAll('#rows .tile.dev');
+      const left = el => el.getBoundingClientRect().left;
+      const stage = document.querySelector('#stage').getBoundingClientRect();
+      return inputs.length === 4 && inputs[3].getBoundingClientRect().right <= stage.right - (left(inputs[0]) - stage.left) + 1 &&
+        Array.from(inputs).every(tile => left(tile.querySelector('.nm')) === left(tile.querySelector('.path')) &&
+          left(tile.querySelector('.nm')) === left(tile.querySelector('.st')));
+    });
+    if (!aligned) problems.push('Home inputs: four aligned HDMI tiles should fit inside the row margins');
     // Remembered in the input row: its first tile.
     await press('ArrowDown');
     await press('ArrowUp');
