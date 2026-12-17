@@ -574,6 +574,18 @@ function run(sel, action, body, ctx) {
     } else delete sel.names[body.id];
     return { ok: true };
   }
+  if (action === 'rename-many') {
+    // Many names in one edit, so one Undo: { id: name }, '' for the provider's own.
+    var many = body.names && typeof body.names === 'object' && !isArray(body.names) ? Object.keys(body.names) : [];
+    if (!many.length || many.length > LIMITS.lineup) return fail('ids');
+    for (i = 0; i < many.length; i++) {
+      if (!splitId(many[i])) return fail('ids');
+      var newName = str(body.names[many[i]], LIMITS.name);
+      if (newName) sel.names[many[i]] = newName; else delete sel.names[many[i]];
+    }
+    if (Object.keys(sel.names).length > LIMITS.names) return fail('names');
+    return { ok: true };
+  }
   if (action === 'list') {
     /*
      * A channel of the lineup into one of the owner's lists (on true) or out

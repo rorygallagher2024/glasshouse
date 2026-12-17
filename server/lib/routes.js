@@ -1924,7 +1924,7 @@ function handleIptvRoute(req, res, u, pathname) {
     }
     if (pathname === '/api/iptv/groups') return iptvModule.groups(String(qs.pl || ''), reply);
     if (pathname === '/api/iptv/browse') {
-      return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0);
+      return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0, String(qs.quality || ''));
     }
     if (pathname === '/api/iptv/lineup') return reply(iptvModule.lineup());
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
@@ -1941,7 +1941,7 @@ function handleIptvRoute(req, res, u, pathname) {
       if (!recFile) return send(res, 404, JSON.stringify({ ok: false, error: 'no recording' }));
       return pipeRange(req, res, recFile, 'video/mp2t');
     }
-    if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply);
+    if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply, String(qs.quality || ''));
     if (pathname === '/api/iptv/guide') {
       var nn = iptvModule.nowNext();
       return reply({ ok: true, guide: nn.guide, nextChange: nn.nextChange });

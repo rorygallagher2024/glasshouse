@@ -664,6 +664,43 @@ function normalise(s) {
 }
 
 /*
+ * The picture quality a provider's name claims: 'uhd', 'fhd', 'hd', 'sd', or
+ * '' where it names none. Small capitals (ᴴᴰ, ᶠᴴᴰ) count as their
+ * letters; the best of several marks ("HD/4K") is the one taken.
+ */
+var QUALITIES = ['uhd', 'fhd', 'hd', 'sd'];
+// Marks that stand beside a quality, or alone: "FHD RAW", "ᴿᴬᵂ".
+var EXTRA_MARKS = ['raw', 'hevc', 'hdr'];
+var SMALL_CAPS = { '\u1d30': 'd', '\u1d34': 'h', '\u1d37': 'k', '\u1d41': 'u', '\u1d48': 'd', '\u1da0': 'f', '\u1d4f': 'k', '\u1d58': 'u',
+  '\u02b0': 'h', '\u02e2': 's', '\u2074': '4', '\u2078': '8',
+  '\u1d3f': 'r', '\u1d2c': 'a', '\u1d42': 'w', '\u02b3': 'r', '\u1d43': 'a', '\u02b7': 'w', '\u1d31': 'e', '\u2c7d': 'v', '\u1d49': 'e', '\u1d5b': 'v', '\u1d9c': 'c' };
+var QUALITY_RES = {
+  uhd: /(?:^|[^a-z0-9])(?:uhd|4k|8k|2160p|4320p)(?![a-z0-9])/,
+  fhd: /(?:^|[^a-z0-9])(?:fhd|full ?hd|1080[pi])(?![a-z0-9])/,
+  hd: /(?:^|[^a-z0-9])(?:hd|720p)(?![a-z0-9])/,
+  sd: /(?:^|[^a-z0-9])(?:sd|lq|576[pi]|480[pi])(?![a-z0-9])/,
+  // Only at the end, or before other marks: "WWE Raw Talkers" is a programme.
+  raw: /(?:^|[^a-z0-9])raw(?:[^a-z0-9]+(?:uhd|fhd|hd|sd|4k|8k|hevc|hdr|[hx]\.?26[45]|\d{2,3} ?fps))*[^a-z0-9]*$/,
+  hevc: /(?:^|[^a-z0-9])(?:hevc|[hx]\.?265)(?![a-z0-9])/,
+  hdr: /(?:^|[^a-z0-9])hdr(?:10)?(?![a-z0-9])/
+};
+function markText(name) {
+  return String(name || '').replace(/[\u02b0-\u02ff\u1d2c-\u1d6a\u1d9c-\u1dbf\u2070-\u209f\u2c7d]+/g, function (run) {
+    return ' ' + run.split('').map(function (ch) { return SMALL_CAPS[ch] || '_'; }).join('') + ' ';
+  }).toLowerCase();
+}
+function qualityIn(s) {
+  for (var i = 0; i < QUALITIES.length; i++) if (QUALITY_RES[QUALITIES[i]].test(s)) return QUALITIES[i];
+  return '';
+}
+function quality(name) { return qualityIn(markText(name)); }
+// Every mark to filter by: the one quality, then RAW, HEVC and HDR where named.
+function marks(name) {
+  var s = markText(name), ql = qualityIn(s);
+  return (ql ? [ql] : []).concat(EXTRA_MARKS.filter(function (m) { return QUALITY_RES[m].test(s); }));
+}
+
+/*
  * Which guide channel each wanted channel takes: its epgId exactly, then a
  * normalised id or display name only where exactly one guide channel has it.
  * wanted: [{ key, epgId, name }]; guide: { ids: {id: true}, byNorm: {norm: [ids]} }.
@@ -773,6 +810,9 @@ module.exports = {
   xmltvTime: xmltvTime,
   normalise: normalise,
   fold: fold,
+  quality: quality,
+  marks: marks,
+  MARKS: QUALITIES.concat(EXTRA_MARKS),
   eventOf: eventOf,
   matchGuide: matchGuide,
   urlDigest: urlDigest,
