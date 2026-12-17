@@ -1,7 +1,7 @@
 /**
  * test/test-home-kit.js - Custom launcher kit (assets/home-kit.js):
  * Glasshouse.weather, Glasshouse.ha (entities, act, openBar), the wheel,
- * and the heartbeat's onBeat and setIptv.
+ * the heartbeat's onBeat and setIptv, and Glasshouse.iptv.
  *
  * Strict ES5: runs on node 0.10 / 0.12.
  */
@@ -257,5 +257,48 @@ assert.strictEqual(sent.length, 4);
 assert.strictEqual(sent[3].body.iptv, false);
 assert.strictEqual(timers.filter(Boolean).length, 1, 'one heartbeat loop after the change');
 console.log('  ✓ Glasshouse.setIptv says so at once and with each heartbeat');
+
+// 8. IPTV: the lineup, the favourites in their own order, playing and the guide.
+routes['GET /api/iptv/lineup'] = { body: { ok: true, revision: 3, sections: [],
+  channels: [
+    { id: 'p1:a1', pl: 'p1', key: 'a1', name: 'News One', group: 'News', number: '1', logo: '/api/iptv/logo?pl=p1&id=0123456789abcdef', fav: true },
+    { id: 'p1:b2', pl: 'p1', key: 'b2', name: 'Films', group: '', number: '2', locked: true },
+    { id: 'p1:c3', pl: 'p1', key: 'c3', name: 'Gone', number: '3', missing: true },
+    { id: 'p1:d4', pl: 'p1', key: 'd4', name: 'Radio Four', number: '4', radio: true, fav: true, unplayable: 'drm' },
+    { id: 'p1:e5', pl: 'p1', key: 'e5', name: 'New', number: '5', pending: true }
+  ],
+  favourites: ['p1:d4', 'p1:a1', 'p1:c3'] } };
+G.iptv.channels(function (err, list) { got = { err: err, list: list }; });
+assert.ifError(got.err);
+assert.deepEqual(got.list, [
+  { id: 'p1:a1', number: '1', title: 'News One', group: 'News', logo: '/api/iptv/logo?pl=p1&id=0123456789abcdef',
+    favourite: true, radio: false, locked: false, playable: true },
+  { id: 'p1:b2', number: '2', title: 'Films', group: '', logo: null, favourite: false, radio: false, locked: true, playable: true },
+  { id: 'p1:d4', number: '4', title: 'Radio Four', group: '', logo: null, favourite: true, radio: true, locked: false, playable: false },
+  { id: 'p1:e5', number: '5', title: 'New', group: '', logo: null, favourite: false, radio: false, locked: false, playable: false }
+]);
+G.iptv.favourites(function (err, list) { got = { err: err, list: list }; });
+assert.ifError(got.err);
+assert.deepEqual(got.list.map(function (c) { return c.id; }), ['p1:d4', 'p1:a1'], 'Home row order, missing ones left out');
+routes['GET /api/iptv/lineup'] = { status: 404, body: { ok: false, error: 'not found' } };
+G.iptv.channels(function (err, list) { got = { err: err, list: list }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual(got.list, [], 'no IPTV, no channels');
+routes['GET /api/iptv/lineup'] = { status: 500, body: { ok: false, error: 'busy' } };
+G.iptv.favourites(function (err, list) { got = { err: err, list: list }; });
+assert.strictEqual(got.err.message, 'busy');
+assert.deepEqual(got.list, []);
+sent.length = 0;
+G.open('iptv', 'p1:a1', function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[0].url, sent[0].body], ['/api/iptv/play', { id: 'p1:a1' }]);
+routes['POST /api/iptv/play'] = { body: { ok: false, error: 'channel not in lineup' } };
+G.open('iptv', 'p1:zz', function (err) { got = { err: err }; });
+assert.strictEqual(got.err.message, 'channel not in lineup');
+G.iptv.guide(function (err) { got = { err: err }; });
+assert.strictEqual(sent[sent.length - 1].url, '/api/iptv/open');
+G.open('radio', 'x', function (err) { got = { err: err }; });
+assert.ok(/iptv/.test(got.err.message));
+console.log('  ✓ Glasshouse.iptv lists, plays and opens the guide');
 
 console.log('test-home-kit.js: all passed');

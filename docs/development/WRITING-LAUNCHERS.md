@@ -187,9 +187,24 @@ behind them may change.
 
 `Glasshouse.open(kind, id, cb)`
 :   Opens an app, input or channel: `kind` is `'app'`, `'input'` or
-    `'channel'`, and `id` one from `catalogue()` or `channels()`. Only those
-    can be opened. An input opened by its device's tile selects that device
-    through HDMI-CEC, as LG's own input picker does.
+    `'channel'`, and `id` one from `catalogue()` or `channels()`, or `kind` is
+    `'iptv'` and `id` one from `iptv.channels()`. Only those can be opened. An
+    input opened by its device's tile selects that device through HDMI-CEC, as
+    LG's own input picker does. An IPTV channel plays in the Glasshouse IPTV
+    app, which asks for the PIN first where the channel is locked.
+
+`Glasshouse.iptv.channels(cb)`, `.favourites(cb)`
+:   The IPTV channels set up on the dashboard's IPTV tab, as
+    `{ id, number, title, group, logo, favourite, radio, locked, playable }`.
+    `channels` gives the whole lineup in its numbered order, and `favourites`
+    the starred channels in the order of Glasshouse Home's IPTV row. `number`
+    is text, `logo` a URL for an `<img>` or `null`, `locked` true where playing
+    asks for the PIN, and `playable` false for a channel the TV cannot play or
+    that is still being read. Both lists are empty where IPTV is not set up.
+    `onChanged` is called when they may have changed.
+
+`Glasshouse.iptv.guide(cb)`
+:   Opens the IPTV guide in the Glasshouse IPTV app.
 
 `Glasshouse.lgHome(cb)`
 :   Opens LG's Home, until something else is opened or Home is pressed again.
@@ -211,10 +226,11 @@ behind them may change.
     go back to the launcher's first screen.
 
 `Glasshouse.onChanged(fn)`
-:   Calls `fn()` when what `catalogue()` or `channels()` answer may have
-    changed: an app installed or removed, a device behind an input naming
-    itself over HDMI-CEC, channels tuned. An input's id can change with its
-    name, so a launcher should ask again rather than keep the ids it had.
+:   Calls `fn()` when what `catalogue()`, `channels()` or the `iptv` lists
+    answer may have changed: an app installed or removed, a device behind an
+    input naming itself over HDMI-CEC, channels tuned, the IPTV lineup edited.
+    An input's id can change with its name, so a launcher should ask again
+    rather than keep the ids it had.
 
 `Glasshouse.storage.get(key, cb)`, `.set(key, value, cb)`, `.all(cb)`
 :   Values the launcher keeps, such as its tile order or settings, saved by
@@ -299,7 +315,8 @@ behind them may change.
 
 `Glasshouse.version`
 :   5. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
-    added `onWheel`, and version 5 added `onBeat` and `setIptv`. Raised if a
+    added `onWheel`, and version 5 added `onBeat`, `setIptv`, `iptv` and
+    opening IPTV channels with `open`. Raised if a
     call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
