@@ -2779,6 +2779,9 @@ span.pic-tick{cursor:default}
 .home-comm-head .pv-sec{margin:0;padding:0;border:0}
 .home-comm-head .pv-sub{margin:4px 0 0}
 .home-launcher-grid{margin-top:4px}
+.home-launcher-grid .ss-desc,.home-launcher-grid .ss-meta{font-size:14px;color:var(--w80)}
+.home-launcher-grid .ss-card-body{width:100%;box-sizing:border-box}
+.home-launcher-grid .ss-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
 .home-launcher-grid .ss-thumb .hm-s{padding:12px 14px}
 .home-launcher-grid .ss-thumb .hm-s-bar,
 .home-launcher-grid .ss-thumb .hm-s-lg-ribbon{padding:0}

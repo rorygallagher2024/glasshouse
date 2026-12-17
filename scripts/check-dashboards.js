@@ -3696,6 +3696,19 @@ async function visitHomeLauncher(browser, base, problems) {
     }
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   });
+  let downloads = 0, requests = 0;
+  await context.route('**/api/community**', async route => {
+    requests++;
+    const request = route.request();
+    if (request.method() === 'GET') return route.fulfill({ json: { ok: true, writable: true, items: [] } });
+    const data = request.postDataJSON();
+    if (new URL(request.url()).pathname !== '/api/community/install' || data.kind !== 'launcher' || data.id !== 'prism-3d') {
+      problems.push('Home launcher: unexpected download ' + request.url());
+    }
+    if (++downloads === 1) return route.fulfill({ json: { ok: false, error: 'Test download failed' } });
+    kept.push({ id: 'community-prism-3d', title: 'Prism 3D', source: 'community', version: '1.0.0' });
+    await route.fulfill({ json: { ok: true } });
+  });
   const keptRow = title => page.locator('#home-launchers .prot-row', { hasText: title });
   const stateNames = re => page.waitForFunction(r => new RegExp(r).test(document.getElementById('home-state-desc').textContent), re.source);
   const marked = async id => /\bon\b/.test(await page.locator('#' + id).getAttribute('class'));
@@ -3707,8 +3720,17 @@ async function visitHomeLauncher(browser, base, problems) {
     });
     // Those shown: Glasshouse Bar is offered only where the input bar is.
     const names = await page.locator('#home-mode-btns button:not([hidden]) .ss-name').allTextContents();
-    if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Custom') problems.push('Home launcher: the choices read ' + names.join());
+    if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Prism 3D,Solstice,Meridian,Custom') problems.push('Home launcher: the choices read ' + names.join());
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
+    if (requests) problems.push('Home launcher: opening the picker fetched the catalogue without installed launchers');
+    const download = page.locator('[data-home-download="prism-3d"]');
+    await download.click();
+    await page.locator('#err', { hasText: 'Test download failed' }).waitFor();
+    await download.click();
+    await page.locator('[data-home-launcher="community-prism-3d"]:enabled').waitFor();
+    if (downloads !== 2 || sent.length || !await marked('home-switch') || await page.locator('#home-mode-btns .ss-name', { hasText: 'Prism 3D' }).count() !== 1) {
+      problems.push('Home launcher: retry should install one Prism 3D card and keep Glasshouse Home selected');
+    }
     // Custom with none set up opens its settings, and chooses nothing.
     await page.locator('#home-mode-launcher').click();
     await page.locator('#home-launcher').waitFor();

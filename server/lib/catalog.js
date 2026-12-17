@@ -210,6 +210,8 @@ function fetchCatalogs(force, cb) {
       for (var k = 0; k < rawItems.length; k++) {
         var parsed = parseEntry(rawItems[k], u);
         if (!parsed) continue;
+        // The Home picker offers these by ID even before the default catalog loads.
+        if (u !== DEFAULT_CATALOG && parsed.kind === 'launcher' && /^(prism-3d|solstice|meridian)$/.test(parsed.id)) continue;
         var key = parsed.kind + ':' + parsed.id;
         if (!seen[key]) { seen[key] = true; items.push(parsed); }
       }
