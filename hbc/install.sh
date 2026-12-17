@@ -66,9 +66,13 @@ fail() { printf '{"ok":false,"error":"%s"}\n' "$1"; exit 0; }
 # so a few never arrived and the new server stopped at a missing module. The
 # second run waits here, then finds the new version in place and only makes sure
 # it is up. A lock whose run was killed is taken over.
+#
+# The pid file decides, created only where there is none (set -C): mkdir alone
+# does not on Ubuntu 26.04, whose mkdir (uutils) can tell two runs at the same
+# moment that each made the folder.
 lock() {
   waited=0
-  until mkdir "$LOCK" 2>/dev/null; do
+  until mkdir "$LOCK" 2>/dev/null && ( set -C; echo $$ > "$LOCK/pid" ) 2>/dev/null; do
     pid=$(cat "$LOCK/pid" 2>/dev/null)
     if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
       rm -rf "$LOCK"; continue
@@ -83,7 +87,6 @@ lock() {
     [ "$waited" -ge 90 ] && fail "another install is still running"
     sleep 1
   done
-  echo $$ > "$LOCK/pid"
   trap 'rm -rf "$LOCK"' EXIT
   trap 'exit 1' INT TERM HUP
 }
