@@ -183,7 +183,14 @@ function aaudioDecoderInput(withBitrate) {
     var info = rawCodec ? names.audioCodec(rawCodec) : null;
     if (!info) continue;
     var srcLabel = codecMatch[1];
-    var chMatch = /channels=\(int\)(\d+)/.exec(srcLabel);
+    // These decoders put the codec on a working or encoded output. Only
+    // the input port can supply the source count from their graphs.
+    var channelLabel = srcLabel;
+    if (/^dec_(ddp|dtsx)_/i.test(cm[1])) {
+      var inPort = /_in0\s+\[label="in0([^"]*)"/.exec(body);
+      channelLabel = inPort ? inPort[1] : '';
+    }
+    var chMatch = /(?:^|[\s,]|\\l)channels=\(int\)(\d+)/.exec(channelLabel);
     var rateMatch = /rate=\(int\)(\d+)/.exec(srcLabel);
     var sampleRate = rateMatch ? normaliseRate(rateMatch[1]) : 0;
     var input = { codec: info.display };

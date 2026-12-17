@@ -4,6 +4,16 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Native compressed audio on a G3 (webOS 11)
+
+In DLNA tests on 16 December 2026 both six-channel AC-3 and DTS core files
+had eight channels on decoder out0 and two on the encoded out1. The first
+port naming the codec was out0 for dec_ddp and out1 for dec_dtsx. Neither
+in0 nor getAudioInputProperty supplied a channel count. The TV reported
+Pass-Through with eARC on. An Atmos sample retained the Atmos flag at the
+ARC node, and a DTS:X sample showed DTS-HD MA there on repeat. These are
+TV observations. The receiver's active decoding mode remains unknown.
+
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
 On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4

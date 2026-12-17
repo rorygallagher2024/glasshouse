@@ -132,6 +132,8 @@ EDID flag does not promote ARC, stale driver values do not become live audio,
 and corrupt or missing evidence remains unknown. LG capability aliases and
 DTS:X Profile 1 declarations are checked in advanced and basic receiver lists,
 SAD strings and full EDIDs, including DTS-HD without the DTS:X bit.
+Decoder tests distinguish the source count from Dolby processing and DTS
+transport widths while retaining sample rate and estimated bitrate.
 Live channel counts carry no HDMI port name and no downmix flag; speakers come
 only from an InfoFrame allocation that agrees with the live count; the TV audio
 delay is read from the `Delay` line under the B8's `Speaker` or `Headphone`

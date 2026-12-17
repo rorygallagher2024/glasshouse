@@ -805,6 +805,36 @@ add('getAudioInputProperty "(null)" falls back to /proc/aaudio/dsp0/dot_registry
   assert.deepEqual(st.live.signal, { channels: 2, bitrateKbps: 127 });
 });
 
+function compressedPorts(decoder, codec, inputLabel, workingCodec) {
+  responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
+    returnValue: true, audioInputProperty: [{ codec: codec, immersive: 'none' }]
+  };
+  var port = '  dec_' + decoder + '_1_';
+  mock.files['/proc/aaudio/dsp0/dot_registry'] =
+    ' subgraph cluster_dec_' + decoder + '_1 {\n' +
+    port + 'in0 [label="in0\npassed:96000\n' + inputLabel + '"];\n' +
+    port + 'out0 [label="out0\npassed:1536000\nchannels=(int)8, bits-per-sample=(int)32, rate=(int)48000,' +
+    (workingCodec ? ' codec=(str)' + codec : '') + '"];\n' +
+    port + 'out1 [label="out1\nchannels=(int)2, es=(bool)true, rate=(int)48000, codec=(str)' + codec + '"];\n }\n';
+}
+add('DTS transport width does not supply the source count', function () {
+  compressedPorts('dtsx', 'dts', '', false);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'DTS');
+  assert.deepEqual(st.live.signal, { sampleRate: 48000, bitrateKbps: 768 });
+});
+add('Dolby processing width does not supply the source count', function () {
+  compressedPorts('ddp', 'ac3', 'out-channels=(int)8', true);
+}, function (code, st) {
+  assert.strictEqual(st.live.input.codec, 'Dolby Digital');
+  assert.deepEqual(st.live.signal, { sampleRate: 48000, bitrateKbps: 768 });
+});
+add('an explicit decoder input count survives a different output width', function () {
+  compressedPorts('ddp', 'eac3', 'channels=(int)6', true);
+}, function (code, st) {
+  assert.strictEqual(st.live.signal.channels, 6);
+});
+
 add('back-to-back /proc/aaudio read keeps cached bitrate for the same decoder instance and exposes it alongside getAudioInputProperty', function () {
   responses['com.webos.service.audio/tv/getAudioInputProperty'] = {
     returnValue: true,
