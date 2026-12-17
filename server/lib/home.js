@@ -1887,6 +1887,22 @@ function firstAppInfo(ids, cb) {
 }
 
 var SKIP_DMS_MODELS = ['LG TV Plus ContentDirectory service', 'LG ThinQ ContentDirectory service'];
+var MAX_TILE_ID = 200;
+
+/*
+ * Keep USB/DMS tile ids within the 200-character limit enforced on saved
+ * lists, names and recent-use maps (webOS reports some USB drives with 244+
+ * character hex deviceIds), while leaving shorter ids unchanged.
+ */
+function extraDeviceId(kind, deviceId) {
+  var part = slug(deviceId);
+  var full = kind + ':' + part;
+  if (part && full.length <= MAX_TILE_ID) return full;
+  var hash = crypto.createHash('sha1').update(String(deviceId)).digest('hex').slice(0, 12);
+  var budget = MAX_TILE_ID - kind.length - 1 - hash.length - 1;
+  var prefix = part.slice(0, Math.max(0, budget)).replace(/-+$/, '');
+  return kind + ':' + (prefix ? prefix + '-' : '') + hash;
+}
 
 function extraDevices(cb) {
   luna('com.webos.service.attachedstoragemanager/listDevices', { deviceType: ['usb', 'dms'] }, function (r) {
@@ -1901,7 +1917,7 @@ function extraDevices(cb) {
         var kind = d.deviceType;
         var label = String(d.deviceName || d.modelDescription || (kind === 'usb' ? 'USB' : 'Media Server')).replace(/\s+/g, ' ').trim();
         return {
-          id: kind + ':' + slug(d.deviceId),
+          id: extraDeviceId(kind, d.deviceId),
           name: label,
           input: kind,
           kind: kind,
