@@ -1470,18 +1470,29 @@ function writeResult(obj) {
   writeLimited(job.out, text, CEIL.resultBytes);
 }
 
+// How many channels name each quality mark, for the filter's choices; and whether one passes it (job.quality).
+function qualityCounter() {
+  var counts = {};
+  return { counts: counts, passes: function (name) {
+    var marks = parse.marks(name);
+    marks.forEach(function (m) { counts[m] = (counts[m] || 0) + 1; });
+    return !job.quality || marks.indexOf(job.quality) !== -1;
+  } };
+}
+
 function browseJob(cb) {
   var size = Math.max(1, Math.min(PAGE_MAX, job.size | 0 || PAGE));
   var group = job.group, page = Math.max(0, job.page | 0), skip = page * size;
-  var n = 0, out = [];
+  var n = 0, out = [], ql = qualityCounter();
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
     if (!e || (group !== null && group !== undefined && e.group !== group) || SEPARATOR.test(e.name)) return;
+    if (!ql.passes(e.name)) return;
     if (n >= skip && out.length < size) out.push(entryOut(e));
     n++;
   });
   if (!ok) return cb(fail('no-snapshot'));
-  writeResult({ group: group, page: page, size: size, total: n, channels: out });
+  writeResult({ group: group, page: page, size: size, total: n, qualities: ql.counts, channels: out });
   cb(null, { total: n });
 }
 
@@ -1539,18 +1550,19 @@ function searchJob(cb) {
   // Groups the owner hid are left out of a search of the whole playlist.
   var hidden = {};
   (job.hidden || []).forEach(function (g) { hidden[g] = true; });
-  var first = [], rest = [], total = 0;
+  var first = [], rest = [], total = 0, ql = qualityCounter();
   var ok = eachLine(path.join(job.snap, 'index.tsv'), function (l) {
     var e = readIndexLine(l);
     if (!e || (group && e.group !== group) || (!group && hidden[e.group]) || SEPARATOR.test(e.name)) return;
     var name = e.name.toLowerCase();
     for (var i = 0; i < words.length; i++) if (name.indexOf(words[i]) === -1) return;
+    if (!ql.passes(e.name)) return;
     total++;
     if (name.indexOf(whole) === 0) { if (first.length < SEARCH_MAX) first.push(entryOut(e)); }
     else if (rest.length < SEARCH_MAX) rest.push(entryOut(e));
   });
   if (!ok) return cb(fail('no-snapshot'));
-  writeResult({ q: whole, total: total, channels: first.concat(rest).slice(0, SEARCH_MAX) });
+  writeResult({ q: whole, total: total, qualities: ql.counts, channels: first.concat(rest).slice(0, SEARCH_MAX) });
   cb(null, { total: total });
 }
 

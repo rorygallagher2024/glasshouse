@@ -915,13 +915,13 @@ function interactive(type, id, opts, cb) {
   try { mkdirs(qdir); } catch (e) { return cb({ code: 'disk' }); }
   var out = path.join(qdir, type + '-' + stamp() + '.json');
   var job = { type: type, pl: id, snap: path.join(plDir(id), cur.snap), out: out, rssLimit: BUDGET.interactive };
-  if (type === 'browse') { job.group = opts.group; job.page = opts.page; job.size = opts.size; }
+  if (type === 'browse') { job.group = opts.group; job.page = opts.page; job.size = opts.size; job.quality = opts.quality; }
   else if (type === 'find') {
     if (!cur.guide) return cb({ code: 'no-guide' });
     job.q = opts.q;
     job.guide = path.join(plDir(id), cur.guide);
     job.keys = opts.keys;
-  } else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; }
+  } else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; job.quality = opts.quality; }
   /*
    * The lane is taken now, before the memory check answers: a request
    * arriving meanwhile replaces this one rather than starting beside it, and
@@ -1380,9 +1380,12 @@ function groups(id, cb) {
     }) });
 }
 
-function browse(id, group, page, cb, size) {
+// One of the quality marks a channel's name can have, or null for every channel.
+function wantedQuality(v) { return iptvParse.MARKS.indexOf(v) === -1 ? null : v; }
+
+function browse(id, group, page, cb, size, quality) {
   interactive('browse', id, { group: typeof group === 'string' ? group.slice(0, 200) : null, page: Math.max(0, Math.min(10000, page | 0)),
-    size: Math.max(1, Math.min(200, size | 0 || 50)) }, function (err, doc) {
+    size: Math.max(1, Math.min(200, size | 0 || 50)), quality: wantedQuality(quality) }, function (err, doc) {
     if (err) return cb({ ok: false, error: err.code });
     doc.ok = true;
     markAdded(id, doc.channels);
@@ -1390,10 +1393,10 @@ function browse(id, group, page, cb, size) {
   });
 }
 
-function search(id, q, group, cb) {
+function search(id, q, group, cb, quality) {
   q = typeof q === 'string' ? q.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : '';
   if (q.replace(/\s+/g, '').length < 2) return cb({ ok: true, q: q, total: 0, channels: [] });
-  interactive('search', id, { q: q, group: typeof group === 'string' && group ? group.slice(0, 200) : null }, function (err, doc) {
+  interactive('search', id, { q: q, group: typeof group === 'string' && group ? group.slice(0, 200) : null, quality: wantedQuality(quality) }, function (err, doc) {
     if (err) return cb({ ok: false, error: err.code });
     doc.ok = true;
     markAdded(id, doc.channels);

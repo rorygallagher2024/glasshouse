@@ -97,6 +97,12 @@ var provider = http.createServer(function (req, res) {
       '#EXTINF:-1 group-title="Stations" tvg-type="radio",Quay Radio\nhttp://s.test/r2.aac\n' +
       '#EXTINF:-1 group-title="Mixed",Harbour TV\nhttp://s.test/t1.m3u8\n#EXTINF:-1 group-title="Mixed" radio="true",Mixed FM\nhttp://s.test/r3.mp3\n');
   }
+  if (u === '/quality.m3u') {
+    res.writeHead(200);
+    return res.end('#EXTM3U\n' + ['Harbour FHD', 'Quay FHD', 'Harbour HD', 'Harbour 4K', 'Harbour', 'Lantern HD RAW'].map(function (n, i) {
+      return '#EXTINF:-1 group-title="General",' + n + '\nhttp://s.test/q' + i + '.m3u8\n';
+    }).join(''));
+  }
   // FairPlay named only in the variant's playlist, as RTÉ's channels had it.
   if (u === '/locked.m3u') {
     res.writeHead(200);
@@ -280,6 +286,34 @@ step('search runs in a worker and leaves out the provider’s headings', functio
         assert.equal(s.channels[0].added, false);
         done();
       });
+    });
+  });
+});
+
+step('a group and a search can be read by picture quality, every quality counted', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/quality.m3u' }, function (r) {
+    assert.equal(r.ok, true);
+    var pl = r.id, names = function (b) { return b.channels.map(function (c) { return c.name; }); };
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.browse(pl, 'General', 0, function (b) {
+        assert.deepEqual(names(b), ['Harbour FHD', 'Quay FHD']);
+        assert.equal(b.total, 2, 'the total is of the channels that pass, for paging');
+        assert.deepEqual(b.qualities, { fhd: 2, hd: 2, uhd: 1, raw: 1 });
+        iptv.browse(pl, 'General', 1, function (second) {
+          assert.deepEqual(names(second), ['Quay FHD'], 'pages hold only channels that pass');
+          iptv.browse(pl, 'General', 0, function (any) {
+            assert.equal(any.total, 6, 'a quality there is none of is every channel');
+            iptv.search(pl, 'harbour', '', function (s) {
+              assert.deepEqual(names(s), ['Harbour HD']);
+              assert.deepEqual(s.qualities, { fhd: 1, hd: 1, uhd: 1 });
+              iptv.browse(pl, 'General', 0, function (raw) {
+                assert.deepEqual(names(raw), ['Lantern HD RAW'], 'a mark beside the quality');
+                iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
+              }, 0, 'raw');
+            }, 'hd');
+          }, 0, 'nonsense');
+        }, 1, 'fhd');
+      }, 0, 'fhd');
     });
   });
 });

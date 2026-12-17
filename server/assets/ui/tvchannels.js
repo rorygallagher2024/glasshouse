@@ -19,11 +19,13 @@ const tvm = {
   pl: null,
   groups: null,           // { pl, list, total, channels, cut }
   filter: '',
+  quality: '',            // 'uhd', 'fhd', 'hd', 'sd', 'raw', 'hevc' or 'hdr': only channels whose name has the mark, kept from group to group
   showHidden: false,
   view: null,             // { kind: 'group'|'search', group, q, list, total, page, busy, gen, inGroup }
   lineup: null,           // /api/iptv/lineup
   collapsed: {},          // section id -> true
   favsOpen: false,        // Home's row listed in full to arrange it, rather than as a line of names
+  bulk: null,             // ids of the lineup's channels being renamed together, while that panel is open
   editing: null,          // { kind: 'name'|'section'|'from', id }
   armed: null,            // 'clear' while Clear the lineup waits for its second press
   sel: { scope: null, ids: new Set(), anchor: null, items: new Map() },
@@ -52,6 +54,7 @@ async function tvmOpen(pane) {
 
 function tvmClose() {
   tvm.open = false;
+  tvmBulkClose();
   clearTimeout(tvm.poll);
   tvmSelClear();
   setQueryParam('tv', null);
@@ -70,6 +73,8 @@ function tvmTyping(el) { return el && (el.tagName === 'INPUT' && el.type !== 'ch
 
 document.addEventListener('keydown', e => {
   if (!tvm.open) return;
+  // The rename panel is over the page: no key reaches the lists under it.
+  if (tvm.bulk) { if (e.key === 'Escape') { e.preventDefault(); tvmBulkClose(); } return; }
   const typing = tvmTyping(e.target);
   const mod = e.metaKey || e.ctrlKey;
   if (e.key === 'Escape') {
@@ -468,6 +473,7 @@ function renderTvmDock() {
     if (stars) acts.push(btn('unstar', t('home.tvm.bar.unstar', 'Unstar {n}', { n: stars })));
     acts.push(tvmMenuButton(t('home.tvm.bar.move', 'Move to…'), tvmSectionMenu('move', '')));
     if (list.length === 1) acts.push(btn('rename', t('home.tvm.rename', 'Rename')));
+    else if (list.length) acts.push(btn('rename-many', t('home.tvm.bar.renameN', 'Rename {n}…', { n: list.length })));
     acts.push(btn('out', t('home.tvm.bar.outAll', 'Take out')));
   }
   box.innerHTML = `<span class="tvm-dock-n num">${esc(t('home.tvm.bar.selected', '{n} selected', { n: n.toLocaleString() }))}</span>
@@ -582,6 +588,7 @@ async function tvmBarAction(act) {
     return;
   }
   const ids = tvm.lineup.channels.filter(c => s.ids.has(c.id)).map(c => c.id);
+  if (act === 'rename-many') return tvmBulkOpen(ids);
   // Every action ends the selection, so the next click starts a new one.
   tvmSelClear();
   if (act === 'rename') {
@@ -595,6 +602,89 @@ async function tvmBarAction(act) {
   } else if (act === 'out') {
     tvmEdit({ action: 'remove', ids }, false, (r, before) => t('home.tvm.said.out', 'Took {n} out of the lineup.', { n: before - r.lineup }));
   }
+}
+
+// ---- many names at once
+
+/*
+ * Renames the selected channels together, each change shown before it is
+ * saved. It starts from the names as the page shows them: the provider's
+ * without its prefix and marks, or the owner's as written. One edit, so one
+ * Undo. A name that would come out empty is left alone, as an empty one
+ * means the provider's.
+ */
+function tvmBulkOpen(ids) {
+  if (!tvmWritable()) return;
+  tvm.bulk = ids;
+  ['find', 'with', 'start', 'end'].forEach(k => { q('tvm-bulk-' + k).value = ''; });
+  q('tvm-bulk-tags').checked = false;
+  q('tvm-bulk').hidden = false;
+  renderTvmBulk();
+  q('tvm-bulk-find').focus();
+}
+
+function tvmBulkClose() {
+  tvm.bulk = null;
+  q('tvm-bulk').hidden = true;
+}
+
+function tvmBulkChannels() {
+  const idx = tvmLineupIndex();
+  return (tvm.bulk || []).map(id => idx[id]).filter(Boolean);
+}
+
+// [{ id, was, name, changed }], from the panel's fields.
+function tvmBulkNames() {
+  const find = q('tvm-bulk-find').value, put = q('tvm-bulk-with').value;
+  const start = q('tvm-bulk-start').value, end = q('tvm-bulk-end').value, tags = q('tvm-bulk-tags').checked;
+  // As typed, letter case aside.
+  const re = find ? new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
+  const edited = !!(find || start.trim() || end.trim());
+  return tvmBulkChannels().map(c => {
+    const tidy = tvmTidy(c.name);
+    const was = c.renamed ? c.name : tidy.name;
+    let body = re ? was.replace(re, () => put) : was;
+    body = body.replace(/\s+/g, ' ').trim();
+    const mark = tags && !c.renamed && tidy.tags.length ? ' ' + tidy.tags.join(' ') : '';
+    const name = body ? (start + body + mark + end).replace(/\s+/g, ' ').trim().slice(0, 60).trim() : was;
+    return { id: c.id, was, name, changed: edited && !!body && (body !== was || !!start.trim() || !!end.trim()) && name !== was };
+  });
+}
+
+function renderTvmBulk() {
+  if (!tvm.bulk) return;
+  const list = tvmBulkNames(), n = list.filter(x => x.changed).length;
+  q('tvm-bulk-h').textContent = t('home.tvm.bulk.title', 'Rename {n} channels', { n: list.length });
+  q('tvm-bulk-note').textContent = n ? t('home.tvm.bulk.will', '{n} of {total} names change.', { n, total: list.length })
+    : t('home.tvm.bulk.none', 'No name changes yet. Type what to find or add.');
+  // Those that change first, so a long selection shows what it does.
+  q('tvm-bulk-list').innerHTML = list.filter(x => x.changed).concat(list.filter(x => !x.changed)).slice(0, 200).map(x =>
+    `<li class="${x.changed ? 'changed' : ''}" translate="no"><span>${esc(x.was)}</span><span aria-hidden="true">→</span><span>${esc(x.name)}</span></li>`).join('');
+  const save = q('tvm-bulk-save');
+  save.textContent = t('home.tvm.bulk.save', 'Rename {n}', { n });
+  save.disabled = !n;
+  q('tvm-bulk-restore').disabled = !tvmBulkChannels().some(c => c.renamed);
+}
+
+async function tvmBulkSend(names, say) {
+  if (!Object.keys(names).length) return;
+  tvmBulkClose();
+  tvmSelClear();
+  await tvmEdit({ action: 'rename-many', names }, true, say);
+}
+
+function tvmBulkSave() {
+  const names = {};
+  tvmBulkNames().forEach(x => { if (x.changed) names[x.id] = x.name; });
+  const n = Object.keys(names).length;
+  return tvmBulkSend(names, () => t('home.tvm.said.renamed', 'Renamed {n}.', { n }));
+}
+
+function tvmBulkRestore() {
+  const names = {};
+  tvmBulkChannels().forEach(c => { if (c.renamed) names[c.id] = ''; });
+  const n = Object.keys(names).length;
+  return tvmBulkSend(names, () => t('home.tvm.said.restored', 'Gave {n} the provider’s names back.', { n }));
 }
 
 // ---- the subscription's groups
@@ -692,10 +782,11 @@ async function tvmBrowse(page) {
   v.busy = true;
   renderTvmChannels();
   try {
-    const r = await homeGet(`/api/iptv/browse?pl=${encodeURIComponent(tvm.pl)}&group=${encodeURIComponent(v.group)}&page=${page}&size=${TVM_PAGE}`);
+    const r = await homeGet(`/api/iptv/browse?pl=${encodeURIComponent(tvm.pl)}&group=${encodeURIComponent(v.group)}&page=${page}&size=${TVM_PAGE}${tvm.quality ? '&quality=' + tvm.quality : ''}`);
     if (gen !== v.gen || tvm.view !== v) return;
     v.list = page ? v.list.concat(r.channels) : r.channels;
     v.total = r.total;
+    v.qualities = r.qualities || {};
     v.page = page;
   } catch (e) { if (gen === v.gen) tvmToast(e.message, false, true); }
   v.busy = false;
@@ -734,10 +825,11 @@ async function tvmSearch(value) {
   renderTvmPanes();
   renderTvmChannels();
   try {
-    const r = await homeGet(`/api/iptv/search?pl=${encodeURIComponent(tvm.pl)}&q=${encodeURIComponent(term)}&group=${encodeURIComponent(v.scope ? v.inGroup : '')}`);
+    const r = await homeGet(`/api/iptv/search?pl=${encodeURIComponent(tvm.pl)}&q=${encodeURIComponent(term)}&group=${encodeURIComponent(v.scope ? v.inGroup : '')}${tvm.quality ? '&quality=' + tvm.quality : ''}`);
     if (tvm.view !== v) return;
     v.list = r.channels;
     v.total = r.total;
+    v.qualities = r.qualities || {};
   } catch (e) { if (tvm.view === v) tvmToast(e.message, false, true); }
   v.busy = false;
   tvmMark();
@@ -748,6 +840,29 @@ function tvmScope(on) {
   if (!tvm.view) return;
   tvm.view.scope = on;
   tvmSearch(tvm.view.q);
+}
+
+/*
+ * Quality chips over the open group or search: the qualities its channels'
+ * names claim, with how many. The chosen one stays even where a group has
+ * none of it, so it can be switched off.
+ */
+function tvmQualityHtml(v) {
+  const n = v.qualities || {};
+  const names = { uhd: '4K', fhd: 'Full HD', hd: 'HD', sd: 'SD', raw: 'RAW', hevc: 'HEVC', hdr: 'HDR' };
+  const shown = Object.keys(names).filter(k => n[k] || k === tvm.quality);
+  if (!shown.length) return '';
+  const chip = (id, label, raw, count) => `<button type="button" class="chip${tvm.quality === id ? ' on' : ''}" aria-pressed="${tvm.quality === id}" onclick="tvmQuality('${id}')">
+    <span${raw ? ' translate="no"' : ''}>${esc(label)}</span>${count === null ? '' : `<span class="chip-n num">${esc(count.toLocaleString())}</span>`}</button>`;
+  return `<div class="chips tvm-quality" role="group" aria-label="${esc(t('home.tvm.quality', 'Picture quality'))}">${
+    chip('', t('home.tvm.qualityAll', 'Any quality'), false, null)}${shown.map(k => chip(k, names[k], true, n[k] || 0)).join('')}</div>`;
+}
+
+function tvmQuality(id) {
+  const v = tvm.view;
+  if (!v || tvm.quality === id) return;
+  tvm.quality = id;
+  if (v.kind === 'group') tvmOpenGroup(v.group); else tvmSearch(v.q);
 }
 
 function tvmMarks(c) {
@@ -797,9 +912,10 @@ function renderTvmChannels() {
         ? `<span class="tvm-state all">${esc(t('home.tvm.inAsSectionRange', 'In the lineup as {name}, {from} to {to}', { name: tvmSectionTitle(sec), from: sec.start, to: sec.end }))}</span>
            <button type="button" class="pill idle" onclick="tvmScrollTo(${tvmArg(sec.id)})">${esc(t('home.tvm.show', 'Show it'))}</button>
            <button type="button" class="pill idle" ${usable} onclick="tvmRemoveSections([${tvmArg(sec.id)}])">${esc(t('home.tvm.removeGroup', 'Remove the group'))}</button>`
-        : `<button type="button" class="pill idle" ${usable} ${v.total ? '' : 'disabled'} onclick="tvmAddGroup(${tvmArg(v.group)})" title="${esc(t('home.tvm.addGroupTip', 'Channels the provider adds to the group later join too'))}">${esc(t('home.tvm.addGroup', 'Add the whole group'))}</button>
+        : tvm.quality ? '' : `<button type="button" class="pill idle" ${usable} ${v.total ? '' : 'disabled'} onclick="tvmAddGroup(${tvmArg(v.group)})" title="${esc(t('home.tvm.addGroupTip', 'Channels the provider adds to the group later join too'))}">${esc(t('home.tvm.addGroup', 'Add the whole group'))}</button>
            ${some.length ? `<button type="button" class="pill idle" ${usable} onclick="tvmTakeOutGroup(${tvmArg(v.group)})">${esc(t('home.tvm.takeOutN', 'Take the {n} out', { n: some.length }))}</button>` : ''}`}
       </div>
+      ${tvmQualityHtml(v)}
       ${tvmSelAllHtml('view', v.kind === 'group' ? t('home.tvm.selectAllN', 'Select all {n}', { n: v.total.toLocaleString() }) : '')}</div>`;
   } else {
     const total = v.total > v.list.length ? t('home.tv.matchesSome', 'The first {n} of {total}', { n: v.list.length, total: v.total.toLocaleString() }) : t('home.tv.matches', '{n} found', { n: v.total });
@@ -811,6 +927,7 @@ function renderTvmChannels() {
         ${addable.length > 1 ? `<button type="button" class="pill idle" ${usable} onclick="tvmAddShown()">${esc(v.total > v.list.length ? t('home.tvm.addShownN', 'Add the {n} shown', { n: addable.length }) : t('home.tvm.addFound', 'Add all {n}', { n: addable.length }))}</button>` : ''}
         ${v.inGroup ? `<label class="tvm-check"><input type="checkbox" ${v.scope ? 'checked' : ''} onchange="tvmScope(this.checked)"> ${esc(t('home.tvm.onlyIn', 'Only in {group}', { group: tvmGroupLabel(v.inGroup) }))}</label>` : ''}
       </div>
+      ${tvmQualityHtml(v)}
       ${v.list.length ? tvmSelAllHtml('view', t('home.tvm.selectAllN', 'Select all {n}', { n: v.list.length })) : ''}</div>`;
   }
   // Inside a group, its own country or tier on every channel says nothing.

@@ -271,4 +271,16 @@ console.log('  ✓ event channels: the owner\'s zone for a name with none, the n
 console.log('  ✓ event channels: none from a channel whose name merely holds a time, a date or a number');
 
 
+(function () {
+  var want = { 'UK| Harbour One FHD': 'fhd', 'Harbour One Full HD': 'fhd', 'Harbour 1080p': 'fhd', 'Harbour \u1da0\u1d34\u1d30': 'fhd', 'Harbour FHD HEVC': 'fhd',
+    'Harbour One HD': 'hd', 'Harbour \u1d34\u1d30 \u02b0\u1d49\u1d5b\u1d9c': 'hd', 'Harbour HD+': 'hd', 'Harbour 720p': 'hd',
+    '4K| Harbour': 'uhd', 'Harbour \u1d41\u1d34\u1d30': 'uhd', 'Harbour HD/4K': 'uhd', 'Harbour SD': 'sd', 'Harbour LQ': 'sd',
+    'Harbour One': '', 'HDHarbour': '', 'Harbour 24': '', '': '' };
+  Object.keys(want).forEach(function (n) { assert.strictEqual(parse.quality(n), want[n], JSON.stringify(n)); });
+  var marks = { 'VIP| Harbour \u1d3f\u1d2c\u1d42': ['raw'], 'Harbour RAW': ['raw'], 'Harbour FHD RAW': ['fhd', 'raw'], 'Harbour 4K HDR HEVC': ['uhd', 'hevc', 'hdr'],
+    'Harbour \u1d34\u1d30 \u02b0\u1d49\u1d5b\u1d9c': ['hd', 'hevc'], 'Harbour H.265': ['hevc'], 'Harbour RAW HD': ['hd', 'raw'], 'WWE Raw Talkers': [], 'Crawl': [], 'Harbour': [] };
+  Object.keys(marks).forEach(function (n) { assert.deepEqual(parse.marks(n), marks[n], JSON.stringify(n)); });
+})();
+console.log('  ✓ the picture quality a name claims, small capitals too, the best of several');
+
 console.log('ALL test-iptv-parse.js assertions passed!\n');

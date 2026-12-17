@@ -3880,6 +3880,29 @@
     <div id="tvm-toast" class="tvm-toast" role="status" aria-live="polite" hidden></div>
     <div id="tvm-dock" class="tvm-dock" role="toolbar" aria-label="Selected channels" data-t-aria-label="home.tvm.bar.label" hidden></div>
   </div>
+  <div id="tvm-bulk" class="modal-backdrop tvm-bulk" hidden onclick="if(event.target===this)tvmBulkClose()">
+    <form class="modal-card" role="dialog" aria-modal="true" aria-labelledby="tvm-bulk-h" onsubmit="event.preventDefault();tvmBulkSave();">
+      <h3 id="tvm-bulk-h"></h3>
+      <div class="tvm-bulk-fields">
+        <label><span data-t="home.tvm.bulk.find">Find</span>
+          <input type="text" id="tvm-bulk-find" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+        <label><span data-t="home.tvm.bulk.replace">Replace with (empty removes it)</span>
+          <input type="text" id="tvm-bulk-with" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+        <label><span data-t="home.tvm.bulk.start">Add at the start</span>
+          <input type="text" id="tvm-bulk-start" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+        <label><span data-t="home.tvm.bulk.end">Add at the end</span>
+          <input type="text" id="tvm-bulk-end" class="tvm-input" maxlength="60" autocomplete="off" spellcheck="false" oninput="renderTvmBulk()"></label>
+      </div>
+      <label class="tvm-check"><input type="checkbox" id="tvm-bulk-tags" onchange="renderTvmBulk()"> <span data-t="home.tvm.bulk.tags">Keep the quality, such as FHD, in the new names</span></label>
+      <div class="tvm-sub" id="tvm-bulk-note" role="status" aria-live="polite"></div>
+      <ul class="tvm-bulk-list" id="tvm-bulk-list"></ul>
+      <div class="btns">
+        <button type="submit" class="on" id="tvm-bulk-save"></button>
+        <button type="button" id="tvm-bulk-restore" onclick="tvmBulkRestore()" data-t="home.tvm.bulk.restore">Provider’s names back</button>
+        <button type="button" onclick="tvmBulkClose()" data-t="common.cancel">Cancel</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script src="/assets/i18n.js"></script>

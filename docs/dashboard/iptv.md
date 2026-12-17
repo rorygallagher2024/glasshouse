@@ -64,6 +64,7 @@ Names from providers are automatically normalized for readability on the TV:
     * **Hidden groups:** Unwanted categories (foreign languages, movies, adult) can be moved to the end and excluded from searches.
 * **In the middle (Group channels & search):**
     * Displays channels for the currently selected group, or search results from **Find a channel by name** across the whole playlist (**Only in** restricts search to the active group).
+    * **Picture quality:** Chips above the channels (**4K**, **Full HD**, **HD**, **SD**, **RAW**, **HEVC**, **HDR**) show only those whose name has that mark, each with its count; only the marks found are offered, and **Any quality** shows every channel again. The quality is read from the provider's name (`FHD`, `1080p`, `ᵁᴴᴰ`), not from the stream. A channel with two marks, such as `FHD RAW`, is under both, and one with none is listed only under **Any quality**. The choice stays while you open other groups or search, and **Select all** then selects only the matching channels. **Add the whole group** is not offered while a quality is chosen, as it adds every channel of the group.
     * Channels already in your lineup display their assigned channel number.
     * **Add** / **Take out:** Instantly adds or removes individual channels.
     * **Add the whole group:** Creates a dynamic lineup section that follows the provider: newly added provider channels join automatically, and dropped channels are removed. Drag channels to reorder them (new channels append to the end).
@@ -83,7 +84,7 @@ Multiple channels and groups can be selected across searches and filters:
 * **Bottom action bar:**
     * **Groups:** Add selected groups, remove all their channels from the lineup, or hide/show them.
     * **Channels:** Add selected channels to the lineup, add and star them, or choose **Add to…** to create a new section or assign them to an existing section.
-    * **Lineup:** Star/unstar selected channels, **Move to…** another section, or remove them (pressing Delete also removes selected channels).
+    * **Lineup:** Star/unstar selected channels, **Move to…** another section, or remove them (pressing Delete also removes selected channels). With two or more selected, **Rename…** changes their names together: find text and replace it, or remove it by leaving the replacement empty (letter case is ignored), and add text at the start or the end. Every name is shown as it is and as it will be before anything is saved. It works from the names as the page shows them, without the provider's prefix and quality tags; **Keep the quality** puts the tags back as text. **Provider's names back** undoes renames of the selected channels, and one **Undo** takes back the whole change.
 * **Undo:** The **Undo** button at the top reverts up to 20 recent changes (history resets when the TV restarts).
 * **Keyboard navigation:** Press Escape to clear the current selection, or press it again to exit the channel manager.
 
