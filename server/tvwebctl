@@ -7,7 +7,7 @@
 # very command (its argv contains the path), so the shell kills itself before
 # starting anything. Inside a script, the shell's argv is just this file.
 #
-# Usage: tvwebctl {start|stop|restart|status|watch|update|rollback|restore-home|restore-keys|restore-glasshouse-home}
+# Usage: tvwebctl {start|stop|restart|status|watch|update|rollback|restore-home|restore-keys|restore-glasshouse-home|remove-addons|install-addon}
 
 # Each can be moved by a TVWEB_ variable of the same name, which only
 # test/test-tvwebctl.js sets: it runs this script against a stand-in server.
@@ -424,6 +424,10 @@ case "$1" in
     "$NODE" "$(dirname "$SELF")/lib/remotekeys.js" --restore ;;
   # LG's Home as the TV's Home again, and Glasshouse Home switched off.
   restore-glasshouse-home) "$NODE" "$(dirname "$SELF")/lib/home.js" --restore ;;
+  # Before uninstalling: every add-on from the catalog, and its settings.
+  remove-addons) "$NODE" "$(dirname "$SELF")/lib/addons.js" --remove-all ;;
+  # For an add-on's author: one not yet in the catalog, checked as one from it is.
+  install-addon) "$NODE" "$(dirname "$SELF")/lib/addons.js" --install "$2" ;;
   status)
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
       echo "running (pid $(cat "$PIDFILE"))"
@@ -440,5 +444,5 @@ case "$1" in
       echo "watchdog not running"
     fi
     [ -s "$RESTARTS" ] && echo "last restart: $(tail -1 "$RESTARTS")" ;;
-  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-glasshouse-home}"; exit 2 ;;
+  *) echo "usage: $0 {start|stop|restart|status|watch|update [--check|--force]|rollback [--force]|restore-home|restore-keys|restore-glasshouse-home|remove-addons|install-addon <file.ipk>}"; exit 2 ;;
 esac

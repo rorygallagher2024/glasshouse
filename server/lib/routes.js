@@ -149,6 +149,8 @@ var restartSelfFn = null;
 var repoModule = null;
 /** @type {typeof import('./catalog') | null} */
 var catalogModule = null;
+/** @type {typeof import('./addons') | null} */
+var addonsModule = null;
 /** @type {typeof import('./installer')} */
 var installerModule = null;
 /** @type {typeof import('./prometheus')} */
@@ -1183,7 +1185,12 @@ function postGuard(req, res, wantType, exact) {
   if (origin) {
     var hostHdr = String(req.headers.host || '');
     var oHost = String(origin).replace(/^https?:\/\//, '');
-    if (oHost !== hostHdr) {
+    // An app's own page on the TV, such as an add-on's, is on file://: webOS 4
+    // sends "file://<app id>" (a B8), webOS 9 no Origin at all (a C2). A
+    // browser elsewhere preflights a JSON POST from a file:// page, which is
+    // never approved, and only a request from the TV itself gets past here.
+    var tvApp = (origin === 'null' || /^file:\/\//.test(origin)) && fromTV(req);
+    if (oHost !== hostHdr && !tvApp) {
       send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
       return false;
     }
@@ -2584,6 +2591,36 @@ function handleRequest(req, res) {
         send(res, r.ok ? 200 : 400, JSON.stringify(r));
       });
     }, 4096);
+  }
+
+  /*
+   * Add-ons (lib/addons.js). GET /api/addons lists the installed ones with
+   * their settings and actions; GET /api/addons/settings?id= is what an add-on
+   * reads its settings from (add-on API level 1); POST /api/addons/settings
+   * saves them from the dashboard, and POST /api/addons/open opens one.
+   */
+  if (pathname === '/api/addons' && req.method === 'GET' && addonsModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return send(res, 200, JSON.stringify({ ok: true, api: addonsModule.API_LEVEL, addons: addonsModule.list(),
+      writable: !!config.allowControl }));
+  }
+  if (pathname === '/api/addons/settings' && req.method === 'GET' && addonsModule) {
+    if (!authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    var addonValues = addonsModule.values(u.query && u.query.id);
+    if (!addonValues) return send(res, 404, JSON.stringify({ ok: false, error: msg('srv.addons.unknown', 'That add-on is not installed.') }));
+    return send(res, 200, JSON.stringify({ ok: true, values: addonValues }));
+  }
+  if ((pathname === '/api/addons/settings' || pathname === '/api/addons/open') && req.method === 'POST' && addonsModule) {
+    if (!postGuard(req, res, 'application/json', false)) return;
+    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    return readJsonBody(req, res, function (body) {
+      var addonId = body && typeof body.id === 'string' ? body.id : '';
+      var addonDone = function (r) { send(res, r.ok ? 200 : 400, JSON.stringify(r)); };
+      if (pathname === '/api/addons/open') {
+        return addonsModule.open(addonId, body && typeof body.action === 'string' ? body.action : '', addonDone);
+      }
+      addonsModule.setSettings(addonId, body && body.settings, addonDone);
+    }, 16384);
   }
 
   /* Everything the staged screen saver declared, in one answer. The saver is
@@ -4100,20 +4137,7 @@ function handleRequest(req, res) {
   }
 
   if (pathname === '/api/control' && req.method === 'POST') {
-    var ctype = String(req.headers['content-type'] || '').toLowerCase();
-    if (ctype.indexOf('application/json') !== 0) {
-      return send(res, 415, JSON.stringify({
-        ok: false, error: 'Content-Type must be application/json'
-      }));
-    }
-    var origin = req.headers.origin;
-    if (origin) {
-      var hostHdr = String(req.headers.host || '');
-      var oHost = String(origin).replace(/^https?:\/\//, '');
-      if (oHost !== hostHdr) {
-        return send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
-      }
-    }
+    if (!postGuard(req, res, 'application/json', false)) return;
     var body = '';
     req.on('data', function (d) {
       body += d;
@@ -4186,6 +4210,7 @@ function init(opts) {
   if (opts.keyboardUp) keyboardUpFn = opts.keyboardUp;
   if (opts.repo) repoModule = opts.repo;
   if (opts.catalog) catalogModule = opts.catalog;
+  if (opts.addons) addonsModule = opts.addons;
   if (opts.installer) installerModule = opts.installer;
   if (opts.prometheus) prometheusModule = opts.prometheus;
   if (opts.syslog) syslogModule = opts.syslog;
