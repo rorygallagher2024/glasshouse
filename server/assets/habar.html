@@ -28,6 +28,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tile{display:inline-block;vertical-align:top;position:relative;width:228px;height:200px;margin-right:22px;padding:18px 20px;border-radius:24px;
   text-align:left;background:#1c1c1e;color:#d0d0d4;border:2px solid #2e2e32;overflow:hidden;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+#row.fast .tile{-webkit-transition:none;transition:none}
 .tile:last-child{margin-right:0}
 .tile.wide{width:440px}
 .tile.active{background:#23262c;border-color:#44505e;color:#fff}
@@ -175,7 +176,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     x.onload = function () {
       var j = null;
       try { j = JSON.parse(x.responseText); } catch (e) {}
-      cb(j);
+      cb(j, x.responseText);
     };
     x.onerror = x.ontimeout = function () { cb(null); };
     x.send(body ? JSON.stringify(body) : null);
@@ -237,16 +238,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     return useHour12 ? (h % 12 || 12) + ':' + pad(d.getMinutes()) + ' ' + (h >= 12 ? 'PM' : 'AM') : pad(h) + ':' + pad(d.getMinutes());
   }
   function tick() {
-    $('clock').className = showClock ? '' : 'off';
+    var clock = $('clock');
+    var cls = showClock ? '' : 'off';
+    if (clock.className !== cls) clock.className = cls;
     if (!showClock) return;
-    var d = new Date();
-    var h = d.getHours();
-    var m = pad(d.getMinutes());
-    if (useHour12) {
-      $('clock').textContent = (h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'PM' : 'AM');
-    } else {
-      $('clock').textContent = pad(h) + ':' + m;
-    }
+    var time = hm(new Date());
+    if (clock.textContent !== time) clock.textContent = time;
   }
   function isOneShot(domain) {
     return domain === 'scene' || domain === 'script' || domain === 'button' || domain === 'input_button';
@@ -286,13 +283,16 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     // The bar's neutral greys, as on Glasshouse Home (ha-card.css).
     skin: 'bar'
   });
+  var hintTimer = null;
   function updateHint() {
+    clearTimeout(hintTimer);
+    hintTimer = null;
     if (!tiles.length || tiles[0].empty) {
       $('hint').textContent = 'Home Assistant';
       return;
     }
     if (!showHints) {
-      $('hint').textContent = '';
+      if ($('hint').textContent) $('hint').textContent = '';
       return;
     }
     var cur = tiles[focus];
@@ -303,7 +303,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     if (cur && card.canOpen(cur)) parts.push(t('habar.hint.card', 'Hold OK to open the card'));
     parts.push(t('habar.hint.close', 'Back to close'));
-    $('hint').textContent = parts.join('  ·  ');
+    var hint = parts.join('  ·  ');
+    if ($('hint').textContent !== hint) $('hint').textContent = hint;
   }
   function isFlashed(tile) {
     return !!(flashUntil[tile.id] && flashUntil[tile.id].until > Date.now());
@@ -348,33 +349,31 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       subHtml +
       meter;
   }
-  function tileHtml(tile, i) {
+  function tileHtml(tile, i, inner) {
     if (tile.empty) {
-      return '<div class="tile wide focus" data-i="0">' + tileInnerHtml(tile) + '</div>';
+      return '<div class="tile wide focus" data-i="0">' + inner + '</div>';
     }
-    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + tileInnerHtml(tile) + '</div>';
+    return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + inner + '</div>';
   }
-  function applyShift() {
+  // All entity tiles have the same fixed width. Only the empty message is wider.
+  var tileWidth = 0, tileStep = 0, maxShift = 0;
+  function measureRow(nodes) {
+    tileWidth = nodes.length ? nodes[0].offsetWidth : 0;
+    tileStep = nodes.length > 1 ? nodes[1].offsetLeft - nodes[0].offsetLeft : 0;
+    maxShift = Math.max(0, tileStep * (nodes.length - 1) + tileWidth - ROOM);
+  }
+  function scrollTo(next) {
+    next = Math.max(0, Math.min(maxShift, next));
+    if (next === shift) return;
+    shift = next;
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
   function scrollToFocus() {
-    var el = $('row').querySelector('[data-i="' + focus + '"]');
-    if (!el) return;
-    var right = el.offsetLeft + el.offsetWidth;
-    shift = right > ROOM ? right - ROOM : 0;
-    applyShift();
+    scrollTo(focus * tileStep + tileWidth - ROOM);
   }
   function slide(dir) {
-    var els = $('row').querySelectorAll('.tile');
-    if (!els.length) return false;
-    var step = els[1] ? els[1].offsetLeft - els[0].offsetLeft : els[0].offsetWidth;
-    var last = els[els.length - 1];
-    var most = Math.max(0, last.offsetLeft + last.offsetWidth - ROOM);
-    var next = Math.max(0, Math.min(most, shift + dir * step));
-    if (next === shift) return false;
-    shift = next;
-    applyShift();
-    return true;
+    if (maxShift) scrollTo(shift + dir * tileStep);
+    else if (focus + dir >= 0 && focus + dir < tiles.length) setFocus(focus + dir, true);
   }
   function render(skipScroll) {
     var rowEl = $('row');
@@ -400,23 +399,37 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       lastTileInner = [];
       for (var i = 0; i < tiles.length; i++) {
         lastTileInner.push(tileInnerHtml(tiles[i]));
-        html += tileHtml(tiles[i], i);
+        html += tileHtml(tiles[i], i, lastTileInner[i]);
       }
       rowEl.innerHTML = html;
+      measureRow(rowEl.childNodes);
     }
     updateHint();
-    if (!skipScroll) scrollToFocus();
+    if (!skipScroll || !same) scrollToFocus();
     card.render();
   }
+  // If focus moves again inside the 100 ms scale transition, stop animating
+  // individual tiles. The row still glides and the selected tile stays enlarged.
+  var lastMove = 0;
   function setFocus(i, byPointer) {
     if (!tiles.length || tiles[0].empty) return;
-    focus = (i + tiles.length) % tiles.length;
+    var next = (i + tiles.length) % tiles.length;
+    if (next === focus) return;
+    var at = Date.now();
+    var motion = lastMove && at - lastMove < 100 ? 'fast' : '';
+    lastMove = at;
+    if ($('row').className !== motion) $('row').className = motion;
+    var previous = focus;
+    focus = next;
     var nodes = $('row').childNodes;
-    for (var k = 0; k < nodes.length; k++) {
-      var tile = tiles[k];
-      if (tile) nodes[k].className = tileClass(tile, k);
-    }
-    updateHint();
+    nodes[previous].className = tileClass(tiles[previous], previous);
+    nodes[focus].className = tileClass(tiles[focus], focus);
+    // Alternating between lights and switches would repaint the hint on
+    // every step. Let the highlight settle before showing the next hint.
+    if (motion && showHints) {
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(updateHint, 100);
+    } else updateHint();
     if (!byPointer) scrollToFocus();
   }
   function openWindow() {
@@ -443,6 +456,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function close() {
     if (closing) return;
     closing = true;
+    clearTimeout(hintTimer);
     clearTimeout(okTimer);
     okTimer = null;
     okDown = false;
@@ -487,16 +501,21 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }, PAGE_CHECK_MS);
   function showFallback(title, sub) {
+    lastState = '';
     tiles = [{ empty: true, id: '_empty', domain: 'sensor', label: title, valueText: sub }];
     focus = 0;
     render();
     if (document.body.className !== 'on') openWindow();
   }
+  // A cached bar can poll every second. Compare the entire reply so a change
+  // to translated labels, options or the page version still reaches the bar.
+  var lastState = '';
   function loadState(silent) {
     var mySeq = ++seq;
-    request('GET', '/api/ha/bar/state?t=' + Date.now(), null, function (j) {
-      if (j && j.text && typeof j.text === 'object') words = j.text;
+    request('GET', '/api/ha/bar/state?t=' + Date.now(), null, function (j, raw) {
       if (mySeq !== seq || closing) return;
+      if (silent && raw && raw === lastState && !card.isOpen()) return tick();
+      if (j && j.text && typeof j.text === 'object') words = j.text;
       if (!j || !j.ok) {
         if (!silent) showFallback(t('habar.unavailable', 'Home Assistant unavailable'), t('habar.unavailableHint', 'Check the Glasshouse dashboard'));
         return;
@@ -519,6 +538,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         if (!silent) showFallback(t('habar.empty', 'No entities on bar yet'), t('habar.emptyHintTab', 'Add entities on the Home Assistant tab'));
         return;
       }
+      lastState = raw;
       tiles = j.tiles;
       if (focus >= tiles.length) focus = 0;
       render(silent);
@@ -547,6 +567,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var targetId = cur.id;
     var targetDomain = cur.domain;
     var targetState = cur.state;
+    // An older poll must not overwrite an action. The next poll must also
+    // restore the old state if the device reverted to it.
+    seq++;
+    lastState = '';
     busyId = targetId;
     render(true);
     request('POST', '/api/ha/bar/act', { id: targetId, action: action, value: value, prevState: targetState }, function (r) {
@@ -557,6 +581,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         return close();
       }
       if (r && r.ok && r.tile) {
+        lastState = '';
         for (var i = 0; i < tiles.length; i++) {
           if (tiles[i].id === r.tile.id) { tiles[i] = r.tile; break; }
         }

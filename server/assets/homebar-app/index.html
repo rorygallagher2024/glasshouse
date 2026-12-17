@@ -41,6 +41,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tile{display:inline-block;vertical-align:top;position:relative;width:180px;height:200px;margin-right:24px;padding-top:22px;border-radius:24px;
   text-align:center;background:#1e1e1e;color:#c8c8c8;border:2px solid #2e2e2e;
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+#row.fast .tile{-webkit-transition:none;transition:none}
 .tile:last-child{margin-right:0}
 .tile.input{width:300px;padding:0 22px;text-align:left}
 .tile.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.07);transform:scale(1.07)}
@@ -173,9 +174,10 @@ img.ico{background:none;object-fit:contain}
     var d = new Date();
     var h = d.getHours();
     var m = pad(d.getMinutes());
-    $('clock').textContent = useHour12
+    var time = useHour12
       ? ((h % 12 || 12) + ':' + m + ' ' + (h >= 12 ? 'PM' : 'AM'))
       : (pad(h) + ':' + m);
+    if ($('clock').textContent !== time) $('clock').textContent = time;
   }
   function applyHour12(val) {
     if (typeof val !== 'boolean' || val === useHour12) return;
@@ -380,10 +382,17 @@ img.ico{background:none;object-fit:contain}
   // Only the tile left and the tile reached change, so the rest are not styled again.
   // byPointer: the row is not slid under the pointer, which would put another
   // tile beneath it and move the focus on again.
+  // If focus moves again inside the 100 ms scale transition, stop animating
+  // individual tiles. The row still glides and the selected tile stays enlarged.
+  var lastMove = 0;
   function setFocus(i, byPointer) {
     if (!list.length) return;
     var next = ((i % list.length) + list.length) % list.length;
     if (next === focus && moved) return;
+    var at = Date.now();
+    var motion = lastMove && at - lastMove < 100 ? 'fast' : '';
+    lastMove = at;
+    if ($('row').className !== motion) $('row').className = motion;
     var was = tiles[focus];
     if (was) was.className = was.className.replace(/ focus/g, '');
     focus = next;
