@@ -17,8 +17,10 @@ SRC="$HERE/server"
 D=${TVWEB_DIR:-/var/lib/tvweb}
 HOOKDIR=${TVWEB_HOOKDIR:-/var/lib/webosbrew/init.d}
 # In /tmp, which is emptied at boot: a lock on /var outlived a power cut, and
-# its pid could by then belong to some other process.
-LOCK=${TVWEB_LOCK:-/tmp/tvweb-hbc-install.lock}
+# its pid could by then belong to some other process. A symlink, not the folder
+# earlier versions made, so it has a name of its own: ln makes its link inside
+# a folder that is in the way rather than failing.
+LOCK=${TVWEB_LOCK:-/tmp/tvweb-hbc-install.owner}
 
 version_of() { sed -n "s/^var TVWEB_VERSION = '\([^']*\)';.*/\1/p" "$1" 2>/dev/null; }
 # Whether dotted version $1 is newer than $2. BusyBox sort has no -V.
@@ -65,17 +67,37 @@ fail() { printf '{"ok":false,"error":"%s"}\n' "$1"; exit 0; }
 # Sharing the stage, one emptied it while the other was still moving files out,
 # so a few never arrived and the new server stopped at a missing module. The
 # second run waits here, then finds the new version in place and only makes sure
-# it is up. A lock whose run was killed is taken over.
+# it is up.
+#
+# The lock is a symlink whose target is its run's pid, made in one step: it is
+# never there without its owner, as the folder earlier versions made was until
+# the pid was written into it. Two runs at once both got past that lock on CI.
+# A lock whose run was killed is taken over.
+take_lock() {
+  ln -sn "$$" "$LOCK" 2>/dev/null || return 1
+  [ "$(readlink "$LOCK" 2>/dev/null)" = "$$" ] && return 0
+  # Something that is not a link is in the way, and ln put ours inside it.
+  rm -f "$LOCK/$$"
+  return 1
+}
 lock() {
   waited=0
-  until mkdir "$LOCK" 2>/dev/null; do
-    pid=$(cat "$LOCK/pid" 2>/dev/null)
-    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+  until take_lock; do
+    # Only runs of this script make the lock, and always as a link.
+    if [ -e "$LOCK" ] && [ ! -L "$LOCK" ]; then
       rm -rf "$LOCK"; continue
     fi
-    # Its run can be gone before it wrote its pid; past a few minutes it is.
-    if [ -z "$pid" ] && [ -n "$(find "$LOCK" -maxdepth 0 -mmin +5 2>/dev/null)" ]; then
-      rm -rf "$LOCK"; continue
+    pid=$(readlink "$LOCK" 2>/dev/null)
+    if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+      # Renamed away rather than deleted, and what was moved is checked: a run
+      # that found the same dead lock may have taken it over in between, and
+      # its live lock goes back.
+      if mv -f "$LOCK" "$LOCK.$$" 2>/dev/null; then
+        moved=$(readlink "$LOCK.$$" 2>/dev/null)
+        [ "$moved" = "$pid" ] || ln -sn "$moved" "$LOCK" 2>/dev/null
+        rm -f "$LOCK.$$"
+      fi
+      continue
     fi
     # 90 s, under the launch page's two minutes, so it hears why. Whole seconds:
     # older BusyBox (webOS 4) has no fractional sleep and returns at once.
@@ -83,8 +105,8 @@ lock() {
     [ "$waited" -ge 90 ] && fail "another install is still running"
     sleep 1
   done
-  echo $$ > "$LOCK/pid"
-  trap 'rm -rf "$LOCK"' EXIT
+  # Only while it is still this run's: one taken over is another's now.
+  trap '[ "$(readlink "$LOCK" 2>/dev/null)" = "$$" ] && rm -f "$LOCK"' EXIT
   trap 'exit 1' INT TERM HUP
 }
 
@@ -107,8 +129,10 @@ fi
 # Copied beside the install and renamed into place, never written over: BusyBox's
 # shell reads a script as it runs it, so overwriting tvwebctl would corrupt the
 # watchdog running out of it.
-S="$D/.hbc-stage"
-rm -rf "$S"
+# Each run its own, so even runs at once could not empty each other's. Any
+# other is left by a run that was killed, as the lock is held.
+S="$D/.hbc-stage.$$"
+rm -rf "$D/.hbc-stage" "$D"/.hbc-stage.*
 cp -r "$SRC" "$S" || fail "could not copy the server files"
 # tvweb.js, which carries the version, goes last: a move cut short leaves the
 # old version, so the next run does it again rather than starting what is there.
