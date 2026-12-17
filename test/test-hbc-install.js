@@ -1,8 +1,9 @@
 /**
- * test/test-hbc-install.js - The Homebrew Channel app's installer, run twice at
- * once as an update from inside the app runs it, moves every server file into
- * place; a run waits for a live lock and takes over one left by a run that is
- * gone; a move cut short keeps the old version so the next run does it again
+ * test/test-hbc-install.js - The Homebrew Channel app's installer, run several
+ * times at once as an update from inside the app runs it twice, moves every
+ * server file into place; a run waits for a live lock and takes over one left
+ * by a run that is gone; a move cut short keeps the old version so the next
+ * run does it again
  *
  * Runs hbc/install.sh itself against an app and an install in a temporary
  * directory, with tvwebctl a stub that records what it was asked.
@@ -47,6 +48,10 @@ function mkdirp(p) {
   mkdirp(path.dirname(p));
   fs.mkdirSync(p);
 }
+// Whether anything is there, a link whose target is gone included.
+function there(p) { try { fs.lstatSync(p); return true; } catch (e) { return false; } }
+// The run's stage folders, .hbc-stage.<pid>, and the single one of earlier versions.
+function stages(d) { return fs.readdirSync(d).filter(function (n) { return /^\.hbc-stage/.test(n); }); }
 function write(p, text) { mkdirp(path.dirname(p)); fs.writeFileSync(p, text); }
 function read(p) { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return null; } }
 
@@ -125,39 +130,60 @@ function missing(t) {
   return bad;
 }
 
+// Four at once, not only the two an update makes, so a lock that lets two
+// through shows more often.
+var RACERS = 4;
+
 function raced(done) {
   var t = setUp('race');
   var results = [], hows = [];
   function one(res, how) {
     results.push(res);
     hows.push(how);
-    if (results.length < 2) return;
+    if (results.length < RACERS) return;
     var bad = missing(t);
-    var both = !!(results[0] && results[0].ok && results[1] && results[1].ok);
-    var whyNot = because(both, 'first: ' + hows[0] + ' | second: ' + hows[1]);
-    check(bad.length === 0, 'two runs at once leave every file of the new version in place' +
+    var all = results.every(function (r) { return r && r.ok; });
+    var whyNot = because(all, hows.map(function (h, i) { return (i + 1) + ': ' + h; }).join(' | '));
+    check(bad.length === 0, RACERS + ' runs at once leave every file of the new version in place' +
       (bad.length ? ' (' + bad.length + ' not: ' + bad.slice(0, 3).join(', ') + ')' + whyNot : ''));
-    check(both, 'both runs report success' + whyNot);
+    check(all, 'every run reports success' + whyNot);
     var actions = results.map(function (r) { return r && r.action; }).sort().join(',');
-    check(actions === 'started,upgraded', 'one run upgrades and the other finds it done (' + actions + ')');
-    check(!fs.existsSync(t.lock), 'the lock is gone afterwards');
-    check(!fs.existsSync(path.join(t.d, '.hbc-stage')), 'the stage is gone afterwards');
+    var want = ['started', 'started', 'started', 'upgraded'].slice(4 - RACERS).join(',');
+    check(actions === want, 'one run upgrades and the others find it done (' + actions + ')' + because(actions === want, hows.join(' | ')));
+    check(!there(t.lock), 'the lock is gone afterwards');
+    check(!stages(t.d).length, 'the stages are gone afterwards' + (stages(t.d).length ? ' (' + stages(t.d).join(', ') + ')' : ''));
     done();
   }
-  run(t, one);
-  run(t, one);
+  for (var i = 0; i < RACERS; i++) run(t, one);
 }
 
 function staleLock(done) {
   var t = setUp('stale');
   // A pid no process has: the highest Linux hands out, or far past it elsewhere.
-  write(path.join(t.lock, 'pid'), '4194303\n');
+  fs.symlinkSync('4194303', t.lock);
+  // And the stages it and a run of an earlier version left.
+  write(path.join(t.d, '.hbc-stage.4194303', 'lib', 'm0.js'), '// half copied\n');
+  write(path.join(t.d, '.hbc-stage', 'tvweb.js'), '// half copied\n');
   var started = Date.now();
   run(t, function (res, how) {
     var ok = !!(res && res.ok && res.action === 'upgraded');
     check(ok, 'a lock left by a run that is gone is taken over' + because(ok, how));
     check(Date.now() - started < 5000, 'without waiting for it');
     check(missing(t).length === 0, 'and the update is complete');
+    check(!stages(t.d).length, 'and the stages left behind are gone (' + stages(t.d).join(', ') + ')');
+    check(!there(t.lock), 'the lock is gone afterwards');
+    done();
+  });
+}
+
+// A folder where the lock goes, as earlier versions made one: never a lock now.
+function folderInWay(done) {
+  var t = setUp('folder');
+  write(path.join(t.lock, 'pid'), process.pid + '\n');
+  run(t, function (res, how) {
+    var ok = !!(res && res.ok && res.action === 'upgraded');
+    check(ok, 'a folder in the lock\'s place is cleared, not waited for' + because(ok, how));
+    check(!there(t.lock), 'and nothing is left there');
     done();
   });
 }
@@ -165,7 +191,7 @@ function staleLock(done) {
 function liveLock(done) {
   var t = setUp('live');
   // Held by this process, which is running, and let go after two seconds.
-  write(path.join(t.lock, 'pid'), process.pid + '\n');
+  fs.symlinkSync(String(process.pid), t.lock);
   setTimeout(function () { rmrf(t.lock); }, 2000);
   var started = Date.now();
   run(t, function (res, how) {
@@ -187,7 +213,7 @@ function cutShort(done) {
     var ok = !!(res && res.ok === false && /did not move/.test(res.error || ''));
     check(ok, 'a file left behind fails the install (' + (res && res.error) + ')' + because(ok, how));
     check(/'1\.0\.0'/.test(read(path.join(t.d, 'tvweb.js')) || ''), 'and tvweb.js keeps the old version, so the next run does it again');
-    check(!fs.existsSync(t.lock), 'the lock is gone afterwards');
+    check(!there(t.lock), 'the lock is gone afterwards');
     done();
   });
 }
@@ -200,7 +226,7 @@ function series(steps, done) {
 
 rmrf(root);
 mkdirp(root);
-series([raced, staleLock, liveLock, cutShort], function () {
+series([raced, staleLock, folderInWay, liveLock, cutShort], function () {
   rmrf(root);
   if (failures) {
     console.log(failures + ' test-hbc-install.js assertion(s) FAILED\n');
