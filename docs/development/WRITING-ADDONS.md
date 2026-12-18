@@ -103,6 +103,7 @@ control on the Server tab.
 | `GET /api/stats` | The TV's state, as the dashboard shows it: `device`, `system`, `app_name`, `display_title`, `volume`, `muted`, `powerState`, `uptime`, `temp` and more |
 | `GET /api/sysinfo` | Facts about the TV's hardware: `board`, `ram`, `storage` and more |
 | `GET /api/inputs` | The TV's inputs and their names |
+| `GET /api/audio/now` | Where the sound goes and in what format: `output` (`id`, `name`), `receiver` (`link`: `eARC`, `ARC`, `inactive` or `unknown`; `format`, the codec sent to a soundbar or receiver) and `source` (`codec`, `immersive`, `sampleRate`, `channels`), each `null` where the TV cannot say |
 | `GET /api/apps` | The apps installed on the TV |
 | `POST /api/control` | `{ "action": ..., "value": ... }`, one of the actions below |
 | `GET /api/iptv/lineup` | Internet TV's channels, where the owner has added playlists |
