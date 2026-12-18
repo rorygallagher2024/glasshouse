@@ -5106,5 +5106,11 @@
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Lisäosaa ei ole tässä TV:ssä"},
   "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Lisäosassa ei ole tätä toimintoa"},
-  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "vain mediasoitin voi tehdä tämän"}
+  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "vain mediasoitin voi tehdä tämän"},
+  "srv.addons.needsPermission": {"from": "The add-on needs your permission before it is installed.", "text": "Lisäosa tarvitsee luvan ennen asennusta."},
+  "addons.perm.screen": {"from": "Read what is on the screen", "text": "Lukea, mitä näytöllä on"},
+  "addons.permissions": {"from": "Permissions: {list}", "text": "Käyttöoikeudet: {list}"},
+  "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} pyytää:\n\n{list}\n\nSe voi tehdä tämän vain, kun se on auki televisiossa. Asennetaanko?"},
+  "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Television tilaa ei voitu lukea."},
+  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Vain lisäosa, jolla on tämä käyttöoikeus, voi tehdä sen, ja vain kun se on näytöllä."}
 }

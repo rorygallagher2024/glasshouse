@@ -6,7 +6,9 @@
  * lists with its checksum. It has no services and no native code, so it can
  * never run as root or change Glasshouse's own code. Its addon.json declares
  * the add-on API level it was built for, settings the dashboard draws for it,
- * and actions that open it with { "action": "<id>" } as its parameters.
+ * and actions that open it with { "action": "<id>" } as its parameters, and
+ * the permissions it needs (PERMISSIONS), which the owner agrees to before it
+ * is installed.
  *
  * What is known of each installed add-on, and its settings, are kept in
  * <stateDir>/addons/<id>/: meta.json and settings.json.
@@ -24,11 +26,20 @@ var util = require('./util');
 var settingfields = require('./settingfields');
 
 // The add-on API this Glasshouse serves (docs/development/addon-api.json).
-var API_LEVEL = 1;
+var API_LEVEL = 2;
 var APP_PREFIX = 'com.tvweb.addon.';
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var ACTION_RE = /^[a-z][a-z0-9-]{0,31}$/;
 var MAX_ACTIONS = 10;
+
+/*
+ * What an add-on can ask for beyond the open API. Each is named in its
+ * addon.json, shown to the owner, and agreed to before the add-on is
+ * installed; a route that needs one asks allowed() first. An add-on naming
+ * one this Glasshouse does not know needs a newer Glasshouse.
+ *   screen   readings of what is on the screen
+ */
+var PERMISSIONS = ['screen'];
 
 var lunaFn = null;
 var installer = null;
@@ -101,7 +112,27 @@ function parseManifest(text) {
       actions.push({ id: a.id, label: label });
     });
   }
-  return { api: api, settings: settingfields.fields(raw.settings), actions: actions };
+  var permissions = [];
+  if (raw.permissions !== undefined) {
+    if (!Array.isArray(raw.permissions)) {
+      return { error: msg('srv.addons.badManifest', 'The add-on\'s addon.json could not be read.') };
+    }
+    for (var i = 0; i < raw.permissions.length; i++) {
+      var p = raw.permissions[i];
+      if (PERMISSIONS.indexOf(p) === -1) {
+        return { error: msg('srv.addons.newerApi', 'This add-on needs a newer version of Glasshouse.') };
+      }
+      if (permissions.indexOf(p) === -1) permissions.push(p);
+    }
+    permissions.sort();
+  }
+  return { api: api, settings: settingfields.fields(raw.settings), actions: actions, permissions: permissions };
+}
+
+// The permissions in needed that the owner has not agreed to.
+function notAgreed(needed, agreed) {
+  var ok = Array.isArray(agreed) ? agreed : [];
+  return (needed || []).filter(function (p) { return ok.indexOf(p) === -1; });
 }
 
 /*
@@ -158,8 +189,11 @@ function installedMap() {
 
 /*
  * Puts an add-on's .ipk in place. meta is what the catalog says of it: title,
- * author, version, license, description, sourceUrl, previewUrl. Its saved
- * settings stay across an update. cb({ ok, ... }).
+ * author, version, license, description, sourceUrl, previewUrl, and
+ * permissions: those the owner agreed to. An add-on that needs one they did
+ * not agree to, a new one in an update included, is not installed:
+ * cb({ ok: false, needsPermission: true, permissions }) with all it needs, to
+ * show them and ask again. Its saved settings stay across an update.
  */
 function installArchive(id, file, meta, cb) {
   if (!validId(id)) return cb({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
@@ -170,6 +204,11 @@ function installArchive(id, file, meta, cb) {
     if (err) return finish({ ok: false, error: err });
     var checked = checkPackage(info, id);
     if (checked.error) return finish({ ok: false, error: checked.error });
+    var needed = checked.manifest.permissions;
+    if (notAgreed(needed, meta.permissions).length) {
+      return finish({ ok: false, needsPermission: true, permissions: needed,
+        error: msg('srv.addons.needsPermission', 'The add-on needs your permission before it is installed.') });
+    }
     // Not installer.checkIds: it refuses com.tvweb.* ids, which apps.js
     // protects so that only this module installs or removes them.
     installer.installPackage(file, info, function (instErr) {
@@ -248,10 +287,40 @@ function describe(id, m) {
     sourceUrl: m.sourceUrl,
     api: manifest.api,
     actions: manifest.actions || [],
+    permissions: manifest.permissions || [],
     settings: settingfields.merged(manifest.settings || [], readSettings(id)),
     revoked: !!rev,
     revokedReason: rev ? rev.reason || '' : ''
   };
+}
+
+/*
+ * Whether add-on id may use permission perm now: it is installed and not
+ * revoked, its addon.json named perm (so the owner agreed to it), and its
+ * window is on the screen, so an add-on left running behind another app
+ * reads nothing. cb(true|false).
+ *
+ * An overlay add-on, drawn over the picture, is never the app manager's
+ * foreground app (that stays the input beneath it), so SurfaceManager's list
+ * of windows on the panel (display 0) is asked; a B8 (webOS 4.4.3) listed
+ * Glasshouse's input bar there as _WEBOS_WINDOW_TYPE_OVERLAY over HDMI 2.
+ * Where SurfaceManager cannot say, the app manager's foreground app is.
+ */
+function allowed(id, perm, cb) {
+  var m = validId(id) ? readMetaOf(id) : null;
+  var perms = m && m.manifest && m.manifest.permissions;
+  if (!m || revokedFn(id) || !Array.isArray(perms) || perms.indexOf(perm) === -1 || !lunaFn) return cb(false);
+  var app = appId(id);
+  lunaFn('com.webos.surfacemanager/getForegroundAppInfo', {}, function (sm) {
+    if (sm && sm.returnValue !== false && Array.isArray(sm.foregroundAppInfo)) {
+      return cb(sm.foregroundAppInfo.some(function (w) {
+        return !!w && w.appId === app && (w.displayId === undefined || w.displayId === 0);
+      }));
+    }
+    lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+      cb(!!(fg && fg.returnValue !== false && fg.appId === app));
+    });
+  });
 }
 
 function list() {
@@ -368,7 +437,9 @@ module.exports = {
   saved: readSettings,
   setSettings: setSettings,
   open: open,
+  allowed: allowed,
   appId: appId,
+  PERMISSIONS: PERMISSIONS,
   API_LEVEL: API_LEVEL,
   APP_PREFIX: APP_PREFIX
 };
@@ -403,7 +474,8 @@ function cli(argv) {
       console.error('addons: ' + (err || 'the package is not named ' + APP_PREFIX + '<id>'));
       return process.exit(1);
     }
-    installArchive(id, file, {}, function (r) {
+    // Run on the TV by its owner, so what the add-on needs is agreed to.
+    installArchive(id, file, { permissions: PERMISSIONS }, function (r) {
       console.log(r.ok ? 'addons: installed ' + id + ', not from the catalog' : 'addons: ' + r.error);
       process.exit(r.ok ? 0 : 1);
     });

@@ -96,6 +96,7 @@ function renderAddons() {
       <div class="comm-head"><div class="comm-title">${esc(a.title)}</div></div>
       ${revNote}
       <div class="comm-meta">${esc(meta.join(' · '))}${meta.length && src ? ' · ' : ''}${src}</div>
+      ${addonPermissionsLine(a.permissions)}
       <div class="comm-actions">${acts.join('')}</div>
       ${settings}
     </div>`;

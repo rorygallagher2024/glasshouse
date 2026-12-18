@@ -127,6 +127,8 @@ try {
   console.error('home: Glasshouse Home could not be loaded, running without it: ' + e.message);
 }
 var telemetry = require('./lib/telemetry');
+var signal = require('./lib/signal');
+var scopes = require('./lib/scopes');
 var controls = require('./lib/controls');
 var pointer = require('./lib/pointer');
 var routes = require('./lib/routes');
@@ -1397,6 +1399,24 @@ inputBanner.apply();
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
 addons.init({ luna: luna, installer: installer, stateDir: __dirname });
+// Add-on API level 2: the signal, and scopes for add-ons with the screen permission.
+signal.init({
+  stats: function (cb) { telemetry.collectStats(cb); },
+  // The picture details come from Glasshouse Home's reader, once that has started.
+  picture: function (kind, port, cb) {
+    if (!homePicture) return cb(null);
+    try { homePicture.picture(kind, port, cb); } catch (e) { cb(null); }
+  }
+});
+// No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
+var scopesGuard = null;
+scopes.init({
+  luna: luna,
+  blocked: function (cb) {
+    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat });
+    scopesGuard(cb);
+  }
+});
 catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, addons: addons, version: TVWEB_VERSION, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
 installer.init({
   config: CONFIG,
@@ -1439,6 +1459,8 @@ barPress.init({
   foreground: function () { return (liveState.state.snapshot().application || {}).app || ''; }
 });
 routes.init({
+  signal: signal,
+  scopes: scopes,
   // Where the gzipped dashboard page is kept between starts.
   stateDir: __dirname,
   barPress: barPress,

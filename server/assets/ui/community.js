@@ -204,10 +204,47 @@ function renderCommunity(kind) {
         ${item.description ? `<div class="comm-desc">${esc(item.description)}</div>` : ''}
         ${revNote}
         <div class="comm-meta">${esc(meta.join(' · '))}${meta.length && srcLink ? ' · ' : ''}${srcLink}</div>
+        ${kind === 'addon' ? addonPermissionsLine(item.permissions) : ''}
         <div class="comm-actions">${actions.join('')}</div>
       </div>
     </div>`;
   }).join('');
+}
+
+// What an add-on's permissions let it do, in the owner's words.
+function addonPermissionText(p) {
+  if (p === 'screen') return t('addons.perm.screen', 'Read what is on the screen');
+  return p;
+}
+
+function addonPermissionsLine(perms) {
+  if (!Array.isArray(perms) || !perms.length) return '';
+  return `<div class="comm-perms">${esc(t('addons.permissions', 'Permissions: {list}', { list: perms.map(addonPermissionText).join(', ') }))}</div>`;
+}
+
+/*
+ * Installs or updates one item. An add-on that needs permissions is refused
+ * until the owner agrees: the list is shown, and the install sent again with
+ * it. Throws on a failure; returns false when the owner says no.
+ */
+async function communityPostInstall(kind, id, title) {
+  let permissions;
+  for (;;) {
+    const r = await fetch(api('/api/community/install'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(permissions ? { kind, id, permissions } : { kind, id })
+    });
+    const d = await r.json();
+    if (d && d.needsPermission && Array.isArray(d.permissions) && !permissions) {
+      const list = d.permissions.map(p => '• ' + addonPermissionText(p)).join('\n');
+      if (!confirm(t('addons.permConfirm', '{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?', { name: title || id, list }))) return false;
+      permissions = d.permissions;
+      continue;
+    }
+    if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.installFailed', 'Installation failed.'));
+    return true;
+  }
 }
 
 async function communityRefreshTab(kind) {
@@ -236,13 +273,7 @@ async function communityUpdateAll(kind) {
           : t('community.updatingProgress', 'Updating {done} of {total}…', { done: i + 1, total: updatable.length });
       }
       try {
-        const r = await fetch(api('/api/community/install'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind, id: item.id })
-        });
-        const d = await r.json();
-        if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.installFailed', 'Installation failed.'));
+        await communityPostInstall(kind, item.id, item.title);
       } catch (e) {
         errors.push((item.title || item.id) + ': ' + e.message);
       }
@@ -271,13 +302,8 @@ async function communityInstall(kind, id, fromPicker) {
   if (note) note.textContent = t('community.installing', 'Installing…');
   renderCommunity(kind);
   try {
-    const r = await fetch(api('/api/community/install'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind, id })
-    });
-    const d = await r.json();
-    if (!r.ok || !d || !d.ok) throw new Error((d && d.error) || t('community.installFailed', 'Installation failed.'));
+    const item = (st.data && Array.isArray(st.data.items) ? st.data.items : []).find(x => x.id === id);
+    await communityPostInstall(kind, id, item && item.title);
     if (note) note.textContent = '';
     await communityRefreshTab(kind);
     await loadCommunity(kind, false);

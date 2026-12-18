@@ -4976,5 +4976,11 @@
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon} : {action}"},
   "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Ce module n’est pas sur cette TV"},
   "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Ce module n’a pas cette action"},
-  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "seul un lecteur multimédia peut faire cela"}
+  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "seul un lecteur multimédia peut faire cela"},
+  "srv.addons.needsPermission": {"from": "The add-on needs your permission before it is installed.", "text": "Le module a besoin de votre autorisation avant d’être installé."},
+  "addons.perm.screen": {"from": "Read what is on the screen", "text": "Lire ce qui est à l’écran"},
+  "addons.permissions": {"from": "Permissions: {list}", "text": "Autorisations : {list}"},
+  "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} demande à :\n\n{list}\n\nIl ne peut le faire que lorsqu’il est ouvert sur le téléviseur. L’installer ?"},
+  "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "L’état du téléviseur n’a pas pu être lu."},
+  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Seul un module disposant de cette autorisation peut le faire, pendant qu’il est à l’écran."}
 }

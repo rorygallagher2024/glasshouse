@@ -157,6 +157,10 @@ function setup(over) {
         if (!ctx.removeLeaves) ctx.listed = ctx.listed.filter(function (a) { return a !== payload.id; });
         return cb({ returnValue: !ctx.removeLeaves });
       }
+      if (uri === 'com.webos.surfacemanager/getForegroundAppInfo') {
+        return cb(ctx.windows ? { returnValue: true, foregroundAppInfo: ctx.windows } : { returnValue: false, errorText: 'Unknown method' });
+      }
+      if (uri === 'com.webos.applicationManager/getForegroundAppInfo') return cb({ returnValue: true, appId: ctx.fg || '' });
       if (uri === 'com.webos.applicationManager/launch') return cb(ctx.launchFails ? { returnValue: false, errorText: 'nope' } : { returnValue: true });
       cb({ returnValue: false });
     });
@@ -198,7 +202,8 @@ test('addon.json: settings and actions are checked, unknown ones left out', func
 });
 
 test('addon.json: an API level newer than this Glasshouse, or none, is refused', function (done) {
-  assert.ok(/newer version/.test(addons.parseManifest('{"api":2}').error));
+  assert.ok(/newer version/.test(addons.parseManifest(JSON.stringify({ api: addons.API_LEVEL + 1 })).error));
+  assert.strictEqual(addons.parseManifest('{"api":1}').api, 1, 'an older level is still served');
   assert.ok(/could not be read/.test(addons.parseManifest('{}').error));
   assert.ok(/could not be read/.test(addons.parseManifest('{"api":1.5}').error));
   assert.ok(/could not be read/.test(addons.parseManifest('not json').error));
@@ -497,6 +502,141 @@ test('a revoked add-on stays revoked after a restart, before the catalog is read
       assert.strictEqual(addons.get('weather').revoked, true);
       assert.strictEqual(addons.get('weather').revokedReason, 'Withdrawn.');
       done();
+    });
+  });
+});
+
+/* ------------------------------------------------------------ permissions */
+
+function withPerms(perms) {
+  var m = JSON.parse(JSON.stringify(GOOD_MANIFEST));
+  if (perms !== undefined) m.permissions = perms;
+  return m;
+}
+var META = { title: 'Weather', version: '1.2.0', author: 'someone', sourceUrl: 'https://example.com/src' };
+function metaWith(perms) {
+  var m = JSON.parse(JSON.stringify(META));
+  m.permissions = perms;
+  return m;
+}
+
+test('addon.json permissions are read, and an unknown one needs a newer Glasshouse', function (done) {
+  assert.deepEqual(addons.parseManifest(JSON.stringify(withPerms())).permissions, []);
+  assert.deepEqual(addons.parseManifest(JSON.stringify(withPerms(['screen', 'screen']))).permissions, ['screen']);
+  assert.ok(/newer version/.test(addons.parseManifest(JSON.stringify(withPerms(['microphone']))).error));
+  assert.ok(/could not be read/.test(addons.parseManifest(JSON.stringify(withPerms('screen'))).error));
+  done();
+});
+
+test('an add-on with a permission is installed only once the owner agrees', function (done) {
+  var ctx = setup();
+  ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {
+    assert.strictEqual(r1.ok, false);
+    assert.strictEqual(r1.needsPermission, true);
+    assert.deepEqual(r1.permissions, ['screen']);
+    assert.ok(/permission/.test(r1.error), r1.error);
+    assert.strictEqual(ctx.installs, 0, 'nothing was installed');
+    ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r2) {
+      assert.ok(r2.ok, r2.error);
+      assert.deepEqual(addons.get('weather').permissions, ['screen']);
+      done();
+    }, metaWith(['screen']));
+  }, metaWith([]));
+});
+
+test('an update that adds a permission asks again, and the old version stays', function (done) {
+  var ctx = setup();
+  ctx.install(makeAddon(), 'weather', function (r1) {
+    assert.ok(r1.ok, r1.error);
+    assert.deepEqual(addons.get('weather').permissions, []);
+    ctx.install(makeAddon({ manifest: withPerms(['screen']), version: '1.3.0' }), 'weather', function (r2) {
+      assert.strictEqual(r2.needsPermission, true);
+      assert.strictEqual(ctx.installs, 1);
+      assert.strictEqual(addons.get('weather').version, '1.2.0');
+      assert.deepEqual(addons.get('weather').permissions, []);
+      done();
+    }, metaWith([]));
+  });
+});
+
+test('a permission is allowed only to an add-on that named it, while it is in front', function (done) {
+  var ctx = setup();
+  ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {
+    assert.ok(r1.ok, r1.error);
+    ctx.install(makeAddon({ id: 'clock' }), 'clock', function (r2) {
+      assert.ok(r2.ok, r2.error);
+      var checks = [
+        ['weather', 'screen', 'com.tvweb.addon.weather', true],
+        ['weather', 'screen', 'com.webos.app.hdmi2', false],
+        ['weather', 'screen', '', false],
+        ['clock', 'screen', 'com.tvweb.addon.clock', false],
+        ['nothere', 'screen', 'com.tvweb.addon.nothere', false],
+        ['weather', 'microphone', 'com.tvweb.addon.weather', false]
+      ];
+      (function nextCheck(i) {
+        if (i === checks.length) {
+          ctx.fg = 'com.tvweb.addon.weather';
+          ctx.revoked.weather = { reason: 'Withdrawn.' };
+          return addons.allowed('weather', 'screen', function (ok) {
+            assert.strictEqual(ok, false, 'not once revoked');
+            done();
+          });
+        }
+        var c = checks[i];
+        ctx.fg = c[2];
+        addons.allowed(c[0], c[1], function (ok) {
+          assert.strictEqual(ok, c[3], JSON.stringify(c));
+          nextCheck(i + 1);
+        });
+      })(0);
+    }, metaWith([]));
+  }, metaWith(['screen']));
+});
+
+test('an overlay add-on over the picture is on the screen', function (done) {
+  var ctx = setup();
+  ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {
+    assert.ok(r1.ok, r1.error);
+    ctx.fg = 'com.webos.app.hdmi2';
+    ctx.windows = [{ appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD' },
+      { appId: 'com.tvweb.addon.weather', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY' }];
+    addons.allowed('weather', 'screen', function (ok1) {
+      assert.strictEqual(ok1, true, 'its overlay window is on the panel');
+      ctx.windows = [{ appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD' },
+        { appId: 'com.tvweb.addon.weather', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', displayId: 1 }];
+      addons.allowed('weather', 'screen', function (ok2) {
+        assert.strictEqual(ok2, false, 'not on a second display');
+        ctx.windows = [{ appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD' }];
+        ctx.fg = 'com.tvweb.addon.weather';
+        addons.allowed('weather', 'screen', function (ok3) {
+          assert.strictEqual(ok3, false, 'SurfaceManager, where it answers, decides');
+          done();
+        });
+      });
+    });
+  }, metaWith(['screen']));
+});
+
+test('the catalog shows an add-on\'s permissions and passes on the owner\'s agreement', function (done) {
+  var ctx = setup();
+  var ipk = makeAddon({ manifest: withPerms(['screen']) });
+  var sha = require('crypto').createHash('sha256').update(ipk).digest('hex');
+  var entry = { id: 'weather', kind: 'addon', name: 'Weather', description: 'The forecast', author: 'someone', license: 'MIT',
+    version: '1.2.0', downloadUrl: 'https://example.com/weather.ipk', sha256: sha, sourceUrl: 'https://example.com/src',
+    permissions: ['screen', 'Bad One'] };
+  var files = catalogWith(ctx, { items: [entry] });
+  files['https://example.com/weather.ipk'] = ipk;
+  catalog.list({ kind: 'addon', refresh: true }, function (r) {
+    assert.deepEqual(r.items[0].permissions, ['screen']);
+    catalog.installFromCatalog('addon', 'weather', function (r1) {
+      assert.strictEqual(r1.needsPermission, true);
+      catalog.installFromCatalog('addon', 'weather', function (r2) {
+        assert.ok(r2.ok, r2.error);
+        catalog.list({ kind: 'addon' }, function (r3) {
+          assert.deepEqual(r3.items[0].permissions, ['screen']);
+          done();
+        });
+      }, ['screen']);
     });
   });
 });
