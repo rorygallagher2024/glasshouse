@@ -157,10 +157,12 @@ console.log('Running test-updater.js ...');
     assert.ifError(err);
     assert.ok(fs.existsSync(path.join(dir, 'glasshouse-9.9.9', 'server', 'tvweb.js')), 'the server folder');
     assert.ok(!fs.existsSync(path.join(dir, 'glasshouse-9.9.9', 'docs')), 'and nothing else');
-    require('child_process').execFileSync('rm', ['-rf', dir]);
     updater.untar('tar', new Buffer('not a tarball'), dir, '', function (err2) {
       assert.ok(err2, 'a broken archive is an error');
-      console.log('  \u2713 the release is unpacked from memory, its server folder only');
+      // execFile, as node 0.10 has no execFileSync.
+      require('child_process').execFile('rm', ['-rf', dir], function () {
+        console.log('  \u2713 the release is unpacked from memory, its server folder only');
+      });
     });
   });
 })();
