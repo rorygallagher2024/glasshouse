@@ -58,6 +58,9 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   render();
   var html = q('audio-path').innerHTML;
   assert(html.indexOf('PCM · 2 channels · 44.1 kHz · ~127 kbps') !== -1, 'incoming audio gives the count, rate, and estimated bitrate');
+  state.live.signal = { channels: 6, convertedChannels: 2 }; render();
+  assert(q('audio-path').innerHTML.indexOf('PCM · 6 channels → 2 channels · 44.1 kHz') !== -1);
+  state.live.signal = { channels: 2 };
   state.live.signal.bitrateKbps = 3420; render();
   assert(q('audio-path').innerHTML.indexOf('~3.4 Mbps') !== -1, 'bitrates at or above 1000 kbps format in Mbps');
   state.live.signal.bitrateKbps = 0; render();
