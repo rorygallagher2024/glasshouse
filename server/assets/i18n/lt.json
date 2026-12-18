@@ -5183,5 +5183,8 @@
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} prašo:\n\n{list}\n\nTai galima tik tada, kai priedas atidarytas televizoriuje. Įdiegti?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Nepavyko nuskaityti televizoriaus būsenos."},
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Tai gali tik priedas su šiuo leidimu ir tik kol jis rodomas ekrane."},
-  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Matyti mažos raiškos ekrano vaizdą"}
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Matyti mažos raiškos ekrano vaizdą"},
+  "ctl.signalInfo": {"from": "LG signal info", "text": "LG signalo informacija"},
+  "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Slėpti LG signalo informaciją"},
+  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG signalo informacija (VRR, HDMI)"}
 }
