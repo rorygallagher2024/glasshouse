@@ -5130,5 +5130,6 @@
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Šio priedo šiame televizoriuje nėra"},
-  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Šis priedas neturi tokio veiksmo"}
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Šis priedas neturi tokio veiksmo"},
+  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "tai gali tik medijos leistuvas"}
 }

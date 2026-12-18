@@ -5105,5 +5105,6 @@
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Lisäosaa ei ole tässä TV:ssä"},
-  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Lisäosassa ei ole tätä toimintoa"}
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Lisäosassa ei ole tätä toimintoa"},
+  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "vain mediasoitin voi tehdä tämän"}
 }
