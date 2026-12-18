@@ -65,6 +65,23 @@ var g2020 = scopes.compute('cie', field(4, 4, [0, 255, 0]), { colorimetry: 'BT.2
 assert.notStrictEqual(g709.counts.indexOf(16), g2020.counts.indexOf(16));
 assert.strictEqual(g2020.primaries, 'bt2020');
 
+// Gamut zebra: nothing in a 709 signal; the 2020 green is outside P3 as well.
+assert.strictEqual(scopes.compute('zebra', field(4, 4, [0, 255, 0]), { colorimetry: 'BT.709' }).outside, 0);
+var z = scopes.compute('zebra', field(4, 4, [0, 255, 0]), { colorimetry: 'BT.2020' });
+assert.strictEqual(z.outside, 16);
+assert.strictEqual(z.flags[0], 2);
+assert.strictEqual(scopes.compute('zebra', field(4, 4, [128, 128, 128]), { colorimetry: 'BT.2020' }).outside, 0, 'grey is inside every gamut');
+
+// False colour: the darkest and the brightest pixels fall in the first and the last band.
+var fc = scopes.compute('false', field(2, 1, function (x) { return x ? [255, 255, 255] : [1, 1, 1]; }), {});
+assert.deepEqual(fc.bands, [0, fc.edges.length]);
+
+// Each kind's permission: counts with screen, a value per pixel with screenImage.
+assert.strictEqual(scopes.permissionFor('waveform'), 'screen');
+assert.strictEqual(scopes.permissionFor('waveform,vector'), 'screen');
+assert.strictEqual(scopes.permissionFor('false'), 'screenImage');
+assert.strictEqual(scopes.permissionFor('zebra'), 'screenImage');
+
 // HDR is flagged for the page to add its approximate-readings note.
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'HDR10' }).hdr, true);
 assert.strictEqual(scopes.compute('cie', field(4, 4, [180, 180, 180]), { hdr: 'SDR' }).hdr, false);
@@ -108,7 +125,7 @@ assert.strictEqual(st.avg, 128);
 assert.strictEqual(st.avgPct, 50);
 assert.deepEqual(st.rgbPeak, [255, 255, 255]);
 
-// One capture feeds several panels; an unknown scope or a long list is refused.
+// One capture feeds several panels; a still scope or a long list is refused.
 var multi = scopes.compute('waveform,histogram,vector,cie', field(4, 4, [90, 120, 200]), {});
 assert.strictEqual(multi.multi, true);
 assert.deepEqual(Object.keys(multi.panels).sort(), ['cie', 'histogram', 'vector', 'waveform']);
@@ -183,6 +200,7 @@ scopes.read('waveform', {}, function (r) {
       assert.strictEqual(r3.reason, 'bad');
       scopes.read('vector', { hdr: 'SDR', colorimetry: 'BT.709' }, function (r4) {
         assert.strictEqual(r4.ok, true);
+        assert.strictEqual(r4.still, false);
         assert.strictEqual(calls.length, 1);
         assert.strictEqual(calls[0][1].method, 'VIDEO');
         assert.strictEqual(calls[0][1].format, 'BMP');
@@ -193,8 +211,9 @@ scopes.read('waveform', {}, function (r) {
           assert.strictEqual(calls.length - before, 1, 'one capture for four panels');
           assert.strictEqual(Object.keys(rm.data.panels).length, 4);
           scopes.read('false', {}, function (r5) {
-            assert.strictEqual(r5.reason, 'bad', 'false colour is a picture, so it is not offered');
-            assert.strictEqual(calls.length - before, 1, 'and nothing was captured for it');
+            assert.strictEqual(r5.ok, true);
+            assert.strictEqual(r5.still, true);
+            assert.strictEqual(r5.data.bands.length, r5.data.w * r5.data.h);
             // A TV with neither capture service is not asked again.
             fakeInit(null, function (uri, params, cb) { calls.push(uri); process.nextTick(function () { cb({ returnValue: false, errorText: 'Service does not exist: ' + uri }); }); });
             scopes.read('waveform', {}, function (r6) {

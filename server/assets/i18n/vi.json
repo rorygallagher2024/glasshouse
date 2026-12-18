@@ -4976,5 +4976,6 @@
   "addons.permissions": {"from": "Permissions: {list}", "text": "Quyền: {list}"},
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} xin phép:\n\n{list}\n\nTiện ích chỉ làm được việc này khi đang mở trên TV. Cài đặt?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Không đọc được trạng thái của TV."},
-  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Chỉ tiện ích bổ sung có quyền này mới làm được việc đó, khi đang hiện trên màn hình."}
+  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Chỉ tiện ích bổ sung có quyền này mới làm được việc đó, khi đang hiện trên màn hình."},
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Xem hình ảnh độ phân giải thấp của màn hình"}
 }

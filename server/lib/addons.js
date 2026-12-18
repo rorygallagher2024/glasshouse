@@ -37,9 +37,11 @@ var MAX_ACTIONS = 10;
  * addon.json, shown to the owner, and agreed to before the add-on is
  * installed; a route that needs one asks allowed() first. An add-on naming
  * one this Glasshouse does not know needs a newer Glasshouse.
- *   screen   readings of what is on the screen
+ *   screen        counts of what is on the screen (scopes)
+ *   screenImage   a value for each pixel of a small capture (false colour,
+ *                 zebra), which outlines what is on the screen
  */
-var PERMISSIONS = ['screen'];
+var PERMISSIONS = ['screen', 'screenImage'];
 
 var lunaFn = null;
 var installer = null;

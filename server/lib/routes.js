@@ -2618,8 +2618,8 @@ function handleRequest(req, res) {
   }
   /*
    * Add-on API level 2. GET /api/signal is what the picture's signal is.
-   * GET /api/addons/scopes?addon=<id>&kind=<kinds> is a scope of the screen,
-   * counts only, for an add-on with the screen permission while its window
+   * GET /api/addons/scopes?addon=<id>&kind=<kinds> is a scope of the screen
+   * for an add-on with its permission (scopes.permissionFor) while its window
    * is on screen (addons.allowed).
    */
   if (pathname === '/api/signal' && req.method === 'GET' && signalModule) {
@@ -2630,7 +2630,7 @@ function handleRequest(req, res) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
     var scopeAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
     var scopeKind = u.query && typeof u.query.kind === 'string' ? u.query.kind : 'waveform';
-    return addonsModule.allowed(scopeAddon, 'screen', function (ok) {
+    return addonsModule.allowed(scopeAddon, scopesModule.permissionFor(scopeKind), function (ok) {
       if (!ok) {
         return send(res, 403, JSON.stringify({ ok: false, reason: 'permission',
           error: msg('srv.addons.notAllowed', 'Only an add-on with that permission can do that, while it is on the screen.') }));

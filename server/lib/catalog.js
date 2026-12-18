@@ -189,7 +189,7 @@ function parseEntry(raw, baseUrl) {
     // What an add-on says it needs, to show before installing; the package's
     // own addon.json is what the install holds the owner to.
     permissions: kind === 'addon' && Array.isArray(raw.permissions)
-      ? raw.permissions.filter(function (p) { return typeof p === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(p); }).slice(0, 8)
+      ? raw.permissions.filter(function (p) { return typeof p === 'string' && /^[a-z][a-zA-Z0-9-]{0,31}$/.test(p); }).slice(0, 8)
       : []
   };
 }
