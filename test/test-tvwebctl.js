@@ -57,8 +57,10 @@ var EIM_SEND = path.join(dir, 'eim-send.sh');
 fs.writeFileSync(EIM_SEND, '#!/bin/sh\n' +
   'echo "$3 $4" >> ' + JSON.stringify(EIM_LOG) + '\n' +
   'case "$3" in\n' +
-  '  */getLastInput) echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
-  '"physicalLastSourceId": "HDMI_1", "physicalLastSourceAppId": "com.webos.app.hdmi1" }\' ;;\n' +
+  // After a cold start on the Home input eim reports no physical input, where FAKE_EIM_COLD is set.
+  '  */getLastInput) if [ -n "$FAKE_EIM_COLD" ]; then echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
+  '"physicalLastSourceId": "", "physicalLastSourceAppId": "" }\'; else echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
+  '"physicalLastSourceId": "HDMI_1", "physicalLastSourceAppId": "com.webos.app.hdmi1" }\'; fi ;;\n' +
   '  */getForegroundAppInfo) echo \'{"returnValue":true,"appId":"com.tvweb.homeinput"}\' ;;\n' +
   '  *) echo \'{"returnValue":true}\' ;;\n' +
   'esac\n');
@@ -226,6 +228,14 @@ waitFor('the server and its heartbeat', function () { return alive(serverPid()) 
                     if (calls.indexOf('applicationManager/launch') !== -1) return finish(1, 'a stop switched inputs: ' + calls);
                     if (fs.existsSync(path.join(dir, 'home-input-on'))) return finish(1, 'a stop left the Home input marker');
                     console.log('  \u2713 a stop takes Glasshouse Home\'s input away and puts the last physical input back, switching nothing');
+                    // 8. With none reported after a cold start, the one the server saved on the marker
+                    fs.writeFileSync(EIM_LOG, '');
+                    fs.writeFileSync(path.join(dir, 'home-input-on'), 'MVPD_IP-com.tvweb.homeinput\nHDMI_3 com.webos.app.hdmi3\n');
+                    env.FAKE_EIM_COLD = '1';
+                    ctl('stop');
+                    delete env.FAKE_EIM_COLD;
+                    if (read(EIM_LOG).indexOf('setLastInput {"type":"HDMI_3","appId":"com.webos.app.hdmi3"}') === -1) return finish(1, 'the saved physical input was not put back: ' + read(EIM_LOG));
+                    console.log('  \u2713 with no physical input reported, a stop puts back the one the server saved');
                     finish(0);
                   });
                   });

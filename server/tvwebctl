@@ -253,6 +253,14 @@ release_home_input() {
   last=$($ls_send -n 1 luna://com.webos.service.eim/getLastInput '{}' 2>/dev/null | tr -d '\r')
   phys_id=$(printf '%s' "$last" | sed -n 's/.*"physicalLastSourceId": *"\([^"]*\)".*/\1/p')
   phys_app=$(printf '%s' "$last" | sed -n 's/.*"physicalLastSourceAppId": *"\([^"]*\)".*/\1/p')
+  # None reported after a cold start on the Home input: the one the server
+  # last saw, on the marker's second line (lib/homeinput.js).
+  if [ -z "$phys_id" ] || [ -z "$phys_app" ]; then
+    saved=$(sed -n '2p' "$marker" 2>/dev/null)
+    phys_id=${saved%% *}
+    phys_app=${saved#* }
+    [ "$phys_id" != "$saved" ] || { phys_id=; phys_app=; }
+  fi
   case "$last" in
     *"\"lastSourceAppId\": \"$HOME_INPUT_APP\""*|*"\"lastSourceAppId\":\"$HOME_INPUT_APP\""*)
       [ -n "$phys_id" ] && [ -n "$phys_app" ] &&
