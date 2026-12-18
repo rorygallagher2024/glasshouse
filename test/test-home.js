@@ -1620,6 +1620,11 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
           until(function () { return tv.lastInput.lastSourceAppId === 'com.tvweb.homeinput'; }, 500, function () {
             assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'Home\'s input is the last one again at standby');
             power(true);
+            // An HDMI input in front, then the dashboard's Restart: no switch-off on the way.
+            tv.lastInput.lastSourceId = 'HDMI_1';
+            tv.lastInput.lastSourceAppId = 'com.webos.app.hdmi1';
+            home.beforeRestart(function () {
+            assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'and before a restart');
             tv.launched = [];
             home.openFromInput(function (o) {
               assert.deepEqual(o, { ok: true, opened: true });
@@ -1638,6 +1643,7 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
                       assert.strictEqual(refused.ok, false);
                       done();
                     });
+            });
           });
                   });
                 });
