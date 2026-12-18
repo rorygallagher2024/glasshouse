@@ -91,6 +91,8 @@ var WS_CALL_MS = 10000;
 
 function init(opts) {
   areaCache = null;
+  areaRefused = null;
+  areaWaiting = null;
   opts = opts || {};
   var ha = (opts.config && opts.config.homeAssistant) || {};
   cfg = {
@@ -1172,24 +1174,41 @@ function status() {
  * entity's area, or its device's. One template request (Home Assistant's
  * REST API has no area list), kept for AREA_CACHE_MS. cb(areas) with
  * { entity_id: area name }, empty if Home Assistant would not render it.
+ *
+ * /api/template is admin-only, and Home Assistant counts its refusal of a
+ * non-admin token as a failed login, towards its IP ban where one is set
+ * (#2272). So a refusal is kept for that address and token, and not asked
+ * again until either changes; the list comes without areas. Loads made while
+ * one request is out share its answer, so they add no request of their own.
  */
 var AREA_CACHE_MS = 10 * 60 * 1000;
 var AREA_TEMPLATE = '[{% for s in states %}{% set a = area_name(s.entity_id) %}' +
   '{% if a %}{{ [s.entity_id, a] | to_json }},{% endif %}{% endfor %}null]';
 var areaCache = null;
+var areaRefused = null;
+var areaWaiting = null;
+function areaKey() { return cfg.url + '\n' + cfg.token; }
 function areasFor(cb) {
-  if (areaCache && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  var key = areaKey();
+  if (areaRefused === key) return cb({});
+  if (areaCache && areaCache.key === key && Date.now() - areaCache.at < AREA_CACHE_MS) return cb(areaCache.areas);
+  if (areaWaiting && areaWaiting.key === key) return areaWaiting.cbs.push(cb);
+  var waiting = areaWaiting = { key: key, cbs: [cb] };
   requestHaJson(cfg.url + '/api/template', cfg.token, { method: 'POST', body: { template: AREA_TEMPLATE },
     maxBytes: MAX_LIST_BYTES, timeoutMs: LIST_TIMEOUT_MS, label: 'Home Assistant' }, function (r) {
+    if (areaWaiting === waiting) areaWaiting = null;
     var areas = {};
     if (r.ok && Array.isArray(r.body)) {
       for (var i = 0; i < r.body.length; i++) {
         var pair = r.body[i];
         if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') areas[pair[0]] = pair[1];
       }
-      areaCache = { at: Date.now(), areas: areas };
+      areaCache = { key: key, at: Date.now(), areas: areas };
+    } else if (r.status === 401 || r.status === 403) {
+      if (areaRefused !== key) console.log('haentity: areas need an admin token (Home Assistant refused /api/template); the entity list comes without them');
+      areaRefused = key;
     }
-    cb(areas);
+    waiting.cbs.forEach(function (fn) { fn(areas); });
   });
 }
 
