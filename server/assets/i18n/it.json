@@ -4984,5 +4984,9 @@
   "srv.addons.unavailable": {"from": "Add-ons are not available on this TV.", "text": "I componenti non sono disponibili su questo televisore."},
   "srv.addons.unknown": {"from": "That add-on is not installed.", "text": "Questo componente non è installato."},
   "srv.addons.wrongId": {"from": "An add-on must be a single web app named {app}.", "text": "Un componente deve essere una sola app web chiamata {app}."},
-  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Richiede Glasshouse {need} o successivo."}
+  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Richiede Glasshouse {need} o successivo."},
+  "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Componenti"},
+  "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Quel componente non è su questa TV"}
 }

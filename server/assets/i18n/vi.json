@@ -4964,5 +4964,9 @@
   "srv.addons.unavailable": {"from": "Add-ons are not available on this TV.", "text": "Tiện ích không khả dụng trên TV này."},
   "srv.addons.unknown": {"from": "That add-on is not installed.", "text": "Tiện ích đó chưa được cài."},
   "srv.addons.wrongId": {"from": "An add-on must be a single web app named {app}.", "text": "Tiện ích phải là một ứng dụng web duy nhất tên {app}."},
-  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Cần Glasshouse {need} trở lên."}
+  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Cần Glasshouse {need} trở lên."},
+  "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Tiện ích"},
+  "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Tiện ích đó không có trên TV này"}
 }

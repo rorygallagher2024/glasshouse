@@ -5124,5 +5124,9 @@
   "srv.addons.unavailable": {"from": "Add-ons are not available on this TV.", "text": "A bővítmények nem érhetők el ezen a tévén."},
   "srv.addons.unknown": {"from": "That add-on is not installed.", "text": "Ez a bővítmény nincs telepítve."},
   "srv.addons.wrongId": {"from": "An add-on must be a single web app named {app}.", "text": "A bővítménynek egyetlen {app} nevű webalkalmazásnak kell lennie."},
-  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Glasshouse {need} vagy újabb szükséges."}
+  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Glasshouse {need} vagy újabb szükséges."},
+  "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Bővítmények"},
+  "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Ez a bővítmény nincs ezen a TV-n"}
 }

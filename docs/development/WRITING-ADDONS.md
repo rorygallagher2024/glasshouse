@@ -62,7 +62,8 @@ that it runs on webOS 4.
   passwords or other secrets this way.
 - `actions`: up to 10 ways to open the add-on, each an `id` (lowercase letters,
   digits and `-`, starting with a letter) and a `label`. The dashboard shows
-  each as a button beside **Open**, and the add-on is opened with
+  each as a button beside **Open**, and the Remote tab offers each as a
+  choice for a remote button. The add-on is opened with
   `{ "action": "<id>" }` as its launch parameters.
 
 Anything else in the file is ignored, and a setting or action that does not

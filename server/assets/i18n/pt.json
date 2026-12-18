@@ -4970,5 +4970,9 @@
   "srv.addons.unavailable": {"from": "Add-ons are not available on this TV.", "text": "Os extras não estão disponíveis neste televisor."},
   "srv.addons.unknown": {"from": "That add-on is not installed.", "text": "Esse extra não está instalado."},
   "srv.addons.wrongId": {"from": "An add-on must be a single web app named {app}.", "text": "Um extra tem de ser uma única aplicação web chamada {app}."},
-  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Requer o Glasshouse {need} ou posterior."}
+  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Requer o Glasshouse {need} ou posterior."},
+  "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Extras"},
+  "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Esse extra não está nesta TV"}
 }

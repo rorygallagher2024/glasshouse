@@ -4970,5 +4970,9 @@
   "srv.addons.unavailable": {"from": "Add-ons are not available on this TV.", "text": "الإضافات غير متاحة على هذا التلفزيون."},
   "srv.addons.unknown": {"from": "That add-on is not installed.", "text": "هذه الإضافة غير مثبتة."},
   "srv.addons.wrongId": {"from": "An add-on must be a single web app named {app}.", "text": "يجب أن تكون الإضافة تطبيق ويب واحدًا باسم {app}."},
-  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "يتطلب Glasshouse {need} أو أحدث."}
+  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "يتطلب Glasshouse {need} أو أحدث."},
+  "apps.remoteKeys.addons": {"from": "Add-ons", "text": "الإضافات"},
+  "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "هذه الإضافة غير موجودة على هذا التلفاز"}
 }

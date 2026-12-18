@@ -450,8 +450,19 @@ function rkGlasshouseFirst(list) {
   const at = id => { const i = RK_GLASSHOUSE_ORDER.indexOf(id); return i === -1 ? RK_GLASSHOUSE_ORDER.length : i; };
   return list.slice().sort((a, b) => at(a.id) - at(b.id));
 }
+// An add-on choice's name: the add-on's, and the action's label in the page's language where it has one.
+function rkAddonTitle(c) {
+  if (!c.label) return c.addonTitle || c.title;
+  const lang = I18N.lang();
+  const label = c.label[lang] || c.label[lang.split('-')[0]] || c.label.en || '';
+  return t('apps.remoteKeys.addonAction', '{addon}: {action}', { addon: c.addonTitle, action: label });
+}
 function rkChoiceIcon(id, kind, title) {
   const k = kind || qaChoiceKind(id, null);
+  if (k === 'addon') {
+    const c = typeof rkData !== 'undefined' && rkData && Array.isArray(rkData.choices) && rkData.choices.find(x => x.id === id);
+    return rkIcon(c && c.app ? c.app : 'com.tvweb.addon.' + String(id).slice(6).split(':')[0]);
+  }
   const hint = rkChoiceIconHint(id);
   if (hint === 'glasshouse') return rkIcon('com.tvweb.dashboard');
   if (hint === 'lgHome') {
@@ -767,6 +778,7 @@ function renderRemoteKeys(d) {
   const kindOf = id => kinds[id] || 'app';
   const tile = k => {
     if (kindOf(k.id) === 'capture') k = { ...k, opens: rk.choices.find(c => c.id === k.id).title };
+    if (kindOf(k.id) === 'addon') k = { ...k, opens: rkAddonTitle(rk.choices.find(c => c.id === k.id)) };
     const dot = RK_COLOURS[k.key] ? `<i class="rk-dot" style="background:${RK_COLOURS[k.key]}"></i>` : '';
     const label = k.action === 'open' && kindOf(k.id) === 'ha' ? t('apps.remoteKeys.toHomeAssistant', 'To Home Assistant')
       : k.action === 'open' && ['media', 'action', 'guide', 'capture'].includes(kindOf(k.id)) ? k.opens
@@ -904,6 +916,8 @@ function toggleRemoteKey(tile) {
   const offered = c => c.kind === 'app' || (c.kind === 'action' && !k.noScreenOff) || (c.kind === 'guide' && k.homeGuide);
   const ghs = rkGlasshouseFirst(rkData.choices.filter(c => offered(c) && rkIsGlasshouse(c) && fits(c)));
   const apps = rkData.choices.filter(c => c.kind === 'app' && !rkIsGlasshouse(c) && fits(c));
+  // Installed add-ons, and each way one can be opened, where the key filter can open them.
+  const addons = rkData.choices.filter(c => c.kind === 'addon');
   const optLabel = text => `<span class="rk-opt-label" translate="no">${esc(text)}</span>`;
   // webOS 11's Input key, and the AI and Alexa buttons: Glasshouse's input bar among their choices.
   const barChoice = nativeInput || k.inputBar ? rkData.choices.filter(c => c.kind === 'inputbar').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'inputbar', c.title)}<span>${esc(c.title)}</span>`)).join('') : '';
@@ -954,6 +968,8 @@ function toggleRemoteKey(tile) {
     <div class="rk-opts rk-opts-grid">${inputs.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'input', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}
     ${ghs.length ? `<div class="rk-sub">Glasshouse</div>
     <div class="rk-opts rk-opts-grid">${ghs.map(c => opt(c.id, `${rkChoiceIcon(c.id, c.kind, c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}
+    ${addons.length ? `<div class="rk-sub">${esc(t('apps.remoteKeys.addons', 'Add-ons'))}</div>
+    <div class="rk-opts rk-opts-grid">${addons.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'addon', c.title)}${optLabel(rkAddonTitle(c))}`)).join('')}</div>` : ''}
     ${apps.length ? `<div class="rk-sub">${esc(t('apps.remoteKeys.apps', 'Apps'))}</div>
     <div class="rk-opts rk-opts-grid">${apps.map(c => opt(c.id, `${rkChoiceIcon(c.id, 'app', c.title)}${optLabel(c.title)}`)).join('')}</div>` : ''}`;
   after.after(pick);
