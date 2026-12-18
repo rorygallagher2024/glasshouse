@@ -543,55 +543,63 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .alternative .rec .pic{border-radius:8px}
 
 /* Home Assistant row tiles (sharing habar.json with the control bar) */
-.ha{width:276px;height:164px;border:1px solid rgba(255,255,255,.08);
-  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
-  -webkit-justify-content:space-between;justify-content:space-between}
-.ha.is-on{border-color:rgba(94,214,132,.42);background:rgba(28,52,36,.32)}
-.ha.dom-light.is-on{border-color:rgba(246,196,83,.48);background:rgba(52,40,18,.34)}
-.ha.dom-climate.is-on{border-color:rgba(104,196,255,.48);background:rgba(20,42,56,.34)}
-.ha.err{border-color:rgba(224,90,90,.42)}
-.ha.flash{border-color:#5ed684;background:rgba(28,62,38,.52)}
-.ha.unavail{opacity:.45}
-.ha.busy{opacity:.68}
-.ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;min-height:34px}
-.ha-ico{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.08);color:#a39d93;
+/* Keep names and values on the same lines, even with a second reading and
+   a meter in Alternative View's 152px tile. The meter sits below the text. */
+.tile.ha{width:276px;height:164px;padding:12px 17px;border-radius:22px;
+  border:1px solid rgba(212,225,239,.13);background:rgba(27,38,52,.9)}
+.alternative .ha{height:152px;padding-top:9px}
+.ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;height:36px}
+.ha-ico{width:36px;height:36px;border-radius:50%;color:#dae2ee;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
-.ha-ico svg{width:20px;height:20px;display:block}
-.ha.is-on .ha-ico,.ha.flash .ha-ico{background:rgba(94,214,132,.2);color:#7fe8a1}
-.ha.dom-light.is-on .ha-ico{background:rgba(246,196,83,.2);color:#ffd269}
-.ha.dom-climate.is-on .ha-ico{background:rgba(104,196,255,.2);color:#85d5ff}
-.ha.err .ha-ico{background:rgba(224,90,90,.2);color:#ff8f8f}
-.ha-steps{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;opacity:.45;-webkit-transition:opacity .12s;transition:opacity .12s}
+.ha-ico svg{width:30px;height:30px;display:block}
+.ha-steps{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;opacity:.85}
 .ha.focus .ha-steps,.ha:hover .ha-steps{opacity:1}
-.ha-step{width:34px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.1);color:#ece7df;
-  font-family:inherit;font-size:19px;line-height:24px;text-align:center;cursor:pointer;padding:0}
-.ha-step+.ha-step{margin-left:6px}
-.ha-step:hover,.ha-step:active{background:rgba(255,255,255,.24)}
-.ha-col{width:28px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.1);
-  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;cursor:pointer;padding:0;margin-right:6px}
-.ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
-.ha-col i{width:13px;height:13px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-.hacard #rows,.hacard #now{opacity:.28}
-.hacard #rows .tile.focus{outline-color:transparent;background:none}
-/*
- * Line heights set, not left to the font: with a value, a second line and a
- * meter, the TV's own line heights made the tile's content taller than the
- * tile, and the name, which may shrink, was cut at the bottom ("Radiator",
- * "Temperature"). Set, they fit in the 164px tile with room for the "p".
- */
-.ha-nm{font-size:22px;line-height:26px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-flex-shrink:0;flex-shrink:0}
-.ha-bot{min-width:0;-webkit-flex-shrink:0;flex-shrink:0}
-.ha-val{font-size:20px;line-height:24px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha.is-on .ha-val,.ha.flash .ha-val{color:#98ebb2}
-.ha.dom-light.is-on .ha-val{color:#ffd87c}
-.ha.dom-climate.is-on .ha-val{color:#8ad8ff}
-.ha.err .ha-val{color:#ff9b9b}
-.ha-sub{font-size:16px;line-height:20px;color:#6b665e;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha-meter{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}
-.ha-meter i{display:block;height:100%;background:#5ed684}
+.ha-step,.ha-col{width:34px;height:34px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:rgba(255,255,255,.1);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  color:#ece7df;font-family:inherit;font-size:19px;line-height:1;cursor:pointer;padding:0}
+.ha-steps button+button{margin-left:6px}
+.ha-step:hover,.ha-step:active,.ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
+.ha-col i{width:15px;height:15px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
+.ha-nm,.ha-val,.ha-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-nm{font-size:23px;line-height:28px;font-weight:600;margin:6px 0 1px}
+.ha-val{font-size:21px;line-height:26px;font-weight:600;color:#d0d9e6}
+.ha-sub{font-size:17px;line-height:20px;color:#becada;margin-top:1px}
+.ha-meter{position:absolute;left:17px;right:17px;bottom:12px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.alternative .ha-meter{bottom:9px}
+.ha-meter i{display:block;height:100%;background:#4ae37b}
 .ha.dom-light .ha-meter i{background:#f5b82e}
 .ha.dom-climate .ha-meter i{background:#47b6f5}
-.alternative .ha{height:152px}
+.ha.dom-cover .ha-meter i{background:#b4adff}
+.ha.is-on .ha-ico,.ha.is-on .ha-val,.ha.flash .ha-val{color:#81efd1}
+.ha.dom-light.is-on .ha-ico,.ha.dom-light.is-on .ha-val{color:#ffdb94}
+.ha.dom-climate.is-on .ha-ico,.ha.dom-climate.is-on .ha-val{color:#8fdfff}
+.ha.dom-cover.is-on .ha-ico,.ha.dom-cover.is-on .ha-val{color:#c2c0ff}
+.ha.err .ha-ico,.ha.err .ha-val{color:#ff9b9b}
+.ha.tile.err{border-color:rgba(224,90,90,.6)}
+.ha.tile.flash{border-color:#5ed684}
+.ha.unavail{opacity:.45}
+.ha.busy{opacity:.68}
+/* Like shaped app icons, use a ring that follows the corners on older TVs. */
+.ha.focus:not(.held){background:#fafbfd;color:#101820;text-shadow:none;outline:none;box-shadow:0 0 0 2px #ece7df}
+.arranging .ha.focus:not(.held){box-shadow:0 0 0 2px #e9ad55}
+.hacard #rows .ha.focus,.recents #rows .ha.focus,.finding #rows .ha.focus,.adding #rows .ha.focus{box-shadow:none}
+.ha.focus:not(.held) .ha-val{color:#2c4053}
+.ha.focus:not(.held) .ha-sub{color:#4f6071}
+.ha.focus .ha-ico{background:#243143;color:#fff}
+.ha.focus .ha-ico svg{width:25px;height:25px}
+.ha.focus.dom-light.is-on .ha-ico{background:#493722}
+.ha.focus.dom-climate.is-on .ha-ico{background:#1b4058}
+.ha.focus.dom-cover.is-on .ha-ico{background:#393452}
+.ha.focus.err .ha-ico{background:#772333}
+.ha.focus .ha-step,.ha.focus .ha-col{background:#e1e8ef;color:#101820}
+.ha.focus .ha-steps button:hover,.ha.focus .ha-steps button:active{background:#becada}
+.ha.focus .ha-meter{background:rgba(0,0,0,.12)}
+.ha.focus .ha-meter i{background:#177c3c}
+.ha.focus.dom-light .ha-meter i{background:#b97100!important}
+.ha.focus.dom-climate .ha-meter i{background:#176a99}
+.ha.focus.dom-cover .ha-meter i{background:#594db2}
+.hacard #rows,.hacard #now{opacity:.28}
+.hacard #rows .tile.focus{outline-color:transparent}
 
 /* Arranging */
 .arranging .row h2{color:#ece7df}

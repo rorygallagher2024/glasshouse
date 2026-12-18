@@ -1076,7 +1076,7 @@ async function visitHomeHaRow(browser, base, problems) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     page.on('pageerror', e => fail(e.message));
     const layout = { rows: ['app', 'ha'], order: { app: [], ha: [] }, hidden: { app: [], ha: [] },
-      hiddenRows: [], channels: [], hintSeen: true, searchHintSeen: true, haRow };
+      hiddenRows: [], channels: [], hintSeen: true, searchHintSeen: true, haRow, view: showHints ? 'standard' : 'alternative' };
     let pct = 40, swOn = false;
     const acts = [];
     await page.route('**/api/home/**', route => {
@@ -1093,7 +1093,7 @@ async function visitHomeHaRow(browser, base, problems) {
       if (p.endsWith('/state')) {
         return route.fulfill({ json: { ok: true, configured: true, showHints, tiles: [
           { id: 'switch.kettle', domain: 'switch', label: 'Kettle', state: swOn ? 'on' : 'off', active: swOn, adjustable: false, pct: null, valueText: swOn ? 'On' : 'Off', subText: '' },
-          { id: 'light.desk', domain: 'light', label: 'Desk', state: 'on', active: true, adjustable: true, pct, valueText: pct + '%', subText: '' },
+          { id: 'light.desk', domain: 'light', label: 'Desk', state: 'on', active: true, adjustable: true, pct, valueText: pct + '%', subText: 'Warm white' },
           { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' }
         ] } });
       }
@@ -1117,6 +1117,23 @@ async function visitHomeHaRow(browser, base, problems) {
     return { page, acts };
   };
 
+  async function checkRow(page) {
+    const fits = await page.evaluate(() => {
+      const tiles = Array.from(document.querySelectorAll('.tile.ha'));
+      const top = (tile, selector) => tile.querySelector(selector).offsetTop;
+      const light = document.querySelector('.tile.ha.dom-light');
+      return tiles.every(tile => top(tile, '.ha-nm') === top(light, '.ha-nm') &&
+        top(tile, '.ha-val') === top(light, '.ha-val')) &&
+        light.querySelector('.ha-sub').getBoundingClientRect().bottom < light.querySelector('.ha-meter').getBoundingClientRect().top;
+    });
+    const rounded = await page.locator('.tile.ha.focus').evaluate(tile => {
+      const style = getComputedStyle(tile);
+      return style.outlineStyle === 'none' && style.boxShadow !== 'none' && parseFloat(style.borderRadius) > 0;
+    });
+    if (!rounded) fail('Home Assistant focus should follow the rounded corners on older TVs');
+    if (!fits) fail('names and readings should align with room for a second line above the meter');
+  }
+
   let ctx = await runCase(false, true);
   try {
     const visibleOff = await ctx.page.evaluate(() => getComputedStyle(document.querySelector('.row[data-key="ha"]')).display);
@@ -1129,6 +1146,7 @@ async function visitHomeHaRow(browser, base, problems) {
     await page.waitForFunction(() => document.querySelectorAll('.row[data-key="ha"] .tile.ha').length === 3);
     await page.keyboard.press('ArrowDown');
     await page.waitForFunction(() => document.querySelector('.row.active') && document.querySelector('.row.active').getAttribute('data-key') === 'ha');
+    await checkRow(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.tile.ha.focus .ha-val').textContent === 'On');
     await page.keyboard.press('ArrowRight');
@@ -1149,6 +1167,9 @@ async function visitHomeHaRow(browser, base, problems) {
   ctx = await runCase(true, true, false);
   try {
     await ctx.page.waitForFunction(() => document.querySelectorAll('.row[data-key="ha"] .tile.ha').length === 3);
+    await ctx.page.keyboard.press('ArrowDown');
+    await ctx.page.waitForSelector('.tile.ha.focus');
+    await checkRow(ctx.page);
     const haHead = await ctx.page.textContent('.row[data-key="ha"] h2');
     if (haHead.indexOf('Ch +/-') !== -1) fail('expected no Ch +/- hint when showHints=false, got ' + haHead);
   } finally { await ctx.page.close(); }
