@@ -84,12 +84,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .full #wait i{width:80px;height:80px;border-width:6px}
 .full #bar{left:0;right:0;bottom:0;height:5px;border-radius:0;background:rgba(255,255,255,.15)}
 .full #left{background:rgba(255,255,255,.5)}
-/* A card with a key delay: its seconds left on a badge in the corner, then an X
-   once Back closes the card. */
+/* A card with a key delay: a ring in the corner that fills up as it passes, its seconds
+   left inside, then an X once Back closes the card. */
 #keys{position:absolute;top:32px;right:32px;display:none;width:52px;height:52px;border-radius:50%;z-index:3;
   background:rgba(18,18,20,.76);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:26px;font-weight:600;
   line-height:52px;text-align:center;pointer-events:none}
 #keys.on{display:block}
+#keys svg{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-transform:rotate(-90deg);transform:rotate(-90deg)}
+#keys circle{fill:none;stroke-width:4}
+#keys .track{stroke:rgba(255,255,255,.22)}
+#keysRing{stroke:#fff;stroke-linecap:round;-webkit-transition:stroke-dashoffset .25s linear;transition:stroke-dashoffset .25s linear}
+#keysNum{position:relative}
+#keys.x svg,#keys.x #keysNum{display:none}
 #keys.x:before,#keys.x:after{content:'';position:absolute;left:14px;top:24px;width:24px;height:4px;border-radius:2px;background:#fff;
   -webkit-transform:rotate(45deg);transform:rotate(45deg)}
 #keys.x:after{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}
@@ -109,7 +115,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   <video id="vid" autoplay muted playsinline></video>
   <div id="liveBadge"><i aria-hidden="true"></i><span>LIVE</span></div>
   <div id="wait"><i></i></div>
-  <div id="keys"></div>
+  <div id="keys"><svg viewBox="0 0 52 52" aria-hidden="true"><circle class="track" cx="26" cy="26" r="22"></circle><circle id="keysRing" cx="26" cy="26" r="22" stroke-dasharray="138.2" stroke-dashoffset="138.2"></circle></svg><span id="keysNum"></span></div>
   <div id="text">
     <div id="title"></div>
     <div id="message"></div>
@@ -713,14 +719,22 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (i === -1) return restartTime();
     report(c.options[i].id);
   }
-  // A card with a key delay counts it down on a badge, which then turns into
-  // an X: from then on Back closes the card (and OK, on one without buttons).
+  // A card with a key delay fills a ring in its corner as the delay passes, the
+  // seconds left inside, then turns it into an X: from then on Back closes the
+  // card (and OK, on one without buttons).
+  var RING = 138.2; // the ring's length: 2 * pi * its radius of 22
   function keysBadge() {
-    var el = $('keys');
-    if (!c || !(c.keyDelay > 0)) { el.className = ''; el.textContent = ''; return; }
-    var wait = keysFrom - Date.now();
-    if (wait > 0) { el.className = 'on'; el.textContent = String(Math.ceil(wait / 1000)); }
-    else { el.className = 'on x'; el.textContent = ''; }
+    var el = $('keys'), wait = c && c.keyDelay > 0 ? keysFrom - Date.now() : 0;
+    if (wait > 0) {
+      el.className = 'on';
+      $('keysNum').textContent = String(Math.ceil(wait / 1000));
+      $('keysRing').style.strokeDashoffset = (RING * wait / (c.keyDelay * 1000)).toFixed(1);
+      return;
+    }
+    el.className = c && c.keyDelay > 0 ? 'on x' : '';
+    $('keysNum').textContent = '';
+    // Hidden now, so the next card's ring starts empty instead of draining.
+    $('keysRing').style.strokeDashoffset = '';
   }
   function countdown() {
     var total = c.timeout * 1000;

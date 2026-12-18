@@ -271,19 +271,23 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(asked(atOnce, '/api/hacamera/answer'), 1, 'without a key delay, Back dismisses at once');
   console.log('  \u2713 a card with a key delay ignores the remote until it is over, and one without takes it at once');
 
-  // Its badge counts the delay down, then turns into an X; no badge without one.
+  // Its ring fills up as the delay passes, the seconds left inside, then turns
+  // into an X; no ring without a delay.
   var counting = page(card({ picture: false, keyDelay: 3 }), null, clock);
   assert.strictEqual(counting.keys.className, 'on');
-  assert.strictEqual(counting.keys.textContent, '3', 'the seconds left, at once');
+  assert.strictEqual(counting.keysNum.textContent, '3', 'the seconds left, at once');
+  assert.strictEqual(counting.keysRing.style.strokeDashoffset, '138.2', 'an empty ring at first');
   clock.now += 1200;
   counting._tick();
-  assert.strictEqual(counting.keys.textContent, '2');
+  assert.strictEqual(counting.keysNum.textContent, '2');
+  assert.strictEqual(counting.keysRing.style.strokeDashoffset, '82.9', 'filling up, 1.8 s of 3 left');
   clock.now += 1800;
   counting._tick();
   assert.strictEqual(counting.keys.className, 'on x', 'an X once Back closes the card');
-  assert.strictEqual(counting.keys.textContent, '');
-  assert.strictEqual(page(card({ picture: false }), null, clock).keys.className, '', 'no badge without a key delay');
-  console.log('  \u2713 the key delay counts down on a badge that turns into an X, shown only on a card with one');
+  assert.strictEqual(counting.keysNum.textContent, '');
+  assert.strictEqual(counting.keysRing.style.strokeDashoffset, '', 'reset, so the next ring starts empty');
+  assert.strictEqual(page(card({ picture: false }), null, clock).keys.className, '', 'no ring without a key delay');
+  console.log('  \u2713 the key delay fills a ring with the seconds left, which turns into an X, shown only on a card with one');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }
