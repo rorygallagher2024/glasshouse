@@ -5,6 +5,7 @@
     { "method": "GET", "path": "/api/stats" },
     { "method": "GET", "path": "/api/sysinfo" },
     { "method": "GET", "path": "/api/inputs" },
+    { "method": "GET", "path": "/api/audio/now" },
     { "method": "GET", "path": "/api/apps" },
     { "method": "POST", "path": "/api/control" },
     { "method": "GET", "path": "/api/iptv/lineup" },

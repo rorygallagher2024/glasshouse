@@ -2345,6 +2345,10 @@ function handleRequest(req, res) {
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
 
+  // Add-on API level 1: the output and formats, without names or addresses.
+  if (pathname === '/api/audio/now' && req.method === 'GET' && audioModule) {
+    return audioModule.status(function (r) { send(res, 200, JSON.stringify(audioModule.summary(r))); });
+  }
   if (pathname === '/api/audio' && audioModule) {
     if (req.method === 'GET') {
       function sendWithSoundSettings(result) {
