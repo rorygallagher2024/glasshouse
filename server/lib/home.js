@@ -3297,8 +3297,9 @@ function toLgHome(why, cb) {
     escaped = true;
     stopBeatWatch();
     return setHomeKey('', function () {
-      // webOS 3: the press itself opened LG's ribbon, unless the relay took it.
-      if (homeKeyRead() && !homeDownFromRelay) return cb({ ok: true });
+      // webOS 3: a held Home itself opened LG's ribbon, unless the relay took
+      // it. The LG Home tile has no press behind it (#2252).
+      if (why === 'Home held' && homeKeyRead() && !homeDownFromRelay) return cb({ ok: true });
       readSettings(['defaultApps'], function (s) {
         var homeApp = (s && s.defaultApps && s.defaultApps.home) || '';
         if (homeApp && homeApp !== HOME_APP) {

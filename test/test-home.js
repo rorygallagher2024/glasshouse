@@ -3058,6 +3058,28 @@ step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home is on, 
   });
 });
 
+// A B6 (webOS 3.4.3): the LG Home tile has no Home press behind it, so it opens LG's ribbon itself (#2252).
+step('on webOS 3, the LG Home tile opens LG\'s ribbon', function (done) {
+  var injected = [];
+  start(null, {
+    webosVersion: '3.4.3',
+    allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; },
+    installApp: function (action, cb) { tv.oldAppInstalled = action === 'install'; cb({ ok: true }); },
+    injectKey: function (code, cb) { injected.push(code); if (cb) cb(true); }
+  });
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    home.open({ kind: 'lg' }, function (o) {
+      assert.ok(o && o.ok, 'opened');
+      wait(400, function () {
+        assert.deepEqual(injected, [125], 'Home sent, as no press opened the ribbon');
+        home.disable(function (d) { assert.ok(d.ok, d.error); done(); });
+      });
+    });
+  });
+});
+
 step('on webOS 3, Glasshouse Home is not switched on where the remote cannot be read', function (done) {
   var actions = [];
   start(null, {
