@@ -116,7 +116,7 @@ not inject keys into other apps.
 | Daily backups, while switched on in the Server tab | `/var/lib/tvweb/backups`, one file a day, the last 7 kept | Uninstalling |
 | Install job and services run as root | `install-job.json` and `elevated.json` in `/var/lib/tvweb` | Uninstalling |
 | IPTV playing full screen while **Pause live IPTV** is on on the IPTV tab | `glasshouse-timeshift` on the USB stick under `/tmp/usb`: the channel as it plays, unencrypted, up to 2 GB | Deleted when the channel stops, changes or its lease runs out (standby), and at the next start after a crash; switching it off deletes it at once |
-| IPTV playlists, their logins, the lineup chosen from them, the channels read for it, logos and guides | `/var/lib/tvweb/iptv`, mode 700, a folder for each playlist. The playlist settings also keep each channel's HLS or MPEG-TS choice. Reminders for programmes to come are kept in `reminders.json` there, and the list of recordings in `recordings.json`; a recording itself is a file in a folder named `Glasshouse recordings` on the USB stick, which only removing the recording on Home (or deleting it on a computer) takes away. An HDHomeRun source saves the tuner address and reads its scanned channel lineup. The TV relays live channels from the tuner and uses the same pause settings as other MPEG-TS streams. For Tvheadend channel streams using the pass profile, the TV's playback relay sends the M3U login to the same server. Each read writes a new copy beside the last, and the one no longer used is deleted a minute after. A playlist of 50,000 channels takes about 15 MB; a lineup of 231 channels with their guide about 4 MB more | Removing the playlist on the IPTV tab, which deletes its folder at once, or uninstalling |
+| IPTV playlists, their logins, the lineup chosen from them, the channels read for it, logos and guides | `/var/lib/tvweb/iptv`, mode 700, a folder for each playlist. At startup and on wake, Glasshouse can rebuild missing or expired now and next listings from the schedule already on the TV. The playlist settings also keep each channel's HLS or MPEG-TS choice. Reminders for programmes to come are kept in `reminders.json` there, and the list of recordings in `recordings.json`; a recording itself is a file in a folder named `Glasshouse recordings` on the USB stick, which only removing the recording on Home (or deleting it on a computer) takes away. An HDHomeRun source saves the tuner address and reads its scanned channel lineup. The TV relays live channels from the tuner and uses the same pause settings as other MPEG-TS streams. For Tvheadend channel streams using the pass profile, the TV's playback relay sends the M3U login to the same server. Each read writes a new copy beside the last, and the one no longer used is deleted a minute after. A playlist of 50,000 channels takes about 15 MB; a lineup of 231 channels with their guide about 4 MB more | Removing the playlist on the IPTV tab, which deletes its folder at once, or uninstalling |
 
 Installed from the Homebrew Channel, uninstalling the app stops the server
 starting at boot straight away, and within a few minutes the server removes the
@@ -278,7 +278,10 @@ The dashboard listens dual-stack on port 8080 (IPv4-only on a kernel without
 IPv6), on the whole network unless it is limited
 to the TV itself in `config.json` or from Settings on the TV. Installed from the
 Homebrew Channel it starts limited to the TV, until the owner opens it during
-setup. While a phone is being used to enter Home Assistant details,
+setup. The Homebrew Channel installer ignores any leftover `config.json` in
+the app package and preserves the settings already on the TV.
+
+While a phone is being used to enter Home Assistant details,
 port 8081 answers a one-time code for up to ten minutes. The server connects out
 only to the configured MQTT broker, to the NTP server when one is configured,
 and, when update checks are switched on, to GitHub's releases API. Update checks are off by default.

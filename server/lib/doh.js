@@ -70,6 +70,7 @@ function httpsPost(url, query, cb) {
   };
   var ca = systemCa();
   if (ca) opts.ca = ca;
+  if (util.tlsCurves) opts.ecdhCurve = util.tlsCurves;
   var done = false;
   function finish(err, body) {
     if (done) return;

@@ -261,6 +261,7 @@
       wallVideoYield: wallVideoYield,
       checkProtected: checkProtected,
       onReconnect: function () { if (tilePreview.target && tilePreview.target.tv) tilePreview.playing = false; },
+      onLease: function (r) { if (typeof r.lineupRevision === 'number') loadLineup(r.lineupRevision); },
       showSubs: showSubs
     });
 
@@ -294,8 +295,9 @@
 
     /*
      * OK on an IPTV tile. Its order is the row's as it stands when the
-     * player opens, frozen until it closes, so channel up and down and the
-     * numbers reach the same channels however the row would reorder itself.
+     * player opens, kept until the lineup itself is changed (freshenPlayer),
+     * so channel up and down and the numbers reach the same channels however
+     * the row would reorder itself.
      */
     var player = { open: false, okDown: false, list: false, items: [], idx: 0, bandTimer: null, listTimer: null, group: 0, groups: [], lcol: 0,
       digits: '', digitTimer: null, failed: false, askLive: false, askTimer: null, askZap: null,
@@ -311,7 +313,9 @@
       // prevId: the channel watched before this one, for Red; lastId: the one last full screen, kept over closes.
       prevId: '', lastId: '',
       // pickGroup: the channel list showing its groups, gcol the one in focus.
-      pickGroup: false, gcol: 0 };
+      pickGroup: false, gcol: 0,
+      // The lineup moved while it could not be taken up (freshenPlayer); gone: the channel on screen, taken out of it.
+      stale: false, gone: '' };
     // The channel last watched full screen, kept on the TV: the guide opens on it, and Previous channel goes to it.
     var LAST_KEY = 'gh-iptv-last';
     try { player.lastId = window.localStorage.getItem(LAST_KEY) || ''; } catch (e) {}
@@ -352,13 +356,18 @@
     /*
      * The whole lineup (/api/iptv/lineup): the row shows the favourites, and
      * the player, its channel list, the number keys and the guide go through
-     * every channel in it. Read again when the server's lineup revision moves.
+     * every channel in it. Read again when the server's lineup revision moves:
+     * seen is the one a lease's reply gave, else it is the catalogue's.
      */
-    var tvLineup = null, tvLineupRev = -1, tvLineupBusy = false;
-    function loadLineup() {
+    var tvLineup = null, tvLineupRev = -1, tvLineupBusy = false, tvLineupNext = null;
+    function loadLineup(seen) {
       var st = h.data() && h.data().iptvStatus;
-      if (!st || typeof st.lineupRevision !== 'number' || st.lineupRevision === tvLineupRev || tvLineupBusy) return;
+      var rev = typeof seen === 'number' ? seen : st ? st.lineupRevision : null;
+      if (typeof rev !== 'number' || rev === tvLineupRev) return;
+      // Heard of while one is read: compared with what that one brings.
+      if (tvLineupBusy) { tvLineupNext = rev; return; }
       tvLineupBusy = true;
+      tvLineupNext = null;
       getJson('/api/iptv/lineup', function (r) {
         tvLineupBusy = false;
         if (!r || !r.ok) return;
@@ -369,11 +378,12 @@
           lists: r.lists || [] };
         if (guide.open) guideRegroup();
         tvLineupRev = r.revision;
+        freshenPlayer();
         // The names the events are read from came with this lineup.
         loadSport(true);
         openAskedGuide();
         if (h.openAskedPlay) h.openAskedPlay();
-        if (h.data() && h.data().iptvStatus && h.data().iptvStatus.lineupRevision !== tvLineupRev) loadLineup();
+        if (tvLineupNext !== null) loadLineup(tvLineupNext);
       });
     }
     function playable(it) { return !it.missing && !it.unplayable && !it.pending; }
@@ -474,6 +484,8 @@
       if (player.lastId && player.lastId !== it.id) player.prevId = player.lastId;
       player.open = true;
       player.list = false;
+      player.stale = false;
+      player.gone = '';
       player.failed = false;
       state.rail = false;
       postJson('/api/home/open', { kind: 'iptv', id: it.id });
@@ -520,6 +532,39 @@
     }
 
     function playerChannel() { return player.items[player.idx]; }
+
+    /*
+     * The lineup was read again with the player open: its channels are the new
+     * ones, and the channel on screen plays on. One taken out of the lineup
+     * keeps its place until it is left, so channel up and down go on from there.
+     * An open channel list is not redrawn under the viewer: it waits to close.
+     */
+    function freshenPlayer() {
+      player.stale = false;
+      if (!player.open) return;
+      if (player.list || player.askLive) { player.stale = true; return; }
+      var cur = playerChannel(), list = lineupItems().slice();
+      if (!cur || !list.length) return;
+      var at = indexIn(list, cur.id);
+      player.gone = at === -1 ? cur.id : '';
+      if (at === -1) {
+        at = Math.min(player.idx, list.length);
+        list.splice(at, 0, cur);
+      } else {
+        // The stream is tied to this object, so it takes the new name and number itself.
+        var now = list[at], k;
+        for (k in cur) if (cur.hasOwnProperty(k) && !now.hasOwnProperty(k) && k !== 'unplayable') delete cur[k];
+        for (k in now) if (now.hasOwnProperty(k)) cur[k] = now[k];
+        list[at] = cur;
+      }
+      player.items = list;
+      player.idx = at;
+      if (player.failed && takenOut()) goneMessage();
+      renderBand();
+    }
+    // Not in the lineup at all, rather than waiting there to be read.
+    function takenOut() { return !!player.gone && !!tvLineup && indexIn(tvLineup.channels, player.gone) === -1; }
+    function goneMessage() { renderPmsg(t('home.tv.channelGone', 'This channel is no longer in the lineup'), ''); }
 
     function startPlayerStream() {
       if (player.catchup) return startCatchup(0);
@@ -663,7 +708,8 @@
         var hasAccount = tvStream.account;
         stopTvStream();
         player.failed = true;
-        renderPmsg(why === 'tuner-busy' ? t('home.tv.tunerBusy', 'All tuners are busy') :
+        if (takenOut()) goneMessage();
+        else renderPmsg(why === 'tuner-busy' ? t('home.tv.tunerBusy', 'All tuners are busy') :
           s === 'stopped' ? t('home.tv.stopped', 'The stream stopped') : t('home.tv.noStream', 'This channel isn’t playing'),
           hasAccount ? t('home.tv.tryAgain', 'OK tries again. If someone else is watching on this account, it may allow only one stream.') : t('home.tv.tryAgainPlain', 'OK tries again.'));
         showBand(true);
@@ -1022,6 +1068,12 @@
       if (!confirmed && idx !== player.idx && tsBehindLive()) { clearDigits(); return askLive(idx); }
       if (idx !== player.idx && playerChannel()) player.prevId = playerChannel().id;
       player.idx = idx;
+      // A channel taken out of the lineup goes from the list once it is left.
+      if (player.gone && playerChannel().id !== player.gone) {
+        var was = indexIn(player.items, player.gone);
+        player.gone = '';
+        if (was !== -1) { player.items.splice(was, 1); if (was < idx) player.idx--; }
+      }
       player.failed = false;
       endCatchup();
       stopTvStream();
@@ -1032,6 +1084,7 @@
       clearTimeout(zapTimer);
       zapTimer = setTimeout(function () {
         if (!player.open) return;
+        if (player.stale) freshenPlayer();
         postJson('/api/home/open', { kind: 'iptv', id: playerChannel().id });
         startPlayerStream();
       }, ZAP_DWELL_MS);
@@ -1072,6 +1125,7 @@
       player.pickBack = [];
       clearTimeout(player.listTimer);
       $('player').className = '';
+      if (player.stale) freshenPlayer();
     }
 
     function listIdle() {
@@ -1224,7 +1278,12 @@
           var pick = list[player.lcol];
           // The group it was picked in is the one channel up and down now go through.
           player.scope = player.groups[player.group];
-          if (pick && pick.id !== playerChannel().id) { closeList(); return zapTo(indexIn(player.items, pick.id)); }
+          if (pick && pick.id !== playerChannel().id) {
+            closeList();
+            // Closing it may have taken up a lineup the channel is no longer in.
+            var to = indexIn(player.items, pick.id);
+            return to === -1 ? toast(t('home.tv.channelGone', 'This channel is no longer in the lineup')) : zapTo(to);
+          }
           return closeList();
         }
         if (player.group + '|' + player.lcol !== listAt) navTick();

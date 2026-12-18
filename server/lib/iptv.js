@@ -43,6 +43,7 @@ var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
+var radioSound = require('./iptv-radiosound');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
 var RadioMux = require('./iptv-tsaudio').RadioMux;
@@ -1017,7 +1018,18 @@ function tick() {
   });
 }
 
-// Overdue jobs run once, a few minutes after the start or a wake.
+// The short now and next window can expire while the TV is off. Rebuild it
+// from the saved schedule while provider requests wait for the catch-up.
+function resumeGuide() {
+  var t = nowMs();
+  config.playlists.forEach(function (p) {
+    var cur = current[p.id] || {}, nn = cache.nownext[p.id];
+    if (!cur.guide || p.loginRefused || !lineupLib.usesPlaylist(selection, p.id)) return;
+    if (!nn || !nn.ch || !(nn.from <= t && t < nn.to)) enqueue('nownext', p.id);
+  });
+}
+
+// Overdue provider jobs run once, a few minutes after the start or a wake.
 function catchUp(ms) {
   ready = false;
   clearTimeout(catchupTimer);
@@ -1426,7 +1438,7 @@ function groups(id, cb) {
     }) });
 }
 
-// One of the quality marks a channel's name can have, or null for every channel.
+// One of the quality marks a channel can have, or null for every channel.
 function wantedQuality(v) { return iptvParse.MARKS.indexOf(v) === -1 ? null : v; }
 
 // The countries and tiers the owner has channels from, which a search puts first.
@@ -3064,9 +3076,11 @@ function lease(on, full, open, radio) {
   var holdRadio = !!(on && full && radio);
   radioUntil = holdRadio ? leaseUntil : 0;
   syncRadioSaverHold(holdRadio);
+  if (holdRadio) radioSound.start(); else radioSound.stop();
   timeshift.leased(leaseUntil);
   if (!on) pump();
-  return { ok: true, until: leaseUntil };
+  // The player reads the lineup again when its revision has moved.
+  return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };
 }
 
 /*
@@ -3131,6 +3145,8 @@ var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
   if (!name || !/^[a-z-]+$/.test(name)) return { ok: false, error: 'event' };
+  // Playing, or again after a reconnect: a new pipeline, whose sound may need connecting.
+  if ((name === 'started' || name === 'recovered') && nowMs() < radioUntil) radioSound.start();
   var hour = Math.floor(nowMs() / HOUR);
   if (hour !== events.hour) { events.hour = hour; events.count = 0; }
   if (++events.count > EVENTS_PER_HOUR) return { ok: true };
@@ -3328,7 +3344,7 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
-  if (opts.luna !== undefined) lunaFn = opts.luna;
+  if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   if (opts.Subscription !== undefined) SubscriptionCtor = opts.Subscription;
   if (opts.busSubscribe !== undefined) busSubscribeFn = opts.busSubscribe;
   if (opts.nowMs) nowMs = opts.nowMs;
@@ -3375,6 +3391,7 @@ function start() {
   if (config.timeshift === true) timeshift.clean();
   catchUp();
   resumeOwnerWork();
+  resumeGuide();
   tickTimer = setInterval(tick, MINUTE);
   gcTimer = setInterval(gc, MINUTE);
   scheduleNowNextTimer();
@@ -3406,7 +3423,11 @@ function stop() {
 }
 
 // The TV woke: the schedule may have slept through its times.
-function woke() { if (started) catchUp(); }
+function woke() {
+  if (!started) return;
+  catchUp();
+  resumeGuide();
+}
 
 module.exports = {
   checkStream: checkStream,

@@ -611,7 +611,9 @@
       tvStream.leaseTimer = null;
       var send = function () {
         var full = on && deps.isFullOpen() && !tvStream.paused;
-        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) });
+        deps.postJson('/api/iptv/lease', { on: on, full: full, open: on && deps.isFullOpen(), radio: !!(full && tvStream.radio) }, function (r) {
+          if (r && deps.onLease) deps.onLease(r);
+        });
       };
       send();
       if (on) tvStream.leaseTimer = setInterval(send, 60000);
@@ -689,9 +691,10 @@
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
       var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
-      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r) {
+      deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r, status, no) {
         if (gen !== tvStream.gen) return;
-        if (!r || !r.ok || !r.url) return say('failed', r && r.error);
+        // no: a refusal's body, for its reason.
+        if (!r || !r.ok || !r.url) return say('failed', (r || no || {}).error);
         tvStream.account = !!r.account;
         tvStream.switchable = !!r.switchable;
         // A tuner's channel: how it plays ('ts', 'hls' or 'transcode', by its encoder) and the ways it can.
