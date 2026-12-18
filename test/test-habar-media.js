@@ -50,6 +50,8 @@ var fakeHa = {
     calls.push({ domain: domain, service: service, id: data.entity_id });
     var e = states[data.entity_id];
     if (service === 'media_play_pause') e.state = e.state === 'playing' ? 'paused' : 'playing';
+    if (service === 'media_play') e.state = 'playing';
+    if (service === 'media_pause') e.state = 'paused';
     if (service === 'media_next_track') e.attributes.media_title = 'Next song';
     setImmediate(function () { cb({ ok: true }); });
   }
@@ -88,7 +90,7 @@ step(function (done) {
     assert.strictEqual(m.duration, 200);
     assert.strictEqual(m.positionAt, Date.UTC(2026, 11, 18, 14, 0, 0, 123));
     assert.deepEqual(m.groupMembers, ['media_player.kitchen', 'media_player.lounge']);
-    assert.strictEqual(m.canPlayPause && m.canNext && m.canPrevious, true);
+    assert.strictEqual(m.canPlayPause && m.canPlay && m.canPause && m.canNext && m.canPrevious, true);
     var radio = byId['media_player.radio'].media;
     assert.strictEqual(radio.playing, false);
     assert.strictEqual(radio.title, '');
@@ -96,6 +98,8 @@ step(function (done) {
     assert.strictEqual(radio.positionAt, null);
     assert.deepEqual(radio.groupMembers, []);
     assert.strictEqual(radio.canPlayPause, true);
+    assert.strictEqual(radio.canPause, true);
+    assert.strictEqual(radio.canPlay, false, 'PAUSE alone, without PLAY');
     assert.strictEqual(radio.canNext || radio.canPrevious, false);
     assert.strictEqual(byId['light.desk'].media, undefined, 'only media players carry media');
     console.log('  \u2713 a media player reports its track, position, group and the controls it takes');
@@ -112,9 +116,16 @@ step(function (done) {
       assert.strictEqual(r2.tile.media.title, 'Next song');
       haBar.act('media_player.kitchen', 'previous', null, function (r3) {
         assert.strictEqual(r3.ok, true);
-        assert.deepEqual(calls.map(function (c) { return c.service; }), ['media_play_pause', 'media_next_track', 'media_previous_track']);
-        console.log('  \u2713 play_pause, next and previous call Home Assistant for the player');
-        done();
+        haBar.act('media_player.kitchen', 'play', null, 'paused', function (r4) {
+          assert.strictEqual(r4.tile.media.playing, true);
+          haBar.act('media_player.kitchen', 'pause', null, 'playing', function (r5) {
+            assert.strictEqual(r5.tile.media.playing, false);
+            assert.deepEqual(calls.map(function (c) { return c.service; }),
+              ['media_play_pause', 'media_next_track', 'media_previous_track', 'media_play', 'media_pause']);
+            console.log('  \u2713 play_pause, next, previous, play and pause call Home Assistant for the player');
+            done();
+          });
+        });
       });
     });
   });

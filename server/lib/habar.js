@@ -610,15 +610,18 @@ function findConfigured(entityId) {
 }
 
 /*
- * What a media player is playing, and which of play/pause, next and previous
- * it takes, from Home Assistant's media attributes and supported_features
+ * What a media player is playing, and which of play, pause, next and
+ * previous it takes, from Home Assistant's media attributes and supported_features
  * (PAUSE 1, PREVIOUS_TRACK 16, NEXT_TRACK 32, PLAY 16384). position is in
  * seconds at positionAt (ms since 1970), which Home Assistant moves only when
  * playback starts, stops or seeks, so a playing track's position is counted
  * on from there.
  */
 var MEDIA_PAUSE = 1, MEDIA_PREVIOUS = 16, MEDIA_NEXT = 32, MEDIA_PLAY = 16384;
-var MEDIA_SERVICES = { play_pause: 'media_play_pause', next: 'media_next_track', previous: 'media_previous_track' };
+var MEDIA_SERVICES = {
+  play_pause: 'media_play_pause', play: 'media_play', pause: 'media_pause',
+  next: 'media_next_track', previous: 'media_previous_track'
+};
 function mediaInfo(attrs, state) {
   var f = typeof attrs.supported_features === 'number' ? attrs.supported_features : 0;
   var text = function (v) { return typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : ''; };
@@ -638,6 +641,8 @@ function mediaInfo(attrs, state) {
     positionAt: isFinite(at) ? at : null,
     groupMembers: members,
     canPlayPause: !!(f & (MEDIA_PAUSE | MEDIA_PLAY)),
+    canPlay: !!(f & MEDIA_PLAY),
+    canPause: !!(f & MEDIA_PAUSE),
     canNext: !!(f & MEDIA_NEXT),
     canPrevious: !!(f & MEDIA_PREVIOUS)
   };
@@ -860,9 +865,9 @@ function act(entityId, action, value, prevState, cb) {
     if (domain !== 'media_player') {
       return cb({ ok: false, error: msg('srv.habar.notMediaPlayer', 'only a media player can do that') });
     }
-    // A track change leaves the state as it was, so only play/pause waits for it to move.
+    // A track change leaves the state as it was, so only play and pause wait for it to move.
     return haEntityFn.callService('media_player', MEDIA_SERVICES[mode], { entity_id: item.id }, function (r) {
-      finishAction(item, r, mode === 'play_pause' ? prevState : '', cb);
+      finishAction(item, r, mode === 'next' || mode === 'previous' ? '' : prevState, cb);
     });
   }
 

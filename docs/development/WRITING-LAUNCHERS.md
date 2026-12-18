@@ -343,7 +343,8 @@ behind them may change.
 
     For a media player, such as a speaker, `media` is `{ playing, title,
     artist, album, position, duration, positionAt, groupMembers, canPlayPause,
-    canNext, canPrevious }`, and `null` for other entities. `position` and
+    canPlay, canPause, canNext, canPrevious }`, and `null` for other
+    entities. `position` and
     `duration` are in seconds, or `null` when the player does not say.
     `position` is where the track was at `positionAt` (milliseconds since
     1970); Home Assistant moves it only when playback starts, stops or seeks,
@@ -368,8 +369,12 @@ behind them may change.
     `'toggle'`. For lights, use `'brightness'` with a percentage, `'color_temp'`
     with kelvin, `'color'` with an RGB array or `'hs'` with a hue and saturation
     pair. Use `'temperature'` for a thermostat or `'step'` for a relative change.
-    For a media player, `'play_pause'`, `'next'` and `'previous'` (version 6)
-    control playback; read the list again afterwards for the new track.
+    For a media player, `'play'`, `'pause'`, `'play_pause'`, `'next'` and
+    `'previous'` (version 6) control playback. Prefer `'play'` and `'pause'`
+    for a button that shows one or the other: a speaker can take a few seconds
+    to report a change, and a second `'play_pause'` sent before then can undo
+    the first. The reply can still show the old state, so read the list again
+    after a moment for the new state and track.
     View-only entities and entities not listed in Glasshouse are refused by the
     server.
 
@@ -387,8 +392,8 @@ behind them may change.
 :   6. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
     added `onWheel`, version 5 added `onBeat`, `setIptv`, `iptv`, opening
     IPTV channels with `open`, and `storage.onChange`, and version 6 added
-    media players' `media` and their `play_pause`, `next` and `previous`
-    actions. Raised if a call is added.
+    media players' `media` and their `play`, `pause`, `play_pause`, `next`
+    and `previous` actions. Raised if a call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work
