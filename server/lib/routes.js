@@ -84,6 +84,8 @@ var localConnectivityModule = null;
 var lgSettingsModule = null;
 /** @type {typeof import('./audio')} */
 var audioModule = null;
+var signalModule = null;
+var scopesModule = null;
 /** @type {typeof import('./btaudio')} */
 var btAudioModule = null;
 /** @type {typeof import('./game')} */
@@ -2614,6 +2616,33 @@ function handleRequest(req, res) {
     if (!addonValues) return send(res, 404, JSON.stringify({ ok: false, error: msg('srv.addons.unknown', 'That add-on is not installed.') }));
     return send(res, 200, JSON.stringify({ ok: true, values: addonValues }));
   }
+  /*
+   * Add-on API level 2. GET /api/signal is what the picture's signal is.
+   * GET /api/addons/scopes?addon=<id>&kind=<kinds> is a scope of the screen,
+   * counts only, for an add-on with the screen permission while its window
+   * is on screen (addons.allowed).
+   */
+  if (pathname === '/api/signal' && req.method === 'GET' && signalModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    return signalModule.read(function (r) { send(res, r.ok ? 200 : 503, JSON.stringify(r)); });
+  }
+  if (pathname === '/api/addons/scopes' && req.method === 'GET' && addonsModule && scopesModule && signalModule) {
+    if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorised' }));
+    var scopeAddon = u.query && typeof u.query.addon === 'string' ? u.query.addon : '';
+    var scopeKind = u.query && typeof u.query.kind === 'string' ? u.query.kind : 'waveform';
+    return addonsModule.allowed(scopeAddon, 'screen', function (ok) {
+      if (!ok) {
+        return send(res, 403, JSON.stringify({ ok: false, reason: 'permission',
+          error: msg('srv.addons.notAllowed', 'Only an add-on with that permission can do that, while it is on the screen.') }));
+      }
+      signalModule.read(function (sr) {
+        var sig = sr.ok ? sr.signal : {};
+        scopesModule.read(scopeKind, { hdr: sig.hdr, colorimetry: sig.colorimetry }, function (r) {
+          send(res, r.ok ? 200 : r.reason === 'bad' ? 400 : 503, JSON.stringify(r));
+        });
+      });
+    });
+  }
   if ((pathname === '/api/addons/settings' || pathname === '/api/addons/open') && req.method === 'POST' && addonsModule) {
     if (!postGuard(req, res, 'application/json', false)) return;
     if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
@@ -4177,6 +4206,8 @@ function init(opts) {
   if (opts.localConnectivity) localConnectivityModule = opts.localConnectivity;
   if (opts.lgSettings) lgSettingsModule = opts.lgSettings;
   if (opts.audio) audioModule = opts.audio;
+  if (opts.signal) signalModule = opts.signal;
+  if (opts.scopes) scopesModule = opts.scopes;
   if (opts.btAudio) btAudioModule = opts.btAudio;
   if (opts.game) gameModule = opts.game;
   if (opts.apps) appsModule = opts.apps;
