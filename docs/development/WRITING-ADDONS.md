@@ -66,8 +66,33 @@ that it runs on webOS 4.
   choice for a remote button. The add-on is opened with
   `{ "action": "<id>" }` as its launch parameters.
 
+- `permissions`: what the add-on needs beyond the open API, from the list
+  under [Permissions](#permissions).
+
 Anything else in the file is ignored, and a setting or action that does not
-follow these rules is left out.
+follow these rules is left out. A permission this Glasshouse does not know
+stops the install with "This add-on needs a newer version of Glasshouse."
+
+### Permissions
+
+Most of the API needs no permission. A route that reads something sensitive
+answers only an add-on that named its permission in `addon.json`, and only
+while that add-on is the app in front, so an add-on left running behind
+another app reads nothing. The route is told which add-on is asking with
+`addon=<id>`.
+
+| Permission | What it allows | Shown to the owner as |
+|---|---|---|
+| `screen` | Readings of what is on the screen | Read what is on the screen |
+
+No route needs `screen` yet; it is there for the first one that will.
+
+The owner sees an add-on's permissions on its card in the catalog and on the
+Add-ons tab, and is asked to agree when installing it. An update that adds
+a permission asks again. List them in the catalog entry too, as
+`"permissions": ["screen"]`, so the card shows them before installing; the
+package's own `addon.json` is what the install holds to, and the catalog's
+checks compare the two.
 
 ## Reading settings and launch parameters
 
@@ -139,9 +164,9 @@ is added to the API only when it meets all of these:
   says on the TVs where it cannot.
 - **It hands over no secrets.** No passwords, tokens, account details or
   addresses that carry them, whatever the add-on is for.
-- **It waits for permissions if it is sensitive.** Anything that records,
-  captures the screen or reads what the owner is doing waits until an add-on
-  can declare it in `addon.json`, and the owner sees it and agrees before
+- **It needs a permission if it is sensitive.** Anything that records,
+  captures the screen or reads what the owner is doing comes with a new
+  [permission](#permissions), which the owner sees and agrees to before
   installing.
 
 Anything else stays in the add-on, a fork or a personal build. Before

@@ -4976,5 +4976,9 @@
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Esse complemento não está nesta TV"},
   "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Esse complemento não tem essa ação"},
-  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "só um reprodutor de mídia pode fazer isso"}
+  "srv.habar.notMediaPlayer": {"from": "only a media player can do that", "text": "só um reprodutor de mídia pode fazer isso"},
+  "srv.addons.needsPermission": {"from": "The add-on needs your permission before it is installed.", "text": "O complemento precisa da sua permissão antes de ser instalado."},
+  "addons.perm.screen": {"from": "Read what is on the screen", "text": "Ler o que está na tela"},
+  "addons.permissions": {"from": "Permissions: {list}", "text": "Permissões: {list}"},
+  "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} pede para:\n\n{list}\n\nSó pode fazer isso enquanto estiver aberto na TV. Instalar?"}
 }

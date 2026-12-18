@@ -2589,7 +2589,7 @@ function handleRequest(req, res) {
         }
         return catalogModule.installFromCatalog(kind, body && body.id, function (r) {
           send(res, r.ok ? 200 : 400, JSON.stringify(r));
-        });
+        }, body && body.permissions);
       }
       return catalogModule.remove(kind, body && body.id, function (r) {
         send(res, r.ok ? 200 : 400, JSON.stringify(r));

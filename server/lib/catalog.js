@@ -185,7 +185,12 @@ function parseEntry(raw, baseUrl) {
     size: typeof raw.size === 'number' && raw.size > 0 ? raw.size : null,
     sourceUrl: src,
     previewUrl: prev,
-    requires: raw.requires && typeof raw.requires === 'object' ? raw.requires : undefined
+    requires: raw.requires && typeof raw.requires === 'object' ? raw.requires : undefined,
+    // What an add-on says it needs, to show before installing; the package's
+    // own addon.json is what the install holds the owner to.
+    permissions: kind === 'addon' && Array.isArray(raw.permissions)
+      ? raw.permissions.filter(function (p) { return typeof p === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(p); }).slice(0, 8)
+      : []
   };
 }
 
@@ -360,6 +365,7 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
     var installed = false, installedVersion = '', active = false, localId = '';
     var title = entry.title, description = entry.description, author = entry.author;
     var license = entry.license || '', sourceUrl = entry.sourceUrl || '';
+    var permissions = [];
     if (kind === 'screensaver') {
       localId = 'user-' + id;
       var s = savers[id] || null;
@@ -392,6 +398,7 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
       localId = addonsModule ? addonsModule.appId(id) : '';
       var ad = addons[id] || null;
       installed = !!ad;
+      permissions = installed ? (ad.manifest && ad.manifest.permissions) || [] : entry.permissions || [];
       if (installed) {
         installedVersion = ad.version || '';
         if (unlisted) {
@@ -436,7 +443,8 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
       unlisted: !!unlisted,
       sourceUrl: sourceUrl || (rec && rec.sourceUrl) || '',
       previewUrl: entry.previewUrl || '',
-      size: entry.size || null
+      size: entry.size || null,
+      permissions: kind === 'addon' ? permissions : undefined
     };
   }
 
@@ -711,7 +719,11 @@ function downloadAndInstall(kind, id, downloadUrl, expectedSha, meta, cb) {
   });
 }
 
-function installFromCatalog(kind, id, cb) {
+/*
+ * permissions: those the owner agreed to, for an add-on (lib/addons.js
+ * refuses one that needs any other).
+ */
+function installFromCatalog(kind, id, cb, permissions) {
   if (!config || !config.allowControl) return cb({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
   if (!KINDS[kind] || !ID_RE.test(String(id || ''))) {
     return cb({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
@@ -740,7 +752,8 @@ function installFromCatalog(kind, id, cb) {
       license: entry.license,
       sourceUrl: entry.sourceUrl,
       previewUrl: entry.previewUrl || '',
-      unlisted: false
+      unlisted: false,
+      permissions: Array.isArray(permissions) ? permissions : []
     }, finish);
   });
 }
