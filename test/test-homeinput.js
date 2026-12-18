@@ -25,13 +25,18 @@ function freshTv() {
     installed: false,
     calls: [],
     appCalls: [],
-    refuseAdd: false
+    refuseAdd: false,
+    // How many more list reads go by before eim lists an added input; -1 for never.
+    listAfter: 0
   };
 }
 function luna(uri, params, cb) {
   tv.calls.push(uri.replace('com.webos.service.eim/', ''));
   var r = { returnValue: true };
-  if (uri === 'com.webos.service.eim/getAllInputStatus') r.devices = tv.devices.slice();
+  if (uri === 'com.webos.service.eim/getAllInputStatus') {
+    r.devices = tv.devices.filter(function (d) { return !d.appId || tv.listAfter === 0; });
+    if (tv.listAfter > 0) tv.listAfter--;
+  }
   else if (uri === 'com.webos.service.eim/getLastInput') {
     Object.keys(tv.last).forEach(function (k) { r[k] = tv.last[k]; });
   } else if (uri === 'com.webos.service.eim/addDevice') {
@@ -72,8 +77,9 @@ function run() {
     return console.log('ALL test-homeinput.js assertions passed!');
   }
   freshTv();
+  if (fs.existsSync(marker)) fs.unlinkSync(marker);
   tv.launcher = null;
-  homeInput.init({ luna: luna, app: app, stateDir: dir, label: function () { return tv.launcher || 'Glasshouse Home'; } });
+  homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5, label: function () { return tv.launcher || 'Glasshouse Home'; } });
   fn(run);
 }
 
@@ -166,6 +172,32 @@ step(function (next) {
         next();
       });
     });
+  });
+});
+
+step(function (next) {
+  // Listed only on the third read after it is added, as eim may.
+  tv.listAfter = 3;
+  homeInput.sync(true, function (r) {
+    assert.ok(r.ok, r.error);
+    assert.ok(homeInput.added(), 'added once it is listed');
+    assert.strictEqual(tv.last.lastSourceAppId, 'com.tvweb.homeinput');
+    console.log('  \u2713 an input eim lists a moment late is waited for');
+    next();
+  });
+});
+
+step(function (next) {
+  // Taken but never listed, as a B8 did with the app copied in by hand.
+  tv.listAfter = -1;
+  homeInput.sync(true, function (r) {
+    assert.strictEqual(r.ok, false, 'refused');
+    assert.ok(!homeInput.added() && !fs.existsSync(marker), 'with no marker');
+    assert.strictEqual(tv.last.lastSourceAppId, 'com.webos.app.hdmi2', 'the TV still starts on its last input');
+    assert.ok(tv.calls.indexOf('setLastInput') === -1, 'never made the last input');
+    assert.ok(!tv.devices.some(function (d) { return d.appId; }), 'and taken away again');
+    console.log('  \u2713 an input the TV takes but never lists is refused, and the TV still starts on its last input');
+    next();
   });
 });
 

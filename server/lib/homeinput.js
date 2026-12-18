@@ -139,6 +139,25 @@ function ensureApp(cb) {
   });
 }
 
+/*
+ * eim answers addDevice before it lists the input, and lists none for an app
+ * whose manifest sam has not read with supportGIP: on an OLED65B8SLC (webOS
+ * 4.4.3) with the app copied in by hand, not until sam restarted. sam is not
+ * restarted for it (the restart is what #366's black pictures had in
+ * common), so the list is read again for a few seconds, and cb(true) only
+ * once it lists the input.
+ */
+var LIST_TRIES = 6;
+var LIST_WAIT_MS = 500;
+var listWaitMs = LIST_WAIT_MS;
+function listedSoon(cb, tries) {
+  tries = tries === undefined ? LIST_TRIES : tries;
+  registered(function (now) {
+    if (now === true || tries <= 1) return cb(now);
+    setTimeout(function () { listedSoon(cb, tries - 1); }, listWaitMs);
+  });
+}
+
 function addInput(cb) {
   ensureApp(function (installed) {
     if (!installed) return cb({ ok: false, error: 'the input\'s app could not be put on the TV' });
@@ -155,12 +174,15 @@ function addInput(cb) {
       if (already) return rename(function () { then(true); });
       register(function (ok) {
         if (!ok) return then(false);
-        // eim answers addDevice before it lists the input, and refuses one
-        // whose app manifest sam has not read with supportGIP.
-        registered(function (now) {
-          if (now === false) console.error('homeinput: eim took the input but does not list it');
-          if (!already) console.log('homeinput: Glasshouse Home added as an input');
-          if (now === false) return then(true);
+        listedSoon(function (now) {
+          // Never made the last input unless listed: the TV would start on
+          // an input it does not have. Taken away again, in case eim lists
+          // it later, and the setting is refused.
+          if (now !== true) {
+            console.error('homeinput: eim took the input but does not list it' + (now === null ? ' (no answer)' : ''));
+            return luna(EIM + 'deleteDevice', { appId: APP }, function () { then(false); });
+          }
+          console.log('homeinput: Glasshouse Home added as an input');
           rename(function () { then(true); });
         });
       });
@@ -226,6 +248,7 @@ function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna || null;
   appFn = typeof opts.app === 'function' ? opts.app : null;
+  listWaitMs = typeof opts.listWaitMs === 'number' ? opts.listWaitMs : LIST_WAIT_MS;
   labelFn = typeof opts.label === 'function' ? opts.label : function () { return 'Glasshouse Home'; };
   markerFile = opts.stateDir ? path.join(opts.stateDir, 'home-input-on') : null;
   busy = false;
