@@ -5,6 +5,24 @@
 var fs = require('fs');
 var path = require('path');
 var os = require('os');
+var tls = require('tls');
+
+// Node 0.12 and 8.x force prime256v1 when ecdhCurve is unset. Node 0.10 has
+// no ecdhCurve handling and offers only P-256 from OpenSSL 1.0.1. A server
+// with an ECDSA P-384 or P-521 certificate refuses a TLS 1.2 handshake that
+// does not offer that curve, so those nodes offer all three curves. P-256
+// stays in the list: dropping it breaks servers with ECDSA P-256
+// certificates, the most common ECDSA type. Node 12 and newer offer the
+// curves by default, so they keep it. Some old nodes take one curve name
+// only and throw on a list, so a probe decides where the list is safe.
+var TLS_CURVES = 'prime256v1:secp384r1:secp521r1';
+var tlsCurves = null;
+if (parseInt(process.version.slice(1), 10) < 12) {
+  try {
+    tls.createSecureContext({ ecdhCurve: TLS_CURVES });
+    tlsCurves = TLS_CURVES;
+  } catch (e) {}
+}
 
 // An integer from config or a request, or dflt when there is none.
 function toInt(v, dflt) {
@@ -236,5 +254,6 @@ module.exports = {
   existsQuiet: existsQuiet,
   listenDualStack: listenDualStack,
   hostPort: hostPort,
-  hexColor: hexColor
+  hexColor: hexColor,
+  tlsCurves: tlsCurves
 };

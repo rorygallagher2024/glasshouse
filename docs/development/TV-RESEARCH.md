@@ -4,6 +4,26 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Node ecdhCurve limits on webOS TVs (OLED48C11LB, webOS 6.5.3)
+
+The [tv-specs](tv-specs/index.md) table documents the node version per webOS
+series. It lists node 12.x for C1 and G1. This C1 runs node v8.12.0 on
+webOS 6.5.3, firmware 03.53.45. The observation differs from the table.
+
+The tls layer forces prime256v1 for ECDH when ecdhCurve is unset on node
+0.12 and 8.x. Node 0.10 has no ecdhCurve handling and keeps the OpenSSL
+1.0.1 default. That default offers P-256 only.
+
+The ecdhCurve option accepts one curve name on node 0.12 and node 8.0 to
+8.5. It throws on a colon-separated list on those versions. Node 8.6.0
+added list support. Node 0.10 has no tls.createSecureContext. Node 12 and
+newer default to auto and already offer P-384 and P-521.
+
+A TLS 1.2 server with an ECDSA P-384 or P-521 certificate refuses a client
+that does not offer that curve. A P-256 certificate server refuses a
+client that offers only P-384 or P-521. A local server test verified the
+two directions.
+
 ## Native compressed audio on a G3 (webOS 11)
 
 In DLNA tests on 16 December 2026 both six-channel AC-3 and DTS core files
