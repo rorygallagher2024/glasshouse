@@ -350,6 +350,37 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       } catch (e) {}
     }, 15000);
   }
+  /*
+   * An answer's media ids put back to the offer's, by section: Chrome 68's
+   * legacy offer names its sections audio, video and data, and Google's Nest
+   * answers 0, 1 and 2, which the TV refused as an answer whose order "doesn't
+   * match" the offer's (a 86UN8570AUD, webOS 5.6.2, #2210).
+   */
+  function matchMids(answer, offer) {
+    var want = [], m;
+    var offerParts = String(offer || '').split(/\r?\nm=/);
+    for (var i = 1; i < offerParts.length; i++) {
+      m = /(?:^|\n)a=mid:(\S+)/.exec(offerParts[i]);
+      want.push(m ? m[1] : null);
+    }
+    var nl = /\r\n/.test(answer) ? '\r\n' : '\n';
+    var parts = String(answer || '').split(/\r?\nm=/), map = {}, changed = false;
+    if (parts.length - 1 !== want.length) return answer;
+    for (var j = 1; j < parts.length; j++) {
+      var to = want[j - 1];
+      parts[j] = parts[j].replace(/(^|\r?\n)a=mid:(\S+)/, function (all, before, from) {
+        if (!to || from === to) return all;
+        map[from] = to;
+        changed = true;
+        return before + 'a=mid:' + to;
+      });
+    }
+    if (!changed) return answer;
+    parts[0] = parts[0].replace(/(^|\r?\n)(a=group:BUNDLE)([^\r\n]*)/, function (all, before, head, ids) {
+      return before + head + ids.replace(/\S+/g, function (id) { return map.hasOwnProperty(id) ? map[id] : id; });
+    });
+    return parts.join(nl + 'm=');
+  }
   function startNativeWebRtc(seq, RtcCtor, orElse) {
     liveTrying = true;
     if (!orElse) holdStill();
@@ -376,6 +407,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       nativePc = pc;
       var modern = typeof pc.addTransceiver === 'function';
       var offered = false, early = [], remoteSet = false, remoteEarly = [], from = 0;
+      var offerSdp = '';
       function addRemoteCand(rawCand) {
         var raw = typeof rawCand === 'string' ? { candidate: rawCand, sdpMLineIndex: 0 } : rawCand;
         if (raw.sdpMid == null && raw.sdpMLineIndex == null) raw.sdpMLineIndex = 0;
@@ -419,6 +451,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       pc.onaddstream = function (e) { if (e.stream) attachStream(e.stream); };
       function sendOffer(offer) {
         if (!offer || !offer.sdp || nativePc !== pc) return fail();
+        offerSdp = offer.sdp;
         function afterLocal() {
           if (nativePc !== pc) return;
           request('POST', '/api/hacamera/webrtc-offer', { token: token, offer: offer.sdp }, function (r) {
@@ -452,7 +485,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
             var m = ev.events[i];
             if (m.type === 'answer' && m.answer) {
               var SdpCtor = window.RTCSessionDescription || window.mozRTCSessionDescription;
-              var desc = SdpCtor ? new SdpCtor({ type: 'answer', sdp: m.answer }) : { type: 'answer', sdp: m.answer };
+              var answerSdp = modern ? m.answer : matchMids(m.answer, offerSdp);
+              var desc = SdpCtor ? new SdpCtor({ type: 'answer', sdp: answerSdp }) : { type: 'answer', sdp: answerSdp };
               function afterRemote() {
                 if (nativePc !== pc) return;
                 remoteSet = true;
@@ -480,7 +514,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       }
       try {
         if (modern) pc.createOffer().then(sendOffer, fail);
-        else pc.createOffer(sendOffer, fail, { offerToReceiveVideo: true, offerToReceiveAudio: false });
+        // Google's Nest refuses an offer without audio, video and data in that
+        // order; with a data channel asked for, audio is offered too (#2210).
+        else pc.createOffer(sendOffer, fail, { offerToReceiveVideo: true, offerToReceiveAudio: !!config.dataChannel });
       } catch (e) { fail(); }
     }, 12000);
   }
