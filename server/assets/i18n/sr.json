@@ -4939,6 +4939,14 @@
     "text": "Kada je Quick Start+ isključen, Glasshouse sprečava otvaranje LG-jevog početnog ekrana pri uključivanju TV-a, tako da se ne prikazuje pre Glasshouse Home-a. TV se tada pokreće na poslednjem ulazu, što može uključiti povezani uređaj. Kada je uključeno, LG-jev početni ekran se otvara prvi ukoliko je uključena opcija „Otvori početni ekran pri uključivanju“.",
     "from": "With Quick Start+ off, Glasshouse stops LG’s Home opening when the TV is switched on, so it is not on screen before Glasshouse Home. The TV then starts on its last input, which can switch on a connected device. On lets LG’s Home open first, when Open Home at power-on is on."
   },
+  "home.startOnHome": {
+    "text": "Pokretanje na Glasshouse Home (eksperimentalno)",
+    "from": "Start on Glasshouse Home (experimental)"
+  },
+  "home.startOnHomeDesc": {
+    "text": "Čini Glasshouse Home jednim od ulaza televizora i onim na kojem se pokreće, pa ga televizor otvara pri pokretanju, bez LG Home pre toga. Glasshouse logo se prikazuje dok Home ne bude spreman. Televizor se više ne pokreće na HDMI ulazu, pa se uređaj na njemu ne uključuje zajedno s njim.",
+    "from": "Makes Glasshouse Home one of the TV’s inputs and the one it starts on, so the TV opens it as it starts, with no LG Home first. The Glasshouse logo shows until Home is ready. The TV no longer starts on an HDMI input, so a device on one does not switch on with it."
+  },
   "home.lgHome": {
     "text": "LG početni ekran",
     "from": "LG Home"

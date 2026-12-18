@@ -2879,6 +2879,9 @@ function startGlasshouseHome() {
     // The standalone app on webOS 4, and removing the one earlier builds installed elsewhere.
     installApp: function (action, cb) { tvApp(action, cb, 'home-app'); },
     iptvApp: function (action, cb) { tvApp(action, cb, 'iptv-app'); },
+    // Start on Glasshouse Home: its input's app (lib/homeinput); its marker beside tvwebctl.
+    homeInputApp: function (action, cb) { tvApp(action, cb, 'home-input-app'); },
+    homeInputDir: __dirname,
     launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,

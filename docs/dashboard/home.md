@@ -434,6 +434,14 @@ Shown only while Quick Start+ is off, the only time it changes anything. Off by 
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
 
+#### Start on Glasshouse Home (experimental)
+
+Off by default, and offered on webOS 4 to 10. On, Glasshouse Home becomes one of the TV's inputs and the one the TV starts on. Switched on from cold, the TV opens it itself, about 20 seconds in, with no LG Home or last input first. The Glasshouse logo shows on black until Glasshouse Home is ready, 35 to 45 seconds after power-on. A wake from Quick Start+ opens it too.
+
+The TV starts on its last input, so Glasshouse makes Glasshouse Home its last input again each time the TV is switched off, whatever was on screen. A device on an HDMI input is then no longer switched on with the TV over HDMI-CEC. LG's input manager lists it as an input named Glasshouse Home, so LG's own menus may show it among the inputs; Glasshouse's own lists of inputs and apps leave it out.
+
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+
 #### Navigation
 
 ![Magic Remote pointer, wheel direction and sound controls](../screenshots/home-wheel-direction.png)

@@ -244,6 +244,19 @@ function luna(uri, p, cb) {
     if (tv.chromiumPage) r.launchPoints.push(
       { id: 'io.github.sarahahzub.chromium', launchPointId: '576152', lptype: 'bookmark', title: 'Live Sports',
         largeIcon: '/x/chromium.png', params: { target: 'https://example.com/sports' } });
+  } else if (uri === 'com.webos.service.eim/addDevice') {
+    tv.homeInput = p.appId;
+  } else if (uri === 'com.webos.service.eim/deleteDevice') {
+    tv.homeInput = null;
+  } else if (uri === 'com.webos.service.eim/getLastInput') {
+    tv.lastInput = tv.lastInput || { lastSourceId: 'HDMI_2', lastSourceAppId: 'com.webos.app.hdmi2', physicalLastSourceId: 'HDMI_2', physicalLastSourceAppId: 'com.webos.app.hdmi2' };
+    Object.keys(tv.lastInput).forEach(function (k) { r[k] = tv.lastInput[k]; });
+  } else if (uri === 'com.webos.service.eim/setLastInput') {
+    tv.lastInput = tv.lastInput || {};
+    tv.lastInput.lastSourceId = p.type;
+    tv.lastInput.lastSourceAppId = p.appId;
+  } else if (uri === 'com.webos.service.eim/getAllInputStatus' && tv.homeInput && !tv.devices) {
+    r.devices = [{ id: 'HDMI_1', label: 'HDMI 1', connected: true, hdmiPlugIn: false }, { id: 'MVPD_IP-' + tv.homeInput, appId: tv.homeInput }];
   } else if (uri === 'com.webos.service.eim/getAllInputStatus') {
     // As a G3 reports them: a receiver with a console behind it on HDMI 2, HDMI 1 empty.
     r.devices = tv.devices || [
@@ -1564,6 +1577,65 @@ step('switching on reads the new files into sam before stopping LG\'s Home, and 
       assert.strictEqual(fs.readFileSync(path.join(layoutDir, 'home_layoutShelfView.xml'), 'utf8'), CUSTOM_LAYOUT);
       assert.ok(fs.existsSync(path.join(checkpointDir, LG_HOME)), 'a layout never changed leaves LG\'s checkpoint alone');
       done();
+    });
+  });
+});
+
+// Start on Glasshouse Home (lib/homeinput): Home's input, opened from it, and gone with Home.
+step('Start on Glasshouse Home adds Home as the last input, the input opens Home, and switching Home off takes it away', function (done) {
+  var appCalls = [];
+  var inputApp = function (action, cb) {
+    appCalls.push(action);
+    if (action === 'status') return cb({ ok: true, supported: true, installed: tv.inputAppInstalled === true });
+    if (action === 'install' || action === 'refresh') tv.inputAppInstalled = true;
+    if (action === 'remove') tv.inputAppInstalled = false;
+    cb({ ok: true });
+  };
+  start(null, { homeInputApp: inputApp });
+  home.status(function (off) {
+    assert.strictEqual(off.startOnHome, false, 'off unless chosen');
+    assert.strictEqual(off.startOnHomeAvailable, true, 'offered on webOS 9 with the app at hand');
+    home.openFromInput(function (none) {
+      assert.deepEqual(none, { ok: false, off: true }, 'nothing opened while it is off');
+      home.enable(function (r) {
+        assert.ok(r.ok, r.error);
+        home.setStartOnHome({ startOnHome: true }, function (s) {
+          assert.ok(s.ok, s.error);
+          assert.strictEqual(tv.homeInput, 'com.tvweb.homeinput', 'Home added as an input');
+          assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'and made the last one');
+          assert.ok(fs.existsSync(path.join(dir, 'home-input-on')), 'the marker for the watchdog');
+          // An HDMI input used, then the TV goes to standby.
+          tv.lastInput.lastSourceId = 'HDMI_1';
+          tv.lastInput.lastSourceAppId = 'com.webos.app.hdmi1';
+          power(false);
+          until(function () { return tv.lastInput.lastSourceAppId === 'com.tvweb.homeinput'; }, 500, function () {
+            assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'Home\'s input is the last one again at standby');
+            power(true);
+            tv.launched = [];
+            home.openFromInput(function (o) {
+              assert.deepEqual(o, { ok: true, opened: true });
+              assert.deepEqual(tv.launched, ['com.webos.app.home'], 'Glasshouse Home opened, in LG\'s Home\'s place');
+              home.disable(function (d) {
+                assert.ok(d.ok, d.error);
+                until(function () { return !tv.homeInput && tv.inputAppInstalled === false; }, 500, function () {
+                  assert.strictEqual(tv.homeInput, null, 'switched off, Home is no longer an input');
+                  assert.strictEqual(tv.inputAppInstalled, false, 'and its app is gone');
+                  assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.webos.app.hdmi2', 'the last physical input is back');
+                  assert.ok(!fs.existsSync(path.join(dir, 'home-input-on')));
+                  start(null, { homeInputApp: inputApp, webosVersion: '11.2.0' });
+                  home.status(function (w11) {
+                    assert.strictEqual(w11.startOnHomeAvailable, false, 'not offered on webOS 11, where it has not been tried');
+                    home.setStartOnHome({ startOnHome: true }, function (refused) {
+                      assert.strictEqual(refused.ok, false);
+                      done();
+                    });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
     });
   });
 });
