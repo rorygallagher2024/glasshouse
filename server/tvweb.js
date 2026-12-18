@@ -1109,6 +1109,7 @@ if (!CLI_MODE) remoteKeys.startChannelButtons();
 
 controls.init({
   luna: luna,
+  relayHolds: function () { return homerelay.running(); },
   inputBar: inputBar,
   homeBar: homebar,
   lunaUrgent: lunaTransport.callUrgent,
