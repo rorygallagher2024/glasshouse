@@ -338,8 +338,20 @@ behind them may change.
     list of `{ id, name, domain, state, active, valueText, subText, adjustable,
     readOnly, pct, currentTemp, targetTemp, tempUnit, minTemp, maxTemp, step,
     hasTemp, hasColor, colorMode, rgb, hs, kelvin, minKelvin, maxKelvin,
-    deviceClass, error }`, or
+    deviceClass, media, error }`, or
     an empty list when Home Assistant is not configured. Credentials stay on the TV.
+
+    For a media player, such as a speaker, `media` is `{ playing, title,
+    artist, album, position, duration, positionAt, groupMembers, canPlayPause,
+    canNext, canPrevious }`, and `null` for other entities. `position` and
+    `duration` are in seconds, or `null` when the player does not say.
+    `position` is where the track was at `positionAt` (milliseconds since
+    1970); Home Assistant moves it only when playback starts, stops or seeks,
+    so while `playing`, count on from `positionAt`. `groupMembers` lists the
+    entity ids grouped with this player, itself included, or is empty. The
+    `can` flags say which of the actions below the player takes. `readOnly`
+    is about switching the player on and off, not these actions. Version 6
+    added `media`.
 
     For lights, `colorMode` is the current Home Assistant mode (for example,
     `hs`, `rgb` or `color_temp`), or an empty string if unknown. `rgb` holds
@@ -356,6 +368,8 @@ behind them may change.
     `'toggle'`. For lights, use `'brightness'` with a percentage, `'color_temp'`
     with kelvin, `'color'` with an RGB array or `'hs'` with a hue and saturation
     pair. Use `'temperature'` for a thermostat or `'step'` for a relative change.
+    For a media player, `'play_pause'`, `'next'` and `'previous'` (version 6)
+    control playback; read the list again afterwards for the new track.
     View-only entities and entities not listed in Glasshouse are refused by the
     server.
 
@@ -370,10 +384,11 @@ behind them may change.
     check for it before registering.
 
 `Glasshouse.version`
-:   5. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
-    added `onWheel`, and version 5 added `onBeat`, `setIptv`, `iptv`, opening
-    IPTV channels with `open`, and `storage.onChange`. Raised if a
-    call is added.
+:   6. Version 2 added `storage`, version 3 added `weather` and `ha`, version 4
+    added `onWheel`, version 5 added `onBeat`, `setIptv`, `iptv`, opening
+    IPTV channels with `open`, and `storage.onChange`, and version 6 added
+    media players' `media` and their `play_pause`, `next` and `previous`
+    actions. Raised if a call is added.
 
 The page runs as a webOS app, so `window.PalmSystem` and `PalmServiceBridge`
 are there too, for a launcher that already uses them. Glasshouse's calls work

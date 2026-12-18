@@ -192,7 +192,7 @@
   }
 
   /** @type {any} */ (window).Glasshouse = {
-    version: 5,
+    version: 6,
 
     onWheel: function (fn) {
       wheelHandler = typeof fn === 'function' ? fn : null;
@@ -399,6 +399,7 @@
               minKelvin: typeof t.minKelvin === 'number' ? t.minKelvin : null,
               maxKelvin: typeof t.maxKelvin === 'number' ? t.maxKelvin : null,
               deviceClass: t.deviceClass || '',
+              media: t.media && typeof t.media === 'object' ? t.media : null,
               error: t.error || ''
             });
           }
