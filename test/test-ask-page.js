@@ -2,7 +2,8 @@
  * test/test-ask-page.js - the question card's page ignores the remote, Back
  * included, while its question's key delay lasts, so a key meant for the app
  * behind it neither answers nor dismisses it; a question without one takes
- * keys at once.
+ * keys at once. Its ring fills up and its buttons stay dimmed while the delay
+ * lasts; then the ring goes.
  */
 var fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
@@ -32,7 +33,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
 
   // The page with its question loaded, on a clock the test moves.
   function page(question, clock) {
-    var xhrs = [], els = {}, on = {};
+    var xhrs = [], els = {}, on = {}, ticks = [];
     var document = {
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
@@ -49,7 +50,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
       XMLHttpRequest: XMLHttpRequest,
       Date: { now: function () { return clock.now; } },
       setTimeout: function () { return 1; },
-      setInterval: function () { return 1; },
+      setInterval: function (fn) { ticks.push(fn); return ticks.length; },
       clearTimeout: function () {},
       clearInterval: function () {},
       encodeURIComponent: encodeURIComponent,
@@ -60,6 +61,8 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     request.responseText = JSON.stringify({ ok: true, question: question });
     request.onload();
     return {
+      els: els,
+      tick: function () { ticks.slice().forEach(function (fn) { fn(); }); },
       key: function (code) {
         var ev = { keyCode: code, prevented: false, preventDefault: function () { this.prevented = true; } };
         on.keydown.forEach(function (fn) { fn(ev); });
@@ -93,6 +96,26 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   atOnce.key(461);
   assert.strictEqual(atOnce.answers(), 1, 'without a key delay, Back dismisses at once');
   console.log('  \u2713 a question without one takes keys at once');
+
+  var ringed = page(question({ keyDelay: 4 }), clock);
+  assert.strictEqual(ringed.els.keys.className, 'on');
+  assert.strictEqual(ringed.els.keysNum.textContent, '4', 'the seconds left, at once');
+  assert.strictEqual(ringed.els.keysRing.style.strokeDashoffset, '138.2', 'an empty ring at first');
+  assert.strictEqual(ringed.els.card.className, 'delayed locked', 'buttons dimmed, and the title keeps clear of the ring');
+  clock.now += 2000;
+  ringed.tick();
+  assert.strictEqual(ringed.els.keysNum.textContent, '2');
+  assert.strictEqual(ringed.els.keysRing.style.strokeDashoffset, '69.1', 'half full');
+  clock.now += 2000;
+  ringed.tick();
+  assert.strictEqual(ringed.els.keys.className, '', 'then the ring goes, with no X: a question is answered');
+  assert.strictEqual(ringed.els.card.className, 'delayed', 'and the buttons light up');
+  assert.strictEqual(ringed.els.keysNum.textContent, '');
+  assert.strictEqual(ringed.els.keysRing.style.strokeDashoffset, '', 'reset, so the next ring starts empty');
+  var plain = page(question({}), clock);
+  assert.strictEqual(plain.els.keys.className, '', 'no ring without a key delay');
+  assert.strictEqual(plain.els.card.className, '');
+  console.log('  \u2713 the key delay fills a ring with the seconds left, with its buttons dimmed until it goes, shown only on a question with one');
 
   console.log('ALL test-ask-page.js assertions passed!');
 }

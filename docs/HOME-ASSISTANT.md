@@ -456,7 +456,7 @@ action:
 ```
 
 ### 8. Ask a question on the TV
-`<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. `keyDelay`, in seconds up to 10, has it ignore the remote for that long after it comes up, so a key pressed for the app behind it neither answers nor dismisses it. Like the other commands, it is refused when control is switched off in `config.json`.
+`<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. `keyDelay`, in seconds up to 10, has it ignore the remote for that long after it comes up, so a key pressed for the app behind it neither answers nor dismisses it. A ring in the card's corner fills up meanwhile and the buttons stay dimmed; then the ring goes. Like the other commands, it is refused when control is switched off in `config.json`.
 
 ![A question over the TV's picture, Turn the lights on?, with Yes focused, No beside it, and the time left as a bar under them](screenshots/ha-question.jpg)
 
