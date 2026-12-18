@@ -523,6 +523,7 @@ function metaWith(perms) {
 test('addon.json permissions are read, and an unknown one needs a newer Glasshouse', function (done) {
   assert.deepEqual(addons.parseManifest(JSON.stringify(withPerms())).permissions, []);
   assert.deepEqual(addons.parseManifest(JSON.stringify(withPerms(['screen', 'screen']))).permissions, ['screen']);
+  assert.deepEqual(addons.parseManifest(JSON.stringify(withPerms(['screenImage', 'screen']))).permissions, ['screen', 'screenImage']);
   assert.ok(/newer version/.test(addons.parseManifest(JSON.stringify(withPerms(['microphone']))).error));
   assert.ok(/could not be read/.test(addons.parseManifest(JSON.stringify(withPerms('screen'))).error));
   done();
@@ -623,11 +624,11 @@ test('the catalog shows an add-on\'s permissions and passes on the owner\'s agre
   var sha = require('crypto').createHash('sha256').update(ipk).digest('hex');
   var entry = { id: 'weather', kind: 'addon', name: 'Weather', description: 'The forecast', author: 'someone', license: 'MIT',
     version: '1.2.0', downloadUrl: 'https://example.com/weather.ipk', sha256: sha, sourceUrl: 'https://example.com/src',
-    permissions: ['screen', 'Bad One'] };
+    permissions: ['screen', 'screenImage', 'Bad One'] };
   var files = catalogWith(ctx, { items: [entry] });
   files['https://example.com/weather.ipk'] = ipk;
   catalog.list({ kind: 'addon', refresh: true }, function (r) {
-    assert.deepEqual(r.items[0].permissions, ['screen']);
+    assert.deepEqual(r.items[0].permissions, ['screen', 'screenImage'], 'shown before installing, camelCase included');
     catalog.installFromCatalog('addon', 'weather', function (r1) {
       assert.strictEqual(r1.needsPermission, true);
       catalog.installFromCatalog('addon', 'weather', function (r2) {

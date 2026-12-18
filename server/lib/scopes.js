@@ -1,16 +1,19 @@
 'use strict';
 /*
- * lib/scopes.js - scopes of the displayed picture, for add-ons with the
- * screen permission (GET /api/addons/scopes): luma waveform, RGB waveform and
- * parade, histogram, vectorscope, and CIE xy and u'v'. Written by @dizzysound
- * for the signal overlay (#2184).
+ * lib/scopes.js - scopes of the displayed picture, for add-ons
+ * (GET /api/addons/scopes): luma waveform, RGB waveform and parade,
+ * histogram, vectorscope, and CIE xy and u'v' with the screen permission, and
+ * false colour and gamut zebra, a value per pixel, with screenImage. Written
+ * by @dizzysound for the signal overlay (#2184).
  *
  * LG's capture service saves the screen as a small BMP (VIDEO method, about
  * 200 ms a capture on a C1, so a few scopes a second at best). The capture is
  * taken after the TV's picture processing, so every scope is "of the
  * displayed picture": 8-bit values as the panel's pipeline hands them over,
- * not the input signal's code values. The file is deleted at once and only
- * counts leave the TV, never a picture: nothing here is a value per pixel.
+ * not the input signal's code values. The file is deleted at once and never
+ * leaves the TV. Only counts do, except for false colour and zebra: a band
+ * or a flag for each of the 160x90 pixels, which outlines what is on the
+ * screen, so they need their own permission (permissionFor).
  * The signal's colorimetry picks the primaries and its HDR type the
  * transfer. On a C1 an HDR10 capture clips highlights (PQ 75 % and 100 %
  * grey both read 254), so HDR readings are approximate: read the shape.
@@ -36,7 +39,9 @@ var UV = 80, UV_U = 0.65, UV_V = 0.6;
 var HIST_BINS = 128;
 var MAX_PANELS = 4;
 // 'overlay' is the RGB waveform with the three traces in one plot; 'histogram' carries luma and R, G, B counts for every way the page draws it.
-var KINDS = ['waveform', 'overlay', 'parade', 'histogram', 'vector', 'cie', 'cieuv'];
+var KINDS = ['waveform', 'overlay', 'parade', 'histogram', 'vector', 'cie', 'cieuv', 'false', 'zebra'];
+// A value per pixel: a still frame, asked for alone, with screenImage.
+var STILL = { 'false': true, zebra: true };
 
 var lunaFn = null;
 var readFile = fs.readFileSync;
@@ -67,6 +72,11 @@ var MATRIX = {
   bt709: [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]],
   p3: [[0.4866, 0.2657, 0.1982], [0.2290, 0.6917, 0.0793], [0, 0.0451, 1.0439]],
   bt2020: [[0.6370, 0.1446, 0.1689], [0.2627, 0.6780, 0.0593], [0, 0.0281, 1.0610]]
+};
+// XYZ to linear BT.709 and P3, for the zebra.
+var FROM_XYZ = {
+  bt709: [[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]],
+  p3: [[2.4935, -0.9314, -0.4027], [-0.8295, 1.7627, 0.0236], [0.0358, -0.0762, 0.9569]]
 };
 var LUMA = { bt709: [0.2126, 0.7152, 0.0722], p3: [0.2126, 0.7152, 0.0722], bt2020: [0.2627, 0.6780, 0.0593] };
 
@@ -232,6 +242,50 @@ function cieUv(rows, table, m) {
   return { w: UV, h: UV, counts: grid, xMax: UV_U, yMax: UV_V, space: 'uv' };
 }
 
+// Edges of the false colour bands, in per cent of the luma range, bottom to top.
+var BAND_EDGES = [2.5, 10, 20, 40, 50, 60, 70, 90, 98];
+
+function bandOf(percent) {
+  for (var i = 0; i < BAND_EDGES.length; i++) if (percent < BAND_EDGES[i]) return i;
+  return BAND_EDGES.length;
+}
+
+// The band follows the capture's own luma code value, for SDR and HDR alike.
+function falseColour(rows, coef) {
+  var out = [];
+  rows.forEach(function (row) {
+    row.forEach(function (p) { out.push(bandOf(lumaOf(coef, p) / 255 * 100)); });
+  });
+  return { w: rows[0].length, h: rows.length, bands: out, edges: BAND_EDGES };
+}
+
+/*
+ * Gamut zebra: 0 inside BT.709, 1 outside it but inside P3, 2 outside P3.
+ * A signal in BT.709 has none outside it; the capture can still carry
+ * clipped values, which show as zeros here.
+ */
+function zebra(rows, hdr, primaries) {
+  var table = linearTable(hdr), m = MATRIX[primaries], out = [], any = 0;
+  var eps = -0.002;
+  rows.forEach(function (row) {
+    row.forEach(function (p) {
+      var xyz = mul(m, table[p[0]], table[p[1]], table[p[2]]);
+      var s = Math.max(xyz[0] + xyz[1] + xyz[2], 1e-9);
+      // Scale to a common level so only the colour decides, not the brightness.
+      var n = [xyz[0] / s, xyz[1] / s, xyz[2] / s];
+      var c = mul(FROM_XYZ.bt709, n[0], n[1], n[2]);
+      var flag = 0;
+      if (c[0] < eps || c[1] < eps || c[2] < eps) {
+        var d = mul(FROM_XYZ.p3, n[0], n[1], n[2]);
+        flag = d[0] < eps || d[1] < eps || d[2] < eps ? 2 : 1;
+      }
+      if (flag) any++;
+      out.push(flag);
+    });
+  });
+  return { w: rows[0].length, h: rows.length, flags: out, outside: any };
+}
+
 function isBlack(rows) {
   for (var y = 0; y < rows.length; y++) {
     for (var x = 0; x < rows[y].length; x++) {
@@ -242,11 +296,11 @@ function isBlack(rows) {
   return true;
 }
 
-// The kinds a multi-scope request names ('waveform,vector'), or null if one is unknown or there are too many.
+// The kinds a multi-scope request names ('waveform,vector'), or null if one is not a live scope or there are too many.
 function kindList(kind) {
   var names = String(kind).split(',');
   if (names.length > MAX_PANELS) return null;
-  for (var i = 0; i < names.length; i++) if (KINDS.indexOf(names[i]) === -1) return null;
+  for (var i = 0; i < names.length; i++) if (KINDS.indexOf(names[i]) === -1 || STILL[names[i]]) return null;
   return names;
 }
 
@@ -266,6 +320,8 @@ function computeOne(kind, rows, signal, primaries, coef) {
   else if (kind === 'vector') out = vector(rows, coef);
   else if (kind === 'cie') out = cie(rows, signal.hdr, primaries);
   else if (kind === 'cieuv') out = cie(rows, signal.hdr, primaries, 'uv');
+  else if (kind === 'false') out = falseColour(rows, coef);
+  else if (kind === 'zebra') out = zebra(rows, signal.hdr, primaries);
   else return null;
   return out;
 }
@@ -332,7 +388,7 @@ function capture(cb) {
 }
 
 /**
- * One scope: cb({ ok, kind, data, at }) or { ok: false, reason }.
+ * One scope: cb({ ok, kind, still, data, at }) or { ok: false, reason }.
  * reason is 'unsupported', 'blocked' (with `busy` naming why), 'bad' or 'failed'.
  * @param {string} kind one of KINDS
  * @param {{hdr: ?string, colorimetry: ?string}} signal
@@ -352,7 +408,7 @@ function read(kind, signal, cb) {
       waiting = null;
       q.forEach(function (w) {
         var data = rows ? compute(w.kind, rows, w.signal) : null;
-        var out = data ? { ok: true, kind: w.kind, data: data, at: nowMs() } :
+        var out = data ? { ok: true, kind: w.kind, still: !!STILL[w.kind], data: data, at: nowMs() } :
           { ok: false, reason: available === false ? 'unsupported' : 'failed' };
         if (w === q[0]) { last = { key: w.kind, out: out }; lastAt = nowMs(); }
         w.cb(out);
@@ -401,10 +457,19 @@ function guard(deps) {
 
 function supported() { return available; }
 
+/*
+ * The add-on permission kind needs: screenImage for false colour and zebra,
+ * a value per pixel; screen for the rest, counts only.
+ */
+function permissionFor(kind) {
+  return STILL[kind] ? 'screenImage' : 'screen';
+}
+
 module.exports = {
   init: init,
   read: read,
   supported: supported,
+  permissionFor: permissionFor,
   guard: guard,
   compute: compute,
   primariesOf: primariesOf,

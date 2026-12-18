@@ -214,6 +214,7 @@ function renderCommunity(kind) {
 // What an add-on's permissions let it do, in the owner's words.
 function addonPermissionText(p) {
   if (p === 'screen') return t('addons.perm.screen', 'Read what is on the screen');
+  if (p === 'screenImage') return t('addons.perm.screenImage', 'See a low-resolution picture of the screen');
   return p;
 }
 

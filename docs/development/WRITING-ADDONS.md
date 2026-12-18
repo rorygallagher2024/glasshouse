@@ -84,7 +84,8 @@ another app reads nothing. The route is told which add-on is asking with
 
 | Permission | What it allows | Shown to the owner as |
 |---|---|---|
-| `screen` | [Scopes](#scopes) of what is on the screen | Read what is on the screen |
+| `screen` | [Scopes](#scopes) of what is on the screen, as counts | Read what is on the screen |
+| `screenImage` | False colour and gamut zebra, a value for each pixel of a 160x90 capture | See a low-resolution picture of the screen |
 
 The owner sees an add-on's permissions on its card in the catalog and on the
 Add-ons tab, and is asked to agree when installing it. An update that adds
@@ -176,25 +177,36 @@ input: an app or Live TV has fewer fields than an HDMI input.
 ### Scopes
 
 `GET /api/addons/scopes?addon=<id>&kind=<kind>` measures what is on the
-screen. It answers only the add-on `<id>`, which must have the `screen`
-permission and have its window on the screen. An add-on drawn over the
+screen. It answers only the add-on `<id>`, which must have the permission the
+`kind` needs and have its window on the screen. An add-on drawn over the
 picture is an overlay web app, with `"defaultWindowType": "overlay"` and
 `"transparent": true` in its `appinfo.json`.
 
-Glasshouse captures the screen at 160x90, counts what it needs and deletes
-the capture, so only counts leave it, never a picture. `kind` is one of
-`waveform` (luma), `overlay` (R, G and B waveforms), `parade`, `histogram`,
-`vector`, `cie` (CIE 1931 xy) or `cieuv` (CIE 1976 u'v'), or up to four of
-them joined by commas, which one capture feeds.
+Glasshouse captures the screen at 160x90, works out the answer and deletes
+the capture. With `screen`, `kind` is one of `waveform` (luma), `overlay`
+(R, G and B waveforms), `parade`, `histogram`, `vector`, `cie` (CIE 1931 xy)
+or `cieuv` (CIE 1976 u'v'), or up to four of them joined by commas, which
+one capture feeds. These are counts, never a picture.
 
-The answer is `{ "ok": true, "kind", "data", "at" }`. `data` holds the
+With `screenImage`, `kind` can also be `false` or `zebra`, each asked for on
+its own. They give a value for every pixel of the capture, row by row from
+the top left, `w` by `h`: `false` a luma band in `bands`, from 0 up to the
+number of `edges` (per cent of the luma range), and `zebra` a flag in
+`flags`, 0 inside BT.709, 1 outside it but inside P3, 2 outside P3, with
+the number outside in `outside`. That outlines what is on the screen, so the
+owner is told so when installing. An add-on that wants both kinds of scope
+names both permissions.
+
+The answer is `{ "ok": true, "kind", "still", "data", "at" }`, where
+`still` is true for `false` and `zebra`. `data` holds the
 counts, with `stats` (peak and average levels), `primaries` and `hdr`; for
 several kinds it is `{ "multi": true, "panels": { kind: ... } }`, and for a
 black screen `{ "black": true }`. Protected video captures black.
 
 A scope is refused with `reason`:
 
-- `permission` (403): not the add-on named, or it is not on the screen;
+- `permission` (403): not the add-on named, it does not have the permission
+  the `kind` needs, or it is not on the screen;
 - `bad` (400): an unknown `kind`;
 - `blocked` (503), with `busy`: PicCap or Hue Sync is capturing, the TV is in
   game mode, or Glasshouse could not check (`unverified`);

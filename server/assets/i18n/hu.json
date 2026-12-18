@@ -5136,5 +5136,6 @@
   "addons.permissions": {"from": "Permissions: {list}", "text": "Engedélyek: {list}"},
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} ezt kéri:\n\n{list}\n\nEzt csak akkor teheti, amikor meg van nyitva a tévén. Telepíted?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "A tévé állapotát nem sikerült beolvasni."},
-  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Ezt csak az ehhez engedéllyel rendelkező bővítmény teheti meg, amíg a képernyőn van."}
+  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Ezt csak az ehhez engedéllyel rendelkező bővítmény teheti meg, amíg a képernyőn van."},
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "A képernyő alacsony felbontású képének látása"}
 }

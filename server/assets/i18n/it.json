@@ -4996,5 +4996,6 @@
   "addons.permissions": {"from": "Permissions: {list}", "text": "Permessi: {list}"},
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} chiede di:\n\n{list}\n\nPuò farlo solo mentre è aperto sul televisore. Installarlo?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Impossibile leggere lo stato del televisore."},
-  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Può farlo solo un componente aggiuntivo con quel permesso, mentre è sullo schermo."}
+  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Può farlo solo un componente aggiuntivo con quel permesso, mentre è sullo schermo."},
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Vedere un’immagine a bassa risoluzione dello schermo"}
 }
