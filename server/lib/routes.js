@@ -280,7 +280,7 @@ function setupPending() {
 
 /*
  * Settings the dashboard is allowed to write. Security-sensitive settings in
- * config.json (port, host, allowControl, allowPower, token) stay file-only:
+ * config.json (port, host, allowControl, allowPower, token, readToken) stay file-only:
  * those decide who may reach this server at all, and a UI that can widen its
  * own exposure defeats the point of setting them. The one exception is host,
  * from the TV itself during setup - see setNetworkAccess. Experimental feature
@@ -1116,12 +1116,19 @@ function send(res, code, body, type) {
 // only on the configured token's length. node 0.12 has no
 // crypto.timingSafeEqual. charCodeAt past the end is NaN, which | and ^ read
 // as 0; the length check catches the difference.
-function tokenMatches(given) {
-  var want = config.token;
+function secretMatches(given, want) {
   if (typeof given !== 'string') return false;
   var diff = given.length ^ want.length;
   for (var i = 0; i < want.length; i++) diff |= given.charCodeAt(i) ^ want.charCodeAt(i);
   return diff === 0;
+}
+
+function tokenMatches(given) {
+  return secretMatches(given, config.token);
+}
+
+function readTokenMatches(given) {
+  return !!config.readToken && secretMatches(given, config.readToken);
 }
 
 // The token from the tvweb_k cookie set on the first ?k= visit, or ''. Any
@@ -1133,6 +1140,15 @@ function cookieToken(req) {
   var m = /(?:^|;\s*)tvweb_k=([^;]+)/.exec(h);
   if (!m) return '';
   try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
+}
+
+// The read token comes as a header or ?k= only. The tvweb_k cookie is set
+// for the main token alone, and monitors send a header.
+function readAuthed(q, req) {
+  if (!config.token || !config.readToken) return false;
+  var bearer = /^Bearer\s+(\S+)$/i.exec((req && req.headers && req.headers.authorization) || '');
+  if (bearer && readTokenMatches(bearer[1])) return true;
+  return !!(q && readTokenMatches(q.k));
 }
 
 function authed(q, req) {
@@ -1165,6 +1181,56 @@ function fromTV(req) {
   var ra = (req && req.connection && req.connection.remoteAddress) ||
            (req && req.socket && req.socket.remoteAddress) || '';
   return ra === '127.0.0.1' || ra === '::1' || ra === '::ffff:127.0.0.1';
+}
+
+// What the read token may GET or HEAD; anything else under /api/ is 403.
+// Exact paths, so a route added later stays closed until it is listed.
+var READ_ROUTES = {
+  // Basic liveness and cached TV state for monitoring.
+  '/api/caps': true,
+  '/api/stats': true,
+  '/api/prometheus/metrics': true,
+  '/api/update': true,
+  '/api/perf': true,
+  '/api/tv-activity': true,
+  '/api/cpu': true,
+  '/api/hdmi': true,
+  '/api/inputs': true,
+  // Read-only audio, frame-rate and panel-health summaries.
+  '/api/audio': true,
+  '/api/game/fps': true,
+  '/api/oledcare': true,
+  // IPTV health counts expose no provider credentials.
+  '/api/iptv/health': true,
+  // These log views are forcibly redacted at the gate.
+  '/api/logs': true,
+  '/api/logs/power-timeouts': true,
+  // Read-only history and screen-time status.
+  '/api/history': true,
+  '/api/screentime': true
+};
+
+// Monitors do not need network identity. Hostnames reverse-resolve addresses;
+// /api/sysinfo stays with the main token too.
+function withoutNetworkIdentity(stats) {
+  if (!stats || typeof stats !== 'object') return stats;
+  var copy = {};
+  for (var key in stats) {
+    if (!Object.prototype.hasOwnProperty.call(stats, key) ||
+        key === 'mac' || key === 'address' || key === 'address6' ||
+        key === 'ssid' || key === 'hostname') continue;
+    copy[key] = stats[key];
+  }
+  if (stats.remote && typeof stats.remote === 'object') {
+    var remote = {};
+    for (var remoteKey in stats.remote) {
+      if (Object.prototype.hasOwnProperty.call(stats.remote, remoteKey) && remoteKey !== 'mac') {
+        remote[remoteKey] = stats.remote[remoteKey];
+      }
+    }
+    copy.remote = remote;
+  }
+  return copy;
 }
 
 /*
@@ -2132,6 +2198,7 @@ function barAsks(u, res) {
 function handleRequest(req, res) {
   var u = parseUrl(req.url);
   var pathname = u.pathname;
+  var readOnly = false;
   /** @type {any} */ (res).glasshouseLang = say.langOf(req);
 
   if (pathname === '/' || pathname === '/index.html') {
@@ -2307,7 +2374,16 @@ function handleRequest(req, res) {
   }
 
   if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
-    return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+    if (!readAuthed(u.query, req)) {
+      return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+    }
+    if ((req.method !== 'GET' && req.method !== 'HEAD') ||
+        !Object.prototype.hasOwnProperty.call(READ_ROUTES, pathname)) {
+      return send(res, 403, JSON.stringify({ ok: false, error: 'read-only token' }));
+    }
+    readOnly = true;
+    // The read token never sees unredacted logs.
+    if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
   }
 
   if (pathname === '/api/caps') {
@@ -2352,7 +2428,25 @@ function handleRequest(req, res) {
     return audioModule.status(function (r) { send(res, 200, JSON.stringify(audioModule.summary(r))); });
   }
   if (pathname === '/api/audio' && audioModule) {
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      function sendAudioResult(result) {
+        if (readOnly && result.sonos && typeof result.sonos === 'object') {
+          // A Sonos id embeds its MAC; network identity stays with the main token.
+          var safeResult = {};
+          for (var resultKey in result) {
+            if (Object.prototype.hasOwnProperty.call(result, resultKey)) safeResult[resultKey] = result[resultKey];
+          }
+          var safeSonos = {};
+          for (var sonosKey in result.sonos) {
+            if (Object.prototype.hasOwnProperty.call(result.sonos, sonosKey) && sonosKey !== 'id') {
+              safeSonos[sonosKey] = result.sonos[sonosKey];
+            }
+          }
+          safeResult.sonos = safeSonos;
+          result = safeResult;
+        }
+        return send(res, 200, JSON.stringify(result));
+      }
       function sendWithSoundSettings(result) {
         lgSettingsModule.collect(['sound', 'hdmi'], function (settings) {
           result.lgSettings = settings.rows;
@@ -2368,13 +2462,13 @@ function handleRequest(req, res) {
             if (!sonosLast || sonosLast.id !== target.id) {
               return readSonos(target, function () {
                 if (sonosLast && sonosLast.id === target.id) result.sonos = sonosLast;
-                send(res, 200, JSON.stringify(result));
+                sendAudioResult(result);
               });
             }
             result.sonos = sonosLast;
             readSonos(target);
           }
-          send(res, 200, JSON.stringify(result));
+          sendAudioResult(result);
         });
       }
       var writable = !!config.allowControl;
@@ -2385,7 +2479,7 @@ function handleRequest(req, res) {
       return audioModule.status(function (r) {
         r.writable = writable;
         if (u.query.with === 'settings') return sendWithSoundSettings(r);
-        send(res, 200, JSON.stringify(r));
+        sendAudioResult(r);
       });
     }
     if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
@@ -3349,7 +3443,7 @@ function handleRequest(req, res) {
     // A rescan only by POST, so a page load never forces one.
     return storageScanModule.query(req.method === 'POST', function (d) { send(res, 200, JSON.stringify(d)); });
   }
-  if (pathname === '/api/tv-activity' && perfHistoryModule && req.method === 'GET') {
+  if (pathname === '/api/tv-activity' && perfHistoryModule && (req.method === 'GET' || req.method === 'HEAD')) {
     return send(res, 200, JSON.stringify(perfHistoryModule.activity()));
   }
   if (pathname === '/api/perf' && perfHistoryModule) {
@@ -4037,7 +4131,9 @@ function handleRequest(req, res) {
           var keyboardUp = keyboardUpFn();
           // Network device scans, Glasshouse's beside LG's Auto device detection: on unless held down.
           var scans = servicesModule && servicesModule.available('iconnectivity') ? !servicesModule.isDisabled('iconnectivity') : undefined;
-          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && u.query.with !== 'settings') return send(res, 200, JSON.stringify(s));
+          if (!pc && !hs && !clockModule && keyboardUp === null && scans === undefined && u.query.with !== 'settings') {
+            return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(s) : s));
+          }
           // Copied, since s is telemetry's cache.
           var copy = {};
           for (var k in s) copy[k] = s[k];
@@ -4047,12 +4143,14 @@ function handleRequest(req, res) {
           if (scans !== undefined) copy.deviceScans = scans;
           // For the Control tab's keyboard box.
           if (keyboardUp !== null) copy.keyboardUp = keyboardUp;
-          if (u.query.with !== 'settings') return send(res, 200, JSON.stringify(copy));
+          if (u.query.with !== 'settings') {
+            return send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
+          }
           // The TV dashboard's System page, which reads one endpoint, also
           // lists the sound and SIMPLINK settings.
           lgSettingsModule.collect(['sound', 'hdmi', 'devices'], function (ls) {
             copy.lgSettings = ls.rows;
-            send(res, 200, JSON.stringify(copy));
+            send(res, 200, JSON.stringify(readOnly ? withoutNetworkIdentity(copy) : copy));
           });
         });
       });
