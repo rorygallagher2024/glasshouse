@@ -4362,6 +4362,22 @@ function foregroundWindows(cb) {
  * its drifting wallpaper kept the web app manager at 34% under the screen
  * saver, which got 2% and stuttered.
  */
+/*
+ * Whether the remote's wheel, as remotebuttons reads it, goes to the page
+ * (/api/home/wheel). To Home's view where the pointer is off or a launcher is
+ * chosen, as the browser's own wheel events serve the pointer otherwise. To
+ * the Glasshouse IPTV app (com.tvweb.iptv) whatever the pointer: a B8 (webOS
+ * 4.4.3) gave its page no wheel events while the pointer was hidden, so the
+ * wheel did not move the guide there.
+ */
+function wheelActive() {
+  if (!powerActive) return false;
+  if (foreground === IPTV_APP) {
+    return powerState !== 'Screen Saver' && !(screensaversModule && screensaversModule.launchedShowing());
+  }
+  return viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered();
+}
+
 function viewCovered(saverActive) {
   if (powerState === 'Screen Saver') return true;
   // The dashboard's manual start fallback launches the saver app directly.
@@ -5758,7 +5774,7 @@ module.exports = {
   setNewsFeeds: setNewsFeeds,
 
   viewInFront: viewInFront,
-  wheelActive: function () { return powerActive && viewInFront() && (!config.showPointer || launcherChosenFn()) && !viewCovered(); },
+  wheelActive: wheelActive,
   barOpened: barOpened,
   reopenAfterCompositor: reopenAfterCompositor,
   playChannel: playChannel,

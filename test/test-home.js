@@ -4519,6 +4519,22 @@ step('the pointer is on until switched off, takes only true or false, and is sav
   });
 });
 
+// The Glasshouse IPTV app's guide: the wheel goes to it whatever the pointer, with Home off too.
+step('the remote\'s wheel goes to the Glasshouse IPTV app with the pointer on and Home off, and not under the screen saver', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().showPointer, true);
+  assert.strictEqual(home.enabled(), false);
+  foreground('com.webos.app.hdmi1');
+  assert.strictEqual(home.wheelActive(), false, 'not to an input');
+  foreground('com.tvweb.iptv');
+  assert.strictEqual(home.wheelActive(), true, 'to the IPTV app');
+  powerState('Screen Saver');
+  assert.strictEqual(home.wheelActive(), false, 'not under the screen saver');
+  powerState('Active');
+  assert.strictEqual(home.wheelActive(), true);
+  done();
+});
+
 step('the clock shows until switched off, the rows sit along the bottom only when switched on, and both are saved', function (done) {
   start(null);
   var l = home.layout();
