@@ -323,7 +323,8 @@ network, and a folder added is listed and its pictures fetched over HTTP from
 that server, on the local network only. Nothing about the TV is sent
 beyond the request itself. The next one or two are kept in
 `/var/lib/tvweb/art-cache`, and the owner's own pictures in
-`/var/lib/tvweb/art-pictures`.
+`/var/lib/tvweb/art-pictures`, each one's label, where it has one, beside it
+as `<id>.json`.
 
 With an app's DNS set to a DNS-over-HTTPS address on the Apps tab, the server
 answers DNS on `127.0.53.1` upwards, port 53 over UDP and TCP, reachable only

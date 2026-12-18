@@ -2614,7 +2614,7 @@ function handleRequest(req, res) {
     }
     if (pathname === '/api/art/upload') {
       if (!postGuard(req, res, 'image/jpeg', true)) return;
-      return artModule.upload(req, function (r) {
+      return artModule.upload(req, String(u.query && u.query.name || ''), function (r) {
         if (!r.ok) return refuseUpload(req, res, r.error, r.status || 400);
         send(res, 200, JSON.stringify(r));
       });
@@ -2628,6 +2628,7 @@ function handleRequest(req, res) {
       if (body && typeof body.removeFolder === 'string') return artModule.removeFolder(body.removeFolder, done);
       if (body && typeof body.go === 'string') return artModule.go(body.go, done);
       if (body && typeof body.remove === 'string') return artModule.remove(body.remove, done);
+      if (body && body.label && typeof body.label === 'object') return artModule.setLabel(String(body.label.id || ''), body.label, done);
       artModule.save(body && body.settings, done);
     }, 4096);
   }

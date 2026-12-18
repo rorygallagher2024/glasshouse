@@ -17111,6 +17111,34 @@
     "text": "Naslov, autor i poreklo, tokom 20 sekundi nakon svake promene, sve vreme ili uopšte ne. Navođenje autora koje zahteva licenca slike ostaje na ekranu u svakom slučaju.",
     "from": "The title, who made it and where it is from, for 20 seconds after each change, all the time, or not at all. A credit that a picture’s licence asks for stays on screen either way."
   },
+  "ss.art.namesTitle": {
+    "text": "Oznake iz naziva datoteka",
+    "from": "Labels from file names"
+  },
+  "ss.art.namesDesc": {
+    "text": "Slike dodate od sada uzimaju naslov iz naziva datoteke, a iz naziva poput „Vincent van Gogh - The Starry Night, 1889“ i autora i datum. Za fotografije sa kamere ostavite isključeno.",
+    "from": "Pictures added from now on take their title from the file’s name, and their artist and date too from a name such as “Vincent van Gogh - The Starry Night, 1889”. Leave it off for camera photos."
+  },
+  "ss.art.labelOf": {
+    "text": "Oznaka slike {n}",
+    "from": "Label of picture {n}"
+  },
+  "ss.art.labelName": {
+    "text": "Naslov",
+    "from": "Title"
+  },
+  "ss.art.labelArtist": {
+    "text": "Autor",
+    "from": "Artist"
+  },
+  "ss.art.labelDate": {
+    "text": "Datum",
+    "from": "Date"
+  },
+  "ss.art.labelHint": {
+    "text": "Svako polje je opciono. Slika bez njih se prikazuje bez oznake.",
+    "from": "Each is optional. A picture with none shows no label."
+  },
   "ss.art.labelTitle": {
     "text": "Oznaka",
     "from": "Label"
