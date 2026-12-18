@@ -3800,6 +3800,25 @@ function setStartOnHome(body, cb) {
  * not its place yet, as early in a cold start; off: Start on Glasshouse Home
  * is not on, and the input is being taken away.
  */
+/*
+ * Before Glasshouse restarts the TV (the dashboard's Restart): a restart is
+ * no switch-off, so the Home input is made the last input here too, or the TV
+ * comes back on whatever input was in front. cb() either way, within
+ * KEEP_INPUT_MS, as the restart goes ahead regardless.
+ */
+var KEEP_INPUT_MS = 3000;
+function beforeRestart(cb) {
+  var done = false;
+  function finish() { if (!done) { done = true; cb(); } }
+  if (!homeInputWanted() || !homeInput.added()) return finish();
+  var timer = setTimeout(finish, KEEP_INPUT_MS);
+  homeInput.keepLast(function (kept) {
+    clearTimeout(timer);
+    if (!kept) console.error('home: the TV would not make Glasshouse Home its last input before restarting');
+    finish();
+  });
+}
+
 function openFromInput(cb) {
   if (!homeInputWanted()) return cb({ ok: false, off: true });
   if (!isHomeInPlace()) return cb({ ok: true, wait: true });
@@ -5982,7 +6001,8 @@ module.exports = {
   syncAutoLaunch: syncLgAutoLaunch,
   setStartOnHome: setStartOnHome,
   launcherChanged: launcherChanged,
-  openFromInput: openFromInput
+  openFromInput: openFromInput,
+  beforeRestart: beforeRestart
 };
 
 // tvwebctl restore-glasshouse-home: no server running, so luna is found here.

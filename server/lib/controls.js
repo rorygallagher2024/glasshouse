@@ -1410,9 +1410,13 @@ function doControl(action, value, cb, verifyRouting) {
     case 'reboot':
       if (!config.allowPower) return cb({ ok: false, error: msg('srv.powerOff', 'power actions disabled (set allowPower)') });
       cb({ ok: true, note: 'rebooting' });
-      return setTimeout(function () {
-        execFile('/bin/sh', ['-c', 'sync; /sbin/reboot'], function () {});
-      }, 400);
+      // With Start on Glasshouse Home, the TV comes back on the Home input.
+      var ready = homeModule && homeModule.beforeRestart ? homeModule.beforeRestart : function (next) { next(); };
+      return ready(function () {
+        setTimeout(function () {
+          execFile('/bin/sh', ['-c', 'sync; /sbin/reboot'], function () {});
+        }, 400);
+      });
 
     case 'refresherSchedule':
       return oled.requestClearPanelNoise('schedule', cb);
