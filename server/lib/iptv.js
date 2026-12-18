@@ -3068,7 +3068,8 @@ function lease(on, full, open, radio) {
   if (holdRadio) radioSound.start(); else radioSound.stop();
   timeshift.leased(leaseUntil);
   if (!on) pump();
-  return { ok: true, until: leaseUntil };
+  // The player reads the lineup again when its revision has moved.
+  return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };
 }
 
 /*

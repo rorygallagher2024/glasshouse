@@ -2977,6 +2977,7 @@
  "home.tv.recFull": {"from": "There can be {n} recordings at most", "text": "Legfeljebb {n} felvétel lehet"},
  "home.tv.recLong": {"from": "Longer than eight hours", "text": "Nyolc óránál hosszabb"},
  "home.tv.recNoChannel": {"from": "Its channel is no longer in the lineup", "text": "A csatornája már nincs a csatornalistában"},
+ "home.tv.channelGone": {"from": "This channel is no longer in the lineup", "text": "Ez a csatorna már nincs a csatornalistában"},
  "home.tv.recNoStick": {"from": "No USB stick with room: plug one in, FAT32 or exFAT, with 1 GB free", "text": "Nincs USB-meghajtó szabad hellyel: csatlakoztasson egyet, FAT32 vagy exFAT, 1 GB szabad hellyel"},
  "home.tv.recNow": {"from": "Recording to the USB stick, to the programme’s end", "text": "Felvétel az USB-meghajtóra, a műsor végéig"},
  "home.tv.recOff": {"from": "It will not be recorded", "text": "Nem lesz felvéve"},
