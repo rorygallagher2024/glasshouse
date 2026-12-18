@@ -1076,7 +1076,7 @@ async function visitHomeHaRow(browser, base, problems) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     page.on('pageerror', e => fail(e.message));
     const layout = { rows: ['app', 'ha'], order: { app: [], ha: [] }, hidden: { app: [], ha: [] },
-      hiddenRows: [], channels: [], hintSeen: true, searchHintSeen: true, haRow };
+      hiddenRows: [], channels: [], hintSeen: true, searchHintSeen: true, haRow, view: showHints ? 'standard' : 'alternative' };
     let pct = 40, swOn = false;
     const acts = [];
     await page.route('**/api/home/**', route => {
@@ -1093,7 +1093,7 @@ async function visitHomeHaRow(browser, base, problems) {
       if (p.endsWith('/state')) {
         return route.fulfill({ json: { ok: true, configured: true, showHints, tiles: [
           { id: 'switch.kettle', domain: 'switch', label: 'Kettle', state: swOn ? 'on' : 'off', active: swOn, adjustable: false, pct: null, valueText: swOn ? 'On' : 'Off', subText: '' },
-          { id: 'light.desk', domain: 'light', label: 'Desk', state: 'on', active: true, adjustable: true, pct, valueText: pct + '%', subText: '' },
+          { id: 'light.desk', domain: 'light', label: 'Desk', state: 'on', active: true, adjustable: true, pct, valueText: pct + '%', subText: 'Warm white' },
           { id: 'scene.movie', domain: 'scene', label: 'Movie Time', state: 'scening', active: false, adjustable: false, pct: null, valueText: 'Activate', subText: '' }
         ] } });
       }
@@ -1117,6 +1117,23 @@ async function visitHomeHaRow(browser, base, problems) {
     return { page, acts };
   };
 
+  async function checkRow(page) {
+    const fits = await page.evaluate(() => {
+      const tiles = Array.from(document.querySelectorAll('.tile.ha'));
+      const top = (tile, selector) => tile.querySelector(selector).offsetTop;
+      const light = document.querySelector('.tile.ha.dom-light');
+      return tiles.every(tile => top(tile, '.ha-nm') === top(light, '.ha-nm') &&
+        top(tile, '.ha-val') === top(light, '.ha-val')) &&
+        light.querySelector('.ha-sub').getBoundingClientRect().bottom < light.querySelector('.ha-meter').getBoundingClientRect().top;
+    });
+    const rounded = await page.locator('.tile.ha.focus').evaluate(tile => {
+      const style = getComputedStyle(tile);
+      return style.outlineStyle === 'none' && style.boxShadow !== 'none' && parseFloat(style.borderRadius) > 0;
+    });
+    if (!rounded) fail('Home Assistant focus should follow the rounded corners on older TVs');
+    if (!fits) fail('names and readings should align with room for a second line above the meter');
+  }
+
   let ctx = await runCase(false, true);
   try {
     const visibleOff = await ctx.page.evaluate(() => getComputedStyle(document.querySelector('.row[data-key="ha"]')).display);
@@ -1129,6 +1146,7 @@ async function visitHomeHaRow(browser, base, problems) {
     await page.waitForFunction(() => document.querySelectorAll('.row[data-key="ha"] .tile.ha').length === 3);
     await page.keyboard.press('ArrowDown');
     await page.waitForFunction(() => document.querySelector('.row.active') && document.querySelector('.row.active').getAttribute('data-key') === 'ha');
+    await checkRow(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.tile.ha.focus .ha-val').textContent === 'On');
     await page.keyboard.press('ArrowRight');
@@ -1149,6 +1167,9 @@ async function visitHomeHaRow(browser, base, problems) {
   ctx = await runCase(true, true, false);
   try {
     await ctx.page.waitForFunction(() => document.querySelectorAll('.row[data-key="ha"] .tile.ha').length === 3);
+    await ctx.page.keyboard.press('ArrowDown');
+    await ctx.page.waitForSelector('.tile.ha.focus');
+    await checkRow(ctx.page);
     const haHead = await ctx.page.textContent('.row[data-key="ha"] h2');
     if (haHead.indexOf('Ch +/-') !== -1) fail('expected no Ch +/- hint when showHints=false, got ' + haHead);
   } finally { await ctx.page.close(); }
@@ -2264,7 +2285,7 @@ async function visitHomeScrolling(browser, base, problems) {
       const track = tile.closest('.track');
       return Number(getComputedStyle(tile).opacity) * Number(getComputedStyle(track).opacity);
     });
-    if (Math.abs(dimmed - 0.58) > 0.001) problems.push('Home: scrolling changed the brightness of inactive apps');
+    if (Math.abs(dimmed - 0.85) > 0.001) problems.push('Home: scrolling changed the brightness of inactive apps');
     if (!await page.locator('.row[data-key="dev"] .tile.focus').count()) problems.push('Home: wheel down missed Inputs');
     await notch(-1);
     if (!await page.locator('.row[data-key="app"] .tile.focus').count()) problems.push('Home: wheel up missed Apps');
@@ -2470,6 +2491,9 @@ async function visitHomeGuide(browser, base, problems) {
     await page.clock.install({ time: start + 600000 });
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('.ch .bar i');
+    const clearance = await page.locator('.ch .next').evaluate(next =>
+      next.closest('.ch').getBoundingClientRect().bottom - next.getBoundingClientRect().bottom);
+    if (clearance < 10) problems.push('Home guide: next programme too close to the bottom edge');
     const first = await page.evaluate(() => { window.bar = document.querySelector('.ch .bar i'); return window.bar.style.width; });
     if (first !== '16.7%') problems.push('Home guide: ten minutes into an hour showed as ' + first);
     await page.clock.fastForward(60000);
@@ -3071,6 +3095,15 @@ async function visitHomeUpDown(browser, base, problems) {
   try {
     await page.goto(base + '/assets/home.html');
     await page.waitForSelector('#rows .tile.focus');
+    const aligned = await page.evaluate(() => {
+      const inputs = document.querySelectorAll('#rows .tile.dev');
+      const left = el => el.getBoundingClientRect().left;
+      const stage = document.querySelector('#stage').getBoundingClientRect();
+      return inputs.length === 4 && inputs[3].getBoundingClientRect().right <= stage.right - (left(inputs[0]) - stage.left) + 1 &&
+        Array.from(inputs).every(tile => left(tile.querySelector('.nm')) === left(tile.querySelector('.path')) &&
+          left(tile.querySelector('.nm')) === left(tile.querySelector('.st')));
+    });
+    if (!aligned) problems.push('Home inputs: four aligned HDMI tiles should fit inside the row margins');
     // Remembered in the input row: its first tile.
     await press('ArrowDown');
     await press('ArrowUp');
@@ -3696,6 +3729,20 @@ async function visitHomeLauncher(browser, base, problems) {
     }
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(body) });
   });
+  let downloads = 0, requests = 0;
+  await context.route('**/api/community**', async route => {
+    requests++;
+    const request = route.request();
+    if (request.method() === 'GET') return route.fulfill({ json: { ok: true, writable: true, items: [] } });
+    const data = request.postDataJSON();
+    if (new URL(request.url()).pathname !== '/api/community/install' || data.kind !== 'launcher' || data.id !== 'prism-3d') {
+      problems.push('Home launcher: unexpected download ' + request.url());
+    }
+    if (++downloads === 1) return route.fulfill({ json: { ok: false, error: 'Test download failed' } });
+    kept.push({ id: 'community-prism-3d', title: 'Prism 3D', source: 'community', version: '1.0.0',
+      sourceUrl: 'https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/prism-3d' });
+    await route.fulfill({ json: { ok: true } });
+  });
   const keptRow = title => page.locator('#home-launchers .prot-row', { hasText: title });
   const stateNames = re => page.waitForFunction(r => new RegExp(r).test(document.getElementById('home-state-desc').textContent), re.source);
   const marked = async id => /\bon\b/.test(await page.locator('#' + id).getAttribute('class'));
@@ -3707,8 +3754,19 @@ async function visitHomeLauncher(browser, base, problems) {
     });
     // Those shown: Glasshouse Bar is offered only where the input bar is.
     const names = await page.locator('#home-mode-btns button:not([hidden]) .ss-name').allTextContents();
-    if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Custom') problems.push('Home launcher: the choices read ' + names.join());
+    if (names.join() !== 'LG Home,Glasshouse Home,Glasshouse Minimal,Prism 3D,Solstice,Meridian,Custom') problems.push('Home launcher: the choices read ' + names.join());
     if (await page.locator('#home-launcher').isVisible()) problems.push('Home launcher: Custom\'s settings showed with Glasshouse Home chosen');
+    if (requests) problems.push('Home launcher: opening the picker fetched the catalogue without installed launchers');
+    const download = page.locator('[data-home-download="prism-3d"]');
+    await download.click();
+    await page.locator('#err', { hasText: 'Test download failed' }).waitFor();
+    await download.click();
+    const prism = page.locator('[data-home-launcher="community-prism-3d"]:enabled');
+    await prism.waitFor();
+    if (!/Official · v1.0.0/.test(await prism.innerText())) problems.push('Home launcher: missing official label or version after download');
+    if (downloads !== 2 || sent.length || !await marked('home-switch') || await page.locator('#home-mode-btns .ss-name', { hasText: 'Prism 3D' }).count() !== 1) {
+      problems.push('Home launcher: retry should install one Prism 3D card and keep Glasshouse Home selected');
+    }
     // Custom with none set up opens its settings, and chooses nothing.
     await page.locator('#home-mode-launcher').click();
     await page.locator('#home-launcher').waitFor();

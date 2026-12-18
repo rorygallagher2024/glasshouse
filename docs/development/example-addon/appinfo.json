@@ -1,0 +1,12 @@
+{
+  "id": "com.tvweb.addon.glance",
+  "version": "1.0.0",
+  "vendor": "Glasshouse example",
+  "type": "web",
+  "main": "index.html",
+  "title": "TV at a Glance",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

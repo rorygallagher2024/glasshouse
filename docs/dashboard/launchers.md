@@ -4,7 +4,11 @@ The **Home** tab chooses what opens when you press **Home** (or **Back** at the 
 
 ## Choose your launcher
 
-Preview cards on the **Home** tab's **Launchers** sub-tab switch between the built-in launchers, any installed community launchers, and your own custom launcher on a single click:
+Go to **Home → Launchers** and select a card to switch launchers.
+
+**Prism 3D**, **Solstice** and **Meridian** are official Glasshouse launchers available as optional downloads. Select **Download** to install one without changing the current launcher. Select its card again to use it. Open **Community** to update or remove it.
+
+![Official launcher downloads under Choose your launcher](../screenshots/official-launchers.jpg)
 
 | Launcher | How it works | Availability |
 | :--- | :--- | :--- |
@@ -12,6 +16,9 @@ Preview cards on the **Home** tab's **Launchers** sub-tab switch between the bui
 | **[Glasshouse Home](home.md#what-is-on-screen)** | Full-featured replacement with live preview, wallpapers, clock, weather, Home Assistant controls, IPTV guide, and customisable rows for Apps, Recommended, Inputs, and Channels. | Every webOS version; [untried versions](../tested-tvs.md#launchers-and-overlays-by-webos-version) show a warning |
 | **[Glasshouse Minimal](#glasshouse-minimal)** | Distraction-free two-column text list of your apps and inputs plus a pixel-shifting clock on pure black. | Same as Glasshouse Home |
 | **[Glasshouse Bar](#glasshouse-bar)** | An overlay row along the bottom of the screen over whatever is playing, with your apps, inputs, and optional Home Assistant controls, keeping LG's Home in place underneath. | webOS 4–10, and 11 on a TV Glasshouse lists |
+| **Prism 3D** | Browse apps on a rotating gallery of glass tiles. | Download, requires WebGL 1 |
+| **Solstice** | A floating dock over a lake at sunset. | Download |
+| **Meridian** | A globe that turns as you browse. | Download |
 | **Installed community launchers** | Third-party launchers installed from the **Community** sub-tab appear directly alongside the built-ins as selectable cards. | Same as Glasshouse Home (filtered by `requires`) |
 | **[Custom](#custom-launcher)** | Replaces LG's Home with an uploaded `.ipk`/`.zip`/`.html` app or a full-screen web URL (such as Home Assistant). | Same as Glasshouse Home |
 

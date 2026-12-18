@@ -822,22 +822,49 @@ function renderHome() {
   if (modeGrid && customBtn) {
     modeGrid.querySelectorAll('.home-comm-card').forEach(n => n.remove());
     const commLaunchers = unavailable ? [] : homeLaunchersKept().filter(l => l.id.indexOf('community-') === 0);
-    commLaunchers.forEach(l => {
+    const official = [
+      { id: 'community-prism-3d', title: 'Prism 3D', description: t('home.prismDesc', 'A 3D gallery of glass tiles. Requires WebGL 1.') },
+      { id: 'community-solstice', title: 'Solstice', description: t('home.solsticeDesc', 'A floating dock over a lake at sunset.') },
+      { id: 'community-meridian', title: 'Meridian', description: t('home.meridianDesc', 'A globe that turns as you browse.') }
+    ];
+    const installed = new Map(commLaunchers.map(l => [l.id, l]));
+    if (!unavailable) official.forEach(info => {
+      const local = installed.get(info.id);
+      // Older URL installs could share an official ID. Keep their own title and artwork.
+      const source = 'https://github.com/rorygallagher2024/glasshouse-catalog/tree/main/packages/launchers/' + info.id.slice('community-'.length);
+      if (!local || local.sourceUrl === source) {
+        addCard(local, info);
+        installed.delete(info.id);
+      }
+    });
+    installed.forEach(l => addCard(l));
+
+    function addCard(local, officialInfo) {
+      const l = officialInfo || local;
+      const download = !local;
       const slug = l.id.slice('community-'.length);
       const cached = homeCommCache[slug] || {};
-      const prev = l.preview || cached.previewUrl || '';
+      const prev = officialInfo ? '/assets/launcher-previews/' + slug + '.webp' : l.preview || cached.previewUrl || '';
       const desc = l.description || cached.description || t('home.communityCardFallback', 'Installed community launcher.');
       const upd = cached.updateVersion || '';
       const metaParts = [];
-      if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
-      if (l.version) metaParts.push('v' + l.version);
+      if (officialInfo) metaParts.push(t('home.official', 'Official'));
+      else if (l.author) metaParts.push(t('ss.by', 'by {author}', { author: l.author }));
+      if (local && local.version) metaParts.push('v' + local.version);
       const on = chosenId === l.id;
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'ss-card home-comm-card' + (on ? ' on' : '');
-      card.setAttribute('data-home-launcher', l.id);
       card.disabled = cardBusy;
-      card.onclick = () => homeLauncherUse(l.id);
+      if (download) {
+        card.dataset.homeDownload = slug;
+        card.onclick = () => communityInstall('launcher', slug, true);
+      } else {
+        card.dataset.homeLauncher = l.id;
+        card.onclick = () => homeLauncherUse(l.id);
+      }
+      const action = download ? (commState.launcher.installing === slug
+        ? t('community.installing', 'Installing…') : t('home.download', 'Download')) : '';
       const fallbackSvg = typeof galleryFallbackSvg === 'function' ? galleryFallbackSvg() : '';
       card.innerHTML = `<div class="ss-thumb">
           ${prev ? `<img class="ss-preview" src="${esc(prev)}" alt="" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false;">` : ''}
@@ -848,10 +875,11 @@ function renderHome() {
         <div class="ss-card-body">
           <div class="ss-name">${esc(l.title)}</div>
           <div class="ss-desc">${esc(desc)}</div>
-          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}</div>` : ''}
+          ${metaParts.length ? `<div class="ss-meta">${esc(metaParts.join(' · '))}
+            ${action ? `<strong><span aria-hidden="true">↓</span> ${esc(action)}</strong>` : ''}</div>` : ''}
         </div>`;
       modeGrid.insertBefore(card, customBtn);
-    });
+    }
     if (!homeCommAutoChecked && commLaunchers.length > 0 && typeof commState === 'object' && commState.launcher && !commState.launcher.loaded && !commState.launcher.busy && typeof loadCommunity === 'function') {
       homeCommAutoChecked = true;
       loadCommunity('launcher', false);

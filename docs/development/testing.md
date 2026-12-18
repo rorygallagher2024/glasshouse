@@ -214,7 +214,7 @@ shows the Picture tab.
 | [`check-entities.py`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L57-L58) | A Home Assistant entity reading a field the TV's telemetry does not have, checked against a B8's real telemetry. A field read with a fallback (`else`, or `or` another field) may be absent. |
 | [`check-upgrade.js`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L61-L62) | A release the updater already installed on a TV would refuse. The updaters of the latest release and the oldest still in use install the change in place, from a local copy, as a TV does when it updates; 0.82.0 and 0.82.1 could not be installed that way (#586). |
 | [`Package build`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L65-L77) | The Homebrew Channel `.ipk` still builds, and passes the Homebrew Channel's own compatibility check for webOS 2.2 and later, the oldest confirmed (a 49LF632V). |
-| [`Unit tests`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L81-L146) | Each part of the server, and one suite that starts the whole server against a fake TV and MQTT broker, with a TV that answers, one that answers late, wrongly or not at all, MQTT disabled, and a Glasshouse Home file missing, and checking the dashboard keeps answering and telemetry keeps flowing. |
+| [`Unit tests`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L89-L136) | Each part of the server, and one suite that starts the whole server against a fake TV and MQTT broker, with a TV that answers, one that answers late, wrongly or not at all, MQTT disabled, and a Glasshouse Home file missing, and checking the dashboard keeps answering and telemetry keeps flowing. |
 
 No unit test runs a TV's own commands on the computer it runs on. A module
 that restarts LG's services, such as `apps.js` and `samrescan.js`, takes the
@@ -225,10 +225,10 @@ Linux computer for a password and could end a Mac's own processes (#918).
 ## On each supported TV's node
 
 The unit tests run on node 0.10 (webOS 2, a 49LF632V), 0.12 (webOS 4, the B8), 8.12 (webOS 6), 16
-(webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L81-L146). A computer's node
+(webOS 9, the C2), 20 and 24, each in parallel in the [`tv-node` job](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/checks.yml#L89-L136). A computer's node
 accepts calls an older one lacks.
 
-Now and then a unit-test job's runner stops answering: the job is cancelled at 10 minutes and GitHub keeps no log of it. So while the tests run, `scripts/ci-heartbeat.sh` copies run-all's status line, which run-all writes to `RUN_ALL_STATUS` at each suite's start and finish, into a check run of its own on the commit, "Test heartbeat (Node …)", at most every 10 s, which keeps it to about 35 API calls a run. It is created finished, as neutral, so it never shows as pending, and its title is the last status posted, with the machine's process count, load and free memory, and the time and a link to the run in its summary. For a job that froze, that names the suites running when it did. A pull request from a fork has no token to post it with, and runs without. The heartbeats of the runners that froze last showed `tvwebctl` running, beside `server-boot` or on its own. That suite drives the real watchdog, which finds what to stop by pid file and by pattern across every process it can see, so CI leaves it out of run-all (`TEST_SKIP=tvwebctl`) and runs it in a step of its own, in a process namespace (`unshare --pid --mount-proc`) where it sees and can stop only its own processes. Its release of LG's Home is a stub there (`TVWEB_RELEASE`), so the runner never runs the TV's. The step runs as root, which the runner cannot stop at the job's time limit, so `timeout` ends the suite after 150 s and lists the processes left with what each waits on, and each `tvwebctl` command it runs fails it after 30 s.
+Now and then a unit-test job's runner used to stop answering: the job was cancelled at 10 minutes and GitHub kept no log of it. The last of those runners showed `tvwebctl` running, beside `server-boot` or on its own. That suite drives the real watchdog, which finds what to stop by pid file and by pattern across every process it can see, so CI leaves it out of run-all (`TEST_SKIP=tvwebctl`) and runs it in a step of its own, in a process namespace (`unshare --pid --mount-proc`) where it sees and can stop only its own processes. Its release of LG's Home is a stub there (`TVWEB_RELEASE`), so the runner never runs the TV's. The step runs as root, which the runner cannot stop at the job's time limit, so `timeout` ends the suite after 150 s and lists the processes left with what each waits on, and each `tvwebctl` command it runs fails it after 30 s.
 
 So the tests run on node 0.10 as well, and use none of what it lacks: no
 `execSync`, `spawnSync`, `fs.mkdtempSync`, zlib's sync calls or `Buffer#equals`
@@ -271,7 +271,7 @@ before its first read.
 
 `test-saver-manifests.js` reads screen saver folders, checks that brightness keeps the Bright and Dim levels at 100% and 65% with a layer between and below, the order and ids, a folder with something wrong listed with the reason, staging, the stats and audio addresses (with tokens kept to built-ins), translated names, migrating retired built-ins like Music highway, and what one added on the TV does past the screen. An installed homebrew app's screen saver is listed from its app, by either file name, with the same checks, an app without one is left out, only its QML is staged, and one whose app has gone counts as LG's.
 
-`test-catalog.js` checks fetching and caching the community catalog, SHA-256 verification and mismatch rejection, installing and updating screen savers and No Signal screens (`user-<id>`, including single-folder ZIP stripping and QML checks), installing custom launchers under `community-*` IDs, installing unlisted GitHub/archive links gated by sideloading, rejecting and flagging `revoked` entries, and removing installed add-ons cleanly.
+`test-catalog.js` checks fetching and caching the community catalog, SHA-256 verification and mismatch rejection, installing and updating screen savers and No Signal screens (`user-<id>`, including single-folder ZIP stripping and QML checks), installing custom launchers under `community-*` IDs, installing unlisted GitHub/archive links gated by sideloading, rejecting and flagging `revoked` entries, and removing installed add-ons cleanly. It checks that extra catalogs and direct downloads cannot claim official launcher IDs.
 
 `test-homeassistant.js` checks `/api/homeassistant`, the one answer a screen saver gets for all the values it declares: that it takes the token every other read takes, that it reads each declared entity once and answers with only those, under the saver's own short names and with no calendar, that the staged QML is handed the single address with the token and no placeholder is left, that a saver which declares nothing is served nothing without asking Home Assistant again, and that an API switched off is reported as unconfigured rather than retried.
 
@@ -513,6 +513,12 @@ The dashboard check needs Playwright and its browser:
 npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
+
+The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
+
+The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
+
+The Home launcher check simulates a failed Prism 3D download and a retry. The picker must show the error, keep the current launcher selected and show just one Prism 3D card after installation. Opening the picker with no community launchers installed must make no catalogue request.
 
 The web dashboard check moves the pointer over disabled buttons and presses them. Their colours and position must stay fixed, the row underneath must receive no click, and enabled buttons must still respond to hover.
 
@@ -1031,7 +1037,9 @@ before closing each page, so pending stats replies cannot outlive the page.
 
 `test-screenshots.js` checks the capture payload, timestamp filename, notices, legacy-service fallback and clearing images after an in-flight capture. Retention checks cover immediate oldest-first deletion after a capture, overlapping writes and scans, budget fallback, keeping the newest capture even above the budget, and preservation of unrelated files.
 
-`test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels.
+`test-remotekeys.js` checks stored screenshot assignments, lookup from the existing evdev codes and LG key table, and removal when switched off. The remote-button tests feed the same Blue code from IR, Magic Remote and paired network devices and check that only the physical key-downs reach capture. `test-remotekeys-ui.js` checks the visible and accessible labels, including an add-on action's label in the page's language.
+
+`test-remotekeys-addons.js` checks the Open add-on choice: each installed add-on and each declared action offered, and the add-on's app not offered on its own; the filter launching the app with the action as its parameters once per press; an add-on not installed, an undeclared action or the bare app refused; and a key set to a revoked or removed add-on left to LG, read back as not set, and acting again once the add-on is back.
 
 `test-screenshots-api.js` exercises the HTTP routes with header authentication, listing order, private PNG reads, refused capture requests, individual deletion, clearing all and read-only access. It checks the JSON and Origin guards, unauthenticated network requests, traversal, symlinks, directories and empty files. Replacing a pathname after opening still serves the original bytes; disconnecting before streaming closes the descriptor. Clear-all checks cover partial failure, retry, an empty gallery and preservation of unrelated files, symlinks and directories. The server boot test confirms that the screenshot module is wired into the running process. The fake TV redirects `/tmp` under its fixture root so cleanup cannot delete host files.
 
