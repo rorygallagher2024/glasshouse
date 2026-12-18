@@ -2415,8 +2415,9 @@ button.tools-jump:where(:enabled):active{background:var(--w80)}
 .rk-name{display:flex;align-items:center;gap:8px;font:500 var(--h-grp) 'Manrope';letter-spacing:.12em;text-transform:uppercase;color:var(--w60)}
 .rk-key.rk-changed .rk-name{color:var(--w80)}
 .rk-dot{width:10px;height:10px;border-radius:50%;flex:none}
-.rk-does{display:flex;align-items:center;gap:10px;min-width:0;font:400 15px 'Manrope';color:var(--w100)}
+.rk-does{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;font:400 15px 'Manrope';color:var(--w100)}
 .rk-does span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-does span.rk-addon-name{white-space:normal;overflow-wrap:anywhere}
 .rk-lg{color:var(--w50)}
 .rk-none{font-size:17px;line-height:1}
 .rk-ico{width:24px;height:24px;border-radius:var(--r-sm);object-fit:contain;background:var(--w06);flex:none}

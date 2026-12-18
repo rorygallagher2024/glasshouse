@@ -1112,6 +1112,13 @@ the same codes as the dashboard's media buttons (play 207, pause 119, stop 128,
 rewind 168, fast forward 208, volume up 115, volume down 114, mute 113;
 volume repeats while the key is held). Those keys go through the chain again, and the
 filter names none of them, so they reach LG's filters and the app in front.
+A key set to an add-on holds `addon:` and the add-on's id (`addon:weather`), or
+its id, a colon and one of the actions its `addon.json` declares
+(`addon:weather:compact`). Its press launches `com.tvweb.addon.<id>` with
+`{ "action": "<id>" }`, or `{}`, as `POST /api/addons/open` does. The server
+leaves such a key out of the configd value while the add-on is not installed,
+or the catalog has revoked it, so the key goes to LG's filters; it checks this
+every 30 s with the other choices that come and go.
 A key set to `action:powerOff` calls `com.webos.service.tvpower/power/powerOff`
 with `reason: "remoteKey"` on release, once per press begun while the TV is on,
 including with the panel blank or a screen saver. A press begun in standby
