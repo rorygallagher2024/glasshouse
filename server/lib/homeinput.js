@@ -18,6 +18,14 @@
  * on webOS 7 and later home.js removes com.tvweb.home as left over from older
  * releases, and with it the input.
  *
+ * Its app's title is blank ("title": " "). At a cold start LG's boot cover
+ * shows the title of the app it opens, in large type over "Loading...", for
+ * the 5 s or so the app takes to start: on an OLED65B8SLC (webOS 4.4.3), from
+ * 18.9 s to 24.1 s. With the title blank only "Loading..." shows. The app is
+ * hidden, and the input is named with setDeviceInfo, so the title is shown
+ * nowhere else. noSplashOnLaunch keeps LG's launch window (com.webos.app.splash),
+ * which also draws the title, off the screen at a wake.
+ *
  * The TV's last input is whatever was used last, an HDMI input say, so it is
  * made the Home input again each time the screen goes off (keepLast), with
  * eim's setLastInput, which sets it without switching to it. Taken away, the
