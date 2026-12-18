@@ -5148,5 +5148,8 @@
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} ber om att:\n\n{list}\n\nDet går bara medan tillägget är öppet på tv:n. Installera?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Tv:ns tillstånd kunde inte läsas."},
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Bara ett tillägg med den behörigheten kan göra det, medan det visas på skärmen."},
-  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Se en lågupplöst bild av skärmen"}
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Se en lågupplöst bild av skärmen"},
+ "ctl.signalInfo": {"from": "LG signal info", "text": "LG:s signalinfo"},
+ "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Dölj LG:s signalinfo"},
+ "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG:s signalinfo (VRR, HDMI)"}
 }

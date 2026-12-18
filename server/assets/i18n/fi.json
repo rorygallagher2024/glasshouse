@@ -5158,5 +5158,8 @@
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} pyytää:\n\n{list}\n\nSe voi tehdä tämän vain, kun se on auki televisiossa. Asennetaanko?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Television tilaa ei voitu lukea."},
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Vain lisäosa, jolla on tämä käyttöoikeus, voi tehdä sen, ja vain kun se on näytöllä."},
-  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Nähdä näytöstä matalaresoluutioinen kuva"}
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Nähdä näytöstä matalaresoluutioinen kuva"},
+ "ctl.signalInfo": {"from": "LG signal info", "text": "LG:n signaalitiedot"},
+ "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Piilota LG:n signaalitiedot"},
+ "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG:n signaalitiedot (VRR, HDMI)"}
 }

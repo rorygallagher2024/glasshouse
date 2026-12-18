@@ -5028,5 +5028,8 @@
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} pede para:\n\n{list}\n\nSó o pode fazer enquanto estiver aberto no televisor. Instalar?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Não foi possível ler o estado do televisor."},
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Só um suplemento com essa autorização o pode fazer, enquanto estiver no ecrã."},
-  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Ver uma imagem de baixa resolução do ecrã"}
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Ver uma imagem de baixa resolução do ecrã"},
+ "ctl.signalInfo": {"from": "LG signal info", "text": "Info do sinal da LG"},
+ "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Ocultar info do sinal da LG"},
+ "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Info do sinal da LG (VRR, HDMI)"}
 }
