@@ -514,7 +514,7 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
-The Home Assistant row check compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
+The Home Assistant row check verifies a rounded focus ring without a square outline, compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
 
 The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
 

@@ -1126,6 +1126,11 @@ async function visitHomeHaRow(browser, base, problems) {
         top(tile, '.ha-val') === top(light, '.ha-val')) &&
         light.querySelector('.ha-sub').getBoundingClientRect().bottom < light.querySelector('.ha-meter').getBoundingClientRect().top;
     });
+    const rounded = await page.locator('.tile.ha.focus').evaluate(tile => {
+      const style = getComputedStyle(tile);
+      return style.outlineStyle === 'none' && style.boxShadow !== 'none' && parseFloat(style.borderRadius) > 0;
+    });
+    if (!rounded) fail('Home Assistant focus should follow the rounded corners on older TVs');
     if (!fits) fail('names and readings should align with room for a second line above the meter');
   }
 
@@ -1139,9 +1144,9 @@ async function visitHomeHaRow(browser, base, problems) {
   try {
     const { page, acts } = ctx;
     await page.waitForFunction(() => document.querySelectorAll('.row[data-key="ha"] .tile.ha').length === 3);
-    await checkRow(page);
     await page.keyboard.press('ArrowDown');
     await page.waitForFunction(() => document.querySelector('.row.active') && document.querySelector('.row.active').getAttribute('data-key') === 'ha');
+    await checkRow(page);
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.tile.ha.focus .ha-val').textContent === 'On');
     await page.keyboard.press('ArrowRight');
@@ -1162,6 +1167,8 @@ async function visitHomeHaRow(browser, base, problems) {
   ctx = await runCase(true, true, false);
   try {
     await ctx.page.waitForFunction(() => document.querySelectorAll('.row[data-key="ha"] .tile.ha').length === 3);
+    await ctx.page.keyboard.press('ArrowDown');
+    await ctx.page.waitForSelector('.tile.ha.focus');
     await checkRow(ctx.page);
     const haHead = await ctx.page.textContent('.row[data-key="ha"] h2');
     if (haHead.indexOf('Ch +/-') !== -1) fail('expected no Ch +/- hint when showHints=false, got ' + haHead);

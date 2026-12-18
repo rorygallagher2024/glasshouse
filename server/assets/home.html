@@ -579,7 +579,10 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .ha.tile.flash{border-color:#5ed684}
 .ha.unavail{opacity:.45}
 .ha.busy{opacity:.68}
-.ha.focus:not(.held){background:#fafbfd;color:#101820;text-shadow:none}
+/* Like shaped app icons, use a ring that follows the corners on older TVs. */
+.ha.focus:not(.held){background:#fafbfd;color:#101820;text-shadow:none;outline:none;box-shadow:0 0 0 2px #ece7df}
+.arranging .ha.focus:not(.held){box-shadow:0 0 0 2px #e9ad55}
+.hacard #rows .ha.focus,.recents #rows .ha.focus,.finding #rows .ha.focus,.adding #rows .ha.focus{box-shadow:none}
 .ha.focus:not(.held) .ha-val{color:#2c4053}
 .ha.focus:not(.held) .ha-sub{color:#4f6071}
 .ha.focus .ha-ico{background:#243143;color:#fff}
