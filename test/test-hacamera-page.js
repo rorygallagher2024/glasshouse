@@ -223,5 +223,29 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(legacyBothFull.cam.style.display, 'none', 'advancing HLS reveals native video');
   console.log('  ✓ legacy webOS falls back to native WebRTC for WebRTC-only cameras and full-screen HLS');
 
+  // Google's Nest on webOS 5's legacy WebRTC (#2210): audio is offered beside
+  // the data channel, and the answer's media ids are put back to the offer's.
+  var nestPc = null;
+  function NestRtc() { nestPc = this; this.channels = []; }
+  NestRtc.prototype.createDataChannel = function (name) { this.channels.push(name); };
+  NestRtc.prototype.createOffer = function (ok, fail, opts) {
+    this.offerOpts = opts;
+    ok({ type: 'offer', sdp: ['v=0', 'a=group:BUNDLE audio video data', 'm=audio 9 UDP/TLS/RTP/SAVPF 111', 'a=mid:audio',
+      'm=video 9 UDP/TLS/RTP/SAVPF 96', 'a=mid:video', 'm=application 9 DTLS/SCTP 5000', 'a=mid:data', ''].join('\r\n') });
+  };
+  NestRtc.prototype.setLocalDescription = function (d, ok) { ok(); };
+  NestRtc.prototype.setRemoteDescription = function (d, ok) { this.remote = d.sdp; ok(); };
+  var nest = page(card({ size: 'large' }), { close: function () {}, PalmSystem: null, webkitRTCPeerConnection: NestRtc });
+  answer(nest, '/api/hacamera/stream-types', { ok: true, types: ['web_rtc'] });
+  answer(nest, '/api/hacamera/webrtc-config', { ok: true, config: { dataChannel: 'dataSendChannel' } });
+  assert.deepEqual(nestPc.channels, ['dataSendChannel']);
+  assert.strictEqual(nestPc.offerOpts.offerToReceiveAudio, true, 'audio offered with a data channel');
+  answer(nest, '/api/hacamera/webrtc-offer', { ok: true });
+  answer(nest, '/api/hacamera/webrtc-events', { ok: true, next: 1, events: [{ type: 'answer', answer: ['v=0', 'a=group:BUNDLE 0 1 2',
+    'm=audio 9 UDP/TLS/RTP/SAVPF 111', 'a=mid:0', 'm=video 9 UDP/TLS/RTP/SAVPF 96', 'a=mid:1', 'm=application 9 DTLS/SCTP 5000', 'a=mid:2', ''].join('\r\n') }] });
+  assert.deepEqual(nestPc.remote.split('\r\n').filter(function (l) { return /^a=(mid|group)/.test(l); }),
+    ['a=group:BUNDLE audio video data', 'a=mid:audio', 'a=mid:video', 'a=mid:data']);
+  console.log('  ✓ on legacy WebRTC, a Nest camera is offered audio and its answer\'s media ids match the offer\'s');
+
   console.log('ALL test-hacamera-page.js assertions passed!');
 }

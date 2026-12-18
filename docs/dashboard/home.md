@@ -45,7 +45,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    The starred channels of your IPTV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
+    The channels of your IPTV lineup put on Home, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
 
 -   **Sport now**
 
@@ -167,12 +167,14 @@ The **Recommended** row surfaces content cards provided by installed streaming a
 
 When Glasshouse is connected to Home Assistant and at least one entity is configured in the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar) on the **Home Assistant** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
 
+The selected tile has a light background, like the Home Assistant bar. Device names and readings line up across the row, with level indicators along the bottom.
+
 * **Shared entity list:** Displays and controls the same entities configured for the control bar (`habar.json`), without maintaining a separate list.
 * **Sensors:** a temperature, humidity, power or other sensor shows its reading, with an icon for what it measures, and is not toggled.
 * **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button (a climate device switched back on returns to the mode it was in, such as drying, and its tile names it as a state, **Drying**, where the card's buttons say what each mode does, **Dry**); clickable step buttons on focused adjustable tiles (**−** and **+**, or **▼** and **▲** on a cover, here and on the Home Assistant bar) or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else. A tile gives its state first and then how far, as **Closed · 0%** on a cover and **On · 64%** or **Off · 0%** on a dimmable light or a fan, and a climate device what it is doing and the room's temperature, **Heating · 21.0°**, with its target under them.
 * **Entity card:** Holding **OK** on a tile (with the arrows or the Magic Remote pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen, as Home Assistant's own card does: its name and state, its last 24 hours from Home Assistant's history (a line for a reading in numbers, and for a climate device its room temperature with the target set as a dashed line, the scale on the left and the values now above it; bands of state for anything else), and its choices. A light offers brightness and saturation as sliders the height of the card on its left, and to their right its history, brightness presets, a colour slider with colour swatches, a white slider within the bulb's Kelvin range with white presets, and on and off; a climate device its modes, with a target temperature slider the height of the card on its left in the entity's own steps and range, with **−** and **+** under it (two, heat to and cool to, where it keeps a range), and, where the entity has them, its fan modes, vertical and horizontal swing, a target humidity slider and, last, its presets (named air direction where they are a Mitsubishi i-See sensor's), with what it is doing and the room's humidity under its reading; a cover open, stop and close, with a position slider the height of the card on its left, **−** and **+** under it, and position presets of 0 to 100%, where its position can be set (on a climate device and a cover the arrows only move between the tall slider and the **−** and **+** under it, which change it with **OK**, while the pointer, the wheel and, with the slider in focus, **Ch +** and **Ch -** move the slider itself; a light's tall sliders move with **Up** and **Down**, and every slider with **Ch +** and **Ch -** while it has focus; **Left** and **Right** go between the tall sliders and the rest); a fan on and off and a speed slider; a switch on and off; a lock lock and unlock; a scene or script runs. **Left** and **Right** move a slider, faster while held, and the value goes to Home Assistant once they rest; the pointer sets it where it clicks, and the Magic Remote's wheel moves a slider while the pointer is over it, a step a notch. While Home Assistant is asked, a choice on its way or the history coming, a green bar pulses under the card's icon, and the tile under the card stays as it is. The card has its tile's ground and border, as the tile has them on, off or failed. A sensor, or an entity with control withheld, shows its state and history only. Its hint line follows **Button hints** on the Home Assistant tab. The day's history is read from Home Assistant at most every five minutes per entity, a sensor's from its 5-minute statistics where it has them. **Back** closes it. The [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) opens the same card. Holding **OK** on a camera still opens Arrange mode, as **OK** already opens its card.
 
-![Home Assistant row on Glasshouse Home showing interactive light, thermostat, switch, fan, blinds, lock and scene tiles](../screenshots/home-ha-row.png)
+![Home Assistant row with a light selected beside a thermostat, switch, fan, blinds and lock](../screenshots/home-ha-row.png)
 
 ## Search
 
@@ -431,6 +433,18 @@ On webOS 5 and 6, Glasshouse Home runs beside LG's Home, and after some wakes fr
 Shown only while Quick Start+ is off, the only time it changes anything. Off by default: Glasshouse stops LG's Home opening when the TV is switched on (see above), and the TV starts on its last input. With an HDMI input as the last input, the TV can switch on the device on it over HDMI-CEC at every power-on. On, Glasshouse leaves LG's Open Home at power-on as you have it, as it does with Quick Start+ on: LG's Home opens first, and Glasshouse Home takes its place once it is ready, about 25 seconds after power-on. Changes made in LG's own settings are kept while this is on.
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
+
+#### Start on Glasshouse Home (experimental)
+
+Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+
+Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. The Glasshouse logo shows on black until Glasshouse Home is ready, 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
+
+Glasshouse makes it the TV's last input again each time the TV is switched off, whatever was on screen. A device on an HDMI input is then no longer switched on with the TV over HDMI-CEC.
+
+LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
+
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
 
 #### Navigation
 

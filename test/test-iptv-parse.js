@@ -302,4 +302,26 @@ console.log('  ✓ event channels: none from a channel whose name merely holds a
 })();
 console.log('  ✓ the picture quality a name claims, small capitals too, the best of several');
 
+(function () {
+  var bare = { 'VIP: HARBOUR SPORT 1 \u2074\u1d4f & \u00b3\u2078\u2074\u2070\u1d3e': 'harbour sport 1', 'UK: Harbour Sport 1 HEVC HD': 'harbour sport 1',
+    'Harbour One HD/4K': 'harbour one', '18:00 Quay - Harbour': '18:00 quay - harbour', 'IRL: Málaga TV \u25c9': 'malaga tv' };
+  Object.keys(bare).forEach(function (n) { assert.strictEqual(parse.bareName(n), bare[n], JSON.stringify(n)); });
+  assert.strictEqual(parse.regionOf('UK| SPORT \u1d34\u1d30'), 'UK');
+  assert.strictEqual(parse.regionOf('uk | News'), 'UK');
+  assert.strictEqual(parse.regionOf('Documentaries'), '');
+  assert.strictEqual(parse.wordMark('4k'), 'uhd');
+  assert.strictEqual(parse.wordMark('constructor'), '');
+})();
+console.log('  ✓ a name without its prefix and marks, a group\'s country, and the words that ask for a quality');
+
+(function () {
+  var want = { 'MP3': 'mp3', 'AAC': 'aac', 'AAC+': 'aac', 'OGG': 'ogg', 'FLAC': 'flac', 'AAC,H.264': 'aac', 'mp3': 'mp3', 'UNKNOWN': '', 'H.264': '', '': '' };
+  Object.keys(want).forEach(function (c) { assert.strictEqual(parse.codec(c), want[c], JSON.stringify(c)); });
+  assert.strictEqual(parse.codec(undefined), '');
+  assert.deepEqual(parse.soundMarks('mp3', 128), ['mp3']);
+  assert.deepEqual(parse.soundMarks('aac', 192), ['aac', 'hq']);
+  assert.deepEqual(parse.soundMarks('', 0), []);
+})();
+console.log('  ✓ a radio station\'s sound format from its codec, and the marks to filter by');
+
 console.log('ALL test-iptv-parse.js assertions passed!\n');

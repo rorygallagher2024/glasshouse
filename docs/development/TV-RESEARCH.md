@@ -4,6 +4,26 @@ Findings about how LG's webOS works, kept so the same ground is not covered
 twice. Each entry names the TV and webOS version it was found on. For how
 Glasshouse itself works, see [IMPLEMENTATION.md](../IMPLEMENTATION.md).
 
+## Node ecdhCurve limits on webOS TVs (OLED48C11LB, webOS 6.5.3)
+
+The [tv-specs](tv-specs/index.md) table documents the node version per webOS
+series. It lists node 12.x for C1 and G1. This C1 runs node v8.12.0 on
+webOS 6.5.3, firmware 03.53.45. The observation differs from the table.
+
+The tls layer forces prime256v1 for ECDH when ecdhCurve is unset on node
+0.12 and 8.x. Node 0.10 has no ecdhCurve handling and keeps the OpenSSL
+1.0.1 default. That default offers P-256 only.
+
+The ecdhCurve option accepts one curve name on node 0.12 and node 8.0 to
+8.5. It throws on a colon-separated list on those versions. Node 8.6.0
+added list support. Node 0.10 has no tls.createSecureContext. Node 12 and
+newer default to auto and already offer P-384 and P-521.
+
+A TLS 1.2 server with an ECDSA P-384 or P-521 certificate refuses a client
+that does not offer that curve. A P-256 certificate server refuses a
+client that offers only P-384 or P-521. A local server test verified the
+two directions.
+
 ## Native compressed audio on a G3 (webOS 11)
 
 In DLNA tests on 16 December 2026 both six-channel AC-3 and DTS core files
@@ -748,6 +768,9 @@ Cloudflare) and a fake provider on the same network (`scripts/fake-iptv.js`):
   19:49 the first listed for one channel started at 20:00, where at 19:07
   it had listed 19:00 to 20:00. It also listed some programmes twice, with and
   without "Live:" in front.
+- Another panel answered every `get_short_epg` and `get_simple_data_table` with
+  a 500 for days (17 December 2026) while `xmltv.php` on the same login was
+  served in full.
 - While a stream plays full screen, videooutput's `MAIN` sink reads
   `connectedSource: VDEC` for `com.webos.app.home` with `contentType: movie`
   and the stream's width, and the media state Glasshouse reads (as for an
@@ -1190,6 +1213,12 @@ locale stays `en_US` whatever the TV's menu language: on an OLED77C64LA
 `settings.localeInfo.locales.UI` (`sv-SE`): on that TV, adding
 `category: "option"` gave an answer without `localeInfo`, and the dates stayed
 English until the key was asked for without a category.
+
+## Rounded focus rings (B8, webOS 4.4.3)
+
+On the OLED65B8SLC, a CSS `outline` draws square corners around a rounded
+Home Assistant tile. Use a zero-blur `box-shadow` with a spread radius for
+the focus ring, as Glasshouse Home does for shaped app icons.
 
 ## Home input titles (G3, webOS 9.2.2)
 
@@ -5292,3 +5321,44 @@ pointer enabled and visible, the page handled 340 `wheel` events
 (`deltaY` ±53, `wheelDelta` ∓120). A notch moved the highlight on a row
 that fit the screen. The device count alone cannot establish whether
 a web app received the events.
+
+## An app as one of the TV's inputs (B8, webOS 4.4.3; C2, webOS 9.2.2)
+
+Measured on 18 December 2026 on an OLED65B8SLC and an OLED42C24LA, for
+Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
+
+- `com.webos.service.eim/addDevice` with `appId`, `pigImage: ""`,
+  `mvpdIcon: ""`, `type: "MVPD_IP"`, `showPopup: false`, `label` and
+  `description` adds the app as input `MVPD_IP-<app id>`, listed by
+  `getAllInputStatus` and `getTotalDeviceList`. It answers
+  `{"returnValue":true}` either way, and adds nothing until the app manager
+  has read `"supportGIP": true` in the app's manifest (on the B8 only after
+  sam restarted; on the C2 the developer install reads it).
+- `deleteDevice` with `appId` takes it away. The C2 keeps the inputs in
+  `/var/lib/eim/eim_mvpd_db.json` across restarts. An app removed takes its
+  input with it at the next start, and the last input falls back to the last
+  physical one: `com.tvweb.home` cannot be the input's app on webOS 7 and
+  later, as Glasshouse removes it at each start as left over from older
+  releases.
+- Launching the input's app makes it the last input (`getLastInput`:
+  `lastSourceId` `MVPD_IP`, `lastSourceAppId` the app), with
+  `physicalLastSourceId` and `physicalLastSourceAppId` still the last HDMI
+  input. `setLastInput` with `type` (stored as `lastSourceId`) and `appId`
+  sets it without switching to it; without `type` it answers
+  `EIM.101 No match field : [type]`.
+- Cold start with the input as the last input: on the C2, LG's boot cover
+  (`com.webos.app.cpcover`) launched the app at 18.6 s, its window was visible
+  at 20.8 s, and LG's Home was never visible (it ran from 5 s, out of sight).
+  On the B8, sam's `last_input_handler` launched it (`mode: last_input`), in
+  front by 32 s. A restart from Active Standby came back in Active Standby,
+  and a wake from there opened the input.
+- An input whose app closes itself is opened again by `last_input_handler`
+  about 2.5 s later, over and over: the B8's view closed itself while
+  Glasshouse Home was switched off.
+- eim lists the input under the app's title, whatever `label` `addDevice`
+  is given (it keeps the `description`). `setDeviceInfo` with `id` and
+  `label` names it, as LG's own Edit inputs does, and leaves `modified`
+  false; the B8's eim has it too. LG's Home Hub
+  (`com.webos.app.homeconnect`, the C2's input list) shows the input as a
+  tile with the app's icon and that name, ticked while it is the current
+  input.

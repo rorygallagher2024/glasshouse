@@ -44,6 +44,7 @@ var timeshift = require('./iptv-timeshift');
 var logoSite = require('./iptv-logos').SITE;
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
+var radioSound = require('./iptv-radiosound');
 var Splice = require('./iptv-splice').Splice;
 var TsAudio = require('./iptv-tsaudio').TsAudio;
 var RadioMux = require('./iptv-tsaudio').RadioMux;
@@ -101,6 +102,8 @@ var GUIDE_EVERY_MS = 6 * HOUR;
 // New logos a select job the owner is waiting on fetches; the worker's own batch otherwise.
 var USER_SELECT_LOGOS = 12;
 var EPG_EVERY_MS = 30 * MINUTE;
+// How often a panel that answered no short EPG is asked again.
+var EPG_DOWN_EVERY_MS = 6 * HOUR;
 // An Enigma2 receiver's whole guide in one read, rather than a request a channel.
 var ENIGMA2_EPG_EVERY_MS = 6 * HOUR;
 var BACKOFF_MS = [15 * MINUTE, HOUR, 6 * HOUR, 24 * HOUR];
@@ -580,13 +583,15 @@ function sourceOf(p) {
  * Where the guide comes from: the owner's link, else the playlist's own. An
  * Xtream login has its whole guide as XMLTV too, read every six hours once
  * the lineup goes beyond the favourites, whose short EPG (a request a
- * channel) is read every half hour. With an extra guide, the source's own is
- * read whole for the favourites too, as what it lacks is what that one fills.
+ * channel) is read every half hour, or while the panel answers none of those
+ * requests (epgDown): one gave a 500 to each, with its XMLTV guide in order.
+ * With an extra guide, the source's own is read whole for the favourites too,
+ * as what it lacks is what that one fills.
  */
 function guideUrls(p) {
   var out = [];
   if (p.guide) out.push(p.guide);
-  if (!p.guide && p.kind === 'xtream' && p.server && lineupOf(p.id).some(function (c) { return !c.fav || !!p.extraGuide; })) {
+  if (!p.guide && p.kind === 'xtream' && p.server && (epgDown(p) || lineupOf(p.id).some(function (c) { return !c.fav || !!p.extraGuide; }))) {
     out.push(p.server + '/xmltv.php?username=' + encodeURIComponent(p.user) + '&password=' + encodeURIComponent(p.pass));
   }
   var cur = current[p.id] || {};
@@ -602,6 +607,7 @@ function guideUrls(p) {
 
 // Whether a guide is read for it on the schedule: its own, the owner's or the extra one.
 function readsGuide(p) { return !!p.extraGuide || guideUrls(p).length > 0; }
+function epgDown(p) { return p.kind === 'xtream' && !p.guide && !!(p.state && p.state.epgDown); }
 
 function hasEpg(p) {
   var added = cache.added[p.id];
@@ -815,7 +821,13 @@ function finished(job, err, result, item) {
       p.peak[job.type] = memory.DIED_PEAK;
     }
     var kind = job.type === 'playlist' ? 'playlist' : job.type === 'guide' || job.type === 'epg' ? 'guide' : null;
-    if (kind) {
+    if (job.type === 'epg' && err.code === 'epg' && p.kind === 'xtream' && !p.guide) {
+      // Every channel's request failed: the XMLTV guide stands in, and has the error if it fails too.
+      var known = epgDown(p);
+      p.state.epgDown = t;
+      p.due.epg = t + EPG_DOWN_EVERY_MS;
+      if (!known) enqueue('guide', p.id);
+    } else if (kind) {
       var st = p.state[kind] = p.state[kind] || {};
       st.error = { code: err.code, at: t };
       if (err.status) st.error.status = err.status;
@@ -879,12 +891,14 @@ function finished(job, err, result, item) {
     var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
     // An edited source's too, as its guide link may be new.
     if (newChannels || !cur.guide || !p.due.guide) {
-      if (hasEpg(p)) enqueue('epg', p.id);
+      if (hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
       if (readsGuide(p)) enqueue('guide', p.id);
     }
   } else if (job.type === 'guide' || job.type === 'epg') {
     p.state.guide = { ok: t, step: 0, error: null, source: job.type };
-    p.due.epg = t + (p.kind === 'enigma2' ? ENIGMA2_EPG_EVERY_MS : EPG_EVERY_MS);
+    if (job.type === 'epg') delete p.state.epgDown;
+    // Refreshing XMLTV must not postpone the retry of a failed short EPG.
+    if (!epgDown(p)) p.due.epg = t + (p.kind === 'enigma2' ? ENIGMA2_EPG_EVERY_MS : EPG_EVERY_MS);
     // Its own guide did not answer and the extra one did: that one again within the hour.
     if (job.type === 'guide' || !readsGuide(p)) p.due.guide = t + (result && result.mainError ? HOUR : GUIDE_EVERY_MS);
     if (job.type === 'guide' && job.extraUrls) {
@@ -917,6 +931,19 @@ function applyRematch(id, added) {
 
 // ---------------------------------------------------------------- interactive
 
+// One page boundary, never the results. Keep the same country order while
+// paging, even when a channel from a new country was just added.
+var nextSearch = null;
+function prepareSearch(job, q) {
+  job.q = q;
+  var key = JSON.stringify([job.snap, q, job.region, job.group, job.quality, job.size, job.hidden]);
+  if (nextSearch && job.page === nextSearch.page && key === nextSearch.key) {
+    job.after = nextSearch.after;
+    job.near = nextSearch.near;
+  } else job.near = ownRegions(job.pl);
+  return key;
+}
+
 /*
  * Browse and search for the dashboard and Home's add panel: one at a time,
  * the newest replacing a running one. cb(err, doc).
@@ -931,13 +958,21 @@ function interactive(type, id, opts, cb) {
   try { mkdirs(qdir); } catch (e) { return cb({ code: 'disk' }); }
   var out = path.join(qdir, type + '-' + stamp() + '.json');
   var job = { type: type, pl: id, snap: path.join(plDir(id), cur.snap), out: out, rssLimit: BUDGET.interactive };
-  if (type === 'browse') { job.group = opts.group; job.page = opts.page; job.size = opts.size; job.quality = opts.quality; }
-  else if (type === 'find') {
+  if (type === 'browse' || type === 'search') {
+    job.group = opts.group;
+    job.page = opts.page;
+    job.size = opts.size;
+    job.quality = opts.quality;
+    job.region = opts.region;
+    job.hidden = selection.hidden[id] || [];
+  }
+  var searchKey = type === 'search' ? prepareSearch(job, opts.q) : null;
+  if (type === 'find') {
     if (!cur.guide) return cb({ code: 'no-guide' });
     job.q = opts.q;
     job.guide = path.join(plDir(id), cur.guide);
     job.keys = opts.keys;
-  } else { job.q = opts.q; job.group = opts.group || null; job.hidden = selection.hidden[id] || []; job.quality = opts.quality; }
+  }
   /*
    * The lane is taken now, before the memory check answers: a request
    * arriving meanwhile replaces this one rather than starting beside it, and
@@ -961,11 +996,12 @@ function interactive(type, id, opts, cb) {
       var bg = running.background;
       if (bg) { bg.requeue = true; bg.end({ code: 'requeue' }); }
     }
-    runWorker(job, 'interactive', function (err) {
+    runWorker(job, 'interactive', function (err, result) {
       if (err) { fs.unlink(out, function () {}); return cb(err); }
       var doc = readSmall(out, 96 * 1024);
       fs.unlink(out, function () {});
       if (!doc) return cb({ code: 'failed' });
+      if (searchKey && result.after) nextSearch = { key: searchKey, page: job.page + 1, after: result.after, near: job.near };
       cb(null, doc);
     });
   });
@@ -998,7 +1034,18 @@ function tick() {
   });
 }
 
-// Overdue jobs run once, a few minutes after the start or a wake.
+// The short now and next window can expire while the TV is off. Rebuild it
+// from the saved schedule while provider requests wait for the catch-up.
+function resumeGuide() {
+  var t = nowMs();
+  config.playlists.forEach(function (p) {
+    var cur = current[p.id] || {}, nn = cache.nownext[p.id];
+    if (!cur.guide || p.loginRefused || !lineupLib.usesPlaylist(selection, p.id)) return;
+    if (!nn || !nn.ch || !(nn.from <= t && t < nn.to)) enqueue('nownext', p.id);
+  });
+}
+
+// Overdue provider jobs run once, a few minutes after the start or a wake.
 function catchUp(ms) {
   ready = false;
   clearTimeout(catchupTimer);
@@ -1243,7 +1290,7 @@ function status() {
 function newId() { return 'p' + crypto.randomBytes(4).toString('hex'); }
 
 /*
- * add, edit, remove, refresh. A password is write-only: an edit without one
+ * add, edit, remove, refresh, refresh-guide. A password is write-only: an edit without one
  * keeps the one stored.
  */
 function playlistsAction(body, cb) {
@@ -1366,6 +1413,17 @@ function playlistsAction(body, cb) {
     changed();
     return cb({ ok: true });
   }
+  if (action === 'refresh-guide') {
+    // The listings alone: refresh reads the channels, and leaves the guide to its schedule unless there are new ones.
+    var g = playlist(body.id);
+    if (!g) return cb({ ok: false, error: 'no-playlist' });
+    if (g.loginRefused) return cb({ ok: false, error: 'login' });
+    var whole = readsGuide(g), short = hasEpg(g) && !(whole && epgDown(g));
+    if (!lineupOf(g.id).length) return cb({ ok: false, error: 'no-guide' });
+    if (whole) enqueue('guide', g.id, true);
+    if (short) enqueue('epg', g.id, true);
+    return cb(whole || short ? { ok: true } : { ok: false, error: 'no-guide' });
+  }
   cb({ ok: false, error: 'action' });
 }
 
@@ -1407,12 +1465,28 @@ function groups(id, cb) {
     }) });
 }
 
-// One of the quality marks a channel's name can have, or null for every channel.
+// One of the quality marks a channel can have, or null for every channel.
 function wantedQuality(v) { return iptvParse.MARKS.indexOf(v) === -1 ? null : v; }
 
-function browse(id, group, page, cb, size, quality) {
+// The countries and tiers the owner has channels from, which a search puts first.
+function ownRegions(id) {
+  var out = [];
+  function note(group) {
+    var region = iptvParse.regionOf(group);
+    if (region && out.indexOf(region) === -1) out.push(region);
+  }
+  selection.sections.forEach(function (s) {
+    if (s.kind === 'group') { if (s.pl === id) note(s.group); } else s.channels.forEach(function (c) { if (c.pl === id) note(c.group); });
+  });
+  return out;
+}
+
+// A country or tier to look in ("UK"), as iptv-parse regionOf reads it from a group's name.
+function wantedRegion(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').slice(0, 14).toUpperCase() : ''; }
+
+function browse(id, group, page, cb, size, quality, region) {
   interactive('browse', id, { group: typeof group === 'string' ? group.slice(0, 200) : null, page: Math.max(0, Math.min(10000, page | 0)),
-    size: Math.max(1, Math.min(200, size | 0 || 50)), quality: wantedQuality(quality) }, function (err, doc) {
+    size: Math.max(1, Math.min(200, size | 0 || 50)), quality: wantedQuality(quality), region: wantedRegion(region) }, function (err, doc) {
     if (err) return cb({ ok: false, error: err.code });
     doc.ok = true;
     markAdded(id, doc.channels);
@@ -1420,10 +1494,13 @@ function browse(id, group, page, cb, size, quality) {
   });
 }
 
-function search(id, q, group, cb, quality) {
+// at: { page, size, region }, each optional.
+function search(id, q, group, cb, quality, at) {
+  at = at || {};
   q = typeof q === 'string' ? q.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : '';
   if (q.replace(/\s+/g, '').length < 2) return cb({ ok: true, q: q, total: 0, channels: [] });
-  interactive('search', id, { q: q, group: typeof group === 'string' && group ? group.slice(0, 200) : null, quality: wantedQuality(quality) }, function (err, doc) {
+  interactive('search', id, { q: q, group: typeof group === 'string' && group ? group.slice(0, 200) : null, quality: wantedQuality(quality),
+    page: Math.max(0, Math.min(500000, at.page | 0)), size: Math.max(0, Math.min(100, at.size | 0)), region: wantedRegion(at.region) }, function (err, doc) {
     if (err) return cb({ ok: false, error: err.code });
     doc.ok = true;
     markAdded(id, doc.channels);
@@ -1569,6 +1646,10 @@ function markAdded(id, list) {
 function setLineup(body, cb) {
   // A lock changes only with the PIN given just now.
   if (body && body.action === 'lock' && !pinTokenValid(body.token)) return cb({ ok: false, error: 'pin' });
+  // Put back can restore the original position only while this removal
+  // is still the last edit across all dashboards. Otherwise add it normally.
+  var last = undoStack[undoStack.length - 1], removal = null;
+  if (body && body.action === 'add' && last && last.removal && body.undoRemoval === last.removal) body = { action: 'undo' };
   var before = JSON.stringify(selection);
   var r = body && body.action === 'undo' ? undoLineup() : lineupLib.apply(selection, body, lineupCtx);
   if (!r.ok) return cb(r);
@@ -1580,7 +1661,8 @@ function setLineup(body, cb) {
     if (body.action === 'undo') undoStack.pop();
     // A lock is not an edit Undo takes back.
     else if (body.action !== 'lock') {
-      undoStack.push(before);
+      if (body.action === 'remove') removal = stamp();
+      undoStack.push({ before: before, removal: removal });
       if (undoStack.length > UNDO_MAX) undoStack.shift();
     }
     lineupChanged();
@@ -1594,13 +1676,13 @@ function setLineup(body, cb) {
       JSON.parse(before).favourites.forEach(function (c) { was[c.pl + ':' + c.key] = true; });
       var pls = {};
       selection.favourites.forEach(function (c) { if (!was[c.pl + ':' + c.key]) pls[c.pl] = true; });
-      Object.keys(pls).forEach(function (id) { var sp = playlist(id); if (sp && hasEpg(sp)) enqueue('epg', sp.id, true); });
+      Object.keys(pls).forEach(function (id) { var sp = playlist(id); if (sp && hasEpg(sp) && !epgDown(sp)) enqueue('epg', sp.id, true); });
     }
     changed();
   }
   var lu = getLineup();
   cb({ ok: true, section: r.section || null, list: r.list || null, full: !!r.full, starred: r.starred, lineup: lu.channels.length, favourites: lu.favourites.length,
-    revision: lineupRevision, undo: undoStack.length });
+    revision: lineupRevision, undo: undoStack.length, removal: removal || null });
 }
 
 // The last edit taken back. Its generation moves on, never back, when what is carried changes.
@@ -1609,7 +1691,7 @@ function undoLineup() {
   var carriedNow = lineupLib.carried(selection), generation = selection.generation;
   // The locks stay as they are: Undo is no way round the PIN.
   var locked = selection.locked;
-  lineupLib.restore(selection, undoStack[undoStack.length - 1]);
+  lineupLib.restore(selection, undoStack[undoStack.length - 1].before);
   selection.locked = locked;
   var composition = lineupLib.carried(selection) !== carriedNow;
   selection.generation = composition ? generation + 1 : generation;
@@ -2844,10 +2926,6 @@ function haChannels() {
 function timeshiftStats(id, key) { return timeshift.stats(id + ':' + key); }
 
 /*
- * Whether live IPTV may pause, recorded to a USB stick. Off ends a
- * recording at once and takes its files.
- */
-/*
  * { library }: whether channels whose own logo is missing or small have one
  * from the tv-logos collection (lib/iptv-logos). Their logos are read again
  * at once, and go back to the playlist's when it is turned off.
@@ -2868,6 +2946,10 @@ function libraryLogosUsed() {
   return config.playlists.reduce(function (n, p) { return n + (cache.added[p.id] && cache.added[p.id].libraryLogos || 0); }, 0);
 }
 
+/*
+ * Whether live IPTV may pause, recorded to a USB stick. Off ends a
+ * recording at once and takes its files.
+ */
 function setTimeshift(body) {
   if (!body || typeof body.on !== 'boolean') return { ok: false, error: 'on' };
   var before = config.timeshift;
@@ -3042,9 +3124,11 @@ function lease(on, full, open, radio) {
   var holdRadio = !!(on && full && radio);
   radioUntil = holdRadio ? leaseUntil : 0;
   syncRadioSaverHold(holdRadio);
+  if (holdRadio) radioSound.start(); else radioSound.stop();
   timeshift.leased(leaseUntil);
   if (!on) pump();
-  return { ok: true, until: leaseUntil };
+  // The player reads the lineup again when its revision has moved.
+  return { ok: true, until: leaseUntil, lineupRevision: lineupRevision };
 }
 
 /*
@@ -3109,6 +3193,8 @@ var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
   if (!name || !/^[a-z-]+$/.test(name)) return { ok: false, error: 'event' };
+  // Playing, or again after a reconnect: a new pipeline, whose sound may need connecting.
+  if ((name === 'started' || name === 'recovered') && nowMs() < radioUntil) radioSound.start();
   var hour = Math.floor(nowMs() / HOUR);
   if (hour !== events.hour) { events.hour = hour; events.count = 0; }
   if (++events.count > EVENTS_PER_HOUR) return { ok: true };
@@ -3306,7 +3392,7 @@ function init(opts) {
   if (opts.launch) launchFn = opts.launch;
   if (opts.clients) clientsFn = opts.clients;
   if (opts.version) version = opts.version;
-  if (opts.luna !== undefined) lunaFn = opts.luna;
+  if (opts.luna !== undefined) { lunaFn = opts.luna; radioSound.init({ luna: lunaFn }); }
   if (opts.Subscription !== undefined) SubscriptionCtor = opts.Subscription;
   if (opts.busSubscribe !== undefined) busSubscribeFn = opts.busSubscribe;
   if (opts.nowMs) nowMs = opts.nowMs;
@@ -3353,6 +3439,7 @@ function start() {
   if (config.timeshift === true) timeshift.clean();
   catchUp();
   resumeOwnerWork();
+  resumeGuide();
   tickTimer = setInterval(tick, MINUTE);
   gcTimer = setInterval(gc, MINUTE);
   scheduleNowNextTimer();
@@ -3384,7 +3471,11 @@ function stop() {
 }
 
 // The TV woke: the schedule may have slept through its times.
-function woke() { if (started) catchUp(); }
+function woke() {
+  if (!started) return;
+  catchUp();
+  resumeGuide();
+}
 
 module.exports = {
   checkStream: checkStream,

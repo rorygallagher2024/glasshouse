@@ -36,6 +36,8 @@ var home = null;
 var resettime = null;
 /** @type {typeof import('./habar') | null} */
 var haBar = null;
+/** @type {typeof import('./addons') | null} */
+var addons = null;
 /** @type {function(function(boolean): void): void} */
 var alwaysOnSupported = function (cb) { cb(false); };
 
@@ -436,6 +438,45 @@ var PARTS = [
     read: function (cb) { cb(haBar ? haBar.listConfig().entities : []); },
     refuse: function () { return haBar ? null : 'absent'; },
     write: function (v, cb) { cb(haBar.saveConfig(v)); }
+  },
+  {
+    /*
+     * The settings each add-on was given on the dashboard, by add-on id. Put
+     * back for the add-ons this TV has; the add-ons themselves are installed
+     * from the catalog, as screen savers are.
+     */
+    id: 'addonSettings',
+    valid: function (v) {
+      if (!isObject(v)) return false;
+      return Object.keys(v).every(function (id) { return /^[a-z0-9][a-z0-9-]{0,31}$/.test(id) && isObject(v[id]); });
+    },
+    read: function (cb) {
+      if (!addons) return cb(undefined);
+      var out = {};
+      addons.list().forEach(function (a) {
+        var saved = addons.saved(a.id);
+        if (Object.keys(saved).length) out[a.id] = saved;
+      });
+      cb(out);
+    },
+    // Only the add-ons installed here; the rest of current stays as it is.
+    merge: function (v, current) {
+      var out = {};
+      Object.keys(current || {}).forEach(function (id) { out[id] = current[id]; });
+      Object.keys(v).forEach(function (id) { if (addons && addons.get(id)) out[id] = v[id]; });
+      return out;
+    },
+    write: function (v, cb, current) {
+      var ids = Object.keys(v).filter(function (id) { return JSON.stringify(v[id]) !== JSON.stringify((current || {})[id]); });
+      var error = null;
+      (function next(i) {
+        if (i >= ids.length) return cb(error ? { ok: false, error: error } : { ok: true });
+        addons.setSettings(ids[i], v[ids[i]], function (r) {
+          if (!r.ok && !error) error = ids[i] + ': ' + r.error;
+          next(i + 1);
+        });
+      })(0);
+    }
   }
 ];
 
@@ -447,7 +488,7 @@ var PARTS = [
  * each TV; 'carried' is in a backup another way.
  */
 var NOT_CARRIED = {
-  volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action',
+  volume: 'action', volumeStep: 'action', mute: 'action', screenOff: 'action', screenOn: 'action', signalInfo: 'action',
   input: 'action', sendText: 'action', launch_app: 'action', launchApp: 'action', launch_url: 'action',
   launchUrl: 'action', close_app: 'action', closeApp: 'action', playback: 'action', media: 'action',
   resetAdId: 'action', clearAdCookies: 'action', privacyAllOff: 'action', sleepTimer: 'action',
@@ -501,6 +542,7 @@ function init(opts) {
   home = opts.home || null;
   if (opts.resettime) resettime = opts.resettime;
   if (opts.habar || opts.haBar) haBar = opts.habar || opts.haBar;
+  if (opts.addons) addons = opts.addons;
   if (opts.alwaysOnSupported) alwaysOnSupported = opts.alwaysOnSupported;
 }
 

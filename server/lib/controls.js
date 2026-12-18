@@ -155,6 +155,8 @@ var pointerChangedFn = function () {};
 var outputPreferenceChangedFn = function () {};
 // Whether LG's on-screen keyboard is up, from the live window list.
 var keyboardVisibleFn = function () { return false; };
+// Whether lib/homerelay holds the remotes (webOS 2 and 3), "LGE RCU" with them.
+var relayHoldsFn = function () { return false; };
 
 var rcuDevicePath = null;
 // LG's toast types (SystemUI/Notification/Toast.qml): standard is the plain
@@ -186,7 +188,20 @@ function toastParams(value) {
   return params;
 }
 
+/*
+ * Where an injected key goes. While lib/homerelay runs it holds "LGE RCU"
+ * (EVIOCGRAB), so a key written there reaches only the relay, and LG's Home
+ * never opened for a held Home or the LG Home tile (a B6, webOS 3.4.3,
+ * #2252). "Smart Remote RCU Input" is not held, and a Home (125) written
+ * there opened LG's ribbon without remotebuttons hearing a press.
+ */
 function getRcuDevicePath() {
+  if (relayHoldsFn()) {
+    try {
+      var held = /Name="Smart Remote RCU Input"[\s\S]*?Handlers=[^\n]*?(event\d+)/.exec(fs.readFileSync('/proc/bus/input/devices', 'utf8'));
+      if (held && held[1]) return '/dev/input/' + held[1];
+    } catch (e) {}
+  }
   if (rcuDevicePath) return rcuDevicePath;
   try {
     var devices = fs.readFileSync('/proc/bus/input/devices', 'utf8');
@@ -554,6 +569,11 @@ function doControl(action, value, cb, verifyRouting) {
 
     case 'screenOff':   // OLED: blank the panel, keep audio playing
       return luna('com.webos.service.tvpower/power/turnOffScreen', {},
+                  function (r) { cb({ ok: !!(r && r.returnValue) }); });
+
+    case 'signalInfo':   // LG's VRR / HDMI signal info; a second call moves it, 'hide' closes it
+      return luna('com.webos.applicationManager/launch',
+                  { id: 'com.webos.app.tvhotkey', params: { activateType: value === 'hide' ? 'hide-force' : 'freesync-info' } },
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
 
     case 'screenOn':
@@ -1766,6 +1786,7 @@ function init(opts) {
   if (opts.toastIconDir) toastIconDir = opts.toastIconDir;
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
   if (opts.keyboardVisible) keyboardVisibleFn = opts.keyboardVisible;
+  if (opts.relayHolds) relayHoldsFn = opts.relayHolds;
 
   return {
     doControl: doControl,

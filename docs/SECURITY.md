@@ -20,6 +20,18 @@ it before exposing it more widely.
   on the TV's own address would be sent it too.
   This gates the HTTP API only: **MQTT and the Home
   Assistant integration are unaffected**, since they use a separate channel.
+- **Give monitoring a read-only token.** `"readToken": "another-long-secret"`
+  in `config.json` (file-only, like `token`) can read but not change: only
+  `GET` and `HEAD` on the paths in `READ_ROUTES` in `server/lib/routes.js`
+  answer, among them `/api/stats`, `/api/prometheus/metrics`, `/api/caps`
+  and `/api/logs` (always redacted for it); anything else is `403`. Send it as
+  `Authorization: Bearer` or `?k=`; it does not open the dashboard. It is used
+  only alongside `token`, with at least 16 characters and a different value;
+  otherwise the server ignores it and logs `security: readToken ignored: <reason>`.
+  Prometheus, Uptime Kuma or a Home Assistant `rest` sensor can then watch the
+  TV without a key that can power it off or install apps. For the read token,
+  `/api/stats` omits the TV's network identity: MAC/IP addresses, host name,
+  Wi-Fi name and the remote's MAC.
 - **Never port-forward this.** It is designed for a trusted LAN.
 - **Bind to `127.0.0.1` to keep the on-TV app but close the port.** With
   `"host": "127.0.0.1"` nothing on the network can connect to port 8080, while
@@ -209,6 +221,7 @@ Removing a playlist on the IPTV tab deletes its folder at once.
 | Setting                        | Browser on the network                                                   | App on the TV | MQTT  |
 | :----------------------------- | :----------------------------------------------------------------------- | :------------ | :---- |
 | `"token": "your-secret-token"` | with `?k=your-secret-token`, `Authorization: Bearer your-secret-token`, or the `tvweb_k` cookie | works         | works |
+| `"readToken": "another-long-secret"` | read-only: `GET`/`HEAD` on `READ_ROUTES`, with `Authorization: Bearer` or `?k=`; needs `token` | works         | works |
 | `"host": "0.0.0.0"`            | over IPv4 only                                                           | works         | works |
 | `"host": "127.0.0.1"`          | no: port 8080 is closed to the network                                  | works         | works |
 | `"web": { "enabled": false }`  | no                                                                       | does not work | works |

@@ -47,13 +47,27 @@ step('nothing is drawn, hidden or installed until the sound goes out over ARC', 
   assert.strictEqual(overlay.hidden(), false);
 });
 
-step('over ARC, LG\'s bar is hidden and marked, and the app installed once', function () {
+step('over ARC, the app is installed once, and LG\'s bar is hidden and marked once the sound system reports a level', function () {
   start();
   overlay.following(true);
   overlay.following(true);
+  assert.deepEqual(installs, ['status', 'install']);
+  assert.deepEqual(configWrites(), [], 'LG\'s bar kept until a level comes (#2251)');
+  assert.strictEqual(overlay.hidden(), false);
+  overlay.show(20, false);
+  overlay.show(21, false);
   assert.deepEqual(configWrites(), [false]);
   assert.strictEqual(overlay.hidden(), true);
-  assert.deepEqual(installs, ['status', 'install']);
+});
+
+step('a sound system that reports no level leaves LG\'s bar alone', function () {
+  start();
+  installed = true;
+  overlay.following(true);
+  timers.forEach(function (t) { t.fn(); });
+  overlay.following(false);
+  assert.deepEqual(configWrites(), []);
+  assert.strictEqual(overlay.hidden(), false);
 });
 
 step('a level launches the app with it, a muted one says so, and it is loaded again after', function () {
@@ -85,11 +99,13 @@ step('leaving ARC puts LG\'s bar back and clears the marker', function () {
   start();
   installed = true;
   overlay.following(true);
+  overlay.show(30, false);
   overlay.following(false);
   assert.deepEqual(configWrites(), [false, true]);
   assert.strictEqual(overlay.hidden(), false);
+  var before = launches().length;
   overlay.show(30, false);
-  assert.deepEqual(launches(), [], 'and levels are no longer drawn');
+  assert.strictEqual(launches().length, before, 'and levels are no longer drawn');
 });
 
 step('a marker left by a server that was killed puts LG\'s bar back, by this module or the uninstall', function () {

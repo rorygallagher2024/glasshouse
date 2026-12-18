@@ -75,7 +75,7 @@ sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 5);
+assert.strictEqual(G.version, 6);
 assert.strictEqual(sent[0].url, '/api/home/beat');
 assert.strictEqual('iptv' in sent[0].body, false, 'no IPTV flag until the launcher sets one');
 
@@ -183,6 +183,21 @@ assert.deepEqual(got.list[0].rgb, [255, 190, 115]);
 assert.strictEqual(got.list[0].hs, null);
 console.log('  ✓ Glasshouse.ha.entities returns the current light colour on each read');
 
+// A speaker's track and controls come through as given; other entities have none.
+assert.strictEqual(got.list[0].media, null);
+routes['GET /api/ha/bar/state'].body.tiles.push({
+  id: 'media_player.kitchen', domain: 'media_player', label: 'Kitchen', state: 'playing', active: true,
+  media: { playing: true, title: 'Song', artist: 'Band', album: '', position: 12, duration: 200, positionAt: 1797600000000,
+    groupMembers: ['media_player.kitchen', 'media_player.lounge'], canPlayPause: true, canNext: true, canPrevious: false }
+});
+G.ha.entities(function (err, list) { got = { err: err, list: list }; });
+assert.ifError(got.err);
+assert.strictEqual(got.list[1].media.title, 'Song');
+assert.deepEqual(got.list[1].media.groupMembers, ['media_player.kitchen', 'media_player.lounge']);
+assert.strictEqual(got.list[1].media.canPrevious, false);
+routes['GET /api/ha/bar/state'].body.tiles.pop();
+console.log('  ✓ Glasshouse.ha.entities passes on a media player\'s track and controls');
+
 // 5. HA act (default toggle + explicit value) and openBar
 sent.length = 0;
 routes['POST /api/ha/bar/act'] = { status: 200, body: { ok: true, state: 'off' } };
@@ -197,9 +212,13 @@ G.ha.act('light.living', 'brightness', 50, function (err) { got = { err: err }; 
 assert.strictEqual(got.err, null);
 assert.deepEqual(sent[1].body, { id: 'light.living', action: 'brightness', value: 50 });
 
+G.ha.act('media_player.kitchen', 'next', function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual(sent[2].body, { id: 'media_player.kitchen', action: 'next' });
+
 G.ha.openBar(function (err) { got = { err: err }; });
 assert.strictEqual(got.err, null);
-assert.strictEqual(sent[2].url, '/api/ha/bar/open');
+assert.strictEqual(sent[3].url, '/api/ha/bar/open');
 console.log('  ✓ Glasshouse.ha.act and openBar send expected payloads');
 
 // 6. onBeat: the heartbeat's readings, in the documented shape.

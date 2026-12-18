@@ -51,6 +51,19 @@ env.FAKE_MODE = MODE;
 env.TVWEB_RELEASE = 'touch ' + path.join(dir, 'released');
 // The stop's putting back of LG's volume bar, where the server hid it (lib/volumeoverlay).
 env.TVWEB_LUNA_SEND = 'touch ' + path.join(dir, 'volume-bar-back');
+// Glasshouse Home's input taken away (lib/homeinput): eim as a C2 answers, each call logged.
+var EIM_LOG = path.join(dir, 'eim-calls');
+var EIM_SEND = path.join(dir, 'eim-send.sh');
+fs.writeFileSync(EIM_SEND, '#!/bin/sh\n' +
+  'echo "$3 $4" >> ' + JSON.stringify(EIM_LOG) + '\n' +
+  'case "$3" in\n' +
+  '  */getLastInput) echo \'{ "returnValue": true, "lastSourceId": "MVPD_IP", "lastSourceAppId": "com.tvweb.homeinput", ' +
+  '"physicalLastSourceId": "HDMI_1", "physicalLastSourceAppId": "com.webos.app.hdmi1" }\' ;;\n' +
+  '  */getForegroundAppInfo) echo \'{"returnValue":true,"appId":"com.tvweb.homeinput"}\' ;;\n' +
+  '  *) echo \'{"returnValue":true}\' ;;\n' +
+  'esac\n');
+fs.chmodSync(EIM_SEND, 493);
+env.TVWEB_EIM_SEND = EIM_SEND;
 
 // A tvwebctl that does not return would hang the test with nothing said.
 function ctl(cmd) {
@@ -202,6 +215,17 @@ waitFor('the server and its heartbeat', function () { return alive(serverPid()) 
                     if (!fs.existsSync(path.join(dir, 'volume-bar-back'))) return finish(1, 'a stop left LG\'s volume bar hidden');
                     if (fs.existsSync(path.join(dir, 'volume-osd-hidden'))) return finish(1, 'a stop left the marker');
                     console.log('  ✓ a stop puts LG\'s volume bar back where it was hidden');
+                    // 7. A stop takes Glasshouse Home's input away where it was added, and only then
+                    ctl('stop');
+                    if (read(EIM_LOG)) return finish(1, 'a stop with no Home input asked eim: ' + read(EIM_LOG));
+                    fs.writeFileSync(path.join(dir, 'home-input-on'), '');
+                    ctl('stop');
+                    var calls = read(EIM_LOG);
+                    if (calls.indexOf('setLastInput {"type":"HDMI_1","appId":"com.webos.app.hdmi1"}') === -1) return finish(1, 'the last physical input was not put back: ' + calls);
+                    if (calls.indexOf('deleteDevice {"appId":"com.tvweb.homeinput"}') === -1) return finish(1, 'the input was not taken away: ' + calls);
+                    if (calls.indexOf('applicationManager/launch') !== -1) return finish(1, 'a stop switched inputs: ' + calls);
+                    if (fs.existsSync(path.join(dir, 'home-input-on'))) return finish(1, 'a stop left the Home input marker');
+                    console.log('  \u2713 a stop takes Glasshouse Home\'s input away and puts the last physical input back, switching nothing');
                     finish(0);
                   });
                   });
