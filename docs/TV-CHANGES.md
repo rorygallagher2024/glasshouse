@@ -278,7 +278,10 @@ The dashboard listens dual-stack on port 8080 (IPv4-only on a kernel without
 IPv6), on the whole network unless it is limited
 to the TV itself in `config.json` or from Settings on the TV. Installed from the
 Homebrew Channel it starts limited to the TV, until the owner opens it during
-setup. While a phone is being used to enter Home Assistant details,
+setup. The Homebrew Channel installer ignores any leftover `config.json` in
+the app package and preserves the settings already on the TV.
+
+While a phone is being used to enter Home Assistant details,
 port 8081 answers a one-time code for up to ten minutes. The server connects out
 only to the configured MQTT broker, to the NTP server when one is configured,
 and, when update checks are switched on, to GitHub's releases API. Update checks are off by default.

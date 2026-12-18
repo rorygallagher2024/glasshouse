@@ -253,6 +253,9 @@ the remote's buttons from reaching Home Assistant on webOS 2;
 
 `test-installer.js` checks that Glasshouse's own package install holds the
 restart and install guards, then releases both before reporting success or failure.
+`test-hbc-install.js` runs the Homebrew Channel installer in temporary folders.
+It checks concurrent installs, stale locks, incomplete copies and that a leftover
+`config.json` in the package cannot replace saved settings or skip first-time setup.
 
 `test-remote-worker.js` runs the remote-button worker's Python tests
 (`test/test_remote_buttons.py`) under Python 3: a disconnected device and one at
