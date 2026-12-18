@@ -1018,7 +1018,18 @@ function tick() {
   });
 }
 
-// Overdue jobs run once, a few minutes after the start or a wake.
+// The short now and next window can expire while the TV is off. Rebuild it
+// from the saved schedule while provider requests wait for the catch-up.
+function resumeGuide() {
+  var t = nowMs();
+  config.playlists.forEach(function (p) {
+    var cur = current[p.id] || {}, nn = cache.nownext[p.id];
+    if (!cur.guide || p.loginRefused || !lineupLib.usesPlaylist(selection, p.id)) return;
+    if (!nn || !nn.ch || !(nn.from <= t && t < nn.to)) enqueue('nownext', p.id);
+  });
+}
+
+// Overdue provider jobs run once, a few minutes after the start or a wake.
 function catchUp(ms) {
   ready = false;
   clearTimeout(catchupTimer);
@@ -3380,6 +3391,7 @@ function start() {
   if (config.timeshift === true) timeshift.clean();
   catchUp();
   resumeOwnerWork();
+  resumeGuide();
   tickTimer = setInterval(tick, MINUTE);
   gcTimer = setInterval(gc, MINUTE);
   scheduleNowNextTimer();
@@ -3411,7 +3423,11 @@ function stop() {
 }
 
 // The TV woke: the schedule may have slept through its times.
-function woke() { if (started) catchUp(); }
+function woke() {
+  if (!started) return;
+  catchUp();
+  resumeGuide();
+}
 
 module.exports = {
   checkStream: checkStream,

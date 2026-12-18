@@ -385,6 +385,43 @@ step('an added channel gets its logo and play URL, and the guide in the playlist
   });
 });
 
+step('an expired now and next window comes back from the schedule before the provider catch-up', function (done) {
+  var id = iptv.lineup().channels[0].id;
+  var before = JSON.stringify(hits);
+  var pl = path.join(stateDir, 'iptv', m3u);
+  var cur = iptv._state().current[m3u];
+  var nn = path.join(pl, cur.nownext || cur.guide, 'nownext.json');
+  iptv.stop();
+  fs.writeFileSync(nn, JSON.stringify({ from: 1, to: 2, ch: {} }));
+  iptv.init({ catchupMs: 600000 });
+  iptv.start();
+  function populated() { return idle() && iptv.nowNext().guide[id]; }
+  function check() {
+    var rows = iptv.nowNext().guide[id];
+    assert.equal(rows[0].title, 'Leeds v Fulham');
+    assert.equal(rows[1].title, 'Final Score');
+    assert.equal(JSON.stringify(hits), before, 'the provider was left alone');
+  }
+  assert.ok(iptv._state().queue.some(function (q) { return q.pl === m3u && q.type === 'nownext' && !q.user; }),
+    'a local job is queued without bypassing the playback or memory budgets');
+  wait(populated, function () {
+    check();
+    iptv.woke();
+    assert.ok(idle(), 'a current window needs no work on wake');
+    iptv._state().cache.nownext[m3u] = null;
+    iptv.woke();
+    iptv.woke();
+    assert.equal(iptv._state().queue.length, 1, 'a repeated wake shares one refresh');
+    wait(populated, function () {
+      check();
+      iptv.stop();
+      iptv.init({ catchupMs: 0 });
+      iptv.start();
+      wait(idle, done);
+    });
+  });
+});
+
 step('failed lineup saves leave the selection and Undo history unchanged', function (done) {
   var before = iptv.lineup(), channel = before.channels[0];
   var blocked = path.join(stateDir, 'iptv', 'selection.json.tmp');
@@ -950,7 +987,9 @@ step('a provider\'s stream that goes quiet is asked for again in the same respon
             iptv.stop();
             iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', relayRetryMs: [], catchupMs: 600000, onChange: function () { changes++; } });
             iptv.start();
-            done();
+            // Let any selection or local guide work from the restart finish
+            // before the next test starts an interactive search.
+            wait(idle, done);
           });
         });
       });
@@ -963,6 +1002,7 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
   // No USB stick: a mounts file that lists none.
   ts.init({ mountsFile: path.join(stateDir, 'no-mounts') });
   iptv.search(xc, 'harbour sport 1', '', function (s) {
+    assert.ok(s.ok, s.error);
     var c = s.channels[0];
     assert.strictEqual(iptv.status().timeshift.on, false);
     assert.equal(iptv.setTimeshift({ on: 'yes' }).ok, false);
