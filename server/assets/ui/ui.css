@@ -3213,6 +3213,8 @@ button.set-item:where(:enabled):hover{color:var(--w100)}
 .set-modal .wall-add{font-size:13px;color:var(--w80)}
 .set-modal .wall-add::before{font-size:24px;color:var(--w90)}
 .set-modal button.wall-link{font-size:13px}
+.set-modal .ss-art-pic-name{margin-top:6px;font-size:13px;color:var(--w80);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set-browse .home-info-field{padding-left:0}
 .set-modal div.wall-screen{position:relative;display:block;width:100%;aspect-ratio:16/9;border:1px solid var(--w12);border-radius:var(--r-md);
   background:#000 center/cover no-repeat}
 @media (max-width:560px){
