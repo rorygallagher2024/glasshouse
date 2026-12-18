@@ -1,6 +1,6 @@
 # Tested TVs
 
-Confirmed on **110 TVs across 66 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
+Confirmed on **111 TVs across 66 series** running **webOS 2.2 through 11** (LG's webOS 26). Any other rooted webOS model should work as well.
 
 * **Series & sizes:** Screen sizes and regional variants of a series run the same software, so the summary table groups them into one row per series. Years are LG's model years; many TVs have since been updated to a later webOS.
 * **Version numbers:** Versions here are what the TV reports itself, as the dashboard shows them; see [webOS version numbers](#webos-version-numbers) below for LG's marketing names (webOS 22–26).
@@ -66,7 +66,7 @@ Confirmed on **110 TVs across 66 series** running **webOS 2.2 through 11** (LG's
     | UT73          | 2024 | LCD   | —                 | 1       |
     | UT81          | 2024 | LCD   | 10                | 2       |
     | C5            | 2025 | OLED  | 10 – 11.2         | 6       |
-    | G5            | 2025 | OLED  | 10 – 11           | 2       |
+    | G5            | 2025 | OLED  | 10 – 11           | 3       |
     | M5            | 2025 | OLED  | 11.2              | 1       |
     | UA73          | 2025 | LCD   | 10.3.1            | 1       |
     | UA75          | 2025 | LCD   | 10.3              | 2       |
@@ -77,7 +77,7 @@ Confirmed on **110 TVs across 66 series** running **webOS 2.2 through 11** (LG's
     | QNED72        | 2026 | LCD   | 11.2              | 1       |
     | QNED84        | 2026 | LCD   | 11.0              | 1       |
 
-=== "All reports (110)"
+=== "All reports (111)"
 
     | Model       | webOS        | Firmware | Panel | Notes                                                          |
     | :---------- | :----------- | :------- | :---- | :------------------------------------------------------------- |
@@ -148,6 +148,7 @@ Confirmed on **110 TVs across 66 series** running **webOS 2.2 through 11** (LG's
     | 50UT81006LA | 10.2.1       | 33.22.56 | LCD   | Partial: blocking works; some settings reported not to apply   |
     | OLED55C31LA | 10.2.2       | 33.22.80 | OLED  | Installed over SSH; in-app updates confirmed                   |
     | OLED55CS6LA | 10.2.2       | 33.22.80 | OLED  | palmbus confirmed over 24 h ([#1871](https://github.com/rorygallagher2024/glasshouse/issues/1871)) |
+    | OLED65G59LS | 10.3.0       | 33.30.92 | OLED  | Glasshouse 0.162.0 running for a week; Glasshouse Home, MQTT bridge, ad blocker and Clock screen saver confirmed ([#1801](https://github.com/rorygallagher2024/glasshouse/issues/1801)) |
     | OLED65CSPSA | 10.3.0       | 33.31.20 | OLED  | Reported working                                               |
     | OLED65C41LA | 10.3.0       | 33.31.24 | OLED  | Rooted with Dangbro; installed with webOS Dev Manager          |
     | OLED48C24LA | 10.3.0       | 33.31.24 | OLED  | Rooted with DualBro / WTFBro; webOS 25 update                  |
