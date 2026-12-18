@@ -514,6 +514,8 @@ npm install --no-save playwright && npx playwright install chromium
 node scripts/check-dashboards.js
 ```
 
+The Home Assistant row check compares name and reading positions across devices and checks that a second line clears the level indicator in standard and Alternative View.
+
 The Home layout checks verify that four HDMI inputs fit between the row margins, their names and status lines align, and the next programme fits inside a channel tile with room below it.
 
 The Home launcher check simulates a failed Prism 3D download and a retry. The picker must show the error, keep the current launcher selected and show just one Prism 3D card after installation. Opening the picker with no community launchers installed must make no catalogue request.
