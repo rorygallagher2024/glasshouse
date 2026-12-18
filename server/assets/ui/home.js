@@ -746,6 +746,14 @@ function renderHome() {
     updateToggle(keep, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     keep.disabled = !homeWritable();
   }
+  const startRow = q('home-start-on-home-row');
+  if (startRow) startRow.hidden = !takeoverOn || st.startOnHomeAvailable !== true;
+  const startBtn = q('home-start-on-home');
+  if (startBtn) {
+    const on = st.startOnHome === true;
+    updateToggle(startBtn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+    startBtn.disabled = !homeWritable();
+  }
   const hide = q('home-hide-lg');
   if (hide) {
     const armed = homeArmed === 'hide';
@@ -1683,6 +1691,18 @@ async function homeLauncherRemove(id) {
   homeLauncherBusy = false;
   await loadHome();
   await homeRefreshCommunityLaunchers();
+}
+
+async function homeStartOnHome() {
+  if (!homeWritable()) return;
+  homeSaving = true;
+  try {
+    renderHome();
+    await homePost('/api/home/start-on-home', { startOnHome: homeStatus.startOnHome !== true });
+  } catch (e) { showErr(e.message); } finally {
+    homeSaving = false;
+  }
+  loadHome();
 }
 
 async function homeKeepLgAuto() {

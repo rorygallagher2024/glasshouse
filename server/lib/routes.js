@@ -1873,6 +1873,7 @@ function handleHomeRoute(req, res, u, pathname) {
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
+      if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
       // Glasshouse Bar leaves LG's Home its place, so it is switched off. On
       // takeover TVs, enable Glasshouse Home first so the Home key is not
       // briefly handed back to LG's Home before takeover mounts it.
@@ -3771,6 +3772,14 @@ function handleRequest(req, res) {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return readJsonBody(req, res, function (body) {
       volumeOverlayModule.passKey(body && body.keyCode, function (r) { send(res, 200, JSON.stringify(r)); });
+    });
+  }
+  // Glasshouse Home's input asking for Home, as the TV starts or brings it to the front (lib/homeinput).
+  if (pathname === '/api/home/from-input' && req.method === 'POST') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    if (!homeModule) return send(res, 200, JSON.stringify({ ok: false, off: true }));
+    return readJsonBody(req, res, function () {
+      homeModule.openFromInput(function (r) { send(res, 200, JSON.stringify(r)); });
     });
   }
   // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).

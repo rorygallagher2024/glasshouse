@@ -2879,7 +2879,11 @@ function startGlasshouseHome() {
     // The standalone app on webOS 4, and removing the one earlier builds installed elsewhere.
     installApp: function (action, cb) { tvApp(action, cb, 'home-app'); },
     iptvApp: function (action, cb) { tvApp(action, cb, 'iptv-app'); },
+    // Start on Glasshouse Home: its input's app (lib/homeinput); its marker beside tvwebctl.
+    homeInputApp: function (action, cb) { tvApp(action, cb, 'home-input-app'); },
+    homeInputDir: __dirname,
     launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
+    launcherTitle: function () { return homeLauncher ? homeLauncher.chosenTitle() : null; },
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2897,7 +2901,11 @@ function startGlasshouseHome() {
     onDeviceNames: function () { telemetry.expireInputNames(); },
     handOverTileHiding: function (hide) { appsModule.handOverToHome(hide); }
   });
-  homeLauncher.init({ stateDir: __dirname, version: TVWEB_DISPLAY_VERSION });
+  homeLauncher.init({
+    stateDir: __dirname,
+    version: TVWEB_DISPLAY_VERSION,
+    changed: function () { if (glasshouseHome) glasshouseHome.launcherChanged(); }
+  });
   // Its app packages its loading page and splash at install, so it is
   // brought up to this release, once it is not in front.
   glasshouseHome.start(function () { glasshouseHome.refreshApp(); });
