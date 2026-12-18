@@ -47,7 +47,12 @@ function home(keys) {
         play: function (it, muted, onState) { stream.item = it; stream.onState = onState; x.played.push(it.key); },
         stop: function () { stream.item = null; } };
     }, bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
-    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop }, addEventListener: noop
+    localStorage: { getItem: function () { return null; }, setItem: noop, removeItem: noop }, addEventListener: noop,
+    // What Home loads before the module: the name helpers, and the channel finder, not needed here.
+    TVWebIptvNames: require('../server/assets/iptv-names.js'),
+    TVWebIptvFinder: { install: function () {
+      return { openFind: noop, close: noop, key: noop, click: noop, hover: noop, isTyping: noop };
+    } }
   };
   var doc = { hidden: false, createElement: el, querySelectorAll: function () { return []; }, addEventListener: noop };
   var page = fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', 'home.html'), 'utf8');
