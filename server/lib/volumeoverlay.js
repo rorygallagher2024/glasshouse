@@ -13,7 +13,9 @@
  * LG's own volume bar would show over it, without the level over ARC, so the
  * configd value com.webos.surfacemanager.volumeOSD is set false while the
  * sound goes out over ARC with the setting on, and true again when either
- * ends. A file beside the config marks it hidden, so a server that was killed,
+ * ends. It is hidden only once the sound system has reported a level: an LG
+ * SC9S soundbar on a C2 (webOS 11.2) sent none, and with LG's bar hidden no
+ * bar showed at all (#2251). A file beside the config marks it hidden, so a server that was killed,
  * or the restore before uninstalling, puts LG's bar back.
  *
  * Strict ES5: runs on node 0.12.
@@ -45,6 +47,7 @@ var stateDir = null;
 var onFn = function () { return true; };
 var setTimer = setTimeout;
 var active = false;        // the sound goes out over ARC with the setting on
+var heard = false;         // the sound system has reported a level since then, and LG's bar is hidden
 var installed = false;
 var installing = false;
 var installTries = 0;
@@ -145,10 +148,10 @@ function following(on) {
   active = on;
   if (!lunaFn) return;
   console.log('volumeoverlay: ' + (on ? 'following the sound system over ARC' : 'LG\'s volume bar back'));
+  heard = false;
   if (on) {
     installTries = 0;
     busyTries = 0;
-    hideLgBar();
     ensureApp();
     if (installed) preloadIn(PRELOAD_AFTER_MS);
   } else {
@@ -173,6 +176,11 @@ function passKey(domCode, cb) {
 function show(level, muted, cb) {
   cb = cb || function () {};
   if (!active || !lunaFn || !onFn() || !(level >= 0)) return cb({ ok: false });
+  if (!heard) {
+    heard = true;
+    console.log('volumeoverlay: the sound system reports its level; LG\'s volume bar hidden');
+    hideLgBar();
+  }
   var params = { glasshouse: 'osd', what: 'volume', level: level, style: 'vertical' };
   if (muted) params.muted = true;
   // Tried even before the app is known to be there, as it usually is from before;
@@ -201,6 +209,7 @@ function init(opts) {
   onFn = typeof opts.on === 'function' ? opts.on : function () { return true; };
   setTimer = opts.setTimeout || setTimeout;
   active = false;
+  heard = false;
   installed = false;
   installing = false;
   installTries = 0;
