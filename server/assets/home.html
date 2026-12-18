@@ -2446,12 +2446,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function pointerOff() { return !!layout && layout.showPointer === false; }
   var wheelStream = null;
   function syncWheel() {
-    var need = pointerOff() && !iptvAppMode && !document.hidden && window.PalmSystem && window.EventSource;
+    // The Glasshouse IPTV app has it whatever the pointer: a B8 (webOS 4.4.3)
+    // gave the page no wheel events while the pointer was hidden.
+    var need = (pointerOff() || iptvAppMode) && !document.hidden && window.PalmSystem && window.EventSource;
     if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
     if (!need || wheelStream) return;
     var stream = wheelStream = new EventSource('/api/home/wheel');
     stream.onmessage = function (e) {
-      if (stream !== wheelStream || document.hidden || saverUp || !pointerOff()) return;
+      if (stream !== wheelStream || document.hidden || saverUp || !(pointerOff() || iptvAppMode)) return;
       noteWallVideoInput();
       wheelStep(document, Number(e.data));
     };
