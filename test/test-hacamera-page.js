@@ -35,7 +35,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   }
 
   function page(card, win, clock) {
-    var xhrs = [], els = {}, on = {};
+    var xhrs = [], els = {}, on = {}, ticks = [];
     var document = {
       body: element(),
       getElementById: function (id) { return els[id] || (els[id] = element()); },
@@ -52,7 +52,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
       XMLHttpRequest: XMLHttpRequest,
       Date: clock ? { now: function () { return clock.now; } } : Date,
       setTimeout: function () { return 1; },
-      setInterval: function () { return 1; },
+      setInterval: function (fn) { ticks.push(fn); return ticks.length; },
       clearTimeout: function () {},
       clearInterval: function () {},
       JSON: JSON, Math: Math, String: String, Number: Number, parseInt: parseInt, isNaN: isNaN
@@ -63,6 +63,7 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
     request.onload();
     els._xhrs = xhrs;
     els._on = on;
+    els._tick = function () { ticks.slice().forEach(function (fn) { fn(); }); };
     return els;
   }
 
@@ -269,6 +270,20 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   key(atOnce, 461);
   assert.strictEqual(asked(atOnce, '/api/hacamera/answer'), 1, 'without a key delay, Back dismisses at once');
   console.log('  \u2713 a card with a key delay ignores the remote until it is over, and one without takes it at once');
+
+  // Its badge counts the delay down, then turns into an X; no badge without one.
+  var counting = page(card({ picture: false, keyDelay: 3 }), null, clock);
+  assert.strictEqual(counting.keys.className, 'on');
+  assert.strictEqual(counting.keys.textContent, '3', 'the seconds left, at once');
+  clock.now += 1200;
+  counting._tick();
+  assert.strictEqual(counting.keys.textContent, '2');
+  clock.now += 1800;
+  counting._tick();
+  assert.strictEqual(counting.keys.className, 'on x', 'an X once Back closes the card');
+  assert.strictEqual(counting.keys.textContent, '');
+  assert.strictEqual(page(card({ picture: false }), null, clock).keys.className, '', 'no badge without a key delay');
+  console.log('  \u2713 the key delay counts down on a badge that turns into an X, shown only on a card with one');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }

@@ -84,6 +84,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .full #wait i{width:80px;height:80px;border-width:6px}
 .full #bar{left:0;right:0;bottom:0;height:5px;border-radius:0;background:rgba(255,255,255,.15)}
 .full #left{background:rgba(255,255,255,.5)}
+/* A card with a key delay: its seconds left on a badge in the corner, then an X
+   once Back closes the card. */
+#keys{position:absolute;top:32px;right:32px;display:none;width:52px;height:52px;border-radius:50%;z-index:3;
+  background:rgba(18,18,20,.76);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:26px;font-weight:600;
+  line-height:52px;text-align:center;pointer-events:none}
+#keys.on{display:block}
+#keys.x:before,#keys.x:after{content:'';position:absolute;left:14px;top:24px;width:24px;height:4px;border-radius:2px;background:#fff;
+  -webkit-transform:rotate(45deg);transform:rotate(45deg)}
+#keys.x:after{-webkit-transform:rotate(-45deg);transform:rotate(-45deg)}
+.compact #keys{top:12px;right:12px;width:38px;height:38px;font-size:19px;line-height:38px}
+.compact #keys.x:before,.compact #keys.x:after{left:10px;top:17px;width:18px;height:3px}
+.full #keys{top:24px;right:24px}
 /* A camera opened to watch closes itself unseen, after ten minutes: no countdown. */
 .watch #bar{display:none}
 #card.watch{padding-bottom:30px}
@@ -97,6 +109,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   <video id="vid" autoplay muted playsinline></video>
   <div id="liveBadge"><i aria-hidden="true"></i><span>LIVE</span></div>
   <div id="wait"><i></i></div>
+  <div id="keys"></div>
   <div id="text">
     <div id="title"></div>
     <div id="message"></div>
@@ -700,10 +713,20 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (i === -1) return restartTime();
     report(c.options[i].id);
   }
+  // A card with a key delay counts it down on a badge, which then turns into
+  // an X: from then on Back closes the card (and OK, on one without buttons).
+  function keysBadge() {
+    var el = $('keys');
+    if (!c || !(c.keyDelay > 0)) { el.className = ''; el.textContent = ''; return; }
+    var wait = keysFrom - Date.now();
+    if (wait > 0) { el.className = 'on'; el.textContent = String(Math.ceil(wait / 1000)); }
+    else { el.className = 'on x'; el.textContent = ''; }
+  }
   function countdown() {
     var total = c.timeout * 1000;
     var left = deadline - Date.now();
     $('left').style.width = Math.max(0, Math.min(100, left / total * 100)) + '%';
+    keysBadge();
     if (left <= 0) report('', 'timeout');
   }
   function show(j) {
