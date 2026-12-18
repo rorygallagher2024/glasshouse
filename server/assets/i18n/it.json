@@ -4988,5 +4988,6 @@
   "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Componenti"},
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
-  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Quel componente non è su questa TV"}
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Quel componente non è su questa TV"},
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Quel componente non ha questa azione"}
 }

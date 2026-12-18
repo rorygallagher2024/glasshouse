@@ -3211,7 +3211,14 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
       }
-      if (!allowed && isAddon(id)) return cb({ ok: false, error: msg('srv.remoteKeys.unknownAddon', 'That add-on is not on this TV') });
+      if (!allowed && isAddon(id)) {
+        // An add-on a key can open, asked for with an action its addon.json does not declare.
+        var wanted = addonParts(id);
+        var lacksAction = kind === 'filter' && wanted.action && usableAddons().some(function (a) { return a.id === wanted.id; });
+        return cb({ ok: false, error: lacksAction
+          ? msg('srv.remoteKeys.unknownAddonAction', 'That add-on does not have that action')
+          : msg('srv.remoteKeys.unknownAddon', 'That add-on is not on this TV') });
+      }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
       var wantsBar = id === INPUT_BAR || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());

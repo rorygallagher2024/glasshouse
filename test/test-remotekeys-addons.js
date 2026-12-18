@@ -149,6 +149,7 @@ step(function (next) {
 step(function (next) {
   rk.setRemoteKey('netflix', 'open', 'addon:weather:map', guard(function (s1) {
     assert.strictEqual(s1.ok, false, 'an action the add-on does not declare');
+    assert.strictEqual(s1.error, 'That add-on does not have that action');
     rk.setRemoteKey('netflix', 'open', 'addon:clock', guard(function (s2) {
       assert.strictEqual(s2.ok, false, 'an add-on not installed');
       assert.strictEqual(s2.error, 'That add-on is not on this TV');

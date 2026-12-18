@@ -4974,5 +4974,6 @@
   "apps.remoteKeys.addons": {"from": "Add-ons", "text": "الإضافات"},
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
-  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "هذه الإضافة غير موجودة على هذا التلفاز"}
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "هذه الإضافة غير موجودة على هذا التلفاز"},
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "هذه الإضافة لا تحتوي على هذا الإجراء"}
 }

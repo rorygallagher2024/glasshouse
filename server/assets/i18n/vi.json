@@ -4968,5 +4968,6 @@
   "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Tiện ích"},
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
-  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Tiện ích đó không có trên TV này"}
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Tiện ích đó không có trên TV này"},
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Tiện ích đó không có thao tác này"}
 }

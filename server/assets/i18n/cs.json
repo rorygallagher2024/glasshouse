@@ -5081,5 +5081,6 @@
   "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Doplňky"},
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
-  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Tato televize tento doplněk nemá"}
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Tato televize tento doplněk nemá"},
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Tento doplněk takovou akci nemá"}
 }

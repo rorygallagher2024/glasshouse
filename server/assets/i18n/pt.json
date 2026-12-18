@@ -4974,5 +4974,6 @@
   "apps.remoteKeys.addons": {"from": "Add-ons", "text": "Extras"},
   "apps.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
   "srv.remoteKeys.addonAction": {"from": "{addon}: {action}", "text": "{addon}: {action}"},
-  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Esse extra não está nesta TV"}
+  "srv.remoteKeys.unknownAddon": {"from": "That add-on is not on this TV", "text": "Esse extra não está nesta TV"},
+  "srv.remoteKeys.unknownAddonAction": {"from": "That add-on does not have that action", "text": "Esse extra não tem essa ação"}
 }
