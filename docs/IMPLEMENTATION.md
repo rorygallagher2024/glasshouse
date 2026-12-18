@@ -105,7 +105,7 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
 - **Two lanes.** Background jobs (reading a playlist, the lineup's
   play links and logos, the guide, now and next again) run one at a time, in
   order, a kind for a playlist only once in the queue. Browse and search for
-  the add panels run beside them, one at a time, a new one replacing the last.
+  the channel finders run beside them, one at a time, a new one replacing the last.
 - **Memory is measured by the server**, once a second while a worker runs:
   the RSS in `/proc/<pid>/statm` of the worker and the curl it reports
   starting. Over 160 MB for the background lane, 90 MB for search or 220 MB
@@ -363,12 +363,22 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   Only the tuner's own host name is asked, an answer other than 200 is a 502 (`login` for a 401 or 403), a
   silent tuner is dropped after 20 s, and the recording that lets Home pause
   is not used for such a channel.
+- **Search.** `/api/iptv/search` reads the whole index in the worker. Every word
+  of the query is in the channel's name, among its quality marks (`4k` finds
+  `ᵁᴴᴰ`) or starts a word of its group (`uk`), one of them at least in the
+  name. Matches are ordered by how closely the name matches, with countries
+  the lineup has no channels from behind, then by name without the provider's
+  prefix and marks, then by quality. `region` keeps to one country, read from
+  the group's name (`UK| SPORT`), and `page` and `size` page through.
+  The next page uses the last match's sort key and the same country order.
+  A jump ahead skips up to 6,000 sort keys per pass to fit a 24 MB heap.
 - **Schedule.** A playlist is read daily between 03:00 and 05:00, the guide
   every six hours (an Xtream login's `xmltv.php` once the lineup goes beyond
   the row's favourites, and its short EPG for the favourites every 30
   minutes, each job linking the other's channels from the last guide rather
-  than dropping them), failures backing off 15 minutes, an hour, 6
-  and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
+  than dropping them; a panel that fails the short EPG for every favourite has
+  `xmltv.php` read in its place, and is asked again every six hours), failures
+  backing off 15 minutes, an hour, 6 and 24 hours, or a 429's `Retry-After` if longer. A refused login stops a
   playlist's jobs until it is edited or refreshed. Times are kept in
   `config.json`; overdue jobs run 3 to 8 minutes after a start or a wake.
   While Home plays a stream it renews a 2-minute lease, and background jobs
@@ -422,6 +432,8 @@ its own, `lib/iptv-worker.js` with its readers in `lib/iptv-parse.js`:
   part way leaves the selection as it was. Moving a channel out of a group
   section adds it to the group's taken-out keys. The server keeps the
   selection as it was before each of the last 20 edits, in memory, for Undo.
+  **Put back** restores that selection only if the removal is still the last
+  edit. After another edit it adds the channel again.
   A failed save leaves both the selection and that history unchanged.
 - **Logos come in batches.** A select job the owner is waiting on fetches 12
   new logos and publishes; later jobs, a minute apart, fetch 300 each (two a

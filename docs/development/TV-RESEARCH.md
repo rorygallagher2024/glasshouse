@@ -748,6 +748,9 @@ Cloudflare) and a fake provider on the same network (`scripts/fake-iptv.js`):
   19:49 the first listed for one channel started at 20:00, where at 19:07
   it had listed 19:00 to 20:00. It also listed some programmes twice, with and
   without "Live:" in front.
+- Another panel answered every `get_short_epg` and `get_simple_data_table` with
+  a 500 for days (17 December 2026) while `xmltv.php` on the same login was
+  served in full.
 - While a stream plays full screen, videooutput's `MAIN` sink reads
   `connectedSource: VDEC` for `com.webos.app.home` with `contentType: movie`
   and the stream's width, and the media state Glasshouse reads (as for an

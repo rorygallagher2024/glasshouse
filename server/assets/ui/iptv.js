@@ -311,7 +311,7 @@ function renderIptvWatchChips() {
   const lists = (lu.lists || []).map(l => ({ id: l.id, name: l.name, count: (l.ids || []).filter(id => byId.has(id)).length })).filter(l => l.count > 0);
   const favCount = vis.filter(c => c.fav).length;
   const chips = [{ id: 'all', label: t('home.tv.watchAll', 'All'), count: vis.length }];
-  if (favCount) chips.push({ id: 'fav', label: t('home.tv.statStarred', 'Starred'), count: favCount });
+  if (favCount) chips.push({ id: 'fav', label: t('home.tv.statStarred', 'On Home'), count: favCount });
   lists.forEach(l => chips.push({ id: 'list:' + l.id, label: l.name, count: l.count, raw: true }));
   if (secs.length > 1) secs.forEach(s => chips.push({ id: 'sec:' + s.id, label: iptvSectionLabel(s), count: secCounts[s.id] || 0, raw: s.kind === 'group' }));
   if (!chips.some(c => c.id === iptvWatchFilter)) iptvWatchFilter = 'all';
@@ -686,10 +686,10 @@ function renderHomeTv() {
     const heroDesc = !hasReady
       ? t('home.tv.heroReading', 'Reading the playlist. Its channels can be picked once it is read, which takes up to a minute for a long one.')
       : !lineupCount
-      ? t('home.tv.heroPick', 'Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then star the ones for Glasshouse Home’s row.', { n: totalLive.toLocaleString() })
+      ? t('home.tv.heroPick', 'Next, pick your channels: {n} are in your playlist. Add whole groups or single channels to the lineup, then put the ones you watch most on Glasshouse Home’s row.', { n: totalLive.toLocaleString() })
       : (starredCount
-        ? t('home.tvm.entryStarred', '{n} channels in the lineup. {f} of them are starred, so they are on Glasshouse Home’s IPTV row.', { n: shownLineup.toLocaleString(), f: starredCount.toLocaleString() })
-        : t('home.tvm.entryNoStar', '{n} channels in the lineup. Star channels in Manage channels to put them on Glasshouse Home’s IPTV row.', { n: shownLineup.toLocaleString() })) + hiddenNote;
+        ? t('home.tvm.entryStarred', '{n} channels in the lineup. {f} of them are on Glasshouse Home’s IPTV row.', { n: shownLineup.toLocaleString(), f: starredCount.toLocaleString() })
+        : t('home.tvm.entryNoStar', '{n} channels in the lineup. Manage channels is where to put some on Glasshouse Home’s IPTV row.', { n: shownLineup.toLocaleString() })) + hiddenNote;
     heroHtml = `<div class="iptv-hero">
       <div class="iptv-hero-top">
         <div class="iptv-hero-info">
@@ -705,7 +705,7 @@ function renderHomeTv() {
         <div class="iptv-stat"><span class="iptv-stat-v num">${esc(pls.length.toLocaleString())}</span><span class="iptv-stat-k">${esc(pls.length === 1 ? t('home.tv.statSourceOne', 'Source') : t('home.tv.statSources', 'Sources'))}</span></div>
         <div class="iptv-stat"><span class="iptv-stat-v num">${esc(totalLive.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statLive', 'Live channels'))}</span></div>
         <div class="iptv-stat"><span class="iptv-stat-v num">${esc(shownLineup.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statLineup', 'In lineup'))}</span></div>
-        <div class="iptv-stat"><span class="iptv-stat-v num">${esc(starredCount.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statStarred', 'Starred'))}</span></div>
+        <div class="iptv-stat"><span class="iptv-stat-v num">${esc(starredCount.toLocaleString())}</span><span class="iptv-stat-k">${esc(t('home.tv.statStarred', 'On Home'))}</span></div>
       </div>
     </div>`;
   }

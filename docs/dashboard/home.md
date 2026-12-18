@@ -45,7 +45,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    The starred channels of your IPTV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
+    The channels of your IPTV lineup put on Home, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
 
 -   **Sport now**
 

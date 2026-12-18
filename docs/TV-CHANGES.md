@@ -283,10 +283,11 @@ port 8081 answers a one-time code for up to ten minutes. The server connects out
 only to the configured MQTT broker, to the NTP server when one is configured,
 and, when update checks are switched on, to GitHub's releases API. Update checks are off by default.
 
-With an IPTV playlist added on the Home tab, the server also connects to that
-provider: to read the playlist each night and its guide every six hours, the
-added channels' logos, and the stream of a channel while Glasshouse Home
-plays it. When a channel won't play, the server reads that stream's playlist,
+With a playlist on the IPTV tab, the server reads it from the provider each
+night, fetches logos for added channels and opens streams for playback.
+It reads the full guide every six hours. For Xtream channels on Home it asks
+for listings every 30 minutes. If all those requests fail, it uses the full
+guide and retries the individual requests after six hours. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
 With Glasshouse Home's **Weather** set to **From the internet**, the server

@@ -19,7 +19,8 @@
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:#000;overflow:hidden}
-body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antialiased;cursor:default}
+html{font-size:108px}
+body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antialiased;cursor:default}
 
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;overflow:hidden;
   -webkit-transform-origin:0 0;transform-origin:0 0}
@@ -788,14 +789,14 @@ html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate
 
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
-  #band,#chlist,#clItems,#adder,#adItems,#adAsk,#preview.full,#rows{-webkit-transition:none;transition:none}
+  #band,#chlist,#clItems,#adder,#preview.full,#rows{-webkit-transition:none;transition:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
    On body, as the fade's classes take html's. */
 body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
-html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #recents h2,html[lang="vi"] #recents .empty b,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2,html[lang="vi"] #adQuery{font-family:'Manrope',sans-serif}
+html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #recents h2,html[lang="vi"] #recents .empty b,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2{font-family:'Manrope',sans-serif}
 </style>
 </head>
 <body>
@@ -931,16 +932,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var IPTV_OFF = {
     GUIDE_CACHE_MS: 0,
     SPORT_EARLY_MS: 0,
-    adStopTyping: noop,
-    adder: { open: false, typing: false, okDown: false, row: 0 },
+    adder: { open: false, okDown: false },
     adderClick: noop,
+    adderHover: noop,
     adderKey: function () { return false; },
+    adderTyping: function () { return false; },
     clearGuideCache: noop,
     closeAdder: noop,
     closeGuide: noop,
     closePin: noop,
     closePlayer: noop,
-    focusAd: noop,
     formatText: function () { return ''; },
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
@@ -1008,7 +1009,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv !== IPTV_OFF || iptvFailed) { if (cb) cb(); return; }
     if (iptvWaiting) { if (cb) iptvWaiting.push(cb); return; }
     var waiting = iptvWaiting = cb ? [cb] : [];
-    var left = 3, ok = true;
+    var left = 6, ok = true;
     // Home is not held blank on a file that never comes: it goes on without IPTV.
     var stuck = setTimeout(function () { left = 1; one(false); }, IPTV_LOAD_MS);
     function one(good) {
@@ -1047,8 +1048,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     };
     cssReq.onerror = function () { one(false); };
     cssReq.send();
-    // In this order: home-iptv-ui.js uses home-iptv.js as it is installed.
-    ['/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
+    var finderCss = document.createElement('link');
+    finderCss.rel = 'stylesheet';
+    finderCss.onload = function () { one(true); };
+    finderCss.onerror = function () { one(false); };
+    finderCss.href = '/assets/iptv-finder.css';
+    document.head.appendChild(finderCss);
+    // In this order: home-iptv-ui.js uses the others as it is installed.
+    ['/assets/iptv-names.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
       var s = document.createElement('script');
       s.async = false;
       s.onload = function () { one(true); };
@@ -2501,8 +2508,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // In the guide and the player's channel list a notch is Down or Up.
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
+    if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
     if (layout.wheelDirection === 'vertical' && !recents.open) {
-      if (finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
+      if (finder.open || iptv.pinpad.open || iptv.lmenu.open ||
           state.arranging || state.rail || state.bar >= 0) return;
       wheelFocused = true;
       stopPointing();
@@ -2514,7 +2522,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!tile) return;
     var tr = trackOf(key);
     if (!tr.max || (pointerOff() && !recents.open)) {
-      if (recents.open || finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
+      if (recents.open || finder.open || iptv.pinpad.open || iptv.lmenu.open ||
           state.arranging || state.rail || state.bar >= 0 || key !== rowKey()) return;
       if (pointerOff()) {
         if (d < 0 && colOf(key) <= 0) return;
@@ -3545,7 +3553,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
-      (iptv.adder.open && iptv.adder.typing ? ' adtyping' : '') + (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
+      (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
@@ -4870,7 +4878,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     landAll();
     if (!data || !layout) return;
     // OK or Back held repeats on webOS: the sound is made once, at the first press.
-    if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !iptv.adder.typing) { okSoundDown = true; navTick(); }
+    if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !iptv.adderTyping()) { okSoundDown = true; navTick(); }
     if (e.keyCode === KEY.back && !backSoundDown) { backSoundDown = true; navTick(); }
     /*
      * OK held repeats on webOS, and one press can outlast the view it was
@@ -4932,10 +4940,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return iptv.openGuide(onTile && !onTile.add && !onTile.guide ? onTile.id : null);
     }
     if (iptv.adder.open) {
-      if (e.keyCode === KEY.ok && iptv.adder.okDown) { e.preventDefault(); return; }
-      if (e.keyCode === KEY.ok && !iptv.adder.typing) iptv.adder.okDown = true;
+      // OK held does one thing. While the TV's keyboard is up no key up arrives, for the OK that opened it or for its Enter (a G3, webOS 9.2.2).
+      var adderTyped = iptv.adderTyping();
+      if (e.keyCode === KEY.ok && (adderTyped ? okRepeat : iptv.adder.okDown)) { e.preventDefault(); return; }
       if (e.keyCode === KEY.back) { e.preventDefault(); if (backDown) return; backDown = true; }
       if (iptv.adderKey(e.keyCode)) e.preventDefault();
+      if (e.keyCode === KEY.ok) iptv.adder.okDown = !adderTyped && !iptv.adderTyping();
       return;
     }
     if (finder.open) {
@@ -5046,15 +5056,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.player.open) return iptv.playerPointer(target);
     if (iptv.guide.open) return iptv.guidePointer(target);
     if (haCard.isOpen()) return haCard.hover(target);
-    if (iptv.adder.open) {
-      var adRow = target;
-      while (adRow && adRow !== document.body && !(adRow.className && /\bad\b/.test(adRow.className))) adRow = adRow.parentNode;
-      if (adRow && adRow !== document.body && !iptv.adder.typing && +adRow.getAttribute('data-a') !== iptv.adder.row) {
-        iptv.adder.row = +adRow.getAttribute('data-a');
-        iptv.focusAd();
-      }
-      return;
-    }
+    if (iptv.adder.open) return iptv.adderHover(target, pointerX, pointerY);
     if (finder.open) return finderPointer(target);
     if (folder.open) {
       var inFolder = tileAt(target);
@@ -5219,6 +5221,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function queryParam(name) {
     var m = new RegExp('(?:^|[?&])' + name + '=([^&]+)').exec(location.search);
     return m ? decodeURIComponent(m[1]) : '';
+  }
+  // The page loaded again, for a new build. Where the guide or a channel was just asked for, or the guide is up, the load after it honours that launch as its own.
+  function reloadPage() {
+    if (guideAsked || playAsked || iptv.guide.open) try { window.sessionStorage.removeItem(LOADED_KEY); } catch (e) {}
+    location.reload();
   }
   function guideLaunch(atLoad) {
     var p = {};
@@ -6855,20 +6862,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (r && r.ok) {
         beatFails = 0;
         if (iptvAppMode) {
-          if (r.reload) return location.reload();
+          if (r.reload) return reloadPage();
           if (r.front) iptvAppSeenFront = true;
           var behind = r.covered && !r.saver && (iptvAppSeenFront || Date.now() - iptvAppStarted > IPTV_APP_FRONT_WAIT_MS);
           if (guideOnlyLeft() || behind) return window.close();
           if (r.saver) scheduleBeat(SAVER_BEAT_MS);
           $('fault').className = '';
-          if (build && r.build && r.build !== build) return location.reload();
+          if (build && r.build && r.build !== build) return reloadPage();
           build = r.build || build;
           if (r.layoutVersion && layoutVersion && r.layoutVersion !== layoutVersion) load(null, false, null, sentBefore);
           return;
         }
         // A custom launcher chosen in Glasshouse Home's place (lib/home-launcher).
         if (r.launcher) return location.replace('/home/launcher/');
-        if (r.reload) return location.reload();
+        if (r.reload) return reloadPage();
         if (r.trace && !trace) startTrace();
         else if (!r.trace && trace) stopTrace();
         applyProbe(r.trace ? r.probe : '');
@@ -6906,7 +6913,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         }
         // A new release of the server: the page is the old one's until reloaded.
         if (build && r.build && r.build !== build) {
-          if (!state.arranging && !layoutBusy) location.reload();
+          if (!state.arranging && !layoutBusy) reloadPage();
           return;
         }
         build = r.build || build;
@@ -7038,7 +7045,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * (a G3, webOS 9.2.2). The titles take the focus.
    */
   document.addEventListener('keyboardStateChange', function (e) {
-    if (iptv.adder.typing && e.detail && e.detail.visibility === false) return iptv.adStopTyping();
     if (!finder.typing || !e.detail || e.detail.visibility !== false) return;
     if (finder.results.length) stopTyping(); else closeSearch();
   });

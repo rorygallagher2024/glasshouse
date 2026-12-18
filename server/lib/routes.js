@@ -2003,7 +2003,7 @@ function handleIptvRoute(req, res, u, pathname) {
     }
     if (pathname === '/api/iptv/groups') return iptvModule.groups(String(qs.pl || ''), reply);
     if (pathname === '/api/iptv/browse') {
-      return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0, String(qs.quality || ''));
+      return iptvModule.browse(String(qs.pl || ''), qs.group === undefined ? null : String(qs.group), +qs.page || 0, reply, +qs.size || 0, String(qs.quality || ''), String(qs.region || ''));
     }
     if (pathname === '/api/iptv/lineup') return reply(iptvModule.lineup());
     if (pathname === '/api/iptv/health') return reply({ ok: true, health: iptvModule.healthStatus() });
@@ -2020,7 +2020,8 @@ function handleIptvRoute(req, res, u, pathname) {
       if (!recFile) return send(res, 404, JSON.stringify({ ok: false, error: 'no recording' }));
       return pipeRange(req, res, recFile, 'video/mp2t');
     }
-    if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply, String(qs.quality || ''));
+    if (pathname === '/api/iptv/search') return iptvModule.search(String(qs.pl || ''), String(qs.q || ''), String(qs.group || ''), reply, String(qs.quality || ''),
+      { page: +qs.page || 0, size: +qs.size || 0, region: String(qs.region || '') });
     if (pathname === '/api/iptv/guide') {
       var nn = iptvModule.nowNext();
       return reply({ ok: true, guide: nn.guide, nextChange: nn.nextChange });
@@ -2321,7 +2322,7 @@ function handleRequest(req, res) {
     // and the entity card Home and the Home Assistant bar build from their own:
     // held a day, an older card met a newer page and its sliders took half the card.
     var fresh = playlistAsset || ext === '.html' || ext === '.json' ||
-      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|ha-card)\.js$|(^|\/)(home-iptv|ha-card)\.css$/.test(file);
+      /(^|\/)(i18n|home-kit|video-order|home-iptv|home-iptv-ui|iptv-names|iptv-finder|dashboard-iptv|ha-card)\.js$|(^|\/)(home-iptv|iptv-finder|ha-card)\.css$/.test(file);
     var cacheHdr = fresh ? 'no-cache' : 'public, max-age=86400';
     var respondWithEntry = function (entry) {
       var etag = entry.etag || '"' + (displayVersionStr || '1') + '-' + entry.raw.length.toString(16) + '"';

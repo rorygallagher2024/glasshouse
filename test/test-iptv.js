@@ -51,6 +51,12 @@ var provider = http.createServer(function (req, res) {
     res.writeHead(503, { 'X-HDHomeRun-Error': '805 All Tuners In Use' });
     return res.end();
   }
+  if (u === '/finder.m3u') {
+    return res.end('#EXTM3U\n' + [['NL| UK CHANNELS', 'NL: QUAY ONE HD'], ['UK| NEWS', 'UK: QUAY ONE SD'], ['UK| NEWS', 'VIP: QUAY ONE \u1d41\u1d34\u1d30'],
+      ['UK| SPORT', 'UK: QUAY SPORT 10 HD'], ['UK| SPORT', 'UK: QUAY SPORT 2 HD'], ['UK| SPORT', 'UK: Lantern'], ['UK| FILM', 'UK: The Quay One Story']].map(function (c, i) {
+      return '#EXTINF:-1 group-title="' + c[0] + '",' + c[1] + '\n' + base + '/live/finder-' + i + '.m3u8\n';
+    }).join(''));
+  }
   if (u === '/radio-browser.json') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify([
@@ -167,6 +173,7 @@ var provider = http.createServer(function (req, res) {
   if (u === '/logo.png') { res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(PNG); }
   if (/^\/player_api\.php/.test(u)) {
     var ok = u.indexOf('username=canary-user&password=canary-pass') !== -1;
+    if (/action=get_(short_epg|simple_data_table)/.test(u) && mode === 'epg-down') { res.writeHead(500); return res.end('no'); }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     if (!ok) return res.end(JSON.stringify({ user_info: { auth: 0 } }));
     if (u.indexOf('action=get_live_categories') !== -1) return res.end(JSON.stringify([{ category_id: '1', category_name: 'Sport' }]));
@@ -314,6 +321,39 @@ step('a group and a search can be read by picture quality, every quality counted
           }, 0, 'nonsense');
         }, 1, 'fhd');
       }, 0, 'fhd');
+    });
+  });
+});
+
+step('a search takes a quality and a country among its words, and puts near, whole and sharper matches first', function (done) {
+  iptv.playlistsAction({ action: 'add', kind: 'm3u', url: base + '/finder.m3u' }, function (r) {
+    var pl = r.id, names = function (b) { return b.channels.map(function (c) { return c.name; }); };
+    wait(function () { return playlistOf(pl).ready && idle(); }, function () {
+      iptv.search(pl, 'quay one', '', function (s) {
+        assert.deepEqual(names(s), ['VIP: QUAY ONE \u1d41\u1d34\u1d30', 'NL: QUAY ONE HD', 'UK: QUAY ONE SD', 'UK: The Quay One Story']);
+        iptv.search(pl, 'quay 4k', '', function (uhd) {
+          assert.deepEqual(names(uhd), ['VIP: QUAY ONE \u1d41\u1d34\u1d30'], 'a quality named only in small capitals');
+          iptv.search(pl, 'uk quay sport', '', function (sport) {
+            assert.deepEqual(names(sport), ['UK: QUAY SPORT 2 HD', 'UK: QUAY SPORT 10 HD'], 'numbers in their order, and the country from the group');
+            iptv.search(pl, 'sport', '', function (named) {
+              assert.equal(named.total, 2, 'a group\'s name alone does not bring its channels');
+              iptv.search(pl, 'quay', '', function (page) {
+                assert.equal(page.total, 5);
+                assert.equal(page.channels.length, 1);
+                iptv.browse(pl, null, 0, function (uk) {
+                  assert.equal(uk.total, 6, 'a country read through');
+                  iptv.setLineup({ action: 'add', channels: [{ pl: pl, key: s.channels[1].key, name: 'x', group: 'NL| UK CHANNELS' }] }, function () {
+                    iptv.search(pl, 'quay one', '', function (near) {
+                      assert.equal(names(near)[0], 'NL: QUAY ONE HD', 'the country the owner has channels from comes first');
+                      iptv.playlistsAction({ action: 'remove', id: pl }, function () { wait(idle, done); });
+                    });
+                  });
+                }, 50, '', 'uk');
+              }, '', { page: 2, size: 2, region: 'UK' });
+            });
+          });
+        });
+      });
     });
   });
 });
@@ -469,6 +509,20 @@ step('a short EPG answered with a refused login stops the playlist, as a refused
         mode = 'ok';
         iptv.playlistsAction({ action: 'refresh', id: xc }, function () { wait(function () { return idle() && !playlistOf(xc).loginRefused; }, done); });
       });
+    });
+  });
+});
+
+step('a panel that answers no short EPG has its XMLTV guide read in its place', function (done) {
+  mode = 'epg-down';
+  var read = hits['/xmltv.php'] || 0;
+  assert.ok(iptv.lineup().channels.filter(function (c) { return c.pl === xc; }).every(function (c) { return c.fav; }), 'nothing beyond the favourites asks for it');
+  iptv.playlistsAction({ action: 'refresh-guide', id: xc }, function (r) {
+    assert.equal(r.ok, true);
+    wait(function () { return idle() && (hits['/xmltv.php'] || 0) > read && playlistOf(xc).guideSource === 'guide'; }, function () {
+      assert.equal(playlistOf(xc).guideError, null);
+      mode = 'ok';
+      done();
     });
   });
 });
