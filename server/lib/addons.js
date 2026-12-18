@@ -26,7 +26,7 @@ var util = require('./util');
 var settingfields = require('./settingfields');
 
 // The add-on API this Glasshouse serves (docs/development/addon-api.json).
-var API_LEVEL = 1;
+var API_LEVEL = 2;
 var APP_PREFIX = 'com.tvweb.addon.';
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var ACTION_RE = /^[a-z][a-z0-9-]{0,31}$/;
@@ -296,16 +296,30 @@ function describe(id, m) {
 
 /*
  * Whether add-on id may use permission perm now: it is installed and not
- * revoked, its addon.json named perm (so the owner agreed to it), and it is
- * the app in front, so an add-on left running behind another app reads
- * nothing. cb(true|false).
+ * revoked, its addon.json named perm (so the owner agreed to it), and its
+ * window is on the screen, so an add-on left running behind another app
+ * reads nothing. cb(true|false).
+ *
+ * An overlay add-on, drawn over the picture, is never the app manager's
+ * foreground app (that stays the input beneath it), so SurfaceManager's list
+ * of windows on the panel (display 0) is asked; a B8 (webOS 4.4.3) listed
+ * Glasshouse's input bar there as _WEBOS_WINDOW_TYPE_OVERLAY over HDMI 2.
+ * Where SurfaceManager cannot say, the app manager's foreground app is.
  */
 function allowed(id, perm, cb) {
   var m = validId(id) ? readMetaOf(id) : null;
   var perms = m && m.manifest && m.manifest.permissions;
   if (!m || revokedFn(id) || !Array.isArray(perms) || perms.indexOf(perm) === -1 || !lunaFn) return cb(false);
-  lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
-    cb(!!(fg && fg.returnValue !== false && fg.appId === appId(id)));
+  var app = appId(id);
+  lunaFn('com.webos.surfacemanager/getForegroundAppInfo', {}, function (sm) {
+    if (sm && sm.returnValue !== false && Array.isArray(sm.foregroundAppInfo)) {
+      return cb(sm.foregroundAppInfo.some(function (w) {
+        return !!w && w.appId === app && (w.displayId === undefined || w.displayId === 0);
+      }));
+    }
+    lunaFn('com.webos.applicationManager/getForegroundAppInfo', {}, function (fg) {
+      cb(!!(fg && fg.returnValue !== false && fg.appId === app));
+    });
   });
 }
 

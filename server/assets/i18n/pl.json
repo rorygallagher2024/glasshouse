@@ -5133,5 +5133,7 @@
   "srv.addons.needsPermission": {"from": "The add-on needs your permission before it is installed.", "text": "Dodatek potrzebuje Twojej zgody przed instalacją."},
   "addons.perm.screen": {"from": "Read what is on the screen", "text": "Odczytywać, co jest na ekranie"},
   "addons.permissions": {"from": "Permissions: {list}", "text": "Uprawnienia: {list}"},
-  "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} prosi o:\n\n{list}\n\nMoże to robić tylko wtedy, gdy jest otwarty na telewizorze. Zainstalować?"}
+  "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} prosi o:\n\n{list}\n\nMoże to robić tylko wtedy, gdy jest otwarty na telewizorze. Zainstalować?"},
+  "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "Nie udało się odczytać stanu telewizora."},
+  "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Może to zrobić tylko dodatek z tym uprawnieniem, gdy jest na ekranie."}
 }

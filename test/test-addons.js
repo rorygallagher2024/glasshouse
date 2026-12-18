@@ -157,6 +157,9 @@ function setup(over) {
         if (!ctx.removeLeaves) ctx.listed = ctx.listed.filter(function (a) { return a !== payload.id; });
         return cb({ returnValue: !ctx.removeLeaves });
       }
+      if (uri === 'com.webos.surfacemanager/getForegroundAppInfo') {
+        return cb(ctx.windows ? { returnValue: true, foregroundAppInfo: ctx.windows } : { returnValue: false, errorText: 'Unknown method' });
+      }
       if (uri === 'com.webos.applicationManager/getForegroundAppInfo') return cb({ returnValue: true, appId: ctx.fg || '' });
       if (uri === 'com.webos.applicationManager/launch') return cb(ctx.launchFails ? { returnValue: false, errorText: 'nope' } : { returnValue: true });
       cb({ returnValue: false });
@@ -199,7 +202,8 @@ test('addon.json: settings and actions are checked, unknown ones left out', func
 });
 
 test('addon.json: an API level newer than this Glasshouse, or none, is refused', function (done) {
-  assert.ok(/newer version/.test(addons.parseManifest('{"api":2}').error));
+  assert.ok(/newer version/.test(addons.parseManifest(JSON.stringify({ api: addons.API_LEVEL + 1 })).error));
+  assert.strictEqual(addons.parseManifest('{"api":1}').api, 1, 'an older level is still served');
   assert.ok(/could not be read/.test(addons.parseManifest('{}').error));
   assert.ok(/could not be read/.test(addons.parseManifest('{"api":1.5}').error));
   assert.ok(/could not be read/.test(addons.parseManifest('not json').error));
@@ -586,6 +590,30 @@ test('a permission is allowed only to an add-on that named it, while it is in fr
         });
       })(0);
     }, metaWith([]));
+  }, metaWith(['screen']));
+});
+
+test('an overlay add-on over the picture is on the screen', function (done) {
+  var ctx = setup();
+  ctx.install(makeAddon({ manifest: withPerms(['screen']) }), 'weather', function (r1) {
+    assert.ok(r1.ok, r1.error);
+    ctx.fg = 'com.webos.app.hdmi2';
+    ctx.windows = [{ appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD' },
+      { appId: 'com.tvweb.addon.weather', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY' }];
+    addons.allowed('weather', 'screen', function (ok1) {
+      assert.strictEqual(ok1, true, 'its overlay window is on the panel');
+      ctx.windows = [{ appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD' },
+        { appId: 'com.tvweb.addon.weather', windowType: '_WEBOS_WINDOW_TYPE_OVERLAY', displayId: 1 }];
+      addons.allowed('weather', 'screen', function (ok2) {
+        assert.strictEqual(ok2, false, 'not on a second display');
+        ctx.windows = [{ appId: 'com.webos.app.hdmi2', windowType: '_WEBOS_WINDOW_TYPE_CARD' }];
+        ctx.fg = 'com.tvweb.addon.weather';
+        addons.allowed('weather', 'screen', function (ok3) {
+          assert.strictEqual(ok3, false, 'SurfaceManager, where it answers, decides');
+          done();
+        });
+      });
+    });
   }, metaWith(['screen']));
 });
 
