@@ -3078,6 +3078,7 @@
  "home.tv.libraryTitle": {"text": "Élesebb logók a tv-logos gyűjteményből", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Azokhoz a csatornákhoz, amelyek saját logója hiányzik vagy kicsi. A tévé a GitHubon lévő tv-logos gyűjteményből tölti le őket, a csatorna országa és neve alapján.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Használatban: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Adja meg a második műsorújság hivatkozását, vagy kapcsolja ki.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "A második műsorújság linkje (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Hiányok pótlása egy második műsorújságból", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"text": "Műsorújság-hivatkozás (nem kötelező)", "from": "Guide link (optional)"},

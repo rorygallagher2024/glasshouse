@@ -176,6 +176,10 @@ console.log('  ✓ a guide id is matched exactly, or loosely only where one guid
 assert.deepEqual(parse.looseName('PL| TVP KULTURA FHD'), { key: 'tvpkultura', country: 'pl' });
 assert.deepEqual(parse.looseName('TVN Szko\u0142a \u017bycia \u1d41\u1d34\u1d30'), { key: 'tvnszkolazycia', country: '' });
 assert.deepEqual(parse.looseName('GB: BBC One RAW'), { key: 'bbcone', country: 'uk' });
+[['[PL] TVP 1', 'tvp1', 'pl'], ['PL - TVP 1', 'tvp1', 'pl'], ['VIP: PL| TVP 1 HD', 'tvp1', 'pl'], ['4K| TVP 1', 'tvp1', ''], ['POL| TVP 1', 'tvp1', ''],
+  ['AR| MBC 1', 'mbc1', ''], ['TVN - Moto', 'tvnmoto', ''], ['CSI: Miami', 'csimiami', ''], ['18:00 Nashville', '1800nashville', ''], ['M6', 'm6', '']].forEach(function (c) {
+  assert.deepEqual(parse.looseName(c[0]), { key: c[1], country: c[2] }, c[0]);
+});
 assert.deepEqual(parse.looseName('TV: Four'), { key: 'tvfour', country: '' }, 'TV is no country');
 assert.deepEqual(parse.looseId('CanalPlusSport.pl'), { key: parse.looseName('Canal+ Sport HD').key, country: 'pl' });
 var loosely = { ids: {}, byNorm: {}, byLoose: {

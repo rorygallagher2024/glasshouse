@@ -275,6 +275,7 @@
  "home.tv.libraryTitle": {"text": "Schärfere Logos von tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Für Sender, deren eigenes Logo fehlt oder klein ist. Der Fernseher lädt sie nach Land und Name des Senders aus der Sammlung tv-logos auf GitHub.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "In Verwendung: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Den Link zum zweiten Programmführer eingeben oder ihn ausschalten.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Link zum zweiten Programmführer (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Lücken aus einem zweiten Programmführer füllen", "from": "Fill gaps from a second guide"},
  "home.tv.guide": {"text": "IPTV-Programmführer", "from": "IPTV Guide"},

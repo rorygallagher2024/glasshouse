@@ -1148,8 +1148,14 @@ async function homeTvSave() {
     if (f.kind === 'm3u' || f.kind === 'xtream') {
       // Off, a saved one goes; on and left empty, it stays.
       const extra = val('home-tv-extraguide');
+      const had = f.id && homeTv.playlists.find(x => x.id === f.id);
       if (!f.extra) body.extraGuide = '';
       else if (extra) body.extraGuide = extra;
+      else if (!(had && had.hasExtraGuide)) {
+        showErr(t('home.tv.bad.extraGuide', 'Enter the second guide’s link, or switch it off.'));
+        if (q('home-tv-extraguide')) q('home-tv-extraguide').focus();
+        return;
+      }
     }
   }
   try {

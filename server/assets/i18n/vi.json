@@ -1246,6 +1246,7 @@
  "home.tv.libraryTitle": {"text": "Logo sắc nét hơn từ tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Dành cho các kênh thiếu logo hoặc có logo nhỏ. TV tải logo từ bộ sưu tập tv-logos trên GitHub, theo quốc gia và tên kênh.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Đang dùng: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Nhập liên kết của hướng dẫn thứ hai hoặc tắt nó.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Liên kết lịch phát sóng thứ hai (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Bổ sung chỗ trống từ lịch phát sóng thứ hai", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"text": "Liên kết lịch phát sóng (tùy chọn)", "from": "Guide link (optional)"},

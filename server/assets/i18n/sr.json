@@ -6280,6 +6280,10 @@
     "text": "U upotrebi: {n}.",
     "from": "In use: {n}."
   },
+  "home.tv.bad.extraGuide": {
+    "text": "Unesite vezu drugog vodiča ili ga isključite.",
+    "from": "Enter the second guide’s link, or switch it off."
+  },
   "home.tv.extraLink": {
     "text": "Veza do drugog vodiča (XMLTV)",
     "from": "Second guide link (XMLTV)"

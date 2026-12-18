@@ -1583,6 +1583,7 @@
  "home.tv.libraryTitle": {"text": "Ryškesni logotipai iš „tv-logos“", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Kanalams, kurių logotipo nėra arba jis mažas. Televizorius juos atsisiunčia iš „tv-logos“ rinkinio „GitHub“ svetainėje pagal kanalo šalį ir pavadinimą.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Naudojama: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Įveskite antrojo programų gido nuorodą arba jį išjunkite.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Antro gido nuoroda (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Užpildyti spragas iš antro gido", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"from": "Guide link (optional)", "text": "Gido nuoroda (neprivaloma)"},

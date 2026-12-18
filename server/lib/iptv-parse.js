@@ -721,7 +721,8 @@ function soundMarks(format, bitrate) {
 /*
  * A name without what providers put round it, folded: the tier or country
  * before it ("VIP: ", "UK| ") and the marks after ("\u1d34\u1d30", "HEVC HD"), so that
- * every copy of a channel sorts under one name.
+ * every copy of a channel sorts under one name. To tell two channels apart, as
+ * matching a guide must, see looseName: this one drops the TVN of "TVN - X".
  */
 var BARE_TAIL = /[\s\/|:&-]+(?:u?hd|fhd|sd|lq|[48]k|hevc|[hx]\.?26[45]|raw|hdr|\d{2,3} ?fps|\d{3,4}[pi])$/;
 function bareName(name) {
@@ -753,19 +754,34 @@ function wordMark(word) { return WORD_MARKS.hasOwnProperty(word) ? WORD_MARKS[wo
  * country's prefix, marks of quality and accents are set aside, and + is
  * spelled out, as guide ids do ("CanalPlusSport.pl").
  */
-var COUNTRY_PREFIX = /^[\s|]*([a-z]{2})\s*[|:]\s*/;
 var NOT_COUNTRY = { tv: true, hd: true, sd: true };
+var TIERS = { vip: true, hd: true, fhd: true, uhd: true, sd: true, '4k': true, '8k': true, raw: true, hevc: true };
+// What stands before a name: "PL|", "PL:", "[PL]", "PL - ". Not "18:00", nor "TVN - ", which is of the name.
+var NAME_TAG = /^[\s|]*(?:\[([^\]]{1,8})\]|(?!\d+\s*:)([a-z0-9+]{2,6})\s*([|:])|([a-z]{2})\s+[-\u2022]\s)\s*/;
+/*
+ * A name without its tags, and the country one of them gives: "VIP: PL| TVP 1"
+ * is TVP 1 of pl. A word before a colon that is neither stays ("CSI: Miami").
+ * AR is Arabic on many lists and Argentina on others, so it gives none.
+ */
+function untag(s) {
+  var country = '';
+  for (var n = 0, m; n < 3 && (m = NAME_TAG.exec(s)); n++) {
+    var tag = m[1] || m[2] || m[4], place = /^[a-z]{2}$/.test(tag) && !NOT_COUNTRY[tag];
+    if (tag === 'tv' || (!place && !TIERS.hasOwnProperty(tag) && m[3] === ':')) break;
+    if (place && !country && tag !== 'ar') country = sameCountry(tag);
+    s = s.slice(m[0].length);
+  }
+  return { name: s, country: country };
+}
 var MORE_FOLD = { a: /[\u0101\u0103\u0105]/g, c: /[\u0107\u010d]/g, d: /[\u010f\u0111]/g, e: /[\u0113\u0117\u0119\u011b]/g, g: /\u011f/g,
   i: /[\u012b\u012f\u0131]/g, l: /[\u013a\u013e\u0142]/g, n: /[\u0144\u0148]/g, o: /[\u014d\u0151]/g, r: /[\u0155\u0159]/g,
   s: /[\u015b\u015f\u0161\u0219]/g, t: /[\u0163\u0165\u021b]/g, u: /[\u016b\u016f\u0171\u0173]/g, z: /[\u017a\u017c\u017e]/g };
 function sameCountry(cc) { return cc === 'gb' ? 'uk' : cc; }
 function looseName(name) {
-  var s = markText(String(name || '').replace(/&amp;/g, '&')), m = COUNTRY_PREFIX.exec(s);
-  if (m && !NOT_COUNTRY[m[1]]) s = s.slice(m[0].length); else m = null;
-  s = fold(s);
+  var u = untag(markText(String(name || '').replace(/&amp;/g, '&'))), s = fold(u.name);
   for (var k in MORE_FOLD) if (MORE_FOLD.hasOwnProperty(k)) s = s.replace(MORE_FOLD[k], k);
   s = s.replace(/(^|[^a-z0-9])(?:full ?hd|[uf]?hd|sd|[48]k|raw|hevc|[hx]\.?265)(?![a-z0-9])/g, '$1').replace(/\+/g, 'plus').replace(/[^a-z0-9]+/g, '');
-  return { key: s.length > 1 ? s : '', country: m ? sameCountry(m[1]) : '' };
+  return { key: s.length > 1 ? s : '', country: u.country };
 }
 // A guide id, whose country is its ending: "TVPKultura.pl".
 function looseId(id) {

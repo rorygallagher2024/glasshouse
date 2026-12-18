@@ -3079,6 +3079,7 @@
  "home.tv.libraryTitle": {"text": "شعارات أوضح من tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "للقنوات التي ليس لها شعار أو شعارها صغير. ينزّلها التلفزيون من مجموعة tv-logos على GitHub حسب بلد القناة واسمها.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "قيد الاستخدام: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "أدخل رابط الدليل الثاني أو أوقف تشغيله.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "رابط الدليل الثاني (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "سد النواقص من دليل ثانٍ", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"text": "رابط دليل البرامج (اختياري)", "from": "Guide link (optional)"},

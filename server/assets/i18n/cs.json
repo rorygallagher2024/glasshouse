@@ -1482,6 +1482,7 @@
  "home.tv.libraryTitle": {"text": "Ostřejší loga z tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Pro kanály, kterým vlastní logo chybí nebo je malé. Televizor je stahuje z kolekce tv-logos na GitHubu podle země a názvu kanálu.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Používá se: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Zadejte odkaz na druhého průvodce, nebo ho vypněte.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Odkaz na druhého průvodce (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Doplňovat mezery z druhého průvodce", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"from": "Guide link (optional)", "text": "Odkaz na program (volitelný)"},

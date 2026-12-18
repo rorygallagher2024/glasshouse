@@ -25,6 +25,8 @@ assert.deepEqual(logos.foldersFor({ name: 'SVT1', epgId: 'SVT1.se' }), ['nordic/
 assert.deepEqual(logos.foldersFor({ name: 'TVP 1', epgId: 'TVP1.pl@HD' }), ['poland', 'international'], 'iptv-org\'s ids');
 assert.deepEqual(logos.foldersFor({ name: 'News', epgId: '' }), [], 'no country, no guess');
 assert.deepEqual(logos.foldersFor({ name: 'XX| News', epgId: '' }), []);
+assert.deepEqual(logos.foldersFor({ name: 'AR| MBC 1', epgId: '' }), [], 'Arabic, not Argentina');
+assert.equal(logos.foldersFor({ name: 'El Trece', epgId: 'ElTrece.ar' })[0], 'argentina');
 var files = logos.byName(['tvp1-hd-pl.png', 'tvp1-pl.png', 'canal-plus-sport-pl.png', 'love-nature-4k-pl.png']);
 assert.equal(logos.fileFor({ name: 'PL| TVP 1 FHD', epgId: '' }, files), 'tvp1-pl.png', 'the one with no mark');
 assert.equal(logos.fileFor({ name: 'PL| CANAL+ SPORT HD', epgId: '' }, files), 'canal-plus-sport-pl.png');

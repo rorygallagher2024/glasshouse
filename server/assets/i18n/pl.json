@@ -3098,6 +3098,7 @@
  "home.tv.libraryTitle": {"text": "Ostrzejsze logo z tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Dla kanałów, których własnego logo brakuje lub jest małe. Telewizor pobiera je z kolekcji tv-logos na GitHubie, według kraju i nazwy kanału.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "W użyciu: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Podaj link do drugiego przewodnika albo go wyłącz.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Link do drugiego przewodnika (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Uzupełniaj braki z drugiego przewodnika", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"text": "Link do programu TV (opcjonalnie)", "from": "Guide link (optional)"},

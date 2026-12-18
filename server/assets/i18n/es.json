@@ -3078,6 +3078,7 @@
  "home.tv.libraryTitle": {"text": "Logotipos más nítidos de tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Para los canales cuyo logotipo falta o es pequeño. El televisor los descarga de la colección tv-logos en GitHub, según el país y el nombre del canal.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "En uso: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Introduce el enlace de la segunda guía o desactívala.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Enlace de la segunda guía (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Completar con una segunda guía", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"text": "Enlace de la guía (opcional)", "from": "Guide link (optional)"},

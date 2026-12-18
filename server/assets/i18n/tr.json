@@ -1482,6 +1482,7 @@
  "home.tv.libraryTitle": {"text": "tv-logos’tan daha net logolar", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Kendi logosu olmayan veya küçük olan kanallar için. TV, bunları kanalın ülkesine ve adına göre GitHub’daki tv-logos koleksiyonundan indirir.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Kullanılan: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "İkinci rehberin bağlantısını girin veya kapatın.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "İkinci rehber bağlantısı (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Boşlukları ikinci bir rehberden doldur", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"from": "Guide link (optional)", "text": "Rehber bağlantısı (isteğe bağlı)"},

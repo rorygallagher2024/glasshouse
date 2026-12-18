@@ -3078,6 +3078,7 @@
  "home.tv.libraryTitle": {"text": "Более чёткие логотипы из tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "Для каналов, у которых нет своего логотипа или он маленький. Телевизор загружает их из коллекции tv-logos на GitHub по стране и названию канала.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Используется: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Укажите ссылку на вторую программу передач или выключите её.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Ссылка на вторую программу передач (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Заполнять пробелы из второй программы передач", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"text": "Ссылка на телепрограмму (необязательно)", "from": "Guide link (optional)"},

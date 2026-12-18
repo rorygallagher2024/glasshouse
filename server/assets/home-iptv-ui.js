@@ -48,6 +48,10 @@
     // Its markup, where it stood in the page: after search, before the arranging banner.
     var holder = document.createElement('div');
     holder.innerHTML =
+      // For .glyph img.dark: white at 1 - 3 times a pixel's own light, laid over it. Not display:none, which would turn the filter off.
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="litDark" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+      '<feColorMatrix values="-.9 -1.76 -.34 0 1 -.9 -1.76 -.34 0 1 -.9 -1.76 -.34 0 1 0 0 0 1 0" result="light"/>' +
+      '<feComposite in="SourceGraphic" in2="light" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/></filter></svg>' +
       '<section id="guide">' +
       '  <div id="gTabs"></div>' +
       '  <div id="gHint">' + esc(t('home.tv.guideHint', 'Hold OK for the menu')) + '</div>' +
@@ -108,8 +112,8 @@
     /*
      * A channel's logo, in its colours. Its look is decided once, from its
      * pixels, and kept: one whose opaque pixels cover more than 60% of its box
-     * is a plate; one with parts too dark for Home's black has light and dark
-     * swapped; any other is as it comes. 'mark', a silhouette, is what earlier
+     * is a plate; one with parts too dark for Home's black has those lit;
+     * any other is as it comes. 'mark', a silhouette, is what earlier
      * versions kept for the last two: such a logo is judged again. With
      * no logo, a tile has the channel's name in its place (named); the guide,
      * the list and the band, which name it beside, have nothing.

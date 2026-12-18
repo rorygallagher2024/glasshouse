@@ -1246,6 +1246,7 @@
  "home.tv.libraryTitle": {"text": "Skarpare logotyper från tv-logos", "from": "Sharper logos from tv-logos"},
  "home.tv.libraryDesc": {"text": "För kanaler vars egen logotyp saknas eller är liten. TV:n hämtar dem från samlingen tv-logos på GitHub, efter kanalens land och namn.", "from": "For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name."},
  "home.tv.libraryUsed": {"text": "Används: {n}.", "from": "In use: {n}."},
+ "home.tv.bad.extraGuide": {"text": "Ange länken till den andra guiden eller stäng av den.", "from": "Enter the second guide’s link, or switch it off."},
  "home.tv.extraLink": {"text": "Länk till den andra guiden (XMLTV)", "from": "Second guide link (XMLTV)"},
  "home.tv.extraTitle": {"text": "Fyll luckor från en andra guide", "from": "Fill gaps from a second guide"},
  "home.tv.guideLink": {"from": "Guide link (optional)", "text": "Guidelänk (valfritt)"},
