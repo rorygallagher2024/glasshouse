@@ -127,9 +127,28 @@ control on the Server tab.
 | `rcu` | A remote key: `up`, `down`, `left`, `right`, `ok`, `back`, `home` or `settings` |
 | `keyboardKey` | `enter` or `backspace` |
 
-An add-on that needs something the API does not offer can say so in an
-[issue](https://github.com/rorygallagher2024/glasshouse/issues): a new route
-comes with a new API level.
+## Asking for something new
+
+Add-ons keep Glasshouse small: the feature lives in the add-on, and only TVs
+whose owners install it carry it. What an add-on needs from Glasshouse itself
+is added to the API only when it meets all of these:
+
+- **It is general.** More than one add-on or launcher could use it. A route
+  shaped around one add-on is not added.
+- **It is small**, and works on every webOS version Glasshouse supports, or
+  says on the TVs where it cannot.
+- **It hands over no secrets.** No passwords, tokens, account details or
+  addresses that carry them, whatever the add-on is for.
+- **It waits for permissions if it is sensitive.** Anything that records,
+  captures the screen or reads what the owner is doing waits until an add-on
+  can declare it in `addon.json`, and the owner sees it and agrees before
+  installing.
+
+Anything else stays in the add-on, a fork or a personal build. Before
+writing the code, open an
+[issue](https://github.com/rorygallagher2024/glasshouse/issues) that says
+what is needed and which add-ons would use it. A new route comes with a new
+API level.
 
 ## Trying it on a TV
 
