@@ -19,7 +19,7 @@
  * first 4096 bytes of a downloaded tvweb.js for this line (up to 0.82.2), and
  * refuses a release where it is further down (#586).
  */
-var TVWEB_VERSION = '0.179.0';
+var TVWEB_VERSION = '0.181.0';
 
 var http = require('http');
 var fs = require('fs');
@@ -47,6 +47,7 @@ var fetchLib = require('./lib/fetch');
 var children = require('./lib/children');
 var repo = require('./lib/repo');
 var catalogModule = require('./lib/catalog');
+var addons = require('./lib/addons');
 var installer = require('./lib/installer');
 var privacy = require('./lib/privacy');
 var devtools = require('./lib/devtools');
@@ -126,6 +127,8 @@ try {
   console.error('home: Glasshouse Home could not be loaded, running without it: ' + e.message);
 }
 var telemetry = require('./lib/telemetry');
+var signal = require('./lib/signal');
+var scopes = require('./lib/scopes');
 var controls = require('./lib/controls');
 var pointer = require('./lib/pointer');
 var routes = require('./lib/routes');
@@ -259,6 +262,11 @@ var CONFIG = {
   // Optional shared secret. If non-empty, every /api/ request must carry
   // ?k=<token>. Keeps casual LAN devices out.
   token: '',
+
+  // A second token that may only read (GET/HEAD on a short list of /api/
+  // paths): monitoring needs the TV's state, not its power switch. File-only,
+  // like token, and ignored without one (normalizeReadToken).
+  readToken: '',
 
   // Custom screen savers are held back on webOS 12 and later, where they are
   // untried (#366, #768). Set here or from the Server tab. It was named
@@ -445,6 +453,19 @@ function argvConfigPath() {
  */
 var CONFIG_FILE = '/var/lib/tvweb/config.json';
 
+function normalizeReadToken(cfg) {
+  var reason = null;
+  if (typeof cfg.readToken !== 'string') reason = 'not a string';
+  else if (!cfg.readToken) return null;
+  else if (!cfg.token) reason = 'no token set';
+  else if (cfg.readToken.length < 16) reason = 'shorter than 16 characters';
+  else if (cfg.readToken === cfg.token) reason = 'same as token';
+  if (!reason) return null;
+  cfg.readToken = '';
+  console.warn('security: readToken ignored: ' + reason);
+  return reason;
+}
+
 function loadConfig() {
   var override = argvConfigPath();
   var paths = override ? [override] : ['/var/lib/tvweb/config.json', './config.json'];
@@ -497,6 +518,7 @@ function loadConfig() {
       console.warn('config: error reading ' + paths[i] + ': ' + e.message);
     }
   }
+  normalizeReadToken(CONFIG);
 }
 loadConfig();
 // Old config keys folded or preserved on upgrade.
@@ -742,7 +764,7 @@ screenshots.init({
   writeSettings: routes.writeSettings,
   onChange: remoteKeys.screenshotsChanged
 });
-remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
+remoteKeys.init({ screenshots: function () { return screenshots.isEnabled(); }, detectRemotes: detectRemotes, luna: luna, addons: addons, subscription: lunaTransport.Subscription, services: servicesModule, inputNames: telemetry.inputNameMap, stateDir: __dirname,
   // Whether the picture is HDR, for Glasshouse's volume looks to be dimmed.
   readPicture: telemetry.getPictureEngineInfo,
   port: CONFIG.port,
@@ -1264,6 +1286,9 @@ function checkHomebrewChannelApp() {
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
         forgetHomeAssistant(function () {
+        // Add-ons work only through this server, so they go with it.
+        addons.removeAll(function (gone, kept) {
+          if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
           // LG's block list outlives the server, so its entries come off it first.
           localConnectivity.stop();
           servicesModule.releaseBlocked();
@@ -1276,6 +1301,7 @@ function checkHomebrewChannelApp() {
             'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
             'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
           ], { detached: true, stdio: 'ignore' }).unref();
+        });
         });
       });
       });
@@ -1391,7 +1417,26 @@ inputBanner.apply();
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
-catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
+addons.init({ luna: luna, installer: installer, stateDir: __dirname });
+// Add-on API level 2: the signal, and scopes for add-ons with the screen permission.
+signal.init({
+  stats: function (cb) { telemetry.collectStats(cb); },
+  // The picture details come from Glasshouse Home's reader, once that has started.
+  picture: function (kind, port, cb) {
+    if (!homePicture) return cb(null);
+    try { homePicture.picture(kind, port, cb); } catch (e) { cb(null); }
+  }
+});
+// No capture in game mode or beside PicCap's and Hue Sync's own (lib/scopes).
+var scopesGuard = null;
+scopes.init({
+  luna: luna,
+  blocked: function (cb) {
+    if (!scopesGuard) scopesGuard = scopes.guard({ piccap: piccap, huesync: huesync, luna: luna, signalFormat: telemetry.signalFormat });
+    scopesGuard(cb);
+  }
+});
+catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, addons: addons, version: TVWEB_VERSION, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
 installer.init({
   config: CONFIG,
   luna: luna,
@@ -1433,6 +1478,8 @@ barPress.init({
   foreground: function () { return (liveState.state.snapshot().application || {}).app || ''; }
 });
 routes.init({
+  signal: signal,
+  scopes: scopes,
   // Where the gzipped dashboard page is kept between starts.
   stateDir: __dirname,
   barPress: barPress,
@@ -1457,6 +1504,7 @@ routes.init({
   },
   repo: repo,
   catalog: catalogModule,
+  addons: addons,
   installer: installer,
   prometheus: prometheus,
   syslog: syslogForwarder,
@@ -1554,6 +1602,7 @@ backupParts.init({
   home: glasshouseHome,
   resettime: resettime,
   haBar: haBar,
+  addons: addons,
   alwaysOnSupported: telemetry.alwaysOnSupported
 });
 
@@ -1639,7 +1688,7 @@ if (CLI_MODE) {
                 (fellBack ? ' (IPv4 only, [::] gave ' + fellBack.code + ')' : '') +
                 ' (control: ' + (CONFIG.allowControl ? 'on' : 'off') +
                 ', power: ' + (CONFIG.allowPower ? 'on' : 'off') +
-                ', auth: ' + (CONFIG.token ? 'token' : 'none') + ')');
+                ', auth: ' + (CONFIG.token ? (CONFIG.readToken ? 'token + read token' : 'token') : 'none') + ')');
     if (CONFIG.apps && CONFIG.apps.sideload === true && !CONFIG.token) {
       console.warn('security: apps.sideload is on and no token is set; anyone who can reach port ' +
                     CONFIG.port + ' can install a package from a URL or a file');

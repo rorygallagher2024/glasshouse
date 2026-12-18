@@ -81,7 +81,12 @@ var testPagingSnippet = [
 
 // runInNewContext rather than createContext and runInContext: node 0.10's
 // createContext returns a copy instead of the sandbox itself.
-vm.runInNewContext(scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
+// The scripts of its own the page loads first, as its <script src> tags do.
+var loaded = ['iptv-names.js', 'iptv-finder.js', 'dashboard-iptv.js'].map(function (name) {
+  assert.ok(html.indexOf('<script src="/assets/' + name + '"></script>') !== -1, name + ' is loaded by dashboard.html');
+  return fs.readFileSync(path.join(__dirname, '..', 'server', 'assets', name), 'utf8');
+}).join('\n;');
+vm.runInNewContext(loaded + '\n;' + scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
 
 // 1. sysRows omits eMMC health when emmcWear is false or health is unknown
 (function testEmmcHealthVisibility() {
@@ -314,7 +319,7 @@ vm.runInNewContext(scriptMatch[1] + '\n;' + testPagingSnippet, sandbox);
   };
   webos2Sandbox.window = webos2Sandbox;
 
-  vm.runInNewContext(scriptMatch[1], webos2Sandbox);
+  vm.runInNewContext(loaded + '\n;' + scriptMatch[1], webos2Sandbox);
   assert.strictEqual(typeof webos2Sandbox.window.Promise, 'function', 'polyfilled window.Promise');
   assert.strictEqual(typeof webos2Sandbox.window.fetch, 'function', 'polyfilled window.fetch');
 

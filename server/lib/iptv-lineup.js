@@ -561,6 +561,8 @@ function run(sel, action, body, ctx) {
     sel.favourites.forEach(function (c) { favById[idOf(c)] = c; });
     var favs = [];
     body.ids.forEach(function (id) { if (favById[id] && favs.indexOf(favById[id]) === -1) favs.push(favById[id]); });
+    // The finder can only move channels present in its copy of the lineup.
+    if (body.keepOthers) sel.favourites.forEach(function (c) { if (favs.indexOf(c) === -1) favs.push(c); });
     sel.favourites = favs;
     return { ok: true };
   }

@@ -1,0 +1,23 @@
+{
+  "level": 2,
+  "about": "The routes and control actions add-on API level 2 promises (level 1 is the same without /api/signal and /api/addons/scopes) (docs/development/WRITING-ADDONS.md). test/test-addon-api.js fails if one goes from the server or the page; removing or changing one means a new level.",
+  "routes": [
+    { "method": "GET", "path": "/api/stats" },
+    { "method": "GET", "path": "/api/sysinfo" },
+    { "method": "GET", "path": "/api/inputs" },
+    { "method": "GET", "path": "/api/audio/now" },
+    { "method": "GET", "path": "/api/apps" },
+    { "method": "POST", "path": "/api/control" },
+    { "method": "GET", "path": "/api/iptv/lineup" },
+    { "method": "GET", "path": "/api/iptv/guide" },
+    { "method": "GET", "path": "/api/iptv/logo" },
+    { "method": "POST", "path": "/api/iptv/play" },
+    { "method": "GET", "path": "/api/addons/settings" },
+    { "method": "GET", "path": "/api/signal" },
+    { "method": "GET", "path": "/api/addons/scopes" }
+  ],
+  "controlActions": [
+    "volume", "volumeStep", "mute", "screenOff", "screenOn", "input", "launchApp", "closeApp",
+    "media", "playback", "channel", "toast", "sendText", "rcu", "keyboardKey"
+  ]
+}

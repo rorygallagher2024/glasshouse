@@ -257,6 +257,8 @@ function isProtected(id) {
   if (PROTECTED_APP_IDS[id]) return true;
   if (names.isHdmiKey(names.shortAppId(id))) return true;
   if (id.indexOf('com.webos.app.input') === 0) return true;
+  // Add-ons are installed, set up and removed in the Add-ons section only.
+  if (id.indexOf('com.tvweb.addon.') === 0) return true;
   return false;
 }
 
