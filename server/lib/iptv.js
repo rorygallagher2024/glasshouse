@@ -889,11 +889,10 @@ function finished(job, err, result, item) {
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
     var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
+    var first = newChannels || !cur.guide;
+    if (first && hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
     // An edited source's too, as its guide link may be new.
-    if (newChannels || !cur.guide || !p.due.guide) {
-      if (hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
-      if (readsGuide(p)) enqueue('guide', p.id);
-    }
+    if ((first || !p.due.guide) && readsGuide(p)) enqueue('guide', p.id);
   } else if (job.type === 'guide' || job.type === 'epg') {
     p.state.guide = { ok: t, step: 0, error: null, source: job.type };
     if (job.type === 'epg') delete p.state.epgDown;
