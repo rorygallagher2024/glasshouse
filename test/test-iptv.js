@@ -932,7 +932,9 @@ step('a provider\'s stream that goes quiet is asked for again in the same respon
             iptv.stop();
             iptv.init({ stateDir: stateDir, clients: function () { return [CURL]; }, version: 'test', relayRetryMs: [], catchupMs: 600000, onChange: function () { changes++; } });
             iptv.start();
-            done();
+            // Let any selection or local guide work from the restart finish
+            // before the next test starts an interactive search.
+            wait(idle, done);
           });
         });
       });
@@ -945,6 +947,7 @@ step('live TV pause is off by default, kept, and records only an MPEG-TS channel
   // No USB stick: a mounts file that lists none.
   ts.init({ mountsFile: path.join(stateDir, 'no-mounts') });
   iptv.search(xc, 'harbour sport 1', '', function (s) {
+    assert.ok(s.ok, s.error);
     var c = s.channels[0];
     assert.strictEqual(iptv.status().timeshift.on, false);
     assert.equal(iptv.setTimeshift({ on: 'yes' }).ok, false);
