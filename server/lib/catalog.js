@@ -20,7 +20,11 @@ var CACHE_MS = 3600000;
 var RETRY_MS = 10000;
 var ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 var SHA_RE = /^[0-9a-f]{64}$/;
-var KINDS = { screensaver: true, launcher: true, nosignal: true };
+var KINDS = { screensaver: true, launcher: true, nosignal: true, addon: true };
+// Add-ons are taken from the main catalog only: an installed one can do
+// anything the dashboard can (docs/development/addons.md).
+var MAIN_ONLY = { addon: true };
+var MAX_ADDON_IPK = 30 * 1024 * 1024;
 var MAX_SAVER_FILES = 200;
 var MAX_SAVER_BYTES = 5 * 1024 * 1024;
 var MAX_LAUNCHER_ZIP = 50 * 1024 * 1024;
@@ -36,6 +40,9 @@ var homeLauncherModule = null;
 var nosignalModule = null;
 /** @type {typeof import('./audiolevels') | null} */
 var audioLevelsModule = null;
+/** @type {any} */
+var addonsModule = null;
+var glasshouseVersion = '';
 var webosVersion = '';
 var stateDir = '/var/lib/tvweb';
 var userSaversDir = '/var/lib/tvweb/screensavers';
@@ -54,6 +61,8 @@ function init(opts) {
   if (opts.homeLauncher) homeLauncherModule = opts.homeLauncher;
   if (opts.nosignal) nosignalModule = opts.nosignal;
   audioLevelsModule = opts.audioLevels || null;
+  addonsModule = opts.addons || null;
+  glasshouseVersion = opts.version || '';
   webosVersion = opts.webosVersion || '';
   if (opts.stateDir) stateDir = opts.stateDir;
   userSaversDir = opts.userSaversDir || (screensaversModule && screensaversModule.USER_SAVERS_DIR) || '/var/lib/tvweb/screensavers';
@@ -63,6 +72,18 @@ function init(opts) {
   attempted = 0;
   waiting = null;
   busy = false;
+  if (addonsModule) addonsModule.setRevoked(revokedAddon);
+}
+
+/*
+ * The catalog's word on an installed add-on: { reason } if it was revoked.
+ * Kept in community.json too, so one revoked stays closed after a restart
+ * before the catalog has been read again.
+ */
+function revokedAddon(id) {
+  if (cache && cache.fetchedAt && cache.revoked) return cache.revoked['addon:' + id] || null;
+  var kept = readMeta().revokedAddons;
+  return (kept && kept[id]) || null;
 }
 
 function metaFile() { return path.join(stateDir, 'community.json'); }
@@ -73,6 +94,7 @@ function readMeta() {
   if (!d.screensaver || typeof d.screensaver !== 'object') d.screensaver = {};
   if (!d.launcher || typeof d.launcher !== 'object') d.launcher = {};
   if (!d.nosignal || typeof d.nosignal !== 'object') d.nosignal = {};
+  if (!d.addon || typeof d.addon !== 'object') d.addon = {};
   return d;
 }
 
@@ -145,6 +167,8 @@ function parseEntry(raw, baseUrl) {
   var dl = typeof raw.downloadUrl === 'string' ? url.resolve(baseUrl, raw.downloadUrl.trim()) : '';
   if (!safeHttpsUrl(dl)) return null;
   var src = typeof raw.sourceUrl === 'string' ? safeHttpsUrl(raw.sourceUrl.trim()) : '';
+  // An add-on's tagged source is what its review was of.
+  if (kind === 'addon' && !src) return null;
   var prev = typeof raw.previewUrl === 'string' ? safeHttpsUrl(url.resolve(baseUrl, raw.previewUrl.trim())) : '';
   return {
     id: id,
@@ -161,7 +185,12 @@ function parseEntry(raw, baseUrl) {
     size: typeof raw.size === 'number' && raw.size > 0 ? raw.size : null,
     sourceUrl: src,
     previewUrl: prev,
-    requires: raw.requires && typeof raw.requires === 'object' ? raw.requires : undefined
+    requires: raw.requires && typeof raw.requires === 'object' ? raw.requires : undefined,
+    // What an add-on says it needs, to show before installing; the package's
+    // own addon.json is what the install holds the owner to.
+    permissions: kind === 'addon' && Array.isArray(raw.permissions)
+      ? raw.permissions.filter(function (p) { return typeof p === 'string' && /^[a-z][a-zA-Z0-9-]{0,31}$/.test(p); }).slice(0, 8)
+      : []
   };
 }
 
@@ -194,6 +223,7 @@ function fetchCatalogs(force, cb) {
       };
       attempted = clock();
       if (!errors.length || !cache || !cache.items.length) cache = res;
+      if (!errors.length) keepRevokedAddons(revoked);
       else cache = { items: cache.items, revoked: cache.revoked || {}, fetchedAt: cache.fetchedAt, error: errors[0] };
       var cbs = waiting;
       waiting = null;
@@ -216,6 +246,7 @@ function fetchCatalogs(force, cb) {
         if (!parsed) continue;
         // The Home picker offers these by ID even before the default catalog loads.
         if (u !== DEFAULT_CATALOG && officialLauncher(parsed.kind, parsed.id)) continue;
+        if (u !== DEFAULT_CATALOG && MAIN_ONLY[parsed.kind]) continue;
         var key = parsed.kind + ':' + parsed.id;
         if (!seen[key]) { seen[key] = true; items.push(parsed); }
       }
@@ -223,6 +254,7 @@ function fetchCatalogs(force, cb) {
       for (var r = 0; r < rawRevoked.length; r++) {
         var rev = rawRevoked[r];
         if (!rev || typeof rev !== 'object' || !KINDS[rev.kind] || !ID_RE.test(String(rev.id || ''))) continue;
+        if (u !== DEFAULT_CATALOG && MAIN_ONLY[rev.kind]) continue;
         var rKey = rev.kind + ':' + rev.id;
         if (!revoked[rKey]) {
           revoked[rKey] = {
@@ -235,6 +267,17 @@ function fetchCatalogs(force, cb) {
       next(i + 1);
     });
   })(0);
+}
+
+function keepRevokedAddons(revoked) {
+  var kept = {};
+  for (var k in revoked) {
+    if (Object.prototype.hasOwnProperty.call(revoked, k) && revoked[k].kind === 'addon') kept[revoked[k].id] = { reason: revoked[k].reason };
+  }
+  var m = readMeta();
+  if (JSON.stringify(m.revokedAddons || {}) === JSON.stringify(kept)) return;
+  m.revokedAddons = kept;
+  try { writeMeta(m); } catch (e) {}
 }
 
 function installedLauncherMap() {
@@ -299,6 +342,12 @@ function requirementProblem(entry) {
   if (req.audio === true && audioLevelsModule && !audioLevelsModule.available()) {
     return msg('srv.community.needsAudio', 'This TV does not support audio visualisations.');
   }
+  if (typeof req.glasshouse === 'string' && glasshouseVersion && cmpVer(glasshouseVersion, req.glasshouse) < 0) {
+    return msg('srv.community.needsGlasshouse', 'Needs Glasshouse {need} or later.', { need: req.glasshouse.slice(0, 20) });
+  }
+  if (entry.kind === 'addon' && addonsModule && typeof req.api === 'number' && req.api > addonsModule.API_LEVEL) {
+    return msg('srv.addons.newerApi', 'This add-on needs a newer version of Glasshouse.');
+  }
   return null;
 }
 
@@ -307,6 +356,7 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
   var savers = installedSaverMap();
   var launchers = installedLauncherMap();
   var nosignals = installedNoSignalMap();
+  var addons = addonsModule ? addonsModule.installedMap() : {};
   var out = [], seen = {};
 
   function build(entry, unlisted) {
@@ -315,6 +365,7 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
     var installed = false, installedVersion = '', active = false, localId = '';
     var title = entry.title, description = entry.description, author = entry.author;
     var license = entry.license || '', sourceUrl = entry.sourceUrl || '';
+    var permissions = [];
     if (kind === 'screensaver') {
       localId = 'user-' + id;
       var s = savers[id] || null;
@@ -341,6 +392,21 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
           description = ns.description || description;
           author = ns.author || author;
           license = ns.license || license;
+        }
+      }
+    } else if (kind === 'addon') {
+      localId = addonsModule ? addonsModule.appId(id) : '';
+      var ad = addons[id] || null;
+      installed = !!ad;
+      permissions = installed ? (ad.manifest && ad.manifest.permissions) || [] : entry.permissions || [];
+      if (installed) {
+        installedVersion = ad.version || '';
+        if (unlisted) {
+          title = ad.title || title;
+          description = ad.description || description;
+          author = ad.author || author;
+          license = ad.license || license;
+          sourceUrl = ad.sourceUrl || sourceUrl;
         }
       }
     } else {
@@ -377,7 +443,8 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
       unlisted: !!unlisted,
       sourceUrl: sourceUrl || (rec && rec.sourceUrl) || '',
       previewUrl: entry.previewUrl || '',
-      size: entry.size || null
+      size: entry.size || null,
+      permissions: kind === 'addon' ? permissions : undefined
     };
   }
 
@@ -386,7 +453,8 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
     if (kindFilter && it.kind !== kindFilter) continue;
     var isInstalled = (it.kind === 'screensaver' && !!savers[it.id] && fs.existsSync(path.join(userSaversDir, it.id)))
       || (it.kind === 'nosignal' && !!nosignals[it.id] && fs.existsSync(path.join(userNoSignalsDir, it.id)))
-      || (it.kind === 'launcher' && !!launchers[it.id]);
+      || (it.kind === 'launcher' && !!launchers[it.id])
+      || (it.kind === 'addon' && !!addons[it.id]);
     if (!isInstalled && requirementProblem(it)) continue;
     seen[it.kind + ':' + it.id] = true;
     out.push(build(it, false));
@@ -426,6 +494,18 @@ function mergeItems(catalogItems, kindFilter, revokedMap) {
       out.push(build({ id: lid, kind: 'launcher', title: launchers[lid].title, description: '',
         author: launchers[lid].author || lRec.author || '', license: lRec.license || '',
         version: lRec.version || launchers[lid].version || '', sourceUrl: launchers[lid].sourceUrl || lRec.sourceUrl || '' }, !(lRev && !lRec.unlisted)));
+    }
+  }
+  if (!kindFilter || kindFilter === 'addon') {
+    for (var aid in addons) {
+      if (!Object.prototype.hasOwnProperty.call(addons, aid) || seen['addon:' + aid]) continue;
+      var aRev = revokedMap && revokedMap['addon:' + aid];
+      // Gone from the catalog: kept on the list so it can be removed, and
+      // marked revoked where the catalog said so.
+      out.push(build({ id: aid, kind: 'addon', title: addons[aid].title, description: addons[aid].description || '',
+        author: addons[aid].author || '', license: addons[aid].license || '',
+        version: addons[aid].version || '', sourceUrl: addons[aid].sourceUrl || '',
+        previewUrl: addons[aid].previewUrl || '' }, !aRev));
     }
   }
   return out;
@@ -607,6 +687,11 @@ function installLauncherArchive(id, archivePath, meta, cb) {
   });
 }
 
+function installAddonArchive(id, archivePath, meta, cb) {
+  if (!addonsModule) return cb({ ok: false, error: msg('srv.addons.unavailable', 'Add-ons are not available on this TV.') });
+  addonsModule.installArchive(id, archivePath, meta, cb);
+}
+
 function downloadAndInstall(kind, id, downloadUrl, expectedSha, meta, cb) {
   if (!fetchLib) return cb({ ok: false, error: msg('srv.community.fetchMissing', 'Download helper is not available') });
   var tmpDir = path.join(stateDir, '.community-tmp');
@@ -618,7 +703,7 @@ function downloadAndInstall(kind, id, downloadUrl, expectedSha, meta, cb) {
     cb(r);
   }
 
-  var maxBytes = kind === 'launcher' ? MAX_LAUNCHER_ZIP : MAX_SAVER_BYTES * 2;
+  var maxBytes = kind === 'launcher' ? MAX_LAUNCHER_ZIP : kind === 'addon' ? MAX_ADDON_IPK : MAX_SAVER_BYTES * 2;
   fetchLib.download(downloadUrl, tmpFile, { maxBytes: maxBytes }, function (err) {
     if (err) return done({ ok: false, error: err.message });
     hashFile(tmpFile, function (hErr, gotSha) {
@@ -628,12 +713,17 @@ function downloadAndInstall(kind, id, downloadUrl, expectedSha, meta, cb) {
       }
       if (kind === 'screensaver') installSaverArchive(id, tmpFile, meta, done);
       else if (kind === 'nosignal') installNoSignalArchive(id, tmpFile, meta, done);
+      else if (kind === 'addon') installAddonArchive(id, tmpFile, meta, done);
       else installLauncherArchive(id, tmpFile, meta, done);
     });
   });
 }
 
-function installFromCatalog(kind, id, cb) {
+/*
+ * permissions: those the owner agreed to, for an add-on (lib/addons.js
+ * refuses one that needs any other).
+ */
+function installFromCatalog(kind, id, cb, permissions) {
   if (!config || !config.allowControl) return cb({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
   if (!KINDS[kind] || !ID_RE.test(String(id || ''))) {
     return cb({ ok: false, error: msg('srv.community.unknown', 'Unknown community item.') });
@@ -662,7 +752,8 @@ function installFromCatalog(kind, id, cb) {
       license: entry.license,
       sourceUrl: entry.sourceUrl,
       previewUrl: entry.previewUrl || '',
-      unlisted: false
+      unlisted: false,
+      permissions: Array.isArray(permissions) ? permissions : []
     }, finish);
   });
 }
@@ -694,6 +785,7 @@ function resolveGithubDownload(repoOwner, repoName, kind, cb) {
 function installFromUrl(kind, rawUrl, cb) {
   if (!config || !config.allowControl) return cb({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') });
   if (!KINDS[kind]) return cb({ ok: false, error: msg('srv.community.badKind', 'Choose screensaver, launcher or nosignal.') });
+  if (MAIN_ONLY[kind]) return cb({ ok: false, error: msg('srv.addons.catalogOnly', 'Add-ons are installed from the Glasshouse catalog only.') });
   var safe = safeHttpsUrl(typeof rawUrl === 'string' ? rawUrl.trim() : '');
   if (!safe) return cb({ ok: false, error: msg('srv.community.badUrl', 'Give an https:// link to a GitHub repository or archive.') });
   if (busy) return cb({ ok: false, error: msg('srv.community.busy', 'Wait for the current installation to finish.') });
@@ -736,6 +828,11 @@ function remove(kind, id, cb) {
   if (busy) return cb({ ok: false, error: msg('srv.community.busy', 'Wait for the current installation to finish.') });
   busy = true;
   function finish(r) { busy = false; cb(r); }
+
+  if (kind === 'addon') {
+    if (!addonsModule) return finish({ ok: false, error: msg('srv.addons.unavailable', 'Add-ons are not available on this TV.') });
+    return addonsModule.remove(id, finish);
+  }
 
   if (kind === 'launcher') {
     if (!homeLauncherModule) return finish({ ok: false, error: msg('srv.community.launcherUnavailable', 'Launcher installation is not available.') });

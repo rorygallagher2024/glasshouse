@@ -100,6 +100,7 @@ not inject keys into other apps.
 | Panel care's screen saver hold | Where LG's panel care service (eplmanager) refuses an idle screen saver, the app in front is handed to it without the hold (`setEplAppInfo`, `supportScreenSaverPolicy` on, a 1-minute delay) and the screen saver asked for again, unless something is playing: the TV's media state reads playing, or it reads idle and non-preview app video is on the main screen. Also before **Start screen saver**. `/var/run/tvweb-idlesaver` records the app before changing its policy | screenmanager's setting is sent back when the screen saver closes or is still refused, retrying failed restores. An app that still refuses it is not lifted again for 30 minutes, until another app is in front, or until the TV leaves On. A server restart recovers the record and restores once the screen saver is closed; the next change of app or a restart of the TV resets the policy too |
 | Boot hook that holds switched-off services down, in the background so the hooks after it are not held up | `/var/lib/webosbrew/init.d/20-tvweb-services`, only once a service is switched off, and written again at each server start | Switching the services back on, or uninstalling |
 | Home-screen tile | The Homebrew Channel app, or with `deploy.sh` a developer app | Removing the app |
+| Add-ons | Each one a developer app, `com.tvweb.addon.<id>`, installed from the catalog on the Apps tab's **Add-ons**; what was installed and its settings are in `/var/lib/tvweb/addons/<id>` | **Remove** under **Your add-ons**, `tvwebctl remove-addons`, or uninstalling Glasshouse |
 | Glasshouse Bar app | A web app with no tile, `com.tvweb.homebar`, installed when **Glasshouse Bar** is chosen under **Choose your launcher**, opened as an overlay window over the picture by the Home key, which the remote key filter points at it, and kept loaded in the background (`preload: full`) while chosen and the TV is on. Chosen in `/var/lib/tvweb/homebar.json` | Choosing another launcher, which gives the Home key back and removes the app, switching off the input bar's experimental switch where it is experimental, or uninstalling |
 | Input bar app | A web app with no tile, `com.tvweb.inputbar`, installed when a remote key is set to **Input bar**, opened as an overlay window over the picture, and kept loaded in the background (`preload: full`) while a key opens it and the TV is on | Setting the last key that uses it to anything else, switching off its experimental switch, `tvwebctl restore-keys`, or uninstalling |
 | Question app | A web app with no tile, `com.tvweb.ask`, installed the first time Home Assistant sends a question to `command/ask`, and opened as an overlay window over the picture for each question until it is answered, dismissed, closed by `command/askClose` or times out. It opens the card from the server with the question's random token, needed to read the question and to answer it | Uninstalling |
@@ -282,10 +283,11 @@ port 8081 answers a one-time code for up to ten minutes. The server connects out
 only to the configured MQTT broker, to the NTP server when one is configured,
 and, when update checks are switched on, to GitHub's releases API. Update checks are off by default.
 
-With an IPTV playlist added on the Home tab, the server also connects to that
-provider: to read the playlist each night and its guide every six hours, the
-added channels' logos, and the stream of a channel while Glasshouse Home
-plays it. When a channel won't play, the server reads that stream's playlist,
+With a playlist on the IPTV tab, the server reads it from the provider each
+night, fetches logos for added channels and opens streams for playback.
+It reads the full guide every six hours. For Xtream channels on Home it asks
+for listings every 30 minutes. If all those requests fail, it uses the full
+guide and retries the individual requests after six hours. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
 With Glasshouse Home's **Weather** set to **From the internet**, the server

@@ -562,6 +562,8 @@ var FOLD = { a: /[\u00e0-\u00e5]/g, e: /[\u00e8-\u00eb]/g, i: /[\u00ec-\u00ef]/g
   c: /\u00e7/g, n: /\u00f1/g, y: /[\u00fd\u00ff]/g, ae: /\u00e6/g, ss: /\u00df/g };
 function fold(s) {
   s = String(s || '').toLowerCase();
+  // Most names have no accents, and a search folds every one of a playlist's 50,000.
+  if (!/[\u00c0-\u00ff]/.test(s)) return s;
   for (var k in FOLD) if (FOLD.hasOwnProperty(k)) s = s.replace(FOLD[k], k);
   return s;
 }
@@ -715,6 +717,36 @@ function soundMarks(format, bitrate) {
   return (format ? [format] : []).concat(bitrate >= 192 ? ['hq'] : []);
 }
 
+
+/*
+ * A name without what providers put round it, folded: the tier or country
+ * before it ("VIP: ", "UK| ") and the marks after ("\u1d34\u1d30", "HEVC HD"), so that
+ * every copy of a channel sorts under one name.
+ */
+var BARE_TAIL = /[\s\/|:&-]+(?:u?hd|fhd|sd|lq|[48]k|hevc|[hx]\.?26[45]|raw|hdr|\d{2,3} ?fps|\d{3,4}[pi])$/;
+function bareName(name) {
+  var s = String(name || '')
+    .replace(/[\u00b2\u00b3\u00b9\u02b0-\u02ff\u1d2c-\u1d6a\u1d9c-\u1dbf\u2070-\u209f\u2190-\u21ff\u24b6-\u24e9\u25a0-\u27bf\u2b00-\u2bff\u2c7d]+/g, ' ')
+    .replace(/^\s*(?!\d{1,2}:\d{2}\b)(\[[^\]]{1,8}\]|[A-Z0-9+]{2,6}\s*[:|\u2022-])\s*/, '');
+  s = fold(s).replace(/[\s&|:]+$/, '');
+  while (BARE_TAIL.test(s)) s = s.replace(BARE_TAIL, '');
+  return s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+}
+
+/*
+ * The country or tier a provider files a group under: "UK" of "UK| SPORT",
+ * or '' where the group names none.
+ */
+function regionOf(group) {
+  var m = /^\s*([^|]{1,14}?)\s*\|/.exec(String(group || ''));
+  return m ? m[1].toUpperCase() : '';
+}
+
+// The marks a typed word asks for: "4k" finds a channel marked only in small capitals.
+var WORD_MARKS = { '4k': 'uhd', '8k': 'uhd', uhd: 'uhd', '2160p': 'uhd', fhd: 'fhd', '1080p': 'fhd', hd: 'hd', '720p': 'hd', sd: 'sd',
+  raw: 'raw', hevc: 'hevc', h265: 'hevc', 'h.265': 'hevc', x265: 'hevc', hdr: 'hdr' };
+function wordMark(word) { return WORD_MARKS.hasOwnProperty(word) ? WORD_MARKS[word] : ''; }
+
 /*
  * Which guide channel each wanted channel takes: its epgId exactly, then a
  * normalised id or display name only where exactly one guide channel has it.
@@ -827,6 +859,9 @@ module.exports = {
   fold: fold,
   quality: quality,
   marks: marks,
+  bareName: bareName,
+  regionOf: regionOf,
+  wordMark: wordMark,
   MARKS: QUALITIES.concat(EXTRA_MARKS, CODECS, ['hq']),
   codec: codec,
   soundMarks: soundMarks,

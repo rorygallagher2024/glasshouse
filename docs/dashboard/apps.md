@@ -1,6 +1,6 @@
 # Apps
 
-The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Installed**, **Catalog**, **Background**, and **DNS app configuration** when the TV sandboxes apps) and a segmented bar underneath to switch between the **Installed**, **Catalog**, **Background**, and **Network** views. When catalog updates are available, the Catalog card and tab show how many. What the remote's keys do is on the [Remote](remote.md) tab.
+The **Apps** tab, `/?tab=apps`, opens with interactive overview cards (**Installed**, **Catalog**, **Background**, and **DNS app configuration** when the TV sandboxes apps) and a segmented bar underneath to switch between the **Installed**, **Catalog**, [Add-ons](addons.md), **Background**, and **Network** views. When catalog updates are available, the Catalog card and tab show how many. What the remote's keys do is on the [Remote](remote.md) tab.
 
 ## Installed
 

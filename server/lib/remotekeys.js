@@ -1,6 +1,7 @@
 /*
- * lib/remotekeys.js - what the remote's keys do: a key opens an app or an
- * input, sends a media key, takes a screenshot, does nothing, or stays as LG has it
+ * lib/remotekeys.js - what the remote's keys do: a key opens an app, an input
+ * or an add-on, sends a media key, takes a screenshot, does nothing, or stays
+ * as LG has it
  *
  * The compositor (surface-manager) turns remote keys into actions through a
  * chain of JavaScript filters named by the configd key
@@ -201,6 +202,17 @@ var HOME_GUIDE = 'action:homeGuide';
  * Home Assistant is set up.
  */
 var HA_VOICE = 'action:haVoice';
+/*
+ * An add-on (lib/addons): ADDON_PREFIX and its id, or its id, a colon and one
+ * of the actions its addon.json declares. The filter launches the add-on's
+ * app itself, with { action } as its parameters where one is named, as
+ * POST /api/addons/open does. Offered where the JavaScript filter runs. A key
+ * set to an add-on that has been removed, or that the catalog has revoked, is
+ * left to LG and shows as not set; the choice stays saved, and acts again
+ * should the add-on come back (availabilityChanged).
+ */
+var ADDON_PREFIX = 'addon:';
+var ADDON_APP_PREFIX = 'com.tvweb.addon.';
 var remoteButtons = require('./remotebuttons');
 var reportedButtons = remoteButtons.buttonNames;
 
@@ -484,6 +496,9 @@ var homeIsGlasshouseFn = function () { return false; };
 // PicCap installed on webOS 3+: Ambient light toggle is a key's choice.
 /** @type {function(): boolean} */
 var piccapOn = function () { return false; };
+// lib/addons, for the add-ons a key can open; null where there is none.
+/** @type {typeof import('./addons') | null} */
+var addonsModule = null;
 var screenshotsOn = function () { return false; };
 var takeScreenshot = function (id) {};
 /** @type {function(boolean): void} */
@@ -561,6 +576,7 @@ function init(opts) {
   homeGuidePrepareFn = opts.prepareHomeGuide || function (cb) { cb(true); };
   homeIsGlasshouseFn = opts.homeIsGlasshouse || function () { return false; };
   piccapOn = typeof opts.piccap === 'function' ? opts.piccap : function () { return false; };
+  addonsModule = opts.addons || null;
   // Screenshots are off until switched on on the Tools tab (lib/screenshots.js).
   screenshotsOn = typeof opts.screenshots === 'function' ? opts.screenshots : function () { return false; };
   takeScreenshot = opts.takeScreenshot || function () {};
@@ -654,6 +670,52 @@ function screenshotKeyCodes() {
 
 function isScreenshot(id) {
   return typeof id === 'string' && id.indexOf('capture:') === 0;
+}
+
+function isAddon(id) {
+  return typeof id === 'string' && id.indexOf(ADDON_PREFIX) === 0;
+}
+
+// An add-on choice's add-on id and action: { id, action }, action '' for none.
+function addonParts(id) {
+  var rest = id.slice(ADDON_PREFIX.length), at = rest.indexOf(':');
+  return at === -1 ? { id: rest, action: '' } : { id: rest.slice(0, at), action: rest.slice(at + 1) };
+}
+
+// The installed add-ons a key can open: those the catalog has not revoked.
+function usableAddons() {
+  if (!addonsModule) return [];
+  var list = [];
+  try { list = addonsModule.list(); } catch (e) { return []; }
+  return list.filter(function (a) { return a && !a.revoked; });
+}
+
+// Whether an add-on choice is one this TV can act on now: installed, not revoked, and with that action.
+function addonUsable(id) {
+  var p = addonParts(id);
+  return usableAddons().some(function (a) {
+    return a.id === p.id && (!p.action || (a.actions || []).some(function (x) { return x.id === p.action; }));
+  });
+}
+
+/*
+ * The add-ons a key can open, where the JavaScript filter runs: each one, and
+ * each action it declares. An action's label is its addon.json's, in every
+ * language that gives (label), for the page to show in its own.
+ */
+function addonChoices(native) {
+  if (native) return [];
+  var out = [];
+  usableAddons().forEach(function (a) {
+    var app = a.app || ADDON_APP_PREFIX + a.id, name = a.title || a.id;
+    out.push({ id: ADDON_PREFIX + a.id, title: name, kind: 'addon', app: app, addonTitle: name });
+    (a.actions || []).forEach(function (x) {
+      var label = (x.label && x.label.en) || x.id;
+      out.push({ id: ADDON_PREFIX + a.id + ':' + x.id, kind: 'addon', app: app, addonTitle: name, label: x.label || { en: label },
+        title: msg('srv.remoteKeys.addonAction', '{addon}: {action}', { addon: name, action: label }) });
+    });
+  });
+  return out;
 }
 
 function canCaptureKey(key) {
@@ -1353,6 +1415,12 @@ function filterSource() {
     '        } else if (id === ' + JSON.stringify(HA_VOICE) + ') {',
     '            if (pressed && !autoRepeat) console.info("glasshouse keyfilter: key", key, "listens for Home Assistant");',
     '            glasshouseVoiceKey(pressed, autoRepeat);',
+    '        } else if (id.indexOf(' + JSON.stringify(ADDON_PREFIX) + ') === 0) {',
+    '            if (pressed && !autoRepeat) {',
+    '                var addon = id.substring(' + ADDON_PREFIX.length + ').split(":");',
+    '                console.info("glasshouse keyfilter: key", key, "opens add-on", id);',
+    '                applicationManager.launch(' + JSON.stringify(ADDON_APP_PREFIX) + ' + addon[0], JSON.stringify(addon[1] ? { "action": addon[1] } : {}));',
+    '            }',
     '        } else if (id === ' + JSON.stringify(HOME_ASSISTANT) + ' || id.indexOf("capture:") === 0) {',
     '            // Glasshouse reads the press from the remote itself.',
     '        } else if (id === ' + JSON.stringify(HOME_GUIDE) + ') {',
@@ -1469,6 +1537,7 @@ function inEffect(map) {
       if (!piccap) continue;
     }
     if (isScreenshot(map[k]) && (!screenshotsOn() || !canCaptureKey(k))) continue;
+    if (isAddon(map[k]) && !addonUsable(map[k])) continue;
     out[k] = map[k];
   }
   return out;
@@ -1478,21 +1547,27 @@ function inEffect(map) {
 var lastHomeGuide = null;
 var lastHomeGuideApp = null;
 var lastPiccap = null;
+var lastAddons = null;
 function availabilityChanged() {
   var on = homeGuideOn(), app = on ? homeGuideAppFn() : '', pOn = piccapOn();
-  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap) return;
+  // The add-on choices this TV can act on, as one string to compare.
+  var addonSig = addonChoices(false).map(function (c) { return c.id; }).join(',');
+  var addonsChanged = lastAddons !== null && addonSig !== lastAddons;
+  lastAddons = addonSig;
+  if (on === lastHomeGuide && app === lastHomeGuideApp && pOn === lastPiccap && !addonsChanged) return;
   var firstGuide = lastHomeGuide === null && on !== lastHomeGuide;
   var guideChanged = on !== lastHomeGuide || app !== lastHomeGuideApp;
   lastHomeGuide = on;
   lastHomeGuideApp = app;
   lastPiccap = pOn;
-  var map = readMap(), setGuide = false, setPiccap = false;
+  var map = readMap(), setGuide = false, setPiccap = false, setAddon = false;
   for (var k in map) {
     if (!Object.prototype.hasOwnProperty.call(map, k)) continue;
     if (map[k] === HOME_GUIDE) setGuide = true;
     if (map[k] === PICCAP_TOGGLE) setPiccap = true;
+    if (isAddon(map[k])) setAddon = true;
   }
-  if ((!setGuide && !setPiccap) || !lunaFn) return;
+  if ((!setGuide && !setPiccap && !(setAddon && addonsChanged)) || !lunaFn) return;
   // Home's app, for a guide that became available (webOS 4, Home off): put on the TV should it be missing.
   if (setGuide && on && guideChanged && homeGuideAppFn()) return homeGuidePrepareFn(function () { applyAny(said); });
   applyAny(said);
@@ -1775,7 +1850,7 @@ function mappingWanted(map, key, lgEntry) {
  */
 function opensApp(id) {
   if (!id) return false;
-  if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0) return false;
+  if (id.indexOf('action:') === 0 || id.indexOf(MEDIA_PREFIX) === 0 || isAddon(id)) return false;
   return id !== INPUT_BAR && id !== HOME_BAR && id !== INPUT_SWITCHER;
 }
 
@@ -2832,6 +2907,8 @@ function appChoices(apps) {
   return (apps || []).filter(function (a) {
     if (!a || !a.id || seen[a.id] || a.visible === false) return false;
     if (a.id === LIVE_TV || a.id === HA_BAR || a.id === IPTV_APP || /^com\.webos\.app\.(hdmi|container)/.test(a.id)) return false;
+    // An add-on is offered as one (addonChoices), which a revoked one is not.
+    if (a.id.indexOf(ADDON_APP_PREFIX) === 0) return false;
     seen[a.id] = true;
     return true;
   }).map(function (a) {
@@ -2982,9 +3059,11 @@ function describeKeys(keys, inChain, cb, native) {
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
-      switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false)).forEach(function (c) { titles[c.id] = c.title; });
+      var addons = addonChoices(false);
+      switchers.concat(inputs, actionChoices(), loggedActionChoices(), mediaChoices(), captureChoices(), homeChoices(false), barChoices(false), addons).forEach(function (c) { titles[c.id] = c.title; });
       var out = keys.map(function (k) {
-        var set = Object.prototype.hasOwnProperty.call(map, k.key);
+        // A key set to an add-on since removed or revoked is left to LG (inEffect), and shows so.
+        var set = Object.prototype.hasOwnProperty.call(map, k.key) && !(isAddon(map[k.key]) && !titles[map[k.key]]);
         var id = set ? map[k.key] : null;
         var key = {
           key: k.key,
@@ -3047,7 +3126,7 @@ function describeKeys(keys, inChain, cb, native) {
           volumeStyle: volumeStyle(),
           volumeHdrDim: readStoredVolume().hdrDim,
           volumeStyleOffered: !native && volumeStyleOffered(),
-          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), appChoices(apps)),
+          choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), native ? [] : addons, appChoices(apps)),
           inChain: inChain,
           remotes: {
             mode: choice.mode,
@@ -3075,8 +3154,8 @@ function describeKeys(keys, inChain, cb, native) {
 
 /*
  * Sets a key: action 'lg' puts it back as LG has it, 'nothing' makes it do
- * nothing, 'open' opens id, an input, an app on the Home screen or LG's input
- * switcher, sends a media control, takes a screenshot or turns the TV or screen off where the
+ * nothing, 'open' opens id, an input, an app on the Home screen, an add-on or
+ * one of its actions, or LG's input switcher, sends a media control, takes a screenshot or turns the TV or screen off where the
  * JavaScript filter runs. It takes
  * effect at once, through the filter's configd subscription or, on webOS 11,
  * LG's own values. cb({ ok, error }).
@@ -3127,10 +3206,18 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (nativeInput && !nativeInputOk) {
         return cb({ ok: false, error: msg('srv.remoteKeys.inputOnlyApps', 'On this TV the Input key can open an app, an input or the input bar') });
       }
-      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), appChoices(apps))
+      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(kind !== 'filter'), appChoices(apps))
         .some(function (c) { return c.id === id; });
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
+      }
+      if (!allowed && isAddon(id)) {
+        // An add-on a key can open, asked for with an action its addon.json does not declare.
+        var wanted = addonParts(id);
+        var lacksAction = kind === 'filter' && wanted.action && usableAddons().some(function (a) { return a.id === wanted.id; });
+        return cb({ ok: false, error: lacksAction
+          ? msg('srv.remoteKeys.unknownAddonAction', 'That add-on does not have that action')
+          : msg('srv.remoteKeys.unknownAddon', 'That add-on is not on this TV') });
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.

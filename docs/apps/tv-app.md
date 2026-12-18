@@ -12,7 +12,7 @@ It is drawn on true black for OLED panels in 1080p, with high-contrast text and 
 
 The TV app is operated entirely with the LG remote control:
 
-* **Left / Right**: Switch between dashboard tabs (Metrics, System, Display, Audio, Network, Apps, Settings, OLED Care).
+* **Left / Right**: Switch between dashboard tabs (Metrics, Apps, OLED Care, Picture, Audio, Home, IPTV, Settings and others the TV has).
 * **Up / Down**, or the Magic Remote's wheel: Move selection row by row, automatically skipping section headings.
 * **Channel Up / Channel Down** (or **Page Up / Page Down**): Jump 6 selectable rows at a time to quickly page through long lists, such as the Homebrew Channel catalog, installed apps, or system options.
 * **OK / Enter**: Toggle switches, expand options, or confirm app installations and actions.
@@ -25,6 +25,12 @@ The **Picture** tab has the same settings as the web dashboard's
 [Picture tab](../dashboard/picture.md), for the picture on screen. OK on a
 slider starts adjusting it: Left and Right change it, faster while held, Up and
 Down take bigger steps, and OK or Back finish.
+
+### IPTV
+
+The **IPTV** tab opens the guide, finds channels by name, country and picture
+quality, and adds, removes and reorders them. See
+[Choosing channels](../dashboard/iptv.md#choosing-channels).
 
 ### Audio capabilities
 

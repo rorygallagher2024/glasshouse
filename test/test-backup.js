@@ -32,7 +32,7 @@ var C4_ROWS = [
 ];
 
 var CONFIG = {
-  port: 8080, host: '::', token: 'secret', allowControl: true, allowPower: true,
+  port: 8080, host: '::', token: 'secret', readToken: 'read-access-value', allowControl: true, allowPower: true,
   allowNetworkDebugger: false, allowTileHiding: false,
   mqtt: { enabled: true, host: 'nas', topicPrefix: 'lgtv', password: 'pw' },
   device: { id: 'lg_tv', name: 'Living room', model: 'OLED65C43LA' },
@@ -67,6 +67,8 @@ var PENDING = require('path').join(require('os').tmpdir(), 'gh-restore-apps-earl
     }, 'no access, MQTT, device or experimental settings, and no syslog hostname');
     var text = JSON.stringify(b);
     assert.strictEqual(text.indexOf('secret'), -1, 'no token');
+    assert.strictEqual(text.indexOf('"readToken"'), -1, 'no read token key');
+    assert.strictEqual(text.indexOf('read-access-value'), -1, 'no read token value');
     assert.strictEqual(text.indexOf('pw'), -1, 'no MQTT password');
     console.log('  ✓ a backup holds LG\'s known settings and the Glasshouse settings that suit any TV');
   });

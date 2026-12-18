@@ -1426,6 +1426,7 @@
   <div class="subtabs apps-subnav" id="apps-subnav" role="tablist" aria-label="Apps" data-t-aria-label="apps.group.apps">
     <button type="button" class="subtab on" role="tab" data-apps-view="installed" aria-selected="true" onclick="setAppsSubView('installed')" data-t="apps.sub.installed">Installed</button>
     <button type="button" class="subtab" role="tab" data-apps-view="catalog" aria-selected="false" tabindex="-1" onclick="setAppsSubView('catalog')"><span data-t="apps.sub.catalog">Catalog</span><span class="apps-sub-badge" id="apps-sub-updates" hidden></span></button>
+    <button type="button" class="subtab" role="tab" data-apps-view="addons" aria-selected="false" tabindex="-1" onclick="setAppsSubView('addons')"><span data-t="apps.sub.addons">Add-ons</span><span class="apps-sub-badge" id="apps-addon-updates" hidden></span></button>
     <button type="button" class="subtab" role="tab" data-apps-view="background" aria-selected="false" tabindex="-1" onclick="setAppsSubView('background')" data-t="apps.group.bg">Background</button>
     <button type="button" class="subtab" role="tab" id="apps-sub-net" data-apps-view="network" aria-selected="false" tabindex="-1" onclick="setAppsSubView('network')" hidden data-t="apps.group.net">Network</button>
   </div>
@@ -1623,6 +1624,38 @@
         </div>
       </div>
     </details>
+  </div>
+
+  <div class="apps-view" data-apps-sub="addons">
+    <div class="apps-sec" id="addons-installed-sec" hidden>
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="addons.installed">Your add-ons</div>
+          <span class="apps-sec-count num" id="addons-installed-count"></span>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="addons.installed.desc">Open an add-on here or from the TV's apps. Its settings are saved as soon as they are changed.</div>
+      <div id="addons-installed" class="addon-list"></div>
+      <div class="sub" id="addons-note" role="status"></div>
+    </div>
+
+    <div class="apps-sec">
+      <div class="apps-sec-head">
+        <div class="apps-sec-title-wrap">
+          <div class="apps-sec-title" data-t="addons.catalog">Add-ons from the catalog</div>
+          <span class="apps-sec-count num" id="addon-community-summary"></span>
+        </div>
+        <div class="apps-sec-acts">
+          <button type="button" class="pill good" id="addon-community-update-all" hidden onclick="communityUpdateAll('addon')" data-t="community.updateAll">Update all</button>
+          <button type="button" class="pill idle" id="addon-community-refresh" onclick="loadCommunity('addon', true)" data-t="community.refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="pv-sub apps-sec-desc" data-t="addons.catalog.desc">Add-ons are TV apps that add features to Glasshouse. Each one was reviewed before it was listed, has no background service or native code, and is removed when Glasshouse is.</div>
+      <div class="pv-note warn" data-t="community.disclaimer">Community add-ons are created and maintained by their authors, not by Glasshouse.</div>
+      <div class="comm-upd-bar" id="addon-comm-update-bar" hidden></div>
+      <div class="comm-grid" id="addon-community-list"></div>
+      <div class="sub" id="addon-community-note" role="status"></div>
+    </div>
   </div>
 
   <div class="apps-view" data-apps-sub="background">
@@ -3951,6 +3984,7 @@
 <script src="/assets/ui/oled.js"></script>
 <script src="/assets/ui/screensavers.js"></script>
 <script src="/assets/ui/community.js"></script>
+<script src="/assets/ui/addons.js"></script>
 <script src="/assets/ui/mqtt.js"></script>
 <script src="/assets/ui/habar.js"></script>
 <script src="/assets/ui/havoice.js"></script>

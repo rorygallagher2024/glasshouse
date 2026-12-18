@@ -5,7 +5,7 @@
  * groups on the left, the channels of one group or a search in the middle,
  * and the lineup on the right, numbered as the TV numbers it (lib/iptv-lineup).
  * A whole group added follows the provider; channels picked one by one keep
- * the owner's order; up to 60 are starred for Home's row. Narrow screens get
+ * the owner's order; up to 60 are on Home's row, each marked with a star. Narrow screens get
  * one pane at a time.
  *
  * Rows are selected (click, Shift-click for a range, a header box for all)
@@ -180,7 +180,7 @@ async function tvmUndo() {
 function tvmError(code) {
   const max = tvm.lineup ? tvm.lineup.max : 2000;
   return {
-    full: t('home.tvm.err.full', 'Home’s row holds {n} channels. Take a star off one first.', { n: tvm.lineup ? tvm.lineup.maxFavourites : 60 }),
+    full: t('home.tvm.err.full', 'Home’s row holds {n} channels. Take one off first.', { n: tvm.lineup ? tvm.lineup.maxFavourites : 60 }),
     'lineup-full': t('home.tvm.err.lineupFull', 'The lineup holds {n} channels. Take a section or some channels out first.', { n: max.toLocaleString() }),
     sections: t('home.tvm.err.sections', 'The lineup holds 100 sections.'),
     'not-in-lineup': t('home.tvm.err.notIn', 'Add the channel to the lineup before starring it.'),
@@ -461,7 +461,7 @@ function renderTvmDock() {
     const { addable, inLineup } = tvmSelChannels();
     if (addable.length) {
       acts.push(btn('add', t('home.tvm.bar.add', 'Add {n} to the lineup', { n: addable.length }), true));
-      acts.push(btn('add-star', t('home.tvm.bar.addStar', 'Add and star')));
+      acts.push(btn('add-star', t('home.tvm.bar.addStar', 'Add and put on Home')));
       const common = tvmCommonGroup(addable);
       acts.push(tvmMenuButton(t('home.tvm.bar.addTo', 'Add to…'), tvmSectionMenu('add', common ? tvmGroupLabel(common) : '')));
     }
@@ -470,8 +470,8 @@ function renderTvmDock() {
     const idx = tvmLineupIndex();
     const list = Array.from(s.ids).map(id => idx[id]).filter(Boolean);
     const stars = list.filter(c => c.fav).length;
-    if (list.length - stars) acts.push(btn('star', t('home.tvm.bar.star', 'Star {n}', { n: list.length - stars }), true));
-    if (stars) acts.push(btn('unstar', t('home.tvm.bar.unstar', 'Unstar {n}', { n: stars })));
+    if (list.length - stars) acts.push(btn('star', t('home.tvm.bar.star', 'Put {n} on Home', { n: list.length - stars }), true));
+    if (stars) acts.push(btn('unstar', t('home.tvm.bar.unstar', 'Take {n} off Home', { n: stars })));
     acts.push(tvmMenuButton(t('home.tvm.bar.move', 'Move to…'), tvmSectionMenu('move', '')));
     if (list.length === 1) acts.push(btn('rename', t('home.tvm.rename', 'Rename')));
     else if (list.length) acts.push(btn('rename-many', t('home.tvm.bar.renameN', 'Rename {n}…', { n: list.length })));
@@ -577,8 +577,8 @@ async function tvmBarAction(act) {
       if (!addable.length) return;
       tvmSelClear();
       tvmEdit({ action: 'add', favourite: act === 'add-star', channels: addable.map(c => ({ pl: c.pl, key: c.key, name: c.name, group: c.group })) }, false,
-        (r, before) => act === 'add-star' && r.full ? t('home.tvm.said.addedFull', 'Added {n}. Home’s row filled up before all were starred.', { n: r.lineup - before })
-          : act === 'add-star' ? t('home.tvm.said.addedStarred', 'Added {n} and starred them.', { n: r.lineup - before })
+        (r, before) => act === 'add-star' && r.full ? t('home.tvm.said.addedFull', 'Added {n}. Home’s row filled up before all of them were on it.', { n: r.lineup - before })
+          : act === 'add-star' ? t('home.tvm.said.addedStarred', 'Added {n}, and put them on Home’s row.', { n: r.lineup - before })
           : t('home.tvm.said.added', 'Added {n} to the lineup.', { n: r.lineup - before }));
     } else if (act === 'out') {
       if (!inLineup.length) return;
@@ -598,8 +598,8 @@ async function tvmBarAction(act) {
   }
   if (act === 'star' || act === 'unstar') {
     tvmEdit({ action: 'star', ids, on: act === 'star' }, true, r => act === 'unstar' ? t('home.tvm.said.unstarred', 'Took {n} off Home’s row.', { n: ids.length })
-      : r.full ? t('home.tvm.said.starFull', 'Starred {n}. Home’s row is full.', { n: r.starred || 0 })
-      : t('home.tvm.said.starred', 'Starred {n} for Home’s row.', { n: r.starred || 0 }));
+      : r.full ? t('home.tvm.said.starFull', 'Put {n} on Home’s row, which is now full.', { n: r.starred || 0 })
+      : t('home.tvm.said.starred', 'Put {n} on Home’s row.', { n: r.starred || 0 }));
   } else if (act === 'out') {
     tvmEdit({ action: 'remove', ids }, false, (r, before) => t('home.tvm.said.out', 'Took {n} out of the lineup.', { n: before - r.lineup }));
   }
@@ -1031,12 +1031,12 @@ function renderTvmLineup() {
   const favHtml = `<section class="tvm-row-fav" aria-labelledby="tvm-fav-h">
     <div class="tvm-sec-head"><div class="tvm-spine"><span class="tvm-star-big" aria-hidden="true">${TVM_ICON.starOn}</span></div>
       <div class="tvm-sec-main"><h3 id="tvm-fav-h">${esc(t('home.tvm.rowTitle', 'Home’s row'))}</h3>
-        <div class="tvm-sub">${esc(favs.length ? t('home.tvm.rowCount', '{n} of {max} starred, in this order', { n: favs.length, max: lu.maxFavourites })
-          : t('home.tvm.rowEmpty', 'Star channels in the lineup to put them on Glasshouse Home’s IPTV row.'))}</div></div>
+        <div class="tvm-sub">${esc(favs.length ? t('home.tvm.rowCount', '{n} of {max} channels, in this order', { n: favs.length, max: lu.maxFavourites })
+          : t('home.tvm.rowEmpty', 'Nothing on Glasshouse Home’s IPTV row yet. The star beside a channel in the lineup puts it there.'))}</div></div>
       ${favs.length ? `<div class="tvm-sec-acts">
         <button type="button" class="tvm-count num" aria-expanded="${favsOpen}" onclick="tvm.favsOpen = ${!favsOpen}; renderTvmLineup()">${esc(favsOpen ? t('home.tvm.rowHide', 'Hide the order') : t('home.tvm.rowShow', 'Arrange the order'))}
           <span aria-hidden="true">${favsOpen ? TVM_ICON.up : TVM_ICON.down}</span></button>
-        <button type="button" class="tvm-textbtn" ${usable} onclick="tvmUnstarAll()">${esc(t('home.tvm.unstarAll', 'Unstar all'))}</button></div>` : ''}
+        <button type="button" class="tvm-textbtn" ${usable} onclick="tvmUnstarAll()">${esc(t('home.tvm.unstarAll', 'Take all off'))}</button></div>` : ''}
     </div>
     ${favs.length && !favsOpen ? `<ol class="tvm-tiles" aria-label="${esc(t('home.tvm.rowTitle', 'Home’s row'))}">${favs.map(c => `<li><button type="button" class="tvm-tile"
         onclick="tvmShowChannel(${tvmArg(c.id)})" title="${esc(c.name)}">${tvmTileLogo(c)}<span class="tvm-tile-num num">${esc(c.number)}</span>
