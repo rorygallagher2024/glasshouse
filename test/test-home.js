@@ -246,6 +246,9 @@ function luna(uri, p, cb) {
         largeIcon: '/x/chromium.png', params: { target: 'https://example.com/sports' } });
   } else if (uri === 'com.webos.service.eim/addDevice') {
     tv.homeInput = p.appId;
+    tv.homeInputLabel = 'Glasshouse Home';
+  } else if (uri === 'com.webos.service.eim/setDeviceInfo') {
+    tv.homeInputLabel = p.label;
   } else if (uri === 'com.webos.service.eim/deleteDevice') {
     tv.homeInput = null;
   } else if (uri === 'com.webos.service.eim/getLastInput') {
@@ -256,7 +259,7 @@ function luna(uri, p, cb) {
     tv.lastInput.lastSourceId = p.type;
     tv.lastInput.lastSourceAppId = p.appId;
   } else if (uri === 'com.webos.service.eim/getAllInputStatus' && tv.homeInput && !tv.devices) {
-    r.devices = [{ id: 'HDMI_1', label: 'HDMI 1', connected: true, hdmiPlugIn: false }, { id: 'MVPD_IP-' + tv.homeInput, appId: tv.homeInput }];
+    r.devices = [{ id: 'HDMI_1', label: 'HDMI 1', connected: true, hdmiPlugIn: false }, { id: 'MVPD_IP-' + tv.homeInput, appId: tv.homeInput, label: tv.homeInputLabel }];
   } else if (uri === 'com.webos.service.eim/getAllInputStatus') {
     // As a G3 reports them: a receiver with a console behind it on HDMI 2, HDMI 1 empty.
     r.devices = tv.devices || [
@@ -1591,7 +1594,7 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
     if (action === 'remove') tv.inputAppInstalled = false;
     cb({ ok: true });
   };
-  start(null, { homeInputApp: inputApp });
+  start(null, { homeInputApp: inputApp, launcherTitle: function () { return tv.launcherTitle || null; } });
   home.status(function (off) {
     assert.strictEqual(off.startOnHome, false, 'off unless chosen');
     assert.strictEqual(off.startOnHomeAvailable, true, 'offered on webOS 9 with the app at hand');
@@ -1604,6 +1607,12 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
           assert.strictEqual(tv.homeInput, 'com.tvweb.homeinput', 'Home added as an input');
           assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'and made the last one');
           assert.ok(fs.existsSync(path.join(dir, 'home-input-on')), 'the marker for the watchdog');
+          assert.strictEqual(tv.homeInputLabel, 'Glasshouse Home', 'named Glasshouse Home');
+          tv.launcherTitle = 'Glasshouse Minimal';
+          home.launcherChanged();
+          until(function () { return tv.homeInputLabel === 'Glasshouse Minimal'; }, 500, function () {
+          assert.strictEqual(tv.homeInputLabel, 'Glasshouse Minimal', 'renamed after the launcher chosen in its place');
+          assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'still the last input');
           // An HDMI input used, then the TV goes to standby.
           tv.lastInput.lastSourceId = 'HDMI_1';
           tv.lastInput.lastSourceAppId = 'com.webos.app.hdmi1';
@@ -1629,6 +1638,7 @@ step('Start on Glasshouse Home adds Home as the last input, the input opens Home
                       assert.strictEqual(refused.ok, false);
                       done();
                     });
+          });
                   });
                 });
               });

@@ -2883,6 +2883,7 @@ function startGlasshouseHome() {
     homeInputApp: function (action, cb) { tvApp(action, cb, 'home-input-app'); },
     homeInputDir: __dirname,
     launcherChosen: function () { return !!(homeLauncher && homeLauncher.chosen()); },
+    launcherTitle: function () { return homeLauncher ? homeLauncher.chosenTitle() : null; },
     setHomeKey: remoteKeys.setHome,
     homeKeyApp: remoteKeys.homeApp,
     setStarting: remoteKeys.setStarting,
@@ -2900,7 +2901,11 @@ function startGlasshouseHome() {
     onDeviceNames: function () { telemetry.expireInputNames(); },
     handOverTileHiding: function (hide) { appsModule.handOverToHome(hide); }
   });
-  homeLauncher.init({ stateDir: __dirname, version: TVWEB_DISPLAY_VERSION });
+  homeLauncher.init({
+    stateDir: __dirname,
+    version: TVWEB_DISPLAY_VERSION,
+    changed: function () { if (glasshouseHome) glasshouseHome.launcherChanged(); }
+  });
   // Its app packages its loading page and splash at install, so it is
   // brought up to this release, once it is not in front.
   glasshouseHome.start(function () { glasshouseHome.refreshApp(); });

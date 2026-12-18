@@ -42,6 +42,7 @@ var EIM = 'com.webos.service.eim/';
 
 var lunaFn = null;
 var appFn = null;          // tvApp(action, cb) for assets/home-input-app
+var labelFn = function () { return 'Glasshouse Home'; };
 var markerFile = null;
 var busy = false;
 var queued = null;
@@ -60,14 +61,37 @@ function writeMarker(on) {
 }
 
 // Whether eim lists the input. cb(true, false, or null where it did not answer).
+// cb(listed, its name): listed is null where eim did not answer.
 function registered(cb) {
   luna(EIM + 'getAllInputStatus', {}, function (r) {
     if (!r || Object.prototype.toString.call(r.devices) !== '[object Array]') return cb(null);
-    cb(r.devices.some(function (d) { return d && d.id === DEVICE; }));
+    var found = r.devices.filter(function (d) { return d && d.id === DEVICE; })[0];
+    cb(!!found, found ? found.label : null);
+  });
+}
+
+function label() {
+  var l = '';
+  try { l = String(labelFn() || ''); } catch (e) { /* the default below */ }
+  return l.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) || 'Glasshouse Home';
+}
+
+/*
+ * eim lists the input under its app's title, whatever label addDevice is
+ * given; setDeviceInfo, which LG's own Edit inputs uses, names it. Named
+ * after the launcher it opens, and renamed when that changes.
+ */
+function rename(cb) {
+  var name = label();
+  luna(EIM + 'setDeviceInfo', { id: DEVICE, label: name }, function (r) {
+    if (r && r.returnValue) console.log('homeinput: the input is named ' + name);
+    else console.error('homeinput: the TV would not name the input ' + name);
+    cb();
   });
 }
 
 function register(cb) {
+  var name = label();
   luna(EIM + 'addDevice', {
     appId: APP,
     // eim crashes without pigImage, and before webOS 3 without mvpdIcon.
@@ -75,8 +99,8 @@ function register(cb) {
     mvpdIcon: '',
     type: TYPE,
     showPopup: false,
-    label: 'Glasshouse Home',
-    description: 'Glasshouse Home'
+    label: name,
+    description: name
   }, function (r) { cb(!!(r && r.returnValue)); });
 }
 
@@ -118,7 +142,7 @@ function ensureApp(cb) {
 function addInput(cb) {
   ensureApp(function (installed) {
     if (!installed) return cb({ ok: false, error: 'the input\'s app could not be put on the TV' });
-    registered(function (already) {
+    registered(function (already, listedAs) {
       var then = function (ok) {
         if (!ok) return cb({ ok: false, error: 'the TV would not take the input' });
         writeMarker(true);
@@ -127,7 +151,8 @@ function addInput(cb) {
           cb({ ok: true });
         });
       };
-      if (already) return then(true);
+      if (already && listedAs === label()) return then(true);
+      if (already) return rename(function () { then(true); });
       register(function (ok) {
         if (!ok) return then(false);
         // eim answers addDevice before it lists the input, and refuses one
@@ -135,7 +160,8 @@ function addInput(cb) {
         registered(function (now) {
           if (now === false) console.error('homeinput: eim took the input but does not list it');
           if (!already) console.log('homeinput: Glasshouse Home added as an input');
-          then(now !== false);
+          if (now === false) return then(true);
+          rename(function () { then(true); });
         });
       });
     });
@@ -200,6 +226,7 @@ function init(opts) {
   opts = opts || {};
   lunaFn = opts.luna || null;
   appFn = typeof opts.app === 'function' ? opts.app : null;
+  labelFn = typeof opts.label === 'function' ? opts.label : function () { return 'Glasshouse Home'; };
   markerFile = opts.stateDir ? path.join(opts.stateDir, 'home-input-on') : null;
   busy = false;
   queued = null;

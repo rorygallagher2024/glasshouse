@@ -470,6 +470,8 @@ var iptvAppFn = null;
 // tvApp(action, cb) for assets/home-input-app (lib/homeinput).
 var homeInputAppFn = null;
 // Whether a launcher (Minimal or the owner's own) is chosen in Glasshouse Home's place (lib/home-launcher).
+// launcherTitleFn: that launcher's name, or null.
+var launcherTitleFn = function () { return null; };
 var launcherChosenFn = function () { return false; };
 var injectKeyFn = null;
 var hdmiInputsFn = null;
@@ -3765,6 +3767,11 @@ function syncHomeInput(cb) {
   });
 }
 
+// Another launcher chosen in Glasshouse Home's place: the TV's input is renamed after it.
+function launcherChanged() {
+  if (homeInputWanted()) syncHomeInput();
+}
+
 function setStartOnHome(body, cb) {
   if (!body || typeof body.startOnHome !== 'boolean') return cb({ ok: false, error: 'startOnHome expected' });
   if (body.startOnHome && !startOnHomeOffered()) return cb({ ok: false, error: msg('srv.home.startOnHomeUnsupported', 'not offered on this TV') });
@@ -5500,7 +5507,14 @@ function init(opts) {
   installFn = opts.installApp || null;
   iptvAppFn = typeof opts.iptvApp === 'function' ? opts.iptvApp : null;
   homeInputAppFn = typeof opts.homeInputApp === 'function' ? opts.homeInputApp : null;
-  homeInput.init({ luna: lunaFn, app: homeInputAppFn, stateDir: opts.homeInputDir || stateDir });
+  launcherTitleFn = typeof opts.launcherTitle === 'function' ? opts.launcherTitle : function () { return null; };
+  homeInput.init({
+    luna: lunaFn,
+    app: homeInputAppFn,
+    stateDir: opts.homeInputDir || stateDir,
+    // Named after what it opens: the launcher in Glasshouse Home's place, if one is chosen.
+    label: function () { return launcherTitleFn() || 'Glasshouse Home'; }
+  });
   launcherChosenFn = typeof opts.launcherChosen === 'function' ? opts.launcherChosen : function () { return false; };
   if (opts.injectKey) injectKeyFn = opts.injectKey;
   hdmiInputsFn = opts.hdmiInputs || null;
@@ -5967,6 +5981,7 @@ module.exports = {
   setAutoLaunch: setAutoLaunch,
   syncAutoLaunch: syncLgAutoLaunch,
   setStartOnHome: setStartOnHome,
+  launcherChanged: launcherChanged,
   openFromInput: openFromInput
 };
 

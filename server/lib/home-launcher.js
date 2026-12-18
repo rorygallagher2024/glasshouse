@@ -86,6 +86,9 @@ var dfFn = function (target, cb) {
 var busy = false;
 var meta = null;
 
+// Called when the launcher in Glasshouse Home's place changes (lib/homeinput names the TV's input after it).
+var changedFn = function () {};
+
 function init(opts) {
   opts = opts || {};
   if (opts.dir) dir = opts.dir;
@@ -93,6 +96,7 @@ function init(opts) {
   if (opts.webPage) webPagePath = opts.webPage;
   if (opts.assetsDir) assetsDir = opts.assetsDir;
   if (opts.df) dfFn = opts.df;
+  changedFn = typeof opts.changed === 'function' ? opts.changed : function () {};
   kitTag = opts.version ? '<script src="' + KIT_SRC + '?v=' + encodeURIComponent(opts.version) + '"></script>' : KIT_TAG_PLAIN;
   meta = null;
   appearanceCache = null;
@@ -137,7 +141,9 @@ function readMeta() {
 function saveMeta(m) {
   util.mkdirp(dir);
   util.writeJsonAtomic(metaFile(), m, 384);
+  var before = chosenTitle();
   meta = m;
+  if (chosenTitle() !== before) changedFn();
 }
 
 function copyMeta() { return JSON.parse(JSON.stringify(readMeta())); }
@@ -191,6 +197,14 @@ function status() {
 // True while one is chosen in Glasshouse Home's place.
 function chosen() {
   return !!readMeta().chosen;
+}
+
+// The chosen launcher's name, or null for Glasshouse Home: the TV's input is named after it.
+function chosenTitle() {
+  var m = readMeta(), id = m.chosen;
+  if (!id) return null;
+  if (BUILTIN[id]) return BUILTIN[id].title;
+  return m.launchers[id] && m.launchers[id].title ? m.launchers[id].title : null;
 }
 
 /*
@@ -874,6 +888,7 @@ module.exports = {
   init: init,
   status: status,
   chosen: chosen,
+  chosenTitle: chosenTitle,
   revision: revision,
   choose: choose,
   setAddress: setAddress,

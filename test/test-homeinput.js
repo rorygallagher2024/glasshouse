@@ -39,7 +39,10 @@ function luna(uri, params, cb) {
     assert.strictEqual(params.pigImage, '', 'eim crashes without pigImage');
     assert.strictEqual(params.type, 'MVPD_IP');
     if (tv.refuseAdd) r = { returnValue: false };
-    else tv.devices.push({ id: 'MVPD_IP-' + params.appId, appId: params.appId });
+    // As eim does: listed under the app's title, whatever label it is given.
+    else tv.devices.push({ id: 'MVPD_IP-' + params.appId, appId: params.appId, label: 'Glasshouse Home' });
+  } else if (uri === 'com.webos.service.eim/setDeviceInfo') {
+    tv.devices.forEach(function (d) { if (d.id === params.id) d.label = params.label; });
   } else if (uri === 'com.webos.service.eim/deleteDevice') {
     tv.devices = tv.devices.filter(function (d) { return d.appId !== params.appId; });
   } else if (uri === 'com.webos.service.eim/setLastInput') {
@@ -64,11 +67,13 @@ function step(fn) { steps.push(fn); }
 function run() {
   var fn = steps.shift();
   if (!fn) {
+    if (fs.existsSync(marker)) fs.unlinkSync(marker);
     fs.rmdirSync(dir);
     return console.log('ALL test-homeinput.js assertions passed!');
   }
   freshTv();
-  homeInput.init({ luna: luna, app: app, stateDir: dir });
+  tv.launcher = null;
+  homeInput.init({ luna: luna, app: app, stateDir: dir, label: function () { return tv.launcher || 'Glasshouse Home'; } });
   fn(run);
 }
 
@@ -135,6 +140,32 @@ step(function (next) {
     assert.ok(!tv.devices.some(function (d) { return d.id === homeInput.DEVICE; }), 'off in the end');
     console.log('  \u2713 changes made while one runs wait for it, and only the last runs');
     next();
+  });
+});
+
+step(function (next) {
+  homeInput.sync(true, function () {
+    var listed = function () { return tv.devices.filter(function (d) { return d.id === homeInput.DEVICE; }); };
+    assert.strictEqual(listed()[0].label, 'Glasshouse Home');
+    assert.ok(tv.calls.indexOf('setDeviceInfo') !== -1, 'named once added');
+    // Glasshouse Minimal chosen in Glasshouse Home's place, then an HDMI input used.
+    tv.launcher = 'Glasshouse Minimal';
+    tv.last.lastSourceId = 'HDMI_1';
+    tv.last.lastSourceAppId = 'com.webos.app.hdmi1';
+    tv.calls = [];
+    homeInput.sync(true, function (r) {
+      assert.ok(r.ok, r.error);
+      assert.strictEqual(listed().length, 1, 'one input');
+      assert.strictEqual(listed()[0].label, 'Glasshouse Minimal', 'named after the launcher');
+      assert.deepEqual(tv.calls.filter(function (c) { return /Device/.test(c); }), ['setDeviceInfo'], 'renamed in place');
+      assert.strictEqual(tv.last.lastSourceAppId, 'com.tvweb.homeinput', 'and still the last input');
+      tv.calls = [];
+      homeInput.sync(true, function () {
+        assert.strictEqual(tv.calls.indexOf('addDevice'), -1, 'left alone while the name is right');
+        console.log('  \u2713 the input is named after the launcher in Glasshouse Home\'s place, and renamed when it changes');
+        next();
+      });
+    });
   });
 });
 

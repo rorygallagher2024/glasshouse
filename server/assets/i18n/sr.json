@@ -4944,8 +4944,8 @@
     "from": "Start on Glasshouse Home (experimental)"
   },
   "home.startOnHomeDesc": {
-    "text": "Čini Glasshouse Home jednim od ulaza televizora i onim na kojem se pokreće, pa ga televizor otvara pri pokretanju, bez LG Home pre toga. Glasshouse logo se prikazuje dok Home ne bude spreman. Televizor se više ne pokreće na HDMI ulazu, pa se uređaj na njemu ne uključuje zajedno s njim.",
-    "from": "Makes Glasshouse Home one of the TV’s inputs and the one it starts on, so the TV opens it as it starts, with no LG Home first. The Glasshouse logo shows until Home is ready. The TV no longer starts on an HDMI input, so a device on one does not switch on with it."
+    "text": "Pokreće televizor na Glasshouse Home ili izabranom pokretaču umesto na poslednjem ulazu. Televizor ga sam otvara i prikazuje Glasshouse logo dok Home ne bude spreman, pa se pre toga na ekranu ne pojavljuje ništa drugo. Uređaj na HDMI ulazu se više ne uključuje zajedno s televizorom.",
+    "from": "Starts the TV on Glasshouse Home, or the chosen launcher, rather than on the last input. The TV opens it itself and shows the Glasshouse logo until Home is ready, so nothing else is on screen first. A device on an HDMI input is no longer switched on with the TV."
   },
   "home.lgHome": {
     "text": "LG početni ekran",
