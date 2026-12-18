@@ -80,6 +80,7 @@ var fs = require('fs');
 var path = require('path');
 var msg = require('./say').msg;
 var allocBuffer = require('./util').allocBuffer;
+var signalInfoSupported = require('./util').signalInfoSupported;
 var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
@@ -194,6 +195,15 @@ var HOME_ASSISTANT = 'action:homeAssistant';
  * Offered where there is an IPTV playlist (lib/iptv) and the guide can open.
  */
 var HOME_GUIDE = 'action:homeGuide';
+/*
+ * LG's own signal info overlay (the hidden VRR / HDMI info, which the Green
+ * key opens when pressed 7 times), opened as LG's does: tvhotkey's
+ * "freesync-info" launch. A press while it is up cycles its corner. The
+ * remapped Green key no longer reaches LG's 7-press counter, so this puts it
+ * on any key (#832).
+ */
+var SIGNAL_INFO_ACTION = 'action:signalInfo';
+var SIGNAL_INFO_APP = 'com.webos.app.tvhotkey';
 /*
  * Home Assistant voice (lib/havoice): held down, the key listens through the
  * remote's microphone and Home Assistant's Assist acts on what is said; the
@@ -437,6 +447,8 @@ var speakerBarChangedFn = function () {}; // told when the speaker bar is switch
 /** @type {function(number, function(Object): void): void} */
 var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a level in the overlay (webOS 11)
 var haVoiceAvailableFn = function () { return false; };
+// Whether the TV's hotkey app has the signal info overlay (util.signalInfoSupported).
+var signalInfoFn = function () { return false; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -537,6 +549,7 @@ function init(opts) {
   speakerBarChangedFn = typeof opts.speakerBarChanged === 'function' ? opts.speakerBarChanged : function () {};
   speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
+  signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -1429,6 +1442,11 @@ function filterSource() {
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
     '                applicationManager.launch(glasshouseGuideApp || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    '            }',
+    '        } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
+    '            if (pressed && !autoRepeat) {',
+    '                console.info("glasshouse keyfilter: key", key, "opens LG\'s signal info");',
+    '                applicationManager.launch(' + JSON.stringify(SIGNAL_INFO_APP) + ', JSON.stringify({ "activateType": "freesync-info" }));',
     '            }',
     '        } else if (id === ' + JSON.stringify(SCREEN_OFF) + ') {',
     '            if (!pressed && glasshouseScreenOffArmed) console.info("glasshouse keyfilter: key", key, "turns the screen off");',
@@ -2812,6 +2830,7 @@ function actionChoices() {
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
   if (homeAssistantOn()) out.push({ id: HOME_ASSISTANT, title: msg('srv.remoteKeys.homeAssistant', 'Home Assistant'), kind: 'ha' });
+  if (signalInfoFn()) out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
   return out;

@@ -770,6 +770,35 @@ step(function (next) {
   }));
 });
 
+// A key can open LG's signal info overlay (tvhotkey, "freesync-info"), once on the press.
+step(function (next) {
+  // Not offered where the hotkey app has no signal info, as on webOS 4.
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, signalInfo: function () { return false; } });
+  rk.getRemoteKeys(guard(function (r) {
+    assert.ok(!r.choices.some(function (c) { return c.id === 'action:signalInfo'; }), 'not offered without the overlay');
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1' }, stateDir: stateDir, filtersDir: filtersDir, signalInfo: function () { return true; } });
+  rk.getRemoteKeys(guard(function (r2) {
+    assert.ok(r2.choices.some(function (c) { return c.id === 'action:signalInfo'; }), 'offered with it');
+  rk.setRemoteKey('red', 'open', 'action:signalInfo', guard(function (s) {
+    assert.strictEqual(s.ok, true);
+    var f = loadFilter();
+    var before = f.launched.length;
+    assert.strictEqual(f.handle(1004, true, false), 'accepted');
+    assert.strictEqual(f.handle(1004, true, true), 'accepted');
+    assert.strictEqual(f.handle(1004, false, false), 'accepted');
+    assert.strictEqual(f.launched.length, before + 1, 'once, on the press');
+    var last = f.launched[before];
+    assert.strictEqual(last.id, 'com.webos.app.tvhotkey');
+    assert.deepEqual(JSON.parse(last.params), { activateType: 'freesync-info' });
+    rk.setRemoteKey('red', 'lg', '', guard(function () {
+      console.log('  ✓ a key can open LG\'s signal info overlay, offered only where the TV has it');
+      next();
+    }));
+  }));
+  }));
+  }));
+});
+
 // The Guide key can open Glasshouse Home's IPTV guide, where Home is on
 // with a playlist: Home opens as the Home key opens it, asked for its guide.
 step(function (next) {

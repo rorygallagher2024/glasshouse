@@ -238,6 +238,31 @@ function hostPort(host, port) {
   return (String(host).indexOf(':') !== -1 ? '[' + host + ']' : host) + ':' + port;
 }
 
+/*
+ * Whether LG's hotkey app can show its signal info overlay (VRR, HDMI): its
+ * "freesync-info" launch. webOS 4's has no such overlay. Read once, from the
+ * app's QML; dir is for tests.
+ */
+var signalInfoFound = null;
+function signalInfoSupported(dir) {
+  if (dir === undefined && signalInfoFound !== null) return signalInfoFound;
+  var found = false;
+  (function walk(d, depth) {
+    var names;
+    try { names = fs.readdirSync(d); } catch (e) { return; }
+    for (var i = 0; i < names.length && !found; i++) {
+      var f = path.join(d, names[i]), st;
+      try { st = fs.statSync(f); } catch (e) { continue; }
+      if (st.isDirectory()) { if (depth < 6) walk(f, depth + 1); }
+      else if (/\.(qml|js)$/.test(names[i]) && st.size < 1024 * 1024) {
+        try { found = fs.readFileSync(f, 'utf8').indexOf('freesync-info') !== -1; } catch (e) {}
+      }
+    }
+  })(dir || '/usr/palm/applications/com.webos.app.tvhotkey', 0);
+  if (dir === undefined) signalInfoFound = found;
+  return found;
+}
+
 module.exports = {
   toInt: toInt,
   mkdirp: mkdirp,
@@ -255,5 +280,6 @@ module.exports = {
   listenDualStack: listenDualStack,
   hostPort: hostPort,
   hexColor: hexColor,
-  tlsCurves: tlsCurves
+  tlsCurves: tlsCurves,
+  signalInfoSupported: signalInfoSupported
 };

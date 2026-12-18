@@ -5144,5 +5144,8 @@
   "addons.permConfirm": {"from": "{name} asks to:\n\n{list}\n\nIt can only do this while it is open on the TV. Install it?", "text": "{name} şunu istiyor:\n\n{list}\n\nBunu yalnızca TV'de açıkken yapabilir. Yüklensin mi?"},
   "srv.signal.noStats": {"from": "The TV's state could not be read.", "text": "TV'nin durumu okunamadı."},
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Bunu yalnızca bu izne sahip bir eklenti, ekrandayken yapabilir."},
-  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Ekranın düşük çözünürlüklü bir görüntüsünü görmek"}
+  "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Ekranın düşük çözünürlüklü bir görüntüsünü görmek"},
+  "ctl.signalInfo": {"from": "LG signal info", "text": "LG sinyal bilgisi"},
+  "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "LG sinyal bilgisini gizle"},
+  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG sinyal bilgisi (VRR, HDMI)"}
 }

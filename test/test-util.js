@@ -15,6 +15,22 @@ var dir = fs.mkdtempSync ? fs.mkdtempSync(path.join(os.tmpdir(), 'tvweb-util-'))
   path.join(os.tmpdir(), 'tvweb-util-' + process.pid);
 util.mkdirp(dir);
 
+// LG's signal info overlay: found in the hotkey app's QML (webOS 6 on), not on webOS 4's.
+util.mkdirp(path.join(dir, 'hotkey-new', 'qml', 'Containers'));
+fs.writeFileSync(path.join(dir, 'hotkey-new', 'qml', 'Containers', 'MainView.qml'), 'if (type === "freesync-info") show()\n');
+util.mkdirp(path.join(dir, 'hotkey-old', 'qml'));
+fs.writeFileSync(path.join(dir, 'hotkey-old', 'qml', 'main.qml'), 'if (type === "hide-force") hide()\n');
+assert.strictEqual(util.signalInfoSupported(path.join(dir, 'hotkey-new')), true);
+assert.strictEqual(util.signalInfoSupported(path.join(dir, 'hotkey-old')), false);
+assert.strictEqual(util.signalInfoSupported(path.join(dir, 'no-such-app')), false);
+[['hotkey-new', 'qml', 'Containers', 'MainView.qml'], ['hotkey-old', 'qml', 'main.qml']].forEach(function (parts) {
+  for (var n = parts.length; n > 0; n--) {
+    var p = path.join.apply(path, [dir].concat(parts.slice(0, n)));
+    if (n === parts.length) fs.unlinkSync(p); else fs.rmdirSync(p);
+  }
+});
+console.log('  \u2713 signalInfoSupported finds the overlay only in a hotkey app that has it');
+
 assert.strictEqual(util.toInt('42', 0), 42);
 assert.strictEqual(util.toInt('7px', 0), 7);
 assert.strictEqual(util.toInt('', 5), 5);
