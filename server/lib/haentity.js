@@ -15,6 +15,7 @@ var url = require('url');
 var crypto = require('crypto');
 var zlib = require('zlib');
 var allocBuffer = require('./util').allocBuffer;
+var tlsCurves = require('./util').tlsCurves;
 
 var TIMEOUT_MS = 5000;
 var LIST_TIMEOUT_MS = 8000;
@@ -208,7 +209,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
     method: method,
     headers: headers
   };
-  if (isHttps) reqOpts.rejectUnauthorized = verifyTls;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = verifyTls;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
 
   var req = lib.request(reqOpts, function (res) {
     var chunks = [];
@@ -286,7 +290,10 @@ function streamCamera(entityId, req, res, cb, onFrame) {
     method: 'GET',
     headers: { 'Authorization': 'Bearer ' + cfg.token }
   };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   function fail(code, text) {
     if (done) return;
     done = true;
@@ -592,7 +599,10 @@ function relayHls(folder, file, query, req, res) {
   var isHttps = parsed.protocol === 'https:';
   /** @type {https.RequestOptions} */
   var reqOpts = { hostname: parsed.hostname, port: parsed.port || (isHttps ? 443 : 80), path: parsed.path, method: 'GET' };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   var upstream = (isHttps ? https : http).request(reqOpts, function (up) {
     upstream.setTimeout(0);
     var headers = { 'Cache-Control': 'no-store' };
@@ -1020,7 +1030,10 @@ function wsConnect() {
     },
     agent: false
   };
-  if (isHttps) reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+  if (isHttps) {
+    reqOpts.rejectUnauthorized = cfg.tlsRejectUnauthorized !== false;
+    if (tlsCurves) reqOpts.ecdhCurve = tlsCurves;
+  }
   var openedUrl = cfg.url;
   var req = lib.request(reqOpts);
   req.on('upgrade', function (res, socket, head) {
