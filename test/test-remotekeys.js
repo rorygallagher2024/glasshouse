@@ -1635,6 +1635,36 @@ step(function (next) {
   }));
 });
 
+// Without LG's CEC log (webOS 4 on a B8, webOS 5 on a CX) there is no sound system level to show:
+// the setting is not offered, cannot be switched on, and one stored as on does nothing.
+step(function (next) {
+  freshTv();
+  bar.allowed = true;
+  var log = true;
+  rk.init({ luna: luna, inputNames: { hdmi1: 'HDMI 1', hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: filtersDir,
+    cecLog: function () { return log; },
+    inputBarAllowed: function () { return bar.allowed; },
+    inputBarApp: function (action, cb) { process.nextTick(function () { cb({ ok: true }); }); },
+    onInputBarKey: function () {} });
+  rk.setSpeakerVolumeBar(true, guard(function (on) {
+    assert.ok(on.ok, on.error);
+    log = false;
+    assert.strictEqual(rk.speakerBarOn(), false, 'stored as on, it does nothing without the log');
+    rk.getRemoteKeys(guard(function (r) {
+      assert.strictEqual(r.speakerBarOffered, false, 'not offered');
+      rk.setSpeakerVolumeBar(true, guard(function (refused) {
+        assert.strictEqual(refused.ok, false, 'nor switched on');
+        log = true;
+        rk.setSpeakerVolumeBar(false, guard(function (off) {
+          assert.ok(off.ok, off.error);
+          console.log('  ✓ without LG\'s CEC log the sound system\'s volume is not offered, cannot be switched on, and does nothing if stored as on');
+          next();
+        }));
+      }));
+    }));
+  }));
+});
+
 // The TV's own volume in a look of Glasshouse's: offered only where LG's volume view is a file
 // reading LS.audioService, puts the filter in with no key set, and has the server follow HDR.
 step(function (next) {

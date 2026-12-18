@@ -449,6 +449,9 @@ var speakerOverlayFn = function (level, cb) { cb({ ok: false }); }; // draws a l
 var haVoiceAvailableFn = function () { return false; };
 // Whether the TV's hotkey app has the signal info overlay (util.signalInfoSupported).
 var signalInfoFn = function () { return false; };
+// Whether the TV keeps LG's CEC log, where a sound system's level is read
+// (lib/cecvolume): not on webOS 4 (a B8) or 5 (a CX), so nothing would show.
+var cecLogFn = function () { return true; };
 var haVoiceChangedFn = function (on) { return on; }; // told whether a key is set to Home Assistant voice, after each save
 // Installs or removes the input bar's app, (action, cb) as tvweb.js's tvApp;
 // null where this server cannot.
@@ -550,6 +553,7 @@ function init(opts) {
   speakerOverlayFn = typeof opts.speakerOverlay === 'function' ? opts.speakerOverlay : function (level, cb) { cb({ ok: false }); };
   haVoiceAvailableFn = typeof opts.haVoiceAvailable === 'function' ? opts.haVoiceAvailable : function () { return false; };
   signalInfoFn = typeof opts.signalInfo === 'function' ? opts.signalInfo : function () { return signalInfoSupported(); };
+  cecLogFn = typeof opts.cecLog === 'function' ? opts.cecLog : function () { return true; };
   haVoiceChangedFn = typeof opts.haVoiceChanged === 'function' ? opts.haVoiceChanged : function (on) { return on; };
   starfishVolume = opts.starfishVolume || STARFISH_VOLUME;
   starfishVolumeFound = null;
@@ -874,13 +878,13 @@ function readStoredSpeakerBar() {
 
 // On, and where the filter's bar can draw it (the filter in the compositor, not webOS 11's native filters).
 function speakerBarOn() {
-  return readStoredSpeakerBar() && barAvailable();
+  return readStoredSpeakerBar() && barAvailable() && cecLogFn();
 }
 
 // Where webOS 11's native filters leave that bar nowhere to be drawn, the
 // bar's app draws the level in an overlay instead (lib/volumeoverlay.js).
 function speakerOverlayOffered() {
-  return nativeFilters === true && !!barAppFn;
+  return nativeFilters === true && !!barAppFn && cecLogFn();
 }
 
 function speakerOverlayOn() {
@@ -969,7 +973,7 @@ function needsBarApp(id) {
 function setSpeakerVolumeBar(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  if (on && !barAvailable() && !speakerOverlayOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
+  if (on && (!cecLogFn() || (!barAvailable() && !speakerOverlayOffered()))) return cb({ ok: false, error: msg('srv.remoteKeys.noSpeakerBar', 'This TV cannot show it') });
   try {
     writeMap(readMap(), readHome(), readStarting(), undefined, undefined, undefined, on);
   } catch (e) {
@@ -3138,7 +3142,7 @@ function describeKeys(keys, inChain, cb, native) {
           brightnessBar: !native && barAvailable(),
           // The receiver's volume as the volume bar: offered where the same bar can draw it.
           speakerVolumeBar: readStoredSpeakerBar(),
-          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable(),
+          speakerBarOffered: native ? speakerOverlayOffered() : barAvailable() && cecLogFn(),
           // Drawn in an overlay of its own (webOS 11) rather than in the TV's volume bar.
           speakerBarOverlay: native && speakerOverlayOffered(),
           // The TV's own volume in a look of Glasshouse's, where LG's volume view can be stood in for.
