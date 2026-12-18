@@ -1679,6 +1679,7 @@
  "home.tvm.said.restored": {"text": "Palveluntarjoajan nimet palautettu: {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Kuvanlaatu", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Mikä tahansa laatu", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Äänenlaatu", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "TV", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"from": "Add all {n}", "text": "Lisää kaikki {n}"},

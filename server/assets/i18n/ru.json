@@ -3148,6 +3148,7 @@
  "home.tvm.said.restored": {"text": "Возвращено названий провайдера: {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Качество изображения", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Любое качество", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Качество звука", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "ТВ", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Радио", "from": "Radio"},
  "home.tvm.addFound": {"text": "Добавить все {n}", "from": "Add all {n}"},

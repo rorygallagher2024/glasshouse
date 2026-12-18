@@ -1349,6 +1349,7 @@
  "home.tvm.said.restored": {"text": "Återställde leverantörens namn på {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Bildkvalitet", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Alla kvaliteter", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Ljudkvalitet", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "TV", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"from": "Add all {n}", "text": "Lägg till alla {n}"},

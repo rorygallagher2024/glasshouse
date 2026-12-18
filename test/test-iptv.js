@@ -60,7 +60,8 @@ var provider = http.createServer(function (req, res) {
   if (u === '/radio-browser.json') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify([
-      { stationuuid: 'c4077677-dc2f-11e9-a8ba-52543be04c81', name: 'Heart 80s', url_resolved: 'http://radio.test/heart80s.mp3', favicon: base + '/logo.png', tags: '80s,pop', bitrate: 128 },
+      { stationuuid: 'c4077677-dc2f-11e9-a8ba-52543be04c81', name: 'Heart 80s', url_resolved: 'http://radio.test/heart80s.mp3', favicon: base + '/logo.png', tags: '80s,pop', bitrate: 128, codec: 'MP3' },
+      { stationuuid: 'd5177677-dc2f-11e9-a8ba-52543be04c81', name: 'Heart 80s', url_resolved: 'http://radio.test/heart80s.aac', favicon: '', tags: '80s,pop', bitrate: 320, codec: 'AAC+' },
       { stationuuid: '598c4d0e-6b06-43fb-bff4-717c591213a9', name: 'BBC World Service', url_resolved: 'http://radio.test/bbcws.m3u8', favicon: '', tags: 'bbc,news' },
       { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
     ]));
@@ -1167,13 +1168,13 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
     assert.equal(r.ok, true);
     var pl = r.id;
     wait(function () { return playlistOf(pl).ready && idle(); }, function () {
-      assert.equal(playlistOf(pl).channels, 2, 'non-http URL dropped');
+      assert.equal(playlistOf(pl).channels, 3, 'non-http URL dropped');
       iptv.groups(pl, function (g) {
         var bands = g.groups.map(function (x) { return x.name + ' / ' + x.band; }).sort();
         assert.deepEqual(bands, ['80s & Retro / radio', 'News & Talk / radio']);
         iptv.browse(pl, '80s & Retro', 0, function (b) {
-          assert.equal(b.channels.length, 1);
-          assert.equal(b.channels[0].name, 'Heart 80s');
+          assert.deepEqual(b.channels.map(function (c) { return [c.name, c.codec, c.bitrate]; }), [['Heart 80s', 'mp3', 128]], 'only the format asked for');
+          assert.deepEqual(b.qualities, { mp3: 1, aac: 1, hq: 1 }, 'every format counted');
           iptv.setLineup({ action: 'add', channels: b.channels }, function (added) {
             assert.equal(added.ok, true);
             wait(idle, function () {
@@ -1184,7 +1185,7 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
               iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
             });
           });
-        }, 50);
+        }, 50, 'mp3');
       });
     });
   });
@@ -1193,6 +1194,7 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
 step('full-screen radio lease vetoes tvpower screen saver requests until released', function (done) {
   var subs = [];
   var calls = [];
+  var soundAsked = 0;
   function FakeSub(uri, payload, appId, handlers) {
     this.uri = uri;
     this.payload = payload;
@@ -1204,14 +1206,23 @@ step('full-screen radio lease vetoes tvpower screen saver requests until release
   FakeSub.prototype.start = function () { this.started = true; };
   FakeSub.prototype.stop = function () { this.stopped = true; };
   iptv.init({
-    luna: function (uri, params, cb) { calls.push({ uri: uri, params: params }); if (cb) cb({ returnValue: true }); },
+    luna: function (uri, params, cb) {
+      // The station's sound is test-iptv-radiosound.js's.
+      if (uri === 'com.webos.media/getActivePipelines') return soundAsked++;
+      calls.push({ uri: uri, params: params });
+      if (cb) cb({ returnValue: true });
+    },
     Subscription: FakeSub
   });
   // Non-radio full-screen lease does not subscribe.
   iptv.lease(true, true, true, false);
   assert.strictEqual(subs.length, 0);
   // Radio full-screen lease subscribes and vetoes requests with ack: false.
+  assert.strictEqual(soundAsked, 0);
   iptv.lease(true, true, true, true);
+  assert.strictEqual(soundAsked, 1, 'and has the station\'s sound looked after');
+  iptv.streamEvent({ event: 'recovered' });
+  assert.strictEqual(soundAsked, 2, 'again after a reconnect');
   assert.strictEqual(subs.length, 1);
   assert.strictEqual(subs[0].uri, 'com.webos.service.tvpower/power/registerScreenSaverRequest');
   assert.strictEqual(subs[0].started, true);

@@ -1690,6 +1690,7 @@
  "home.tvm.said.restored": {"text": "{n} kanala sağlayıcının adı geri verildi.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Görüntü kalitesi", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Tüm kaliteler", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Ses kalitesi", "from": "Sound quality"},
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Grubun tamamını ekle"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Sağlayıcının gruba sonradan eklediği kanallar da katılır"},
  "home.tvm.addShownN": {"from": "Add the {n} shown", "text": "Gösterilen {n} kanalı ekle"},

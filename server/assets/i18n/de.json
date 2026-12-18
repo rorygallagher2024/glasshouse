@@ -1481,6 +1481,7 @@
  "home.tvm.said.restored": {"text": "Bei {n} den Namen des Anbieters wiederhergestellt.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Bildqualität", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Jede Qualität", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Klangqualität", "from": "Sound quality"},
  "home.tvm.noPlaylist": {"text": "Zuerst eine Wiedergabeliste auf dem Reiter IPTV hinzufügen.", "from": "Add a playlist on the IPTV tab first."},
  "tv.home.tv.addOnWeb": {"text": "Eine Wiedergabeliste wird auf dem Reiter IPTV des Browser-Dashboards hinzugefügt, wo Link oder Zugangsdaten eingegeben werden können.", "from": "A playlist is added on the browser dashboard’s IPTV tab, where its link or login can be typed."},
  "home.tv.opening": {"text": "Wird geöffnet…", "from": "Opening…"},

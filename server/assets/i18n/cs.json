@@ -1690,6 +1690,7 @@
  "home.tvm.said.restored": {"text": "Obnovené názvy poskytovatele: {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Kvalita obrazu", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Jakákoli kvalita", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Kvalita zvuku", "from": "Sound quality"},
  "home.tvm.addGroup": {"from": "Add the whole group", "text": "Přidat celou skupinu"},
  "home.tvm.addGroupTip": {"from": "Channels the provider adds to the group later join too", "text": "Kanály, které poskytovatel do skupiny přidá později, se připojí také"},
  "home.tvm.addShownN": {"from": "Add the {n} shown", "text": "Přidat zobrazené ({n})"},

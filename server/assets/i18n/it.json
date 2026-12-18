@@ -3180,6 +3180,7 @@
  "home.tvm.said.restored": {"text": "Nomi del fornitore ripristinati: {n}.", "from": "Gave {n} the provider’s names back."},
  "home.tvm.quality": {"text": "Qualità dell’immagine", "from": "Picture quality"},
  "home.tvm.qualityAll": {"text": "Qualsiasi qualità", "from": "Any quality"},
+ "home.tvm.soundQuality": {"text": "Qualità audio", "from": "Sound quality"},
  "home.tvm.bandTv": {"text": "TV", "from": "TV"},
  "home.tvm.bandRadio": {"text": "Radio", "from": "Radio"},
  "home.tvm.addFound": {"text": "Aggiungi tutti i {n}", "from": "Add all {n}"},
