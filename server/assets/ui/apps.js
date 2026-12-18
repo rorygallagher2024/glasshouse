@@ -687,6 +687,8 @@ function rkDoes(k, kindOf) {
   if (kind === 'ha') return `${rkChoiceIcon(k.id, 'ha', '')}${esc(t('apps.remoteKeys.toHomeAssistant', 'To Home Assistant'))}`;
   if (kind === 'action' || kind === 'media' || kind === 'guide') return `${rkChoiceIcon(k.id, kind, k.opens)}${esc(k.opens)}`;
   if (kind === 'capture') return esc(k.opens);
+  // An add-on's name and action can run long: it wraps rather than being cut, so the action shows.
+  if (kind === 'addon') return `${rkChoiceIcon(k.id, kind, k.opens)}<span class="rk-addon-name" translate="no">${esc(k.opens)}</span>`;
   return `${rkChoiceIcon(k.id, kind, k.opens)}<span translate="no">${esc(k.opens)}</span>`;
 }
 
