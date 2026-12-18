@@ -944,4 +944,27 @@ function init(opts) {
   lastAaudioBitrate = null;
 }
 
-module.exports = { init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };
+/*
+ * What add-ons are given of status(): the sound output, the link to an ARC or
+ * eARC receiver and the format sent over it, and the format coming in. No
+ * names, ports, addresses, model or firmware. Add-on API level 1
+ * (GET /api/audio/now), so its fields stay as they are.
+ */
+function summary(r) {
+  if (!r || !r.ok) return { ok: false, output: null, receiver: null, source: null };
+  var settings = r.settings || {}, live = r.live || {}, receiver = r.receiver || {};
+  var input = live.input || null, signal = live.signal || {};
+  function count(n) { return typeof n === 'number' && isFinite(n) && n > 0 ? n : null; }
+  function text(v) { return typeof v === 'string' && v ? v : null; }
+  return {
+    ok: true,
+    output: settings.soundOutput ? { id: String(settings.soundOutput), name: text(r.outputName) } : null,
+    receiver: { link: text(receiver.link) || 'unknown', format: text(live.output) },
+    source: input && input.codec ? {
+      codec: text(input.codec), immersive: text(input.immersive),
+      sampleRate: count(input.sampleRate) || count(signal.sampleRate), channels: count(signal.channels)
+    } : null
+  };
+}
+
+module.exports = { summary: summary, init: init, initOutputPreference: initOutputPreference, refreshOutputPreference: refreshOutputPreference, soundTestAvailable: soundTestAvailable, status: status, setOverride: setOverride, amstAudioInput: amstAudioInput, aaudioDecoderInput: aaudioDecoderInput };

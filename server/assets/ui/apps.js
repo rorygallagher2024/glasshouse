@@ -12,7 +12,7 @@ let appsAgain = false;
 let appsSubView = 'installed';
 
 function setAppsSubView(view) {
-  const valid = ['installed', 'catalog', 'background', 'network'];
+  const valid = ['installed', 'catalog', 'addons', 'background', 'network'];
   appsSubView = valid.includes(view) ? view : 'installed';
   if (appsSubView === 'network' && q('apps-sub-net') && q('apps-sub-net').hidden) appsSubView = 'installed';
   const pane = q('appspane');
@@ -27,6 +27,7 @@ function setAppsSubView(view) {
     if (typeof syncSubtabs === 'function') syncSubtabs(nav);
   }
   if (appsSubView === 'background' && typeof activeTab !== 'undefined' && activeTab === 'apps') loadApps();
+  if (appsSubView === 'addons' && typeof loadAddonsView === 'function') loadAddonsView();
 }
 
 function updateAppsOverview() {

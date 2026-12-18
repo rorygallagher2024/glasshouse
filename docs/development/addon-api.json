@@ -1,0 +1,21 @@
+{
+  "level": 1,
+  "about": "The routes and control actions add-on API level 1 promises (docs/development/WRITING-ADDONS.md). test/test-addon-api.js fails if one goes from the server or the page; removing or changing one means a new level.",
+  "routes": [
+    { "method": "GET", "path": "/api/stats" },
+    { "method": "GET", "path": "/api/sysinfo" },
+    { "method": "GET", "path": "/api/inputs" },
+    { "method": "GET", "path": "/api/audio/now" },
+    { "method": "GET", "path": "/api/apps" },
+    { "method": "POST", "path": "/api/control" },
+    { "method": "GET", "path": "/api/iptv/lineup" },
+    { "method": "GET", "path": "/api/iptv/guide" },
+    { "method": "GET", "path": "/api/iptv/logo" },
+    { "method": "POST", "path": "/api/iptv/play" },
+    { "method": "GET", "path": "/api/addons/settings" }
+  ],
+  "controlActions": [
+    "volume", "volumeStep", "mute", "screenOff", "screenOn", "input", "launchApp", "closeApp",
+    "media", "playback", "channel", "toast", "sendText", "rcu", "keyboardKey"
+  ]
+}

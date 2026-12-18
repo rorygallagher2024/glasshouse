@@ -20359,5 +20359,29 @@
   "tv.viewOnly": {
     "text": "Samo pregled",
     "from": "View only"
-  }
+  },
+  "apps.sub.addons": {"from": "Add-ons", "text": "Dodaci"},
+  "addons.installed": {"from": "Your add-ons", "text": "Vaši dodaci"},
+  "addons.installed.desc": {"from": "Open an add-on here or from the TV's apps. Its settings are saved as soon as they are changed.", "text": "Otvorite dodatak ovde ili iz aplikacija televizora. Njegova podešavanja se čuvaju čim se promene."},
+  "addons.catalog": {"from": "Add-ons from the catalog", "text": "Dodaci iz kataloga"},
+  "addons.catalog.desc": {"from": "Add-ons are TV apps that add features to Glasshouse. Each one was reviewed before it was listed, has no background service or native code, and is removed when Glasshouse is.", "text": "Dodaci su TV aplikacije koje Glasshouse-u dodaju funkcije. Svaki je pregledan pre nego što je dodat na listu, nema pozadinsku uslugu ni izvorni kod i uklanja se zajedno sa Glasshouse-om."},
+  "addons.open": {"from": "Open", "text": "Otvori"},
+  "addons.loadFailed": {"from": "Could not load add-ons.", "text": "Dodatke nije moguće učitati."},
+  "addons.failed": {"from": "That did not work.", "text": "To nije uspelo."},
+  "srv.addons.badManifest": {"from": "The add-on's addon.json could not be read.", "text": "Datoteku addon.json dodatka nije moguće pročitati."},
+  "srv.addons.badSettings": {"from": "Those settings could not be read.", "text": "Ta podešavanja nije moguće pročitati."},
+  "srv.addons.catalogOnly": {"from": "Add-ons are installed from the Glasshouse catalog only.", "text": "Dodaci se instaliraju samo iz Glasshouse kataloga."},
+  "srv.addons.hasNative": {"from": "An add-on may not include native programs.", "text": "Dodatak ne sme da sadrži izvorne programe."},
+  "srv.addons.hasService": {"from": "An add-on may not include a background service.", "text": "Dodatak ne sme da sadrži pozadinsku uslugu."},
+  "srv.addons.newerApi": {"from": "This add-on needs a newer version of Glasshouse.", "text": "Ovom dodatku je potrebna novija verzija Glasshouse-a."},
+  "srv.addons.noAction": {"from": "The add-on has no such action.", "text": "Dodatak nema takvu radnju."},
+  "srv.addons.noIcon": {"from": "An add-on's appinfo.json must name an icon.", "text": "Datoteka appinfo.json dodatka mora da navede ikonu."},
+  "srv.addons.noManifest": {"from": "The add-on has no addon.json.", "text": "Dodatak nema datoteku addon.json."},
+  "srv.addons.openFailed": {"from": "The add-on did not open.", "text": "Dodatak se nije otvorio."},
+  "srv.addons.removeFailed": {"from": "The TV did not remove the add-on.", "text": "Televizor nije uklonio dodatak."},
+  "srv.addons.settingBad": {"from": "{label} cannot be set to that.", "text": "{label} ne može da se postavi na tu vrednost."},
+  "srv.addons.unavailable": {"from": "Add-ons are not available on this TV.", "text": "Dodaci nisu dostupni na ovom televizoru."},
+  "srv.addons.unknown": {"from": "That add-on is not installed.", "text": "Taj dodatak nije instaliran."},
+  "srv.addons.wrongId": {"from": "An add-on must be a single web app named {app}.", "text": "Dodatak mora biti jedna veb aplikacija pod imenom {app}."},
+  "srv.community.needsGlasshouse": {"from": "Needs Glasshouse {need} or later.", "text": "Potreban je Glasshouse {need} ili noviji."}
 }

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TV at a Glance</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111214; color: #f0f0f0; font-family: sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .card { width: 1100px; padding: 56px 64px; border-radius: 28px; background: #1c1d21; }
+  h1 { margin: 0 0 32px; font-size: 44px; font-weight: 400; }
+  .row { display: flex; justify-content: space-between; padding: 14px 0; border-top: 1px solid #2c2d33; font-size: 30px; }
+  .row span:first-child { color: #a8abb3; }
+  .hint { margin-top: 32px; font-size: 24px; color: #a8abb3; }
+  .large h1 { font-size: 60px; }
+  .large .row { font-size: 42px; }
+  .compact .card { width: 700px; padding: 36px 44px; }
+  .compact .hint { display: none; }
+  .error { color: #ff9a9a; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="greeting">TV at a Glance</h1>
+  <div id="rows"></div>
+  <div class="hint">OK mutes or unmutes. Back closes.</div>
+</div>
+<script>
+/*
+ * An example Glasshouse add-on (docs/development/WRITING-ADDONS.md). It reads
+ * its settings and the TV's state from Glasshouse's API on the TV, and mutes
+ * the TV with a control action. Plain ES5, as webOS 4's browser needs.
+ */
+(function () {
+  var BASE = 'http://localhost:8080';
+  var settings = { size: 'normal', temperature: true, refresh: 10, greeting: '' };
+  var muted = false;
+  var timer = null;
+
+  // { "action": "compact" } when opened from the action of that name.
+  function readLaunch() {
+    var launch = {};
+    try { launch = JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) {}
+    document.body.className = document.body.className.replace(/\bcompact\b/g, '') + (launch.action === 'compact' ? ' compact' : '');
+  }
+  readLaunch();
+
+  function request(method, path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method, BASE + path, true);
+    if (body) x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 5000;
+    x.onload = function () {
+      var d = null;
+      try { d = JSON.parse(x.responseText); } catch (e) {}
+      cb(x.status === 200 ? d : null);
+    };
+    x.onerror = x.ontimeout = function () { cb(null); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+
+  function hours(sec) {
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
+    return h ? h + ' h ' + m + ' min' : m + ' min';
+  }
+
+  function show(stats) {
+    var rows = document.getElementById('rows');
+    if (!stats) {
+      rows.innerHTML = '<div class="row error"><span>Glasshouse is not answering</span></div>';
+      return;
+    }
+    muted = !!stats.muted;
+    var list = [
+      ['TV', stats.device && stats.device.name],
+      ['webOS', stats.system && stats.system.webos],
+      ['On screen', stats.display_title || stats.app_name],
+      ['Volume', muted ? 'Muted' : stats.volume],
+      ['Switched on', typeof stats.uptime === 'number' ? hours(stats.uptime) : '']
+    ];
+    if (settings.temperature && typeof stats.temp === 'number') list.push(['Temperature', stats.temp + ' °C']);
+    rows.innerHTML = list.filter(function (r) { return r[1] !== undefined && r[1] !== null && r[1] !== ''; })
+      .map(function (r) { return '<div class="row"><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></div>'; })
+      .join('');
+  }
+
+  function refresh() {
+    request('GET', '/api/stats', null, show);
+  }
+
+  function applySettings() {
+    document.body.className = document.body.className.replace(/\blarge\b/g, '') + (settings.size === 'large' ? ' large' : '');
+    document.getElementById('greeting').textContent = settings.greeting || 'TV at a Glance';
+    clearInterval(timer);
+    timer = setInterval(refresh, Math.max(5, settings.refresh) * 1000);
+    refresh();
+  }
+
+  request('GET', '/api/addons/settings?id=glance', null, function (d) {
+    if (d && d.values) settings = d.values;
+    applySettings();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode === 13) {
+      request('POST', '/api/control', { action: 'mute', value: !muted }, function () { refresh(); });
+    } else if (e.keyCode === 461 || e.keyCode === 27) {
+      window.close();
+    }
+  });
+
+  // Opened again while open, from the dashboard or an action: its settings
+  // may have changed since.
+  document.addEventListener('webOSRelaunch', function () {
+    readLaunch();
+    request('GET', '/api/addons/settings?id=glance', null, function (d) {
+      if (d && d.values) settings = d.values;
+      applySettings();
+    });
+  });
+})();
+</script>
+</body>
+</html>

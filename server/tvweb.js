@@ -47,6 +47,7 @@ var fetchLib = require('./lib/fetch');
 var children = require('./lib/children');
 var repo = require('./lib/repo');
 var catalogModule = require('./lib/catalog');
+var addons = require('./lib/addons');
 var installer = require('./lib/installer');
 var privacy = require('./lib/privacy');
 var devtools = require('./lib/devtools');
@@ -1264,6 +1265,9 @@ function checkHomebrewChannelApp() {
       remoteKeys.restore(function (keys) {
         if (!keys) return console.error('uninstall: remote key restore failed; server kept for retry');
         forgetHomeAssistant(function () {
+        // Add-ons work only through this server, so they go with it.
+        addons.removeAll(function (gone, kept) {
+          if (kept.length) console.error('uninstall: could not remove add-ons ' + kept.join(', '));
           // LG's block list outlives the server, so its entries come off it first.
           localConnectivity.stop();
           servicesModule.releaseBlocked();
@@ -1276,6 +1280,7 @@ function checkHomebrewChannelApp() {
             'cd /var/lib/webosbrew/init.d && rm -f 50-tvweb 20-services.sh 20-tvweb-services; ' +
             'rm -f /var/lib/webosbrew/tvweb-boot.log /var/lib/webosbrew/tvweb-boot.log.old'
           ], { detached: true, stdio: 'ignore' }).unref();
+        });
         });
       });
       });
@@ -1391,7 +1396,8 @@ inputBanner.apply();
 // Bare in the user agent: a catalog has no use for the commit.
 fetchLib.init({ config: CONFIG, version: TVWEB_VERSION });
 repo.init({ config: CONFIG, luna: luna, fetch: fetchLib });
-catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
+addons.init({ luna: luna, installer: installer, stateDir: __dirname });
+catalogModule.init({ config: CONFIG, fetch: fetchLib, screensavers: screensavers, homeLauncher: homeLauncher, nosignal: nosignal, audioLevels: audioLevels, addons: addons, version: TVWEB_VERSION, webosVersion: telemetry.detectWebosVersion(), stateDir: __dirname });
 installer.init({
   config: CONFIG,
   luna: luna,
@@ -1457,6 +1463,7 @@ routes.init({
   },
   repo: repo,
   catalog: catalogModule,
+  addons: addons,
   installer: installer,
   prometheus: prometheus,
   syslog: syslogForwarder,
@@ -1554,6 +1561,7 @@ backupParts.init({
   home: glasshouseHome,
   resettime: resettime,
   haBar: haBar,
+  addons: addons,
   alwaysOnSupported: telemetry.alwaysOnSupported
 });
 

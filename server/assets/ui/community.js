@@ -1,9 +1,10 @@
-// Community catalog UI for the Screensaver and Home tabs (lib/catalog.js).
+// Community catalog UI for the Screensaver, Home, Inputs and Apps tabs (lib/catalog.js).
 
 const commState = {
   screensaver: { loaded: false, busy: false, data: null },
   launcher: { loaded: false, busy: false, data: null },
-  nosignal: { loaded: false, busy: false, data: null }
+  nosignal: { loaded: false, busy: false, data: null },
+  addon: { loaded: false, busy: false, data: null }
 };
 
 function commIds(kind) {
@@ -12,6 +13,11 @@ function commIds(kind) {
       note: 'ss-community-note', url: 'ss-community-url', btn: 'ss-community-url-btn',
       off: 'ss-community-url-off', refresh: 'ss-community-refresh',
       badge: 'ss-comm-updates', bar: 'ss-comm-update-bar', updateAll: 'ss-community-update-all' };
+  }
+  if (kind === 'addon') {
+    return { summary: 'addon-community-summary', list: 'addon-community-list',
+      note: 'addon-community-note', refresh: 'addon-community-refresh',
+      badge: 'apps-addon-updates', bar: 'addon-comm-update-bar', updateAll: 'addon-community-update-all' };
   }
   if (kind === 'nosignal') {
     return { summary: 'ns-community-summary', list: 'ns-community-list',
@@ -36,7 +42,9 @@ function communityOpenSection(kind) {
   }
   if (kind === 'nosignal') {
     if (typeof setInputsTopView === 'function') setInputsTopView('community');
+    return;
   }
+  if (kind === 'addon' && typeof setAppsSubView === 'function') setAppsSubView('addons');
 }
 
 function renderCommunityUpdateBar(kind, updates, locked, busy) {
@@ -176,6 +184,8 @@ function renderCommunity(kind) {
         actions.push(`<button type="button" class="pill idle" ${locked ? 'disabled' : ''} onclick="homeLauncherUse('${esc(item.localId)}')">${esc(t('community.use', 'Use'))}</button>`);
       } else if (kind === 'nosignal' && !item.active) {
         actions.push(`<button type="button" class="pill idle" ${locked ? 'disabled' : ''} onclick="setNoSignal('${esc(item.localId)}')">${esc(t('community.use', 'Use'))}</button>`);
+      } else if (kind === 'addon') {
+        actions.push(`<button type="button" class="pill idle" ${locked ? 'disabled' : ''} onclick="addonOpen('${esc(item.id)}', '')">${esc(t('addons.open', 'Open'))}</button>`);
       }
       actions.push(`<button type="button" class="pill idle" ${locked ? 'disabled' : ''} onclick="communityRemove('${esc(kind)}','${esc(item.id)}')">${esc(t('home.launcher.remove', 'Remove'))}</button>`);
     }
@@ -203,6 +213,7 @@ function renderCommunity(kind) {
 async function communityRefreshTab(kind) {
   if (kind === 'screensaver') await loadScreensavers();
   else if (kind === 'nosignal') await loadInputs();
+  else if (kind === 'addon') await loadAddons();
   else await loadHome();
 }
 
