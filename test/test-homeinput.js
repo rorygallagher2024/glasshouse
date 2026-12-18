@@ -201,4 +201,39 @@ step(function (next) {
   });
 });
 
+step(function (next) {
+  // HDMI 1 seen while on; then a cold start on the Home input, after which
+  // eim reports no physical input (as on an OLED65B8SLC, webOS 4.4.3).
+  tv.last = { lastSourceId: 'HDMI_1', lastSourceAppId: 'com.webos.app.hdmi1', physicalLastSourceId: 'HDMI_1', physicalLastSourceAppId: 'com.webos.app.hdmi1' };
+  homeInput.sync(true, function (r) {
+    assert.ok(r.ok, r.error);
+    assert.strictEqual(fs.readFileSync(marker, 'utf8').split('\n')[1], 'HDMI_1 com.webos.app.hdmi1', 'the physical input on the marker, for tvwebctl');
+    tv.last = { lastSourceId: 'MVPD_IP', lastSourceAppId: 'com.tvweb.homeinput', physicalLastSourceId: '', physicalLastSourceAppId: '' };
+    // A new server, as after the restart.
+    homeInput.init({ luna: luna, app: app, stateDir: dir, listWaitMs: 5 });
+    homeInput.sync(false, function (off) {
+      assert.ok(off.ok);
+      assert.deepEqual([tv.last.lastSourceId, tv.last.lastSourceAppId], ['HDMI_1', 'com.webos.app.hdmi1'], 'the one seen before the restart put back');
+      console.log('  \u2713 with no physical input reported after a cold start, the one seen before is put back');
+      next();
+    });
+  });
+});
+
+step(function (next) {
+  // None ever seen: taken away, eim chooses, and that is not an error.
+  tv.last = { lastSourceId: 'HDMI_2', lastSourceAppId: 'com.webos.app.hdmi2', physicalLastSourceId: '', physicalLastSourceAppId: '' };
+  homeInput.sync(true, function () {
+    assert.ok(fs.readFileSync(marker, 'utf8').split('\n')[1] === '', 'nothing to save');
+    tv.calls = [];
+    homeInput.sync(false, function (off) {
+      assert.ok(off.ok);
+      assert.strictEqual(tv.calls.filter(function (c) { return c === 'setLastInput'; }).length, 0, 'nothing invented to put back');
+      assert.ok(!tv.devices.some(function (d) { return d.appId; }), 'taken away all the same');
+      console.log('  \u2713 with no physical input ever reported, the input is taken away and eim left to choose');
+      next();
+    });
+  });
+});
+
 run();
