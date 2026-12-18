@@ -456,7 +456,7 @@ action:
 ```
 
 ### 8. Ask a question on the TV
-`<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. Like the other commands, it is refused when control is switched off in `config.json`.
+`<topicPrefix>/command/ask` shows a question over the picture with a button for each answer, chosen with the remote's arrows and OK or with the pointer. Back dismisses it, and it goes away by itself after `timeout` seconds (30 unless given, at most 600). The question's app is put on the TV the first time one is asked, which takes a few seconds; after that it opens at once. A question with no `options` gets Yes and No in the TV's language. `keyDelay`, in seconds up to 10, has it ignore the remote for that long after it comes up, so a key pressed for the app behind it neither answers nor dismisses it. Like the other commands, it is refused when control is switched off in `config.json`.
 
 ![A question over the TV's picture, Turn the lights on?, with Yes focused, No beside it, and the time left as a bar under them](screenshots/ha-question.jpg)
 
@@ -573,6 +573,7 @@ actions:
 | `size` | `large` (unless given), the picture over the text, `compact`, a 700 px banner with a 240x180 picture beside the title, the message and the buttons (shrinking to the picture alone when `title`, `message` and `options` are all omitted), or `full`, the picture filling the screen at its own shape with the title, message and buttons over its top. |
 | `timeout` | Seconds before it closes by itself: 30 unless given, at most 600. |
 | `extend` | `false` leaves out the round arrow button, so the card always closes after `timeout` seconds. `true` unless given. |
+| `keyDelay` | Seconds, up to 10, the card ignores the remote after it comes up, Back included, so a key pressed for the app behind it neither answers nor closes it. None unless given. |
 
 `event.lg_tv_camera_answer` fires when the card ends: `answer` with the button's `id` in its `choice` attribute, or `dismissed` (Back), `timeout`, `replaced` (another camera card, or a question, took its place: the TV shows one of the two at a time), `closed` or `failed` (the TV would not show it). Its `id` attribute is the card's. Sending the card's `id` to `<topicPrefix>/command/haCameraClose` takes it off the screen, as when the door was answered elsewhere; an empty payload closes whichever card is up. A camera card and a [question](#8-ask-a-question-on-the-tv) are separate, but the TV shows one at a time: the newer takes the other's place.
 

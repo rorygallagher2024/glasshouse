@@ -73,6 +73,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var RESTART_MAX_MS = 180000, SHOW_DONE_MS = 4000, SHOW_FAILED_MS = 8000;
   var following = null;   // { timer, restarting, since, doneText, ending }
   var q = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
+  var keysFrom = 0;   // when the card starts taking keys
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -189,6 +190,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
     $('buttons').innerHTML = html;
     setFocus(q.focus || 0);
+    keysFrom = Date.now() + (q.keyDelay || 0) * 1000;
     deadline = Date.now() + q.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);
@@ -215,6 +217,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
 
+  // Keys the card would take, while it still ignores the remote ("keyDelay"):
+  // swallowed, so Back neither dismisses it nor closes the app.
+  function ignoringKeys(k) {
+    return Date.now() < keysFrom && (k === KEY.ok || k === KEY.back || k === KEY.backspace ||
+      k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down);
+  }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     // Following an answer: Back leaves it to carry on without the card.
@@ -227,6 +235,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (k === KEY.back || k === KEY.backspace) { close(); e.preventDefault(); }
       return;
     }
+    if (ignoringKeys(k)) { e.preventDefault(); return; }
     if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
     else if (k === KEY.left || k === KEY.up) setFocus(focus - 1);
     else if (k === KEY.ok) report(q.options[focus].id);
@@ -242,7 +251,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   $('buttons').addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
-    if (el && el !== this && q) report(q.options[+el.getAttribute('data-i')].id);
+    if (el && el !== this && q && Date.now() >= keysFrom) report(q.options[+el.getAttribute('data-i')].id);
   });
   // A new question while one is up reaches the page as a relaunch, with its
   // own token.

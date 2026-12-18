@@ -141,6 +141,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var liveTrying = false;
   var liveBadgeActive = false;
   var c = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
+  var keysFrom = 0;   // when the card starts taking keys
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -727,6 +728,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     setFocus(c.focus || 0);
     if (c.picture) startCamera(false);
     else { stopCamera(); $('cam').style.display = 'none'; }
+    keysFrom = Date.now() + (c.keyDelay || 0) * 1000;
     deadline = Date.now() + c.timeout * 1000;
     clearInterval(tick);
     tick = setInterval(countdown, 250);
@@ -756,12 +758,19 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
 
+  // Keys the card would take, while it still ignores the remote ("keyDelay"):
+  // swallowed, so Back neither dismisses it nor closes the app.
+  function ignoringKeys(k) {
+    return Date.now() < keysFrom && (k === KEY.ok || k === KEY.back || k === KEY.backspace ||
+      k === KEY.left || k === KEY.right || k === KEY.up || k === KEY.down);
+  }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (!c) {
       if (k === KEY.back || k === KEY.backspace) { close(); e.preventDefault(); }
       return;
     }
+    if (ignoringKeys(k)) { e.preventDefault(); return; }
     if (k === KEY.back || k === KEY.backspace) report('', 'dismissed');
     else if (!c.options.length && k === KEY.ok) report('', 'dismissed');
     else if (k === KEY.right || k === KEY.down) setFocus(focus + 1);
@@ -778,7 +787,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   $('buttons').addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
-    if (el && el !== this && c) press(+el.getAttribute('data-i'));
+    if (el && el !== this && c && Date.now() >= keysFrom) press(+el.getAttribute('data-i'));
   });
   // A new card while one is up reaches the page as a relaunch, with its own
   // token.
