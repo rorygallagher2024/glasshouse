@@ -95,6 +95,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #keys .track{stroke:rgba(255,255,255,.22)}
 #keysRing{stroke:#fff;stroke-linecap:round;-webkit-transition:stroke-dashoffset .25s linear;transition:stroke-dashoffset .25s linear}
 #keysNum{position:relative}
+#keys.x{pointer-events:auto;cursor:pointer}
 #keys.x svg,#keys.x #keysNum{display:none}
 #keys.x:before,#keys.x:after{content:'';position:absolute;left:14px;top:24px;width:24px;height:4px;border-radius:2px;background:#fff;
   -webkit-transform:rotate(45deg);transform:rotate(45deg)}
@@ -720,8 +721,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     report(c.options[i].id);
   }
   // A card with a key delay fills a ring in its corner as the delay passes, the
-  // seconds left inside, then turns it into an X: from then on Back closes the
-  // card (and OK, on one without buttons).
+  // seconds left inside, then turns it into an X: from then on Back, or a click
+  // on the X, closes the card (and OK, on one without buttons).
   var RING = 138.2; // the ring's length: 2 * pi * its radius of 22
   function keysBadge() {
     var el = $('keys'), wait = c && c.keyDelay > 0 ? keysFrom - Date.now() : 0;
@@ -826,6 +827,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     while (el && el !== this && !el.getAttribute('data-i')) el = el.parentNode;
     if (el && el !== this && c && Date.now() >= keysFrom) press(+el.getAttribute('data-i'));
   });
+  // The X closes the card with the pointer, as Back does.
+  $('keys').onclick = function () {
+    if (c && c.keyDelay > 0 && Date.now() >= keysFrom) report('', 'dismissed');
+  };
   // A new card while one is up reaches the page as a relaunch, with its own
   // token.
   document.addEventListener('webOSRelaunch', function () {

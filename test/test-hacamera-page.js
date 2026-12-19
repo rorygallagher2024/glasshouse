@@ -287,7 +287,13 @@ if (Number(process.versions.node.split('.')[0]) < 8) {
   assert.strictEqual(counting.keysNum.textContent, '');
   assert.strictEqual(counting.keysRing.style.strokeDashoffset, '', 'reset, so the next ring starts empty');
   assert.strictEqual(page(card({ picture: false }), null, clock).keys.className, '', 'no ring without a key delay');
-  console.log('  \u2713 the key delay fills a ring with the seconds left, which turns into an X, shown only on a card with one');
+  var early = page(card({ picture: false, keyDelay: 3 }), null, clock);
+  early.keys.onclick();
+  assert.strictEqual(asked(early, '/api/hacamera/answer'), 0, 'a click on the ring does nothing during the delay');
+  clock.now += 3000;
+  early.keys.onclick();
+  assert.strictEqual(asked(early, '/api/hacamera/answer'), 1, 'a click on the X dismisses the card');
+  console.log('  \u2713 the key delay fills a ring with the seconds left, which turns into an X that a click closes, shown only on a card with one');
 
   console.log('ALL test-hacamera-page.js assertions passed!');
 }
