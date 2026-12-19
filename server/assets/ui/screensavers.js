@@ -278,6 +278,7 @@ async function loadScreensavers() {
     : (d.slowSwitch ? t('ss.slowSwitch', 'On this TV, switching to or from the LG default takes about a minute, and the screen goes dark while it does.') + ' ' : '')
       + t('ss.firmwareNote', 'Note: if a firmware update is applied, the screen saver will be restored to the LG default.'));
   renderSsPowerOff(d);
+  loadSsNowPlaying();
   ssWritable = d.writable;
   // The status poll sets it from here on; this just saves waiting for it.
   if (ssSwitching) refuseScreensaver(q('ss-toggle'), SS_SWITCHING);
@@ -1512,3 +1513,79 @@ function initSsBrightSlider() {
 }
 
 initSsBrightSlider();
+
+/*
+ * Now playing: a card over any screen saver when a new song starts on the
+ * Home Assistant players picked here (lib/nowplaying). Saved at once.
+ */
+let ssNp = null;
+let ssNpBusy = false;
+async function loadSsNowPlaying() {
+  try {
+    const r = await fetch(api('/api/nowplaying/settings'));
+    const j = await r.json();
+    if (!j || !j.ok) return;
+    ssNp = j;
+  } catch (e) { return; }
+  let players = [];
+  if (ssNp.configured && typeof ensureHaEntities === 'function') {
+    await new Promise(done => ensureHaEntities(done));
+    players = haEntitiesState().entities.filter(e => e.domain === 'media_player');
+  }
+  renderSsNowPlaying(players);
+}
+
+function renderSsNowPlaying(players) {
+  const row = q('ss-np-row');
+  if (!row || !ssNp) return;
+  row.hidden = false;
+  const locked = !ssNp.writable || ssNpBusy;
+  const on = !!ssNp.enabled;
+  updateToggle(q('ss-np-btn'), { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  q('ss-np-btn').disabled = locked || !ssNp.configured;
+  const sel = q('ss-np-seconds');
+  const html = (ssNp.choices || []).map(n => '<option value="' + n + '"' + (n === ssNp.seconds ? ' selected' : '') + '>' +
+    esc(t('ss.np.seconds', '{n} seconds', { n })) + '</option>').join('');
+  if (sel.innerHTML !== html) sel.innerHTML = html;
+  sel.value = String(ssNp.seconds);
+  sel.disabled = locked || !ssNp.configured;
+  const desc = q('ss-np-desc');
+  desc.textContent = !ssNp.configured
+    ? t('ss.np.noHa', 'Connect Home Assistant on the Home Assistant tab to pick its players here.')
+    : !players.length ? t('ss.np.none', 'Home Assistant has no media players.')
+    : on && !ssNp.players.length ? t('ss.np.pickOne', 'Pick at least one player for the card to show.')
+    : t('ss.np.desc', 'When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.');
+  const picked = ssNp.players || [];
+  q('ss-np-players').innerHTML = players.map(p => {
+    const id = p.id;
+    const name = p.name || id;
+    return `<label class="ss-pool-item${locked ? ' dis' : ''}">
+      <input type="checkbox" data-id="${esc(id)}" ${picked.includes(id) ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="ssNowPlayingPick(this)">
+      <span class="ss-pool-name">${esc(name)}</span>
+    </label>`;
+  }).join('');
+}
+
+function ssNowPlayingToggle() {
+  if (ssNp) ssNowPlayingSave({ enabled: !ssNp.enabled });
+}
+
+function ssNowPlayingPick(box) {
+  if (!ssNp) return;
+  const id = box.dataset.id;
+  const list = (ssNp.players || []).filter(x => x !== id);
+  if (box.checked) list.push(id);
+  ssNowPlayingSave({ players: list });
+}
+
+async function ssNowPlayingSave(body) {
+  if (!ssNp || ssNpBusy) return;
+  ssNpBusy = true;
+  try {
+    await fetch(api('/api/nowplaying/settings'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+  } catch (e) {}
+  ssNpBusy = false;
+  loadSsNowPlaying();
+}

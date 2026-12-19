@@ -1290,6 +1290,18 @@
             <div class="pv-sub" id="ss-poweroff-desc"></div>
           </div>
 
+          <!-- The Now playing card over any screen saver (lib/nowplaying) -->
+          <div class="ss-level-row ss-control-wide" id="ss-np-row" hidden>
+            <div class="ss-np-head">
+              <div class="ss-level-lbl" id="ss-np-lbl" data-t="ss.np.title">Now playing</div>
+              <button type="button" class="pill idle" id="ss-np-btn" onclick="ssNowPlayingToggle()" aria-labelledby="ss-np-lbl">&mdash;</button>
+              <select class="pill-sel ss-sel" id="ss-np-seconds" onchange="ssNowPlayingSave({ seconds: Number(this.value) })"
+                aria-label="How long the card shows" data-t-aria-label="ss.np.secondsLabel"></select>
+            </div>
+            <div class="pv-sub" id="ss-np-desc" data-t="ss.np.desc">When a new song starts on one of these Home Assistant players, a card shows it for a few seconds in the bottom right corner of whichever screen saver is on.</div>
+            <div class="ss-pool-box ss-np-box" id="ss-np-players"></div>
+          </div>
+
           <!-- The picture frame (id "art", lib/art): what it shows now, and its settings in their own dialog -->
           <div class="ss-level-row ss-control-wide" id="ss-art-row" hidden>
             <div class="ss-level-lbl" data-t="ss.art.now">Now showing</div>
