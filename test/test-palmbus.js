@@ -186,16 +186,16 @@ step(function (next) {
 // 7. Unanswered: a read is answered through luna-send; anything else is not sent again.
 step(function (next) {
   var read = 'com.webos.service.eim/getAllInputStatus';
-  var act = 'com.webos.service.preloadmanager/setPreloadPolicy';
+  var act = 'com.webos.service.tvpower/power/turnOffScreen';
   bus.answers[read] = null;
   bus.answers[act] = null;
   luna.call(read, {}, function (r) {
     assert.strictEqual(r.via, 'luna-send', 'a read: answered through luna-send');
-    luna.call(act, { apps: [] }, function (r2) {
+    luna.call(act, {}, function (r2) {
       assert.strictEqual(r2, null, 'an action: no answer, as a luna-send timeout gives');
       assert.strictEqual(sentTo(act), 0, 'and not made again through luna-send');
       assert.ok(/no answer/.test(state().lunaSend[act]), 'kept for next time');
-      luna.call(act, { apps: [] }, function (r3) {
+      luna.call(act, {}, function (r3) {
         assert.strictEqual(r3.via, 'luna-send', 'which goes through luna-send');
         console.log('  ✓ an unanswered read is answered through luna-send, an unanswered action is not made twice');
         next();
@@ -280,6 +280,23 @@ step(function (next) {
       assert.strictEqual(busTo(setVol), 0, 'setVolume never touches palmbus');
       assert.strictEqual(sentTo(setVol), 1, 'setVolume goes straight to luna-send');
       console.log('  ✓ com.webos.service.audio/master/* always goes through luna-send without touching palmbus');
+      next();
+    });
+  });
+});
+
+// 9c. Changes palmbus left unanswered on a tried version never touch it: the first would be lost.
+step(function (next) {
+  var changes = ['com.webos.service.preloadmanager/setPreloadPolicy', 'com.webos.applicationManager/launch',
+    'com.webos.service.tvpower/power/powerOff'];
+  var left = changes.length;
+  changes.forEach(function (uri) {
+    luna.call(uri, {}, function (r) {
+      assert.strictEqual(r.via, 'luna-send', uri);
+      assert.strictEqual(busTo(uri), 0, uri + ' never touches palmbus');
+      assert.strictEqual(sentTo(uri), 1, uri + ' goes straight to luna-send');
+      if (--left) return;
+      console.log('  ✓ setPreloadPolicy, launch and powerOff always go through luna-send');
       next();
     });
   });
