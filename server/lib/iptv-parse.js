@@ -536,7 +536,13 @@ XmltvReader.prototype.scan = function (final) {
       this.channels++;
       var names = [], re = /<display-name(\s[^>]*)?>([\s\S]*?)<\/display-name\s*>/g, m;
       while ((m = re.exec(body)) && names.length < 8) names.push(xmlText(m[2]).replace(/^\s+|\s+$/g, ''));
-      this.onChannel({ id: attrs.id || '', names: names });
+      var channel = { id: attrs.id || '', names: names };
+      var icon = /<icon\s[^>]*>/i.exec(body);
+      if (icon) {
+        var src = xmlAttrs(icon[0]).src;
+        if (safeDerivedUrl(src)) channel.icon = src;
+      }
+      this.onChannel(channel);
     } else {
       this.programmes++;
       this.onProgramme({
@@ -658,6 +664,11 @@ function eventOf(name, now, zone) {
   return start && title ? { title: title, start: start } : null;
 }
 
+// Keep quality and time-shift marks for the first pass (BBC Two vs BBC Two HD).
+function guideName(s) {
+  return String(s || '').toLowerCase().replace(/\s+/g, '');
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -709,6 +720,8 @@ function matchGuide(wanted, guide) {
   var out = {};
   wanted.forEach(function (w) {
     if (w.epgId && guide.ids[w.epgId]) { out[w.key] = w.epgId; return; }
+    var exact = guide.names && guide.names[guideName(w.name)];
+    if (exact && exact.length === 1) { out[w.key] = exact[0]; return; }
     var tries = [normalise(w.epgId), normalise(w.name)];
     for (var i = 0; i < tries.length; i++) {
       var hit = tries[i] && guide.byNorm[tries[i]];
@@ -814,6 +827,7 @@ module.exports = {
   marks: marks,
   MARKS: QUALITIES.concat(EXTRA_MARKS),
   eventOf: eventOf,
+  guideName: guideName,
   matchGuide: matchGuide,
   urlDigest: urlDigest,
   entryHint: entryHint,

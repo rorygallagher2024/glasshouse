@@ -257,7 +257,7 @@ function downloadOnce(url, opts, sink, cb) {
   var args = isWget(bin)
     ? ['-q', '-T', '60', '-U', ua].concat(auth ? ['--user=' + auth.user, '--password=' + (auth.pass || ''), '--auth-no-challenge'] : [])
         .concat(['-O', '-', '--', url])
-    : ['-sS', '-f', '-L', '--max-redirs', '5', '--proto', '=http,https', '--proto-redir', '=http,https',
+    : ['-sS', '-f', '-L', '--max-redirs', opts.noRedirect ? '0' : '5', '--proto', '=http,https', '--proto-redir', '=http,https',
        '--connect-timeout', '20', '--speed-limit', '256', '--speed-time', '60',
        '--max-time', String(opts.timeoutS || 600), '-A', ua, '-D', hdrFile].concat(viaStdin ? ['--basic', '-K', '-'] : []).concat(['--', url]);
   var child;
@@ -1057,8 +1057,9 @@ function logoAuth(url) {
 }
 
 function fetchLogos(list, dir, prevDir, failedBefore, cb) {
-  var got = {}, total = 0, i = 0, fetched = 0, left = 0, seen = {}, now = Date.now();
-  var failures = {};
+  var got = {}, failures = {}, total = 0, i = 0, fetched = 0, left = 0, seen = {}, now = Date.now();
+  // Leave time for publishing the listings even when an image server stalls.
+  var deadline = job.type === 'guide' ? now + 180000 : Infinity;
   Object.keys(failedBefore).forEach(function (id) {
     if (/^[0-9a-f]{16}$/.test(id) && typeof failedBefore[id] === 'number' && now - failedBefore[id] < LOGO_RETRY_MS) failures[id] = failedBefore[id];
   });
@@ -1079,7 +1080,7 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
           continue;
         } catch (e) {}
       }
-      if (fetched >= (typeof job.logoBudget === 'number' && job.logoBudget > 0 ? job.logoBudget : LOGOS_PER_RUN) || total >= CEIL.logosTotal) { left++; continue; }
+      if (Date.now() >= deadline || fetched >= (typeof job.logoBudget === 'number' && job.logoBudget > 0 ? job.logoBudget : LOGOS_PER_RUN) || total >= CEIL.logosTotal) { left++; continue; }
       fetched++;
       return download1(l, file);
     }
@@ -1087,13 +1088,13 @@ function fetchLogos(list, dir, prevDir, failedBefore, cb) {
   }
   function download1(l, file) {
     var bufs = [], size = 0;
-    download(l.url, { maxBytes: CEIL.logoBytes, timeoutS: 15, binary: true, auth: logoAuth(l.url) }, {
+    download(l.url, { maxBytes: CEIL.logoBytes, timeoutS: 15, binary: true, auth: l.auth || logoAuth(l.url), noRedirect: !!l.auth }, {
       push: function (b) { bufs.push(b); size += b.length; }
     }, function (err) {
       var buf = err ? null : Buffer.concat(bufs, size);
       if (buf && parse.imageType(buf) && total + size <= CEIL.logosTotal) {
         try { charge(size); } catch (e) { return cb(got, left, failures); }
-        fs.writeFileSync(file, buf, { mode: 384 });
+        try { fs.writeFileSync(file, buf, { mode: 384 }); } catch (e) { return cb(got, left, failures); }
         total += size;
         seen[l.id] = true;
         got[l.key] = l.id;
@@ -1230,6 +1231,27 @@ function guideLogin(u) {
   return { url: withoutUserInfo(u), auth: user ? { user: user, pass: pass } : null };
 }
 
+// Only TVHeadend's numeric image cache on the guide's own origin can
+// receive its Basic login. External artwork never gets guide credentials.
+function guideLogo(g, key, url) {
+  var icon = { key: key, id: parse.sha1(url).slice(0, 16), url: url };
+  var origin = /^(https?:\/\/[^\/?#]+)/i.exec(g.url);
+  if (g.auth && origin && url.indexOf(origin[1] + '/') === 0 &&
+      /^\/imagecache\/[0-9]+$/.test(url.slice(origin[1].length)) && !isWget(clientFor())) icon.auth = g.auth;
+  return icon;
+}
+
+function saveGuideLogos(icons, done) {
+  var list = Object.keys(icons).map(function (k) { return icons[k]; });
+  if (!list.length) return done();
+  var prev = job.prevGuide && path.join(job.prevGuide, 'logos');
+  fetchLogos(list, path.join(job.tmp, 'logos'), prev, {}, function (got) {
+    // Optional artwork must never cost a successful guide refresh.
+    try { writeLimited(path.join(job.tmp, 'logos.json'), JSON.stringify(got), MB); } catch (e) {}
+    done();
+  });
+}
+
 function guideJob(cb) {
   var now = Date.now(), from = now - GUIDE_BACK_MS, to = now + GUIDE_AHEAD_MS;
   var wanted = job.channels || [];
@@ -1256,27 +1278,38 @@ function guideJob(cb) {
    * list 100,000 channels, and indexing all of them by name ran a 64 MB heap
    * out of memory on a 200 MB guide.
    */
-  var guideIds = { ids: {}, byNorm: {} };
-  var wantedIds = {}, wantedNorms = {};
+  var guideIds, images, icons = {}, covered = {}, matches = {};
+  var wantedNames = Object.create(null);
+  var wantedIds = Object.create(null), wantedNorms = Object.create(null);
   wanted.forEach(function (w) {
     if (w.epgId) wantedIds[w.epgId] = true;
+    wantedNames[parse.guideName(w.name)] = true;
     [parse.normalise(w.epgId), parse.normalise(w.name)].forEach(function (n) { if (n) wantedNorms[n] = true; });
   });
-  var map = null, byGuide = {}, matched = 0, anyOk = false, lastErr = null, i = 0;
+  var map = null, byGuide, anyOk = false, lastErr = null, i = 0;
   var dirty = true, sourceStarts = {};
+  function rollback(k) {
+    var list = progs[k], cap = caps[k];
+    while (list.length > sourceStarts[k]) {
+      var p = list.pop();
+      if (p.stop !== null && p.stop <= now) cap.past++;
+      else cap.n++;
+    }
+  }
   function resolve() {
     var next = parse.matchGuide(wanted, guideIds);
     if (map) {
       // Drop programmes from this feed if a later channel changes the match.
       Object.keys(map).forEach(function (k) {
-        if (map[k] !== next[k]) progs[k].length = sourceStarts[k];
+        if (map[k] !== next[k]) rollback(k);
       });
     }
     map = next;
     dirty = false;
-    byGuide = {};
-    Object.keys(map).forEach(function (k) { (byGuide[map[k]] = byGuide[map[k]] || []).push(k); });
-    matched = Object.keys(map).length;
+    byGuide = Object.create(null);
+    Object.keys(map).forEach(function (k) {
+      if (!covered[k]) (byGuide[map[k]] = byGuide[map[k]] || []).push(k);
+    });
   }
   (function nextUrl() {
     if (i >= urls.length) {
@@ -1293,9 +1326,14 @@ function guideJob(cb) {
       var none = Object.keys(progs).filter(function (k) { return !progs[k].length; });
       var carried = carryGuide(job.prevGuide, job.tmp, none, progs, now);
       writeSchedule(job.tmp, progs, now, carried);
-      return cb(null, { matched: matched, channels: wanted.length, carried: Object.keys(carried).length });
+      return saveGuideLogos(icons, function () {
+        cb(null, { matched: Object.keys(matches).length, channels: wanted.length, carried: Object.keys(carried).length });
+      });
     }
     var g = urls[i++];
+    // IDs are local to a feed. Never resolve the next guide against the last one's names.
+    guideIds = { ids: Object.create(null), byNorm: Object.create(null), names: Object.create(null) };
+    images = Object.create(null);
     map = null;
     dirty = true;
     Object.keys(progs).forEach(function (k) { sourceStarts[k] = progs[k].length; });
@@ -1306,17 +1344,26 @@ function guideJob(cb) {
         guideIds.ids[c.id] = true;
         dirty = true;
       }
+      var relevant = !!wantedIds[c.id];
+      c.names.forEach(function (name) {
+        var exact = parse.guideName(name);
+        if (!exact || !wantedNames[exact]) return;
+        var ids = guideIds.names[exact] = guideIds.names[exact] || [];
+        if (ids.length < 2 && ids.indexOf(c.id) < 0) { ids.push(c.id); relevant = dirty = true; }
+      });
       var norms = [parse.normalise(c.id)].concat(c.names.map(parse.normalise));
-      var seen = {};
+      var seen = Object.create(null);
       norms.forEach(function (n) {
         if (!n || seen[n] || !wantedNorms[n]) return;
         seen[n] = true;
         var l = guideIds.byNorm[n] = guideIds.byNorm[n] || [];
         if (l.indexOf(c.id) === -1 && l.length < 3) {
+          relevant = true;
           l.push(c.id);
           dirty = true;
         }
       });
+      if (relevant && c.icon) images[c.id] = c.icon;
     }, function (p) {
       if (dirty) resolve();
       var keys = byGuide[p.channel];
@@ -1329,13 +1376,28 @@ function guideJob(cb) {
         if (p.stop !== null && p.stop <= now) {
           if (cap.past <= 0) return;
           cap.past--;
-        } else if (cap.n-- <= 0) return;
+        } else {
+          if (cap.n <= 0) return;
+          cap.n--;
+        }
         progs[k].push({ start: p.start, stop: p.stop, title: title, desc: p.desc, descMax: cap.desc });
       });
     });
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
-      if (err) { lastErr = err; return nextUrl(); }
+      if (err) {
+        Object.keys(progs).forEach(rollback);
+        lastErr = err;
+        return nextUrl();
+      }
       if (dirty) resolve();
+      wanted.forEach(function (w) {
+        var k = w.key, id = map[k];
+        if (!id) return;
+        matches[k] = true;
+        if (!w.logo && !icons[k] && images[id]) icons[k] = guideLogo(g, k, images[id]);
+        // A fallback supplies a missing channel, never overlapping listings.
+        if (!covered[k]) covered[k] = progs[k].some(function (p) { return (p.stop || p.start + 3600000) > now; });
+      });
       anyOk = true;
       say({ progress: { guide: i, programmes: reader.programmes } });
       nextUrl();

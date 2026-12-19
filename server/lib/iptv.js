@@ -271,6 +271,14 @@ function refreshCache(id) {
   var cur = current[id] || {};
   cache.meta[id] = cur.snap ? readSmall(path.join(plDir(id), cur.snap, 'meta.json'), 16 * 1024) : null;
   cache.added[id] = cur.sel ? readSmall(path.join(plDir(id), cur.sel, 'added.json'), ADDED_MAX) : null;
+  if (cur.guide && cache.added[id]) {
+    var logos = readSmall(path.join(plDir(id), cur.guide, 'logos.json'), MB) || {};
+    var channels = cache.added[id].channels;
+    Object.keys(logos).forEach(function (key) {
+      var a = channels[key];
+      if (a && !a.logo) { a.logo = logos[key]; a.guideLogo = true; }
+    });
+  }
   markProtected(id);
   var nn = cur.nownext ? path.join(plDir(id), cur.nownext, 'nownext.json') : cur.guide ? path.join(plDir(id), cur.guide, 'nownext.json') : null;
   cache.nownext[id] = nn ? readSmall(nn, NOWNEXT_MAX) : null;
@@ -580,6 +588,21 @@ function sourceOf(p) {
  * the lineup goes beyond the favourites, whose short EPG (a request a
  * channel) is read every half hour.
  */
+// Empty fields keep saved links on edit. An explicit empty string removes
+// a slot. Only the presence of each link goes back to the dashboard.
+function extraGuideLinks(body, p) {
+  var links = p && p.extraGuides ? p.extraGuides.slice() : [];
+  if (body.extraGuides === undefined) return links;
+  if (!Array.isArray(body.extraGuides) || body.extraGuides.length > 3) return null;
+  for (var i = 0; i < body.extraGuides.length; i++) {
+    var value = body.extraGuides[i];
+    if (value === null) continue;
+    if (typeof value !== 'string' || value.length > 2048 || (value && !httpUrl(value))) return null;
+    links[i] = value;
+  }
+  return links;
+}
+
 function guideUrls(p) {
   var out = [];
   if (p.guide) out.push(p.guide);
@@ -594,7 +617,8 @@ function guideUrls(p) {
       });
     } catch (e) {}
   }
-  return out;
+  var extra = (p.extraGuides || []).filter(function (url) { return !!url; });
+  return out.slice(0, 4 - extra.length).concat(extra).filter(function (url, i, list) { return list.indexOf(url) === i; });
 }
 
 function hasEpg(p) {
@@ -633,7 +657,7 @@ function makeJob(type, p) {
     var inLineup = lineupOf(p.id).filter(function (c) { return added.channels[c.key]; });
     var asJob = function (c) {
       var a = added.channels[c.key];
-      return { key: c.key, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
+      return { key: c.key, logo: !!a.logo && !a.guideLogo, epgId: a.epgId || '', name: a.name || '', group: a.group || '', shift: a.shift || 0, fav: !!c.fav };
     };
     job.prevGuide = cur.guide ? path.join(plDir(p.id), cur.guide) : null;
     // Days of archive by channel: their guide keeps the past programmes that can still be played.
@@ -865,7 +889,7 @@ function finished(job, err, result, item) {
      * more logos, or a daily refresh that changed nothing, leaves the guide
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
-    var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
+    var newChannels = !p.due.guide || !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
     if (newChannels || !cur.guide) {
       if (hasEpg(p)) enqueue('epg', p.id);
       if (guideUrls(p).length) enqueue('guide', p.id);
@@ -1087,7 +1111,7 @@ function itemOf(c) {
     item.logo = '/api/iptv/logo?pl=' + encodeURIComponent(c.pl) + '&id=' + encodeURIComponent(a.logo);
     // A receiver's picons are full-colour pictures on a transparent box, which Home would draw as white shapes.
     var owner = playlist(c.pl);
-    if (owner && owner.kind === 'enigma2') item.logo += '&look=plate';
+    if (a.guideLogo || (owner && owner.kind === 'enigma2')) item.logo += '&look=plate';
   }
   if (c.sid) item.sid = c.sid;
   if (c.fav) item.fav = true;
@@ -1171,6 +1195,7 @@ function publicPlaylist(p) {
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     hasGuideLink: !!p.guide,
+    extraGuides: (p.extraGuides || []).map(function (url) { return !!url; }),
     channels: meta ? meta.channels : null,
     groups: meta ? meta.groupsTotal : null,
     headers: meta ? meta.headers : 0,
@@ -1294,6 +1319,9 @@ function playlistsAction(body, cb) {
       next.guide = body.guide === '' || body.guide === null ? '' : httpUrl(body.guide);
       if (body.guide && !next.guide) return cb({ ok: false, error: 'guide' });
     } else next.guide = p ? p.guide || '' : '';
+    var links = extraGuideLinks(body, p);
+    if (!links) return cb({ ok: false, error: 'guide' });
+    if (links.some(Boolean)) next.extraGuides = links;
     if (p) {
       config.playlists[config.playlists.indexOf(p)] = next;
       queue = queue.filter(function (q) { return q.pl !== next.id; });
@@ -1613,6 +1641,7 @@ function logoPath(id, logoId) {
   var cur = current[id] || {};
   if (!cur.sel) return null;
   var f = path.join(plDir(id), cur.sel, 'logos', logoId);
+  if (!fs.existsSync(f) && cur.guide) f = path.join(plDir(id), cur.guide, 'logos', logoId);
   return fs.existsSync(f) ? f : null;
 }
 

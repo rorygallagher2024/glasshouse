@@ -4988,6 +4988,15 @@ async function visitIptvFirstRun(browser, base, problems) {
     await page.locator('#iptvpane button:has-text("Add an M3U link")').click();
     await page.locator('.home-tv-kinds button:has-text("Xtream login")').click();
     if (!await page.locator('#home-tv-user').isVisible()) fail('the form did not switch to an Xtream login');
+    await page.locator('.home-tv-kinds button:has-text("Tuner on your network")').click();
+    await page.locator('.home-tv-tuners button:has-text("HDHomeRun")').click();
+    await page.fill('#home-tv-server', '192.0.2.10');
+    await page.fill('#home-tv-guide', 'https://example.org/main.xml');
+    await page.locator('details.home-tv-field summary').click();
+    await page.fill('#home-tv-extra-0', 'https://example.org/extra.xml.gz');
+    await page.locator('#iptvpane button:has-text("Add and read it")').click();
+    if (!await waitUntil(page, () => posts.length > 1) || posts[1].guide !== 'https://example.org/main.xml' ||
+        posts[1].extraGuides[0] !== 'https://example.org/extra.xml.gz') fail('the tuner lost its guide order');
   } catch (e) {
     fail(e.message);
   }

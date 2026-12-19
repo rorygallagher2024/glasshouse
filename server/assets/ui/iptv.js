@@ -1035,6 +1035,14 @@ function homeTvFormHtml() {
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…')}
     ${f.kind === 'enigma2' || f.kind === 'radiobrowser' ? '' : field('home-tv-guide', t('home.tv.guideLink', 'Guide link (optional)'), 'url', p && p.hasGuideLink ? keep : f.kind === 'xtream' ? t('home.tv.guidePhX', 'Not needed: the guide comes from the login') : t('home.tv.guidePh', 'XMLTV link, if the playlist has none'))}
+    ${['hdhomerun', 'm3u', 'xtream'].includes(f.kind) ? `<details class="home-tv-field"${p && p.extraGuides && p.extraGuides.some(Boolean) ? ' open' : ''}>
+      <summary>${esc(t('home.tv.fallbackGuides', 'More guides for missing channels'))}</summary>
+      ${[0, 1, 2].map(i => {
+        const saved = p && p.extraGuides && p.extraGuides[i];
+        return field('home-tv-extra-' + i, t('home.tv.guideLink', 'Guide link (optional)') + ' ' + (i + 2), 'url', saved ? keep : 'XMLTV') +
+          (saved ? `<label><input type="checkbox" id="home-tv-remove-${i}"> ${esc(t('home.tv.remove', 'Remove'))} ${i + 2}</label>` : '');
+      }).join('')}
+    </details>` : ''}
     <div class="wall-foot-btns" style="margin-top:12px">
       <button type="button" class="pill idle" onclick="homeTvSave()">${esc(editing ? t('home.tv.saveEdit', 'Save and read it again') : t('home.tv.saveAdd', 'Add and read it'))}</button>
       <button type="button" class="pill idle" onclick="homeTvForm = null; renderHomeTv()">${esc(t('common.cancel', 'Cancel'))}</button></div>
@@ -1119,6 +1127,10 @@ async function homeTvSave() {
   else if (f.kind !== 'radiobrowser') {
     const guide = val('home-tv-guide');
     if (guide || !f.id) body.guide = guide;
+    body.extraGuides = [0, 1, 2].map(i => {
+      const remove = q('home-tv-remove-' + i);
+      return remove && remove.checked ? '' : val('home-tv-extra-' + i) || null;
+    });
   }
   try {
     await homePost('/api/iptv/playlists', body);

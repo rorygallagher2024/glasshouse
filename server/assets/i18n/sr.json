@@ -3631,6 +3631,7 @@
     "text": "Promeni ulaz",
     "from": "Switch input"
   },
+ "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Додатни водичи за канале који недостају"},
   "home.alternative": {
     "text": "Alternativni prikaz",
     "from": "Alternative View"
