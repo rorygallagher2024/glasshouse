@@ -48,6 +48,10 @@
     // Its markup, where it stood in the page: after search, before the arranging banner.
     var holder = document.createElement('div');
     holder.innerHTML =
+      // For .glyph img.dark: white at 1 - 3 times a pixel's own light, laid over it. Not display:none, which would turn the filter off.
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="litDark" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+      '<feColorMatrix values="-.9 -1.76 -.34 0 1 -.9 -1.76 -.34 0 1 -.9 -1.76 -.34 0 1 0 0 0 1 0" result="light"/>' +
+      '<feComposite in="SourceGraphic" in2="light" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/></filter></svg>' +
       '<section id="guide">' +
       '  <div id="gTabs"></div>' +
       '  <div id="gHint">' + esc(t('home.tv.guideHint', 'Hold OK for the menu')) + '</div>' +
@@ -106,9 +110,11 @@
     var LOGO_KEY = 'glasshouse.iptv.logo.';
 
     /*
-     * A channel's logo as type. Its look is decided once, from its pixels, and
-     * kept: one whose opaque pixels cover more than 60% of its box keeps its
-     * colours on a plate; any other is drawn as a warm-white silhouette. With
+     * A channel's logo, in its colours. Its look is decided once, from its
+     * pixels, and kept: one whose opaque pixels cover more than 60% of its box
+     * is a plate; one with parts too dark for Home's black has those lit;
+     * any other is as it comes. 'mark', a silhouette, is what earlier
+     * versions kept for the last two: such a logo is judged again. With
      * no logo, a tile has the channel's name in its place (named); the guide,
      * the list and the band, which name it beside, have nothing.
      */
@@ -132,6 +138,7 @@
       if (!hasLogo(it)) return named ? nameHtml(it) : '';
       var look = null;
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
+      if (look === 'mark') look = null;
       if (!look && /[?&]look=plate$/.test(it.logo)) look = 'plate';
       return '<img src="' + esc(it.logo) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
         (look ? ' class="' + look + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
@@ -163,18 +170,23 @@
     }
 
     function judgeLogo(img) {
-      var look = 'mark';
+      var look = 'colour';
       try {
         var w = 64, h = Math.max(1, Math.round(64 * img.naturalHeight / img.naturalWidth));
         var c = document.createElement('canvas');
         c.width = w; c.height = h;
         var g = c.getContext('2d');
         g.drawImage(img, 0, 0, w, h);
-        var px = g.getImageData(0, 0, w, h).data, opaque = 0;
-        for (var p = 3; p < px.length; p += 4) if (px[p] > 32) opaque++;
+        var px = g.getImageData(0, 0, w, h).data, opaque = 0, dark = 0;
+        for (var p = 0; p < px.length; p += 4) {
+          if (px[p + 3] <= 32) continue;
+          opaque++;
+          if (0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2] < 60) dark++;
+        }
         if (opaque / (w * h) > 0.6) look = 'plate';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
+        else if (dark / opaque > 0.15) look = 'dark';
       } catch (e) {}
       try { window.localStorage.setItem(LOGO_KEY + img.getAttribute('src'), look); } catch (e) {}
       // Every copy of this logo on the page, at once.

@@ -576,6 +576,8 @@ function homeTvMeta(p) {
   if (p.channels !== null) parts.push(t('home.tv.liveChannels', '{n} live channels', { n: p.channels.toLocaleString() }));
   if (p.refreshedAt && !p.refreshing) parts.push(t('home.tv.readAt', 'read {when}', { when: homeTvTime(p.refreshedAt) }));
   if (p.guideAt) parts.push(t('home.tv.guideAt', 'guide updated {when}', { when: homeTvTime(p.guideAt) }));
+  if (p.extraError) parts.push(t('home.tv.extraFailed', 'the second guide could not be read'));
+  else if (typeof p.extraFilled === 'number') parts.push(t('home.tv.extraFilled', 'channels filled from the second guide: {n}', { n: p.extraFilled }));
   const a = p.account;
   if (a && a.expires) parts.push(t('home.tv.ends', 'account ends {date}', { date: homeTvDate(a.expires) }));
   if (a && a.maxConnections) parts.push(a.maxConnections === 1 ? t('home.tv.oneStream', '1 stream at a time') : t('home.tv.streams', '{n} streams at a time', { n: a.maxConnections }));
@@ -591,6 +593,24 @@ function homeTvLogosHtml() {
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
+}
+
+// Logos from the tv-logos collection, for channels whose own is missing or small.
+function homeTvLibraryHtml() {
+  const lib = (homeTv && homeTv.logoLibrary) || {};
+  const used = lib.on && lib.used ? ' ' + t('home.tv.libraryUsed', 'In use: {n}.', { n: lib.used }) : '';
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.libraryTitle', 'Sharper logos from tv-logos'))}</div>
+      <div class="prot-desc">${esc(t('home.tv.libraryDesc', 'For channels whose own logo is missing or small. The TV downloads them from the tv-logos collection on GitHub, by the channel’s country and name.') + used)}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${lib.on ? 'good' : 'idle'}" id="home-tv-library" ${iptvWritable() ? '' : 'disabled'} onclick="homeTvLibrary()">${esc(lib.on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
+async function homeTvLibrary() {
+  if (!iptvWritable()) return;
+  try { await homePost('/api/iptv/logos', { library: !(homeTv && homeTv.logoLibrary && homeTv.logoLibrary.on) }); } catch (e) { showErr(e.message); }
+  await homeTvLoad();
+  renderHomeTv();
 }
 
 function homeTvRadioScreenHtml() {
@@ -766,7 +786,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvLibraryHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>
@@ -981,6 +1001,7 @@ function homeTvFormHtml() {
   const p = editing ? homeTv.playlists.find(x => x.id === f.id) : null;
   if (f.takeOver === undefined) f.takeOver = !!(p && p.takeOver);
   if (f.login === undefined) f.login = !!(p && p.login);
+  if (f.extra === undefined) f.extra = !!(p && p.hasExtraGuide);
   const keep = editing ? t('home.tv.keepBlank', 'Leave blank to keep the one saved') : '';
   const field = (id, label, type, ph, value) => `<label class="home-tv-field"><span>${esc(label)}</span>
     <input id="${id}" type="${type}" autocomplete="off" spellcheck="false" placeholder="${esc(ph || '')}"${value ? ` value="${esc(value)}"` : ''}></label>`;
@@ -1035,6 +1056,10 @@ function homeTvFormHtml() {
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…')}
     ${f.kind === 'enigma2' || f.kind === 'radiobrowser' ? '' : field('home-tv-guide', t('home.tv.guideLink', 'Guide link (optional)'), 'url', p && p.hasGuideLink ? keep : f.kind === 'xtream' ? t('home.tv.guidePhX', 'Not needed: the guide comes from the login') : t('home.tv.guidePh', 'XMLTV link, if the playlist has none'))}
+    ${f.kind !== 'm3u' && f.kind !== 'xtream' ? '' : `<div class="prot-table">${homeTvSwitchHtml('extra', t('home.tv.extraTitle', 'Fill gaps from a second guide'),
+      t('home.tv.extraDesc', 'For channels the first guide has no programmes for. They are matched by guide id, then by name.'))}</div>
+    <div id="home-tv-extra"${f.extra ? '' : ' hidden'}>${field('home-tv-extraguide', t('home.tv.extraLink', 'Second guide link (XMLTV)'), 'url',
+      p && p.hasExtraGuide ? keep : 'https://example.host/guide.xml.gz')}</div>`}
     <div class="wall-foot-btns" style="margin-top:12px">
       <button type="button" class="pill idle" onclick="homeTvSave()">${esc(editing ? t('home.tv.saveEdit', 'Save and read it again') : t('home.tv.saveAdd', 'Add and read it'))}</button>
       <button type="button" class="pill idle" onclick="homeTvForm = null; renderHomeTv()">${esc(t('common.cancel', 'Cancel'))}</button></div>
@@ -1056,6 +1081,7 @@ function homeTvSwitch(name, btn) {
   btn.className = 'pill pill-toggle ' + (homeTvForm[name] ? 'good' : 'idle');
   btn.textContent = homeTvForm[name] ? t('common.on', 'On') : t('common.off', 'Off');
   if (name === 'login' && q('home-tv-login')) q('home-tv-login').hidden = !homeTvForm.login;
+  if (name === 'extra' && q('home-tv-extra')) q('home-tv-extra').hidden = !homeTvForm.extra;
 }
 
 function homeTvOpenForm(kind, id) {
@@ -1119,6 +1145,18 @@ async function homeTvSave() {
   else if (f.kind !== 'radiobrowser') {
     const guide = val('home-tv-guide');
     if (guide || !f.id) body.guide = guide;
+    if (f.kind === 'm3u' || f.kind === 'xtream') {
+      // Off, a saved one goes; on and left empty, it stays.
+      const extra = val('home-tv-extraguide');
+      const had = f.id && homeTv.playlists.find(x => x.id === f.id);
+      if (!f.extra) body.extraGuide = '';
+      else if (extra) body.extraGuide = extra;
+      else if (!(had && had.hasExtraGuide)) {
+        showErr(t('home.tv.bad.extraGuide', 'Enter the second guide’s link, or switch it off.'));
+        if (q('home-tv-extraguide')) q('home-tv-extraguide').focus();
+        return;
+      }
+    }
   }
   try {
     await homePost('/api/iptv/playlists', body);
@@ -1128,6 +1166,7 @@ async function homeTvSave() {
       server: (f.kind === 'enigma2' || f.kind === 'hdhomerun') ? t('home.tv.bad.tuner', 'Enter the tuner’s address, like 192.168.1.10.') : t('home.tv.bad.server', 'The server must start with http:// or https://.'),
       login: t('home.tv.bad.login', 'A user name and password are both needed.'),
       guide: t('home.tv.bad.guide', 'The guide link must start with http:// or https://.'),
+      extraGuide: t('home.tv.bad.guide', 'The guide link must start with http:// or https://.'),
       streamPort: t('home.tv.bad.streamPort', 'The stream port must be a number from 1 to 65535.'),
       transcodePort: t('home.tv.bad.transcodePort', 'The transcoded stream port must be a number from 1 to 65535.'),
       'too-many': t('home.tv.bad.many', 'Eight playlists is the most the TV keeps.') }[e.message];

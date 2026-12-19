@@ -41,6 +41,7 @@ var crypto = require('crypto');
 var lineupLib = require('./iptv-lineup');
 var memory = require('./iptv-memory');
 var timeshift = require('./iptv-timeshift');
+var logoSite = require('./iptv-logos').SITE;
 var iptvReminders = require('./iptv-reminders');
 var iptvRecordings = require('./iptv-recordings');
 var radioSound = require('./iptv-radiosound');
@@ -238,6 +239,7 @@ function loadState() {
     }
   });
   if (c && c.timeshift === true) config.timeshift = true;
+  if (c && c.logoLibrary === true) config.logoLibrary = true;
   if (c && typeof c.recordLead === 'number' && c.recordLead >= 0 && c.recordLead <= 15) config.recordLead = Math.floor(c.recordLead);
   if (c && typeof c.recordTail === 'number' && c.recordTail >= 0 && c.recordTail <= 60) config.recordTail = Math.floor(c.recordTail);
   if (c && typeof c.eventZone === 'number' && c.eventZone >= -720 && c.eventZone <= 840 && c.eventZone % 15 === 0) config.eventZone = c.eventZone;
@@ -583,11 +585,13 @@ function sourceOf(p) {
  * the lineup goes beyond the favourites, whose short EPG (a request a
  * channel) is read every half hour, or while the panel answers none of those
  * requests (epgDown): one gave a 500 to each, with its XMLTV guide in order.
+ * With an extra guide, the source's own is read whole for the favourites too,
+ * as what it lacks is what that one fills.
  */
 function guideUrls(p) {
   var out = [];
   if (p.guide) out.push(p.guide);
-  if (!p.guide && p.kind === 'xtream' && p.server && (epgDown(p) || lineupOf(p.id).some(function (c) { return !c.fav; }))) {
+  if (!p.guide && p.kind === 'xtream' && p.server && (epgDown(p) || lineupOf(p.id).some(function (c) { return !c.fav || !!p.extraGuide; }))) {
     out.push(p.server + '/xmltv.php?username=' + encodeURIComponent(p.user) + '&password=' + encodeURIComponent(p.pass));
   }
   var cur = current[p.id] || {};
@@ -601,6 +605,8 @@ function guideUrls(p) {
   return out;
 }
 
+// Whether a guide is read for it on the schedule: its own, the owner's or the extra one.
+function readsGuide(p) { return !!p.extraGuide || guideUrls(p).length > 0; }
 function epgDown(p) { return p.kind === 'xtream' && !p.guide && !!(p.state && p.state.epgDown); }
 
 function hasEpg(p) {
@@ -630,6 +636,8 @@ function makeJob(type, p) {
     job.keys = lineupLib.trackedKeys(selection, p.id);
     job.groups = lineupLib.groupSectionsOf(selection, p.id);
     job.favs = favouritesOf(p.id).map(function (c) { return c.key; });
+    // A tuner's picons are its own, and a radio station is in no TV collection.
+    if (config.logoLibrary === true && p.kind !== 'enigma2' && p.kind !== 'radiobrowser') job.logoLibrary = logoSite;
     // Its picons are behind its login.
     if (p.kind === 'enigma2') job.source = sourceOf(p);
     if (!job.keys.length && !job.groups.length && !cur.sel) return null;
@@ -648,7 +656,8 @@ function makeJob(type, p) {
     if (type === 'guide') {
       job.channels = inLineup.map(asJob);
       job.urls = guideUrls(p);
-      if (!job.urls.length) return null;
+      if (p.extraGuide) job.extraUrls = [p.extraGuide];
+      if (!job.urls.length && !job.extraUrls) return null;
     } else {
       if (p.kind !== 'xtream' && p.kind !== 'enigma2') return null;
       if (p.kind === 'enigma2') {
@@ -659,6 +668,7 @@ function makeJob(type, p) {
         job.carry = inLineup.filter(function (c) { return !c.fav; }).map(function (c) { return c.key; });
       }
       job.source = sourceOf(p);
+      job.extra = !!p.extraGuide;
     }
     if (!job.channels.length) return null;
   } else if (type === 'nownext') {
@@ -828,6 +838,7 @@ function finished(job, err, result, item) {
       // A refused login stops every job for it until the owner edits or
       // refreshes: panels block an address after repeated failures.
       if (err.code === 'login') p.loginRefused = true;
+      if (err.code === 'extra-guide') p.state.extraGuide = { error: err.code };
     }
     saveConfig();
     return changed();
@@ -878,16 +889,20 @@ function finished(job, err, result, item) {
      * to its schedule: an XMLTV guide can take twenty minutes to read.
      */
     var newChannels = !addedBefore || Object.keys(added && added.channels || {}).some(function (k) { return !addedBefore.channels[k]; });
-    if (newChannels || !cur.guide) {
-      if (hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
-      if (guideUrls(p).length) enqueue('guide', p.id);
-    }
+    var first = newChannels || !cur.guide;
+    if (first && hasEpg(p) && !epgDown(p)) enqueue('epg', p.id);
+    // An edited source's too, as its guide link may be new.
+    if ((first || !p.due.guide) && readsGuide(p)) enqueue('guide', p.id);
   } else if (job.type === 'guide' || job.type === 'epg') {
     p.state.guide = { ok: t, step: 0, error: null, source: job.type };
     if (job.type === 'epg') delete p.state.epgDown;
     // Refreshing XMLTV must not postpone the retry of a failed short EPG.
     if (!epgDown(p)) p.due.epg = t + (p.kind === 'enigma2' ? ENIGMA2_EPG_EVERY_MS : EPG_EVERY_MS);
-    if (job.type === 'guide' || !guideUrls(p).length) p.due.guide = t + GUIDE_EVERY_MS;
+    // Its own guide did not answer and the extra one did: that one again within the hour.
+    if (job.type === 'guide' || !readsGuide(p)) p.due.guide = t + (result && result.mainError ? HOUR : GUIDE_EVERY_MS);
+    if (job.type === 'guide' && job.extraUrls) {
+      p.state.extraGuide = result && result.extraError ? { error: result.extraError } : { filled: result && result.filled || 0 };
+    }
   }
   try { saveConfig(); } catch (e) { console.error('iptv: could not save its settings: ' + (e.code || e.message)); }
   refreshCache(p.id);
@@ -1011,7 +1026,7 @@ function tick() {
     var selecting = (running.background && running.background.job.type === 'select' && running.background.job.pl === p.id) ||
       queue.some(function (q) { return q.type === 'select' && q.pl === p.id; });
     if (added.logosLeft > 0 && !selecting && cur.selGeneration === selection.generation && t - (selectStarted[p.id] || 0) > MINUTE) enqueue('select', p.id);
-    if (guideUrls(p).length && (!due.guide || t >= due.guide)) enqueue('guide', p.id);
+    if (readsGuide(p) && (!due.guide || t >= due.guide)) enqueue('guide', p.id);
     if (hasEpg(p) && (!due.epg || t >= due.epg)) enqueue('epg', p.id);
     var nn = cache.nownext[p.id];
     if (cur.guide && (!nn || nn.to - t < HOUR)) enqueue('nownext', p.id);
@@ -1218,6 +1233,10 @@ function publicPlaylist(p) {
     transcoding: p.kind === 'enigma2' && transcodes(p.id),
     host: hostOf(p.kind === 'm3u' ? p.url : p.server),
     hasGuideLink: !!p.guide,
+    hasExtraGuide: !!p.extraGuide,
+    // How many channels it gave a guide, null before it was read; and why it could not be.
+    extraFilled: p.extraGuide && st.extraGuide && typeof st.extraGuide.filled === 'number' ? st.extraGuide.filled : null,
+    extraError: p.extraGuide && st.extraGuide && st.extraGuide.error || null,
     channels: meta ? meta.channels : null,
     groups: meta ? meta.groupsTotal : null,
     headers: meta ? meta.headers : 0,
@@ -1260,6 +1279,7 @@ function status() {
     memory: { mode: memoryMode(), fallback: !!(lastPlan && lastPlan.fallback),
       available: memoryRead.available, needed: lastPlan ? lastPlan.needed : null },
     timeshift: { on: config.timeshift === true, stick: timeshift.stickNow() },
+    logoLibrary: { on: config.logoLibrary === true, used: libraryLogosUsed() },
     eventZone: typeof config.eventZone === 'number' ? config.eventZone : null,
     health: healthStatus(),
     revision: revision
@@ -1341,6 +1361,12 @@ function playlistsAction(body, cb) {
       next.guide = body.guide === '' || body.guide === null ? '' : httpUrl(body.guide);
       if (body.guide && !next.guide) return cb({ ok: false, error: 'guide' });
     } else next.guide = p ? p.guide || '' : '';
+    // A second guide, for the channels the first has nothing for. A tuner's own covers every channel it has.
+    if (kind === 'm3u' || kind === 'xtream') {
+      next.extraGuide = body.extraGuide === undefined ? p && p.extraGuide || '' : body.extraGuide ? httpUrl(body.extraGuide) : '';
+      if (body.extraGuide && !next.extraGuide) return cb({ ok: false, error: 'extraGuide' });
+      if (body.extraGuide !== undefined) delete next.state.extraGuide;
+    }
     if (p) {
       config.playlists[config.playlists.indexOf(p)] = next;
       queue = queue.filter(function (q) { return q.pl !== next.id; });
@@ -1391,7 +1417,7 @@ function playlistsAction(body, cb) {
     var g = playlist(body.id);
     if (!g) return cb({ ok: false, error: 'no-playlist' });
     if (g.loginRefused) return cb({ ok: false, error: 'login' });
-    var whole = guideUrls(g).length > 0, short = hasEpg(g) && !(whole && epgDown(g));
+    var whole = readsGuide(g), short = hasEpg(g) && !(whole && epgDown(g));
     if (!lineupOf(g.id).length) return cb({ ok: false, error: 'no-guide' });
     if (whole) enqueue('guide', g.id, true);
     if (short) enqueue('epg', g.id, true);
@@ -2899,6 +2925,27 @@ function haChannels() {
 function timeshiftStats(id, key) { return timeshift.stats(id + ':' + key); }
 
 /*
+ * { library }: whether channels whose own logo is missing or small have one
+ * from the tv-logos collection (lib/iptv-logos). Their logos are read again
+ * at once, and go back to the playlist's when it is turned off.
+ */
+function setLogos(body) {
+  if (!body || typeof body.library !== 'boolean') return { ok: false, error: 'library' };
+  var before = config.logoLibrary;
+  if (body.library) config.logoLibrary = true;
+  else delete config.logoLibrary;
+  try { saveConfig(); } catch (e) { config.logoLibrary = before; return { ok: false, error: 'save' }; }
+  if ((before === true) !== body.library) {
+    config.playlists.forEach(function (p) { if ((current[p.id] || {}).sel) enqueue('select', p.id); });
+  }
+  changed();
+  return { ok: true, library: body.library };
+}
+function libraryLogosUsed() {
+  return config.playlists.reduce(function (n, p) { return n + (cache.added[p.id] && cache.added[p.id].libraryLogos || 0); }, 0);
+}
+
+/*
  * Whether live IPTV may pause, recorded to a USB stick. Off ends a
  * recording at once and takes its files.
  */
@@ -3480,6 +3527,7 @@ module.exports = {
   soundPick: soundPick,
   timeshiftStats: timeshiftStats,
   setTimeshift: setTimeshift,
+  setLogos: setLogos,
   timeshiftStatus: timeshiftStatus,
   schedulePath: schedulePath,
   lease: lease,

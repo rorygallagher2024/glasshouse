@@ -173,6 +173,29 @@ assert.deepEqual(parse.matchGuide([
 ], guide), { a: 'hs1.uk', b: 'wt.uk' });
 console.log('  ✓ a guide id is matched exactly, or loosely only where one guide channel matches');
 
+assert.deepEqual(parse.looseName('PL| TVP KULTURA FHD'), { key: 'tvpkultura', country: 'pl' });
+assert.deepEqual(parse.looseName('TVN Szko\u0142a \u017bycia \u1d41\u1d34\u1d30'), { key: 'tvnszkolazycia', country: '' });
+assert.deepEqual(parse.looseName('GB: BBC One RAW'), { key: 'bbcone', country: 'uk' });
+[['[PL] TVP 1', 'tvp1', 'pl'], ['PL - TVP 1', 'tvp1', 'pl'], ['VIP: PL| TVP 1 HD', 'tvp1', 'pl'], ['4K| TVP 1', 'tvp1', ''], ['POL| TVP 1', 'tvp1', ''],
+  ['AR| MBC 1', 'mbc1', ''], ['TVN - Moto', 'tvnmoto', ''], ['CSI: Miami', 'csimiami', ''], ['18:00 Nashville', '1800nashville', ''], ['M6', 'm6', '']].forEach(function (c) {
+  assert.deepEqual(parse.looseName(c[0]), { key: c[1], country: c[2] }, c[0]);
+});
+assert.deepEqual(parse.looseName('TV: Four'), { key: 'tvfour', country: '' }, 'TV is no country');
+assert.deepEqual(parse.looseId('CanalPlusSport.pl'), { key: parse.looseName('Canal+ Sport HD').key, country: 'pl' });
+var loosely = { ids: {}, byNorm: {}, byLoose: {
+  tvpkultura: [{ id: 'TVPKultura.pl', country: 'pl' }],
+  discovery: [{ id: 'Discovery.de', country: 'de' }, { id: 'Discovery.pl', country: 'pl' }, { id: 'DiscoveryHD.pl', country: 'pl' }],
+  animalplanet: [{ id: 'AnimalPlanet.de', country: 'de' }],
+  arte: [{ id: '17', country: '' }] } };
+assert.deepEqual(parse.matchGuide([
+  { key: 'a', epgId: '', name: 'PL| TVP KULTURA FHD' },
+  { key: 'b', epgId: '', name: 'PL| DISCOVERY FHD' },
+  { key: 'c', epgId: '', name: 'Discovery' },
+  { key: 'd', epgId: '', name: 'PL| ANIMAL PLANET' },
+  { key: 'e', epgId: '', name: 'PL| ARTE HD' }
+], loosely), { a: 'TVPKultura.pl', b: 'Discovery.pl', e: '17' });
+console.log('  ✓ a name is matched without its country, quality and accents, and never to another country\'s channel');
+
 // ---------------------------------------------------------------- identity
 
 function fresh(url, name) {
