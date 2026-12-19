@@ -376,10 +376,16 @@ function settle(job, parsed, stdout, startedAt, endedAt, again) {
  * would otherwise do so at every start.
  */
 var BUS_REFUSED = /denied|not allowed|permission|was not handled/i;
-// com.webos.service.audio/master/* crashes audiod (libc.so.6 segfault) when
-// called over palmbus on webOS 7 and 10 (#1874), dropping HDMI ARC back to TV
-// speakers, and is refused or unanswered on webOS 5, 6, 7, 9 and 10.
-var BUS_NEVER = /^com\.webos\.service\.audio\/master\//;
+// Calls that go through luna-send, never palmbus:
+//   - com.webos.service.audio/master/* crashes audiod (libc.so.6 segfault) when
+//     called over palmbus on webOS 7 and 10 (#1874), dropping HDMI ARC back to
+//     TV speakers, and is refused or unanswered on webOS 5, 6, 7, 9 and 10;
+//   - changes that went unanswered over palmbus on a tried webOS version. A
+//     change is not sent twice, so the first on each TV would be lost:
+//     preloadmanager/setPreloadPolicy (webOS 6.5, 7.3 and 7.6: #1844, #1874,
+//     #2187), applicationManager/launch (webOS 7.3: #1873) and
+//     tvpower/power/powerOff (webOS 10.2: #1871).
+var BUS_NEVER = /^com\.webos\.service\.audio\/master\/|^com\.webos\.service\.preloadmanager\/setPreloadPolicy$|^com\.webos\.applicationManager\/launch$|^com\.webos\.service\.tvpower\/power\/powerOff$/;
 var READ_METHOD = /^(get|list|is|has|query|read|search|check|find|status|describe|count)/i;
 var SILENT_LIMIT = 5;
 var UNCLEAN_LIMIT = 2;
