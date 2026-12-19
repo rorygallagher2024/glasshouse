@@ -696,6 +696,7 @@
  "home.cardIconDone": {"from": "Uploaded. Home shows it within a few seconds.", "text": "Uppladdad. Home visar den inom några sekunder."},
  "home.cardIconDoneBtn": {"from": "Done", "text": "Klar"},
  "home.cardIconEdit": {"from": "Change the card icon", "text": "Byt kortikon"},
+ "home.appIconEditFor": {"text": "Ikon för {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"from": "Card icon for {app}", "text": "Kortikon för {app}"},
  "home.cardIconLabel": {"from": "Card icon", "text": "Kortikon"},
  "home.cardIconMatchBtn": {"from": "Match by name", "text": "Matcha efter namn"},

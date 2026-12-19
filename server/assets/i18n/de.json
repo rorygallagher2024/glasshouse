@@ -5,6 +5,7 @@
  "home.meridianDesc": {"from": "A globe that turns as you browse.", "text": "Ein Globus, der sich beim Blättern dreht."},
  "home.download": {"from": "Download", "text": "Herunterladen"},
  "home.launcher.settings": {"from": "Launcher settings", "text": "Launcher-Einstellungen"},
+ "home.appIconEditFor": {"text": "Symbol für {app}", "from": "Icon for {app}"},
  "home.launcher.settingsDefaults": {"from": "Restore defaults", "text": "Standardwerte wiederherstellen"},
  "srv.home.launcher.settingsChanged": {"from": "The launcher changed. Reload the page and try again.", "text": "Der Launcher hat sich geändert. Laden Sie die Seite neu und versuchen Sie es erneut."},
  "srv.home.launcher.settingBad": {"from": "{label} cannot be set to that.", "text": "{label} kann nicht auf diesen Wert gesetzt werden."},

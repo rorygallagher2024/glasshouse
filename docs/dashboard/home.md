@@ -387,6 +387,12 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
     ![A minimal Glasshouse Home: Alternative View with the clock, Last watched and CEC addresses off, apps and one input over the Abstract wallpaper](../screenshots/home-minimal.jpg)
 
+#### App icons
+
+With **Apps as cards** off, open **Home** → **Rows and tiles** → **Apps** in the web dashboard. Click an app’s icon and choose **Upload** or **Replace**. **Remove** brings back the original icon.
+
+A square image works best. The dashboard fits the whole image into a 360 × 360 PNG. Home keeps the selected icon shape, so keep important details away from the corners. Each icon stays with its app through name changes. Wide cards keep their own artwork. The two share the storage limit in `home-icons` on the TV. Keep a separate copy of the images when backing up settings.
+
 #### Card icons
 
 With **Apps as cards** on, each card can show a wide logo of your own. Glasshouse comes with none: you add the ones you want.

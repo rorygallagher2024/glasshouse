@@ -3751,6 +3751,7 @@
  "home.cardIconSearch": {"text": "Keresés {count} ikon között név szerint", "from": "Search {count} icons by name"},
  "home.cardIconUnknown": {"text": "Nincs {name} nevű ikon a TV-n.", "from": "There is no icon named {name} on the TV."},
  "home.cardIconEdit": {"text": "Kártyaikon módosítása", "from": "Change the card icon"},
+ "home.appIconEditFor": {"text": "{app} ikonja", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"text": "{app} kártyaikonja", "from": "Card icon for {app}"},
  "home.cardIconShowing": {"text": "Megjelenítve: {name}.png", "from": "Showing {name}.png"},
  "home.cardIconNone": {"text": "Még nincs kártyaikon: a Home az alkalmazás saját ikonját mutatja a kártyán.", "from": "No card icon yet: Home shows the app’s own icon on the card."},

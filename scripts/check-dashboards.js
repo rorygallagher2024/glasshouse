@@ -3303,6 +3303,19 @@ async function visitHomeOrder(browser, base, problems) {
       problems.push('Home order: right to left, dropping on a card\'s left half did not put the app after it: ' + JSON.stringify(rtlDragged));
     }
 
+    // A regular app keeps its shape and offers its own upload, separate from wide cards.
+    layout.iconShape = 'squircle';
+    await page.goto(base + '/?tab=home');
+    await page.locator('details.home-row[data-kind="app"] summary').click();
+    await page.locator('[data-card-app="one"]').click();
+    const preview = page.locator('#home-card-modal-preview');
+    if (!await preview.isVisible() || await preview.evaluate(el => getComputedStyle(el).borderRadius) !== '34%' ||
+        await page.locator('#home-card-modal-specs').isVisible() || await page.locator('#home-card-modal-remove').isVisible()) {
+      problems.push('Home order: the regular icon dialog lost its squircle or offered card settings or removal');
+    }
+    await page.locator('#home-card-modal-close').click();
+    delete layout.iconShape;
+
     // With Apps as cards, a card's icon opens its window on Rows and tiles itself, not only once another sub-tab is shown (#2054).
     layout.appCards = true;
     await page.goto(base + '/?tab=home');

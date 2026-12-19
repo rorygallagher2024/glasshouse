@@ -945,6 +945,7 @@
  "home.cardIconDone": {"from": "Uploaded. Home shows it within a few seconds.", "text": "Yüklendi. Home birkaç saniye içinde gösterir."},
  "home.cardIconDoneBtn": {"from": "Done", "text": "Bitti"},
  "home.cardIconEdit": {"from": "Change the card icon", "text": "Kart simgesini değiştir"},
+ "home.appIconEditFor": {"text": "{app} simgesi", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"from": "Card icon for {app}", "text": "Kart simgesi: {app}"},
  "home.cardIconLabel": {"from": "Card icon", "text": "Kart simgesi"},
  "home.cardIconMatchBtn": {"from": "Match by name", "text": "Ada göre eşleştir"},

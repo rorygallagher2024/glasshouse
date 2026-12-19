@@ -1010,6 +1010,7 @@
  "home.cardIconDone": {"from": "Uploaded. Home shows it within a few seconds.", "text": "Įkelta. Home parodys jį per kelias sekundes."},
  "home.cardIconDoneBtn": {"from": "Done", "text": "Atlikta"},
  "home.cardIconEdit": {"from": "Change the card icon", "text": "Keisti kortelės piktogramą"},
+ "home.appIconEditFor": {"text": "Piktograma: {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"from": "Card icon for {app}", "text": "Kortelės piktograma: {app}"},
  "home.cardIconLabel": {"from": "Card icon", "text": "Kortelės piktograma"},
  "home.cardIconMatchBtn": {"from": "Match by name", "text": "Rasti pagal pavadinimą"},

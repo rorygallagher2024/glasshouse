@@ -696,6 +696,7 @@
  "home.cardIconDone": {"text": "Đã tải lên. Màn hình chính sẽ hiển thị ảnh này trong vài giây.", "from": "Uploaded. Home shows it within a few seconds."},
  "home.cardIconDoneBtn": {"text": "Xong", "from": "Done"},
  "home.cardIconEdit": {"text": "Đổi biểu tượng thẻ", "from": "Change the card icon"},
+ "home.appIconEditFor": {"text": "Biểu tượng cho {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"text": "Biểu tượng thẻ cho {app}", "from": "Card icon for {app}"},
  "home.cardIconLabel": {"text": "Biểu tượng thẻ", "from": "Card icon"},
  "home.cardIconMatchBtn": {"text": "Khớp theo tên", "from": "Match by name"},

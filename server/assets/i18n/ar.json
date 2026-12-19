@@ -3738,6 +3738,7 @@
  "home.cardIconSearch": {"text": "ابحث في {count} أيقونة بالاسم", "from": "Search {count} icons by name"},
  "home.cardIconUnknown": {"text": "لا توجد أيقونة باسم {name} على التلفزيون.", "from": "There is no icon named {name} on the TV."},
  "home.cardIconEdit": {"text": "تغيير أيقونة البطاقة", "from": "Change the card icon"},
+ "home.appIconEditFor": {"text": "أيقونة {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"text": "أيقونة البطاقة لـ {app}", "from": "Card icon for {app}"},
  "home.cardIconShowing": {"text": "المعروض: {name}.png", "from": "Showing {name}.png"},
  "home.cardIconNone": {"text": "لا توجد أيقونة بطاقة بعد: يعرض Home أيقونة التطبيق نفسه على البطاقة.", "from": "No card icon yet: Home shows the app’s own icon on the card."},

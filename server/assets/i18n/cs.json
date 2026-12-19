@@ -945,6 +945,7 @@
  "home.cardIconDone": {"from": "Uploaded. Home shows it within a few seconds.", "text": "Nahráno. Home ho zobrazí během několika sekund."},
  "home.cardIconDoneBtn": {"from": "Done", "text": "Hotovo"},
  "home.cardIconEdit": {"from": "Change the card icon", "text": "Změnit ikonu karty"},
+ "home.appIconEditFor": {"text": "Ikona pro {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"from": "Card icon for {app}", "text": "Ikona karty pro {app}"},
  "home.cardIconLabel": {"from": "Card icon", "text": "Ikona karty"},
  "home.cardIconMatchBtn": {"from": "Match by name", "text": "Najít podle názvu"},

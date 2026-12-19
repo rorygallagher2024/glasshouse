@@ -3737,6 +3737,7 @@
  "home.cardIconSearch": {"text": "Поиск среди {count} значков по имени", "from": "Search {count} icons by name"},
  "home.cardIconUnknown": {"text": "На телевизоре нет значка с именем {name}.", "from": "There is no icon named {name} on the TV."},
  "home.cardIconEdit": {"text": "Изменить значок карточки", "from": "Change the card icon"},
+ "home.appIconEditFor": {"text": "Значок для {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"text": "Значок карточки для {app}", "from": "Card icon for {app}"},
  "home.cardIconShowing": {"text": "Показан {name}.png", "from": "Showing {name}.png"},
  "home.cardIconNone": {"text": "Значка карточки пока нет: Home показывает на карточке значок приложения.", "from": "No card icon yet: Home shows the app’s own icon on the card."},

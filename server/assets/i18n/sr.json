@@ -3971,6 +3971,7 @@
     "text": "Promeni ikonicu kartice",
     "from": "Change the card icon"
   },
+ "home.appIconEditFor": {"text": "Икона за {app}", "from": "Icon for {app}"},
   "home.cardIconEditFor": {
     "text": "Ikonica kartice za {app}",
     "from": "Card icon for {app}"

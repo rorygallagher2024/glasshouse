@@ -5865,6 +5865,8 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
   var icons = path.join(dir, 'home-icons');
   fs.mkdirSync(icons);
   ['netflix', 'plex', 'youtube_music', 'shahid', 'lgapp'].forEach(function (n) { fs.writeFileSync(path.join(icons, n + '.png'), 'png'); });
+  fs.writeFileSync(path.join(icons, 'tile-cdp-30.png'), 'png');
+  assert.strictEqual(home.cardIconPath('tile-../cdp-30'), null);
   fs.writeFileSync(path.join(icons, 'Not An Icon.png'), 'png');
   assert.deepEqual(home.cardIconNames(), ['lgapp', 'netflix', 'plex', 'shahid', 'youtube_music'], 'only names an app title can match');
   assert.strictEqual(home.cardIconFor('net.mbc.shahid-lgapp', ['MBC Shahid']), 'shahid', 'a part of its id its title has');
@@ -5881,6 +5883,8 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
     return out;
   }
   home.catalogue(function (c) {
+    var tile = c.apps.filter(function (a) { return a.id === 'cdp-30'; })[0];
+    assert.ok(tile.customIcon && tile.icon.indexOf('/api/home/card-icon?name=tile-cdp-30&v=') === 0);
     var by = cards(c);
     assert.strictEqual(by.netflix, '/api/home/card-icon?name=netflix', 'by its title');
     assert.strictEqual(by['cdp-30'], '/api/home/card-icon?name=plex', 'by its title, not its id');
@@ -5898,6 +5902,7 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
       assert.strictEqual(r.layout.cardFade, 20, 'the cards fade a fifth by default');
       assert.deepEqual(r.layout.appIcons, { 'youtube.leanback.v4': 'youtube_music' }, 'a name no pack uses is dropped');
       home.catalogue(function (c2) {
+        assert.ok(!c2.apps.some(function (a) { return a.customIcon; }), 'wide cards keep their original fallback');
         assert.strictEqual(cards(c2)['youtube.leanback.v4'], '/api/home/card-icon?name=youtube_music', 'the one chosen');
         home.setLayout({ appIcons: { 'youtube.leanback.v4': '' }, cardFade: 0 }, function (r2) {
           assert.deepEqual(r2.layout.appIcons, {}, 'an empty choice goes back to matching by name');

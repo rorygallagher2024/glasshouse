@@ -887,6 +887,7 @@
  "home.cardIconDone": {"from": "Uploaded. Home shows it within a few seconds.", "text": "Lähetetty. Home näyttää sen muutaman sekunnin kuluessa."},
  "home.cardIconDoneBtn": {"from": "Done", "text": "Valmis"},
  "home.cardIconEdit": {"from": "Change the card icon", "text": "Vaihda kortin kuvake"},
+ "home.appIconEditFor": {"text": "Kuvake: {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"from": "Card icon for {app}", "text": "Kortin kuvake: {app}"},
  "home.cardIconLabel": {"from": "Card icon", "text": "Kortin kuvake"},
  "home.cardIconMatchBtn": {"from": "Match by name", "text": "Etsi nimellä"},

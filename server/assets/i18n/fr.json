@@ -3737,6 +3737,7 @@
  "home.cardIconSearch": {"text": "Rechercher parmi {count} icônes par nom", "from": "Search {count} icons by name"},
  "home.cardIconUnknown": {"text": "Il n’y a pas d’icône nommée {name} sur le téléviseur.", "from": "There is no icon named {name} on the TV."},
  "home.cardIconEdit": {"text": "Changer l’icône de carte", "from": "Change the card icon"},
+ "home.appIconEditFor": {"text": "Icône de {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"text": "Icône de carte pour {app}", "from": "Card icon for {app}"},
  "home.cardIconShowing": {"text": "Affiche {name}.png", "from": "Showing {name}.png"},
  "home.cardIconNone": {"text": "Pas encore d’icône de carte : Home affiche l’icône de l’app sur la carte.", "from": "No card icon yet: Home shows the app’s own icon on the card."},

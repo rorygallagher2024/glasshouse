@@ -1366,21 +1366,24 @@ function layoutOf(c) {
  * 320 by 180 with a light logo on a clear background suits them best.
  */
 function cardIconDir() { return path.join(stateDir, 'home-icons'); }
-var cardIconCache = { mtime: -1, names: [] };
+// A hyphen keeps per-app tiles out of the title-matched card library.
+var TILE_ICON_NAME = /^tile-[a-zA-Z0-9._-]{1,128}$/;
+var cardIconCache = { mtime: -1, names: [], tiles: [] };
 function cardIconNames() {
   var mtime = 0;
   try { mtime = fs.statSync(cardIconDir()).mtime.getTime(); } catch (e) { mtime = 0; }
   if (mtime === cardIconCache.mtime) return cardIconCache.names;
-  var names = [];
+  var names = [], tiles = [];
   if (mtime) {
     try {
       names = fs.readdirSync(cardIconDir()).map(function (f) {
+        if (/\.png$/.test(f) && TILE_ICON_NAME.test(f.slice(0, -4))) tiles.push(f.slice(0, -4));
         var m = /^([a-z0-9_]{1,80})\.png$/.exec(f);
         return m ? m[1] : null;
       }).filter(Boolean).sort();
     } catch (e2) { names = []; }
   }
-  cardIconCache = { mtime: mtime, names: names };
+  cardIconCache = { mtime: mtime, names: names, tiles: tiles };
   return names;
 }
 
@@ -1440,7 +1443,7 @@ function navSoundFile(name) {
 // The file for a card icon by name, or null.
 function cardIconPath(name) {
   name = String(name || '');
-  if (!CARD_ICON_NAME.test(name) || cardIconNames().indexOf(name) === -1) return null;
+  if (cardIconNames().indexOf(name) === -1 && cardIconCache.tiles.indexOf(name) === -1) return null;
   return path.join(cardIconDir(), name + '.png');
 }
 
@@ -1501,7 +1504,7 @@ function writeUpload(dir, file, buf, cb) {
 // The card icons' size on the TV, less the one an upload of that name replaces.
 function cardIconBytes(except) {
   var total = 0;
-  cardIconNames().forEach(function (n) {
+  cardIconNames().concat(cardIconCache.tiles).forEach(function (n) {
     if (n === except) return;
     try { total += fs.statSync(path.join(cardIconDir(), n + '.png')).size; } catch (e) {}
   });
@@ -1525,7 +1528,7 @@ function validCardPng(buf) {
  */
 function uploadCardIcon(name, req, cb) {
   name = String(name || '');
-  if (!CARD_ICON_NAME.test(name)) return cb({ ok: false, error: 'invalid card icon name' });
+  if (!CARD_ICON_NAME.test(name) && !TILE_ICON_NAME.test(name)) return cb({ ok: false, error: 'invalid card icon name' });
   receiveUpload(req, MAX_CARD_ICON_BYTES, function (kind, buf) {
     if (kind === 'aborted') return;
     if (kind === 'timeout') return cb({ ok: false, status: 408, error: msg('srv.home.uploadTimeout', 'The upload timed out.') });
@@ -2242,12 +2245,18 @@ function build(c, apps, devs, chans, recs, tv) {
     return order.app.indexOf(a.app) - order.app.indexOf(b.app) || all.indexOf(a) - all.indexOf(b);
   });
   order.rec = cards.map(function (r) { return r.id; });
+  cardIconNames();
   return {
     apps: appList.map(function (a) {
       var custom = c.appNames && c.appNames[a.id];
       var app = { id: a.id, title: custom || a.title, icon: a.icon ? '/api/home/icon?id=' + encodeURIComponent(a.id) : null };
       var card = cardIconFor(a.id, [custom, a.title], c.appIcons && c.appIcons[a.id]);
       if (card) app.card = cardIconUrl(card);
+      var tile = 'tile-' + a.id;
+      if (!c.appCards && cardIconCache.tiles.indexOf(tile) !== -1) {
+        app.icon = cardIconUrl(tile);
+        app.customIcon = true;
+      }
       if (custom && custom !== a.title) {
         app.defaultTitle = a.title;
         app.renamed = true;

@@ -3751,6 +3751,7 @@
  "home.cardIconSearch": {"text": "Cerca tra {count} icone per nome", "from": "Search {count} icons by name"},
  "home.cardIconUnknown": {"text": "Sul televisore non c’è un’icona chiamata {name}.", "from": "There is no icon named {name} on the TV."},
  "home.cardIconEdit": {"text": "Cambia l’icona della scheda", "from": "Change the card icon"},
+ "home.appIconEditFor": {"text": "Icona di {app}", "from": "Icon for {app}"},
  "home.cardIconEditFor": {"text": "Icona della scheda per {app}", "from": "Card icon for {app}"},
  "home.cardIconShowing": {"text": "Mostra {name}.png", "from": "Showing {name}.png"},
  "home.cardIconNone": {"text": "Ancora nessuna icona della scheda: Home mostra sulla scheda l’icona dell’app.", "from": "No card icon yet: Home shows the app’s own icon on the card."},
