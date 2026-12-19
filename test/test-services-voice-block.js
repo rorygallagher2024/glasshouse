@@ -62,9 +62,9 @@ services.toggleService('voice', true, function (webos9) {
   services.toggleService('voice', false, function (on) {
     assert.strictEqual(on.ok, true, on.error);
     assert.deepEqual(woken.sort(), [
-      'com.webos.service.voiceinput.hidraw/getStatus',
-      'com.webos.service.voiceinput.preprocessor/getStatus',
-      'com.webos.service.voiceinput.sound/getStatus'
+      'com.webos.service.voiceinput.hidraw/getDevices',
+      'com.webos.service.voiceinput.preprocessor/getDevices',
+      'com.webos.service.voiceinput.sound/getDevices'
     ], 'audio helpers started at the switch-on');
     fs.writeFileSync(root + '/usr/bin/run-service', '#!/bin/sh\n');
     mkdirp(path.dirname(BLOCK));

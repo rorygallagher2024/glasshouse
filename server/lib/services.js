@@ -446,13 +446,15 @@ function unitHeldByOther(unit, excludeId, disabledList) {
   return false;
 }
 
-// Any call starts a service the hub runs on demand, so one to a method none
-// of them has is enough, and its error answer is the sign it is up.
+// Any call starts a service the hub runs on demand. getDevices, which only
+// reads, is one all three have (a C2, webOS 9.2.2): lib/luna.js answers a
+// method a service lacks from memory for 10 minutes without calling, so a
+// second switch-on in that time would start nothing.
 function wakeServices(names, cb) {
   if (!lunaFn || !names.length) return cb();
   var left = names.length;
   names.forEach(function (name) {
-    lunaFn(name + '/getStatus', {}, function () { if (--left === 0) cb(); });
+    lunaFn(name + '/getDevices', {}, function () { if (--left === 0) cb(); });
   });
 }
 

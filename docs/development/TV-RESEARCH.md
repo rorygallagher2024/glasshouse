@@ -5242,7 +5242,8 @@ microphone button showed "Audio processing is unstable" until a reboot, with the
 listeners left running or not. `voiceinput` started again did not call its audio
 helpers (`voiceinput_sound`, `voiceinput_preprocessor`, `voiceinput_hidraw`,
 `Type=dynamic`), and none was running. A call to each, even to a method it does
-not have, had the hub start them, and the next press worked. Ending LG's voice
+not have, had the hub start them, and the next press worked. The same was seen
+on a C2 (webOS 9.2.2), where all three answer `getDevices`. Ending LG's voice
 app (`com.webos.app.voice`), which logged `interactor/register` `ServiceDown`
 when `voiceconductor` stopped, did not help on its own.
 
