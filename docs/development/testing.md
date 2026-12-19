@@ -1060,3 +1060,7 @@ and wrong bearer tokens are refused before reading files, malformed JSON is
 rejected, and authenticated DPG and cube replies preserve the stored bytes and
 metadata with controls disabled. `test-lutslots.js` covers refusal when multiple
 color spaces match and no `colorSpace` is supplied.
+
+### Optional legacy Home startup decision
+
+`node test/test-legacy-home-startup.js` covers the manually installed helper under `scripts/legacy-home-startup/`: enabled/disabled policy, older-version restriction, startup window, repeated attempt, readiness, power-on reason, recognized boot input, and foreground changes. It imports only the pure decision function and performs no TV, network or process operations. It does not simulate the full boot runner or its timing races. Installation and device validation limits are in [the legacy startup guide](legacy-home-startup.md).
