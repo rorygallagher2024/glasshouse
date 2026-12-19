@@ -80,9 +80,26 @@ services.toggleService('voice', true, function (webos9) {
             services.toggleService('voice', true, function () {
               services.releaseBlocked();
               assert.deepEqual(blocked(), [LG_OWN], 'released for the uninstall');
-              rmrf(dir);
-              console.log('  ✓ Voice off holds the Alexa and ThinQ listeners on webOS 10\'s block list, except while Home Assistant voice keeps voiceinput');
-              console.log('ALL test-services-voice-block.js assertions passed!');
+              // A listener LG lists itself stays listed: only what Glasshouse added comes off.
+              services.toggleService('voice', false, function () {
+                fs.writeFileSync(BLOCK, JSON.stringify({ blockedServices: [LG_OWN, ALEXA] }));
+                start();
+                assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'LG\'s own listing kept at start with voice on');
+                services.toggleService('voice', true, function () {
+                  assert.deepEqual(blocked(), [LG_OWN, ALEXA, THINQ], 'only the missing listener added');
+                  services.toggleService('voice', false, function () {
+                    assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'only the added listener released');
+                    services.toggleService('voice', true, function () {
+                      services.releaseBlocked();
+                      assert.deepEqual(blocked(), [LG_OWN, ALEXA], 'the uninstall leaves LG\'s listing');
+                      rmrf(dir);
+                      console.log('  ✓ Voice off holds the Alexa and ThinQ listeners on webOS 10\'s block list, except while Home Assistant voice keeps voiceinput');
+                      console.log('  ✓ Only the listeners Glasshouse added come off the list');
+                      console.log('ALL test-services-voice-block.js assertions passed!');
+                    });
+                  });
+                });
+              });
             });
           });
         });

@@ -3,7 +3,8 @@
 var msg = require('./say').msg;
 var fs = require('fs');
 var path = require('path');
-var readJson = require('./util').readJson;
+var util = require('./util');
+var readJson = util.readJson;
 var execFile = require('child_process').execFile;
 
 var CATALOG = [
@@ -294,12 +295,20 @@ function isBlocked(item) { return readBlockList().blockedServices.indexOf(item.b
 
 // For the uninstall: every name this server may have put on LG's block list taken off it.
 function releaseBlocked() {
-  var names = [];
-  CATALOG.forEach(function (item) {
-    if (item.blocked) names.push(item.blocked);
-    if (item.blockedHelpers) names = names.concat(item.blockedHelpers);
-  });
-  if (fs.existsSync(blockFile())) setBlocked(names, false);
+  var names = CATALOG.filter(function (item) { return item.blocked; }).map(function (item) { return item.blocked; });
+  if (fs.existsSync(blockFile())) setBlocked(names.concat(readOwnHelpers()), false);
+  util.unlinkQuiet(ownHelpersFile());
+}
+
+/*
+ * The helpers this server put on LG's block list, so that only those come off
+ * it: one LG lists itself stays where LG put it.
+ */
+function ownHelpersFile() { return path.join(stateDir, 'blocked-helpers.json'); }
+
+function readOwnHelpers() {
+  var list = readJson(ownHelpersFile(), []);
+  return Array.isArray(list) ? list : [];
 }
 
 // The helpers of an entry to hold on LG's block list: those on this TV, where
@@ -310,15 +319,29 @@ function helpersToBlock(item) {
   return item.blockedHelpers.filter(function (name) { return fs.existsSync(stubRoot + SERVICE_FILES + name + '.service'); });
 }
 
-// Puts an entry's helpers on LG's block list while it is off, and takes them off otherwise.
+// Puts an entry's helpers on LG's block list while it is off, and otherwise takes off those it put there.
 function syncBlockedHelpers(item, off) {
   if (!item.blockedHelpers) return true;
   var hold = off ? helpersToBlock(item) : [];
-  var release = item.blockedHelpers.filter(function (name) { return hold.indexOf(name) === -1; });
-  var listed = readBlockList().blockedServices;
+  var own = readOwnHelpers(), listed = readBlockList().blockedServices;
+  var add = hold.filter(function (name) { return listed.indexOf(name) === -1; });
+  var release = own.filter(function (name) { return item.blockedHelpers.indexOf(name) !== -1 && hold.indexOf(name) === -1; });
+  if (!add.length && !release.length) return true;
   var ok = true;
-  if (hold.some(function (name) { return listed.indexOf(name) === -1; })) ok = setBlocked(hold, true);
-  return setBlocked(release, false) && ok;
+  if (add.length) {
+    ok = setBlocked(add, true);
+    if (ok) own = own.concat(add.filter(function (name) { return own.indexOf(name) === -1; }));
+  }
+  if (release.length) {
+    if (setBlocked(release, false)) own = own.filter(function (name) { return release.indexOf(name) === -1; });
+    else ok = false;
+  }
+  try {
+    util.writeJsonAtomic(ownHelpersFile(), own);
+  } catch (e) {
+    console.error('services: could not note the helpers put on LG\'s block list: ' + e.message);
+  }
+  return ok;
 }
 
 function stubFile() { return path.join(stateDir, 'service-stub'); }
