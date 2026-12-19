@@ -295,6 +295,10 @@ function compute(sel, ctx) {
     if (a && a.dupe) c.dupe = a.dupe;
     if (a && a.archive > 0) c.archive = a.archive;
     if (a && a.radio) c.radio = true;
+    // A radio station's sound format and bitrate, where its source lists them
+    // (Radio Browser), for the dashboard's cards and the TV's banner.
+    if (a && a.radio && a.codec) c.codec = a.codec;
+    if (a && a.radio && a.bitrate > 0) c.bitrate = a.bitrate;
     if (a && (a.headers || a.drm || a.unsupported || a.health)) {
       c.unplayable = a.drm ? 'drm' : a.headers ? 'headers' : a.unsupported ? 'format' : a.health;
     }

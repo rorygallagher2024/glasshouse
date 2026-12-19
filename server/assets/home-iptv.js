@@ -653,6 +653,7 @@
       tvStream.outputs = [];
       tvStream.radio = false;
       tvStream.bitrate = 0;
+      tvStream.codec = '';
       tvStream.serverTracks = false;
       tvStream.serverAudio = null;
       tvStream.audioPick = 0;
@@ -703,6 +704,8 @@
         // A tuner's radio station: sound with a black picture, over which Home shows the station's logo.
         tvStream.radio = r.radio === true;
         tvStream.bitrate = r.bitrate > 0 ? r.bitrate : 0;
+        // Its sound format ('mp3', 'aac', 'ogg' or 'flac'), where its source lists one.
+        tvStream.codec = tvStream.radio && typeof r.codec === 'string' ? r.codec : '';
         if (tvStream.radio) lease(true);
         tvStream.serverTracks = r.tracks === 'relay';
         tvStream.timeshift = r.timeshift === true;
@@ -807,6 +810,7 @@
           if (tvStream.radio && !r.radio && v.videoWidth > 0 && v.videoHeight > 0) {
             tvStream.radio = false;
       tvStream.bitrate = 0;
+      tvStream.codec = '';
             lease(true);
             say('format');
           }
@@ -1257,6 +1261,7 @@
       tvStream.outputs = [];
       tvStream.radio = false;
       tvStream.bitrate = 0;
+      tvStream.codec = '';
       // A recording (prog.url, a file on the stick) always opens at its start.
       var base = prog.url ? 0 : Math.max(0, Math.floor((offset || 0) / 60) * 60);
       tvStream.catchup = { start: prog.start, end: prog.end, title: prog.title, base: base, url: prog.url || '' };

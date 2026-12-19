@@ -1148,6 +1148,9 @@ function itemOf(c) {
   // Days of past programmes the provider keeps, which the guide plays.
   if (c.archive) item.archive = c.archive;
   if (c.radio) item.radio = true;
+  // A station's sound format and bitrate, where its source lists them.
+  if (c.codec) item.codec = c.codec;
+  if (c.bitrate) item.bitrate = c.bitrate;
   return item;
 }
 
@@ -1773,7 +1776,7 @@ function streamUrl(id, key, as) {
     if (switchable && isArray(p.ts) && p.ts.indexOf(key) !== -1) url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     if (switchable && as === 'ts') url = url.replace(/\.m3u8(\?|$)/i, '.ts$1');
     else if (switchable && as === 'hls') url = url.replace(/\.ts(\?|$)/i, '.m3u8$1');
-    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
+    return { url: url, mpeg2: a.mpeg2, radio: a.radio === true, bitrate: radioBitrate(a, url), codec: a.radio && a.codec || '', format: p.kind === 'hdhomerun' || tvheadendLogin(p, url) ? 'ts' : /\.m3u8(\?|$)/i.test(url) ? 'hls' : /\.ts(\?|$)/i.test(url) ? 'ts' : 'unknown',
       account: !!account, maxConnections: account ? account.maxConnections : null, switchable: switchable };
   } catch (e) { return null; }
 }

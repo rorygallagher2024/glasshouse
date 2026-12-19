@@ -286,7 +286,13 @@
     function formatText() {
       var v = $('pvVideo'), out = [];
       if (v.videoWidth && v.videoHeight) out.push(t('home.plate.sizeOnly', '{width} × {height}', { width: v.videoWidth, height: v.videoHeight }));
-      else if (tvStream.radio && tvStream.bitrate) out.push(tvStream.bitrate + ' kbps');
+      else if (tvStream.radio) {
+        // A radio station: its sound format and bitrate, where known. How it is
+        // carried (HLS or MPEG-TS) says nothing about the sound, so it is left out.
+        if (tvStream.codec) out.push(tvStream.codec.toUpperCase());
+        if (tvStream.bitrate) out.push(tvStream.bitrate + ' kbps');
+        return out;
+      }
       if (tvStream.format) out.push(tvStream.output === 'transcode' ? outputLabel('transcode') : tvStream.format);
       return out;
     }
@@ -1050,6 +1056,7 @@
     function scopeItems() {
       var key = player.scope, cur = playerChannel(), list = null;
       if (key === '*') list = player.items.filter(function (it) { return it.fav; });
+      else if (key === RADIO_TAB) list = player.items.filter(function (it) { return !!it.radio; });
       else if (key) list = ownList(key) ? inList(ownList(key), player.items) : player.items.filter(function (it) { return sectionOf(it) === key; });
       if (!list || !cur || indexIn(list, cur.id) === -1) { player.scope = null; return player.items; }
       return list;
@@ -1816,6 +1823,7 @@
       var all = guideAll(), own = ownList(key);
       if (key === '') return all;
       if (key === '*') return all.filter(function (x) { return x.fav; });
+      if (key === RADIO_TAB) return all.filter(function (x) { return !!x.radio; });
       if (own) return inList(own, all);
       return all.filter(function (x) { return sectionOf(x) === key; });
     }
@@ -1829,6 +1837,8 @@
     function guideGroupsOf(all) {
       var groups = [''];
       if (tvLineup && all.some(function (it) { return it.fav; }) && all.some(function (it) { return !it.fav; })) groups.push('*');
+      // The radio stations, where they are among TV channels.
+      if (all.some(function (it) { return it.radio; }) && all.some(function (it) { return !it.radio; })) groups.push(RADIO_TAB);
       groups = groups.concat(ownListKeys());
       all.forEach(function (it) {
         var key = sectionOf(it), sec = tvLineup && tvLineup.bySection[key];
@@ -1889,6 +1899,8 @@
      * guide's last tab, where OK plays one and Yellow, twice, removes it.
      */
     var REC_TAB = 'R';
+    // The radio stations' tab: no section's key (an 's' and its hash) nor a group a list would name.
+    var RADIO_TAB = '~radio';
     var recs = [], recFocus = 0, recArmed = '';
     function onRecTab() { return guide.groups[guide.group] === REC_TAB; }
     function loadRecordings() {
@@ -2181,7 +2193,7 @@
       return tvShows(it.id).length > 0;
     }
     function guideTabName(key, i) {
-      return i === 0 ? t('home.tv.guideAll', 'All') : key === '*' ? t('tv.iptv.onHome', 'On Home') : key === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(key);
+      return i === 0 ? t('home.tv.guideAll', 'All') : key === '*' ? t('tv.iptv.onHome', 'On Home') : key === RADIO_TAB ? t('home.tvm.bandRadio', 'Radio') : key === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(key);
     }
 
     function renderGuideRows(body, visible, now, k) {
@@ -2718,10 +2730,11 @@
     var GROUP_PICTURES = {
       all: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
       favourites: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
-      recordings: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'
+      recordings: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+      radio: '<rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M7 8l9-4.5"/><circle cx="15.5" cy="14" r="2.5"/><path d="M7 12.5h3M7 15.5h3"/>'
     };
     function groupPicture(key, all) {
-      var drawing = all ? GROUP_PICTURES.all : key === '*' ? GROUP_PICTURES.favourites : key === REC_TAB ? GROUP_PICTURES.recordings
+      var drawing = all ? GROUP_PICTURES.all : key === '*' ? GROUP_PICTURES.favourites : key === RADIO_TAB ? GROUP_PICTURES.radio : key === REC_TAB ? GROUP_PICTURES.recordings
         : ownList(key) ? PICK_MENU.list : LM_PICTURES.groups;
       return '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>';
     }

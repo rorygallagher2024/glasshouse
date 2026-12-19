@@ -347,7 +347,8 @@ function renderIptvWatchGrid() {
     const isPlaying = activeId === c.id;
     const isOpening = iptvPlayingId === c.id;
     const disabled = !usable || !!c.missing || !!c.unplayable || !!iptvPlayingId;
-    const nameHtml = typeof tvmNameHtml === 'function' ? tvmNameHtml(c.name) : `<span translate="no">${esc(c.name)}</span>`;
+    // A radio station's format and bitrate as tags beside its name, as in Manage channels.
+    const nameHtml = typeof tvmNameHtml === 'function' ? tvmNameHtml(c.name, c.radio && typeof tvmSoundTags === 'function' ? { tags: tvmSoundTags(c) } : undefined) : `<span translate="no">${esc(c.name)}</span>`;
     const logoHtml = showLogos && c.logo
       ? `<span class="iptv-ch-logo"><img src="${esc(api(c.logo))}" alt="" loading="lazy" onerror="this.parentNode.hidden=true"></span>` : '';
     const stateHtml = isOpening
