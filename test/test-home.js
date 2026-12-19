@@ -3608,6 +3608,74 @@ step('webOS 11: hidden while the TV starts, Glasshouse Home is what sam starts a
   });
 });
 
+/*
+ * #2242: on a C6 (webOS 11.0.0) sam ran the copy but refused every launch of
+ * Home with handle_drm_status, so the Home key did nothing. Glasshouse reads
+ * that from the log at its start, retires the copy for good on that webOS
+ * version and mounts over LG's Home instead.
+ */
+step('webOS 11: a TV that refuses to open the start copy goes back to the mount (#2242)', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var log = path.join(dir, 'messages');
+  function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
+  function samStarts() {
+    var info = fs.existsSync(path.join(copyDir, 'appinfo.json')) ? copyInfo() : null;
+    var runs = info && parseInt(String(info.version), 10) >= 2;
+    tv.samType = runs ? info.type : 'native';
+    tv.samCategory = runs ? info.appCategory : null;
+    tv.samFolder = runs ? copyDir : null;
+    tv.samRefuses = !!runs;
+  }
+  function restart(logText, cb) {
+    home.stop();
+    fs.unlinkSync(appDir);
+    fs.symlinkSync(lgFiles, appDir);
+    samStarts();
+    lgRunning(false);
+    tv.events = [];
+    fs.writeFileSync(log, logText);
+    home.init(lastInit);
+    home.start(cb);
+  }
+  var REFUSED = '2026-12-18T21:00:14.1Z [14.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
+  fs.writeFileSync(log, '');
+  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log });
+  fs.mkdirSync(sysApps);
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
+    assert.ok(r0.ok, r0.error);
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      assert.strictEqual(copyInfo().version, '99.0.0');
+      // A start where sam opened the copy fine: nothing changes.
+      restart('SAM APP_LAUNCH {"app_id":"com.webos.app.home","status":"launched"}\n', function () {
+        assert.strictEqual(tv.samFolder, copyDir, 'sam started with the copy');
+        assert.strictEqual(copyInfo().version, '99.0.0', 'kept where sam opens it');
+        // A start where sam refused it.
+        restart(REFUSED, function () {
+          assert.strictEqual(copyInfo().version, '0.0.1', 'retired, so sam starts LG\'s Home next time');
+          assert.strictEqual(fs.readFileSync(path.join(dir, 'home-start-copy-refused'), 'utf8').trim(), '11.0.0');
+          home.status(function (st) {
+            assert.strictEqual(st.startCopyRefused, true, 'the dashboard says so');
+            assert.strictEqual(st.hideLgHomeAtStart, true, 'the choice is kept');
+            restart('', function () {
+              assert.strictEqual(tv.samType, 'web', 'mounted over LG\'s Home and reread, as before webOS 11');
+              assert.ok(taken(), 'mounted');
+              assert.ok(!fs.existsSync(copyDir) || copyInfo().version !== '99.0.0', 'and no copy put back on this webOS version');
+              home.status(function (st2) {
+                assert.strictEqual(st2.active, true, 'Glasshouse Home in LG\'s Home\'s place');
+                fs.unlinkSync(log);
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('webOS 11: tvwebctl --release retires the start copy even when nothing is mounted', function (done) {
   var copyDir = path.join(dir, 'system-apps', LG_HOME);
   start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });

@@ -45,6 +45,16 @@
  * longer wanted is not deleted but versioned below LG's Home, which sam then
  * starts again; the copy left over goes once sam no longer runs it.
  *
+ * Some firmware refuses to open the copy: on a C6 (webOS 11.0.0, #2242) sam
+ * ran it from the folder but every launch of Home stopped at prelaunch, with
+ * "APP_LAUNCH_ERR ... handle_drm_status" ("Failed to identify a proper DRM
+ * file") in the system log, so the Home key did nothing. take() reads this
+ * start's log for that line while sam runs the copy. Where it is there, the
+ * copy is retired, the webOS version is kept in refusedFile so no copy is put
+ * there again on it, and Glasshouse Home is mounted over LG's app as on webOS
+ * 10. sam may still refuse the reread while it runs the copy; then the mount
+ * takes from the next start, which opens LG's Home as before.
+ *
  * Strict ES5: runs on node 0.12.
  */
 var fs = require('fs');
@@ -52,6 +62,7 @@ var path = require('path');
 var execFile = require('child_process').execFile;
 var mkdirp = require('./util').mkdirp;
 var toBuffer = require('./util').toBuffer;
+var allocBuffer = require('./util').allocBuffer;
 var say = require('./say');
 var msg = say.msg;
 var clock = require('./clock');
@@ -85,6 +96,11 @@ var COPY_VERSION = '99.0.0';
 var RETIRED_VERSION = '0.0.1';
 var groupFile = '/etc/group';
 var startCopyWanted = function () { return false; };
+// The webOS version that refused the copy, and the log that says so.
+var refusedFile = '/var/lib/tvweb/home-start-copy-refused';
+var systemLog = '/var/log/messages';
+var osVersion = function () { return ''; };
+var DRM_REFUSAL = /APP_LAUNCH_ERR[^\n]*"app_id":\s*"com\.webos\.app\.home"[^\n]*handle_drm_status/;
 var procDir = '/proc';
 var layoutDir = '/mnt/lg/cmn_data/manifest';
 var keptDir = '/var/lib/tvweb/home-takeover-lg-layout';
@@ -116,6 +132,9 @@ function init(opts) {
   if (opts.sysAppDir) sysAppDir = opts.sysAppDir;
   if (opts.groupFile) groupFile = opts.groupFile;
   if (opts.startCopy) startCopyWanted = opts.startCopy;
+  if (opts.refusedFile) refusedFile = opts.refusedFile;
+  if (opts.systemLog) systemLog = opts.systemLog;
+  if (opts.osVersion) osVersion = opts.osVersion;
 }
 
 function luna(uri, payload, cb) {
@@ -322,6 +341,33 @@ function copyVersion() {
 // A copy sam takes over LG's Home at its next start.
 function hasStartCopy() { return ownCopy() && copyVersion() === COPY_VERSION; }
 
+// Whether this webOS version has refused to open the copy (#2242).
+function copyRefused() {
+  var v = String(osVersion() || '');
+  return !!v && (readText(refusedFile) || '').trim() === v;
+}
+
+// Whether this start's system log has sam refusing to open Home (the last 1 MB).
+function refusalLogged() {
+  var text = '';
+  try {
+    var fd = fs.openSync(systemLog, 'r');
+    try {
+      var size = fs.fstatSync(fd).size, len = Math.min(size, 1024 * 1024);
+      var buf = allocBuffer(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      text = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch (e) { return false; }
+  return DRM_REFUSAL.test(text);
+}
+
+// The copy given up on this webOS version: retired, and not put there again.
+function refuseCopy() {
+  try { fs.writeFileSync(refusedFile, String(osVersion() || '') + '\n'); } catch (e) {}
+  retireStartCopy();
+}
+
 // The jailer group the TV's web apps run under, or null where there is none.
 function jailerGid() {
   var m = /^jailer:[^:]*:(\d+):/m.exec(readText(groupFile) || '');
@@ -347,6 +393,7 @@ function copyTree(from, to, gid) {
 function placeStartCopy() {
   // Not wanted, or no longer: one left from before is retired.
   if (!startCopyWanted()) { retireStartCopy(); return { ok: true, placed: false }; }
+  if (copyRefused()) { retireStartCopy(); return { ok: true, placed: false, refused: true }; }
   var parent = path.dirname(sysAppDir);
   try {
     if (!fs.statSync(parent).isDirectory()) return { ok: true, placed: false };
@@ -549,6 +596,11 @@ function take(cb) {
   // sam started with the copy: it is the Home already, and would refuse the reread.
   samRunsCopy(function (runs) {
     clearRetiredCopy(runs);
+    if (runs && refusalLogged()) {
+      console.error('home: the TV would not open Glasshouse Home from where sam starts it (handle_drm_status), so it is mounted over LG\'s Home instead, as it is before webOS 11');
+      refuseCopy();
+      return mountAndSettle();
+    }
     if (!runs) return mountAndSettle();
     var layout = layoutForTake();
     if (!layout.ok) return giveBack(layout.error);
@@ -632,6 +684,7 @@ module.exports = {
   retireStartCopy: retireStartCopy,
   dropStartCopy: dropStartCopy,
   runsStartCopy: samRunsCopy,
+  startCopyRefused: copyRefused,
   stopLgHome: stopLgHome,
   startLayout: startLayout,
   blankKept: blankKept,
