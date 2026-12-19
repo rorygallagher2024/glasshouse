@@ -36,7 +36,7 @@ var LG_OWN = 'com.webos.service.signlanguageavatar';
 var ALEXA = 'com.webos.service.trigger.alexa', THINQ = 'com.webos.service.trigger.thinq';
 function blocked() { return JSON.parse(fs.readFileSync(BLOCK, 'utf8')).blockedServices; }
 
-var procs = {}, killed = [], keptList = [];
+var procs = {}, killed = [], keptList = [], woken = [];
 function start() {
   services.init({
     stateDir: dir, initDir: initDir, stubRoot: root, transientDir: tDir,
@@ -47,7 +47,8 @@ function start() {
       killed.push(pid);
       Object.keys(procs).forEach(function (k) { procs[k] = procs[k].filter(function (p) { return p !== pid; }); });
     },
-    kept: function () { return keptList; }
+    kept: function () { return keptList; },
+    luna: function (uri, payload, cb) { woken.push(uri); setImmediate(cb); }
   });
 }
 start();
@@ -56,7 +57,15 @@ start();
 services.toggleService('voice', true, function (webos9) {
   assert.strictEqual(webos9.ok, true, webos9.error);
   assert.strictEqual(fs.existsSync(BLOCK), false, 'no block list made without run-service');
-  services.toggleService('voice', false, function () {
+  // Back on, voiceinput's audio helpers are called, which starts them.
+  woken = [];
+  services.toggleService('voice', false, function (on) {
+    assert.strictEqual(on.ok, true, on.error);
+    assert.deepEqual(woken.sort(), [
+      'com.webos.service.voiceinput.hidraw/getStatus',
+      'com.webos.service.voiceinput.preprocessor/getStatus',
+      'com.webos.service.voiceinput.sound/getStatus'
+    ], 'audio helpers started at the switch-on');
     fs.writeFileSync(root + '/usr/bin/run-service', '#!/bin/sh\n');
     mkdirp(path.dirname(BLOCK));
     fs.writeFileSync(BLOCK, JSON.stringify({ blockedServices: [LG_OWN] }));
@@ -98,6 +107,7 @@ services.toggleService('voice', true, function (webos9) {
                       rmrf(dir);
                       console.log('  ✓ Voice off holds the Alexa and ThinQ listeners on webOS 10\'s block list, except while Home Assistant voice keeps voiceinput');
                       console.log('  ✓ Only the listeners Glasshouse added come off the list');
+                      console.log('  ✓ Switching voice on starts voiceinput\'s audio helpers');
                       console.log('ALL test-services-voice-block.js assertions passed!');
                       clearInterval(alive);
                     });

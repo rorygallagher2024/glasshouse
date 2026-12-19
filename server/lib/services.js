@@ -132,6 +132,13 @@ var CATALOG = [
     // while voiceconductor ran, it kept working once that was stopped again (a
     // C2, webOS 9.2.2). So a kept voiceinput is started beside it for a moment.
     keepStartWith: { 'voiceinput.service': 'voiceconductor.service' },
+    /*
+     * voiceinput's audio helpers, which the hub starts on demand. Started again
+     * mid-session, voiceinput did not call them, and each press of the
+     * microphone button showed "Audio processing is unstable" until a reboot;
+     * once they were called, voice worked (an OLED77C46LA, webOS 10.3.1).
+     */
+    wakeAfterStart: ['com.webos.service.voiceinput.sound', 'com.webos.service.voiceinput.preprocessor', 'com.webos.service.voiceinput.hidraw'],
     upstart: null,
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '5.3' }),
     desc: msg('srv.service.voice.desc', 'LG\'s voice assistant, voice input and microphone daemons. Off, voice search, hands-free wake words and the microphone button stop working.')
@@ -397,6 +404,7 @@ function binList(item) {
  * Home Assistant voice. From init's kept option.
  */
 var keptFn = null;
+var lunaFn = null;
 var keepSettleMs = 3000;
 function keptUnits() {
   if (!keptFn) return [];
@@ -436,6 +444,16 @@ function unitHeldByOther(unit, excludeId, disabledList) {
     if (unitList(other).indexOf(unit) !== -1) return true;
   }
   return false;
+}
+
+// Any call starts a service the hub runs on demand, so one to a method none
+// of them has is enough, and its error answer is the sign it is up.
+function wakeServices(names, cb) {
+  if (!lunaFn || !names.length) return cb();
+  var left = names.length;
+  names.forEach(function (name) {
+    lunaFn(name + '/getStatus', {}, function () { if (--left === 0) cb(); });
+  });
 }
 
 // Answers once they have gone, so the list read straight after the switch shows it stopped.
@@ -759,6 +777,7 @@ function init(options) {
   killFn = options && typeof options.kill === 'function' ? options.kill : null;
   stopWaitMs = options && typeof options.stopWaitMs === 'number' ? options.stopWaitMs : 500;
   keptFn = options && typeof options.kept === 'function' ? options.kept : null;
+  lunaFn = options && options.luna ? options.luna : null;
   keepSettleMs = options && typeof options.keepSettleMs === 'number' ? options.keepSettleMs : 3000;
   if (options && options.lsmUnitPaths) lsmUnitPaths = options.lsmUnitPaths;
   if (options && options.lsmDropInDir) lsmDropInDir = options.lsmDropInDir;
@@ -1003,7 +1022,9 @@ function switchService(id, disabled, cb, hiddenToo) {
       } catch (e) {}
       daemonReload(systemctl, function () {
         run(systemctl, ['start'].concat(toStart), function () {
-          cb({ ok: true, id: id, disabled: false, running: true });
+          wakeServices(catItem.wakeAfterStart || [], function () {
+            cb({ ok: true, id: id, disabled: false, running: true });
+          });
         });
       });
     }
