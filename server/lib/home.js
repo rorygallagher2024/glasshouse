@@ -3364,6 +3364,23 @@ function escapeToLgHome(cb) {
  * Taking LG's Home's place and giving it back, one at a time: a switch asked
  * for while one runs waits, and only the last one asked for runs.
  */
+/*
+ * webOS 11: sam refused to open the copy it started with (#2242), seen in the
+ * system log as Home was opened, so the Home key did nothing. The copy is
+ * retired by then: Glasshouse Home is mounted over LG's Home instead, and
+ * opened, as that is what was asked for.
+ */
+function copyRefusedNow() {
+  if (!readConfig().enabled) return;
+  switchTo(true, function (r) {
+    if (!r.ok) {
+      console.error('home: ' + r.error + '; Glasshouse Home is LG\'s Home again from the next start');
+      return;
+    }
+    if (powerActive) launch(LG_HOME, null, function () {});
+  });
+}
+
 function switchTo(on, cb) {
   switchWant = on;
   switchWaiting.push(cb);
@@ -5425,6 +5442,8 @@ function statusNow(cb) {
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: hideAtStartAvailable(),
+        // webOS 11: this firmware would not open Glasshouse Home from where sam starts it (#2242).
+        startCopyRefused: takeover.startCopyRefused(),
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
         keepLgAutoLaunchAvailable: quickStart === 'off',
@@ -5510,6 +5529,11 @@ function init(opts) {
     kill: opts.kill,
     blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
     startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
+    refusedFile: path.join(stateDir, 'home-start-copy-refused'),
+    systemLog: opts.systemLog,
+    osVersion: function () { return webosVersion; },
+    onCopyRefused: copyRefusedNow,
+    refusalPollMs: opts.refusalPollMs,
     sysAppDir: opts.lgSysAppDir,
     groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
@@ -5841,6 +5865,7 @@ function watchStart(when, beatsBefore, signSince) {
 function pageAlive() { pageSeenAt = nowMs(); }
 
 function stop() {
+  takeover.stopRefusalWatch();
   Object.keys(revalidating).forEach(function (k) { clearTimeout(revalidating[k]); });
   revalidating = {};
   if (internetTimer) clearInterval(internetTimer);
