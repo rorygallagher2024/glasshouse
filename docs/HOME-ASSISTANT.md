@@ -527,7 +527,7 @@ action:
         {{ {'title': 'Football today', 'minutes': 30, 'lines': ns.lines} | to_json }}
 ```
 
-A remote key set to **Home Assistant board** on the Remote tab shows the same board in the bottom right corner over whatever is on screen, for a few seconds, whether or not Glasshouse Home shows it. A label of the form `League · Arsenal 2–1 Chelsea` is grouped under `League`, a score in it is set between the teams, and a value that is a minute, `67'`, or `HT` is marked as a match going on.
+A remote key set to **Home Assistant board** on the Remote tab shows the same board in the bottom right corner over whatever is on screen, for a few seconds, whether or not Glasshouse Home shows it. A label of the form `League · Arsenal 2–1 Chelsea` is grouped under `League`, a score in it is set between the teams, and a value that is a minute, `67'`, or `HT` is marked as a match going on. A league's lines are kept together under one heading. More than eight lines are shown eight at a time, turning to the next page every seven seconds, with the page number in the corner.
 
 To show a card at once without a key, such as a goal, send the same format to `<topicPrefix>/command/boardCard`, with `seconds` (3 to 30) and `"goal"`: `"home"` or `"away"` has the scoring side's number blink and its team in the accent colour, `true` the whole score. It does not replace the board. It needs controls on, as it opens the input bar's app.
 

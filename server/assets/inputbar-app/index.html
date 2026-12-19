@@ -144,6 +144,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
 .bon #board{opacity:1;-webkit-transform:none;transform:none}
 .boff #board{opacity:0;-webkit-transform:translateY(-8px);transform:translateY(-8px);-webkit-transition-duration:1.2s;transition-duration:1.2s}
+#bhead{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline}
+#bpage{margin-left:auto;font-size:18px;color:#a9a9b1}
+#brows{-webkit-transition:opacity .4s;transition:opacity .4s}
+#brows.bturn{opacity:0}
 #btitle{font-size:26px;font-weight:600;color:#f4f4f6;margin-bottom:6px}
 #brows .bs.bdash{background:none;color:#a9a9b1;font-weight:400}
 #brows .bg{font-size:18px;font-weight:700;color:#e9ad55;letter-spacing:.04em;margin:14px 0 2px}
@@ -189,7 +193,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
-<div id="board"><div id="btitle"></div><div id="brows"></div><div id="bbar"><div id="bleft"></div></div></div>
+<div id="board"><div id="bhead"><div id="btitle"></div><div id="bpage"></div></div><div id="brows"></div><div id="bbar"><div id="bleft"></div></div></div>
 <div id="vshade"></div><div id="voice"><div id="vcap"><span id="vbadge"><svg class="vmic" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="12" y="3" width="12" height="20" rx="6" fill="#fff" stroke="none"/><path d="M7 17a11 11 0 0 0 22 0M18 28v5"/></svg><svg class="vtick" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19l7 7 13-15"/></svg><svg class="vbang" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M18 7v14"/><circle cx="18" cy="28" r="1.5" fill="#fff"/></svg></span><span id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="vword"></span></div><div id="vheard"></div><div id="vreply"></div></div>
 <script>
 /*
@@ -581,10 +585,11 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   /*
    * Home Assistant's board, opened by a launch carrying { glasshouse: 'board' }
    * (a remote key set to it). It reads the board once from the server, shows
-   * up to BOARD_MAX lines for BOARD_MS, longer with more lines, and closes. A
+   * BOARD_PAGE lines a page, a page every BOARD_PAGE_MS, and closes. A
    * second press while it is up closes it.
    */
-  var BOARD_MAX = 10;
+  var BOARD_PAGE = 8;
+  var BOARD_PAGE_MS = 7000;
   var bOpen = false, bTimer = null;
   var LIVE = /^\d+(\+\d+)?['\u2019\u2032]$|^(HT|Halvtid|Halftime)$/i;
   var SCORE = /^(.*\S)\s+(\d+\s*[\u2013\u2014-]\s*\d+)\s+(\S.*)$/;
@@ -626,22 +631,15 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     for (var k = 0; k < order.length; k++) out = out.concat(byGroup[order[k]]);
     return out;
   }
-  function boardDraw(j) {
+  // The lines a page at a time, a group's heading at the top of each page it
+  // runs onto, and the pages turning by themselves.
+  var bLines = [], bPage = 0, bPages = 1, bPageTimer = null;
+  function boardPageDraw(page) {
     var rows = $('brows');
     rows.innerHTML = '';
-    var b = j && j.board, labels = (j && j.labels) || {};
-    $('btitle').textContent = (b && b.title) || labels.title || '';
-    $('board').className = !b || !b.goal ? '' : b.goal === 'home' ? 'bgoalh' : b.goal === 'away' ? 'bgoala' : 'bgoal';
-    var lines = boardGrouped((b && b.lines) || []);
-    if (!lines.length) {
-      var empty = document.createElement('div');
-      empty.className = 'bempty';
-      empty.textContent = labels.empty || '';
-      rows.appendChild(empty);
-    }
-    var group = null;
-    for (var i = 0; i < lines.length && i < BOARD_MAX; i++) {
-      var label = String(lines[i].label || ''), at = label.indexOf(' \u00b7 ');
+    var group = null, from = page * BOARD_PAGE;
+    for (var i = from; i < bLines.length && i < from + BOARD_PAGE; i++) {
+      var label = String(bLines[i].label || ''), at = label.indexOf(' \u00b7 ');
       var g = at > 0 ? label.slice(0, at) : null;
       if (g !== null && g !== group) {
         var head = document.createElement('div');
@@ -650,18 +648,44 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         rows.appendChild(head);
       }
       group = g;
-      rows.appendChild(boardRow(at > 0 ? label.slice(at + 3) : label, String(lines[i].value || '')));
+      rows.appendChild(boardRow(at > 0 ? label.slice(at + 3) : label, String(bLines[i].value || '')));
     }
-    if (lines.length > BOARD_MAX) {
-      var more = document.createElement('div');
-      more.className = 'bmore';
-      more.textContent = '+' + (lines.length - BOARD_MAX);
-      rows.appendChild(more);
+    $('bpage').textContent = bPages > 1 ? (page + 1) + '/' + bPages : '';
+  }
+  function boardTurn() {
+    if (!bOpen || bPages < 2) return;
+    $('brows').className = 'bturn';
+    bPageTimer = setTimeout(function () {
+      bPage = (bPage + 1) % bPages;
+      boardPageDraw(bPage);
+      $('brows').className = '';
+      bPageTimer = setTimeout(boardTurn, BOARD_PAGE_MS);
+    }, 400);
+  }
+  function boardDraw(j) {
+    var b = j && j.board, labels = (j && j.labels) || {};
+    $('btitle').textContent = (b && b.title) || labels.title || '';
+    $('board').className = !b || !b.goal ? '' : b.goal === 'home' ? 'bgoalh' : b.goal === 'away' ? 'bgoala' : 'bgoal';
+    bLines = boardGrouped((b && b.lines) || []);
+    bPages = Math.max(1, Math.ceil(bLines.length / BOARD_PAGE));
+    bPage = 0;
+    clearTimeout(bPageTimer);
+    if (!bLines.length) {
+      $('brows').innerHTML = '';
+      $('bpage').textContent = '';
+      var empty = document.createElement('div');
+      empty.className = 'bempty';
+      empty.textContent = labels.empty || '';
+      $('brows').appendChild(empty);
+      return 0;
     }
-    return Math.min(lines.length, BOARD_MAX);
+    boardPageDraw(0);
+    if (bPages > 1) bPageTimer = setTimeout(boardTurn, BOARD_PAGE_MS);
+    return Math.min(bLines.length, BOARD_PAGE);
   }
   function boardClose() {
     clearTimeout(bTimer);
+    clearTimeout(bPageTimer);
     if (!bOpen) return;
     bOpen = false;
     document.body.className = 'boff';
@@ -680,7 +704,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       if (!bOpen) return;
       if (pushed && !(j && j.board)) return boardClose();
       var n = boardDraw(j);
-      var ms = j && j.board && j.board.seconds ? j.board.seconds * 1000 : 6000 + 600 * n;
+      var ms = j && j.board && j.board.seconds ? j.board.seconds * 1000 : bPages > 1 ? bPages * BOARD_PAGE_MS : 6000 + 600 * n;
       $('bleft').style.webkitTransitionDuration = $('bleft').style.transitionDuration = (ms / 1000) + 's';
       document.body.className = '';
       setTimeout(function () { if (bOpen) document.body.className = 'bon'; }, 30);
