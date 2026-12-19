@@ -49,6 +49,28 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .following #buttons,.following #bar{display:none}
 .following #progress{display:block}
 .waiting #fill{-webkit-animation:pulse 1.2s ease-in-out infinite alternate;animation:pulse 1.2s ease-in-out infinite alternate}
+/* "look": "corner" (the update question): a smaller card in the bottom right
+   corner, as the Now playing card over the screen saver, with Glasshouse's
+   mark; it fades in and out slowly and leaves the picture unshaded. */
+#mark{display:none}
+.corner #shade{display:none}
+.corner #card{left:auto;right:65px;bottom:65px;width:auto;min-width:640px;max-width:880px;margin-left:0;
+  padding:26px 30px 30px 138px;border-radius:19px;text-align:left;background:rgba(22,22,24,.86);
+  border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px rgba(0,0,0,.45);
+  -webkit-transition:opacity .9s cubic-bezier(.2,.7,.2,1),-webkit-transform .9s cubic-bezier(.2,.7,.2,1);
+  transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.corner #mark{display:block;position:absolute;left:26px;top:28px;width:88px;height:88px}
+.corner #title{font-size:30px;line-height:1.25}
+.corner #message{font-size:22px;color:#c9c9cf;margin-top:8px;line-height:1.4}
+.corner #buttons{margin-top:22px;white-space:normal}
+.corner .btn{min-width:0;margin:0 12px 0 0;padding:12px 28px;border-radius:999px;font-size:24px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#e0e0e0}
+.corner .btn.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.04);transform:scale(1.04)}
+.corner #bar{left:26px;right:26px;bottom:12px;height:3px;background:rgba(255,255,255,.1)}
+.corner #left{background:rgba(255,255,255,.35)}
+.corner #progress{margin-top:20px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}
+.corner #fill{border-radius:3px;background:#e9ad55}
+.corner #card.delayed #title{padding:0 64px 0 0}
 @-webkit-keyframes pulse{from{opacity:1}to{opacity:.35}}
 @keyframes pulse{from{opacity:1}to{opacity:.35}}
 </style>
@@ -56,6 +78,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <body>
 <div id="shade"></div>
 <div id="card">
+  <svg id="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#000"/><rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div id="title"></div>
   <div id="message"></div>
   <div id="buttons"></div>
@@ -90,6 +113,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   var following = null;   // { timer, restarting, since, doneText, ending }
   var q = null, focus = 0, deadline = 0, tick = null, check = null, closing = false, answered = false, closeTimer = null;
   var keysFrom = 0;   // when the card starts taking keys
+  var corner = false; // drawn as the corner card ("look": "corner")
   var token = (/[?&]token=([0-9a-f]+)/.exec(location.search) || [])[1] || '';
 
   function $(id) { return document.getElementById(id); }
@@ -120,7 +144,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     document.body.className = '';
     // Left open a moment longer than the fade: a newer question's relaunch
     // can come just after this one's end was seen.
-    closeTimer = setTimeout(function () { window.close(); }, 600);
+    closeTimer = setTimeout(function () { window.close(); }, corner ? 1000 : 600);
   }
   // choice: an option's id, or '' with how it ended.
   function report(choice, how) {
@@ -214,6 +238,8 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   function show(j) {
     if (following) { clearInterval(following.timer); following = null; }
     q = j;
+    corner = q.look === 'corner';
+    if (document.documentElement) document.documentElement.className = corner ? 'corner' : '';
     answered = false;
     closing = false;
     clearTimeout(closeTimer);
