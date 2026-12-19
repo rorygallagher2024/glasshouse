@@ -2684,6 +2684,14 @@ compositor a new chain destroys the loader, not what it made.
   `com.webos.starfish.keyfilters`. Codes above the remote's own input
   devices' range (Alexa 1086, the ? button 1124, 123 994) reached nothing,
   written to any of them.
+- **Netflix opens on a C6 whatever the list says (webOS 11.1, MR26GC).** Each
+  `KEY_NETFLIX` press was followed within 25 ms by `NL_APP_LAUNCH_BEGIN`
+  `{"app_id":"netflix","caller_id":"com.webos.service.apiadapter.pub","mode":"normal"}`,
+  with `netflix` in `other.mapping_info` set `isActive: false`, and again with
+  it set to open `com.tvweb.inputbar` with a `launch_param` (written twice, as
+  after a wake): the app in the entry opened too, with the `launch_param` as
+  its launch parameters, and Netflix over it. Prime Video's entry set to an
+  app opened only that app.
 - **`lginput2` logs every press by name.** `NL_BUTTON_CLICK` in
   `/var/log/messages` gives `remote_type` and `button_type`. On an MR25GA:
   `KEY_HOMEDASHBOARD` (the house in a circle; opens
