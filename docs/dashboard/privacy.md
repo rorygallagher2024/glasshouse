@@ -103,6 +103,8 @@ Internet connection** to choose how webOS checks connectivity.
   even if the router blocks the TV. This does not grant internet access.
 
 Both alternatives still need a DNS answer for `lgtvonline.lge.com`.
+Confirmation requires a local response to ConnMan's probe. Some TVs report
+general internet availability rather than a separate HTTP check result.
 Use **Check now** to repeat the test. On the TV, pressing OK on
 **Connection check** activates the next mode immediately, including the
 custom site when you cycle through it. Edit the address in the web dashboard.
