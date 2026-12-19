@@ -146,8 +146,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .boff #board{opacity:0;-webkit-transform:translateY(-8px);transform:translateY(-8px);-webkit-transition-duration:1.2s;transition-duration:1.2s}
 #bhead{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline}
 #bpage{margin-left:auto;font-size:18px;color:#a9a9b1}
-#brows{-webkit-transition:opacity .4s;transition:opacity .4s}
-#brows.bturn{opacity:0}
+#brows{-webkit-transition:opacity .45s ease,-webkit-transform .45s ease;transition:opacity .45s ease,transform .45s ease}
+#brows.bturn{opacity:0;-webkit-transform:translateY(-10px);transform:translateY(-10px)}
+#brows.bnext{opacity:0;-webkit-transform:translateY(10px);transform:translateY(10px);-webkit-transition:none;transition:none}
 #btitle{font-size:26px;font-weight:600;color:#f4f4f6;margin-bottom:6px}
 #brows .bs.bdash{background:none;color:#a9a9b1;font-weight:400}
 #brows .bg{font-size:18px;font-weight:700;color:#e9ad55;letter-spacing:.04em;margin:14px 0 2px}
@@ -658,9 +659,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     bPageTimer = setTimeout(function () {
       bPage = (bPage + 1) % bPages;
       boardPageDraw(bPage);
+      // In from below, without a transition, then let it rise into place.
+      $('brows').className = 'bnext';
+      $('brows').offsetHeight;
       $('brows').className = '';
       bPageTimer = setTimeout(boardTurn, BOARD_PAGE_MS);
-    }, 400);
+    }, 450);
   }
   function boardDraw(j) {
     var b = j && j.board, labels = (j && j.labels) || {};
@@ -679,7 +683,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       $('brows').appendChild(empty);
       return 0;
     }
+    $('brows').style.minHeight = '';
     boardPageDraw(0);
+    // A shorter last page keeps the first page's height, so the card does not jump.
+    if (bPages > 1) $('brows').style.minHeight = $('brows').offsetHeight + 'px';
     if (bPages > 1) bPageTimer = setTimeout(boardTurn, BOARD_PAGE_MS);
     return Math.min(bLines.length, BOARD_PAGE);
   }
