@@ -1002,6 +1002,7 @@ function selectJob(cb) {
     if (e.archive) channels[k].archive = e.archive;
     if (e.flags.indexOf('r') !== -1) channels[k].radio = true;
     if (e.bitrate) channels[k].bitrate = e.bitrate;
+    if (e.codec) channels[k].codec = e.codec;
     if (e.flags.indexOf('2') !== -1) channels[k].mpeg2 = true;
   });
   (job.favs || []).forEach(logoFor);

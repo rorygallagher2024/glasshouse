@@ -1220,8 +1220,10 @@ step('radiobrowser source streams JSON stations, groups by genre and marks every
             wait(idle, function () {
               var ch = iptv.lineup().channels.filter(function (c) { return c.pl === pl; })[0];
               assert.ok(ch && ch.radio === true, 'station in lineup is marked radio');
+              assert.deepEqual([ch.codec, ch.bitrate], ['mp3', 128], 'its format and bitrate, for the dashboard and the TV');
               var s = iptv.streamUrl(pl, ch.key);
               assert.ok(s && s.radio === true && s.bitrate === 128 && s.url === 'http://radio.test/heart80s.mp3');
+              assert.equal(s.codec, 'mp3', 'its format, for the TV\'s banner');
               iptv.playlistsAction({ action: 'remove', id: pl }, function () { done(); });
             });
           });
