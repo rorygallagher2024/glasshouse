@@ -8715,13 +8715,9 @@
     "text": "Izvor zahteva režim slike za igre sa niskim kašnjenjem",
     "from": "The source asks for the TV’s low-latency game picture"
   },
-  "metrics.hdmiv.asleep": {
-    "text": "Uređaj je uključen, nema slike",
-    "from": "Device on, no picture"
-  },
   "metrics.hdmiv.asleepNote": {
-    "text": "Uređaj na ovom kablu ima napajanje, ali ne šalje sliku: u režimu spavanja je ili ne prikazuje ništa dok ne bude izabran.",
-    "from": "The device on this cable is powered but not sending a picture: asleep, or showing nothing until it is chosen."
+    "text": "Na ovaj kabl je povezan uređaj, ali ne šalje sliku: možda je isključen, u stanju mirovanja ili ništa ne prikazuje dok se ne izabere.",
+    "from": "A device is connected to this cable but is not sending a picture: it may be switched off, asleep, or showing nothing until it is chosen."
   },
   "metrics.hdmiv.bandwidth": {
     "text": "Propusni opseg",
