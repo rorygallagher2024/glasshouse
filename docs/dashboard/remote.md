@@ -23,7 +23,7 @@ Holding a number key from 1 to 9 opens what it is set to: an app, an HDMI input 
 
 ![Remote keys as tiles in streaming buttons, voice assistant buttons, color keys and other keys, each showing what the key does, with buttons on remotes sold elsewhere folded at the end](../screenshots/apps-remote-keys.png)
 
-Each button is a tile showing what it does now, grouped as **Streaming buttons**, **Voice assistant buttons**, **Channel keys**, **Color keys** and **Other keys**. Choose a tile to see its choices beneath the row. A change applies straight away, on every screen, and lasts across restarts.
+Each button is a tile showing what it does now, grouped as **Streaming buttons**, **Voice assistant buttons**, **Channel keys**, **Color keys** and **Other keys**. Choose a tile to see its choices beneath the row. After you save a choice, the picker stays open with that choice highlighted. Select **Close** or press **Escape** to dismiss it. A change applies straight away, on every screen, and lasts across restarts.
 
 Home, Back, volume, mute and power cannot be changed.
 

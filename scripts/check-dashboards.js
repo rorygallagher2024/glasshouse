@@ -5494,6 +5494,12 @@ async function visitBrightnessKeySettings(browser, base, problems) {
       fail('setting a key did not refresh its tile without a reload');
     }
 
+    if (!await page.locator('#apps-rk-list .rk-pick [data-value="action:brightnessUp"][aria-pressed="true"]:enabled').isVisible()) {
+      fail('saving a remote action did not keep its picker open with the saved choice selected');
+    }
+    await page.keyboard.press('Escape');
+    if (await page.locator('#apps-rk-list .rk-pick').count()) fail('Escape did not close the picker after saving');
+
     // A deferred redraw while another key's picker is open flushes when the picker closes.
     await page.locator('#apps-rk-list .rk-key[data-key="green"]').click();
     await page.locator('#apps-rk-list .rk-pick .rk-opt').first().focus();

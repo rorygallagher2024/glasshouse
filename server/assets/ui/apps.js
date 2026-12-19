@@ -748,7 +748,7 @@ function foldQuickAccess(remotes) {
   disc.open = !noNumbers;
 }
 
-function renderRemoteKeys(d) {
+function renderRemoteKeys(d, savedPicker) {
   const disc = q('disc-remotekeys');
   const list = q('apps-rk-list');
   const rk = d.remoteKeys;
@@ -770,8 +770,8 @@ function renderRemoteKeys(d) {
   foldQuickAccess(rk.remotes);
   renderRemoteChoice(rk);
   renderInputs();
-  // Left alone while a choice is being made in it.
-  if (!list || (rkOpen && list.contains(document.activeElement))) {
+  // Only the picker that submitted the change may refresh an open choice.
+  if (!list || (rkOpen && (!savedPicker || !list.contains(savedPicker)))) {
     if (list && rkOpen) rkDirty = true;
     return;
   }
@@ -1038,7 +1038,8 @@ async function chooseRemoteKey(btn) {
   if (!key) return;
   const v = btn.dataset.value;
   const body = v === 'lg' || v === 'nothing' ? { key, action: v } : { key, action: 'open', id: v };
-  document.querySelectorAll('#apps-rk-list .rk-pick .rk-opt').forEach(b => { b.disabled = true; });
+  const picker = btn.closest('.rk-pick');
+  picker.querySelectorAll('.rk-opt').forEach(b => { b.disabled = true; });
   btn.classList.add('busy');
   let error = null;
   try {
@@ -1053,24 +1054,17 @@ async function chooseRemoteKey(btn) {
     error = e.message;
   }
   const rk = appsData ? await fetchRemoteKeys() : null;
-  if (rkOpen === key) {
-    // Skip flushing the pre-change appsData when fresh keys are about to render.
-    if (rk && appsData) rkDirty = false;
-    closeRemoteKeyPicker(false, !(rk && appsData));
-  }
   if (error) alert(t('apps.remoteKeys.failed', 'Could not change it: {error}', { error }));
   // The Home Assistant tab's Voice switch follows a key set to it, or set away from it, here.
   if (typeof loadHaVoice === 'function') loadHaVoice();
   if (rk && appsData) {
     appsData.remoteKeys = rk.supported ? rk : null;
-    renderRemoteKeys(appsData);
+    renderRemoteKeys(appsData, picker);
     showRemoteTab();
-    if (!rkOpen) {
-      const list = q('apps-rk-list');
-      const fresh = list && list.querySelector(`.rk-key[data-key="${CSS.escape(key)}"]`);
-      if (fresh) fresh.focus();
-    }
   } else {
+    picker.querySelectorAll('.rk-opt').forEach(b => { b.disabled = false; });
+    btn.classList.remove('busy');
+    btn.focus({ preventScroll: true });
     await loadApps();
   }
 }
