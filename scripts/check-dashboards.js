@@ -4687,13 +4687,13 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
-  let favourites = true, previewInTile = false, livePreview = true, clockPosition = 'left';
+  let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -4929,6 +4929,7 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // The B5 report opens a channel with the clock centred and live previews off.
     clockPosition = 'center';
+    guideOverlay = true;
     favourites = true;
     previewInTile = false;
     livePreview = false;
@@ -4936,6 +4937,32 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
     await key(13);
     await checkFullScreen();
+
+    // Guide over a full-screen channel must never start a preview or release the decoder.
+    await playing();
+    const guideKey = () => page.evaluate(() => {
+      window.PalmSystem = { launchParams: JSON.stringify({ glasshouse: 'guide' }) };
+      document.dispatchEvent(new Event('webOSRelaunch'));
+    });
+    const starts = streams.length, releases = await page.evaluate(() => window.released);
+    await guideKey();
+    await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 3000 });
+    await checkFullScreen();
+    await key(40);
+    if (await guideRow() !== '1') fail('Down did not browse over the playing channel');
+    await key(461);
+    await guideKey();
+    await key(13);
+    if (await page.locator('#guide').isVisible()) fail('OK on the playing channel left the guide up');
+    if (streams.length !== starts || await page.evaluate(() => window.released) !== releases) fail('browsing interrupted playback');
+    await guideKey();
+    await keys([40, 13]);
+    if (!await waitUntil(page, () => streams.length > starts) || streams.length !== starts + 1 || streams[starts] !== 'x2') fail('the overlay did not tune once');
+    await leavePlayer();
+    if (await guideRow() !== '1') fail('Back lost the selected channel');
+    await guideKey();
+    await checkFullScreen();
+    if (await page.locator('#guide').isVisible()) fail('Guide did not return to the player');
   } finally {
     await page.close();
   }

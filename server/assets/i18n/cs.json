@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Tapeta spouštěče"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Vybrat obrázek"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Jednolitá barva"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Přehrávat kanál na pozadí průvodce"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Obnovit původní"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG nebo WebP do 25 MB. Obrázek se uloží jen pro tento spouštěč."},
  "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Spouštěč se změnil. Vyberte obrázek znovu."},

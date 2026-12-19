@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Az indító háttérképe"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Kép kiválasztása"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Egyszínű"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "A csatorna lejátszásának folytatása a műsorújság mögött"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Eredeti visszaállítása"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "Legfeljebb 25 MB méretű JPEG, PNG vagy WebP. A kép csak ehhez az indítóhoz lesz mentve."},
  "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Az indító megváltozott. Válaszd ki újra a képet."},

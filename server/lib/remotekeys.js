@@ -1065,10 +1065,10 @@ function filterSource() {
     '}',
     '',
     // Glasshouse Home in front: LG's Home's id where it runs under it, or its own app's on webOS 4.
-    'function glasshouseHomeInFront() {',
+    'function glasshouseHomeInFront(id) {',
     '    try {',
     '        return typeof global !== "undefined" && typeof global.isForegroundApp === "function" &&',
-    '            global.isForegroundApp(glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ') === true;',
+    '            global.isForegroundApp(id || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ') === true;',
     '    } catch (e) {',
     '        return false;',
     '    }',
@@ -1360,7 +1360,9 @@ function filterSource() {
     '                console.info("glasshouse keyfilter: key", key, "opens Glasshouse Home\'s guide");',
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
-    '                applicationManager.launch(glasshouseGuideApp || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    // Keep Guide in the standalone IPTV app when it already owns the picture.
+    '                var guideTarget = glasshouseHomeInFront("com.tvweb.iptv") ? "com.tvweb.iptv" : glasshouseGuideApp;',
+    '                applicationManager.launch(guideTarget || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
     '            }',
     '        } else if (id === ' + JSON.stringify(SCREEN_OFF) + ') {',
     '            if (!pressed && glasshouseScreenOffArmed) console.info("glasshouse keyfilter: key", key, "turns the screen off");',

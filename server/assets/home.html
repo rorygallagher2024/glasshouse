@@ -956,6 +956,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     okRelease: noop,
     openAdder: noop,
     openGuide: noop,
+    togglePlayerGuide: noop,
     openPlayer: noop,
     openPlayerMenu: noop,
     pctOf: function () { return 0; },
@@ -4894,7 +4895,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
      * OK in IPTV's views is acted on at its release, and held it opens
      * the menu: a Magic Remote from 2025 on has no colour keys, nor pause.
      */
-    if (iptv.player.open) {
+    if (iptv.player.open && !iptv.guide.open) {
       e.preventDefault();
       if (e.keyCode === KEY.ok) {
         if (iptv.player.okDown) return;
@@ -5035,7 +5036,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Focuses the tile under the pointer, without moving its row.
   function hoverTile(target) {
     if (layoutBusy || !data || !layout) return;
-    if (iptv.player.open) return iptv.playerPointer(target);
+    if (iptv.player.open && !iptv.guide.open) return iptv.playerPointer(target);
     if (iptv.guide.open) return iptv.guidePointer(target);
     if (haCard.isOpen()) return haCard.hover(target);
     if (iptv.adder.open) {
@@ -5084,7 +5085,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function onClick(e) {
     if (!data || !layout || layoutBusy) return;
     if (pointerOff()) return clickAsOk();
-    if (iptv.player.open) return iptv.playerClick(e.target);
+    if (iptv.player.open && !iptv.guide.open) return iptv.playerClick(e.target);
     if (iptv.pinpad.open) return;
     if (iptv.lmenu.open) return iptv.listMenuClick(e.target);
     if (iptv.guide.open) return iptv.guideClick(e.target);
@@ -7101,6 +7102,13 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       try { if (sys && sys.activate) sys.activate(); } catch (e) {}
     }
     guideLaunch();
+    // A Guide press over the player belongs to this session. The normal
+    // Home relaunch resets the view and gives up the decoder.
+    if (guideAsked && iptv.player.open && layout && layout.guideOverlay) {
+      guideAsked = false;
+      if (!iptv.pinpad.open && !iptv.lmenu.open) iptv.togglePlayerGuide();
+      return;
+    }
     relaunched();
   });
   document.addEventListener('visibilitychange', function () {

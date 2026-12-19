@@ -840,6 +840,10 @@ step(function (next) {
       assert.strictEqual(prepared, 2);
       assert.strictEqual(tv.keys.guideApp, 'com.tvweb.home', 'the filter is told which app');
       var f = loadFilter();
+      var active = loadFilter(null, { global: { isForegroundApp: function (id) { return id === 'com.tvweb.iptv'; } } });
+      active.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
+      active.handle(1003, true, false);
+      assert.strictEqual(active.launched[0].id, 'com.tvweb.iptv');
       f.tell({ keys: tv.keys.keys, guideApp: tv.keys.guideApp, home: 'com.tvweb.homebar' });
       f.handle(1003, true, false);
       assert.strictEqual(f.launched[0].id, 'com.tvweb.home', 'Home\'s app, not the Home key\'s Glasshouse Bar');

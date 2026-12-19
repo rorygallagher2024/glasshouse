@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Başlatıcı duvar kâğıdı"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Resim seç"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Düz renk"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Rehberin arkasında kanalı oynatmaya devam et"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Orijinali geri yükle"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "En fazla 25 MB boyutunda JPEG, PNG veya WebP. Resim yalnızca bu başlatıcı için kaydedilir."},
  "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Başlatıcı değişti. Resmi yeniden seçin."},

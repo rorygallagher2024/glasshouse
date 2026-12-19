@@ -3631,6 +3631,7 @@
     "text": "Promeni ulaz",
     "from": "Switch input"
   },
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Настави репродукцију канала у позадини водича"},
   "home.alternative": {
     "text": "Alternativni prikaz",
     "from": "Alternative View"

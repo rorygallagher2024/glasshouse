@@ -18,6 +18,7 @@
  "home.launcher.wallpaper": {"from": "Launcher wallpaper", "text": "Tapeta launchera"},
  "home.launcher.wallPick": {"from": "Choose picture", "text": "Wybierz obraz"},
  "home.launcher.wallColour": {"from": "Solid colour", "text": "Jednolity kolor"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Odtwarzaj kanał w tle przewodnika"},
  "home.launcher.wallReset": {"from": "Restore original", "text": "Przywróć oryginał"},
  "home.launcher.wallHelp": {"from": "JPEG, PNG or WebP up to 25 MB. The picture is saved for this launcher only.", "text": "JPEG, PNG lub WebP do 25 MB. Obraz jest zapisywany tylko dla tego launchera."},
  "srv.home.wallUploadChanged": {"from": "The launcher changed. Choose the picture again.", "text": "Launcher się zmienił. Wybierz obraz ponownie."},

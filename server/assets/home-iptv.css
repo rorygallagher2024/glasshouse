@@ -130,6 +130,15 @@
    channel. The playlist's groups are its tabs; the amber line is now. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
 .guiding #guide{display:block}
+
+/* Keep the video in place. Shade the programme details and grid separately
+   so the picture remains visible beside the title. */
+.playing.guiding #player{display:none}
+.playing.guiding #guide{z-index:5;background:rgba(0,0,0,.68)}
+.playing.guiding #now:after{content:"";position:absolute;left:0;right:0;top:0;height:282px;z-index:2;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.86),rgba(0,0,0,.68) 52%,rgba(0,0,0,.16))}
+.playing.guiding #now #source{position:absolute;left:112px;top:48px;width:980px;max-width:none;padding:0;margin:0;border:0;visibility:visible;z-index:3}
+.playing.guiding #guide .gc:not(.focus),.playing.guiding #guide.plain .gr:not(.focus){background:rgba(24,22,19,.45)}
 .guiding #rows,.guiding #rail{visibility:hidden}
 /* Positioned: its tabs' offsetLeft, which keeps the chosen one in view, counts from here, not from #guide's padding. */
 #gTabs{position:relative;display:-webkit-flex;display:flex;-webkit-align-items:flex-end;align-items:flex-end;height:58px;border-bottom:1px solid #2a2825;white-space:nowrap;overflow:hidden}

@@ -659,7 +659,9 @@ The player check waits for preview playback and leases before opening it;
 the keys for opening before the preview's delay expires are sent together.
 It compares the video edges with the Home screen after opening a preview
 with the clock on the left and after opening a channel with the clock
-centred and live previews off (#2104).
+centred and live previews off (#2104). With the guide over the player,
+it counts stream requests and video releases while browsing, returning with
+Back, selecting the current channel and tuning to another channel.
 
 `test-home.js` also checks LG's native CEC launch contract: a receiver and a
 console on the same port select their own device IDs, a direct source selects
