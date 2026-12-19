@@ -3676,6 +3676,66 @@ step('webOS 11: a TV that refuses to open the start copy goes back to the mount 
   });
 });
 
+/*
+ * #2242, as the C6 had it: Home was never opened as the TV started, only at
+ * a press, after Glasshouse's start, and the log rotated within a minute.
+ */
+step('webOS 11: a refusal at a press of Home, later in the start, falls back in that start (#2242)', function (done) {
+  var sysApps = path.join(dir, 'system-apps');
+  var copyDir = path.join(sysApps, LG_HOME);
+  var log = path.join(dir, 'messages');
+  function copyInfo() { return JSON.parse(fs.readFileSync(path.join(copyDir, 'appinfo.json'), 'utf8')); }
+  var REFUSED = '2026-12-19T07:47:01.1Z [61.1] user.info sam [] SAM APP_LAUNCH_ERR {"app_id":"com.webos.app.home","reason":"return_false","where":"handle_drm_status"} err: Failed to identify a proper DRM file\n';
+  fs.writeFileSync(log, '');
+  start(null, { webosVersion: '11.0.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group'), systemLog: log, refusalPollMs: 1000 });
+  fs.mkdirSync(sysApps);
+  tv.nudgeIgnored = true;
+  home.setHideLgHomeAtStart({ hideLgHomeAtStart: true }, function (r0) {
+    assert.ok(r0.ok, r0.error);
+    home.enable(function (r) {
+      assert.ok(r.ok, r.error);
+      // The TV restarts on Live TV: sam runs the copy, and nothing has opened Home.
+      home.stop();
+      fs.unlinkSync(appDir);
+      fs.symlinkSync(lgFiles, appDir);
+      tv.samType = 'web';
+      tv.samCategory = copyInfo().appCategory;
+      tv.samFolder = copyDir;
+      tv.samRefuses = false;
+      lgRunning(false);
+      tv.events = [];
+      fs.writeFileSync(log, 'SAM APP_LAUNCH {"app_id":"com.webos.app.livetv"}\n');
+      home.init(lastInit);
+      home.start(function () {
+        assert.strictEqual(copyInfo().version, '99.0.0', 'nothing refused yet');
+        // A line split across two reads, then the log rotated before the rest.
+        fs.appendFileSync(log, REFUSED.slice(0, 40));
+        wait(1500, function () {
+          fs.renameSync(log, log + '.0');
+          fs.appendFileSync(log + '.0', REFUSED.slice(40));
+          fs.writeFileSync(log, 'after the rotation\n');
+          tv.launched = [];
+          wait(1500, function () {
+            assert.strictEqual(copyInfo().version, '0.0.1', 'retired once the press was refused');
+            assert.strictEqual(fs.readFileSync(path.join(dir, 'home-start-copy-refused'), 'utf8').trim(), '11.0.0');
+            wait(3000, function () {
+              assert.ok(taken(), 'mounted over LG\'s Home in the same start');
+              assert.ok(tv.launched.indexOf(LG_HOME) !== -1, 'and Home opened, as was asked for');
+              home.status(function (st) {
+                assert.strictEqual(st.startCopyRefused, true);
+                assert.strictEqual(st.active, true);
+                fs.unlinkSync(log);
+                fs.unlinkSync(log + '.0');
+                done();
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+});
+
 step('webOS 11: tvwebctl --release retires the start copy even when nothing is mounted', function (done) {
   var copyDir = path.join(dir, 'system-apps', LG_HOME);
   start({ hideLgHomeAtStart: true }, { webosVersion: '11.2.0', lgSysAppDir: copyDir, groupFile: path.join(dir, 'no-group') });
