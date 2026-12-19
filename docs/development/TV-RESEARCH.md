@@ -5223,6 +5223,20 @@ switch (#1797):
   units stops them cleanly and nothing else on the TV respawns them; unmasking and
   starting the three units restores them cleanly.
 
+### Wake-word listeners (C4, webOS 10.3.1)
+
+On an OLED77C46LA (webOS 10.3.1, firmware 33.31.68) with the three units masked,
+`voiceinput_sound` came back within seconds of each stop. Its parent was `ls-hubd`:
+`trigger_alexa` and `trigger_thinq` (`com.webos.service.trigger.alexa` and
+`.thinq`, `Type=dynamic`, about 4 MB RSS each) were running and call
+`com.webos.service.voiceinput.sound`. None of them had a capture device in
+`/dev/snd` open. The hub starts dynamic services through `/usr/bin/run-service`
+(`LauncherExePath` in `/etc/luna-service2/ls-hubd.conf`), which refuses any name in
+`/var/preferences/servicemanager/blocked-services.json`. With both listeners on
+that list and the three programs stopped, none of the voice programs was started
+again in five minutes. `nlpmanager`, the search back end Glasshouse Home's search
+uses, kept running.
+
 ## Launching an app while it updates (B4, webOS 10.3.2)
 
 Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
