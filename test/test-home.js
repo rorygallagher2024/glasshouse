@@ -1864,6 +1864,53 @@ step('a webOS 3 wake logs a missing input once, even after a screen saver', func
   });
 });
 
+step('legacy wake opt-in only replaces an absent setting and keeps wake guards', function (done) {
+  var cases = [
+    { name: 'opted in', flag: true, opens: true },
+    { name: 'legacy unmatched reply', flag: true, unmatched: true, opens: true },
+    { name: 'flag removed during wake', flag: true, removeFlag: true },
+    { name: 'not opted in' },
+    { name: 'saved off', flag: true, saved: 'off' },
+    { name: 'LG off', flag: true, lg: 'off' },
+    { name: 'transport failure', flag: true, failed: true },
+    { name: 'other version', flag: true, version: '4.4.3' },
+    { name: 'input changed', flag: true, change: true },
+    { name: 'noninteractive wake', flag: true, reason: 'wakeOnLan' },
+    { name: 'Home disabled', flag: true, disabled: true }
+  ];
+  (function run() {
+    if (!cases.length) return done();
+    var c = cases.shift();
+    start({ enabled: !c.disabled, lgAutoLaunch: c.saved || null }, {
+      webosVersion: c.version || '3.5.0', allowExperimental: function () { return true; },
+      readsHomeKey: function () { return true; }, wakeSettleMs: 40,
+      luna: function (uri, payload, cb) {
+        if (c.unmatched && /getSystemSettings$/.test(uri) && payload.keys.join() === 'homeAutoLaunch') {
+          return process.nextTick(function () { cb({ returnValue: false, errorText: 'There is no matched result from DB' }); });
+        }
+        luna(uri, payload, cb);
+      }
+    });
+    tv.settings.quickStartMode = 'on';
+    if (c.lg) tv.settings.homeAutoLaunch = c.lg;
+    else tv.missingSettings = ['homeAutoLaunch'];
+    if (c.flag) fs.writeFileSync(path.join(dir, 'legacy-home-autostart-enabled'), '');
+    tv.settingsReadFails = !!c.failed;
+    tv.powerOnReason = c.reason || 'remoteKey';
+    foreground('com.webos.app.hdmi2');
+    powerState('Active');
+    powerState('Active Standby');
+    tv.launched = [];
+    powerState('Active');
+    if (c.change) foreground('example.media.player');
+    if (c.removeFlag) fs.unlinkSync(path.join(dir, 'legacy-home-autostart-enabled'));
+    wait(150, function () {
+      assert.deepEqual(tv.launched, c.opens ? [OLD_APP] : [], c.name);
+      run();
+    });
+  })();
+});
+
 step('woken from Active Standby with auto launch held off, Glasshouse Home opens over the input, as LG would have', function (done) {
   start(null);
   tv.settings.homeAutoLaunch = 'on';

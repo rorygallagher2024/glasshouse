@@ -1064,3 +1064,5 @@ color spaces match and no `colorSpace` is supplied.
 ### Optional legacy Home startup decision
 
 `node test/test-legacy-home-startup.js` covers the manually installed helper under `scripts/legacy-home-startup/`: enabled/disabled policy, older-version restriction, startup window, repeated attempt, readiness, power-on reason, recognized boot input, and foreground changes. It imports only the pure decision function and performs no TV, network or process operations. It does not simulate the full boot runner or its timing races. Installation and device validation limits are in [the legacy startup guide](legacy-home-startup.md).
+
+The legacy wake cases in `test/test-home.js` exercise the normal standby-wake path with a missing `homeAutoLaunch` key. They cover explicit opt-in, both missing-key reply forms, flag removal during wake, no flag, saved off, LG off, transport failure, another webOS version, foreground changes, noninteractive wake and disabled Home. They use the suite's fake clock and TV transport; they do not launch real apps.

@@ -3482,8 +3482,8 @@ function readSettings(keys, cb) {
     var partial = r && r.returnValue === false && r.settings &&
       (isArray(r.errorKey) ? r.errorKey.length < keys.length : typeof r.errorKey === 'string');
     // A C1 on webOS 6.4.0 keeps no defaultApps at all, and says so this way.
-    if (r && r.returnValue === false && !r.settings && /no matched result/i.test(String(r.errorText || ''))) return cb({});
-    cb(r && (r.returnValue !== false || partial) && r.settings ? r.settings : null);
+    if (r && r.returnValue === false && !r.settings && /no matched result/i.test(String(r.errorText || ''))) return cb({}, r);
+    cb(r && (r.returnValue !== false || partial) && r.settings ? r.settings : null, r);
   });
 }
 
@@ -5009,8 +5009,22 @@ function cancelWake(why) {
  */
 function homeAtPowerOn(cb) {
   if (readConfig().lgAutoLaunch === 'on') return cb(true);
-  readSettings(['homeAutoLaunch'], function (s) {
+  readSettings(['homeAutoLaunch'], function (s, reply) {
     var value = s && typeof s.homeAutoLaunch === 'string' ? s.homeAutoLaunch : '';
+    // The manual legacy opt-in is the owner's choice where this key is absent.
+    // Transport failures and explicit LG/saved off choices never opt in.
+    var missing = reply && (reply.returnValue === true && reply.settings &&
+      !Object.prototype.hasOwnProperty.call(reply.settings, 'homeAutoLaunch') ||
+      reply.returnValue === false && (isArray(reply.errorKey) ?
+        reply.errorKey.indexOf('homeAutoLaunch') !== -1 : reply.errorKey === 'homeAutoLaunch') ||
+      reply.returnValue === false && /no matched result/i.test(String(reply.errorText || '')));
+    var c = readConfig();
+    if (!value && missing && /^3\./.test(String(webosVersion || '')) &&
+        c.enabled && c.lgAutoLaunch !== 'off' &&
+        fs.existsSync(path.join(stateDir, 'legacy-home-autostart-enabled'))) {
+      console.log('home: legacy opt-in supplies Home auto launch after the wake');
+      return cb(true, false);
+    }
     if (!value) console.error('home: could not read LG\'s Home auto launch after the wake');
     cb(value === 'on', !value);
   });
