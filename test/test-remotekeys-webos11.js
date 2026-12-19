@@ -353,7 +353,7 @@ step('Nothing switches the button off, keeping LG\'s app; As LG has it puts the 
 step('Guide opens an input through its key action, and goes back to LG\'s with the inputs it passes on', function (next) {
   set('guide', 'open', 'com.webos.app.hdmi2', function () {
     assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], { action: 'launch', id: 'com.webos.app.hdmi2' });
-    assert.strictEqual(tv.mappingWrites, 3);
+    assert.strictEqual(tv.mappingWrites, 5, 'a button set writes the list twice, nudged and then as it is');
     set('guide', 'nothing', '', function () {
       assert.deepEqual(tv.configs['com.webos.keyaction.tvGuide'], { action: 'ignore', accept: true });
       set('guide', 'lg', '', function () {

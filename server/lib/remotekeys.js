@@ -1992,7 +1992,8 @@ function applyNativeNow(cb, mapOverride, refresh) {
  * mapping_info still said Nothing, until the key was changed and changed back
  * (#1671). So the list is written twice: each button Glasshouse holds with its
  * launch_param changed, then as it should be, both changes the library is told
- * of. A button set to Nothing stays off in both. The list as first written, or
+ * of. A button set to Nothing stays off in both. The same is done when a
+ * button is set. The list as first written, or
  * null where Glasshouse holds none of its buttons.
  */
 function nudgedList(list, lg) {
@@ -2038,7 +2039,13 @@ function applyNativeMap(cb, map, refresh) {
       });
     });
     if (listChanged) settings[MAPPING_KEY] = nextList;
-    var nudged = refresh && !listChanged ? nudgedList(nextList, lg) : null;
+    // A button just set here is nudged too: on a C6 (webOS 11.1) a Netflix
+    // button set to Home Assistant board still opened Netflix after the one
+    // write that switched its entry off, the library acting on the list it had.
+    // Not for LG writing its list back, which is answered with one write.
+    var justSet = nudgeOnSet;
+    nudgeOnSet = false;
+    var nudged = refresh && !listChanged || justSet && listChanged ? nudgedList(nextList, lg) : null;
     Object.keys(NATIVE_SETTINGS).forEach(function (key) {
       var name = NATIVE_SETTINGS[key];
       if (!tv.settings || !tv.settings[name]) return;
@@ -3310,7 +3317,11 @@ function setOfferedKey(def, action, id, kind, cb) {
   });
 }
 
+// Set by save(), for applyNativeMap to write a changed list twice (nudgedList).
+var nudgeOnSet = false;
+
 function save(map, cb, home, starting) {
+  nudgeOnSet = true;
   try {
     writeMap(map, home === undefined ? readHome() : home, starting === undefined ? readStarting() : starting);
   } catch (e) {
