@@ -175,7 +175,7 @@ function isBrightnessAction(id) {
 var PICCAP_TOGGLE = 'action:piccap';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === BOARD_CARD || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -212,6 +212,12 @@ var SIGNAL_INFO_APP = 'com.webos.app.tvhotkey';
  * Home Assistant is set up.
  */
 var HA_VOICE = 'action:haVoice';
+/*
+ * Home Assistant's board: the input bar's app shows, in the bottom right
+ * corner for a few seconds, the board Home Assistant last sent to
+ * command/homeBoard, such as today's matches. Offered where MQTT is on.
+ */
+var BOARD_CARD = 'action:board';
 /*
  * An add-on (lib/addons): ADDON_PREFIX and its id, or its id, a colon and one
  * of the actions its addon.json declares. The filter launches the add-on's
@@ -961,7 +967,7 @@ function levelBarShown() {
 function needsBarApp(id) {
   return id === INPUT_BAR || (isBrightnessAction(id) && levelBarShown() && barAvailable()) ||
     // webOS 4's filter cannot draw the voice card, so the bar's app does (lib/voicecard).
-    (id === HA_VOICE && webosMajor === 4);
+    (id === HA_VOICE && webosMajor === 4) || id === BOARD_CARD;
 }
 
 /*
@@ -1446,6 +1452,11 @@ function filterSource() {
     // webOS 4 uses Glasshouse Home's standalone app, named by the server, as
     // the Home key may open Glasshouse Bar or LG's Home instead.
     '                applicationManager.launch(glasshouseGuideApp || glasshouseKeyIds[Qt.Key_Super_L] || ' + JSON.stringify(HOME_APP) + ', JSON.stringify({ "activateType": "home", "launchType": "homeKey", "glasshouse": "guide" }));',
+    '            }',
+    '        } else if (id === ' + JSON.stringify(BOARD_CARD) + ') {',
+    '            if (pressed && !autoRepeat) {',
+    '                console.info("glasshouse keyfilter: key", key, "shows Home Assistant\'s board");',
+    '                applicationManager.launch(' + JSON.stringify(INPUT_BAR) + ', JSON.stringify({ "glasshouse": "board" }));',
     '            }',
     '        } else if (id === ' + JSON.stringify(SIGNAL_INFO_ACTION) + ') {',
     '            if (pressed && !autoRepeat) {',
@@ -2472,12 +2483,20 @@ function buttonPressed(button) {
   if (!id || !lunaFn) return;
   if (id === SCREEN_OFF) return screenOffFromPress(button);
   if (id === PICCAP_TOGGLE) return togglePiccapFromPress();
+  if (id === BOARD_CARD) return showBoardCard(button);
   if (Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id)) {
     if (homeAdjustPress(button, BRIGHTNESS_DELTAS[id])) return;
     return stepBrightness(BRIGHTNESS_DELTAS[id] * brightnessStep());
   }
   lunaFn('com.webos.applicationManager/launch', { id: id }, function (r) {
     if (!(r && r.returnValue)) console.log('remotekeys: ' + button + ' could not open ' + id);
+  });
+}
+
+// Home Assistant's board in the input bar's app, for a button answered from the log (webOS 11).
+function showBoardCard(button) {
+  lunaFn('com.webos.applicationManager/launch', { id: INPUT_BAR, params: { glasshouse: 'board' } }, function (r) {
+    if (!(r && r.returnValue)) console.log('remotekeys: ' + button + ' could not show the board');
   });
 }
 
@@ -2837,6 +2856,7 @@ function actionChoices() {
   if (signalInfoFn()) out.push({ id: SIGNAL_INFO_ACTION, title: msg('srv.remoteKeys.signalInfoAction', 'LG signal info (VRR, HDMI)'), kind: 'action' });
   if (homeGuideOn()) out.push({ id: HOME_GUIDE, title: msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide'), kind: 'action' });
   if (haVoiceAvailableFn()) out.push({ id: HA_VOICE, title: msg('srv.remoteKeys.haVoice', 'Home Assistant voice'), kind: 'action' });
+  if (homeAssistantOn()) out.push({ id: BOARD_CARD, title: msg('srv.remoteKeys.board', 'Home Assistant board'), kind: 'action' });
   return out;
 }
 
@@ -2848,6 +2868,7 @@ function loggedActionChoices() {
     { id: BRIGHTNESS_DOWN, title: msg('srv.remoteKeys.brightnessDown', 'Brightness down'), kind: 'action' }
   ];
   if (piccapOn()) out.push({ id: PICCAP_TOGGLE, title: msg('srv.remoteKeys.piccap', 'Ambient light'), kind: 'action' });
+  if (homeAssistantOn()) out.push({ id: BOARD_CARD, title: msg('srv.remoteKeys.board', 'Home Assistant board'), kind: 'action' });
   return out;
 }
 
@@ -3080,6 +3101,7 @@ function describeKeys(keys, inChain, cb, native) {
       titles[HOME_ASSISTANT] = msg('srv.remoteKeys.homeAssistant', 'Home Assistant');
       titles[HOME_GUIDE] = msg('srv.remoteKeys.homeGuide', 'Glasshouse IPTV guide');
       titles[HA_VOICE] = msg('srv.remoteKeys.haVoice', 'Home Assistant voice');
+      titles[BOARD_CARD] = msg('srv.remoteKeys.board', 'Home Assistant board');
       titles[INPUT_BAR] = msg('srv.remoteKeys.inputBar', 'Input bar');
       titles[PICCAP_TOGGLE] = msg('srv.remoteKeys.piccap', 'Ambient light');
       var addons = addonChoices(false);
@@ -3244,7 +3266,7 @@ function setOfferedKey(def, action, id, kind, cb) {
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
-      var wantsBar = id === INPUT_BAR || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
+      var wantsBar = id === INPUT_BAR || id === BOARD_CARD || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
       function store() {
         map[def.key] = id;
         save(map, function (r) {
@@ -3728,6 +3750,7 @@ module.exports = {
   haVoiceKeyable: haVoiceKeyable,
   keyAction: keyAction,
   HA_VOICE: HA_VOICE,
+  BOARD_CARD: BOARD_CARD,
   setVolumeHdrDim: setVolumeHdrDim,
   volumeDisplayOn: volumeDisplayOn,
   speakerBarOn: speakerBarOn,

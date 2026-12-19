@@ -527,6 +527,27 @@ action:
         {{ {'title': 'Football today', 'minutes': 30, 'lines': ns.lines} | to_json }}
 ```
 
+A remote key set to **Home Assistant board** on the Remote tab shows the same board in the bottom right corner over whatever is on screen, for a few seconds, whether or not Glasshouse Home shows it. A label of the form `League · Arsenal 2–1 Chelsea` is grouped under `League`, a score in it is set between the teams, and a value that is a minute, `67'`, or `HT` is marked as a match going on.
+
+To show a card at once without a key, such as a goal, send the same format to `<topicPrefix>/command/boardCard`, with `seconds` (3 to 30) and `"goal"`: `"home"` or `"away"` has the scoring side's number blink and its team in the accent colour, `true` the whole score. It does not replace the board. It needs controls on, as it opens the input bar's app.
+
+Two blueprints build these from league scoreboards. Each league is a sensor whose `events` attribute holds the league's matches as ESPN's scoreboard lists them, such as a REST sensor of it, so the choice of source, and its terms, are yours:
+
+```yaml
+sensor:
+  - platform: rest
+    name: Premier League
+    resource: https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard
+    scan_interval: 60
+    value_template: "{{ value_json.events | length }}"
+    json_attributes: [events]
+```
+
+`eng.1` is the Premier League; `uefa.champions`, `esp.1` and `swe.1` are the Champions League, La Liga and Allsvenskan.
+
+- [Football board on the TV](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Frorygallagher2024%2Fglasshouse%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Ffootball-board.yaml) sends today's matches in the leagues picked, optionally only those of some teams, to the board when one changes and every ten minutes.
+- [Goals on the TV](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Frorygallagher2024%2Fglasshouse%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fglasshouse%2Fgoal-on-tv.yaml) shows each goal in the leagues and teams picked as a card, with the score, the minute and the scorer. Switching the automation off stops them.
+
 ### 10. A doorbell camera on the TV
 To see who is at the door, send the doorbell's camera to `<topicPrefix>/command/haCamera`. A card slides into a corner over whatever is playing, with the camera's live picture, a title and message under it (beside it in a compact card), and up to four buttons. It closes by itself after `timeout` seconds, or when a button or Back is pressed; without buttons, OK closes it too. A card with a picture and buttons also has a round arrow button before them, which starts its `timeout` again to keep watching, without an answer to Home Assistant; `'extend': false` leaves it out. It needs the [Home Assistant API](#configuring-the-home-assistant-api) set up, since Glasshouse fetches the picture from Home Assistant with the token saved there. The camera app is put on the TV the first time a card is sent, which takes a few seconds.
 

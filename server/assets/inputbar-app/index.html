@@ -129,6 +129,52 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .vend #vheard{margin-top:22px;font-size:34px;color:#b8b8bc}
 #vreply{margin:18px auto 0;max-width:1560px;font-size:46px;line-height:1.25;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7);
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;overflow:hidden}
+/*
+ * Home Assistant's board (a remote key set to it, lib/remotekeys): a dark
+ * card in the bottom right corner, as the Now playing card over the screen
+ * saver, fading in for a few seconds. A label of "Group · text", as an
+ * automation can send each league's matches, is grouped under its group; a
+ * score in the text, "Arsenal 2–1 Chelsea", gets the teams either side; a
+ * value that is a minute, 67', is a match going on.
+ */
+#board{position:absolute;right:65px;bottom:65px;width:620px;max-width:880px;padding:22px 26px 24px;border-radius:19px;
+  background:rgba(22,22,24,.88);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px rgba(0,0,0,.45);
+  font-family:'Manrope',sans-serif;color:#f4f4f6;opacity:0;-webkit-transform:translateY(22px);transform:translateY(22px);
+  -webkit-transition:opacity .9s cubic-bezier(.2,.7,.2,1),-webkit-transform .9s cubic-bezier(.2,.7,.2,1);
+  transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.bon #board{opacity:1;-webkit-transform:none;transform:none}
+.boff #board{opacity:0;-webkit-transform:translateY(-8px);transform:translateY(-8px);-webkit-transition-duration:1.2s;transition-duration:1.2s}
+#btitle{font-size:26px;font-weight:600;color:#f4f4f6;margin-bottom:6px}
+#brows .bs.bdash{background:none;color:#a9a9b1;font-weight:400}
+#brows .bg{font-size:18px;font-weight:700;color:#e9ad55;letter-spacing:.04em;margin:14px 0 2px}
+#brows .bg:first-child{margin-top:4px}
+#brows .br{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:7px 0;font-size:24px;line-height:1.25}
+#brows .br+.br{border-top:1px solid rgba(255,255,255,.06)}
+#brows .bl{-webkit-flex:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#brows .bh,#brows .ba{-webkit-flex:1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#brows .bh{text-align:right}
+#brows .bs{-webkit-flex:none;flex:none;margin:0 12px;min-width:74px;padding:2px 10px;border-radius:8px;text-align:center;font-weight:700;background:rgba(255,255,255,.08)}
+#brows .bv{-webkit-flex:none;flex:none;margin-left:16px;min-width:64px;text-align:right;font-size:20px;color:#a9a9b1;white-space:nowrap}
+#brows .live .bv{color:#4cd07d}
+#brows .live .bv:before{content:'';display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#4cd07d;vertical-align:middle;
+  -webkit-animation:blive 1.4s ease-in-out infinite;animation:blive 1.4s ease-in-out infinite}
+@-webkit-keyframes blive{50%{opacity:.25}}
+@keyframes blive{50%{opacity:.25}}
+#brows .bmore,#brows .bempty{font-size:20px;color:#a9a9b1;padding-top:8px}
+/* A goal pushed from Home Assistant: the scoring side's number and team in the
+   accent colour, the number blinking a few times; the whole score where the
+   side is not given. */
+#brows .bs b{font-weight:700;display:inline-block}
+.bgoal #brows .bs{background:#e9ad55;color:#1a1408;-webkit-animation:bgoal 1.2s ease-out 2;animation:bgoal 1.2s ease-out 2}
+.bgoalh #brows .bs .bsh,.bgoala #brows .bs .bsa{color:#e9ad55;-webkit-animation:bblink .7s ease-in-out 5;animation:bblink .7s ease-in-out 5}
+.bgoalh #brows .bh,.bgoala #brows .ba{color:#e9ad55;font-weight:600}
+@-webkit-keyframes bgoal{50%{-webkit-transform:scale(1.12)}}
+@keyframes bgoal{50%{transform:scale(1.12)}}
+@-webkit-keyframes bblink{50%{opacity:.15;-webkit-transform:scale(1.25)}}
+@keyframes bblink{50%{opacity:.15;transform:scale(1.25)}}
+#bbar{height:3px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:16px;overflow:hidden}
+#bleft{height:100%;width:100%;background:rgba(255,255,255,.35)}
+.bon #bleft{width:0;-webkit-transition:width linear;transition:width linear}
 </style>
 </head>
 <body>
@@ -136,6 +182,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 <div id="bar"><div id="tiles"></div></div>
 <div id="osdv"><div class="vico"><svg viewBox="0 0 36 36" fill="none" stroke="#e6e5e5" stroke-width="4"><circle cx="18" cy="18" r="6.6"/><path d="M18 6.4V0.2M18 29.6v6.2M6.4 18H0.2M29.6 18h6.2M26.2 9.8l4.4-4.4M9.8 9.8L5.4 5.4M26.2 26.2l4.4 4.4M9.8 26.2l-4.4 4.4"/></svg></div><div class="vnum" id="vnum"></div><div class="vcol"><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M12 3.5v17M3.5 12h17"/></svg></div><div class="vtrack"><div class="vfill" id="vfill"></div></div><div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#e5e9eb" stroke-width="3.8" stroke-linecap="round"><path d="M3.5 12h17"/></svg></div></div></div>
 <div id="osd"><div class="oico"><svg class="ovol" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19h7l10-8v26l-10-8H8z" fill="#fff"/><path class="owave" d="M31 18a9 9 0 0 1 0 12M35.5 13a16 16 0 0 1 0 22"/><path class="omute" d="M31 19l10 10M41 19l-10 10"/></svg><svg class="osun" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8" fill="#fff" stroke="none"/><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.6 10.6l4.2 4.2M33.2 33.2l4.2 4.2M10.6 37.4l4.2-4.2M33.2 14.8l4.2-4.2"/></svg></div><div class="otrack"><div class="ofill" id="ofill"></div></div><div class="onum" id="onum"></div></div>
+<div id="board"><div id="btitle"></div><div id="brows"></div><div id="bbar"><div id="bleft"></div></div></div>
 <div id="vshade"></div><div id="voice"><div id="vcap"><span id="vbadge"><svg class="vmic" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="12" y="3" width="12" height="20" rx="6" fill="#fff" stroke="none"/><path d="M7 17a11 11 0 0 0 22 0M18 28v5"/></svg><svg class="vtick" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 19l7 7 13-15"/></svg><svg class="vbang" viewBox="0 0 36 36" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M18 7v14"/><circle cx="18" cy="28" r="1.5" fill="#fff"/></svg></span><span id="vbars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="vword"></span></div><div id="vheard"></div><div id="vreply"></div></div>
 <script>
 /*
@@ -524,8 +571,109 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
       });
     }, VOICE_POLL_MS);
   }
+  /*
+   * Home Assistant's board, opened by a launch carrying { glasshouse: 'board' }
+   * (a remote key set to it). It reads the board once from the server, shows
+   * up to BOARD_MAX lines for BOARD_MS, longer with more lines, and closes. A
+   * second press while it is up closes it.
+   */
+  var BOARD_MAX = 10;
+  var bOpen = false, bTimer = null;
+  var LIVE = /^\d+(\+\d+)?['\u2019\u2032]$|^(HT|Halvtid|Halftime)$/i;
+  var SCORE = /^(.*\S)\s+(\d+\s*[\u2013\u2014-]\s*\d+)\s+(\S.*)$/;
+  // A match not started, "Liverpool – Spurs": the teams either side, as with a score.
+  var PAIR = /^(.*\S)\s+[\u2013\u2014]\s+(\S.*)$/;
+  function boardRow(text, value) {
+    var row = document.createElement('div');
+    row.className = 'br' + (LIVE.test(value) ? ' live' : '');
+    var m = SCORE.exec(text);
+    function cell(cls, t) { var el = document.createElement('span'); el.className = cls; el.textContent = t; row.appendChild(el); }
+    var pair = m ? null : PAIR.exec(text);
+    if (m) {
+      cell('bh', m[1]);
+      // The score as its two numbers, so a goal's can be marked on its side.
+      var nums = m[2].split(/\s*[\u2013\u2014-]\s*/), pill = document.createElement('span');
+      pill.className = 'bs';
+      pill.innerHTML = '<b class="bsh"></b>\u2013<b class="bsa"></b>';
+      pill.firstChild.textContent = nums[0];
+      pill.lastChild.textContent = nums[1];
+      row.appendChild(pill);
+      cell('ba', m[3]);
+    }
+    else if (pair) { cell('bh', pair[1]); cell('bs bdash', '\u2013'); cell('ba', pair[2]); }
+    else cell('bl', text);
+    if (value) cell('bv', value);
+    return row;
+  }
+  function boardDraw(j) {
+    var rows = $('brows');
+    rows.innerHTML = '';
+    var b = j && j.board, labels = (j && j.labels) || {};
+    $('btitle').textContent = (b && b.title) || labels.title || '';
+    $('board').className = !b || !b.goal ? '' : b.goal === 'home' ? 'bgoalh' : b.goal === 'away' ? 'bgoala' : 'bgoal';
+    var lines = (b && b.lines) || [];
+    if (!lines.length) {
+      var empty = document.createElement('div');
+      empty.className = 'bempty';
+      empty.textContent = labels.empty || '';
+      rows.appendChild(empty);
+    }
+    var group = null;
+    for (var i = 0; i < lines.length && i < BOARD_MAX; i++) {
+      var label = String(lines[i].label || ''), at = label.indexOf(' \u00b7 ');
+      var g = at > 0 ? label.slice(0, at) : null;
+      if (g !== null && g !== group) {
+        var head = document.createElement('div');
+        head.className = 'bg';
+        head.textContent = g;
+        rows.appendChild(head);
+      }
+      group = g;
+      rows.appendChild(boardRow(at > 0 ? label.slice(at + 3) : label, String(lines[i].value || '')));
+    }
+    if (lines.length > BOARD_MAX) {
+      var more = document.createElement('div');
+      more.className = 'bmore';
+      more.textContent = '+' + (lines.length - BOARD_MAX);
+      rows.appendChild(more);
+    }
+    return Math.min(lines.length, BOARD_MAX);
+  }
+  function boardClose() {
+    clearTimeout(bTimer);
+    if (!bOpen) return;
+    bOpen = false;
+    document.body.className = 'boff';
+    clearTimeout(osdCloseTimer);
+    osdCloseTimer = setTimeout(function () { document.body.className = ''; window.close(); }, 1300);
+  }
+  function boardShow(pushed) {
+    // A press closes the board; a card pushed while one is up takes its place.
+    if (bOpen && !pushed) return boardClose();
+    clearTimeout(switchTimer);
+    clearTimeout(idle);
+    clearTimeout(osdCloseTimer);
+    closing = false;
+    bOpen = true;
+    getJson(BASE + '/api/board/card' + (pushed ? '?pushed=1' : ''), function (j) {
+      if (!bOpen) return;
+      if (pushed && !(j && j.board)) return boardClose();
+      var n = boardDraw(j);
+      var ms = j && j.board && j.board.seconds ? j.board.seconds * 1000 : 6000 + 600 * n;
+      $('bleft').style.webkitTransitionDuration = $('bleft').style.transitionDuration = (ms / 1000) + 's';
+      document.body.className = '';
+      setTimeout(function () { if (bOpen) document.body.className = 'bon'; }, 30);
+      clearTimeout(bTimer);
+      bTimer = setTimeout(boardClose, ms);
+    });
+  }
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
+    // The board takes no keys but Back, which closes it.
+    if (bOpen) {
+      if (k === KEY.back || k === KEY.backspace) { boardClose(); e.preventDefault(); }
+      return;
+    }
     // The voice card takes no keys: Back closes it, the rest are left alone.
     if (vOpen) {
       if (k === KEY.back || k === KEY.backspace) voiceClose();
@@ -685,6 +833,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var p = launchParamsNow(e);
     if (p.glasshouse === 'osd') { idleUntilOpened = false; return osdShow(p); }
     if (p.glasshouse === 'voice') { idleUntilOpened = false; return voiceShow(); }
+    if (p.glasshouse === 'board') { idleUntilOpened = false; return boardShow(!!p.pushed); }
     // The Input key pressed while the level bar is up: the level bar goes, the input bar opens.
     clearTimeout(osdCloseTimer);
     if (osdOpen) {
@@ -705,6 +854,9 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   } else if (firstParams.glasshouse === 'voice') {
     idleUntilOpened = false;
     voiceShow();
+  } else if (firstParams.glasshouse === 'board') {
+    idleUntilOpened = false;
+    boardShow(!!firstParams.pushed);
   } else if (idleUntilOpened) {
     // Only the icons, so the first open draws at once.
     var icons = document.createElement('script');

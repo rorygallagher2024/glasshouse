@@ -1,0 +1,107 @@
+blueprint:
+  name: Football board on the TV (Glasshouse)
+  description: >-
+    Sends today's matches in the leagues you pick to Glasshouse's Home
+    Assistant board: shown on Glasshouse Home, and in the corner over
+    whatever is on screen when a remote key set to Home Assistant board is
+    pressed. Each league is a sensor whose `events` attribute holds the
+    league's scoreboard, such as a REST sensor of it; Glasshouse fetches
+    nothing itself. Leave Teams empty for every match in those leagues.
+
+
+    Needs Glasshouse's MQTT connection to Home Assistant.
+  domain: automation
+  source_url: https://github.com/rorygallagher2024/glasshouse/blob/main/blueprints/automation/glasshouse/football-board.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    leagues:
+      name: Leagues
+      description: One sensor per league, each with the scoreboard's matches in its `events` attribute.
+      selector:
+        entity:
+          domain: sensor
+          multiple: true
+    teams:
+      name: Teams
+      description: Only matches with one of these teams, separated by commas, such as "Arsenal, Malmö". Empty for all.
+      default: ""
+      selector:
+        text: {}
+    strip:
+      name: Taken out of the league names
+      description: Text removed from each sensor's name to give the league's, such as "Football ".
+      default: ""
+      selector:
+        text: {}
+    title:
+      name: Title
+      default: Football today
+      selector:
+        text: {}
+    none_text:
+      name: When there are no matches
+      default: No matches today
+      selector:
+        text: {}
+    topic_prefix:
+      name: Topic prefix
+      description: The TV's MQTT topic prefix, as on Glasshouse's Home Assistant tab.
+      default: lgtv
+      selector:
+        text: {}
+
+variables:
+  leagues: !input leagues
+  teams_text: !input teams
+  strip: !input strip
+  title: !input title
+  none_text: !input none_text
+  topic_prefix: !input topic_prefix
+
+triggers:
+  - trigger: state
+    entity_id: !input leagues
+  - trigger: time_pattern
+    minutes: "/10"
+  - trigger: homeassistant
+    event: start
+
+actions:
+  - delay:
+      seconds: 3
+  - action: mqtt.publish
+    data:
+      topic: "{{ topic_prefix }}/command/homeBoard"
+      payload: >-
+        {% set teams = teams_text | lower | regex_replace('\s*,\s*', ',') | trim(',') %}
+        {% set teams = teams.split(',') | reject('eq', '') | list if teams else [] %}
+        {% set ns = namespace(lines=[]) %}
+        {% for s in leagues %}
+          {% set league = (state_attr(s, 'friendly_name') or s) | replace(strip, '') | trim %}
+          {% for e in state_attr(s, 'events') or [] %}
+            {% set c = e.competitions[0] %}
+            {% set h = c.competitors | selectattr('homeAway', 'eq', 'home') | first %}
+            {% set a = c.competitors | selectattr('homeAway', 'eq', 'away') | first %}
+            {% set names = [h.team.displayName, h.team.shortDisplayName, a.team.displayName, a.team.shortDisplayName] | join(' ') | lower %}
+            {% set keep = namespace(v=(teams | length == 0)) %}
+            {% for t in teams %}{% if t in names %}{% set keep.v = true %}{% endif %}{% endfor %}
+            {% if keep.v and (as_datetime(e.date) | as_local).date() == now().date() %}
+              {% set st = c.status.type %}
+              {% if st.state == 'pre' %}
+                {% set label = h.team.shortDisplayName ~ ' – ' ~ a.team.shortDisplayName %}
+                {% set value = 'Postponed' if 'POSTPONED' in st.name else (as_datetime(e.date) | as_local).strftime('%H:%M') %}
+              {% else %}
+                {% set label = h.team.shortDisplayName ~ ' ' ~ h.score ~ '–' ~ a.score ~ ' ' ~ a.team.shortDisplayName %}
+                {% set value = 'FT' if st.state == 'post' else ('HT' if st.name == 'STATUS_HALFTIME' else c.status.displayClock) %}
+              {% endif %}
+              {% set ns.lines = ns.lines + [{'label': league ~ ' · ' ~ label, 'value': value}] %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+        {% if not ns.lines %}{% set ns.lines = [{'label': none_text, 'value': ''}] %}{% endif %}
+        {{ {'title': title, 'minutes': 30, 'lines': ns.lines[:20]} | to_json }}
+
+mode: queued
+max: 2
+max_exceeded: silent

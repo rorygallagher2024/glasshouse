@@ -2822,6 +2822,41 @@ function currentBoard() {
   return null;
 }
 
+/*
+ * A card Home Assistant pushes to show at once (command/boardCard), such as a
+ * goal: the board's format, shown once over whatever is on screen and not
+ * kept as the board. Read by the card within CARD_PUSH_MS of the push.
+ */
+var CARD_PUSH_MS = 30000;
+var cardPush = null;
+function setBoardCard(raw) {
+  var text = String(raw == null ? '' : raw).trim();
+  var parsed = null;
+  try { parsed = JSON.parse(text); } catch (e) { return false; }
+  var lines = homeInfoLines(parsed && !isArray(parsed) ? parsed.lines : parsed, HOME_BOARD_MAX, HOME_BOARD_LABEL_MAX);
+  if (!lines) return false;
+  var title = parsed && !isArray(parsed) ? homeInfoText(parsed.title, HOME_BOARD_TITLE_MAX) : '';
+  if (!title && !lines.length) return false;
+  var seconds = parsed && !isArray(parsed) && typeof parsed.seconds === 'number' ? Math.max(3, Math.min(30, parsed.seconds)) : 0;
+  cardPush = { title: title, lines: lines, seconds: seconds, goal: parsed && (parsed.goal === 'home' || parsed.goal === 'away') ? parsed.goal : !!(parsed && parsed.goal === true), at: nowMs() };
+  return true;
+}
+
+/*
+ * The board for the card a remote key shows (lib/remotekeys, the input bar's
+ * app): the last one Home Assistant sent while fresh, whether or not Home
+ * shows it.
+ */
+function boardCard(pushed) {
+  if (pushed) {
+    if (!cardPush || nowMs() - cardPush.at > CARD_PUSH_MS) return null;
+    return { title: cardPush.title, lines: cardPush.lines, seconds: cardPush.seconds || undefined, goal: cardPush.goal || undefined };
+  }
+  if (!homeBoard || !mqttOnFn()) return null;
+  if (homeBoard.until && nowMs() > homeBoard.until) { homeBoard = null; return null; }
+  return { title: homeBoard.title, lines: homeBoard.lines };
+}
+
 function info(cb) {
   refreshEntityInfo();
   refreshNews();
@@ -5912,6 +5947,8 @@ module.exports = {
   setHomeInfo: setHomeInfo,
   setHomeBoard: setHomeBoard,
   info: info,
+  boardCard: boardCard,
+  setBoardCard: setBoardCard,
   weatherPlaces: weatherPlaces,
   weather: weather,
   open: open,

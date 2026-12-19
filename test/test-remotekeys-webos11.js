@@ -113,6 +113,7 @@ function luna(uri, params, cb) {
     r.apps = APPS;
   } else if (uri === 'com.webos.applicationManager/launch') {
     launched.push(params.id);
+    launchParams.push(params.params || null);
   } else if (uri === 'com.webos.notification/disable' || uri === 'com.webos.notification/enable') {
     toasts.push(uri.split('/')[1]);
   } else if (uri === 'com.webos.applicationManager/getAppInfo') {
@@ -224,6 +225,7 @@ Subscription.prototype.stop = function () { this.running = false; };
 function liveSubs() { return subs.filter(function (x) { return x.running; }); }
 
 // No KeyFilters directory, as on the TV.
+var launchParams = [];
 var initOpts = { luna: luna, subscription: Subscription, services: servicesMock, messagesPath: LOG, reapplyDelayMs: 5, muteToastsMs: 100, powerRechecksMs: [30, 120], inputNames: { hdmi2: 'Apple TV' }, stateDir: stateDir, filtersDir: path.join(dir, 'KeyFilters') };
 rk.init(initOpts);
 
@@ -1222,6 +1224,36 @@ step('the JavaScript filter leaves out the keys only webOS 11 offers, and has ?,
   assert.ok(src.indexOf('codes["screenremote"] = WebOS.Key_webOS_ScreenRemote') !== -1);
   assert.ok(src.indexOf('codes["homehub"] = Qt.Key_Video') !== -1);
   next();
+});
+
+step('Home Assistant board: offered with MQTT on a streaming button, which a press shows from the log', function (next) {
+  freshTv();
+  var barApp = [];
+  var opts = {};
+  Object.keys(initOpts).forEach(function (k) { opts[k] = initOpts[k]; });
+  opts.inputBarApp = function (action, cb) { barApp.push(action); cb({ ok: true }); };
+  opts.homeAssistant = function () { return true; };
+  rk.init(opts);
+  rk.getRemoteKeys(function (r) {
+    assert.ok(r.choices.some(function (c) { return c.id === 'action:board' && c.kind === 'action'; }), 'offered with MQTT on');
+    set('netflix', 'open', 'action:board', function () { afterWatching(function () {
+      assert.deepEqual(barApp, ['install'], 'the input bar\'s app goes on first');
+      launched = [];
+      launchParams = [];
+      logLine(NETFLIX_LINE);
+      until(function () { return launched.length > 0; }, 2000, function () {
+        assert.deepEqual(launched, ['com.tvweb.inputbar']);
+        assert.deepEqual(launchParams, [{ glasshouse: 'board' }]);
+        set('netflix', 'lg', '', function () {
+          rk.init(initOpts);
+          rk.getRemoteKeys(function (off) {
+            assert.ok(!off.choices.some(function (c) { return c.id === 'action:board'; }), 'not offered without MQTT');
+            next();
+          });
+        });
+      });
+    }); });
+  });
 });
 
 step('the AI and Alexa buttons can open the input bar, which a press launches', function (next) {

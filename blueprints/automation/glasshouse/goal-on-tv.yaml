@@ -1,0 +1,122 @@
+blueprint:
+  name: Goals on the TV (Glasshouse)
+  description: >-
+    Shows a goal in the corner of an LG TV running Glasshouse, over whatever
+    is on screen, with the score, the minute and who scored, for the leagues
+    and teams you pick. Each league is a sensor whose `events` attribute holds
+    the league's scoreboard, such as a REST sensor of it; Glasshouse fetches
+    nothing itself. Switch the automation off for no goals at all.
+
+
+    Needs Glasshouse's MQTT connection to Home Assistant, with controls on.
+  domain: automation
+  source_url: https://github.com/rorygallagher2024/glasshouse/blob/main/blueprints/automation/glasshouse/goal-on-tv.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    leagues:
+      name: Leagues
+      description: One sensor per league, each with the scoreboard's matches in its `events` attribute.
+      selector:
+        entity:
+          domain: sensor
+          multiple: true
+    teams:
+      name: Teams
+      description: Only goals in matches with one of these teams, separated by commas, such as "Arsenal, Malmö". Empty for every goal in those leagues.
+      default: ""
+      selector:
+        text: {}
+    strip:
+      name: Taken out of the league names
+      description: Text removed from each sensor's name to give the league's, such as "Football ".
+      default: ""
+      selector:
+        text: {}
+    goal_text:
+      name: Title
+      description: Shown before the scoring team's name.
+      default: Goal
+      selector:
+        text: {}
+    seconds:
+      name: Seconds on screen
+      default: 10
+      selector:
+        number:
+          min: 3
+          max: 30
+          unit_of_measurement: s
+    topic_prefix:
+      name: Topic prefix
+      description: The TV's MQTT topic prefix, as on Glasshouse's Home Assistant tab.
+      default: lgtv
+      selector:
+        text: {}
+
+variables:
+  teams_text: !input teams
+  strip: !input strip
+  goal_text: !input goal_text
+  seconds: !input seconds
+  topic_prefix: !input topic_prefix
+
+triggers:
+  - trigger: state
+    entity_id: !input leagues
+    attribute: events
+
+conditions:
+  - condition: template
+    value_template: "{{ trigger.from_state is not none and trigger.to_state is not none }}"
+
+actions:
+  - variables:
+      cards: >-
+        {% set teams = teams_text | lower | regex_replace('\s*,\s*', ',') | trim(',') %}
+        {% set teams = teams.split(',') | reject('eq', '') | list if teams else [] %}
+        {% set league = (trigger.to_state.attributes.friendly_name or trigger.entity_id) | replace(strip, '') | trim %}
+        {% set old = trigger.from_state.attributes.events or [] %}
+        {% set ns = namespace(out=[]) %}
+        {% for e in trigger.to_state.attributes.events or [] %}
+          {% set before = old | selectattr('id', 'eq', e.id) | list %}
+          {% if before %}
+            {% set c = e.competitions[0] %}
+            {% set pc = before[0].competitions[0] %}
+            {% set h = c.competitors | selectattr('homeAway', 'eq', 'home') | first %}
+            {% set a = c.competitors | selectattr('homeAway', 'eq', 'away') | first %}
+            {% set ph = pc.competitors | selectattr('homeAway', 'eq', 'home') | first %}
+            {% set pa = pc.competitors | selectattr('homeAway', 'eq', 'away') | first %}
+            {% if (h.score | int(0)) + (a.score | int(0)) > (ph.score | int(0)) + (pa.score | int(0)) %}
+              {% set names = [h.team.displayName, h.team.shortDisplayName, a.team.displayName, a.team.shortDisplayName] | join(' ') | lower %}
+              {% set keep = namespace(v=(teams | length == 0)) %}
+              {% for t in teams %}{% if t in names %}{% set keep.v = true %}{% endif %}{% endfor %}
+              {% if keep.v %}
+                {% set plays = (c.details or []) | selectattr('scoringPlay', 'eq', true) | list %}
+                {% set p = plays | last if plays else none %}
+                {% set scorer = p.athletesInvolved[0].displayName if p and p.athletesInvolved else '' %}
+                {% set kind = p.type.text | replace('Goal - ', '') if p and p.type and p.type.text != 'Goal' else '' %}
+                {% set minute = p.clock.displayValue if p and p.clock else c.status.displayClock %}
+                {% set side = 'home' if (h.score | int(0)) > (ph.score | int(0)) else 'away' %}
+                {% set team = h.team.shortDisplayName if side == 'home' else a.team.shortDisplayName %}
+                {% set lines = [{'label': league ~ ' · ' ~ h.team.shortDisplayName ~ ' ' ~ h.score ~ '–' ~ a.score ~ ' ' ~ a.team.shortDisplayName, 'value': minute}] %}
+                {% if scorer %}{% set lines = lines + [{'label': scorer ~ (' (' ~ kind ~ ')' if kind else ''), 'value': ''}] %}{% endif %}
+                {% set ns.out = ns.out + [{'title': goal_text ~ ' · ' ~ team, 'seconds': seconds, 'goal': side, 'lines': lines}] %}
+              {% endif %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.out }}
+  - repeat:
+      for_each: "{{ cards }}"
+      sequence:
+        - action: mqtt.publish
+          data:
+            topic: "{{ topic_prefix }}/command/boardCard"
+            payload: "{{ repeat.item | to_json }}"
+        - delay:
+            seconds: "{{ seconds + 2 }}"
+
+mode: queued
+max: 5
+max_exceeded: silent

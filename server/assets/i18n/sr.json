@@ -16194,6 +16194,18 @@
     "text": "Home Assistant glasovni asistent",
     "from": "Home Assistant voice"
   },
+  "srv.remoteKeys.board": {
+    "text": "Home Assistant tabla",
+    "from": "Home Assistant board"
+  },
+  "srv.board.title": {
+    "text": "Home Assistant",
+    "from": "Home Assistant"
+  },
+  "srv.board.empty": {
+    "text": "Još ništa iz Home Assistant-a. Automatizacija šalje tablu na command/homeBoard.",
+    "from": "Nothing from Home Assistant yet. An automation sends the board to command/homeBoard."
+  },
   "srv.remoteKeys.homeAssistant": {
     "text": "Home Assistant",
     "from": "Home Assistant"

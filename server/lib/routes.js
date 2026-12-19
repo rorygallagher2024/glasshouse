@@ -3783,6 +3783,18 @@ function handleRequest(req, res) {
     });
   }
   // The voice card's state, for the input bar's app that draws it where the key filter cannot (webOS 4).
+  // Home Assistant's board, for the card a remote key shows in the input bar's app (lib/home).
+  if (pathname === '/api/board/card' && req.method === 'GET') {
+    if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
+    return send(res, 200, JSON.stringify({
+      ok: true,
+      board: homeModule ? homeModule.boardCard(u.query && u.query.pushed === '1') : null,
+      labels: {
+        title: msg('srv.board.title', 'Home Assistant'),
+        empty: msg('srv.board.empty', 'Nothing from Home Assistant yet. An automation sends the board to command/homeBoard.')
+      }
+    }));
+  }
   if (pathname === '/api/havoice/card' && req.method === 'GET') {
     if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'from the TV only' }));
     return send(res, 200, JSON.stringify(haVoiceModule.cardState()));

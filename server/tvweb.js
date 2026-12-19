@@ -2556,6 +2556,19 @@ function setupHomeAssistant() {
       if (glasshouseHome) glasshouseHome.setHomeBoard(val);
       return;
     }
+    // A card to show at once over whatever is on screen, such as a goal, in
+    // the board's look (the input bar's app). Refused with controls off: it
+    // installs and opens an app.
+    if (action === 'boardCard') {
+      if (!CONFIG.allowControl) return console.error('mqtt: boardCard failed: ' + msg('srv.controlsOff', 'controls disabled in config'));
+      if (!glasshouseHome || !glasshouseHome.setBoardCard(val)) return console.error('mqtt: boardCard: not a card: ' + String(val).slice(0, 80));
+      return tvApp('install', function (r) {
+        if (!r || !r.ok) return console.error('mqtt: boardCard: the input bar could not be put on the TV');
+        luna('com.webos.applicationManager/launch', { id: 'com.tvweb.inputbar', params: { glasshouse: 'board', pushed: true } }, function (l) {
+          if (!(l && l.returnValue)) console.error('mqtt: boardCard: the card could not be opened');
+        });
+      }, 'inputbar-app');
+    }
 
     if (action === 'toast') {
       doControl('toast', val, function() {});

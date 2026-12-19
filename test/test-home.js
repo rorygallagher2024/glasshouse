@@ -5540,7 +5540,22 @@ step('the board: off unless chosen, or a board Home Assistant pushes while MQTT 
     home.setHomeBoard(JSON.stringify({ title: 'x', lines: [] }));
     home.setHomeBoard('');
     assert.strictEqual(home.beat().board, null, 'an empty push takes it away');
-    done();
+    // The card a remote key shows: the board whether or not Home shows it.
+    home.setHomeBoard(JSON.stringify({ title: 'Matches', lines: [{ label: 'PL · A 1–0 B', value: "12'" }] }));
+    home.setLayout({ board: 'off' }, function () {
+      assert.strictEqual(home.beat().board, null, 'Home shows no board');
+      assert.strictEqual(home.boardCard().title, 'Matches', 'the card still has it');
+      assert.strictEqual(home.boardCard(true), null, 'nothing pushed to show at once');
+      assert.strictEqual(home.setBoardCard('nope'), false);
+      assert.strictEqual(home.setBoardCard(JSON.stringify({ title: 'Goal · A', seconds: 99, goal: 'home', lines: [{ label: 'A 2–0 B', value: "70'" }] })), true);
+      var pushedCard = home.boardCard(true);
+      assert.strictEqual(pushedCard.seconds, 30, 'at most 30 s');
+      assert.strictEqual(pushedCard.goal, 'home', 'the scoring side');
+      assert.strictEqual(home.boardCard().title, 'Matches', 'a pushed card leaves the board as it was');
+      clock += 31000;
+      assert.strictEqual(home.boardCard(true), null, 'a pushed card is read soon or not at all');
+      done();
+    });
   });
 });
 
