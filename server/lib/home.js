@@ -5425,6 +5425,8 @@ function statusNow(cb) {
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: hideAtStartAvailable(),
+        // webOS 11: this firmware would not open Glasshouse Home from where sam starts it (#2242).
+        startCopyRefused: takeover.startCopyRefused(),
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
         keepLgAutoLaunchAvailable: quickStart === 'off',
@@ -5510,6 +5512,9 @@ function init(opts) {
     kill: opts.kill,
     blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
     startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
+    refusedFile: path.join(stateDir, 'home-start-copy-refused'),
+    systemLog: opts.systemLog,
+    osVersion: function () { return webosVersion; },
     sysAppDir: opts.lgSysAppDir,
     groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
