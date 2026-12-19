@@ -3,7 +3,8 @@
 var msg = require('./say').msg;
 var fs = require('fs');
 var path = require('path');
-var readJson = require('./util').readJson;
+var util = require('./util');
+var readJson = util.readJson;
 var execFile = require('child_process').execFile;
 
 var CATALOG = [
@@ -111,13 +112,21 @@ var CATALOG = [
     id: 'voice',
     bins: [
       'voiceinput', 'voiceconductor', 'com.webos.service.microphone',
-      'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'voiceclick'
+      'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'voiceclick',
+      'trigger_alexa', 'trigger_thinq'
     ],
     title: msg('srv.service.voice', 'Voice Control & Microphone'),
     units: ['voiceinput.service', 'voiceconductor.service', 'com.webos.service.microphone.service'],
+    /*
+     * LG's Alexa and ThinQ wake-word listeners, which the hub starts on demand
+     * and which call voiceinput.sound, so with the units masked voiceinput_sound
+     * came back within seconds of each stop (an OLED77C46LA, webOS 10.3.1).
+     * Where run-service reads LG's block list they are held down on it.
+     */
+    blockedHelpers: ['com.webos.service.trigger.alexa', 'com.webos.service.trigger.thinq'],
     // Home Assistant voice (lib/havoice) needs the remote's microphone alone:
     // voiceinput and the helpers it starts stay while a key is set to it.
-    keepBins: { 'voiceinput.service': ['voiceinput', 'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network'] },
+    keepBins: { 'voiceinput.service': ['voiceinput', 'voiceinput_sound', 'voiceinput_preprocessor', 'voiceinput_hidraw', 'voiceinput_network', 'trigger_alexa', 'trigger_thinq'] },
     // voiceinput started with voiceconductor masked crashed (SIGSEGV) at each
     // press of the remote's microphone button, and answered no stream; started
     // while voiceconductor ran, it kept working once that was stopped again (a
@@ -290,7 +299,52 @@ function isBlocked(item) { return readBlockList().blockedServices.indexOf(item.b
 // For the uninstall: every name this server may have put on LG's block list taken off it.
 function releaseBlocked() {
   var names = CATALOG.filter(function (item) { return item.blocked; }).map(function (item) { return item.blocked; });
-  if (fs.existsSync(blockFile())) setBlocked(names, false);
+  if (fs.existsSync(blockFile())) setBlocked(names.concat(readOwnHelpers()), false);
+  util.unlinkQuiet(ownHelpersFile());
+}
+
+/*
+ * The helpers this server put on LG's block list, so that only those come off
+ * it: one LG lists itself stays where LG put it.
+ */
+function ownHelpersFile() { return path.join(stateDir, 'blocked-helpers.json'); }
+
+function readOwnHelpers() {
+  var list = readJson(ownHelpersFile(), []);
+  return Array.isArray(list) ? list : [];
+}
+
+// The helpers of an entry to hold on LG's block list: those on this TV, where
+// run-service reads the list, unless a unit the helpers serve is kept running.
+function helpersToBlock(item) {
+  if (!item.blockedHelpers || !fs.existsSync(stubRoot + RUN_SERVICE)) return [];
+  if (item.keepBins && keptUnits().some(function (unit) { return item.keepBins[unit]; })) return [];
+  return item.blockedHelpers.filter(function (name) { return fs.existsSync(stubRoot + SERVICE_FILES + name + '.service'); });
+}
+
+// Puts an entry's helpers on LG's block list while it is off, and otherwise takes off those it put there.
+function syncBlockedHelpers(item, off) {
+  if (!item.blockedHelpers) return true;
+  var hold = off ? helpersToBlock(item) : [];
+  var own = readOwnHelpers(), listed = readBlockList().blockedServices;
+  var add = hold.filter(function (name) { return listed.indexOf(name) === -1; });
+  var release = own.filter(function (name) { return item.blockedHelpers.indexOf(name) !== -1 && hold.indexOf(name) === -1; });
+  if (!add.length && !release.length) return true;
+  var ok = true;
+  if (add.length) {
+    ok = setBlocked(add, true);
+    if (ok) own = own.concat(add.filter(function (name) { return own.indexOf(name) === -1; }));
+  }
+  if (release.length) {
+    if (setBlocked(release, false)) own = own.filter(function (name) { return release.indexOf(name) === -1; });
+    else ok = false;
+  }
+  try {
+    util.writeJsonAtomic(ownHelpersFile(), own);
+  } catch (e) {
+    console.error('services: could not note the helpers put on LG\'s block list: ' + e.message);
+  }
+  return ok;
 }
 
 function stubFile() { return path.join(stateDir, 'service-stub'); }
@@ -740,6 +794,7 @@ function init(options) {
     if (item.blocked && disabled.indexOf(item.id) !== -1 && serviceExists(item) && !isBlocked(item)) {
       if (setBlocked([item.blocked], true)) stopPrograms(item, function () {});
     }
+    syncBlockedHelpers(item, disabled.indexOf(item.id) !== -1);
   });
 
   var systemctl = getSystemctl();
@@ -911,6 +966,8 @@ function switchService(id, disabled, cb, hiddenToo) {
   } else if (systemctl && unitList(catItem).length) {
     var units = targetUnits(catItem);
     var bins = binList(catItem);
+    // Before the stop, so a helper ended with the rest is not started again.
+    syncBlockedHelpers(catItem, !!disabled);
     if (disabled) {
       try {
         if (!fs.existsSync(transientDir)) fs.mkdirSync(transientDir, 493);
@@ -973,6 +1030,7 @@ function applyKept(cb, restart) {
   var systemctl = getSystemctl();
   var list = readDisabledList();
   syncBootScript(list);
+  CATALOG.forEach(function (item) { syncBlockedHelpers(item, list.indexOf(item.id) !== -1); });
   if (!systemctl) return cb();
   var kept = keptUnits(), start = [], stop = [], stopItems = [];
   CATALOG.forEach(function (item) {
