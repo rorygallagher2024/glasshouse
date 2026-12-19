@@ -943,6 +943,16 @@ function toggleRemoteKey(tile) {
   pick.setAttribute('aria-label', t('apps.remoteKeys.keyLabel', '{key} key', { key: k.title }));
   pick.innerHTML = `<div class="rk-pick-head"><span translate="no">${esc(t('apps.remoteKeys.keyLabel', '{key} key', { key: k.title }))}</span>
       <button type="button" class="rk-close" onclick="closeRemoteKeyPicker(true)">${esc(t('apps.remoteKeys.close', 'Close'))}</button></div>
+    ${typeof k.passKey === 'boolean' ? `<div class="prot-row">
+      <div class="prot-main">
+        <div class="prot-title">${esc(t('apps.remoteKeys.passKey', 'Pass button colour to app'))}</div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.passKeyDesc', 'Lets a compatible app do something different for each colour.'))}</div>
+      </div>
+      <div class="prot-status"><button type="button" class="pill pill-toggle ${k.passKey ? 'good' : 'idle'}"
+        role="switch" aria-checked="${k.passKey}" aria-label="${esc(t('apps.remoteKeys.passKey', 'Pass button colour to app'))}"
+        data-value="${esc(k.id)}" data-pass-key="${!k.passKey}" onclick="chooseRemoteKey(this)">
+        ${esc(k.passKey ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+    </div>` : ''}
     ${k.blocksApp ? `<div class="pv-note">${esc(t('apps.remoteKeys.blocksAlexa', 'Setting this key stops Alexa from opening until it is set back to Default. Amazon still shows that Alexa is loading for a few seconds.'))}</div>` : ''}
     ${k.observedColor ? `<div class="pv-note">${esc(t('apps.remoteKeys.observedColor', 'Glasshouse must be running for this shortcut. The key may still perform its original action in the current app.'))}</div>` : ''}
     ${k.replacesVoice ? `<div class="pv-note">${esc(t('apps.remoteKeys.replacesVoice', 'Set to anything else, this button no longer starts voice control. Default brings it back.'))}</div>` : ''}
@@ -1038,7 +1048,8 @@ async function chooseRemoteKey(btn) {
   if (!key) return;
   const v = btn.dataset.value;
   const body = v === 'lg' || v === 'nothing' ? { key, action: v } : { key, action: 'open', id: v };
-  document.querySelectorAll('#apps-rk-list .rk-pick .rk-opt').forEach(b => { b.disabled = true; });
+  if (btn.dataset.passKey !== undefined) body.passKey = btn.dataset.passKey === 'true';
+  document.querySelectorAll('#apps-rk-list .rk-pick .rk-opt, #apps-rk-list .rk-pick [data-pass-key]').forEach(b => { b.disabled = true; });
   btn.classList.add('busy');
   let error = null;
   try {
