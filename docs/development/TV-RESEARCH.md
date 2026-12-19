@@ -5247,6 +5247,39 @@ Three minutes later, with the install done, the same launch opened it. An app
 that is not installed answers -101 "not exist", so -102 says the app is still
 there.
 
+## LG account sign-in and its AM error codes (C6, webOS 11.2.0)
+
+Observed on an OLED65C64LA (webOS 11.2.0, firmware 43.21.63) with LG Account
+switched off in Background services.
+
+- **The sign-in page is LG's, loaded at each open.** `com.webos.app.membership`
+  (in `/mnt/otncabi/usr/palm/applications/`) holds only a loader: it asks
+  `sdx/getHttpHeaderForServiceRequest` for the headers, takes the country from
+  their `HOST` (`<country>.tv.wiselg.com`), and submits them as a form to
+  `https://<country>.membership.lgwebostv.com/account/membership-webapp_2026/membership.html`.
+  The page's script makes the calls to the TV.
+- **Its error codes name the call that failed.** The script labels each luna
+  call with a `displayApiName` and a `displayApiType` of `L`, and an error
+  shows as `L/<name>/999/<name>.<errorCode>`. The `AM` ones are
+  `com.webos.service.accountmanager`: `AM.001` `loginAccount`, `AM.002`
+  `registerAccountSwitching`, `AM.003` `responseAccountSwitchingRequest`,
+  `AM.004` `updateAccountData`, `AM.005` `getLoginHistory`, `AM.006`
+  `getLoginID`, `AM.007` `getLoginUserData`, `AM.008` `getAccountData`,
+  `AM.009` `logoutAccount`, `AM.010` `deleteAccount`.
+- **AM.007.-1 is the account client held down.** With
+  `com.webos.service.accountmanager` in
+  `/var/preferences/servicemanager/blocked-services.json`, `getLoginUserData`
+  with `{"serviceName":"LGE"}` answers `errorCode: -1`, "is not running", and
+  the page shows `L/AM.007/999/AM.007.-1`, "Please try again later", over a
+  QR code and device code that were made without it. The program started by
+  hand (`systemd-run`) answers it with `returnValue: true` and the signed-in
+  `id`, and sign-in and Content Store installs work; taken off the list, the
+  hub starts it on demand again. Its unit, `accountmanager.service`, only
+  pings it (`ExecStart=/usr/bin/luna-send ... /com/palm/luna/private/ping`).
+- **A page left waiting stays.** Opening Apps while it failed could leave
+  the loader's spinner on a black screen in front; it went with
+  `applicationManager/closeByAppId` for `com.webos.app.membership`.
+
 ## Consent flags (49UF850V, webOS 2.2.3)
 
 `eulaStatus` holds `acrAllowed`, `additionalDataAllowed`, `cookiesAllowed`,

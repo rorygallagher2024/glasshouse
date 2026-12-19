@@ -144,7 +144,10 @@ var CATALOG = [
    * list, which run-service reads at each start on webOS 10, so a call to it
    * fails at once. A stub over its program instead left the call waiting
    * past 90 s on a C2 (webOS 9.2.2), which has no such list, so it is not
-   * offered there.
+   * offered there. Held down, signing in to an LG account fails with LG's
+   * L/AM.007/999/AM.007.-1, "Please try again later", which names nothing on
+   * the TV: AM.007 is the sign-in page's getLoginUserData, and -1 the hub's
+   * "not running" (an OLED65C64LA, webOS 11.2.0), so the description says it.
    */
   {
     id: 'accountmanager',
@@ -154,7 +157,7 @@ var CATALOG = [
     upstart: null,
     blocked: 'com.webos.service.accountmanager',
     badge: msg('srv.service.badge.ram', '{mb} MB RAM', { mb: '2.3' }),
-    desc: msg('srv.service.accountmanager.desc', 'Keeps the TV signed in to an LG account. Settings waits for it before it opens, for up to 30 s where LG\'s servers are blocked. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working.')
+    desc: msg('srv.service.accountmanager.desc', 'Keeps the TV signed in to an LG account. Settings waits for it before it opens, for up to 30 s where LG\'s servers are blocked. Off, anything that needs the LG account, such as signing in, ThinQ and the LG Content Store, stops working, and signing in shows LG\'s error AM.007.')
   },
   /*
    * Started by the service hub whenever something calls it (Type=dynamic in
