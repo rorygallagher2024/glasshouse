@@ -1693,7 +1693,7 @@ step(function (next) {
       fs.writeFileSync(starfish, 'BaseView { property int v: LS.audioService.volume }');
       init();
       rk.setVolumeStyle('round', guard(function (bad) {
-        assert.strictEqual(bad.ok, false, 'only lg, dial or slim');
+        assert.strictEqual(bad.ok, false, 'only one of the volume looks');
         rk.setVolumeStyle('dial', guard(function (on) {
           assert.ok(on.ok, on.error);
           assert.ok(ours(), 'the filter goes in with no key set');
@@ -1715,17 +1715,32 @@ step(function (next) {
                 rk.setVolumeStyle('slim', guard(function (slim) {
                   assert.ok(slim.ok, slim.error);
                   assert.strictEqual(tv.keys.volumeStyle, 'slim');
-                  rk.setVolumeHdrDim(true, guard(function () {
-                    rk.setVolumeStyle('lg', guard(function (back) {
-                      assert.ok(back.ok, back.error);
-                      assert.strictEqual(tv.keys.volumeStyle, undefined, 'LG\'s own: the filter leaves the volume alone');
-                      assert.strictEqual(fs.existsSync(MAP), false, 'and nothing is kept');
-                      console.log('  \u2713 the volume display is offered only where LG\'s volume view reads LS.audioService, puts the filter in, reaches it, and follows HDR while dimming is on');
-                      init();
-                      fs.unlinkSync(starfish);
-                      next();
+                  var looks = ['glass', 'column', 'linetop', 'linebottom', 'lineright'];
+                  (function eachLook(i) {
+                    if (i === looks.length) return afterLooks();
+                    rk.setVolumeStyle(looks[i], guard(function (set) {
+                      assert.ok(set.ok, set.error);
+                      assert.strictEqual(tv.keys.volumeStyle, looks[i], looks[i] + ' reaches the filter');
+                      assert.strictEqual(JSON.parse(fs.readFileSync(MAP, 'utf8')).volumeStyle, looks[i], 'and is kept');
+                      rk.getRemoteKeys(guard(function (shown) {
+                        assert.strictEqual(shown.volumeStyle, looks[i], 'and read back');
+                        eachLook(i + 1);
+                      }));
                     }));
-                  }));
+                  })(0);
+                  function afterLooks() {
+                    rk.setVolumeHdrDim(true, guard(function () {
+                      rk.setVolumeStyle('lg', guard(function (back) {
+                        assert.ok(back.ok, back.error);
+                        assert.strictEqual(tv.keys.volumeStyle, undefined, 'LG\'s own: the filter leaves the volume alone');
+                        assert.strictEqual(fs.existsSync(MAP), false, 'and nothing is kept');
+                        console.log('  \u2713 the volume display is offered only where LG\'s volume view reads LS.audioService, puts the filter in, reaches it, and follows HDR while dimming is on');
+                        init();
+                        fs.unlinkSync(starfish);
+                        next();
+                      }));
+                    }));
+                  }
                 }));
               }));
             }));

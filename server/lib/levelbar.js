@@ -26,8 +26,10 @@
  * press. The bar's app is the fallback where the item cannot be made.
  *
  * The same item can take the place of LG's own volume bar for the TV's own
- * volume (VOLUME_STYLES): 'dial', a ring at the right edge, or 'slim', a thin
- * bar low on the screen. It follows LG's audio service in the compositor, and
+ * volume (VOLUME_STYLES): 'dial', a ring at the right edge, 'slim', a thin
+ * bar low on the screen, 'glass', a glass pill at the top, 'column', a glass
+ * slider at the right edge, or 'linetop', 'linebottom' and 'lineright', a thin
+ * line along that edge of the screen with the number in a glass tag. It follows LG's audio service in the compositor, and
  * shows only while LG's bar would show a level: LG keeps its mute and "not
  * controllable" icons. Where the server sees HDR (watchHdr), Glasshouse's own
  * looks are drawn at HDR_DIM of their brightness, as white is far brighter
@@ -37,7 +39,7 @@
  */
 var STYLES = ['lg', 'horizontal', 'vertical', 'none'];
 // The TV's own volume: LG's bar as it is, or one of Glasshouse's in its place.
-var VOLUME_STYLES = ['lg', 'dial', 'slim'];
+var VOLUME_STYLES = ['lg', 'dial', 'slim', 'glass', 'column', 'linetop', 'linebottom', 'lineright'];
 // configd value the server writes true while the picture is HDR, for the filter to dim its looks.
 var HDR_KEY = 'glasshouse.volumeHdr';
 var HDR_POLL_MS = 1000;
@@ -106,6 +108,12 @@ function stop() {
 
 function isVolumeStyle(value) {
   return VOLUME_STYLES.indexOf(value) !== -1;
+}
+
+// An expression, for the QML and the filter, that is true where name holds one of Glasshouse's volume looks.
+function volumeLookTest(name) {
+  return VOLUME_STYLES.filter(function (style) { return style !== 'lg'; })
+    .map(function (style) { return name + ' === ' + JSON.stringify(style); }).join(' || ');
 }
 
 // Whether the picture engine's mode, as lib/telemetry reads it ('sdr', 'hdr10', 'hlg', 'dolby_vision' ...), is HDR.
@@ -271,6 +279,217 @@ function drawnSpeaker(indent, width, color, visible) {
   ].map(function (line) { return indent + line; });
 }
 
+/*
+ * The glass behind the newer looks: a clear dark tint, a sheen over the top half
+ * and a 1.5 px rim, bright at the top and faint at the bottom. There is no blur:
+ * on LG's TVs the video is on a hardware plane of its own, which a
+ * ShaderEffectSource in the compositor cannot read.
+ */
+function glassBack(indent, radius) {
+  return [
+    'Rectangle { anchors.fill: parent; radius: ' + radius + '; color: Qt.rgba(12 / 255, 12 / 255, 16 / 255, 0.35); antialiasing: true }',
+    'Rectangle {',
+    '    anchors.fill: parent',
+    '    radius: ' + radius,
+    '    antialiasing: true',
+    '    gradient: Gradient {',
+    '        GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.16 * bar.tone) }',
+    '        GradientStop { position: 0.5; color: Qt.rgba(1, 1, 1, 0) }',
+    '    }',
+    '}',
+    'Canvas {',
+    '    anchors.fill: parent',
+    '    property real corner: ' + radius,
+    '    property real tone: bar.tone',
+    '    onToneChanged: requestPaint()',
+    '    onWidthChanged: requestPaint()',
+    '    onHeightChanged: requestPaint()',
+    '    onVisibleChanged: if (visible) requestPaint()',
+    '    onPaint: {',
+    '        var c = getContext("2d"), edge = 1.5 * bar.s, x = edge / 2, w = width - edge, h = height - edge;',
+    '        var r = Math.max(0, Math.min(corner, height / 2) - edge / 2);',
+    '        var g = c.createLinearGradient(0, 0, 0, height);',
+    '        g.addColorStop(0, "rgba(255, 255, 255, " + 0.55 * tone + ")");',
+    '        g.addColorStop(1, "rgba(255, 255, 255, " + 0.12 * tone + ")");',
+    '        c.reset();',
+    '        c.lineWidth = edge;',
+    '        c.strokeStyle = g;',
+    '        c.beginPath();',
+    '        c.moveTo(x + r, x); c.lineTo(x + w - r, x); c.arc(x + w - r, x + r, r, -Math.PI / 2, 0, false);',
+    '        c.lineTo(x + w, x + h - r); c.arc(x + w - r, x + h - r, r, 0, Math.PI / 2, false);',
+    '        c.lineTo(x + r, x + h); c.arc(x + r, x + h - r, r, Math.PI / 2, Math.PI, false);',
+    '        c.lineTo(x, x + r); c.arc(x + r, x + r, r, Math.PI, 3 * Math.PI / 2, false);',
+    '        c.closePath(); c.stroke();',
+    '    }',
+    '}'
+  ].map(function (line) { return indent + line; });
+}
+
+// The glass pill: 500 x 72 at the top centre, 40 from the top, with the speaker, a track and the number.
+function glassLook() {
+  return [
+    '    Item {',
+    '        id: glass',
+    '        objectName: "glasshouseVolumeGlass"',
+    '        visible: bar.mode === "glass"',
+    '        property real pad: 28 * bar.s',
+    '        property real ico: 30 * bar.s',
+    '        property real gap: 18 * bar.s',
+    '        property real thick: 8 * bar.s',
+    '        property real len: width - pad - ico - gap - gap - glassWidest.implicitWidth - pad',
+    '        width: 500 * bar.s',
+    '        height: 72 * bar.s',
+    '        x: (bar.width - width) / 2',
+    '        y: 40 * bar.s'
+  ].concat(glassBack('        ', 'height / 2'), [
+    '        Item {',
+    '            width: glass.ico',
+    '            height: width',
+    '            x: glass.pad',
+    '            y: (glass.height - height) / 2'
+  ], drawnSpeaker('            ', 'parent.width', 'bar.ink', 'true'), [
+    '        }',
+    '        Rectangle {',
+    '            width: glass.len',
+    '            height: glass.thick',
+    '            x: glass.pad + glass.ico + glass.gap',
+    '            y: (glass.height - height) / 2',
+    '            radius: height / 2',
+    '            color: bar.faint',
+    '            antialiasing: true',
+    '            Rectangle {',
+    '                visible: bar.level > 0',
+    '                width: Math.max(height, parent.width * bar.fill)',
+    '                height: parent.height',
+    '                radius: height / 2',
+    '                color: bar.ink',
+    '                antialiasing: true',
+    '            }',
+    '        }',
+    '        Text { id: glassWidest; visible: false; text: "000"; font.family: bar.family; font.pixelSize: 28 * bar.s; font.weight: Font.DemiBold }',
+    '        Text {',
+    '            text: bar.digits',
+    '            width: glassWidest.implicitWidth',
+    '            horizontalAlignment: Text.AlignRight',
+    '            font.family: bar.family',
+    '            font.pixelSize: 28 * bar.s',
+    '            font.weight: Font.DemiBold',
+    '            color: bar.ink',
+    '            x: glass.width - glass.pad - width',
+    '            y: (glass.height - implicitHeight) / 2',
+    '        }',
+    '    }',
+    ''
+  ]);
+}
+
+// The slider: a glass capsule at the right edge, where LG's bar is, filled white from the bottom, with the
+// speaker near the bottom and the number above it.
+function columnLook() {
+  return [
+    '    Item {',
+    '        id: column',
+    '        objectName: "glasshouseVolumeColumn"',
+    '        visible: bar.mode === "column"',
+    '        // The speaker sits 22 to 54 from the bottom: once the fill is over it, it turns dark to stay seen.',
+    '        property bool covered: bar.fill * 300 >= 56',
+    '        width: 76 * bar.s',
+    '        height: 300 * bar.s',
+    '        x: bar.width - width - 60 * bar.s',
+    '        y: (bar.height - height) / 2'
+  ].concat(glassBack('        ', '28 * bar.s'), [
+    '        // The fill is the whole capsule shape cut at the level, so its top edge is straight and its foot rounded.',
+    '        Item {',
+    '            visible: bar.level > 0',
+    '            anchors.bottom: parent.bottom',
+    '            width: parent.width',
+    '            height: parent.height * bar.fill',
+    '            clip: true',
+    '            Rectangle { anchors.bottom: parent.bottom; width: column.width; height: column.height; radius: 28 * bar.s; color: bar.ink; antialiasing: true }',
+    '        }',
+    '        Item {',
+    '            width: 32 * bar.s',
+    '            height: width',
+    '            anchors.horizontalCenter: parent.horizontalCenter',
+    '            anchors.bottom: parent.bottom',
+    '            anchors.bottomMargin: 22 * bar.s'
+  ], drawnSpeaker('            ', 'parent.width', 'column.covered ? "#1C1C20" : bar.ink', 'true'), [
+    '        }',
+    '        Text {',
+    '            anchors.horizontalCenter: parent.horizontalCenter',
+    '            anchors.bottom: parent.top',
+    '            anchors.bottomMargin: 14 * bar.s',
+    '            text: bar.digits',
+    '            font.family: bar.family',
+    '            font.pixelSize: 28 * bar.s',
+    '            font.weight: Font.DemiBold',
+    '            color: bar.ink',
+    '            layer.enabled: true',
+    '            layer.effect: DropShadow { transparentBorder: true; verticalOffset: Math.ceil(2 * bar.s); color: "#99000000"; radius: 6; samples: 13 }',
+    '        }',
+    '    }',
+    ''
+  ]);
+}
+
+// The screen line: a 6 px line along the top, bottom or right edge, filled from the left or from the bottom, and
+// the number in a 120 x 52 glass tag that stays put: top centre, bottom left, or at the right edge.
+function lineLook() {
+  return [
+    '    Item {',
+    '        id: screenLine',
+    '        objectName: "glasshouseVolumeLine"',
+    '        visible: bar.mode === "linetop" || bar.mode === "linebottom" || bar.mode === "lineright"',
+    '        anchors.fill: parent',
+    '        property bool upright: bar.mode === "lineright"',
+    '        property real thick: 6 * bar.s',
+    '        Rectangle {',
+    '            width: screenLine.upright ? screenLine.thick : parent.width',
+    '            height: screenLine.upright ? parent.height : screenLine.thick',
+    '            x: screenLine.upright ? parent.width - width : 0',
+    '            y: bar.mode === "linebottom" ? parent.height - height : 0',
+    '            color: bar.faint',
+    '            Rectangle {',
+    '                visible: bar.level > 0',
+    '                width: screenLine.upright ? parent.width : parent.width * bar.fill',
+    '                height: screenLine.upright ? parent.height * bar.fill : parent.height',
+    '                y: parent.height - height',
+    '                color: bar.ink',
+    '            }',
+    '        }',
+    '        Item {',
+    '            id: lineTag',
+    '            property real pad: 16 * bar.s',
+    '            property real ico: 26 * bar.s',
+    '            property real gap: 8 * bar.s',
+    '            width: 120 * bar.s',
+    '            height: 52 * bar.s',
+    '            x: bar.mode === "linetop" ? (parent.width - width) / 2 : bar.mode === "linebottom" ? 60 * bar.s : parent.width - width - 30 * bar.s',
+    '            y: bar.mode === "linetop" ? 24 * bar.s : bar.mode === "linebottom" ? parent.height - screenLine.thick - 28 * bar.s - height : (parent.height - height) / 2'
+  ].concat(glassBack('            ', 'height / 2'), [
+    '            Item {',
+    '                width: lineTag.ico',
+    '                height: width',
+    '                x: lineTag.pad',
+    '                y: (lineTag.height - height) / 2'
+  ], drawnSpeaker('                ', 'parent.width', 'bar.ink', 'true'), [
+    '            }',
+    '            Text {',
+    '                text: bar.digits',
+    '                width: lineTag.width - lineTag.pad - lineTag.ico - lineTag.gap - lineTag.pad',
+    '                horizontalAlignment: Text.AlignRight',
+    '                font.family: bar.family',
+    '                font.pixelSize: 26 * bar.s',
+    '                font.weight: Font.DemiBold',
+    '                color: bar.ink',
+    '                x: lineTag.pad + lineTag.ico + lineTag.gap',
+    '                y: (lineTag.height - implicitHeight) / 2',
+    '            }',
+    '        }',
+    '    }'
+  ]);
+}
+
 var COMPOSITOR_BAR_QML = [
   'import QtQuick 2.4',
   'import QtGraphicalEffects 1.0',
@@ -287,7 +506,8 @@ var COMPOSITOR_BAR_QML = [
   '    property string img: "file:///usr/lib/qml/WebOSCompositor/images/" + (Math.abs(s - 2) < 0.000001 ? "4k/" : Math.abs(s - 4 / 3) < 0.000001 ? "qhd/" : "")',
   '    property int level: 0',
   '    // lg: LG\'s own pictures; lgdrawn: the same layout drawn; h and v: the pill, low on the screen and upright at the right edge;',
-  '    // dial: a ring at the right edge; slim: a thin bar low on the screen.',
+  '    // dial: a ring at the right edge; slim: a thin bar low on the screen; glass: a glass pill at the top;',
+  '    // column: a glass slider at the right edge; linetop, linebottom, lineright: a line along that edge.',
   '    property string mode: "lg"',
   '    property string digits: String(level)',
   '    property var digitWidths: [51, 39, 48, 49, 50, 48, 51, 45, 51, 51]',
@@ -303,7 +523,7 @@ var COMPOSITOR_BAR_QML = [
   '    property int speakerLevel: -1',
   '    property string speakerStyle: "lg"',
   '    property bool speakerOwns: speakerLevel >= 0 && volumeBar !== null && volumeBar.exterior === true',
-  '    // The TV\'s own volume: "lg" leaves LG\'s bar alone, "dial" or "slim" take its place while it shows a level.',
+  '    // The TV\'s own volume: "lg" leaves LG\'s bar alone, any other look takes its place while it shows a level.',
   '    // audio is LG\'s audio service (LS.audioService), set by the filter where the compositor has it.',
   '    property string volumeStyle: "lg"',
   '    property var audio: null',
@@ -324,10 +544,16 @@ var COMPOSITOR_BAR_QML = [
   '                         capBottom.status === Image.Ready && arrowUp.status === Image.Ready && arrowDown.status === Image.Ready',
   '    // LG\'s pictures are used where they all loaded and the compositor\'s volume view is LG\'s: that is where this layout comes from.',
   '    property bool nativeLook: ready && volumeBar !== null',
-  '    // The pill low on the screen does not meet LG\'s volume bar; the other looks are at its place.',
-  '    property bool rightEdge: mode !== "h" && mode !== "slim"',
+  '    // The looks at the top, the bottom or low on the screen do not meet LG\'s volume bar; the others are at its place.',
+  '    property bool rightEdge: mode !== "h" && mode !== "slim" && mode !== "glass" && mode !== "linetop" && mode !== "linebottom"',
+  '    function modeFor(style) {',
+  '        if (style === "horizontal") return "h";',
+  '        if (style === "vertical") return "v";',
+  '        if (' + volumeLookTest('style') + ') return style;',
+  '        return nativeLook ? "lg" : "lgdrawn";',
+  '    }',
   '    function show(value, style, which, max) {',
-  '        mode = style === "horizontal" ? "h" : style === "vertical" ? "v" : style === "dial" ? "dial" : style === "slim" ? "slim" : (nativeLook ? "lg" : "lgdrawn");',
+  '        mode = modeFor(style);',
   '        kind = which === "volume" || which === "tv" ? "volume" : "brightness";',
   '        full = typeof max === "number" && max > 0 ? max : 100;',
   '        level = Math.max(0, Math.min(full, Math.round(value)));',
@@ -714,6 +940,8 @@ var COMPOSITOR_BAR_QML = [
   '            y: (slim.height - implicitHeight) / 2',
   '        }',
   '    }',
+  ''
+], glassLook(), columnLook(), lineLook(), [
   '}'
 ]))).join('\n');
 
@@ -735,7 +963,7 @@ function filterConfig() {
     '        glasshouseOsd = value.osd === true;',
     '        glasshouseOsdStyle = value.osdStyle === "horizontal" || value.osdStyle === "vertical" ? value.osdStyle : "lg";',
     '        glasshouseSpeaker = value.speakerBar === true;',
-    '        glasshouseVolumeStyle = value.volumeStyle === "dial" || value.volumeStyle === "slim" ? value.volumeStyle : "lg";',
+    '        glasshouseVolumeStyle = ' + volumeLookTest('value.volumeStyle') + ' ? value.volumeStyle : "lg";',
     '        glasshouseVolumeDim = value.volumeHdrDim !== false;',
     '        if (!glasshouseSpeaker) glasshouseSpeakerClear();',
     '        else if (glasshouseSpeakerLast) glasshouseSpeakerApply(glasshouseSpeakerLast);',
@@ -774,7 +1002,7 @@ function filterShow(inputBarId) {
     'var glasshouseSpeaker = false;',
     // The value last read, kept for the switch, whose answer may come after it.
     'var glasshouseSpeakerLast = null;',
-    // The TV\'s own volume: LG\'s bar ("lg"), or Glasshouse\'s dial or slim bar in its place; and HDR dimming.
+    // The TV\'s own volume: LG\'s bar ("lg"), or one of Glasshouse\'s looks in its place; and HDR dimming.
     'var glasshouseVolumeStyle = "lg";',
     'var glasshouseVolumeDim = true;',
     'var glasshouseHdr = false;',
@@ -876,7 +1104,7 @@ function filterShow(inputBarId) {
     '        var bar = glasshouseCompositorBar();',
     '        if (!bar) return;',
     '        bar.speakerLevel = glasshouseSpeakerLevel;',
-    // A receiver\'s level is drawn as the TV\'s own would be: in the dial or slim bar where one is chosen, else as the Brightness bar.
+    // A receiver\'s level is drawn as the TV\'s own would be: in Glasshouse\'s volume look where one is chosen, else as the Brightness bar.
     '        var style = glasshouseVolumeStyle !== "lg" ? glasshouseVolumeStyle : glasshouseOsdStyle;',
     '        bar.speakerStyle = style;',
     '        var age = Date.now() - (typeof v.at === "number" ? v.at : 0);',

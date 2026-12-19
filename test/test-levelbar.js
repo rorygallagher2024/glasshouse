@@ -233,7 +233,17 @@ step('the QML draws the four looks and waits for every one of LG\'s pictures', f
     assert.ok(new RegExp(id + '\\.status === Image\\.Ready').test(qml), id + ' is checked');
   });
   assert.ok(/property bool nativeLook: ready && volumeBar !== null/.test(qml), 'LG\'s pictures need LG\'s volume bar too');
-  assert.ok(/style === "horizontal" \? "h" : style === "vertical" \? "v" : style === "dial" \? "dial" : style === "slim" \? "slim" : \(nativeLook \? "lg" : "lgdrawn"\)/.test(qml), 'the look is chosen by the style and by what loaded');
+  var modeBody = /function modeFor\(style\) \{([\s\S]*?)\}\n/.exec(qml)[1];
+  var modeFor = new Function('style', 'nativeLook', modeBody);
+  assert.strictEqual(modeFor('horizontal', true), 'h');
+  assert.strictEqual(modeFor('vertical', true), 'v');
+  levelBar.VOLUME_STYLES.forEach(function (style) {
+    if (style !== 'lg') assert.strictEqual(modeFor(style, true), style, style + ' is drawn as itself');
+  });
+  assert.strictEqual(modeFor('lg', true), 'lg', 'the look is chosen by the style and by what loaded');
+  assert.strictEqual(modeFor('lg', false), 'lgdrawn');
+  assert.strictEqual(modeFor('round', true), 'lg', 'an unknown style is LG\'s');
+  assert.ok(/mode = modeFor\(style\);/.test(qml));
   assert.ok(/function show\(value, style, which, max\)/.test(qml));
   assert.ok(/function giveWay\(done\)[\s\S]*?hold\.restart\(\)/.test(qml), 'giveWay keeps hold as a backstop if opened never arrives');
   assert.ok(!/\n\s*Image \{[^}]*visible: bar\.mode === "lgdrawn"/.test(qml), 'the drawn look uses no picture');
@@ -398,7 +408,7 @@ step('over ARC the bar takes the place of LG\'s volume bar, and gives way to it 
   assert.ok(/onOpening: bar\.giveWay\(false\); onOpened: bar\.giveWay\(true\)/.test(qml), 'LG\'s mute icon still makes it give way');
   assert.ok(/source: bar\.img \+ "ic_speaker\.png"; visible: bar\.kind === "volume" && status === Image\.Ready/.test(qml), 'a volume shows LG\'s speaker where it loads');
   assert.ok(/visible: bar\.kind === "volume" && speakerImage\.status !== Image\.Ready/.test(qml), 'and a drawn one where it does not');
-  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 4, 'the pill and slim bar draw their speaker, and the dial its ring');
+  assert.strictEqual((qml.match(/Canvas \{/g) || []).length, 10, 'the pill, slim bar, glass pill, slider and line tag draw their speaker, the dial its ring, and the glass looks their rim');
   assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
@@ -425,7 +435,39 @@ step('the TV\'s own volume: a dial or slim bar in LG\'s bar\'s place only while 
   assert.ok(!/"#ef4444"|"MUTE"|"HDMI ARC"/.test(qml), 'no text of its own to translate, and no colours other than the pill\'s');
   assert.ok(levelBar.isHdr({ hdr_mode: 'hdr10' }) && levelBar.isHdr({ hdr_mode: 'dolby_vision' }) && levelBar.isHdr({ hdr_mode: 'hlg' }));
   assert.ok(!levelBar.isHdr({ hdr_mode: 'sdr' }) && !levelBar.isHdr(null) && !levelBar.isHdr({}), 'SDR or nothing read is not HDR');
-  assert.deepEqual(levelBar.VOLUME_STYLES, ['lg', 'dial', 'slim']);
+  assert.deepEqual(levelBar.VOLUME_STYLES, ['lg', 'dial', 'slim', 'glass', 'column', 'linetop', 'linebottom', 'lineright']);
+  done();
+});
+
+step('the glass pill, slider and screen line are drawn for their looks, and only those at LG\'s place close its bar', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var flat = qml.replace(/\n/g, ' ');
+  [['glasshouseVolumeGlass', /visible: bar\.mode === "glass"/],
+   ['glasshouseVolumeColumn', /visible: bar\.mode === "column"/],
+   ['glasshouseVolumeLine', /visible: bar\.mode === "linetop" \|\| bar\.mode === "linebottom" \|\| bar\.mode === "lineright"/]
+  ].forEach(function (look) {
+    var part = qml.split('objectName: "' + look[0] + '"')[1];
+    assert.ok(part, look[0] + ' is drawn');
+    assert.ok(look[1].test(part.split('\n').slice(0, 3).join('\n')), look[0] + ' shows for its look');
+  });
+  var edge = new Function('mode', 'return ' + /property bool rightEdge: ([^\n]*)/.exec(qml)[1] + ';');
+  ['lg', 'lgdrawn', 'v', 'dial', 'column', 'lineright'].forEach(function (mode) {
+    assert.strictEqual(edge(mode), true, mode + ' sits where LG\'s bar is');
+  });
+  ['h', 'slim', 'glass', 'linetop', 'linebottom'].forEach(function (mode) {
+    assert.strictEqual(edge(mode), false, mode + ' leaves LG\'s bar to close by itself');
+  });
+  var glass = qml.split('glasshouseVolumeGlass')[1].split('objectName:')[0];
+  assert.ok(/width: 500 \* bar\.s/.test(glass) && /height: 72 \* bar\.s/.test(glass) && /y: 40 \* bar\.s/.test(glass), 'the glass pill is 500 x 72, 40 from the top');
+  assert.ok(/Qt\.rgba\(12 \/ 255, 12 \/ 255, 16 \/ 255, 0\.35\)/.test(glass), 'a clear, dark tint');
+  assert.ok(/font\.weight: Font\.DemiBold/.test(glass), 'the number at weight 600');
+  var column = qml.split('glasshouseVolumeColumn')[1].split('objectName:')[0];
+  assert.ok(/width: 76 \* bar\.s/.test(column) && /height: 300 \* bar\.s/.test(column) && /radius: 28 \* bar\.s/.test(column), 'the slider is 76 x 300, radius 28');
+  assert.ok(/property bool covered: bar\.fill \* 300 >= 56/.test(column), 'its speaker turns dark once the fill covers it');
+  var line = qml.split('glasshouseVolumeLine')[1];
+  assert.ok(/property real thick: 6 \* bar\.s/.test(line) && /width: 120 \* bar\.s/.test(line) && /height: 52 \* bar\.s/.test(line), 'a 6 px line and a 120 x 52 tag');
+  assert.ok(!/ShaderEffectSource|FastBlur|GaussianBlur/.test(flat), 'no blur: the video is on a plane of its own');
+  assert.ok(!/\bcomponent \w+:/.test(qml), 'no inline component, which needs Qt 5.15');
   done();
 });
 
@@ -456,6 +498,11 @@ step('the filter reads the volume look and dimming, and finds LG\'s audio servic
   assert.strictEqual(made.filter(function (n) { return n === 'glasshouseAudio'; }).length, 1, 'and found once');
   vm.runInContext('glasshouseHdrChanged({ configs: { "glasshouse.volumeHdr": true } })', sandbox);
   assert.strictEqual(bar.hdr, true, 'HDR from the server reaches the bar');
+  levelBar.VOLUME_STYLES.forEach(function (style) {
+    if (style === 'lg') return;
+    vm.runInContext('cfg({ volumeStyle: ' + JSON.stringify(style) + ' })', sandbox);
+    assert.strictEqual(bar.volumeStyle, style, style + ' reaches the bar');
+  });
   vm.runInContext('cfg({ volumeStyle: "round" })', sandbox);
   assert.strictEqual(vm.runInContext('glasshouseVolumeStyle', sandbox), 'lg', 'an unknown look is LG\'s');
   done();

@@ -79,7 +79,7 @@ While the setting follows a sound system over ARC, on any webOS, the volume on t
 
 ### Volume display
 
-**Volume display**, below the sound system setting, changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge, or a **Slim bar** low on the screen, in the same grey as Glasshouse's brightness bar. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws the dial or slim bar darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
+**Volume display**, below the sound system setting, changes how the TV's volume looks when you turn it up or down: **LG's own** bar, a **Dial** at the right edge or a **Slim bar** low on the screen, both in the same grey as Glasshouse's brightness bar, a **Glass pill** at the top, a **Slider** at the right edge that fills from the bottom, or a thin line along the top, bottom or right edge of the screen (**Line at the top**, **Line at the bottom**, **Line at the right edge**) with the number in a small glass tag. LG's mute icon stays as it is. With a sound system's volume shown, it uses the same look. **Dimmer in HDR** draws these looks darker while HDR video plays, where white is much brighter; it is on unless you switch it off. Shown only on TVs where it can take the place of LG's volume bar, which the TV is checked for; not on webOS 4 or 11.
 
 ### Channel keys
 

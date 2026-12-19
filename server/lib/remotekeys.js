@@ -901,8 +901,8 @@ function brightnessBarStyle() {
 }
 
 /*
- * The TV's own volume: 'lg' (LG's bar, the default), 'dial' or 'slim'
- * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
+ * The TV's own volume: 'lg' (LG's bar, the default), or one of lib/levelbar's
+ * looks in its place (its VOLUME_STYLES), kept in the file as volumeStyle unless
  * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
  * false in the file.
  */
@@ -910,7 +910,7 @@ function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
-      style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
+      style: j && j.volumeStyle !== 'lg' && levelBar.isVolumeStyle(j.volumeStyle) ? j.volumeStyle : '',
       hdrDim: !(j && j.volumeHdrDim === false)
     };
   } catch (e) {
@@ -938,7 +938,7 @@ function volumeDisplayOn() {
   return volumeStyle() !== 'lg' && volumeStyleOffered();
 }
 
-// The server follows HDR only while the dial or slim bar is chosen and dimming is on.
+// The server follows HDR only while one of Glasshouse's volume looks is chosen and dimming is on.
 function followHdr() {
   levelBar.watchHdr(volumeDisplayOn() && readStoredVolume().hdrDim && readPictureFn ? readPictureFn : null);
 }
@@ -987,12 +987,12 @@ function setSpeakerVolumeBar(on, cb) {
 }
 
 /*
- * The TV's own volume look, from the Remote tab: 'lg', 'dial' or 'slim'.
+ * The TV's own volume look, from the Remote tab: 'lg' or one of lib/levelbar's VOLUME_STYLES.
  * A look of Glasshouse's puts the filter in the chain, even with no key set.
  * cb({ ok, error }).
  */
 function setVolumeStyle(value, cb) {
-  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
+  if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be one of the looks offered') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
   saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);

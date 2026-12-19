@@ -868,9 +868,12 @@ function renderRemoteKeys(d) {
   const volDim = rk.volumeHdrDim !== false;
   const volume = rk.volumeStyleOffered ? `<div class="rk-grp">${esc(t('apps.remoteKeys.volumeSection', 'Volume display'))}</div><div class="prot-table"><div class="prot-row">
       <div class="prot-main"><div class="prot-title"><label for="apps-rk-volume-style">${esc(t('apps.remoteKeys.volumeStyle', 'Look'))}</label></div>
-        <div class="prot-desc">${esc(t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial at the right edge, or a slim bar low on the screen. LG\'s mute icon stays as it is.'))}</div></div>
+        <div class="prot-desc">${esc(t('apps.remoteKeys.volumeStyleDesc', 'How the volume shows when you turn it up or down: LG\'s own bar, a dial or a slider at the right edge, a slim bar low on the screen, a glass pill at the top, or a thin line along an edge of the screen. LG\'s mute icon stays as it is.'))}</div></div>
       <div class="prot-status"><select id="apps-rk-volume-style" class="pill-sel" ${rkWritable ? '' : 'disabled'} onchange="rkSetVolume({ volumeStyle: this.value }, this)">
-        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')]]
+        ${[['lg', t('apps.remoteKeys.volumeStyleLg', 'LG\'s own')], ['dial', t('apps.remoteKeys.volumeStyleDial', 'Dial')], ['slim', t('apps.remoteKeys.volumeStyleSlim', 'Slim bar')],
+          ['glass', t('apps.remoteKeys.volumeStyleGlass', 'Glass pill')], ['column', t('apps.remoteKeys.volumeStyleColumn', 'Slider')],
+          ['linetop', t('apps.remoteKeys.volumeStyleLineTop', 'Line at the top')], ['linebottom', t('apps.remoteKeys.volumeStyleLineBottom', 'Line at the bottom')],
+          ['lineright', t('apps.remoteKeys.volumeStyleLineRight', 'Line at the right edge')]]
           .map(o => `<option value="${o[0]}"${o[0] === volStyle ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}
       </select></div></div>${volStyle !== 'lg' ? `<div class="prot-row">
       <div class="prot-main"><div class="prot-title">${esc(t('apps.remoteKeys.volumeHdrDim', 'Dimmer in HDR'))}</div>
