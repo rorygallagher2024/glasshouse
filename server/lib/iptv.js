@@ -2509,6 +2509,18 @@ function relayStream(id, key, req, res, as, pick) {
   // The encoder's stream has a program of its own (1), not the channel's.
   var sound = tuner ? new TsAudio(pick, p.kind === 'hdhomerun' || s.output === 'transcode' ? 0 : enigma2Program(s.url)) : null;
   var reader = sound ? relayTracks(id + ':' + key, sound) : null;
+  // One bounded log entry per tune. Separate waiting for HTTP, transport
+  // bytes and the first packets ready for the TV's player.
+  var tune = p.kind === 'hdhomerun' ? { event: 'tuner-start', pl: id, key: key } : null;
+  var requestedAt = tune ? nowMs() : 0;
+  function reportTune(reason, code) {
+    if (!tune) return;
+    tune.why = reason;
+    tune.after = nowMs() - requestedAt;
+    if (code) tune.code = code;
+    streamEvent(tune);
+    tune = null;
+  }
   // A radio station goes out with a black picture, which the TV's player takes where it refuses one with no video.
   var radio = tuner && s.radio ? new RadioMux(sound) : null;
   var sentAt = 0, keepAlive = null;
@@ -2517,6 +2529,7 @@ function relayStream(id, key, req, res, as, pick) {
   // Before the stream has started, Home hears why; after, the stream is asked for again.
   function fail(code, why) {
     if (closed) return;
+    reportTune(why, code);
     if (!res.headersSent) { stopKeepAlive(); return refuse(code, why); }
     if (!splice) { stopKeepAlive(); return res.end(); }
     if (flowingSince && nowMs() - flowingSince > RELAY_STEADY_MS) tries = 0;
@@ -2566,6 +2579,7 @@ function relayStream(id, key, req, res, as, pick) {
     // A transcoded channel's relays share the one request its encoder serves (encoderRequest).
     var mine = (tuner && s.output === 'transcode' ? encoderRequest.bind(null, link) : lib.request.bind(lib))(options, function (up) {
       clearTimeout(connectTimer);
+      if (tune) { tune.headersMs = nowMs() - requestedAt; tune.code = up.statusCode; }
       var to = up.headers.location;
       if (!tuner && up.statusCode >= 300 && up.statusCode < 400 && to && hops < RELAY_HOPS) {
         var nextUrl = urlLib.resolve(link, String(to));
@@ -2624,9 +2638,13 @@ function relayStream(id, key, req, res, as, pick) {
       up.on('data', function (chunk) {
         clearTimeout(stallTimer);
         if (upstream !== mine || closed) return;
+        if (tune && tune.firstMs === undefined) tune.firstMs = nowMs() - requestedAt;
         var out = splice ? splice.feed(chunk) : sound ? sound.feed(chunk) : chunk;
         if (radio) out = out && out.length ? radio.feed(out) : null;
-        if (out && out.length) sentAt = nowMs();
+        if (out && out.length) {
+          sentAt = nowMs();
+          if (tune) reportTune('packets');
+        }
         /*
          * The channel started again from new timestamps (a provider seen doing so,
          * refusing and repeating meanwhile): ended here, Home opens it again at once
@@ -2665,6 +2683,7 @@ function relayStream(id, key, req, res, as, pick) {
   }
   // A channel change hangs up at once: an account may allow one connection.
   function hangUp() {
+    reportTune('closed');
     stopKeepAlive();
     if (reader) releaseTracks(id + ':' + key, reader);
     if (closed) return;
@@ -2757,6 +2776,7 @@ function deliverStream(id, key, full, s, cb) {
   if (s.format === 'ts' && !(owner && owner.kind === 'enigma2') && (RELAY_HTTPS || !/^https:/i.test(s.url))) s.relay = '/api/iptv/relay?pl=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key) + (s.as ? '&as=' + s.as : '');
   function live() {
     if (owner && owner.kind === 'hdhomerun') {
+      s.hdhomerun = true;
       // Use one relay for either player. MPEG-2 needs the native decoder from the start.
       s.url = s.relay + soundQuery(s.pick);
       s.tracks = 'relay';
@@ -3056,7 +3076,7 @@ function setTunerOutput(p, key, output) {
  * most 120 an hour, so a stream failing in a loop cannot fill the log.
  */
 var EVENTS_PER_HOUR = 120;
-var EVENT_FIELDS = ['why', 'after', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
+var EVENT_FIELDS = ['why', 'after', 'headersMs', 'firstMs', 'lostFor', 'still', 'ahead', 'gap', 'wait', 'tries', 'code', 'state', 'net', 'size', 'dropped', 'format', 'engine', 'held', 'to', 'detail', 'audio', 'text', 'listed', 'at'];
 var events = { hour: 0, count: 0 };
 function streamEvent(body) {
   var name = body && str(body.event, 20);
@@ -3065,7 +3085,7 @@ function streamEvent(body) {
   if (hour !== events.hour) { events.hour = hour; events.count = 0; }
   if (++events.count > EVENTS_PER_HOUR) return { ok: true };
   var key = str(body.key, 25), p = playlist(str(body.pl, 20));
-  var parts = ['iptv: stream ' + name + ' ' + (p ? p.id : '-') + ':' + (/^[a-z][0-9a-z]{1,24}$/.test(key) ? key : '-') + (body.full ? ' full' : ' preview')];
+  var parts = ['iptv: stream ' + name + ' ' + (p ? p.id : '-') + ':' + (/^[a-z][0-9a-z]{1,24}$/.test(key) ? key : '-') + (name === 'tuner-start' ? ' relay' : body.full ? ' full' : ' preview')];
   EVENT_FIELDS.forEach(function (k) {
     var v = body[k];
     if (typeof v === 'number' && isFinite(v)) parts.push(k + '=' + Math.round(v * 10) / 10);

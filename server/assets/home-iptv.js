@@ -951,7 +951,12 @@
                 playNow();
               }
             }
-            if (now - startedAt > Math.max(STREAM_START_MS, START_WAIT_MS + need * 1000 + 4000)) lost(gen, 'nopicture', {});
+            if (now - startedAt > Math.max(STREAM_START_MS, START_WAIT_MS + need * 1000 + 4000)) {
+              var tune = r.hdhomerun === true && !tvStream.everPlayed && !tvStream.radio &&
+                !tvStream.timeshift && deps.isFullOpen() && tvStream.engine === 'native';
+              lost(gen, 'nopicture', tune ? { after: now - startedAt, state: v.readyState,
+                net: v.networkState, at: v.currentTime, ahead: bufferedAhead(v).ahead } : {}, tune);
+            }
             return;
           }
           // Paused on purpose: a picture that does not move is no stall.
@@ -1145,7 +1150,7 @@
      * Torn down and opened again with a fresh URL, at the live point, waiting a
      * little longer each time; left stopped once the reconnects run out.
      */
-    function lost(gen, why, detail) {
+    function lost(gen, why, detail, retryTune) {
       if (gen !== tvStream.gen) return;
       clearInterval(tvStream.watch);
       tvStream.watch = null;
@@ -1168,11 +1173,11 @@
       }
       if (it) swapFormat(it, why, detail);
       /*
-       * No picture on a first open is a channel this TV cannot show: given up at once.
-       * After a reconnect it is the provider's refusal (a 500 seen) leaving the next
-       * open short of time: that gets the first open's retries.
+       * A fresh HDHomeRun tune can play after a silent first open. Use the
+       * same two retries as a startup error. Other first picture timeouts
+       * still give up immediately, including those on previews.
        */
-      var limit = tvStream.everPlayed ? RETRIES_PLAYING : why === 'nopicture' && !tvStream.tries ? 0 : RETRIES_FIRST;
+      var limit = tvStream.everPlayed ? RETRIES_PLAYING : why === 'nopicture' && !retryTune && !tvStream.tries ? 0 : RETRIES_FIRST;
       /*
        * With the TV's network down, it is waited for without using up the
        * reconnects. A channel that played, in the full-screen player, is asked
