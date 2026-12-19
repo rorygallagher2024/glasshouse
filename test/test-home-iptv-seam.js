@@ -100,11 +100,14 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   var noop = function () {};
   var ui = run(win, doc, h.t, noop, noop, noop, noop, { log: noop, error: noop, warn: noop });
   assert.ok(ui && typeof ui.install === 'function', 'the module sets window.TVWebHomeIptvUi');
+  win.TVWebIptvNames = require('../server/assets/iptv-names.js');
+  win.TVWebIptvFinder = { install: function () {
+    return { openFind: noop, close: noop, key: noop, click: noop, hover: noop, isTyping: noop };
+  } };
   var api = ui.install(h);
   assert.deepEqual(Object.keys(api).sort(), given, 'install() gives back what it lists');
   assert.equal(inserted.length, 3, 'its three panels go before the banner');
-  assert.ok(/Add channels/.test(holder.html) && /Find a channel/.test(holder.html), 'its markup is in the page\'s language');
-  assert.equal(typeof byIdMap.adQuery.listeners.input, 'function', 'the channel search listens for typing');
+  assert.ok(/Add channels/.test(holder.html), 'its markup is in the page\'s language');
   assert.equal(api.adder.open, false);
   console.log('  ✓ install() draws its panels and gives back its calls');
 

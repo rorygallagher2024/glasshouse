@@ -244,6 +244,22 @@ function luna(uri, p, cb) {
     if (tv.chromiumPage) r.launchPoints.push(
       { id: 'io.github.sarahahzub.chromium', launchPointId: '576152', lptype: 'bookmark', title: 'Live Sports',
         largeIcon: '/x/chromium.png', params: { target: 'https://example.com/sports' } });
+  } else if (uri === 'com.webos.service.eim/addDevice') {
+    tv.homeInput = p.appId;
+    tv.homeInputLabel = 'Glasshouse Home';
+  } else if (uri === 'com.webos.service.eim/setDeviceInfo') {
+    tv.homeInputLabel = p.label;
+  } else if (uri === 'com.webos.service.eim/deleteDevice') {
+    tv.homeInput = null;
+  } else if (uri === 'com.webos.service.eim/getLastInput') {
+    tv.lastInput = tv.lastInput || { lastSourceId: 'HDMI_2', lastSourceAppId: 'com.webos.app.hdmi2', physicalLastSourceId: 'HDMI_2', physicalLastSourceAppId: 'com.webos.app.hdmi2' };
+    Object.keys(tv.lastInput).forEach(function (k) { r[k] = tv.lastInput[k]; });
+  } else if (uri === 'com.webos.service.eim/setLastInput') {
+    tv.lastInput = tv.lastInput || {};
+    tv.lastInput.lastSourceId = p.type;
+    tv.lastInput.lastSourceAppId = p.appId;
+  } else if (uri === 'com.webos.service.eim/getAllInputStatus' && tv.homeInput && !tv.devices) {
+    r.devices = [{ id: 'HDMI_1', label: 'HDMI 1', connected: true, hdmiPlugIn: false }, { id: 'MVPD_IP-' + tv.homeInput, appId: tv.homeInput, label: tv.homeInputLabel }];
   } else if (uri === 'com.webos.service.eim/getAllInputStatus') {
     // As a G3 reports them: a receiver with a console behind it on HDMI 2, HDMI 1 empty.
     r.devices = tv.devices || [
@@ -1564,6 +1580,78 @@ step('switching on reads the new files into sam before stopping LG\'s Home, and 
       assert.strictEqual(fs.readFileSync(path.join(layoutDir, 'home_layoutShelfView.xml'), 'utf8'), CUSTOM_LAYOUT);
       assert.ok(fs.existsSync(path.join(checkpointDir, LG_HOME)), 'a layout never changed leaves LG\'s checkpoint alone');
       done();
+    });
+  });
+});
+
+// Start on Glasshouse Home (lib/homeinput): Home's input, opened from it, and gone with Home.
+step('Start on Glasshouse Home adds Home as the last input, the input opens Home, and switching Home off takes it away', function (done) {
+  var appCalls = [];
+  var inputApp = function (action, cb) {
+    appCalls.push(action);
+    if (action === 'status') return cb({ ok: true, supported: true, installed: tv.inputAppInstalled === true });
+    if (action === 'install' || action === 'refresh') tv.inputAppInstalled = true;
+    if (action === 'remove') tv.inputAppInstalled = false;
+    cb({ ok: true });
+  };
+  start(null, { homeInputApp: inputApp, launcherTitle: function () { return tv.launcherTitle || null; } });
+  home.status(function (off) {
+    assert.strictEqual(off.startOnHome, false, 'off unless chosen');
+    assert.strictEqual(off.startOnHomeAvailable, true, 'offered on webOS 9 with the app at hand');
+    home.openFromInput(function (none) {
+      assert.deepEqual(none, { ok: false, off: true }, 'nothing opened while it is off');
+      home.enable(function (r) {
+        assert.ok(r.ok, r.error);
+        home.setStartOnHome({ startOnHome: true }, function (s) {
+          assert.ok(s.ok, s.error);
+          assert.strictEqual(tv.homeInput, 'com.tvweb.homeinput', 'Home added as an input');
+          assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'and made the last one');
+          assert.ok(fs.existsSync(path.join(dir, 'home-input-on')), 'the marker for the watchdog');
+          assert.strictEqual(tv.homeInputLabel, 'Glasshouse Home', 'named Glasshouse Home');
+          tv.launcherTitle = 'Glasshouse Minimal';
+          home.launcherChanged();
+          until(function () { return tv.homeInputLabel === 'Glasshouse Minimal'; }, 500, function () {
+          assert.strictEqual(tv.homeInputLabel, 'Glasshouse Minimal', 'renamed after the launcher chosen in its place');
+          assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'still the last input');
+          // An HDMI input used, then the TV goes to standby.
+          tv.lastInput.lastSourceId = 'HDMI_1';
+          tv.lastInput.lastSourceAppId = 'com.webos.app.hdmi1';
+          power(false);
+          until(function () { return tv.lastInput.lastSourceAppId === 'com.tvweb.homeinput'; }, 500, function () {
+            assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'Home\'s input is the last one again at standby');
+            power(true);
+            // An HDMI input in front, then the dashboard's Restart: no switch-off on the way.
+            tv.lastInput.lastSourceId = 'HDMI_1';
+            tv.lastInput.lastSourceAppId = 'com.webos.app.hdmi1';
+            home.beforeRestart(function () {
+            assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.tvweb.homeinput', 'and before a restart');
+            tv.launched = [];
+            home.openFromInput(function (o) {
+              assert.deepEqual(o, { ok: true, opened: true });
+              assert.deepEqual(tv.launched, ['com.webos.app.home'], 'Glasshouse Home opened, in LG\'s Home\'s place');
+              home.disable(function (d) {
+                assert.ok(d.ok, d.error);
+                until(function () { return !tv.homeInput && tv.inputAppInstalled === false; }, 500, function () {
+                  assert.strictEqual(tv.homeInput, null, 'switched off, Home is no longer an input');
+                  assert.strictEqual(tv.inputAppInstalled, false, 'and its app is gone');
+                  assert.strictEqual(tv.lastInput.lastSourceAppId, 'com.webos.app.hdmi2', 'the last physical input is back');
+                  assert.ok(!fs.existsSync(path.join(dir, 'home-input-on')));
+                  start(null, { homeInputApp: inputApp, webosVersion: '11.2.0' });
+                  home.status(function (w11) {
+                    assert.strictEqual(w11.startOnHomeAvailable, false, 'not offered on webOS 11, where it has not been tried');
+                    home.setStartOnHome({ startOnHome: true }, function (refused) {
+                      assert.strictEqual(refused.ok, false);
+                      done();
+                    });
+            });
+          });
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
     });
   });
 });
@@ -3058,6 +3146,28 @@ step('on webOS 3, the Magic Remote Home relay runs while Glasshouse Home is on, 
   });
 });
 
+// A B6 (webOS 3.4.3): the LG Home tile has no Home press behind it, so it opens LG's ribbon itself (#2252).
+step('on webOS 3, the LG Home tile opens LG\'s ribbon', function (done) {
+  var injected = [];
+  start(null, {
+    webosVersion: '3.4.3',
+    allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; },
+    installApp: function (action, cb) { tv.oldAppInstalled = action === 'install'; cb({ ok: true }); },
+    injectKey: function (code, cb) { injected.push(code); if (cb) cb(true); }
+  });
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    home.open({ kind: 'lg' }, function (o) {
+      assert.ok(o && o.ok, 'opened');
+      wait(400, function () {
+        assert.deepEqual(injected, [125], 'Home sent, as no press opened the ribbon');
+        home.disable(function (d) { assert.ok(d.ok, d.error); done(); });
+      });
+    });
+  });
+});
+
 step('on webOS 3, Glasshouse Home is not switched on where the remote cannot be read', function (done) {
   var actions = [];
   start(null, {
@@ -4495,6 +4605,22 @@ step('the pointer is on until switched off, takes only true or false, and is sav
       });
     });
   });
+});
+
+// The Glasshouse IPTV app's guide: the wheel goes to it whatever the pointer, with Home off too.
+step('the remote\'s wheel goes to the Glasshouse IPTV app with the pointer on and Home off, and not under the screen saver', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().showPointer, true);
+  assert.strictEqual(home.enabled(), false);
+  foreground('com.webos.app.hdmi1');
+  assert.strictEqual(home.wheelActive(), false, 'not to an input');
+  foreground('com.tvweb.iptv');
+  assert.strictEqual(home.wheelActive(), true, 'to the IPTV app');
+  powerState('Screen Saver');
+  assert.strictEqual(home.wheelActive(), false, 'not under the screen saver');
+  powerState('Active');
+  assert.strictEqual(home.wheelActive(), true);
+  done();
 });
 
 step('the clock shows until switched off, the rows sit along the bottom only when switched on, and both are saved', function (done) {

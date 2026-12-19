@@ -51,7 +51,7 @@ var FEATURES = {
   // the binding is not there, calls stay with luna-send.
   palmbus: {
     title: 'Faster communication with the TV (palmbus)',
-    tried: [2, 4, 5, 6, 9]
+    tried: [2, 4, 5, 6, 7, 9, 10]
   }
 };
 

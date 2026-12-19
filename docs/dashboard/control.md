@@ -53,6 +53,7 @@ Unavailable integrations are hidden. All settings are on the
 * **Picture mode presets:** Instant switching between calibrated picture modes (such as Cinema, Filmmaker, ISF Expert, Game Optimizer). The presets offered adapt dynamically to what is currently playing, displaying Dolby Vision presets for Dolby Vision content and HDR presets for HDR signals.
 * **OLED light and backlight:** Live slider adjusting the panel luminance level for the active picture mode.
 * **Energy saving:** Quick toggles for Auto, Off, Minimum, Medium, Maximum, and Screen off energy-saving states.
+* **LG signal info:** shows LG's hidden VRR / HDMI signal info overlay on the TV, and hides it on the next press. The button is lit while the overlay is up. LG closes the overlay itself after 2 minutes. It shows only while an HDMI input is in front, and only on TVs whose software has it (not webOS 4).
 * **Sound output routing:** Switch audio output between TV Speaker, HDMI ARC, Optical, Headphone, and Bluetooth.
 * **Bluetooth device:** choose one of the headphones or speakers paired with the TV, then **Connect** or **Disconnect** it. To add a new one, use **Find devices** on the [Audio tab](audio.md#bluetooth-audio).
 

@@ -136,11 +136,15 @@ var RACERS = 4;
 
 function raced(done) {
   var t = setUp('race');
+  write(path.join(t.app, 'payload', 'server', 'config.json'), '{}\n');
+  var keep = JSON.stringify({sonos: {id: 'fixture'}, host: '127.0.0.1'});
+  write(path.join(t.d, 'config.json'), keep);
   var results = [], hows = [];
   function one(res, how) {
     results.push(res);
     hows.push(how);
     if (results.length < RACERS) return;
+    check(read(path.join(t.d, 'config.json')) === keep, 'preserve owner config even with a stale payload copy');
     var bad = missing(t);
     var all = results.every(function (r) { return r && r.ok; });
     var whyNot = because(all, hows.map(function (h, i) { return (i + 1) + ': ' + h; }).join(' | '));
@@ -155,6 +159,22 @@ function raced(done) {
     done();
   }
   for (var i = 0; i < RACERS; i++) run(t, one);
+}
+
+function firstInstall(done) {
+  var t = setUp('fresh');
+  rmrf(t.d);
+  var stale = path.join(t.app, 'payload', 'server', 'config.json');
+  write(stale, '{"sonos":{"id":"old"}}');
+  run(t, function (res, how) {
+    var ok = !!(res && res.ok && res.action === 'installed');
+    check(ok, 'first install completes with a stale settings file in the package' + because(ok, how));
+    var cfg = JSON.parse(read(path.join(t.d, 'config.json')) || '{}');
+    check(cfg.host === '127.0.0.1' && !cfg.sonos, 'first install starts TV-only with fresh settings');
+    check(there(path.join(t.d, '.setup-pending')), 'first install still asks the owner to set up access');
+    check(there(stale), 'the installer leaves the source package alone');
+    done();
+  });
 }
 
 function staleLock(done) {
@@ -226,7 +246,7 @@ function series(steps, done) {
 
 rmrf(root);
 mkdirp(root);
-series([raced, staleLock, folderInWay, liveLock, cutShort], function () {
+series([raced, firstInstall, staleLock, folderInWay, liveLock, cutShort], function () {
   rmrf(root);
   if (failures) {
     console.log(failures + ' test-hbc-install.js assertion(s) FAILED\n');

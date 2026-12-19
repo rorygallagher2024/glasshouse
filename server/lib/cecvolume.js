@@ -330,6 +330,8 @@ module.exports = {
   stop: stop,
   read: read,
   parseLine: parseLine,
+  // Whether this TV keeps the CEC log at all: webOS 4 (a B8) and 5 (a CX) do not.
+  hasLog: function () { return !!findLog(); },
   // The step learned, for tests.
   stepSize: function () { return stepSize; },
   LOG_PATHS: LOG_PATHS

@@ -9,7 +9,7 @@
  * - LG's game settings, which LG keeps per input and genre: restoring them
  *   would change whichever is current.
  * - What decides who can reach or change this server (port, host, token,
- *   allowControl and the like), so a file cannot open a TV up.
+ *   readToken, allowControl and the like), so a file cannot open a TV up.
  * - MQTT, whose topic prefix and device id must differ between TVs.
  * - The experimental switches, Glasshouse Home's among them: its layout is
  *   carried, but not whether it is on, nor the settings it would put back.

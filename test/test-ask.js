@@ -45,7 +45,15 @@ var many = ask.parse({ title: 'x', options: ['a', 'b', 'c', 'd', 'e'], timeout: 
 assert.strictEqual(many.options.length, 4);
 assert.strictEqual(many.timeout, 600);
 assert.strictEqual(many.focus, 3);
+// keyDelay: none unless asked, at most 10 s.
+assert.strictEqual(many.keyDelay, 0);
+assert.strictEqual(ask.parse({ title: 'x', keyDelay: 2.5 }).question.keyDelay, 2.5);
+assert.strictEqual(ask.parse({ title: 'x', keyDelay: '3' }).question.keyDelay, 3);
+assert.strictEqual(ask.parse({ title: 'x', keyDelay: 60 }).question.keyDelay, 10);
+assert.strictEqual(ask.parse({ title: 'x', keyDelay: -1 }).question.keyDelay, 0);
+assert.strictEqual(ask.parse({ title: 'x', keyDelay: 'soon' }).question.keyDelay, 0);
 console.log('  ✓ a question is read from text or JSON, with options capped and Yes/No by default');
+console.log('  ✓ its key delay is none unless asked, and at most 10 s');
 
 // First question: installed, then launched; the answer is published once.
 var result = null;
@@ -64,6 +72,7 @@ var cur = ask.current(token);
 assert.strictEqual(cur.title, 'Cinema?');
 assert.strictEqual(cur.options[1].label, 'Nej');
 assert.strictEqual(cur.token, undefined, 'the token is not handed back');
+assert.strictEqual(cur.keyDelay, 0, 'the page is told its key delay');
 assert.strictEqual(ask.answer(token, 'maybe'), false, 'an option not offered is refused');
 assert.strictEqual(ask.answer(String(cur.seq), 'ja'), false, 'the seq alone answers nothing');
 assert.strictEqual(ask.answer('', 'ja'), false);

@@ -134,6 +134,9 @@ fi
 S="$D/.hbc-stage.$$"
 rm -rf "$D/.hbc-stage" "$D"/.hbc-stage.*
 cp -r "$SRC" "$S" || fail "could not copy the server files"
+# An older app can leave settings in the payload. Keep them out of both
+# upgrades and first-time setup. Only discard the staged copy.
+rm -f "$S/config.json" || fail "could not exclude settings from the stage"
 # tvweb.js, which carries the version, goes last: a move cut short leaves the
 # old version, so the next run does it again rather than starting what is there.
 ( cd "$S" && find . -type f ) | while read -r f; do

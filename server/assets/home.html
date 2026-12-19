@@ -19,7 +19,8 @@
 @font-face{font-family:'Manrope';src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:#000;overflow:hidden}
-body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antialiased;cursor:default}
+html{font-size:108px}
+body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antialiased;cursor:default}
 
 #stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:#000;overflow:hidden;
   -webkit-transform-origin:0 0;transform-origin:0 0}
@@ -543,55 +544,63 @@ body{font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-smoothing:antia
 .alternative .rec .pic{border-radius:8px}
 
 /* Home Assistant row tiles (sharing habar.json with the control bar) */
-.ha{width:276px;height:164px;border:1px solid rgba(255,255,255,.08);
-  display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;
-  -webkit-justify-content:space-between;justify-content:space-between}
-.ha.is-on{border-color:rgba(94,214,132,.42);background:rgba(28,52,36,.32)}
-.ha.dom-light.is-on{border-color:rgba(246,196,83,.48);background:rgba(52,40,18,.34)}
-.ha.dom-climate.is-on{border-color:rgba(104,196,255,.48);background:rgba(20,42,56,.34)}
-.ha.err{border-color:rgba(224,90,90,.42)}
-.ha.flash{border-color:#5ed684;background:rgba(28,62,38,.52)}
-.ha.unavail{opacity:.45}
-.ha.busy{opacity:.68}
-.ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;min-height:34px}
-.ha-ico{width:34px;height:34px;border-radius:9px;background:rgba(255,255,255,.08);color:#a39d93;
+/* Keep names and values on the same lines, even with a second reading and
+   a meter in Alternative View's 152px tile. The meter sits below the text. */
+.tile.ha{width:276px;height:164px;padding:12px 17px;border-radius:22px;
+  border:1px solid rgba(212,225,239,.13);background:rgba(27,38,52,.9)}
+.alternative .ha{height:152px;padding-top:9px}
+.ha-top{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;height:36px}
+.ha-ico{width:36px;height:36px;border-radius:50%;color:#dae2ee;
   display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
-.ha-ico svg{width:20px;height:20px;display:block}
-.ha.is-on .ha-ico,.ha.flash .ha-ico{background:rgba(94,214,132,.2);color:#7fe8a1}
-.ha.dom-light.is-on .ha-ico{background:rgba(246,196,83,.2);color:#ffd269}
-.ha.dom-climate.is-on .ha-ico{background:rgba(104,196,255,.2);color:#85d5ff}
-.ha.err .ha-ico{background:rgba(224,90,90,.2);color:#ff8f8f}
-.ha-steps{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;opacity:.45;-webkit-transition:opacity .12s;transition:opacity .12s}
+.ha-ico svg{width:30px;height:30px;display:block}
+.ha-steps{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;opacity:.85}
 .ha.focus .ha-steps,.ha:hover .ha-steps{opacity:1}
-.ha-step{width:34px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.1);color:#ece7df;
-  font-family:inherit;font-size:19px;line-height:24px;text-align:center;cursor:pointer;padding:0}
-.ha-step+.ha-step{margin-left:6px}
-.ha-step:hover,.ha-step:active{background:rgba(255,255,255,.24)}
-.ha-col{width:28px;height:28px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.1);
-  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;cursor:pointer;padding:0;margin-right:6px}
-.ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
-.ha-col i{width:13px;height:13px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
-.hacard #rows,.hacard #now{opacity:.28}
-.hacard #rows .tile.focus{outline-color:transparent;background:none}
-/*
- * Line heights set, not left to the font: with a value, a second line and a
- * meter, the TV's own line heights made the tile's content taller than the
- * tile, and the name, which may shrink, was cut at the bottom ("Radiator",
- * "Temperature"). Set, they fit in the 164px tile with room for the "p".
- */
-.ha-nm{font-size:22px;line-height:26px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-flex-shrink:0;flex-shrink:0}
-.ha-bot{min-width:0;-webkit-flex-shrink:0;flex-shrink:0}
-.ha-val{font-size:20px;line-height:24px;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha.is-on .ha-val,.ha.flash .ha-val{color:#98ebb2}
-.ha.dom-light.is-on .ha-val{color:#ffd87c}
-.ha.dom-climate.is-on .ha-val{color:#8ad8ff}
-.ha.err .ha-val{color:#ff9b9b}
-.ha-sub{font-size:16px;line-height:20px;color:#6b665e;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ha-meter{height:3px;border-radius:2px;background:rgba(255,255,255,.12);margin-top:4px;overflow:hidden}
-.ha-meter i{display:block;height:100%;background:#5ed684}
+.ha-step,.ha-col{width:34px;height:34px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:rgba(255,255,255,.1);
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;
+  color:#ece7df;font-family:inherit;font-size:19px;line-height:1;cursor:pointer;padding:0}
+.ha-steps button+button{margin-left:6px}
+.ha-step:hover,.ha-step:active,.ha-col:hover,.ha-col:active{background:rgba(255,255,255,.24)}
+.ha-col i{width:15px;height:15px;border-radius:50%;display:block;background:-webkit-linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff);background:linear-gradient(135deg,#ff5e3a,#ffd036,#30d158,#2d7dff)}
+.ha-nm,.ha-val,.ha-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-nm{font-size:23px;line-height:28px;font-weight:600;margin:6px 0 1px}
+.ha-val{font-size:21px;line-height:26px;font-weight:600;color:#d0d9e6}
+.ha-sub{font-size:17px;line-height:20px;color:#becada;margin-top:1px}
+.ha-meter{position:absolute;left:17px;right:17px;bottom:12px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.alternative .ha-meter{bottom:9px}
+.ha-meter i{display:block;height:100%;background:#4ae37b}
 .ha.dom-light .ha-meter i{background:#f5b82e}
 .ha.dom-climate .ha-meter i{background:#47b6f5}
-.alternative .ha{height:152px}
+.ha.dom-cover .ha-meter i{background:#b4adff}
+.ha.is-on .ha-ico,.ha.is-on .ha-val,.ha.flash .ha-val{color:#81efd1}
+.ha.dom-light.is-on .ha-ico,.ha.dom-light.is-on .ha-val{color:#ffdb94}
+.ha.dom-climate.is-on .ha-ico,.ha.dom-climate.is-on .ha-val{color:#8fdfff}
+.ha.dom-cover.is-on .ha-ico,.ha.dom-cover.is-on .ha-val{color:#c2c0ff}
+.ha.err .ha-ico,.ha.err .ha-val{color:#ff9b9b}
+.ha.tile.err{border-color:rgba(224,90,90,.6)}
+.ha.tile.flash{border-color:#5ed684}
+.ha.unavail{opacity:.45}
+.ha.busy{opacity:.68}
+/* Like shaped app icons, use a ring that follows the corners on older TVs. */
+.ha.focus:not(.held){background:#fafbfd;color:#101820;text-shadow:none;outline:none;box-shadow:0 0 0 2px #ece7df}
+.arranging .ha.focus:not(.held){box-shadow:0 0 0 2px #e9ad55}
+.hacard #rows .ha.focus,.recents #rows .ha.focus,.finding #rows .ha.focus,.adding #rows .ha.focus{box-shadow:none}
+.ha.focus:not(.held) .ha-val{color:#2c4053}
+.ha.focus:not(.held) .ha-sub{color:#4f6071}
+.ha.focus .ha-ico{background:#243143;color:#fff}
+.ha.focus .ha-ico svg{width:25px;height:25px}
+.ha.focus.dom-light.is-on .ha-ico{background:#493722}
+.ha.focus.dom-climate.is-on .ha-ico{background:#1b4058}
+.ha.focus.dom-cover.is-on .ha-ico{background:#393452}
+.ha.focus.err .ha-ico{background:#772333}
+.ha.focus .ha-step,.ha.focus .ha-col{background:#e1e8ef;color:#101820}
+.ha.focus .ha-steps button:hover,.ha.focus .ha-steps button:active{background:#becada}
+.ha.focus .ha-meter{background:rgba(0,0,0,.12)}
+.ha.focus .ha-meter i{background:#177c3c}
+.ha.focus.dom-light .ha-meter i{background:#b97100!important}
+.ha.focus.dom-climate .ha-meter i{background:#176a99}
+.ha.focus.dom-cover .ha-meter i{background:#594db2}
+.hacard #rows,.hacard #now{opacity:.28}
+.hacard #rows .tile.focus{outline-color:transparent}
 
 /* Arranging */
 .arranging .row h2{color:#ece7df}
@@ -780,14 +789,14 @@ html.iptvapp #weather,html.iptvapp #info,html.iptvapp #board,html.iptvapp #plate
 
 @media (prefers-reduced-motion:reduce){
   .track,#toast,.tile,#folder,#folderGrid,#hits,.hit,.chip,#finder,#rail,#rail svg,#ask,html.fades #stage,
-  #band,#chlist,#clItems,#adder,#adItems,#adAsk,#preview.full,#rows{-webkit-transition:none;transition:none}
+  #band,#chlist,#clItems,#adder,#preview.full,#rows{-webkit-transition:none;transition:none}
 }
 /* Each kind of motion switched off on its own from the layout (applyMotion).
    On body, as the fade's classes take html's. */
 body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #recents,body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
-html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #recents h2,html[lang="vi"] #recents .empty b,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2,html[lang="vi"] #adQuery{font-family:'Manrope',sans-serif}
+html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #recents h2,html[lang="vi"] #recents .empty b,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2{font-family:'Manrope',sans-serif}
 </style>
 </head>
 <body>
@@ -923,16 +932,16 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var IPTV_OFF = {
     GUIDE_CACHE_MS: 0,
     SPORT_EARLY_MS: 0,
-    adStopTyping: noop,
-    adder: { open: false, typing: false, okDown: false, row: 0 },
+    adder: { open: false, okDown: false },
     adderClick: noop,
+    adderHover: noop,
     adderKey: function () { return false; },
+    adderTyping: function () { return false; },
     clearGuideCache: noop,
     closeAdder: noop,
     closeGuide: noop,
     closePin: noop,
     closePlayer: noop,
-    focusAd: noop,
     formatText: function () { return ''; },
     glyphHtml: function () { return ''; },
     guide: { open: false, list: [], loadedAt: 0, okDown: false, row: 0 },
@@ -1000,7 +1009,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv !== IPTV_OFF || iptvFailed) { if (cb) cb(); return; }
     if (iptvWaiting) { if (cb) iptvWaiting.push(cb); return; }
     var waiting = iptvWaiting = cb ? [cb] : [];
-    var left = 3, ok = true;
+    var left = 6, ok = true;
     // Home is not held blank on a file that never comes: it goes on without IPTV.
     var stuck = setTimeout(function () { left = 1; one(false); }, IPTV_LOAD_MS);
     function one(good) {
@@ -1039,8 +1048,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     };
     cssReq.onerror = function () { one(false); };
     cssReq.send();
-    // In this order: home-iptv-ui.js uses home-iptv.js as it is installed.
-    ['/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
+    var finderCss = document.createElement('link');
+    finderCss.rel = 'stylesheet';
+    finderCss.onload = function () { one(true); };
+    finderCss.onerror = function () { one(false); };
+    finderCss.href = '/assets/iptv-finder.css';
+    document.head.appendChild(finderCss);
+    // In this order: home-iptv-ui.js uses the others as it is installed.
+    ['/assets/iptv-names.js', '/assets/iptv-finder.js', '/assets/home-iptv.js', '/assets/home-iptv-ui.js'].forEach(function (src) {
       var s = document.createElement('script');
       s.async = false;
       s.onload = function () { one(true); };
@@ -2431,12 +2446,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function pointerOff() { return !!layout && layout.showPointer === false; }
   var wheelStream = null;
   function syncWheel() {
-    var need = pointerOff() && !iptvAppMode && !document.hidden && window.PalmSystem && window.EventSource;
+    // The Glasshouse IPTV app has it whatever the pointer: a B8 (webOS 4.4.3)
+    // gave the page no wheel events while the pointer was hidden.
+    var need = (pointerOff() || iptvAppMode) && !document.hidden && window.PalmSystem && window.EventSource;
     if (!need && wheelStream) { wheelStream.close(); wheelStream = null; }
     if (!need || wheelStream) return;
     var stream = wheelStream = new EventSource('/api/home/wheel');
     stream.onmessage = function (e) {
-      if (stream !== wheelStream || document.hidden || saverUp || !pointerOff()) return;
+      if (stream !== wheelStream || document.hidden || saverUp || !(pointerOff() || iptvAppMode)) return;
       noteWallVideoInput();
       wheelStep(document, Number(e.data));
     };
@@ -2493,8 +2510,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // In the guide and the player's channel list a notch is Down or Up.
     if (iptv.guide.open) return iptv.guideKey(d > 0 ? KEY.down : KEY.up);
     if (iptv.player.open) return iptv.player.list ? iptv.playerKey(d > 0 ? KEY.down : KEY.up) : undefined;
+    if (iptv.adder.open) return iptv.adderTyping() ? undefined : iptv.adderKey(d > 0 ? KEY.down : KEY.up);
     if (layout.wheelDirection === 'vertical' && !recents.open) {
-      if (finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
+      if (finder.open || iptv.pinpad.open || iptv.lmenu.open ||
           state.arranging || state.rail || state.bar >= 0) return;
       wheelFocused = true;
       stopPointing();
@@ -2506,7 +2524,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!tile) return;
     var tr = trackOf(key);
     if (!tr.max || (pointerOff() && !recents.open)) {
-      if (recents.open || finder.open || iptv.adder.open || iptv.pinpad.open || iptv.lmenu.open ||
+      if (recents.open || finder.open || iptv.pinpad.open || iptv.lmenu.open ||
           state.arranging || state.rail || state.bar >= 0 || key !== rowKey()) return;
       if (pointerOff()) {
         if (d < 0 && colOf(key) <= 0) return;
@@ -3537,7 +3555,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
-      (iptv.adder.open && iptv.adder.typing ? ' adtyping' : '') + (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
+      (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
@@ -4862,7 +4880,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     landAll();
     if (!data || !layout) return;
     // OK or Back held repeats on webOS: the sound is made once, at the first press.
-    if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !iptv.adder.typing) { okSoundDown = true; navTick(); }
+    if (e.keyCode === KEY.ok && !okSoundDown && !finder.typing && !iptv.adderTyping()) { okSoundDown = true; navTick(); }
     if (e.keyCode === KEY.back && !backSoundDown) { backSoundDown = true; navTick(); }
     /*
      * OK held repeats on webOS, and one press can outlast the view it was
@@ -4924,10 +4942,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       return iptv.openGuide(onTile && !onTile.add && !onTile.guide ? onTile.id : null);
     }
     if (iptv.adder.open) {
-      if (e.keyCode === KEY.ok && iptv.adder.okDown) { e.preventDefault(); return; }
-      if (e.keyCode === KEY.ok && !iptv.adder.typing) iptv.adder.okDown = true;
+      // OK held does one thing. While the TV's keyboard is up no key up arrives, for the OK that opened it or for its Enter (a G3, webOS 9.2.2).
+      var adderTyped = iptv.adderTyping();
+      if (e.keyCode === KEY.ok && (adderTyped ? okRepeat : iptv.adder.okDown)) { e.preventDefault(); return; }
       if (e.keyCode === KEY.back) { e.preventDefault(); if (backDown) return; backDown = true; }
       if (iptv.adderKey(e.keyCode)) e.preventDefault();
+      if (e.keyCode === KEY.ok) iptv.adder.okDown = !adderTyped && !iptv.adderTyping();
       return;
     }
     if (finder.open) {
@@ -5038,15 +5058,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (iptv.player.open) return iptv.playerPointer(target);
     if (iptv.guide.open) return iptv.guidePointer(target);
     if (haCard.isOpen()) return haCard.hover(target);
-    if (iptv.adder.open) {
-      var adRow = target;
-      while (adRow && adRow !== document.body && !(adRow.className && /\bad\b/.test(adRow.className))) adRow = adRow.parentNode;
-      if (adRow && adRow !== document.body && !iptv.adder.typing && +adRow.getAttribute('data-a') !== iptv.adder.row) {
-        iptv.adder.row = +adRow.getAttribute('data-a');
-        iptv.focusAd();
-      }
-      return;
-    }
+    if (iptv.adder.open) return iptv.adderHover(target, pointerX, pointerY);
     if (finder.open) return finderPointer(target);
     if (folder.open) {
       var inFolder = tileAt(target);
@@ -5211,6 +5223,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function queryParam(name) {
     var m = new RegExp('(?:^|[?&])' + name + '=([^&]+)').exec(location.search);
     return m ? decodeURIComponent(m[1]) : '';
+  }
+  // The page loaded again, for a new build. Where the guide or a channel was just asked for, or the guide is up, the load after it honours that launch as its own.
+  function reloadPage() {
+    if (guideAsked || playAsked || iptv.guide.open) try { window.sessionStorage.removeItem(LOADED_KEY); } catch (e) {}
+    location.reload();
   }
   function guideLaunch(atLoad) {
     var p = {};
@@ -6612,7 +6629,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       iptv.refreshTvGuide();
       openAskedGuide();
       openAskedPlay();
-      // The player keeps its frozen order; its channels' names and guide follow.
+      // The player's channels follow the lineup (freshenPlayer); here their guide does.
       if (iptv.player.open) { iptv.renderBand(); if (iptv.player.list) iptv.renderList(); }
       if (iptv.guide.open) iptv.renderGuide();
       answer(true);
@@ -6847,20 +6864,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       if (r && r.ok) {
         beatFails = 0;
         if (iptvAppMode) {
-          if (r.reload) return location.reload();
+          if (r.reload) return reloadPage();
           if (r.front) iptvAppSeenFront = true;
           var behind = r.covered && !r.saver && (iptvAppSeenFront || Date.now() - iptvAppStarted > IPTV_APP_FRONT_WAIT_MS);
           if (guideOnlyLeft() || behind) return window.close();
           if (r.saver) scheduleBeat(SAVER_BEAT_MS);
           $('fault').className = '';
-          if (build && r.build && r.build !== build) return location.reload();
+          if (build && r.build && r.build !== build) return reloadPage();
           build = r.build || build;
           if (r.layoutVersion && layoutVersion && r.layoutVersion !== layoutVersion) load(null, false, null, sentBefore);
           return;
         }
         // A custom launcher chosen in Glasshouse Home's place (lib/home-launcher).
         if (r.launcher) return location.replace('/home/launcher/');
-        if (r.reload) return location.reload();
+        if (r.reload) return reloadPage();
         if (r.trace && !trace) startTrace();
         else if (!r.trace && trace) stopTrace();
         applyProbe(r.trace ? r.probe : '');
@@ -6898,7 +6915,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         }
         // A new release of the server: the page is the old one's until reloaded.
         if (build && r.build && r.build !== build) {
-          if (!state.arranging && !layoutBusy) location.reload();
+          if (!state.arranging && !layoutBusy) reloadPage();
           return;
         }
         build = r.build || build;
@@ -7030,7 +7047,6 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * (a G3, webOS 9.2.2). The titles take the focus.
    */
   document.addEventListener('keyboardStateChange', function (e) {
-    if (iptv.adder.typing && e.detail && e.detail.visibility === false) return iptv.adStopTyping();
     if (!finder.typing || !e.detail || e.detail.visibility !== false) return;
     if (finder.results.length) stopTyping(); else closeSearch();
   });

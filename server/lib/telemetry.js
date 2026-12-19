@@ -13,6 +13,7 @@ var dns = require('dns');
 var net = require('net');
 var readTrimmed = require('./util').readTrimmed;
 var toInt = require('./util').toInt;
+var signalInfoSupported = require('./util').signalInfoSupported;
 var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var hexColor = require('./util').hexColor;
@@ -1668,7 +1669,8 @@ var GLASSHOUSE_PROCESSES = {
   'com.tvweb.habar': 'Glasshouse Home Assistant Bar',
   'com.tvweb.inputbar': 'Glasshouse Input Bar',
   'com.tvweb.iptv': 'Glasshouse IPTV',
-  'com.tvweb.hacamera': 'Glasshouse Camera'
+  'com.tvweb.hacamera': 'Glasshouse Camera',
+  'com.tvweb.homeinput': 'Glasshouse Home input'
 };
 
 function rendererStart(pid) {
@@ -2632,7 +2634,8 @@ function finishStats(out, pic, flushStats) {
       out.capabilities = {
         oled: false,
         thermal: THERMAL_PRESENT,
-        emmcWear: EMMC_WEAR_PRESENT
+        emmcWear: EMMC_WEAR_PRESENT,
+        signalInfo: signalInfoSupported()
       };
       out.oled = null;
       return flushStats(out);
@@ -2641,7 +2644,8 @@ function finishStats(out, pic, flushStats) {
       out.capabilities = {
         oled: oledPanel,
         thermal: THERMAL_PRESENT,
-        emmcWear: EMMC_WEAR_PRESENT
+        emmcWear: EMMC_WEAR_PRESENT,
+        signalInfo: signalInfoSupported()
       };
       if (!oledPanel) {
         out.oled = null;

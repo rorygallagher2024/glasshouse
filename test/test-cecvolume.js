@@ -92,7 +92,9 @@ function span(n, level) {
 step('one press is not shown before the receiver\'s own report, which comes at once', function (done) {
   fs.writeFileSync(log, '');
   var got = [];
-  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 100, onLevel: function (r) { got.push(r.level); } });
+  // The wait for the report is long beside the 40 ms it takes to come, so a
+  // slow runner (Node 0.10 in CI) noticing it late does not run it out.
+  cecVolume.start({ path: log, pollMs: 20, stepWaitMs: 600, onLevel: function (r) { got.push(r.level); } });
   fs.appendFileSync(log, span(0, 40));
   until(got, 1, function () {
     fs.appendFileSync(log, span(1));
@@ -101,10 +103,11 @@ step('one press is not shown before the receiver\'s own report, which comes at o
       assert.deepEqual(got, [40], 'not 41 while the report is awaited');
       fs.appendFileSync(log, span(0, 40));
       until(got, 2, function () {
+        // Past the wait, where a 41 would have come.
         setTimeout(function () {
           assert.deepEqual(got, [40, 40], 'a half step reported as 40 shows as 40, with no 41 between');
           done();
-        }, 130);
+        }, 650);
       });
     }, 40);
   });

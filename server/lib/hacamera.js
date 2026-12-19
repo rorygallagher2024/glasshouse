@@ -26,6 +26,10 @@
  *
  * "extend": false leaves out the button that starts the card's timeout again.
  *
+ * "keyDelay": 2 has the card ignore the remote for its first 2 seconds (up
+ * to 10), so a key pressed just as it comes up, meant for the app behind it,
+ * neither answers nor dismisses it. Without it the card takes keys at once.
+ *
  * The Home Assistant bar (lib/habar.js) opens a card of its own for a camera
  * on it, to watch: watch() below. Home Assistant hears nothing of those.
  *
@@ -49,6 +53,7 @@ var MAX_TEXT = 200;
 var MAX_LABEL = 40;
 var DEFAULT_TIMEOUT_S = 30;
 var MAX_TIMEOUT_S = 600;
+var MAX_KEY_DELAY_S = 10;
 var POSITIONS = ['top-right', 'top-left', 'bottom-right', 'bottom-left'];
 var SIZES = ['large', 'compact', 'full'];
 var CAMERA_ID = /^camera\.[a-z0-9_]+$/;
@@ -67,7 +72,7 @@ var publishFn = function () {};
 // The TV's webOS version's major number, for videoOnTv().
 var webosMajor = 0;
 var installed = null;   // whether the app is on the TV, once looked at
-var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, seq, token }
+var pending = null;     // { id, title, message, camera, position, size, options, focus, timeout, keyDelay, seq, token }
 var backstop = null;
 var seq = 0;
 
@@ -105,6 +110,9 @@ function parse(raw) {
   if (timeout > MAX_TIMEOUT_S) timeout = MAX_TIMEOUT_S;
   var focus = parseInt(c.focus, 10);
   if (!(focus >= 0 && focus < options.length)) focus = 0;
+  var keyDelay = parseFloat(c.keyDelay);
+  if (!(keyDelay > 0)) keyDelay = 0;
+  if (keyDelay > MAX_KEY_DELAY_S) keyDelay = MAX_KEY_DELAY_S;
   var position = trimmed(c.position, 20).toLowerCase();
   if (POSITIONS.indexOf(position) === -1) position = 'top-right';
   var size = trimmed(c.size, 20).toLowerCase();
@@ -123,6 +131,7 @@ function parse(raw) {
       options: options,
       focus: focus,
       timeout: timeout,
+      keyDelay: keyDelay,
       extend: c.extend !== false
     }
   };
@@ -256,6 +265,7 @@ function current(token) {
     seq: pending.seq, id: pending.id, title: pending.title, message: pending.message, picture: !!pending.camera,
     position: pending.position, size: pending.size, options: pending.options, focus: pending.focus, timeout: pending.timeout,
     extend: pending.extend,
+    keyDelay: pending.keyDelay || 0,
     // Opened from the bar to watch: no countdown shown.
     watch: !!pending.quiet,
     // True while Home Assistant's MJPEG relay is actively delivering multiple frames.
