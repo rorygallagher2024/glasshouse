@@ -138,7 +138,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
  * value that is a minute, 67', is a match going on.
  */
 #board{position:absolute;right:65px;bottom:65px;width:620px;max-width:880px;padding:22px 26px 24px;border-radius:19px;
-  background:rgba(22,22,24,.88);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px rgba(0,0,0,.45);
+  background:rgba(22,22,24,.97);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 40px rgba(0,0,0,.45);
   font-family:'Manrope',sans-serif;color:#f4f4f6;opacity:0;-webkit-transform:translateY(22px);transform:translateY(22px);
   -webkit-transition:opacity .9s cubic-bezier(.2,.7,.2,1),-webkit-transform .9s cubic-bezier(.2,.7,.2,1);
   transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
@@ -612,13 +612,27 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     if (value) cell('bv', value);
     return row;
   }
+  // Lines of one group together, the groups in the order they first come and
+  // each group's lines in theirs: a board in kick-off order is shown by league.
+  function boardGrouped(lines) {
+    var order = [], byGroup = {};
+    for (var i = 0; i < lines.length; i++) {
+      var label = String(lines[i].label || ''), at = label.indexOf(' \u00b7 ');
+      var g = at > 0 ? label.slice(0, at) : '';
+      if (!byGroup.hasOwnProperty(g)) { byGroup[g] = []; order.push(g); }
+      byGroup[g].push(lines[i]);
+    }
+    var out = [];
+    for (var k = 0; k < order.length; k++) out = out.concat(byGroup[order[k]]);
+    return out;
+  }
   function boardDraw(j) {
     var rows = $('brows');
     rows.innerHTML = '';
     var b = j && j.board, labels = (j && j.labels) || {};
     $('btitle').textContent = (b && b.title) || labels.title || '';
     $('board').className = !b || !b.goal ? '' : b.goal === 'home' ? 'bgoalh' : b.goal === 'away' ? 'bgoala' : 'bgoal';
-    var lines = (b && b.lines) || [];
+    var lines = boardGrouped((b && b.lines) || []);
     if (!lines.length) {
       var empty = document.createElement('div');
       empty.className = 'bempty';
