@@ -5237,6 +5237,16 @@ that list and the three programs stopped, none of the voice programs was started
 again in five minutes. `nlpmanager`, the search back end Glasshouse Home's search
 uses, kept running.
 
+With the three units stopped and started again mid-session, each press of the
+microphone button showed "Audio processing is unstable" until a reboot, with the
+listeners left running or not. `voiceinput` started again did not call its audio
+helpers (`voiceinput_sound`, `voiceinput_preprocessor`, `voiceinput_hidraw`,
+`Type=dynamic`), and none was running. A call to each, even to a method it does
+not have, had the hub start them, and the next press worked. The same was seen
+on a C2 (webOS 9.2.2), where all three answer `getDevices`. Ending LG's voice
+app (`com.webos.app.voice`), which logged `interactor/register` `ServiceDown`
+when `voiceconductor` stopped, did not help on its own.
+
 ## Launching an app while it updates (B4, webOS 10.3.2)
 
 Observed on an OLED65B4AUA (webOS 10.3.2) while the Chromium port updated from
