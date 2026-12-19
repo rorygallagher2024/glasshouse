@@ -2382,18 +2382,55 @@ step('webOS 11 is offered as tried; webOS 12, untried, is offered with the links
   });
 });
 
-step('webOS 7 uses takeover, but a webOS TV Lite build runs standalone and keeps Home open on close', function (done) {
-  start(null, { webosVersion: '7.6.0' });
-  home.status(function (st7) {
-    assert.strictEqual(st7.supported.standalone, undefined, 'a full webOS 7 build takes LG\'s Home\'s place');
-    assert.strictEqual(st7.supported.lgHomeOnClose, undefined);
-    start(null, { webosVersion: '7.6.0', webosLite: true });
-    home.status(function (lite) {
-      assert.strictEqual(lite.supported.standalone, true, 'the Lite compositor closes a web app under LG\'s Home\'s id');
-      assert.strictEqual(lite.supported.lgHomeOnClose, true, 'closing an app opens LG\'s Home, so Glasshouse Home comes back over it');
-      start(null, { webosVersion: '9.2.2', webosLite: true });
-      home.status(function (lite9) {
-        assert.strictEqual(lite9.supported.standalone, undefined, 'only webOS 7 Lite has been seen to refuse the takeover');
+// How Glasshouse Home runs, by version and whether the build is webOS TV Lite.
+function homeModes(cases, done) {
+  (function next(i) {
+    if (i === cases.length) return done();
+    var c = cases[i];
+    start(null, { webosVersion: c.version, webosLite: c.lite });
+    home.status(function (st) {
+      var name = c.version + (c.lite ? ' Lite' : '');
+      assert.strictEqual(st.supported.standalone, c.standalone ? true : undefined, name + ': ' + c.why);
+      assert.strictEqual(st.supported.lgHomeOnClose, c.lgHomeOnClose ? true : undefined, name + ': LG\'s Home after an app closes');
+      next(i + 1);
+    });
+  })(0);
+}
+
+step('webOS 7 and 10 use takeover, but their webOS TV Lite builds run standalone and keep Home open on close', function (done) {
+  homeModes([
+    { version: '7.6.0', lite: false, why: 'a full webOS 7 build takes LG\'s Home\'s place' },
+    { version: '7.6.0', lite: true, standalone: true, lgHomeOnClose: true, why: 'the Lite compositor closes a web app under LG\'s Home\'s id' },
+    { version: '10.3.2', lite: false, why: 'a full webOS 10 build takes LG\'s Home\'s place' },
+    { version: '10.3.0', lite: true, standalone: true, lgHomeOnClose: true, why: 'the takeover view never opened on a 43UT80006LA' },
+    { version: '10.3.2', lite: true, standalone: true, lgHomeOnClose: true, why: 'every webOS 10 Lite build runs standalone' }
+  ], done);
+});
+
+step('Lite builds of other versions keep how their version runs Glasshouse Home', function (done) {
+  homeModes([
+    { version: '9.2.2', lite: true, why: 'only webOS 7 and 10 Lite have been seen to refuse the takeover' },
+    { version: '11.2.0', lite: true, why: 'only webOS 7 and 10 Lite have been seen to refuse the takeover' },
+    { version: '8.3.1', lite: true, why: 'only webOS 7 and 10 Lite have been seen to refuse the takeover' },
+    { version: '4.10.2', lite: true, standalone: true, why: 'webOS 4 runs standalone, Lite or not (a 43UM7100PLB)' },
+    { version: '4.4.3', lite: false, standalone: true, why: 'webOS 4 runs standalone' },
+    { version: '6.5.3', lite: false, standalone: true, lgHomeOnClose: true, why: 'webOS 6 runs standalone' }
+  ], done);
+});
+
+step('on webOS 10 Lite, switching on points the Home key at the standalone app, mounts nothing and leaves the preload manager alone', function (done) {
+  start(null, { webosVersion: '10.3.0', webosLite: true, lgHomeWatchMs: 10 });
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    assert.strictEqual(tv.homeKey, OLD_APP, 'Home key filter pointed to the standalone app');
+    assert.ok(tv.events.indexOf('mount') === -1, 'LG\'s Home is not touched');
+    assert.ok(!taken());
+    wait(40, function () {
+      assert.deepEqual(tv.preload, [], 'LG\'s Home stays preloaded, as it keeps its place');
+      home.disable(function (d) {
+        assert.ok(d.ok, d.error);
+        assert.strictEqual(tv.homeKey, '', 'Home key filter cleared');
+        assert.deepEqual(tv.preload, []);
         done();
       });
     });

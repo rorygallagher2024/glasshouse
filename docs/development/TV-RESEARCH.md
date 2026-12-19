@@ -1469,6 +1469,23 @@ Measured on 22 October 2026 on an LCD 65UQ801C0SB, firmware 04.60.90.
   in front about 6 s later, against 2 to 3 s on a G3; the screen is black
   meanwhile.
 
+## Glasshouse Home on webOS 10 TV Lite (43UT80006LA, webOS 10.3.0)
+
+Seen on an LCD 43UT80006LA, firmware 33.31.23, webOS 10.3.0-2503, a webOS TV
+Lite build (codename `ponytail-papikonda`).
+
+- **The takeover view never opens.** Mounted in LG's Home's place and opened,
+  it timed out after 20 s with Live TV still in front: the only window was
+  `com.webos.app.livetv`'s card, no heartbeat had come, and WebAppMgr was
+  running. `setPreloadPolicy` for LG's Home failed, both off and back on. Why
+  the view does not open was not traced; it is not known whether the
+  compositor closes it as on webOS 7 Lite.
+- **The standalone app opens.** `com.tvweb.home`, with the key filter's Home
+  pointed at it, opened from the Home button, as did community launchers, and
+  still did after a full restart.
+- A 55UA75006LA on webOS 10.3.2 opened apps from the takeover view (#1316); whether
+  that build is Lite was not recorded.
+
 ## The screen saver's runner (OLED55A19LA, webOS 6.5.3)
 
 - `qml-runner` runs a QML screen saver with its standard output and error on

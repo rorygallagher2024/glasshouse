@@ -3429,9 +3429,11 @@ function flutterHome() {
  * app played a 4K stream with under 200 MB free, and the third brought
  * Glasshouse Home in front of the app, which was closed for memory minutes
  * later (#1372). With the policy off it launched no Home in nine minutes.
+ * The standalone view (webOS 10 TV Lite) does not hold LG's Home's place, so
+ * LG's Home is left loaded there.
  */
 function preloadHeld() {
-  return parseInt(String(webosVersion || ''), 10) >= 10;
+  return !isStandalone() && parseInt(String(webosVersion || ''), 10) >= 10;
 }
 
 function preloadLgHome(enabled) {
@@ -3522,13 +3524,16 @@ function copy(o) { return JSON.parse(JSON.stringify(o)); }
 // 7.6.0-1902): there the compositor closes com.webos.app.home as a relaunch
 // of its full-screen card the moment the web app under LG's id is launched
 // (StarfishViewStateController.qml, closeByAppId reason windowPolicy), before
-// the page loads, so the takeover never shows.
+// the page loads, so the takeover never shows. A webOS 10 TV Lite build (a
+// 43UT80006LA on 10.3.0-2503) never shows it either: the view does not open
+// within 20 s of Home, with Live TV left in front, while the standalone app
+// opens. Lite builds of other versions keep the takeover until one is tried.
 function isStandalone() {
-  return /^[23456]\./.test(String(webosVersion || '')) || liteSeven();
+  return /^[23456]\./.test(String(webosVersion || '')) || liteSevenOrTen();
 }
 
-function liteSeven() {
-  return webosLite && /^7\./.test(String(webosVersion || ''));
+function liteSevenOrTen() {
+  return webosLite && /^(7|10)\./.test(String(webosVersion || ''));
 }
 
 /*
@@ -3549,7 +3554,7 @@ function homeKeyRead() {
  * Home after every app (#1454).
  */
 function lgHomeOpensOnClose() {
-  return /^[56]\./.test(String(webosVersion || '')) || liteSeven();
+  return /^[56]\./.test(String(webosVersion || '')) || liteSevenOrTen();
 }
 
 
