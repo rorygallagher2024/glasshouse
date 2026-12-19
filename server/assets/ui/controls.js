@@ -379,6 +379,11 @@ async function sendCommand(action, value) {
     } else {
       clearErr();
     }
+    // The one signal info button: lit while LG's overlay is up.
+    if (action === 'signalInfo' && typeof j.shown === 'boolean' && q('btn-signalinfo')) {
+      q('btn-signalinfo').classList.toggle('on', j.shown);
+      q('btn-signalinfo').setAttribute('aria-pressed', String(j.shown));
+    }
     setTimeout(tick, 320);
     return j;
   } catch (e) {

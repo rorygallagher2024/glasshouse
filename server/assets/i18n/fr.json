@@ -5041,6 +5041,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Seul un module disposant de cette autorisation peut le faire, pendant qu’il est à l’écran."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Voir une image basse résolution de l’écran"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "Infos du signal LG"},
- "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Masquer les infos du signal LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "Infos du signal LG (VRR, HDMI)"}
 }

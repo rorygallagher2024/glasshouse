@@ -20280,6 +20280,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "To može samo dodatak sa tom dozvolom, dok je na ekranu."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Videti sliku ekrana niske rezolucije"},
   "ctl.signalInfo": {"from": "LG signal info", "text": "LG info o signalu"},
-  "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Sakrij LG info o signalu"},
   "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG info o signalu (VRR, HDMI)"}
 }

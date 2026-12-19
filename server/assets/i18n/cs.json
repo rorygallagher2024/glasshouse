@@ -5148,6 +5148,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "To může jen doplněk s tímto oprávněním, a jen když je na obrazovce."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Vidět obraz obrazovky v nízkém rozlišení"},
   "ctl.signalInfo": {"from": "LG signal info", "text": "LG info o signálu"},
-  "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Skrýt LG info o signálu"},
   "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG info o signálu (VRR, HDMI)"}
 }

@@ -5148,6 +5148,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Bunu yalnızca bu izne sahip bir eklenti, ekrandayken yapabilir."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Ekranın düşük çözünürlüklü bir görüntüsünü görmek"},
   "ctl.signalInfo": {"from": "LG signal info", "text": "LG sinyal bilgisi"},
-  "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "LG sinyal bilgisini gizle"},
   "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG sinyal bilgisi (VRR, HDMI)"}
 }

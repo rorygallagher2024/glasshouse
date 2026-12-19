@@ -571,10 +571,15 @@ function doControl(action, value, cb, verifyRouting) {
       return luna('com.webos.service.tvpower/power/turnOffScreen', {},
                   function (r) { cb({ ok: !!(r && r.returnValue) }); });
 
-    case 'signalInfo':   // LG's VRR / HDMI signal info; a second call moves it, 'hide' closes it
+    case 'signalInfo':   // LG's VRR / HDMI signal info: 'show', 'hide', or by default the other of the two
+      var hide = value === 'hide' || (value !== 'show' && signalInfoShown());
       return luna('com.webos.applicationManager/launch',
-                  { id: 'com.webos.app.tvhotkey', params: { activateType: value === 'hide' ? 'hide-force' : 'freesync-info' } },
-                  function (r) { cb({ ok: !!(r && r.returnValue) }); });
+                  { id: 'com.webos.app.tvhotkey', params: { activateType: hide ? 'hide-force' : 'freesync-info' } },
+                  function (r) {
+                    var ok = !!(r && r.returnValue);
+                    if (ok) signalShownAt = hide ? 0 : Date.now();
+                    cb({ ok: ok, shown: ok ? !hide : signalInfoShown() });
+                  });
 
     case 'screenOn':
       return luna('com.webos.service.tvpower/power/turnOnScreen', {},
@@ -1741,6 +1746,39 @@ function logRcu(name, receivedAt, timing, ok) {
                 (ok ? 'ok' : 'failed'));
 }
 
+/*
+ * Whether LG's signal info overlay is on screen, for the dashboard's one
+ * button. LG's hotkey app closes it itself after 2 minutes (its MainView.qml:
+ * "freesync-info" sets no timer of its own), and the remote's Back or a
+ * remote key set to it can close or open it, so the system log is read: the
+ * last line the compositor wrote for the app's window (NL_VSC, visible true
+ * or false) less than 2 minutes ago. Without such a line, what this server
+ * last did, under the same 2 minutes.
+ */
+var SIGNAL_INFO_MS = 120000;
+var signalShownAt = 0;
+var systemLog = '/var/log/messages';
+var SIGNAL_VSC = /(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?)\d*Z[^\n]*NL_VSC[^\n]*"app_id":\s*"com\.webos\.app\.tvhotkey",\s*"visible":\s*(true|false)/g;
+function signalInfoShown() {
+  var now = Date.now(), last = null, m, text = '';
+  try {
+    var fd = fs.openSync(systemLog, 'r');
+    try {
+      var size = fs.fstatSync(fd).size, len = Math.min(size, 256 * 1024);
+      var buf = allocBuffer(len);
+      fs.readSync(fd, buf, 0, len, size - len);
+      text = buf.toString('utf8');
+    } finally { fs.closeSync(fd); }
+  } catch (e) {}
+  SIGNAL_VSC.lastIndex = 0;
+  while ((m = SIGNAL_VSC.exec(text))) last = m;
+  if (last) {
+    var at = Date.parse(last[1] + 'Z');
+    return last[2] === 'true' && !isNaN(at) && now - at < SIGNAL_INFO_MS;
+  }
+  return signalShownAt > 0 && now - signalShownAt < SIGNAL_INFO_MS;
+}
+
 function init(opts) {
   opts = opts || {};
   // A luna given without an urgent one serves both, as test stand-ins do.
@@ -1787,6 +1825,8 @@ function init(opts) {
   if (opts.tileHidingOff) tileHidingOffMsg = opts.tileHidingOff;
   if (opts.keyboardVisible) keyboardVisibleFn = opts.keyboardVisible;
   if (opts.relayHolds) relayHoldsFn = opts.relayHolds;
+  if (opts.systemLog) systemLog = opts.systemLog;
+  signalShownAt = 0;
 
   return {
     doControl: doControl,

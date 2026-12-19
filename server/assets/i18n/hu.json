@@ -5195,6 +5195,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Ezt csak az ehhez engedéllyel rendelkező bővítmény teheti meg, amíg a képernyőn van."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "A képernyő alacsony felbontású képének látása"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "LG jelinformáció"},
- "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "LG jelinformáció elrejtése"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG jelinformáció (VRR, HDMI)"}
 }

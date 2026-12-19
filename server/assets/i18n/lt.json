@@ -5196,6 +5196,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "Tai gali tik priedas su šiuo leidimu ir tik kol jis rodomas ekrane."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "Matyti mažos raiškos ekrano vaizdą"},
   "ctl.signalInfo": {"from": "LG signal info", "text": "LG signalo informacija"},
-  "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "Slėpti LG signalo informaciją"},
   "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "LG signalo informacija (VRR, HDMI)"}
 }

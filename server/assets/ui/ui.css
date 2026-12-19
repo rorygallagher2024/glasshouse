@@ -538,6 +538,11 @@ html.nav-hidden body.nav-open{overflow:hidden}
 /* ---- controls ---- */
 .set{margin-top:22px}
 .btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:11px}
+/* A row whose labels are single long words (Screensaver, and longer in some
+   languages): each button as wide as its label, wrapping to a new line rather
+   than letting a word run past its edges. */
+.btns.btns-fit{display:flex;flex-wrap:wrap}
+.btns.btns-fit button{flex:1 1 auto}
 .vol-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:11px;align-items:stretch}
 .vol-wrap{
   grid-column:span 2;position:relative;display:flex;align-items:center;
