@@ -1,4 +1,8 @@
 {
+  "home.tvm.rowEmptyLine": {
+    "text": "Zvezdica pored kanala stavlja ga u IPTV red ekrana Glasshouse Home.",
+    "from": "The star beside a channel puts it on Glasshouse Home’s IPTV row."
+  },
  "home.official": {"from": "Official", "text": "Zvanični"},
  "home.prismDesc": {"from": "A 3D gallery of glass tiles. Requires WebGL 1.", "text": "3D galerija staklenih pločica. Zahteva WebGL 1."},
  "home.solsticeDesc": {"from": "A floating dock over a lake at sunset.", "text": "Traka aplikacija koja lebdi iznad jezera u zalazak sunca."},
@@ -7474,6 +7478,10 @@
     "text": "Dodaj celu grupu",
     "from": "Add the whole group"
   },
+  "home.tvm.bar.addGroupNamed": {
+    "text": "Dodaj {name} kao celu grupu",
+    "from": "Add {name} as a whole group"
+  },
   "home.tvm.bar.addGroups": {
     "text": "Dodaj cele grupe ({n})",
     "from": "Add {n} whole groups"
@@ -7729,7 +7737,6 @@
     "from": "Rename the section"
   },
   "home.tvm.rowCount": {"from": "{n} of {max} channels, in this order", "text": "Kanala: {n} od {max}, ovim redosledom"},
-  "home.tvm.rowEmpty": {"from": "Nothing on Glasshouse Home’s IPTV row yet. The star beside a channel in the lineup puts it there.", "text": "U IPTV redu ekrana Glasshouse Home još nema ničega. Zvezdica pored kanala na listi stavlja ga ovde."},
   "home.tvm.rowHide": {
     "text": "Sakrij redosled",
     "from": "Hide the order"
@@ -7867,8 +7874,8 @@
     "from": "Select the section’s channels"
   },
   "home.tvm.show": {
-    "text": "Prikaži",
-    "from": "Show it"
+    "text": "Prikaži na listi",
+    "from": "Show in the lineup"
   },
   "home.tvm.showN": {
     "text": "Prikaži {n} kanala",
@@ -7907,16 +7914,12 @@
     "from": "Take out of the lineup"
   },
   "home.tvm.takeOutN": {
-    "text": "Izbaci njih {n}",
-    "from": "Take the {n} out"
+    "text": "Izbaci {n} sa liste",
+    "from": "Take {n} out of the lineup"
   },
   "home.tvm.title": {
     "text": "IPTV kanali",
     "from": "IPTV channels"
-  },
-  "home.tvm.to": {
-    "text": "do {n}",
-    "from": "to {n}"
   },
   "home.tvm.undo": {
     "text": "Opozovi",
