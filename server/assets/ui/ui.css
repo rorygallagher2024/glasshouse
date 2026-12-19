@@ -1149,6 +1149,11 @@ button.ha-pk-more:where(:enabled):hover{color:var(--w100);border-color:var(--w60
 .ss-pool-btn[disabled]{opacity:.45;cursor:default}
 .ss-pool-box{max-height:260px;overflow-y:auto;border:1px solid var(--w12);border-radius:var(--r-md);padding:4px;
   overscroll-behavior:contain;max-width:340px}
+.ss-np-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.ss-np-head .ss-level-lbl{margin-bottom:0;margin-right:auto}
+.ss-np-box{max-width:none;max-height:220px;padding:8px;margin-top:10px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:2px 10px}
+.ss-np-box:empty{display:none}
 #ss-pool-row .ss-pool-box{max-width:none;max-height:220px;padding:8px;
   display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:2px 10px}
 .ss-video-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px 24px;align-items:start}

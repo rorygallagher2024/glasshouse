@@ -196,7 +196,7 @@ function requestHaJson(targetUrl, token, opts, cb) {
   var payload = (opts && opts.body !== undefined) ? JSON.stringify(opts.body) : null;
   var headers = {
     'Authorization': 'Bearer ' + token,
-    'Accept': 'application/json'
+    'Accept': opts && opts.raw ? '*/*' : 'application/json'
   };
   if (payload !== null) {
     headers['Content-Type'] = 'application/json';
@@ -239,6 +239,10 @@ function requestHaJson(targetUrl, token, opts, cb) {
           false, res.statusCode);
       }
       if (bytes > maxBytes) return fail(label + ' answered more than ' + maxBytes + ' bytes', true);
+      if (opts && opts.raw) {
+        answered = true;
+        return cb({ ok: true, body: Buffer.concat(chunks), type: String(res.headers['content-type'] || ''), ms: Date.now() - startedAt });
+      }
       var body;
       try {
         // Joined as bytes first: a character split across two chunks would
@@ -548,6 +552,19 @@ function assistPipelines(cb) {
       preferred: result && typeof result.preferred_pipeline === 'string' ? result.preferred_pipeline : ''
     });
   });
+}
+
+/*
+ * A media player's picture, the album cover of what it plays, through Home
+ * Assistant's own proxy for it, which takes the token as any other request
+ * does: cb({ ok, body: Buffer, type }) or cb({ ok: false, error }).
+ */
+var PICTURE_MAX_BYTES = 1536 * 1024;
+function mediaPicture(entityId, cb) {
+  if (!/^media_player\.[a-z0-9_]+$/.test(String(entityId || ''))) return cb({ ok: false, error: 'not a media player' });
+  if (!configured()) return cb({ ok: false, error: 'Home Assistant is not configured' });
+  requestHaJson(cfg.url + '/api/media_player_proxy/' + entityId, cfg.token,
+    { raw: true, maxBytes: PICTURE_MAX_BYTES, label: entityId + "'s picture", entityId: entityId }, cb);
 }
 
 function resolveUrl(rel) {
@@ -1434,6 +1451,7 @@ module.exports = {
   assistRun: assistRun,
   assistPipelines: assistPipelines,
   resolveUrl: resolveUrl,
+  mediaPicture: mediaPicture,
   cameraWebRtcCandidate: cameraWebRtcCandidate,
   cameraWebRtcConfig: cameraWebRtcConfig,
   cameraStreamTypes: cameraStreamTypes,
