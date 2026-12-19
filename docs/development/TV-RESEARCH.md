@@ -1577,6 +1577,10 @@ Measured with `scripts/tv.sh <tv> frames` (testing.md), in Alternative View:
 - **The TV's storage manager lists media servers in a new order at each
   read** (`attachedstoragemanager/listDevices`, eight Sonos speakers on the
   office network, G3, webOS 9.2.2).
+- **Home can be visible before the server hears it is in front.** On an
+  OLED55CX6LA (webOS 5.6.2), the first heartbeat on three returns from Plex
+  said Home was still covered. The selector worked but Aquarium resumed
+  only at the next heartbeat, 5.00 to 5.02 seconds after the page became visible.
 - **Closing Home does not reload it.** `applicationManager/closeByAppId` for
   `com.webos.app.home` on the G3, then a launch, reached the page as a
   `webOSRelaunch`: the page was not loaded again. `tv.sh frames cold` reloads

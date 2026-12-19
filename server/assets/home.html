@@ -1101,6 +1101,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * to 5 s after the screen saver ended (a C4, webOS 10.3).
    */
   var SAVER_BEAT_MS = 1000;
+  var RETURN_BEAT_MS = 250;
   var beatTimer = null;
   var CLOSE_BEHIND_MS = 120000;
   var coveredSince = 0;
@@ -6833,7 +6834,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     beatTimer = setTimeout(beat, ms);
   }
 
-  function beat() {
+  function beat(onReturn) {
     scheduleBeat(BEAT_MS);
     // With no usable catalogue, let the server's ten-second watchdog recover Home.
     if (!data || !layout) return;
@@ -6875,6 +6876,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         rest(!!r.covered);
         saverUp = !!(r.covered && r.saver);
         if (r.saver) scheduleBeat(SAVER_BEAT_MS);
+        // On a CX the first beat back can still name the app just left.
+        // Recheck once so the wallpaper need not rest for the full five seconds.
+        else if (onReturn && r.covered && !r.screenOff && !document.hidden) scheduleBeat(RETURN_BEAT_MS);
         renderWeather(r.weather || null);
         renderInfo(r.info || null);
         renderBoard(r.board || null);
@@ -7001,7 +7005,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       tracks[key].v = 0;
     }
     if (state.arranging) setArranging(false);
-    beat();
+    beat(true);
     if (!dark) return load(null, false, null, sentBefore);
     // In once both the rows and what was last on have come back, or before long.
     var waiting = 2, shown = false;
