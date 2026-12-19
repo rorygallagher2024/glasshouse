@@ -77,6 +77,12 @@ clear_local_connectivity() {
   } | /usr/sbin/iptables-restore -w 1 --noflush 2>/dev/null || true
 }
 
+restore_connman_http() {
+  [ -n "$TVWEB_APP" ] && return 0
+  [ -d /run/glasshouse-connman-http ] || return 0
+  /bin/sh "$(dirname "$SELF")/lib/connman-http.sh" restore
+}
+
 stop_app() {
   start-stop-daemon -K -q -p "$PIDFILE" 2>/dev/null
   # Catch instances started before this script existed.
@@ -411,7 +417,7 @@ case "$1" in
   start)   start_app; start_watch ;;
   # Glasshouse Home's page is only a wait for the server, so a server stopped
   # on purpose gives LG's Home its place back; its next start takes it again.
-  stop)    stop_watch; stop_app; release_home; release_volume_bar ;;
+  stop)    stop_watch; stop_app; release_home; release_volume_bar; restore_connman_http ;;
   restart) stop_watch; stop_app; sleep 1; start_app; start_watch ;;
   watch)   watch_loop ;;
   update)  update_app "$2" ;;

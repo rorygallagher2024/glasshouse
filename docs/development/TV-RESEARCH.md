@@ -14,6 +14,19 @@ Pass-Through with eARC on. An Atmos sample retained the Atmos flag at the
 ARC node, and a DTS:X sample showed DTS-HD MA there on repeat. These are
 TV observations. The receiver's active decoding mode remains unknown.
 
+## DNS-only connectivity checks on a C2 (webOS 10)
+
+The C2's ConnMan 1.35 executable (build ID
+`23cc9b42236b20dcb07b3a74f2bc1f56088d30f6`) selects a DNS-only
+online-check request when `TakeDnsIpResolutionAsOnline=true` is configured
+in `[General]`. Disassembly showed the separate DNS-only and HTTP paths and
+the configuration being parsed at daemon startup. The Luna
+`checkinternetstatus` request sets the service's `RunOnlineCheck` property,
+but in DNS-only mode it does not send the HTTP request to intercept.
+On 19 December 2026 the TV owner confirmed simulation after bind-mounting
+a temporary copy with this setting false and restarting ConnMan. The dashboard
+reported "OK · Online · simulated" after the manual check.
+
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
 On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4
