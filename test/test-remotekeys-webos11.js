@@ -1236,6 +1236,8 @@ step('Home Assistant board: offered with MQTT on, a streaming button set to it h
   rk.init(opts);
   rk.getRemoteKeys(function (r) {
     assert.ok(r.choices.some(function (c) { return c.id === 'action:board' && c.kind === 'action'; }), 'offered with MQTT on');
+    var lgch = r.keys.filter(function (k) { return k.key === 'lgchannels'; })[0];
+    assert.ok(!lgch || lgch.board, 'on every streaming button in LG\'s list');
     set('netflix', 'open', 'action:board', function () { afterWatching(function () {
       assert.deepEqual(barApp, ['install'], 'the input bar\'s app goes on first');
       assert.deepEqual(entry('netflix'), { launch_param: { glasshouse: 'board' }, app_id: 'com.tvweb.inputbar', isActive: true });

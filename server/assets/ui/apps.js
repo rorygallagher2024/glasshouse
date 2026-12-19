@@ -931,6 +931,8 @@ function toggleRemoteKey(tile) {
     .map(c => opt(c.id, `${rkChoiceIcon(c.id, 'switcher', '')}<span>${esc(t('apps.remoteKeys.inputSwitcher', 'Input switcher'))}</span>`)).join('') +
     // On webOS 11, Screen off only on the keys whose presses the TV logs.
     (k.noScreenOff ? '' : rkData.choices.filter(c => c.kind === 'action' && !rkIsGlasshouse(c)).map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('')) +
+    // webOS 11: Home Assistant board on any streaming button, which LG's list opens.
+    (k.noScreenOff && k.board ? rkData.choices.filter(c => c.id === 'action:board').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'action', c.title)}<span>${esc(c.title)}</span>`)).join('') : '') +
     // webOS 11: the Guide key, where Glasshouse can change LG's key handler for it.
     // Only on a key whose presses Home Assistant receives.
     (k.homeAssistant ? rkData.choices.filter(c => c.kind === 'ha').map(c => opt(c.id, `${rkChoiceIcon(c.id, 'ha', c.title)}<span>${esc(c.title)}</span>`)).join('') : '');

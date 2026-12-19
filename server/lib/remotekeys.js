@@ -2873,6 +2873,18 @@ function actionChoices() {
   return out;
 }
 
+/*
+ * Home Assistant board on webOS 11 for any button in LG's list of streaming
+ * buttons, which opens it itself (mappingWanted), and Home Hub, answered from
+ * the log. Where the filter runs, it is among actionChoices for every key.
+ */
+function boardChoices(def, native) {
+  if (!native || !homeAssistantOn() || !def) return [];
+  var listButton = !(def.nativeOnly || def.filterOnly || def.blockCode || COLOR_CODES[def.key] || NATIVE_SETTINGS[def.key] ||
+    Object.prototype.hasOwnProperty.call(LOGGED_BUTTONS, def.key) || (NATIVE_ACTIONS[def.key] && !SCREEN_OFF_BUTTONS[def.key]));
+  return listButton ? [{ id: BOARD_CARD, title: msg('srv.remoteKeys.board', 'Home Assistant board'), kind: 'action' }] : [];
+}
+
 // webOS 11's actions, for the keys in SCREEN_OFF_BUTTONS.
 function loggedActionChoices() {
   var out = [
@@ -3139,6 +3151,7 @@ function describeKeys(keys, inChain, cb, native) {
         if (native && COLOR_CODES[k.key]) { key.observedColor = true; key.noNothing = true; }
         if (native && NATIVE_BLOCK_KEYS[k.key]) key.blocksApp = true;
         if (loggedBarChoices(k, native).length) key.inputBar = true;
+        if (boardChoices(k, native).length) key.board = true;
         var channelNative = k.blockCode && guidePatch.status().channel;
         if (native && !SCREEN_OFF_BUTTONS[k.key] && (!k.blockCode || !channelNative)) key.noScreenOff = true;
         if (native && k.blockCode) {
@@ -3264,7 +3277,7 @@ function setOfferedKey(def, action, id, kind, cb) {
       if (nativeInput && !nativeInputOk) {
         return cb({ ok: false, error: msg('srv.remoteKeys.inputOnlyApps', 'On this TV the Input key can open an app, an input or the input bar') });
       }
-      var allowed = switchers.concat(media, nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(kind !== 'filter'), appChoices(apps))
+      var allowed = switchers.concat(media, boardChoices(def, kind !== 'filter'), nativeChoices(def, kind !== 'filter'), loggedBarChoices(def, kind !== 'filter'), inputChoices(), homeChoices(kind !== 'filter'), barChoices(kind !== 'filter'), addonChoices(kind !== 'filter'), appChoices(apps))
         .some(function (c) { return c.id === id; });
       if (id === HOME_ASSISTANT && !reported(def.key)) {
         return cb({ ok: false, error: msg('srv.remoteKeys.notReported', 'Home Assistant does not receive this key\'s presses') });
