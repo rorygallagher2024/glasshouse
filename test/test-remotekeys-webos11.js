@@ -1226,7 +1226,7 @@ step('the JavaScript filter leaves out the keys only webOS 11 offers, and has ?,
   next();
 });
 
-step('Home Assistant board: offered with MQTT on a streaming button, which a press shows from the log', function (next) {
+step('Home Assistant board: offered with MQTT on, a streaming button set to it has LG\'s list open the input bar\'s app with the board', function (next) {
   freshTv();
   var barApp = [];
   var opts = {};
@@ -1238,12 +1238,11 @@ step('Home Assistant board: offered with MQTT on a streaming button, which a pre
     assert.ok(r.choices.some(function (c) { return c.id === 'action:board' && c.kind === 'action'; }), 'offered with MQTT on');
     set('netflix', 'open', 'action:board', function () { afterWatching(function () {
       assert.deepEqual(barApp, ['install'], 'the input bar\'s app goes on first');
+      assert.deepEqual(entry('netflix'), { launch_param: { glasshouse: 'board' }, app_id: 'com.tvweb.inputbar', isActive: true });
       launched = [];
-      launchParams = [];
       logLine(NETFLIX_LINE);
-      until(function () { return launched.length > 0; }, 2000, function () {
-        assert.deepEqual(launched, ['com.tvweb.inputbar']);
-        assert.deepEqual(launchParams, [{ glasshouse: 'board' }]);
+      setTimeout(function () {
+        assert.deepEqual(launched, [], 'not opened again from the log');
         set('netflix', 'lg', '', function () {
           rk.init(initOpts);
           rk.getRemoteKeys(function (off) {
@@ -1251,7 +1250,7 @@ step('Home Assistant board: offered with MQTT on a streaming button, which a pre
             next();
           });
         });
-      });
+      }, 400);
     }); });
   });
 });

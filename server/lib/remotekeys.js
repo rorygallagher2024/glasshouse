@@ -175,7 +175,7 @@ function isBrightnessAction(id) {
 var PICCAP_TOGGLE = 'action:piccap';
 // The actions webOS 11 answers from the log: LG's own action for the key is off.
 function isLoggedAction(id) {
-  return id === SCREEN_OFF || id === PICCAP_TOGGLE || id === BOARD_CARD || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id);
+  return id === SCREEN_OFF || id === PICCAP_TOGGLE || Object.prototype.hasOwnProperty.call(BRIGHTNESS_DELTAS, id);
 }
 // Wait for release to avoid sending more key events as standby starts.
 var POWER_OFF = 'action:powerOff';
@@ -1861,6 +1861,10 @@ function nativeKeys(tv, lg) {
 // What a streaming button's entry becomes, from LG's own, or undefined for LG's.
 function mappingWanted(map, key, lgEntry) {
   if (!Object.prototype.hasOwnProperty.call(map, key)) return undefined;
+  // LG's list opens the input bar's app with the board, as it opens Home
+  // Assistant bar's: a launch from the list itself, not a press read from the
+  // log beside an app LG still opens.
+  if (map[key] === BOARD_CARD) return { launch_param: { glasshouse: 'board' }, app_id: INPUT_BAR, isActive: true };
   if (!map[key] || isLoggedAction(map[key])) {
     var off = copyValue(lgEntry);
     off.isActive = false;
@@ -1903,7 +1907,7 @@ function actionWanted(map, key, lgValue) {
     if (lgValue && lgValue.fgAppIdsForByPass) open.fgAppIdsForByPass = copyValue(lgValue.fgAppIdsForByPass);
     return open;
   }
-  return map[key] && !isLoggedAction(map[key]) ? { action: 'launch', id: map[key] } : { action: 'ignore', accept: true };
+  return map[key] && !isLoggedAction(map[key]) && map[key] !== BOARD_CARD ? { action: 'launch', id: map[key] } : { action: 'ignore', accept: true };
 }
 
 // The ? button has no setting for nothing: LG opens Accessibility for a type
@@ -2387,7 +2391,9 @@ function loggedTargets(map, lg) {
     if (off) targets[LOGGED_BUTTONS[key]] = map[key];
   });
   Object.keys(SCREEN_OFF_BUTTONS).forEach(function (key) {
-    if (isLoggedAction(map[key])) targets[SCREEN_OFF_BUTTONS[key]] = map[key];
+    // The board is opened by LG's list for a streaming button (mappingWanted),
+    // and from the log for Home Hub, whose key action has no launch parameters.
+    if (isLoggedAction(map[key]) || (map[key] === BOARD_CARD && NATIVE_ACTIONS[key])) targets[SCREEN_OFF_BUTTONS[key]] = map[key];
   });
   // Only while LG's filter takes the key, so a press is never answered twice.
   var blocked = guidePatch.status().applied.blocked;

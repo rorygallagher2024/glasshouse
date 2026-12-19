@@ -172,6 +172,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 @keyframes bgoal{50%{transform:scale(1.12)}}
 @-webkit-keyframes bblink{50%{opacity:.15;-webkit-transform:scale(1.25)}}
 @keyframes bblink{50%{opacity:.15;transform:scale(1.25)}}
+/* A goal is a short card: tighter all round, the scorer under the score in smaller grey. */
+#board.bgoal,#board.bgoalh,#board.bgoala{width:540px;padding:14px 20px 14px}
+.bgoal #btitle,.bgoalh #btitle,.bgoala #btitle{font-size:22px;margin-bottom:0}
+.bgoal #brows .bg,.bgoalh #brows .bg,.bgoala #brows .bg{font-size:16px;margin:2px 0 0}
+.bgoal #brows .br,.bgoalh #brows .br,.bgoala #brows .br{padding:4px 0}
+.bgoal #brows .br+.br,.bgoalh #brows .br+.br,.bgoala #brows .br+.br{border-top:0;padding-top:0;font-size:19px;color:#c9c9cf}
+.bgoal #bbar,.bgoalh #bbar,.bgoala #bbar{margin-top:8px}
 #bbar{height:3px;border-radius:2px;background:rgba(255,255,255,.1);margin-top:16px;overflow:hidden}
 #bleft{height:100%;width:100%;background:rgba(255,255,255,.35)}
 .bon #bleft{width:0;-webkit-transition:width linear;transition:width linear}
