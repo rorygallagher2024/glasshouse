@@ -711,7 +711,7 @@ async function tick() {
 
     // LG's signal info overlay, where the TV's hotkey app has it (not webOS 4).
     const noSignalInfo = !!(d.capabilities && d.capabilities.signalInfo === false);
-    ['btn-signalinfo', 'btn-signalinfo-hide'].forEach(id => { if (q(id)) q(id).hidden = noSignalInfo; });
+    if (q('signalinfo-set')) q('signalinfo-set').hidden = noSignalInfo;
 
     ambientAvailable = !!(d.huesyncStreaming || d.piccapCapture);
     q('tab-btn-ambient').hidden = !ambientAvailable;

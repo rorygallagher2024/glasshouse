@@ -385,11 +385,9 @@
     <!-- Panel first: it is the control the remote cannot do easily, and the
          reason a lot of people install this at all. -->
     <div class="set" style="margin-top:0"><div class="lbl" data-t="ctl.panel">Panel</div>
-      <div class="btns">
+      <div class="btns btns-fit">
         <button id="btn-screenoff" onclick="sendCommand('screenOff')" data-t="ctl.screenOff">Screen off</button>
         <button id="btn-screenon" onclick="sendCommand('screenOn')" data-t="ctl.screenOn">Screen on</button>
-        <button id="btn-signalinfo" onclick="sendCommand('signalInfo')" data-t="ctl.signalInfo">LG signal info</button>
-        <button id="btn-signalinfo-hide" onclick="sendCommand('signalInfo','hide')" data-t="ctl.signalInfoHide">Hide LG signal info</button>
         <button id="btn_ss" onclick="pressScreensaver('btn_ss')" data-t="tab.screensaver">Screensaver</button>
       </div>
     </div>
@@ -577,6 +575,11 @@
           <button id="es_screen_off" onclick="sendCommand('energySaving','screen_off')" data-t="ctl.screenOff">Screen off</button>
         </div>
       </div>
+
+      <!-- LG's own VRR / HDMI overlay on the TV: one press shows it, the next hides it. -->
+      <div class="set" id="signalinfo-set"><div class="btns">
+        <button id="btn-signalinfo" aria-pressed="false" onclick="sendCommand('signalInfo')" data-t="ctl.signalInfo">LG signal info</button>
+      </div></div>
 
     </details>
 

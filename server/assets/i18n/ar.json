@@ -5041,6 +5041,5 @@
   "srv.addons.notAllowed": {"from": "Only an add-on with that permission can do that, while it is on the screen.", "text": "لا يمكن ذلك إلا لإضافة لديها هذا الإذن، وهي ظاهرة على الشاشة."},
   "addons.perm.screenImage": {"from": "See a low-resolution picture of the screen", "text": "رؤية صورة منخفضة الدقة للشاشة"},
  "ctl.signalInfo": {"from": "LG signal info", "text": "معلومات إشارة LG"},
- "ctl.signalInfoHide": {"from": "Hide LG signal info", "text": "إخفاء معلومات إشارة LG"},
  "srv.remoteKeys.signalInfoAction": {"from": "LG signal info (VRR, HDMI)", "text": "معلومات إشارة LG (VRR, HDMI)"}
 }
