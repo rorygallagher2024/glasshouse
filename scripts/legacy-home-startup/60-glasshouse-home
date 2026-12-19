@@ -1,0 +1,7 @@
+#!/bin/sh
+# Optional legacy Home launch. Backgrounded and bounded; never blocks boot.
+[ -x /usr/bin/node ] || exit 0
+[ -f /var/lib/tvweb/legacy-home-autostart-enabled ] || exit 0
+[ -f /var/lib/tvweb/local/legacy-home-start.js ] || exit 0
+/usr/bin/node /var/lib/tvweb/local/legacy-home-start.js >> /var/lib/webosbrew/legacy-home-start.log 2>&1 < /dev/null &
+exit 0

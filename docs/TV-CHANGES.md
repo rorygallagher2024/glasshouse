@@ -415,3 +415,9 @@ Pairing saves the soundbar's private IPv4 address and device identity in
 Glasshouse's configuration. The Audio tab uses the soundbar's local UPnP
 interface to read its TV audio format and to change Night Sound, Speech
 Enhancement or Loudness on request. **Remove** clears the saved pairing.
+
+## Optional legacy Home startup helper
+
+The manually installed [legacy-webOS startup fallback](development/legacy-home-startup.md) adds `/var/lib/tvweb/local/legacy-home-start.js`, the opt-in flag `/var/lib/tvweb/legacy-home-autostart-enabled`, and `/var/lib/webosbrew/init.d/60-glasshouse-home`. It writes a bounded-run log under `/var/lib/webosbrew` and a once-per-boot marker under `/tmp`. It can launch `com.tvweb.home` on an opted-in webOS 3 cold start when the original boot input is still in front. It does not change LG settings or firmware. It is not installed by normal deployment; its hook must be removed before uninstalling Glasshouse. The flag is not part of dashboard settings backup because it belongs to this manual workaround.
+
+The legacy Home opt-in flag also supplies the auto-launch preference during standby wake on webOS 3 when LG confirms that the newer setting is absent. It leaves LG settings unchanged and retains the existing wake handler's cancellation, input and power-on guards. Removing the flag disables the fallback; explicit off choices and transport failures do not activate it.

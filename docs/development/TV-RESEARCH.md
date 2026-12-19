@@ -5362,3 +5362,11 @@ Start on Glasshouse Home (`lib/homeinput.js`, discussion #2255).
   (`com.webos.app.homeconnect`, the C2's input list) shows the input as a
   tile with the app's icon and that name, ticked while it is the current
   input.
+
+## Legacy webOS 3 Home startup observations
+
+On legacy webOS 3 firmware, a private `getSystemSettings` call to `com.webos.service.settings` reported that the service did not exist. The corresponding `com.webos.settingsservice` call answered, but listed `homeAutoLaunch`, `checkHomeAutoLaunchValue`, and `defaultApps` as missing keys while returning `lastInputApp` and `physicalLastInputApp`. The option-category `quickStartMode` read succeeded. These observations do not establish that every webOS 3 release behaves alike.
+
+The first input foreground event in the same boot log was labelled `Controller) '<appId>' is foreground`, rather than `BootSequencer)`. A separate opt-in fallback using the existing Luna transport logged an accepted Home launch request during a cold start; visible automatic opening is unconfirmed because a Home-button press may have opened it. A Quick Start wake retained uptime, did not rerun the cold-start hook, and the normal wake path skipped Home with `auto launch unreadable`. The [workaround's scope and limitations](legacy-home-startup.md) are recorded separately.
+
+The legacy wake compatibility path now treats the manually installed opt-in flag as the power-on preference only when a webOS 3 settings reply confirms the key is missing. A service failure is kept distinct from an absent key. The normal wake request performs the launch, preserving its existing cancellation and foreground checks. Controlled physical wake validation remains pending.
