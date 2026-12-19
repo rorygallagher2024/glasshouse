@@ -12,6 +12,9 @@ var path = require('path');
 var services = require('../server/lib/services');
 
 console.log('Running test-services-voice-block.js ...');
+// The services' waits use unref'd timers, which alone would let Node exit
+// before the steps after them run: this keeps it going until the last one.
+var alive = setInterval(function () {}, 1000);
 
 var dir = path.join(os.tmpdir(), 'tvweb-services-voice-block-' + process.pid);
 var root = path.join(dir, 'root'), tDir = path.join(dir, 'transient'), initDir = path.join(dir, 'init.d');
@@ -96,6 +99,7 @@ services.toggleService('voice', true, function (webos9) {
                       console.log('  ✓ Voice off holds the Alexa and ThinQ listeners on webOS 10\'s block list, except while Home Assistant voice keeps voiceinput');
                       console.log('  ✓ Only the listeners Glasshouse added come off the list');
                       console.log('ALL test-services-voice-block.js assertions passed!');
+                      clearInterval(alive);
                     });
                   });
                 });
