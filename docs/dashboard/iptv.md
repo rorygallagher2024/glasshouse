@@ -154,6 +154,8 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layout** and **Guide live preview** separately. **Classic** puts the clock on the left. **Alternative View** puts a smaller clock on the right. **On** previews the highlighted channel silently. **Off** waits until you select a channel.
 
+![Guide layout and Guide live preview both set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
+
 Each setting can **Follow Glasshouse Home** when it is the active launcher. If you switch to another launcher, linked settings fall back to Classic and preview off until you switch back. Explicit IPTV choices still apply. The guide leaves out Home’s weather, news and widgets to give programme details more room.
 
 To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
