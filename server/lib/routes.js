@@ -712,10 +712,13 @@ function ownIdentity() {
   return { id: 'lg_' + key, prefix: 'lgtv_' + key };
 }
 
-var simulatedSetupState = {};
+var simulatedSetupState = { network: null, alwaysReady: null, homeAssistant: null };
 
+// Cleared in place: lib/routes-system holds the same object.
 function resetSimulatedSetup() {
-  simulatedSetupState = { network: null, alwaysReady: null, homeAssistant: null };
+  simulatedSetupState.network = null;
+  simulatedSetupState.alwaysReady = null;
+  simulatedSetupState.homeAssistant = null;
 }
 
 function isSetupEmulated(query, body) {
@@ -1559,13 +1562,10 @@ function lgHomeOptions(glasshouseHome, cb) {
  * but the layout and what is open, so it needs no allowControl; anything from
  * the network does.
  */
-// Only the TV's Home page needs a wheel stream when webOS hides its cursor.
-var wheelStream = null;
+// The stream itself is lib/routes-home's, which opens it.
 function homeWheel(step) {
   if (barPressModule && barPressModule.anyShown()) return;
-  if (wheelStream && !wheelStream.finished && homeModule.wheelActive()) {
-    wheelStream.write('data: ' + step + '\n\n');
-  }
+  if (homeModule.wheelActive()) routesHome.sendWheel(step);
 }
 
 
@@ -2108,7 +2108,6 @@ function init(opts) {
     validateSettings: validateSettings,
     versionStr: versionStr,
     volumeOverlayModule: volumeOverlayModule,
-    wheelStream: wheelStream,
     withoutNetworkIdentity: withoutNetworkIdentity,
     writeSettings: writeSettings
   };
