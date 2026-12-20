@@ -1671,6 +1671,7 @@ function lgHomeOptions(glasshouseHome, cb) {
 // Only the TV's Home page needs a wheel stream when webOS hides its cursor.
 var wheelStream = null;
 function homeWheel(step) {
+  if (barPressModule && barPressModule.anyShown()) return;
   if (wheelStream && !wheelStream.finished && homeModule.wheelActive()) {
     wheelStream.write('data: ' + step + '\n\n');
   }

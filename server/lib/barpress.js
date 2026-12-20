@@ -152,11 +152,16 @@ function waiting(app) {
   return own(pending, app) ? pending[app].press : null;
 }
 
+function anyShown() {
+  return Object.keys(shown).length > 0;
+}
+
 module.exports = {
   init: init,
   pressed: pressed,
   seen: seen,
   closed: closed,
   exited: exited,
-  waiting: waiting
+  waiting: waiting,
+  anyShown: anyShown
 };
