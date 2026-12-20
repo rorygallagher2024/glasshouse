@@ -13,6 +13,7 @@ var dns = require('dns');
 var net = require('net');
 var readTrimmed = require('./util').readTrimmed;
 var toInt = require('./util').toInt;
+var signalInfoSupported = require('./util').signalInfoSupported;
 var localAddress4 = require('./util').localAddress4;
 var localAddress6 = require('./util').localAddress6;
 var hexColor = require('./util').hexColor;
@@ -41,6 +42,7 @@ var configObj = null;
 var oledModule = null;
 /** @type {typeof import('./privacy')} */
 var privacyModule = null;
+var btStandbyModule = null;
 /** @type {typeof import('./screensavers')} */
 var screensaversModule = null;
 /** @type {typeof import('./game')} */
@@ -69,7 +71,20 @@ var HARDWARE_INFO = {
 
 var hasLogoLight = null;   // null = not yet determined
 var powerTimersSeen = null; // LG's On and Off Timers, once the TV's settings are read
+/*
+ * Whether the TV has given a light sensor reading, kept across restarts as
+ * Player State is: Ambient Light is withheld until it has, and while it lived
+ * only in memory, a restart whose first reads failed (a TV starting from
+ * standby) took the entity out of Home Assistant and left its statistics
+ * without one, until a reading put it back.
+ */
+var LIGHT_SENSOR_SEEN_FILE = '/var/lib/tvweb/light_sensor_seen';
 var hasLightSensor = false;
+function noteLightSensorSeen() {
+  if (hasLightSensor) return;
+  hasLightSensor = true;
+  try { fs.writeFileSync(LIGHT_SENSOR_SEEN_FILE, '1\n', 'utf8'); } catch (e) {}
+}
 var lightSensorFailures = 0;
 var lastLightSensorProbe = 0;
 /*
@@ -252,6 +267,7 @@ function init(opts) {
   configObj = opts.config;
   oledModule = opts.oled;
   privacyModule = opts.privacy;
+  btStandbyModule = opts.btStandby || null;
   screensaversModule = opts.screensavers;
   gameModule = opts.game;
   powerModule = opts.power || null;
@@ -266,6 +282,7 @@ function init(opts) {
   tvwebVersionStr = opts.tvwebVersion || '0.0.0';
   loadHdmiSeen();
   hasMediaState = readTrimmed(MEDIA_SEEN_FILE) !== null;
+  hasLightSensor = readTrimmed(LIGHT_SENSOR_SEEN_FILE) !== null;
 }
 
 function meminfo() {
@@ -1654,7 +1671,8 @@ var GLASSHOUSE_PROCESSES = {
   'com.tvweb.habar': 'Glasshouse Home Assistant Bar',
   'com.tvweb.inputbar': 'Glasshouse Input Bar',
   'com.tvweb.iptv': 'Glasshouse IPTV',
-  'com.tvweb.hacamera': 'Glasshouse Camera'
+  'com.tvweb.hacamera': 'Glasshouse Camera',
+  'com.tvweb.homeinput': 'Glasshouse Home input'
 };
 
 function rendererStart(pid) {
@@ -2303,7 +2321,7 @@ function probeLightSensor(out, next) {
       }
     }
     out.lightSensor = (lux === null) ? null : { lux: lux };
-    if (out.lightSensor) hasLightSensor = true;
+    if (out.lightSensor) noteLightSensorSeen();
     out.backlight = (ls && typeof ls.backlightValue === 'number') ? ls.backlightValue : null;
     next();
   });
@@ -2331,6 +2349,8 @@ function readSystemAndDisplayStats(out, done) {
       if (os.quickStartMode !== undefined) {
         out.quickBoot = os.quickStartMode === 'on';
       }
+      // Stopping LG's Bluetooth services while off is for Quick Start+'s suspend (#1995).
+      if (btStandbyModule && btStandbyModule.offered() && out.quickBoot) out.btStandby = btStandbyModule.enabled();
       var gpuHz = gpuClockHz();
       out.gpuMhz = gpuClockMhz(gpuHz);
       out.gpuHz = gpuHz;
@@ -2618,7 +2638,8 @@ function finishStats(out, pic, flushStats) {
       out.capabilities = {
         oled: false,
         thermal: THERMAL_PRESENT,
-        emmcWear: EMMC_WEAR_PRESENT
+        emmcWear: EMMC_WEAR_PRESENT,
+        signalInfo: signalInfoSupported()
       };
       out.oled = null;
       return flushStats(out);
@@ -2627,7 +2648,8 @@ function finishStats(out, pic, flushStats) {
       out.capabilities = {
         oled: oledPanel,
         thermal: THERMAL_PRESENT,
-        emmcWear: EMMC_WEAR_PRESENT
+        emmcWear: EMMC_WEAR_PRESENT,
+        signalInfo: signalInfoSupported()
       };
       if (!oledPanel) {
         out.oled = null;
@@ -2751,6 +2773,7 @@ function getCapabilitySignature() {
   var cap = [];
   for (var hs in hdmiSeen) cap.push(hs);
   if (hasMediaState) cap.push('play_state');
+  if (hasLightSensor) cap.push('light_sensor');
   if (powerTimersSeen) {
     cap.push('timers_read');
     if (powerTimersSeen.on) cap.push('on_timer');

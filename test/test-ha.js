@@ -171,10 +171,11 @@ console.log('Running test-ha.js ...');
   assert.strictEqual(picEntity.payload.options.indexOf('Cinema') !== -1, true);
   assert.strictEqual(picEntity.payload.options.indexOf('Game') !== -1, true);
 
-  // TV Speaker + Bluetooth's surround variant adds no option, and
-  // the option sets the setting's key.
+  // Volume service aliases must leave a single choice that sends LG's setting key.
   var outEntity = null;
   baseEntities.forEach(function (e) { if (e.id === 'sound_output') outEntity = e; });
+  assert.strictEqual(outEntity.payload.options.filter(function (o) { return o === 'Bluetooth'; }).length, 1);
+  assert.ok(outEntity.payload.command_template.indexOf('"Bluetooth":"bt_soundbar"') !== -1);
   var btOptions = outEntity.payload.options.filter(function (o) { return o === 'TV Speaker + Bluetooth'; });
   assert.strictEqual(btOptions.length, 1);
   assert.ok(outEntity.payload.command_template.indexOf('"TV Speaker + Bluetooth":"tv_speaker_bluetooth"') !== -1);

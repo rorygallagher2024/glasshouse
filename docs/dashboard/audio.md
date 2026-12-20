@@ -38,6 +38,9 @@ found nearby are listed within a few seconds, and **Pair** adds one and
 switches the sound to it. If a device doesn't connect, the dashboard says so:
 check it is switched on and nearby.
 
+On a C9 the active output reads **Bluetooth** when the TV sends sound to
+the headphones.
+
 While Bluetooth audio is connected, LG takes Game Optimizer out of the picture
 modes and may switch the picture mode, with its own message on screen. Game
 Optimizer comes back when the device disconnects.
@@ -71,6 +74,10 @@ Some older TVs, such as a C9, cannot say which return channel they use. When
 one soundbar or receiver is connected over HDMI, the tab then shows **HDMI
 audio device detected**, with its name and HDMI port. That says it is plugged
 in, not that ARC or eARC is working or which formats it takes.
+
+For Dolby and DTS playback, **Incoming audio** can show the format without
+a channel count. Some TVs report only how many channels they use internally
+or for the connection to the receiver.
 
 **No audio** means nothing is playing that the TV can see. **Playing (format
 not reported)** means an audio pipeline is active but the TV did not report a

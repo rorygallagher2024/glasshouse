@@ -402,6 +402,7 @@ function tileFor(item, ent, err) {
     if (typeof attrs.supported_features === 'number' && (attrs.supported_features & (128 | 256)) === 0) {
       tile.readOnly = true;
     }
+    tile.media = mediaInfo(attrs, rawState);
     return tile;
   }
 
@@ -606,6 +607,45 @@ function findConfigured(entityId) {
     if (list[i].id === entityId) return list[i];
   }
   return null;
+}
+
+/*
+ * What a media player is playing, and which of play, pause, next and
+ * previous it takes, from Home Assistant's media attributes and supported_features
+ * (PAUSE 1, PREVIOUS_TRACK 16, NEXT_TRACK 32, PLAY 16384). position is in
+ * seconds at positionAt (ms since 1970), which Home Assistant moves only when
+ * playback starts, stops or seeks, so a playing track's position is counted
+ * on from there.
+ */
+var MEDIA_PAUSE = 1, MEDIA_PREVIOUS = 16, MEDIA_NEXT = 32, MEDIA_PLAY = 16384;
+var MEDIA_SERVICES = {
+  play_pause: 'media_play_pause', play: 'media_play', pause: 'media_pause',
+  next: 'media_next_track', previous: 'media_previous_track'
+};
+function mediaInfo(attrs, state) {
+  var f = typeof attrs.supported_features === 'number' ? attrs.supported_features : 0;
+  var text = function (v) { return typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : ''; };
+  var secs = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; };
+  // Home Assistant writes microseconds; an older engine reads only milliseconds.
+  var at = typeof attrs.media_position_updated_at === 'string' ? Date.parse(attrs.media_position_updated_at.replace(/(\.\d{3})\d+/, '$1')) : NaN;
+  var members = Array.isArray(attrs.group_members) ? attrs.group_members.filter(function (m) {
+    return typeof m === 'string' && /^media_player\.[a-z0-9_]+$/.test(m);
+  }).slice(0, 32) : [];
+  return {
+    playing: state === 'playing',
+    title: text(attrs.media_title),
+    artist: text(attrs.media_artist) || text(attrs.media_album_artist),
+    album: text(attrs.media_album_name),
+    position: secs(attrs.media_position),
+    duration: secs(attrs.media_duration),
+    positionAt: isFinite(at) ? at : null,
+    groupMembers: members,
+    canPlayPause: !!(f & (MEDIA_PAUSE | MEDIA_PLAY)),
+    canPlay: !!(f & MEDIA_PLAY),
+    canPause: !!(f & MEDIA_PAUSE),
+    canNext: !!(f & MEDIA_NEXT),
+    canPrevious: !!(f & MEDIA_PREVIOUS)
+  };
 }
 
 function finishAction(item, r, prevState, cb) {
@@ -820,6 +860,16 @@ function act(entityId, action, value, prevState, cb) {
     return cb({ ok: false, error: msg('srv.habar.viewOnly', 'this entity can only be viewed on this TV') });
   }
   var mode = String(action || 'toggle');
+
+  if (MEDIA_SERVICES.hasOwnProperty(mode)) {
+    if (domain !== 'media_player') {
+      return cb({ ok: false, error: msg('srv.habar.notMediaPlayer', 'only a media player can do that') });
+    }
+    // A track change leaves the state as it was, so only play and pause wait for it to move.
+    return haEntityFn.callService('media_player', MEDIA_SERVICES[mode], { entity_id: item.id }, function (r) {
+      finishAction(item, r, mode === 'next' || mode === 'previous' ? '' : prevState, cb);
+    });
+  }
 
   if (mode === 'toggle') {
     if (domain === 'light' || domain === 'switch' || domain === 'input_boolean' || domain === 'fan' || domain === 'media_player') {

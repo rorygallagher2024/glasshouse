@@ -11,6 +11,7 @@ var path = require('path');
 var tls = require('tls');
 var EventEmitter = require('events').EventEmitter;
 var toBuffer = require('../server/lib/util').toBuffer;
+var tlsCurves = require('../server/lib/util').tlsCurves;
 
 var CA_FILE = path.join(__dirname, '..', 'server', 'mqtt-ca.pem');
 var PEM = '-----BEGIN CERTIFICATE-----\nMIIBexample\n-----END CERTIFICATE-----\n';
@@ -52,6 +53,8 @@ function check(present, done) {
       if (present) assert.strictEqual(String(opts.ca), PEM, 'the CA file is what the broker is verified against');
       else assert.strictEqual(opts.ca, undefined, 'without the file, Node\'s own list is used');
       assert.strictEqual(opts.rejectUnauthorized, true, 'the broker is still verified');
+      if (tlsCurves) assert.strictEqual(opts.ecdhCurve, tlsCurves, 'the gated curve list is offered');
+      else assert.strictEqual(opts.ecdhCurve, undefined, 'the node keeps its default curves');
     });
     done();
   });

@@ -41,6 +41,8 @@ On this tab:
 In **Picture frame settings**:
 
 * **Your pictures:** up to 100 JPEG, PNG or WebP images, added from the browser or dropped on **Add pictures**. Each is made 1920 × 1080 or smaller before it is uploaded, and kept on the TV in `/var/lib/tvweb/art-pictures`, which an update leaves alone.
+
+  A picture of your own shows no label until it has one. **Label**, under a picture, gives it a title, an artist and a date, each optional, shown as a collection's label is and following the same **Label** setting. With **Labels from file names** on, pictures added from then on take their title from the file's name, and the artist and date too from a name such as `Vincent van Gogh - The Starry Night, 1889.jpg`. It is off at first, as a camera's names, such as `IMG_1234`, say nothing.
 * **Collections:** fourteen, in three groups, each free to show with its credit.
   * **Space:** the [James Webb](https://esawebb.org/images/) Space Telescope's Picture of the Month, nebulae and galaxies, and the [Hubble](https://esahubble.org/images/potw/) Space Telescope's Picture of the Week, from ESA. Diagrams, annotated versions and artists' impressions are left out. They are CC BY 4.0, and ESA asks for each image's credit line to be shown in full and unaltered.
   * **Photography:** Wikimedia Commons' [featured pictures](https://commons.wikimedia.org/wiki/Commons:Featured_pictures), the community's pick of its best photographs, by topic: landscapes, skies and weather, the night sky, animals, plants and flowers, and architecture. Only those in the public domain or under CC0, CC BY or CC BY-SA are shown, each credited to its photographer with its licence.

@@ -536,7 +536,13 @@ XmltvReader.prototype.scan = function (final) {
       this.channels++;
       var names = [], re = /<display-name(\s[^>]*)?>([\s\S]*?)<\/display-name\s*>/g, m;
       while ((m = re.exec(body)) && names.length < 8) names.push(xmlText(m[2]).replace(/^\s+|\s+$/g, ''));
-      this.onChannel({ id: attrs.id || '', names: names });
+      var channel = { id: attrs.id || '', names: names };
+      var icon = /<icon\s[^>]*>/i.exec(body);
+      if (icon) {
+        var src = xmlAttrs(icon[0]).src;
+        if (safeDerivedUrl(src)) channel.icon = src;
+      }
+      this.onChannel(channel);
     } else {
       this.programmes++;
       this.onProgramme({
@@ -562,6 +568,8 @@ var FOLD = { a: /[\u00e0-\u00e5]/g, e: /[\u00e8-\u00eb]/g, i: /[\u00ec-\u00ef]/g
   c: /\u00e7/g, n: /\u00f1/g, y: /[\u00fd\u00ff]/g, ae: /\u00e6/g, ss: /\u00df/g };
 function fold(s) {
   s = String(s || '').toLowerCase();
+  // Most names have no accents, and a search folds every one of a playlist's 50,000.
+  if (!/[\u00c0-\u00ff]/.test(s)) return s;
   for (var k in FOLD) if (FOLD.hasOwnProperty(k)) s = s.replace(FOLD[k], k);
   return s;
 }
@@ -658,10 +666,104 @@ function eventOf(name, now, zone) {
   return start && title ? { title: title, start: start } : null;
 }
 
+// Keep quality and time-shift marks for the first pass (BBC Two vs BBC Two HD).
+function guideName(s) {
+  return String(s || '').toLowerCase().replace(/\s+/g, '');
+}
+
+// Keep these broadcast aliases out of playlist identity and group matching.
+function guideAlias(s) {
+  return guideName(s).replace(/^u(?:&|and)(dave(?:javu)?|drama|eden|w|yesterday|gold|alibi)(?=(?:hd|sd)?(?:\+1)?$)/, 'u&$1')
+    .replace(/^channel5(?=(?:hd|sd)?(?:\+1)?$)/, '5')
+    .replace(/^(u&[a-z]+|5)(hd|sd)(\+1)?$/, '$1 $2$3');
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
 }
+
+/*
+ * The picture quality a provider's name claims: 'uhd', 'fhd', 'hd', 'sd', or
+ * '' where it names none. Small capitals (ᴴᴰ, ᶠᴴᴰ) count as their
+ * letters; the best of several marks ("HD/4K") is the one taken.
+ */
+var QUALITIES = ['uhd', 'fhd', 'hd', 'sd'];
+// Marks that stand beside a quality, or alone: "FHD RAW", "ᴿᴬᵂ".
+var EXTRA_MARKS = ['raw', 'hevc', 'hdr'];
+var SMALL_CAPS = { '\u1d30': 'd', '\u1d34': 'h', '\u1d37': 'k', '\u1d41': 'u', '\u1d48': 'd', '\u1da0': 'f', '\u1d4f': 'k', '\u1d58': 'u',
+  '\u02b0': 'h', '\u02e2': 's', '\u2074': '4', '\u2078': '8',
+  '\u1d3f': 'r', '\u1d2c': 'a', '\u1d42': 'w', '\u02b3': 'r', '\u1d43': 'a', '\u02b7': 'w', '\u1d31': 'e', '\u2c7d': 'v', '\u1d49': 'e', '\u1d5b': 'v', '\u1d9c': 'c' };
+var QUALITY_RES = {
+  uhd: /(?:^|[^a-z0-9])(?:uhd|4k|8k|2160p|4320p)(?![a-z0-9])/,
+  fhd: /(?:^|[^a-z0-9])(?:fhd|full ?hd|1080[pi])(?![a-z0-9])/,
+  hd: /(?:^|[^a-z0-9])(?:hd|720p)(?![a-z0-9])/,
+  sd: /(?:^|[^a-z0-9])(?:sd|lq|576[pi]|480[pi])(?![a-z0-9])/,
+  // Only at the end, or before other marks: "WWE Raw Talkers" is a programme.
+  raw: /(?:^|[^a-z0-9])raw(?:[^a-z0-9]+(?:uhd|fhd|hd|sd|4k|8k|hevc|hdr|[hx]\.?26[45]|\d{2,3} ?fps))*[^a-z0-9]*$/,
+  hevc: /(?:^|[^a-z0-9])(?:hevc|[hx]\.?265)(?![a-z0-9])/,
+  hdr: /(?:^|[^a-z0-9])hdr(?:10)?(?![a-z0-9])/
+};
+function markText(name) {
+  return String(name || '').replace(/[\u02b0-\u02ff\u1d2c-\u1d6a\u1d9c-\u1dbf\u2070-\u209f\u2c7d]+/g, function (run) {
+    return ' ' + run.split('').map(function (ch) { return SMALL_CAPS[ch] || '_'; }).join('') + ' ';
+  }).toLowerCase();
+}
+function qualityIn(s) {
+  for (var i = 0; i < QUALITIES.length; i++) if (QUALITY_RES[QUALITIES[i]].test(s)) return QUALITIES[i];
+  return '';
+}
+function quality(name) { return qualityIn(markText(name)); }
+// Every mark to filter by: the one quality, then RAW, HEVC and HDR where named.
+function marks(name) {
+  var s = markText(name), ql = qualityIn(s);
+  return (ql ? [ql] : []).concat(EXTRA_MARKS.filter(function (m) { return QUALITY_RES[m].test(s); }));
+}
+
+/*
+ * A radio station's sound format from Radio Browser's codec: 'mp3', 'aac'
+ * (AAC+ too), 'ogg' or 'flac', or '' where it is unknown or another. A
+ * station with a picture has two ("AAC,H.264"): the sound is the first.
+ */
+var CODECS = ['mp3', 'aac', 'ogg', 'flac'];
+function codec(s) {
+  var c = String(s || '').split(',')[0].replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return CODECS.indexOf(c) === -1 ? '' : c;
+}
+// The marks to filter a station by: its format, and 'hq' from 192 kbps up.
+function soundMarks(format, bitrate) {
+  return (format ? [format] : []).concat(bitrate >= 192 ? ['hq'] : []);
+}
+
+
+/*
+ * A name without what providers put round it, folded: the tier or country
+ * before it ("VIP: ", "UK| ") and the marks after ("\u1d34\u1d30", "HEVC HD"), so that
+ * every copy of a channel sorts under one name.
+ */
+var BARE_TAIL = /[\s\/|:&-]+(?:u?hd|fhd|sd|lq|[48]k|hevc|[hx]\.?26[45]|raw|hdr|\d{2,3} ?fps|\d{3,4}[pi])$/;
+function bareName(name) {
+  var s = String(name || '')
+    .replace(/[\u00b2\u00b3\u00b9\u02b0-\u02ff\u1d2c-\u1d6a\u1d9c-\u1dbf\u2070-\u209f\u2190-\u21ff\u24b6-\u24e9\u25a0-\u27bf\u2b00-\u2bff\u2c7d]+/g, ' ')
+    .replace(/^\s*(?!\d{1,2}:\d{2}\b)(\[[^\]]{1,8}\]|[A-Z0-9+]{2,6}\s*[:|\u2022-])\s*/, '');
+  s = fold(s).replace(/[\s&|:]+$/, '');
+  while (BARE_TAIL.test(s)) s = s.replace(BARE_TAIL, '');
+  return s.replace(/\s+/g, ' ').replace(/^ | $/g, '');
+}
+
+/*
+ * The country or tier a provider files a group under: "UK" of "UK| SPORT",
+ * or '' where the group names none.
+ */
+function regionOf(group) {
+  var m = /^\s*([^|]{1,14}?)\s*\|/.exec(String(group || ''));
+  return m ? m[1].toUpperCase() : '';
+}
+
+// The marks a typed word asks for: "4k" finds a channel marked only in small capitals.
+var WORD_MARKS = { '4k': 'uhd', '8k': 'uhd', uhd: 'uhd', '2160p': 'uhd', fhd: 'fhd', '1080p': 'fhd', hd: 'hd', '720p': 'hd', sd: 'sd',
+  raw: 'raw', hevc: 'hevc', h265: 'hevc', 'h.265': 'hevc', x265: 'hevc', hdr: 'hdr' };
+function wordMark(word) { return WORD_MARKS.hasOwnProperty(word) ? WORD_MARKS[word] : ''; }
 
 /*
  * Which guide channel each wanted channel takes: its epgId exactly, then a
@@ -672,7 +774,11 @@ function matchGuide(wanted, guide) {
   var out = {};
   wanted.forEach(function (w) {
     if (w.epgId && guide.ids[w.epgId]) { out[w.key] = w.epgId; return; }
-    var tries = [normalise(w.epgId), normalise(w.name)];
+    var exact = guide.names && guide.names[guideName(w.name)];
+    if (exact && exact.length === 1) { out[w.key] = exact[0]; return; }
+    var alias = guide.aliases && guide.aliases[guideAlias(w.name)];
+    if (alias && alias.length === 1) { out[w.key] = alias[0]; return; }
+    var tries = [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))];
     for (var i = 0; i < tries.length; i++) {
       var hit = tries[i] && guide.byNorm[tries[i]];
       if (hit && hit.length === 1) { out[w.key] = hit[0]; return; }
@@ -773,7 +879,17 @@ module.exports = {
   xmltvTime: xmltvTime,
   normalise: normalise,
   fold: fold,
+  quality: quality,
+  marks: marks,
+  bareName: bareName,
+  regionOf: regionOf,
+  wordMark: wordMark,
+  MARKS: QUALITIES.concat(EXTRA_MARKS, CODECS, ['hq']),
+  codec: codec,
+  soundMarks: soundMarks,
   eventOf: eventOf,
+  guideName: guideName,
+  guideAlias: guideAlias,
   matchGuide: matchGuide,
   urlDigest: urlDigest,
   entryHint: entryHint,

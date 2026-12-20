@@ -45,7 +45,7 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    The starred channels of your IPTV lineup, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
+    The channels of your IPTV lineup put on Home, chosen on the dashboard or from the row itself, with logos and what is on now and next. See [IPTV](#iptv).
 
 -   **Sport now**
 
@@ -135,11 +135,19 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the built-in charcoal fill, and can also be stepped through presets on the TV app.
+    **Home tiles and bars** switches between **Graphite** (the default) and **Blue-grey**. It colours the tiles in Alternative View, app cards without artwork, the Home Assistant row and all three bars. Find it under **Appearance & wallpaper**, or above the bar settings when Glasshouse Bar is the launcher. **Use the default colours** also restores Graphite.
+
+    ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
+
+    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the default fill, and can also be stepped through presets on the TV app.
 
 </div>
 
 ## Inputs and connected devices
+
+The standard layout fits four inputs across the screen. Each HDMI device shows its port and connection status below its name.
+
+![Four inputs on Glasshouse Home with sample apps and guide data](../screenshots/home-inputs.jpg)
 
 The **Inputs** row displays the TV's tuner, HDMI ports, and connected media/casting sources:
 
@@ -163,12 +171,14 @@ The **Recommended** row surfaces content cards provided by installed streaming a
 
 When Glasshouse is connected to Home Assistant and at least one entity is configured in the [Home Assistant control bar](../HOME-ASSISTANT.md#home-assistant-control-bar) on the **Home Assistant** tab, a **Home Assistant** row toggle appears under **Rows and tiles** on the web dashboard and under **Rows** on the TV app (off by default).
 
+The selected tile has a light background, like the Home Assistant bar. Device names and readings line up across the row, with level indicators along the bottom.
+
 * **Shared entity list:** Displays and controls the same entities configured for the control bar (`habar.json`), without maintaining a separate list.
 * **Sensors:** a temperature, humidity, power or other sensor shows its reading, with an icon for what it measures, and is not toggled.
 * **Inline control:** **OK** or clicking a tile toggles a switch, light, climate device, cover, or lock, or runs a scene, script, or button (a climate device switched back on returns to the mode it was in, such as drying, and its tile names it as a state, **Drying**, where the card's buttons say what each mode does, **Dry**); clickable step buttons on focused adjustable tiles (**−** and **+**, or **▼** and **▲** on a cover, here and on the Home Assistant bar) or **Ch +** / **Ch -** on the remote adjust brightness, fan percentage, cover state, or target temperature while leaving **Up** and **Down** for row navigation. Where **Ch +** and **Ch -** are set to **Brightness up** and **Brightness down** on the [Remote](remote.md) tab, they step the tile in focus instead while one that steps has focus, and set the TV's brightness everywhere else. A tile gives its state first and then how far, as **Closed · 0%** on a cover and **On · 64%** or **Off · 0%** on a dimmable light or a fan, and a climate device what it is doing and the room's temperature, **Heating · 21.0°**, with its target under them.
 * **Entity card:** Holding **OK** on a tile (with the arrows or the Magic Remote pointer), or clicking a light's colour dot, opens the entity's card in the middle of the screen, as Home Assistant's own card does: its name and state, its last 24 hours from Home Assistant's history (a line for a reading in numbers, and for a climate device its room temperature with the target set as a dashed line, the scale on the left and the values now above it; bands of state for anything else), and its choices. A light offers brightness and saturation as sliders the height of the card on its left, and to their right its history, brightness presets, a colour slider with colour swatches, a white slider within the bulb's Kelvin range with white presets, and on and off; a climate device its modes, with a target temperature slider the height of the card on its left in the entity's own steps and range, with **−** and **+** under it (two, heat to and cool to, where it keeps a range), and, where the entity has them, its fan modes, vertical and horizontal swing, a target humidity slider and, last, its presets (named air direction where they are a Mitsubishi i-See sensor's), with what it is doing and the room's humidity under its reading; a cover open, stop and close, with a position slider the height of the card on its left, **−** and **+** under it, and position presets of 0 to 100%, where its position can be set (on a climate device and a cover the arrows only move between the tall slider and the **−** and **+** under it, which change it with **OK**, while the pointer, the wheel and, with the slider in focus, **Ch +** and **Ch -** move the slider itself; a light's tall sliders move with **Up** and **Down**, and every slider with **Ch +** and **Ch -** while it has focus; **Left** and **Right** go between the tall sliders and the rest); a fan on and off and a speed slider; a switch on and off; a lock lock and unlock; a scene or script runs. **Left** and **Right** move a slider, faster while held, and the value goes to Home Assistant once they rest; the pointer sets it where it clicks, and the Magic Remote's wheel moves a slider while the pointer is over it, a step a notch. While Home Assistant is asked, a choice on its way or the history coming, a green bar pulses under the card's icon, and the tile under the card stays as it is. The card has its tile's ground and border, as the tile has them on, off or failed. A sensor, or an entity with control withheld, shows its state and history only. Its hint line follows **Button hints** on the Home Assistant tab. The day's history is read from Home Assistant at most every five minutes per entity, a sensor's from its 5-minute statistics where it has them. **Back** closes it. The [Home Assistant bar](../HOME-ASSISTANT.md#home-assistant-control-bar) opens the same card. Holding **OK** on a camera still opens Arrange mode, as **OK** already opens its card.
 
-![Home Assistant row on Glasshouse Home showing interactive light, thermostat, switch, fan, blinds, lock and scene tiles](../screenshots/home-ha-row.png)
+![Home Assistant row with a light selected beside a thermostat, switch, fan, blinds and lock](../screenshots/home-ha-row.png)
 
 ## Search
 
@@ -375,7 +385,7 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
     ![Glasshouse Home with the clock off and the rows along the bottom](../screenshots/home-bottom.jpg)
 
-* **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
+* **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. The selected app icon, input or channel has a light background and dark text unless a custom **Tile highlight** is set. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
 
     ![Glasshouse Home in Alternative View with the rows along the bottom](../screenshots/home-alternative.jpg)
 
@@ -385,12 +395,14 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
 #### Card icons
 
+![Glasshouse Home with a custom Cinema card alongside apps using their own icons](../screenshots/home-app-cards.jpg)
+
 With **Apps as cards** on, each card can show a wide logo of your own. Glasshouse comes with none: you add the ones you want.
 
 * **Adding one:** under **Rows and tiles** → **Apps**, each app shows its card in place of its icon; clicking it opens a dialog with the card as Home draws it, the sizes below, **Upload** (or **Replace**) and **Remove**. A PNG, JPEG, WebP or SVG image, picked or dropped on the card, is drawn whole on a clear 640 × 360 PNG, the card's shape, before it is sent, and saved under the app's title as below, or the name chosen for it, replacing one of that name. **Remove** deletes the one the app shows. Home updates within a few seconds. The icons can take up to 64 MB together; a pack of a thousand takes about 16.
 * **Where:** PNG files in `/var/lib/tvweb/home-icons` on the TV. They can also be copied there over SSH (for example `scp youtube.png root@<tv>:/var/lib/tvweb/home-icons/`), and Home shows those the next time it opens.
 * **Size:** 16:9, at most 1280 × 720 and 1 MB. 640 × 360 suits the card; another shape is scaled to fit inside it without cropping.
-* **Look:** the card is black, so a light or full-colour logo on a transparent background works best. A logo with its own background fills the card.
+* **Look:** Uploaded artwork sits on black, so a light or full-colour logo on a transparent background works best. A logo with its own background fills the card. Without artwork, the app’s own icon sits on a blue-grey gradient.
 * **Name:** lower case letters, digits and underscores only, at most 80 characters, then `.png`. Other files in the folder are ignored.
 
 Each app takes the file named for its title, as renamed on the dashboard or its own: spaces and punctuation become underscores, `&` becomes `and` and `+` becomes `plus`, so "YouTube Music" takes `youtube_music.png` and "Disney+" takes `disney_plus.png`. Failing that, it takes one named for a part of its app id that is also a word of its title ("MBC Shahid", `net.mbc.shahid-lgapp`, takes `shahid.png`), then for the title's first word of four letters or more ("Spotify - Music and Podcasts" takes `spotify.png`). In an app's card icon dialog, **Or use an icon already on the TV** picks any of the files by name instead, and **Match by name** goes back to matching by title.
@@ -428,6 +440,18 @@ Shown only while Quick Start+ is off, the only time it changes anything. Off by 
 
 While Glasshouse Home is on with this set, a TV switched on with Wake-on-LAN, from Home Assistant say, opens Home as the remote's power button does. LG's software otherwise starts the last input under it, and a console or set-top box on that input can wake with the TV over HDMI-CEC. This applies from the TV's next start.
 
+#### Start on Glasshouse Home (experimental)
+
+Off by default, and offered on webOS 4 to 10 while Glasshouse Home is on. On, the TV starts on Glasshouse Home, or on the launcher chosen in its place, rather than on the last input it was on.
+
+Without it, the TV starts on its last input, and **Open Home at power-on** can only switch to Glasshouse Home once Glasshouse has started, 25 to 35 seconds in. Until then the last input, LG's Home, or a black screen is on screen. With it, Glasshouse Home is one of the TV's inputs and the one the TV starts on, so the TV opens it itself, about 20 seconds after a cold start. The Glasshouse logo shows on black until Glasshouse Home is ready, 35 to 45 seconds after power-on. A wake from Quick Start+ opens it straight away.
+
+Glasshouse makes it the TV's last input again each time the TV is switched off, whatever was on screen. A device on an HDMI input is then no longer switched on with the TV over HDMI-CEC.
+
+LG's own input list (Home Hub on webOS 9) shows it as an input, named after the launcher it opens: Glasshouse Home, or the launcher chosen in its place. Choosing it there opens that launcher. Glasshouse's own lists of inputs and apps leave it out.
+
+Switching it off, or switching Glasshouse Home off, takes the input away and makes the last input the TV used before it the one it starts on again. So does a Glasshouse server that stops or fails to start: the watchdog takes the input away, so the TV starts on its last input as before. Tried on an OLED65B8SLC (webOS 4.4.3) and an OLED42C24LA (webOS 9.2.2).
+
 #### Navigation
 
 ![Magic Remote pointer, wheel direction and sound controls](../screenshots/home-wheel-direction.png)
@@ -443,7 +467,7 @@ Individual toggles in the **Shown on Home** section control informative badges a
 
 * **Last watched:** Displays the most recently active source in the top strip and highlights its tile. Behind an AV receiver, Last watched names the specific active downstream device (e.g. the console rather than the receiver) whenever recorded by the TV; if unrecorded, all connected devices on the port are named. The top strip stays empty until the saved layout loads. Switching it off leaves the clock in place.
 * **App count:** Displays the count of visible vs total apps (e.g. *"4 of 18 shown"*) next to the Apps row header. (Hidden in Alternative View).
-* **App labels:** Shows or hides app names beneath app icons on Glasshouse Home and Glasshouse Bar. Switched off, only the icons appear. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
+* **App labels:** Shows names below icons on Glasshouse Home and the highlighted app’s name above Glasshouse Bar. When using Glasshouse Bar, find **App labels** beside **Clock**. Input names stay visible. Individual apps can also be renamed inline under **Rows and tiles** → **Apps** on the web dashboard, applying across Glasshouse Home, Glasshouse Minimal, and Glasshouse Bar (clearing a custom name restores the TV's own title).
 * **Apps as cards:** Off by default. Switched on, apps show as wide dark cards rather than square icons, with a logo of your own on each where you add one (see [Card icons](#card-icons)); the name shows under the card in focus. An app with no card icon shows its own icon on the card.
 * **Card transparency:** With apps as cards, how see-through the cards not in focus are, from Solid to 90% (20% by default). The card in focus is always solid.
 * **Pulse on the app in focus:** Off by default. The ring around the app in focus breathes, with a soft glow around it, as a card or a square tile. Both the ring and the glow take the accent of Home's colours. The frame of the channel in focus in the TV guide and in the player's channel list breathes too.
@@ -517,7 +541,9 @@ The setting is not offered with no remote paired, or once the remote's battery h
 
 #### Live preview
 
-When enabled, resting on an input or a TV channel for a moment shows it live in the top right, with its name and programme beside it. Off by default.
+Rest on an input or TV channel for a moment to see it live. With the small preview, the name and programme appear beside the picture, above any picture details. A green dot appears when playback starts. With a centred clock, the name stays to the left of the clock and the picture to the right. Live preview is off by default.
+
+![Small live preview with sample HDMI content and picture details](../screenshots/home-preview-small.jpg)
 
 * **Picture details plate:** With [Picture details](#badges-and-labels) also enabled, the plate moves beside the preview window, level with its foot, and describes what it shows: incoming HDMI resolution, refresh rate, HDR, chroma, picture preset, and backlight/OLED light levels. Changing Picture details updates the plate during a preview without restarting video playback.
 * **AV receiver handling:** Devices connected behind an AV receiver share its HDMI input, so each shows what that input shows. Moving to another input takes the TV's HDMI receiver off the active input without sending CEC commands.

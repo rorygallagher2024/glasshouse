@@ -88,13 +88,14 @@ function hdmiLinkCard(i, now) {
   const name = esc(t('metrics.hdmiv.port', 'HDMI {n}', { n: i.port })) + (i.label && !/^HDMI\s*\d$/i.test(i.label) ? ' <span class="hdmi-name">' + esc(i.label) + '</span>' : '');
   const state = i.active ? ['live', t('metrics.hdmiv.onScreen', 'On screen')]
     : l.locked ? ['idle', t('metrics.hdmiv.linked', 'Linked, not on screen')]
-      : ['idle', t('metrics.hdmiv.asleep', 'Device on, no picture')];
+      // Only power on the cable, which a device in standby gives too: the port's own words.
+      : ['idle', t('metrics.hdmi.noSignal', 'Device seen, no signal')];
   const head = '<div class="perf-top"><div><div class="grp">' + name + '</div>' +
     (l.locked && l.width ? '<div class="perf-big num">' + l.width + ' × ' + l.height + (l.refreshHz ? ' <small>' + l.refreshHz + ' Hz</small>' : '') + '</div>' : '') +
     '</div><span class="pill ' + state[0] + '">' + esc(state[1]) + '</span></div>';
   if (!l.locked) {
     return '<div class="perf-card hdmi-card asleep">' + head +
-      '<div class="hdmi-sub">' + esc(t('metrics.hdmiv.asleepNote', 'The device on this cable is powered but not sending a picture: asleep, or showing nothing until it is chosen.')) + '</div></div>';
+      '<div class="hdmi-sub">' + esc(t('metrics.hdmiv.asleepNote', 'A device is connected to this cable but is not sending a picture: it may be switched off, asleep, or showing nothing until it is chosen.')) + '</div></div>';
   }
   const fmt = i.active && hdmiFormat ? hdmiFormat : null;
   const desc = [l.chroma, l.bpc ? t('metrics.hdmiv.bits', '{n}-bit', { n: l.bpc }) : null,

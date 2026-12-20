@@ -10,37 +10,35 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 #shade{position:absolute;left:0;right:0;bottom:0;height:420px;opacity:0;
   background:-webkit-linear-gradient(top,rgba(0,0,0,0),rgba(0,0,0,.72));background:linear-gradient(to bottom,rgba(0,0,0,0),rgba(0,0,0,.72));
   -webkit-transition:opacity .18s ease-out;transition:opacity .18s ease-out}
-#bar{position:absolute;left:0;right:0;bottom:72px;text-align:center;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
+#bar{position:absolute;left:0;right:0;bottom:64px;text-align:center;opacity:0;-webkit-transform:translateY(24px);transform:translateY(24px);
   -webkit-transition:opacity .18s ease-out,-webkit-transform .18s ease-out;transition:opacity .18s ease-out,transform .18s ease-out}
 .on #shade,.on #bar{opacity:1}
 .on #bar{-webkit-transform:none;transform:none}
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
-#tiles{display:inline-block;white-space:nowrap;font-size:0}
-/*
- * Opaque by default, so stepping through inputs is drawn by the compositor
- * alone without repainting translucent tiles or shadows over the picture.
- */
-.tile{display:inline-block;vertical-align:top;position:relative;width:336px;height:112px;margin:0 12px;padding:0 22px;border-radius:22px;text-align:left;
-  background:#1e1e1e;color:#c8c8c8;border:2px solid #2e2e2e;
+#tiles{display:inline-block;white-space:nowrap;font-size:0;padding:14px 16px;border-radius:52px;
+  background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+.tile{display:inline-block;vertical-align:top;position:relative;width:322px;height:120px;margin:10px;padding:0 20px;
+  border-radius:28px;text-align:left;background:#232528;color:#fff;border:2px solid rgba(255,255,255,.08);
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
-.tile.focus{background:#fff;color:#111;border-color:#fff;-webkit-transform:scale(1.06);transform:scale(1.06)}
-.transparent .tile{background:#222;color:#fff;border:0;opacity:.75;box-shadow:0 0 0 2px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.45);
-  -webkit-transition:opacity .12s,-webkit-transform .12s,box-shadow .12s;transition:opacity .12s,transform .12s,box-shadow .12s}
-.transparent .tile.focus{opacity:1;background:#fff;color:#111;box-shadow:0 0 0 5px #fff,0 14px 40px rgba(0,0,0,.6)}
+.blue-grey #tiles{background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29)}
+.blue-grey .tile{background:#252e39}
+.tile.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.04);transform:scale(1.04)}
+#tiles.fast .tile{-webkit-transition:none;transition:none}
+.transparent #tiles{background:rgba(17,18,20,.38)}
+.transparent .tile:not(.focus){background:rgba(35,37,40,.72)}
+.blue-grey .transparent #tiles{background:rgba(12,18,27,.38)}
+.blue-grey .transparent .tile:not(.focus){background:rgba(37,46,57,.72)}
 .tile .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px}
 .dico svg{display:block;width:100%;height:100%}
 .txt{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0}
-.nm{font-size:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.path{font-size:18px;color:#9e9e9e;margin-top:4px;white-space:nowrap}
-.focus .path{color:#555}
-/* The input on screen now. */
-.tile.now:after{content:"";position:absolute;left:50%;bottom:-26px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#30de61}
+.nm{font-size:26px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.path{font-size:20px;color:#d0d9e6;margin-top:4px;white-space:nowrap}
+.focus .path{color:#2c4053}
+.tile.now:after{content:"";position:absolute;left:50%;bottom:8px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#5af4ac}
+.tile.now.focus:after{background:#007953}
 .tworow #shade{height:560px}
-.tworow #bar{bottom:54px}
-.tworow .tile{margin-top:16px;margin-bottom:16px}
-.tworow .tile.now:after{bottom:-20px}
 /*
  * The level bar (opened by a Brightness key), in one of three styles that the
  * Remote tab chooses between (body.osdlg, body.osdh or body.osdvp): a vertical
@@ -353,7 +351,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     closing = true;
     clearTimeout(switchTimer);
     document.body.className = bodyClass(false);
-    setTimeout(function () { window.close(); }, 160);
+    setTimeout(function () { if (closing) window.close(); }, 160);
   }
   function stillThere() {
     clearTimeout(idle);
@@ -388,14 +386,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
              kind: d.kind || null, appId: d.appId || null, deviceId: d.deviceId || null,
              icon: window.glasshouseDevIcon(d) };
   }
+  var tileNodes = [], lastMove = 0;
+  function tileClass(i) {
+    return 'tile' + (i === focus ? ' focus' : '') + (isOn(list[i]) ? ' now' : '');
+  }
   function render() {
     var twoRow = list.length >= 6;
     var cols = twoRow ? Math.ceil(list.length / 2) : list.length;
-    var style = cols > 5 ? ' style="width:' + (Math.floor(1824 / cols) - 24) + 'px"' : '';
+    var style = cols > 5 ? ' style="width:' + (Math.floor(1728 / cols) - 20) + 'px"' : '';
     var html = '';
     list.forEach(function (e, i) {
       if (twoRow && i === cols) html += '<br>';
-      var cls = 'tile' + (i === focus ? ' focus' : '') + (isOn(e) ? ' now' : '');
+      var cls = tileClass(i);
       var sub = e.kind === 'dms' || e.kind === 'component' ? e.kindText
         : e.kind === 'usb' ? 'USB'
         : e.kind === 'av' ? 'AV'
@@ -406,17 +408,25 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
         (sub ? '<div class="path">' + esc(sub) + '</div>' : '') + '</div></div></div>';
     });
     $('tiles').innerHTML = html;
+    tileNodes = $('tiles').querySelectorAll('.tile');
   }
   // byKey: moved by the remote's keys rather than the pointer, so the
   // switch follows on its own.
   function setFocus(i, byKey) {
     if (!list.length) return;
     clearTimeout(switchTimer);
-    focus = (i + list.length) % list.length;
     moved = true;
-    var tiles = $('tiles').querySelectorAll('.tile');
-    for (var k = 0; k < tiles.length; k++) {
-      tiles[k].className = 'tile' + (k === focus ? ' focus' : '') + (isOn(list[k]) ? ' now' : '');
+    var next = (i + list.length) % list.length;
+    if (next !== focus) {
+      // Repeated steps inside the zoom transition only need the final scale.
+      var at = Date.now();
+      var motion = at - lastMove < 100 ? 'fast' : '';
+      lastMove = at;
+      if ($('tiles').className !== motion) $('tiles').className = motion;
+      var previous = focus;
+      focus = next;
+      tileNodes[previous].className = tileClass(previous);
+      tileNodes[focus].className = tileClass(focus);
     }
     stillThere();
     // Switch on OK (Inputs tab): stepping only picks an input (#1532).
@@ -577,8 +587,10 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     focus = 0;
     for (var i = 0; i < list.length; i++) if (isLast(list[i])) { focus = i; break; }
   }
-  function show() {
-    render();
+  function show(reuse) {
+    lastMove = 0;
+    $('tiles').className = '';
+    if (!reuse) render();
     document.body.className = bodyClass(true);
     stillThere();
   }
@@ -594,10 +606,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
+    var blueGrey = !!cat.layout && cat.layout.surfaceTone === 'blue-grey';
+    document.documentElement.classList.toggle('blue-grey', blueGrey);
     var trans = !!(cat.layout && cat.layout.inputBarTransparent);
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
     var same = JSON.stringify(fresh) === JSON.stringify(list) && port === onPort && JSON.stringify(devs) === JSON.stringify(onDevs) && under === underHome && trans === isTransparent;
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, switchOnOk: switchOnOk })); } catch (e) {}
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, blueGrey: blueGrey, switchOnOk: switchOnOk })); } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
     var keepId = moved && list[focus] ? list[focus].id : null;
@@ -620,19 +634,31 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     clearTimeout(switchTimer);
     closing = false;
     moved = false;
-    try {
-      var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
-      if (kept && kept.list && kept.list.length) {
-        list = kept.list;
-        onPort = kept.onPort;
-        onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
-        underHome = kept.underHome === true;
-        isTransparent = kept.transparent === true;
-        switchOnOk = kept.switchOnOk === true;
-        focusOn();
-        show();
+    // The kept-alive window already has the most recent row and its icons.
+    if (tileNodes.length) {
+      var previous = focus;
+      focusOn();
+      if (previous !== focus) {
+        tileNodes[previous].className = tileClass(previous);
+        tileNodes[focus].className = tileClass(focus);
       }
-    } catch (e) {}
+      show(true);
+    } else {
+      try {
+        var kept = JSON.parse(window.localStorage.getItem(CACHE) || 'null');
+        if (kept && kept.list && kept.list.length) {
+          list = kept.list;
+          onPort = kept.onPort;
+          onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
+          underHome = kept.underHome === true;
+          document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
+          isTransparent = kept.transparent === true;
+          switchOnOk = kept.switchOnOk === true;
+          focusOn();
+          show();
+        }
+      } catch (e) {}
+    }
     stillThere();
     now = null;
     cat = null;

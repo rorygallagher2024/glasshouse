@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "settings": [
+    { "key": "size", "type": "select", "label": "Text size", "default": "normal",
+      "options": [{ "value": "normal", "label": "Normal" }, { "value": "large", "label": "Large" }] },
+    { "key": "temperature", "type": "toggle", "label": "Show the TV's temperature", "default": true },
+    { "key": "refresh", "type": "number", "label": "Refresh every (seconds)", "min": 5, "max": 60, "step": 5, "default": 10 },
+    { "key": "greeting", "type": "text", "label": "Greeting", "placeholder": "Shown at the top", "maxLength": 60, "default": "" }
+  ],
+  "actions": [
+    { "id": "compact", "label": "Open compact" }
+  ]
+}
