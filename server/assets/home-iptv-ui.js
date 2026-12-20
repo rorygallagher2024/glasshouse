@@ -103,8 +103,8 @@
      * provider, which may allow only one.
      */
     var tvGuide = {}, tvGuideTimer = null, tvGuideRead = false;
-    // logo2: judged again since a two-tone logo keeps its colours (#2087).
-    var LOGO_KEY = 'glasshouse.iptv.logo2.';
+    // logo3: judged again since a two-tone logo keeps its colours (#2087), and a dark one is told apart.
+    var LOGO_KEY = 'glasshouse.iptv.logo3.';
 
     /*
      * A channel's logo as type. Its look is decided once, from its pixels, and
@@ -116,6 +116,14 @@
     function nameHtml(it) { return '<span class="gname">' + esc(it.name) + '</span>'; }
     // Whether channels' logos are shown at all (Show channel logos on the dashboard).
     function logosShown() { return !(h.layout() && h.layout().showTvLogos === false); }
+    /*
+     * A look as drawn: with logos in their own colours chosen, a mark keeps
+     * its colours too. A dark one (lettering made for a white page) stays
+     * warm white either way, as it would not show on Home's black.
+     */
+    function lookClass(look) {
+      return look === 'mark' && h.layout() && h.layout().tvLogoColours === true ? 'own' : look;
+    }
     function hasLogo(it) {
       if (!it.logo || !logosShown()) return false;
       var look = null;
@@ -135,7 +143,7 @@
       try { look = window.localStorage.getItem(LOGO_KEY + it.logo); } catch (e) {}
       if (!look && /[?&]look=plate$/.test(it.logo)) look = 'plate';
       return '<img src="' + esc(it.logo) + '" alt=""' + (named ? ' data-name="' + esc(it.name) + '"' : '') +
-        (look ? ' class="' + look + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
+        (look ? ' class="' + lookClass(look) + '"' : ' data-judge="1" style="visibility:hidden"') + '>';
     }
 
     // Wired after each draw: judges a new logo, and puts the name, or nothing, in a broken one's place.
@@ -186,6 +194,8 @@
          * so it keeps its own colours.
          */
         else if (light > opaque * 0.1 && dark > opaque * 0.1) look = 'plate';
+        // Mostly dark: warm white even with logos in their own colours.
+        else if (dark > opaque * 0.6) look = 'dark';
         // Nothing drawn: a placeholder, shown as the initials.
         else if (opaque / (w * h) < 0.02) look = 'none';
       } catch (e) {}
@@ -198,7 +208,7 @@
           if (up.tagName === 'SECTION' && up.getAttribute('data-key')) { rowChanged(up.getAttribute('data-key')); break; }
         }
         if (look === 'none') { /** @type {any} */ (same[i]).onerror(); continue; }
-        same[i].className = look;
+        same[i].className = lookClass(look);
         same[i].removeAttribute('data-judge');
         same[i].style.visibility = '';
       }

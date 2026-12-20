@@ -5836,6 +5836,14 @@
     "text": "Na IPTV-u: logotip svakog kanala iz plejliste. Isključeno prikazuje naziv kanala umesto njega.",
     "from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place."
   },
+  "home.tvLogoColours": {
+    "text": "Logotipi u sopstvenim bojama",
+    "from": "Logos in their own colours"
+  },
+  "home.tvLogoColoursDesc": {
+    "text": "Isključeno crta svaki logotip jednom svetlom bojom, da bi se slagali. Uključeno zadržava njihove boje. Taman logotip ostaje svetao u oba slučaja, jer se na crnoj ne bi video.",
+    "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."
+  },
   "home.shown": {
     "text": "Prikazano",
     "from": "Shown"

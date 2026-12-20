@@ -1471,6 +1471,8 @@
  "home.showPointerDesc": {"from": "With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.", "text": "Išjungus žymeklį, judėkite rodyklėmis arba ratuku, o pažymėtą plytelę atidarykite mygtuku OK."},
  "home.showTvLogos": {"from": "Channel logos", "text": "Kanalų logotipai"},
  "home.showTvLogosDescName": {"from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.", "text": "IPTV: kiekvieno kanalo grojaraščio logotipas. Išjungus vietoje jo rodomas kanalo pavadinimas."},
+ "home.tvLogoColours": {"text": "Logotipai savo spalvomis", "from": "Logos in their own colours"},
+ "home.tvLogoColoursDesc": {"text": "Išjungus kiekvienas logotipas piešiamas viena šviesia spalva, kad derėtų. Įjungus paliekamos jų pačių spalvos. Tamsus logotipas abiem atvejais lieka šviesus, nes juodame fone nesimatytų.", "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."},
  "home.shown": {"from": "Shown", "text": "Rodoma"},
  "home.snow": {"from": "Snow", "text": "Sniegas"},
  "home.snow.december": {"from": "In December", "text": "Gruodį"},

@@ -4805,6 +4805,23 @@ step('the picture details stay off until switched on, and the server is told of 
   });
 });
 
+step('IPTV logos are warm white until their own colours are chosen, and the choice is kept', function (done) {
+  start(null);
+  assert.strictEqual(home.layout().tvLogoColours, false, 'warm white by default');
+  home.setLayout({ tvLogoColours: 'yes' }, function (r0) {
+    assert.strictEqual(r0.layout.tvLogoColours, false, 'only true or false is taken');
+    home.setLayout({ tvLogoColours: true }, function (r) {
+      assert.strictEqual(r.layout.tvLogoColours, true);
+      var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+      assert.strictEqual(saved.tvLogoColours, true, 'saved');
+      home.setLayout({ showClock: false }, function (r2) {
+        assert.strictEqual(r2.layout.tvLogoColours, true, 'kept through another change');
+        done();
+      });
+    });
+  });
+});
+
 step('last watched, the app count, CEC addresses and channel logos show until switched off, one at a time', function (done) {
   start(null);
   var l = home.layout();
