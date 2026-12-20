@@ -1326,7 +1326,9 @@ function guideJob(cb) {
   var dirty = true, sourceStarts = {};
   // A channel's other entries in the feed, read in case its own has no programmes.
   var variants = {}, byVariant = Object.create(null), variantProgs = Object.create(null), capStart = {};
-  Object.keys(caps).forEach(function (k) { capStart[k] = Object.assign({}, caps[k]); });
+  // Node 0.10 and 0.12, as on older TVs, have no Object.assign.
+  function copyCap(cap) { return { from: cap.from, to: cap.to, n: cap.n, past: cap.past, desc: cap.desc }; }
+  Object.keys(caps).forEach(function (k) { capStart[k] = copyCap(caps[k]); });
   function keep(cap, p) {
     if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return false;
     if (p.stop !== null && p.stop <= now) {
@@ -1448,7 +1450,7 @@ function guideJob(cb) {
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
       var title = p.title + (p.sub && p.sub !== p.title ? ': ' + p.sub : '');
       if (also) {
-        var held = variantProgs[p.channel] = variantProgs[p.channel] || { cap: Object.assign({}, capStart[also[0]]), list: [] };
+        var held = variantProgs[p.channel] = variantProgs[p.channel] || { cap: copyCap(capStart[also[0]]), list: [] };
         if (keep(held.cap, p)) held.list.push({ start: p.start, stop: p.stop, title: title, desc: p.desc });
       }
       if (!keys) return;
