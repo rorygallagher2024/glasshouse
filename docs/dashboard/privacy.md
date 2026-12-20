@@ -106,7 +106,9 @@ On TVs whose LG connectivity check uses only DNS (including a webOS 10 C2),
 Glasshouse temporarily switches ConnMan to its HTTP check. Enabling either
 alternative for the first time, or switching back to LG check, can briefly
 disconnect Wi-Fi or Ethernet while ConnMan restarts. Wait for the TV to
-reconnect. The original LG configuration is restored when LG check is
+reconnect. The switch doesn't survive a restart of the TV, so while either
+alternative is selected the same short disconnect also happens each time the
+TV starts, about 40 seconds in. The original LG configuration is restored when LG check is
 selected, and when Glasshouse is explicitly stopped.
 
 Both alternatives still need a DNS answer for `lgtvonline.lge.com`.
