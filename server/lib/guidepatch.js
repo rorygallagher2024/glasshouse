@@ -108,6 +108,20 @@ var LIBRARIES = {
           ]
         },
         picker: { at: 0x4fdec, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
+      },
+      'a4ebfa7daa25417562464e2fb108221b11cacdb6a4f30b8a6a448e61577b1016': {
+        tv: 'LG C2, webOS 11.2.0, firmware 11.2.0-3704 (#1615)',
+        guideOnInputs: true,
+        sets: {
+          guide: [
+            // The OLED65C35LA's four changes, 0x13c on, the text again after .eh_frame.
+            { at: 0x5d538, was: new Array(24).join('00'), now: GUIDE_PARAMS },
+            { at: 0x303a0, was: 'c2dc01', now: 'b2d802' },
+            { at: 0x2fbaa, was: '7ff4d1ae', now: 'aff30080' },
+            { at: 0x2fb68, was: '40f06a81', now: 'aff30080' }
+          ]
+        },
+        picker: { at: 0x4ff20, was: '7b226964223a2022636f6d2e7765626f732e6170702e717569636b696e7075747069636b6572227d00' }
       }
     }
   },
