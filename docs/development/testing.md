@@ -807,6 +807,8 @@ and the resolving of a master playlist's first variant.
 
 `test-iptv.js` checks the Tvheadend login from the playlist request through native MPEG-TS playback. It checks that a login in the M3U link authenticates the playlist and the matching channel, that a redirect drops the login and that the original stream bytes arrive unchanged. Channels with a different host, port, protocol, path or profile, or their own login, token or ticket, stay outside the authenticated relay. `test-home-iptv.js` checks that a still first frame does not dismiss the connecting screen until the playback clock advances.
 
+`test-home-iptv.js` advances the native player’s watch through two HDHomeRun startup retries and checks recovery, exhaustion, cancellation and the exclusions for previews and other sources. In the TV log, `tuner-start` records milliseconds to headers, first bytes and relay output or closure. A `nopicture` reconnect records the media element’s ready and network states, playback time and buffered seconds. The existing stream event limit applies.
+
 `test-iptv-splice.js` checks how the IPTV relay joins an MPEG-TS stream
 across a provider's reconnect. Fed in pieces that cut packets in half, a
 connection's PES packets pass in order. A PES cut short by the close comes whole

@@ -869,6 +869,7 @@ step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a f
             var item = iptv.lineup().channels.filter(function (x) { return x.pl === id && x.key === c.key; })[0];
             assert.ok(iptv.logoPath(id, urlLib.parse(item.logo, true).query.id));
             iptv.playUrl(id, c.key, false, function (stream) {
+              assert.strictEqual(stream.hdhomerun, true);
               assert.strictEqual(stream.format, 'ts');
               var relay = '/api/iptv/relay?pl=' + id + '&key=';
               assert.strictEqual(stream.url, relay + c.key + '&audio=42');
