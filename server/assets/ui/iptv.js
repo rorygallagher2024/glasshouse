@@ -478,6 +478,7 @@ async function loadIptvTab() {
   await homeTvLoad();
   renderHomeTv();
   renderIptvLogos();
+  renderGuideOverlay();
 }
 
 function renderIptvLogos() {
@@ -497,6 +498,23 @@ async function homeShowTvLogos() {
     else if (homeLayout) homeLayout.showTvLogos = next;
   } catch (e) { showErr(e.message); }
   renderIptvLogos();
+}
+
+function renderGuideOverlay() {
+  const btn = q('home-guide-overlay');
+  if (!btn) return;
+  const on = !!(homeLayout && homeLayout.guideOverlay);
+  updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
+  btn.disabled = !iptvWritable();
+}
+
+async function homeToggleGuideOverlay() {
+  if (!iptvWritable() || !homeLayout) return;
+  try {
+    const r = await homePost('/api/home/layout', { guideOverlay: !homeLayout.guideOverlay });
+    if (r && r.layout) homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  renderGuideOverlay();
 }
 
 function renderIptvRadioScreen() {
@@ -591,6 +609,14 @@ function homeTvLogosHtml() {
     <div class="prot-main"><div class="prot-title">${esc(t('home.showTvLogos', 'Channel logos'))}</div>
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>`;
+}
+
+function homeGuideOverlayHtml() {
+  const on = homeLayout && homeLayout.guideOverlay;
+  return `<div class="prot-row">
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tv.guideOverlay', 'Keep the channel playing behind the guide'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-guide-overlay" ${iptvWritable() ? '' : 'disabled'} onclick="homeToggleGuideOverlay()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
 }
 
@@ -767,7 +793,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeGuideOverlayHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>
@@ -1036,6 +1062,14 @@ function homeTvFormHtml() {
         <div class="sub">${esc(t('home.tv.radioBrowserNote', 'Free community directory from Radio Browser. Loads the top 200 working stations sorted by popularity, grouped by genre.'))}</div>`
       : field('home-tv-url', t('home.tv.url', 'Playlist link'), 'url', keep || 'http://example.host/get.php?…')}
     ${f.kind === 'enigma2' || f.kind === 'radiobrowser' ? '' : field('home-tv-guide', t('home.tv.guideLink', 'Guide link (optional)'), 'url', p && p.hasGuideLink ? keep : f.kind === 'xtream' ? t('home.tv.guidePhX', 'Not needed: the guide comes from the login') : t('home.tv.guidePh', 'XMLTV link, if the playlist has none'))}
+    ${['hdhomerun', 'm3u', 'xtream'].includes(f.kind) ? `<details class="home-tv-field"${p && p.extraGuides && p.extraGuides.some(Boolean) ? ' open' : ''}>
+      <summary>${esc(t('home.tv.fallbackGuides', 'More guides for missing channels'))}</summary>
+      ${[0, 1, 2].map(i => {
+        const saved = p && p.extraGuides && p.extraGuides[i];
+        return field('home-tv-extra-' + i, t('home.tv.extraGuide', 'Extra guide {n}', { n: i + 1 }), 'url', saved ? keep : 'XMLTV') +
+          (saved ? `<label><input type="checkbox" id="home-tv-remove-${i}"> ${esc(t('home.tv.remove', 'Remove'))} ${i + 2}</label>` : '');
+      }).join('')}
+    </details>` : ''}
     <div class="wall-foot-btns" style="margin-top:12px">
       <button type="button" class="pill idle" onclick="homeTvSave()">${esc(editing ? t('home.tv.saveEdit', 'Save and read it again') : t('home.tv.saveAdd', 'Add and read it'))}</button>
       <button type="button" class="pill idle" onclick="homeTvForm = null; renderHomeTv()">${esc(t('common.cancel', 'Cancel'))}</button></div>
@@ -1120,6 +1154,10 @@ async function homeTvSave() {
   else if (f.kind !== 'radiobrowser') {
     const guide = val('home-tv-guide');
     if (guide || !f.id) body.guide = guide;
+    body.extraGuides = [0, 1, 2].map(i => {
+      const remove = q('home-tv-remove-' + i);
+      return remove && remove.checked ? '' : val('home-tv-extra-' + i) || null;
+    });
   }
   try {
     await homePost('/api/iptv/playlists', body);

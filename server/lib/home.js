@@ -709,6 +709,7 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
+    guideOverlay: false,
     radioScreen: 'glow',
     // The Magic Remote's pointer on the view (#1212).
     showPointer: true,
@@ -776,6 +777,7 @@ function defaults() {
     haBarInHomeBar: false,
     // Clock above the right end of Glasshouse Bar: on by default.
     homeBarClock: true,
+    surfaceTone: 'graphite',
     // The view fading in as it comes on screen, and out as a tile opens.
     fade: false,
     // One of SNOW_MODES.
@@ -912,6 +914,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
+  d.guideOverlay = raw.guideOverlay === true;
   d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
@@ -941,6 +944,7 @@ function normalise(raw) {
   d.haRow = raw.haRow === true;
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
+  if (raw.surfaceTone === 'blue-grey') d.surfaceTone = 'blue-grey';
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
   d.order.rec = [];
   d.sort.rec = 'custom';
@@ -1131,6 +1135,25 @@ function hideApps(ids) {
   if (add.length) setLayout({ hidden: { app: have.concat(add) } }, function () {});
 }
 
+// Hide or show one app or input in the shared Home layout (Glasshouse.setHidden).
+function setHidden(body, cb) {
+  if (!body || typeof body !== 'object') return cb({ ok: false, error: msg('srv.home.layoutExpected', 'layout expected') });
+  var row = body.kind === 'app' || body.kind === 'dev' ? body.kind : null;
+  var id = typeof body.id === 'string' ? body.id : '';
+  if (!row || !id) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+  var c = readConfig();
+  var list = (c.hidden[row] || []).slice();
+  var idx = list.indexOf(id);
+  if (body.hidden) {
+    if (idx === -1) list.push(id);
+  } else {
+    if (idx !== -1) list.splice(idx, 1);
+  }
+  var patch = {};
+  patch[row] = list;
+  setLayout({ hidden: patch }, cb);
+}
+
 // The layout the dashboard and the view's arrange mode send.
 function setLayout(body, cb) {
   var c = readConfig();
@@ -1180,6 +1203,7 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
+    guideOverlay: typeof body.guideOverlay === 'boolean' ? body.guideOverlay : c.guideOverlay,
     radioScreen: typeof body.radioScreen === 'string' && RADIO_SCREENS[body.radioScreen] ? body.radioScreen : c.radioScreen,
     wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
@@ -1212,6 +1236,7 @@ function setLayout(body, cb) {
     recommended: typeof body.recommended === 'boolean' ? body.recommended : c.recommended,
     haRow: typeof body.haRow === 'boolean' ? body.haRow : c.haRow,
     haBarInHomeBar: typeof body.haBarInHomeBar === 'boolean' ? body.haBarInHomeBar : c.haBarInHomeBar,
+    surfaceTone: body.surfaceTone === undefined ? c.surfaceTone : body.surfaceTone,
     homeBarClock: typeof body.homeBarClock === 'boolean' ? body.homeBarClock : c.homeBarClock,
     fade: typeof body.fade === 'boolean' ? body.fade : c.fade,
     snow: SNOW_MODES.indexOf(body.snow) !== -1 ? body.snow : c.snow,
@@ -1358,9 +1383,10 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, guideOverlay: c.guideOverlay, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
+    surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
     tileHighlight: c.tileHighlight,
     // Not saved: { host, by } while the ad blocker blocks LG's search (lib/home-search).
@@ -1375,21 +1401,24 @@ function layoutOf(c) {
  * 320 by 180 with a light logo on a clear background suits them best.
  */
 function cardIconDir() { return path.join(stateDir, 'home-icons'); }
-var cardIconCache = { mtime: -1, names: [] };
+// A hyphen keeps per-app tiles out of the title-matched card library.
+var TILE_ICON_NAME = /^tile-[a-zA-Z0-9._-]{1,128}$/;
+var cardIconCache = { mtime: -1, names: [], tiles: [] };
 function cardIconNames() {
   var mtime = 0;
   try { mtime = fs.statSync(cardIconDir()).mtime.getTime(); } catch (e) { mtime = 0; }
   if (mtime === cardIconCache.mtime) return cardIconCache.names;
-  var names = [];
+  var names = [], tiles = [];
   if (mtime) {
     try {
       names = fs.readdirSync(cardIconDir()).map(function (f) {
+        if (/\.png$/.test(f) && TILE_ICON_NAME.test(f.slice(0, -4))) tiles.push(f.slice(0, -4));
         var m = /^([a-z0-9_]{1,80})\.png$/.exec(f);
         return m ? m[1] : null;
       }).filter(Boolean).sort();
     } catch (e2) { names = []; }
   }
-  cardIconCache = { mtime: mtime, names: names };
+  cardIconCache = { mtime: mtime, names: names, tiles: tiles };
   return names;
 }
 
@@ -1449,7 +1478,7 @@ function navSoundFile(name) {
 // The file for a card icon by name, or null.
 function cardIconPath(name) {
   name = String(name || '');
-  if (!CARD_ICON_NAME.test(name) || cardIconNames().indexOf(name) === -1) return null;
+  if (cardIconNames().indexOf(name) === -1 && cardIconCache.tiles.indexOf(name) === -1) return null;
   return path.join(cardIconDir(), name + '.png');
 }
 
@@ -1510,7 +1539,7 @@ function writeUpload(dir, file, buf, cb) {
 // The card icons' size on the TV, less the one an upload of that name replaces.
 function cardIconBytes(except) {
   var total = 0;
-  cardIconNames().forEach(function (n) {
+  cardIconNames().concat(cardIconCache.tiles).forEach(function (n) {
     if (n === except) return;
     try { total += fs.statSync(path.join(cardIconDir(), n + '.png')).size; } catch (e) {}
   });
@@ -1534,7 +1563,7 @@ function validCardPng(buf) {
  */
 function uploadCardIcon(name, req, cb) {
   name = String(name || '');
-  if (!CARD_ICON_NAME.test(name)) return cb({ ok: false, error: 'invalid card icon name' });
+  if (!CARD_ICON_NAME.test(name) && !TILE_ICON_NAME.test(name)) return cb({ ok: false, error: 'invalid card icon name' });
   receiveUpload(req, MAX_CARD_ICON_BYTES, function (kind, buf) {
     if (kind === 'aborted') return;
     if (kind === 'timeout') return cb({ ok: false, status: 408, error: msg('srv.home.uploadTimeout', 'The upload timed out.') });
@@ -2251,12 +2280,18 @@ function build(c, apps, devs, chans, recs, tv) {
     return order.app.indexOf(a.app) - order.app.indexOf(b.app) || all.indexOf(a) - all.indexOf(b);
   });
   order.rec = cards.map(function (r) { return r.id; });
+  cardIconNames();
   return {
     apps: appList.map(function (a) {
       var custom = c.appNames && c.appNames[a.id];
       var app = { id: a.id, title: custom || a.title, icon: a.icon ? '/api/home/icon?id=' + encodeURIComponent(a.id) : null };
       var card = cardIconFor(a.id, [custom, a.title], c.appIcons && c.appIcons[a.id]);
       if (card) app.card = cardIconUrl(card);
+      var tile = 'tile-' + a.id;
+      if (!c.appCards && cardIconCache.tiles.indexOf(tile) !== -1) {
+        app.icon = cardIconUrl(tile);
+        app.customIcon = true;
+      }
       if (custom && custom !== a.title) {
         app.defaultTitle = a.title;
         app.renamed = true;
@@ -3364,6 +3399,35 @@ function escapeToLgHome(cb) {
  * Taking LG's Home's place and giving it back, one at a time: a switch asked
  * for while one runs waits, and only the last one asked for runs.
  */
+/*
+ * webOS 11: sam refused to open the copy it started with (#2242), seen in the
+ * system log as Home was opened, so the Home key did nothing. The copy is
+ * retired by then: Glasshouse Home is mounted over LG's Home instead, and
+ * opened, as that is what was asked for, where sam has let the copy go. A C6
+ * (webOS 11.0.0) refused the reread while it ran the copy and kept its
+ * manifest, so every launch of Home failed the same way until the TV
+ * restarted: there nothing is launched, and the dashboard asks for one
+ * restart.
+ */
+var copyRestartNeeded = false;
+function copyRefusedNow() {
+  if (!readConfig().enabled) return;
+  switchTo(true, function (r) {
+    if (!r.ok) {
+      console.error('home: ' + r.error + '; Glasshouse Home is LG\'s Home again from the next start');
+      return;
+    }
+    takeover.runsStartCopy(function (runsCopy) {
+      if (runsCopy) {
+        copyRestartNeeded = true;
+        console.log('home: sam still runs the copy it refused, so the Home button opens Glasshouse Home from the next restart');
+        return;
+      }
+      if (powerActive) launch(LG_HOME, null, function () {});
+    });
+  });
+}
+
 function switchTo(on, cb) {
   switchWant = on;
   switchWaiting.push(cb);
@@ -4656,6 +4720,18 @@ function wakeFront() {
   return isInputApp(foreground) ? foreground : '';
 }
 
+/*
+ * Where Glasshouse Home is an app of its own and the TV puts the last input
+ * back at a wake (webOS 2 to 4), the app named in front as the wake begins can
+ * be Home from before the switch-off: on a B7 (webOS 3.5) the wake was decided
+ * 1 ms in, with Home still named, and the TV then showed HDMI 1 (#2138). The
+ * wake waits for the input the TV puts back, as for one named at once. Home
+ * opened from a tile since standby still skips it.
+ */
+function homeFrontStaleAtWake() {
+  return isStandalone() && !lgHomeOpensOnClose();
+}
+
 function wakeAfter(request, ms) {
   clearTimeout(wakeTimer);
   wakeTimer = setTimeout(request.settle, ms);
@@ -4701,7 +4777,8 @@ function foregroundChanged(id) {
   // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
   // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
   if (id !== was) {
-    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake('left Home');
+    if (was === homeId && !(wakeRequest && (lgHomeAtWake(wakeRequest.input) ||
+        (wakeRequest.homeAtWake && !wakeRequest.input)))) cancelWake('left Home');
     else wakeSeen(id);
   }
   if (legacyAppPending) tryRemoveLegacyApp();
@@ -5080,14 +5157,18 @@ function powerStateChanged(raw) {
     autoLaunch: null, reason: null
   };
   if (viewOpenedSinceStandby) return logSkippedWake(request, 'tile already opened');
-  if (!over && foreground === homeId) return logSkippedWake(request, 'Home already in front');
+  if (!over && foreground === homeId) {
+    if (!homeFrontStaleAtWake()) return logSkippedWake(request, 'Home already in front');
+    request.homeAtWake = true;
+  }
   wakeRequest = request;
   function canOpen() {
     if (wakeRequest !== request) return false;
     var why = !readConfig().enabled ? 'Home disabled' :
       !names.powerState(powerState).systemOn ? 'TV off' :
       !powerActive ? 'screen off' : escaped ? 'LG Home requested' :
-      !isHomeInPlace() ? 'Home unavailable' : !request.input ? 'no input' :
+      !isHomeInPlace() ? 'Home unavailable' :
+      !request.input ? (request.homeAtWake ? 'Home already in front' : 'no input') :
       wakeFront() !== request.input ? 'input changed' : '';
     if (why) cancelWake(why);
     return !why;
@@ -5213,28 +5294,42 @@ function scheduleRemoteWakeFix() {
   var since = nowMs();
   wake11Timer = setTimeout(function () {
     wake11Timer = null;
-    if (!powerActive || escaped || switchBusy || recovering || !readConfig().enabled || !takeover.mounted()) return;
+    if (!powerActive || escaped || switchBusy || recovering || !readConfig().enabled) return;
     if (foreground !== LG_HOME || otherOpenedAt > since || viewOpenedAt > since) return;
     if (readConfig().remoteWakeFix !== fix) return;
     /*
-     * A card already up, as from an automation that switches the TV on and
-     * shows a doorbell's camera, is kept: on a C2 (webOS 9.2) the blank window
-     * closed a question or camera card that was showing, and Home Assistant
-     * heard nothing until its timeout. The card is an overlay too, and hands
-     * the remote control back as it closes.
+     * Glasshouse Home is in LG's Home's place mounted, or, hidden while the TV
+     * starts on webOS 11, as the copy sam started with, where nothing is
+     * mounted. A C2 on webOS 11.2.0 with the copy kept the arrow keys from
+     * Home after every wake, as no fix ran (#2228).
      */
-    if (fix === 'focus' && cardShowingFn()) return console.log('home: no blank window after the wake, as a card is showing');
-    if (fix === 'focus') return openWakeFocus();
-    console.log('home: opening Glasshouse Home again after the wake, as webOS 11 leaves it without the remote control; ' +
-                'the view last said ' + describeViewFocus());
-    luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
-      setTimeout(function () {
-        launch(LG_HOME, null, function (res) {
-          if (!res.ok) console.error('home: could not open Glasshouse Home again after the wake');
-        });
-      }, WAKE11_CLOSED_MS);
+    if (takeover.mounted()) return remoteWakeFixNow(fix);
+    takeover.runsStartCopy(function (runsCopy) {
+      if (!runsCopy || !powerActive || foreground !== LG_HOME || readConfig().remoteWakeFix !== fix) return;
+      remoteWakeFixNow(fix);
     });
   }, fix === 'focus' ? wakeFocusMs : WAKE11_REOPEN_MS);
+}
+
+function remoteWakeFixNow(fix) {
+  /*
+   * A card already up, as from an automation that switches the TV on and
+   * shows a doorbell's camera, is kept: on a C2 (webOS 9.2) the blank window
+   * closed a question or camera card that was showing, and Home Assistant
+   * heard nothing until its timeout. The card is an overlay too, and hands
+   * the remote control back as it closes.
+   */
+  if (fix === 'focus' && cardShowingFn()) return console.log('home: no blank window after the wake, as a card is showing');
+  if (fix === 'focus') return openWakeFocus();
+  console.log('home: opening Glasshouse Home again after the wake, as webOS 11 leaves it without the remote control; ' +
+              'the view last said ' + describeViewFocus());
+  luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
+    setTimeout(function () {
+      launch(LG_HOME, null, function (res) {
+        if (!res.ok) console.error('home: could not open Glasshouse Home again after the wake');
+      });
+    }, WAKE11_CLOSED_MS);
+  });
 }
 
 /*
@@ -5430,6 +5525,10 @@ function statusNow(cb) {
         lgHomeOpen: escaped,
         hideLgHomeAtStart: c.hideLgHomeAtStart === true,
         hideLgHomeAtStartAvailable: hideAtStartAvailable(),
+        // webOS 11: this firmware would not open Glasshouse Home from where sam starts it (#2242).
+        startCopyRefused: takeover.startCopyRefused(),
+        // ...and still runs it in this start, so Home works from the next restart.
+        startCopyRestartNeeded: copyRestartNeeded,
         keepLgAutoLaunch: c.keepLgAutoLaunch === true,
         // The choice matters only with Quick Start+ off, so the dashboards offer it only then.
         keepLgAutoLaunchAvailable: quickStart === 'off',
@@ -5515,6 +5614,11 @@ function init(opts) {
     kill: opts.kill,
     blankAtStart: function () { return startLayoutAvailable() && readConfig().hideLgHomeAtStart === true; },
     startCopy: function () { return flutterHome() && readConfig().hideLgHomeAtStart === true; },
+    refusedFile: path.join(stateDir, 'home-start-copy-refused'),
+    systemLog: opts.systemLog,
+    osVersion: function () { return webosVersion; },
+    onCopyRefused: copyRefusedNow,
+    refusalPollMs: opts.refusalPollMs,
     sysAppDir: opts.lgSysAppDir,
     groupFile: opts.groupFile,
     blockFirst: function () { return /^1[01]\./.test(String(webosVersion || '')); },
@@ -5672,6 +5776,8 @@ function init(opts) {
  * switching off. The app in front is taken from these events, as
  * getForegroundAppInfo can name the one before for a moment.
  */
+var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
+
 function appLifeEvent(r) {
   var id = r && r.appId;
   if (!id) return;
@@ -5689,6 +5795,13 @@ function appLifeEvent(r) {
   }
   if (ev !== 'close' || overlays[id] || id !== (lifeFront || foreground)) return;
   if (id === HOME_APP || isLgHome(id) || id === SAVER_APP) return;
+  /*
+   * LG's HbbTV layer over Live TV is put in front as a channel's red-button
+   * app, and closes back to Live TV, not LG's Home. On a 43UP80006LA (webOS
+   * 6.5.3) holding Info closed it as LG's guide opened, and Glasshouse Home
+   * opened over the guide (#2224).
+   */
+  if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
   if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');
@@ -5846,6 +5959,7 @@ function watchStart(when, beatsBefore, signSince) {
 function pageAlive() { pageSeenAt = nowMs(); }
 
 function stop() {
+  takeover.stopRefusalWatch();
   Object.keys(revalidating).forEach(function (k) { clearTimeout(revalidating[k]); });
   revalidating = {};
   if (internetTimer) clearInterval(internetTimer);
@@ -5984,7 +6098,10 @@ module.exports = {
   },
   normalise: normalise,
   hideApps: hideApps,
+  setHidden: setHidden,
   layout: function () { return layoutOf(readConfig()); },
+  // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
+  surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,

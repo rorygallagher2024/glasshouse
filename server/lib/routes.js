@@ -1871,6 +1871,7 @@ function handleHomeRoute(req, res, u, pathname) {
     }
     return readJsonBody(req, res, function (body) {
       if (pathname === '/api/home/layout') return homeModule.setLayout(body, reply);
+      if (pathname === '/api/home/hidden') return homeModule.setHidden(body, reply);
       if (pathname === '/api/home/start-layout') return homeModule.setHideLgHomeAtStart(body, reply);
       if (pathname === '/api/home/keep-lg-auto-launch') return homeModule.setKeepLgAutoLaunch(body, reply);
       if (pathname === '/api/home/start-on-home') return homeModule.setStartOnHome(body, reply);
@@ -2047,7 +2048,7 @@ function handleIptvRoute(req, res, u, pathname) {
         if (!stream) return send(res, 404, JSON.stringify({ ok: false, error: 'no-stream' }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         if (stream.error) return res.end(JSON.stringify({ ok: false, error: stream.error }));
-        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, account: stream.account, maxConnections: stream.maxConnections,
+        res.end(JSON.stringify({ ok: true, url: stream.url, format: stream.format, hdhomerun: stream.hdhomerun, account: stream.account, maxConnections: stream.maxConnections,
           switchable: stream.switchable, timeshift: stream.timeshift === true, relay: stream.relay || null, tracks: stream.tracks || null,
           output: stream.output || null, outputs: stream.outputs || null, radio: stream.radio === true, bitrate: stream.bitrate || 0, codec: stream.codec || '' }));
       }, qs.as === 'hls' || qs.as === 'ts' || qs.as === 'transcode' ? qs.as : '', { audio: qs.audio, lang: qs.lang }, qs.retry === '1');
@@ -2967,6 +2968,7 @@ function handleRequest(req, res) {
     if (!fromTV(req) && !authed(u.query, req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
     var barLocale = barAsks(u, res);
     return haBarModule.state(function (r) {
+      if (r && homeModule && homeModule.surfaceTone) r.surfaceTone = homeModule.surfaceTone();
       if (r && barLocale !== null) r.text = haBarModule.barText(barLocale);
       send(res, 200, JSON.stringify(r || { ok: false, error: 'failed' }));
     });
@@ -3551,7 +3553,7 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/local-connectivity') {
     var localCheck = localConnectivityModule;
-    if (!localCheck || !localCheck.supported) return send(res, req.method === 'GET' ? 200 : 405, '{"supported":false}');
+    if (!localCheck || !localCheck.supported) return send(res, req.method === 'GET' ? 200 : 405, JSON.stringify({ supported: false, dnsOnly: !!(localCheck && localCheck.dnsOnly) }));
     if (req.method === 'GET' && u.query.details === '1') {
       return localCheck.connectionDetails().then(function (service) {
         send(res, 200, JSON.stringify({service:service}));

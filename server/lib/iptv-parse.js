@@ -536,7 +536,13 @@ XmltvReader.prototype.scan = function (final) {
       this.channels++;
       var names = [], re = /<display-name(\s[^>]*)?>([\s\S]*?)<\/display-name\s*>/g, m;
       while ((m = re.exec(body)) && names.length < 8) names.push(xmlText(m[2]).replace(/^\s+|\s+$/g, ''));
-      this.onChannel({ id: attrs.id || '', names: names });
+      var channel = { id: attrs.id || '', names: names };
+      var icon = /<icon\s[^>]*>/i.exec(body);
+      if (icon) {
+        var src = xmlAttrs(icon[0]).src;
+        if (safeDerivedUrl(src)) channel.icon = src;
+      }
+      this.onChannel(channel);
     } else {
       this.programmes++;
       this.onProgramme({
@@ -660,6 +666,18 @@ function eventOf(name, now, zone) {
   return start && title ? { title: title, start: start } : null;
 }
 
+// Keep quality and time-shift marks for the first pass (BBC Two vs BBC Two HD).
+function guideName(s) {
+  return String(s || '').toLowerCase().replace(/\s+/g, '');
+}
+
+// Keep these broadcast aliases out of playlist identity and group matching.
+function guideAlias(s) {
+  return guideName(s).replace(/^u(?:&|and)(dave(?:javu)?|drama|eden|w|yesterday|gold|alibi)(?=(?:hd|sd)?(?:\+1)?$)/, 'u&$1')
+    .replace(/^channel5(?=(?:hd|sd)?(?:\+1)?$)/, '5')
+    .replace(/^(u&[a-z]+|5)(hd|sd)(\+1)?$/, '$1 $2$3');
+}
+
 function normalise(s) {
   return String(s || '').toLowerCase().replace(/&amp;/g, '&').replace(/\b(hd|fhd|uhd|4k|sd)\b/g, '')
     .replace(/[^a-z0-9]+/g, '');
@@ -756,11 +774,39 @@ function matchGuide(wanted, guide) {
   var out = {};
   wanted.forEach(function (w) {
     if (w.epgId && guide.ids[w.epgId]) { out[w.key] = w.epgId; return; }
-    var tries = [normalise(w.epgId), normalise(w.name)];
+    var exact = guide.names && guide.names[guideName(w.name)];
+    if (exact && exact.length === 1) { out[w.key] = exact[0]; return; }
+    var alias = guide.aliases && guide.aliases[guideAlias(w.name)];
+    if (alias && alias.length === 1) { out[w.key] = alias[0]; return; }
+    var tries = [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))];
     for (var i = 0; i < tries.length; i++) {
       var hit = tries[i] && guide.byNorm[tries[i]];
       if (hit && hit.length === 1) { out[w.key] = hit[0]; return; }
     }
+  });
+  return out;
+}
+
+/*
+ * Other entries in one guide for a channel matched, or left unmatched for
+ * having several: epgshare01's UK guide lists Channel.5.uk with no programmes
+ * and Channel.5.HD.uk with them. Only IDs that are the same apart from quality
+ * marks count, never two channels that share a display name.
+ */
+function guideVariants(wanted, guide, map) {
+  var out = {};
+  wanted.forEach(function (w) {
+    var first = map[w.key], list = [];
+    [normalise(w.epgId), normalise(w.name), normalise(guideAlias(w.name))].forEach(function (n) {
+      (n && guide.byNorm[n] || []).forEach(function (id) {
+        if (id !== first && list.indexOf(id) === -1) list.push(id);
+      });
+    });
+    if (!list.length) return;
+    var family = normalise(first || list[0]);
+    if (!first && list.some(function (id) { return normalise(id) !== family; })) return;
+    list = list.filter(function (id) { return normalise(id) === family; });
+    if (list.length) out[w.key] = list;
   });
   return out;
 }
@@ -866,7 +912,10 @@ module.exports = {
   codec: codec,
   soundMarks: soundMarks,
   eventOf: eventOf,
+  guideName: guideName,
+  guideAlias: guideAlias,
   matchGuide: matchGuide,
+  guideVariants: guideVariants,
   urlDigest: urlDigest,
   entryHint: entryHint,
   carryKeys: carryKeys,
