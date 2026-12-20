@@ -85,6 +85,7 @@ var guidePatch = require('./guidepatch');
 var levelBar = require('./levelbar');
 var volumeOverlay = require('./volumeoverlay');
 var voiceCard = require('./voicecard');
+var muteDim = require('./mutedim');
 var remotes = require('./remotes');
 
 var CONFIG_KEY = 'com.webos.surfacemanager.keyFilters';
@@ -903,18 +904,19 @@ function brightnessBarStyle() {
 /*
  * The TV's own volume: 'lg' (LG's bar, the default), 'dial' or 'slim'
  * (lib/levelbar's looks in its place), kept in the file as volumeStyle unless
- * it is 'lg'; and whether they are dimmed in HDR, on unless volumeHdrDim is
- * false in the file.
+ * it is 'lg'; whether they are dimmed in HDR, on unless volumeHdrDim is false
+ * in the file; and whether the picture is darkened while muted (lib/mutedim).
  */
 function readStoredVolume() {
   try {
     var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
     return {
       style: j && (j.volumeStyle === 'dial' || j.volumeStyle === 'slim') ? j.volumeStyle : '',
-      hdrDim: !(j && j.volumeHdrDim === false)
+      hdrDim: !(j && j.volumeHdrDim === false),
+      muteDim: !!(j && j.muteDim === true)
     };
   } catch (e) {
-    return { style: '', hdrDim: true };
+    return { style: '', hdrDim: true, muteDim: false };
   }
 }
 
@@ -936,6 +938,11 @@ function volumeStyle() {
 // A look other than LG's chosen, where it can be drawn.
 function volumeDisplayOn() {
   return volumeStyle() !== 'lg' && volumeStyleOffered();
+}
+
+// Whether the picture is darkened while muted, where the filter can draw it.
+function muteDimOn() {
+  return readStoredVolume().muteDim && volumeStyleOffered();
 }
 
 // The server follows HDR only while the dial or slim bar is chosen and dimming is on.
@@ -995,14 +1002,31 @@ function setVolumeStyle(value, cb) {
   if (!levelBar.isVolumeStyle(value)) return cb({ ok: false, error: msg('srv.remoteKeys.badVolumeStyle', 'The volume display must be lg, dial or slim') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   if (value !== 'lg' && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
-  saveVolume({ style: value === 'lg' ? '' : value, hdrDim: readStoredVolume().hdrDim }, cb);
+  var volume = readStoredVolume();
+  volume.style = value === 'lg' ? '' : value;
+  saveVolume(volume, cb);
 }
 
 // Whether Glasshouse's volume looks are dimmed in HDR. cb({ ok, error }).
 function setVolumeHdrDim(on, cb) {
   if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
-  saveVolume({ style: readStoredVolume().style, hdrDim: on }, cb);
+  var volume = readStoredVolume();
+  volume.hdrDim = on;
+  saveVolume(volume, cb);
+}
+
+/*
+ * Whether the picture is darkened while the sound is muted. On puts the filter
+ * in the chain, even with no key set. cb({ ok, error }).
+ */
+function setMuteDim(on, cb) {
+  if (typeof on !== 'boolean') return cb({ ok: false, error: msg('srv.remoteKeys.badSpeakerBar', 'On or off expected') });
+  if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
+  if (on && !volumeStyleOffered()) return cb({ ok: false, error: msg('srv.remoteKeys.noVolumeStyle', 'This TV cannot show it') });
+  var volume = readStoredVolume();
+  volume.muteDim = on;
+  saveVolume(volume, cb);
 }
 
 function saveVolume(volume, cb) {
@@ -1032,7 +1056,7 @@ function readRemoteSelection() {
   return { mode: 'auto' };
 }
 
-// step, style, selection, speakerBar and volume ({ style, hdrDim }) are kept as they were in the file unless one is given ('' for the default step or style).
+// step, style, selection, speakerBar and volume ({ style, hdrDim, muteDim }) are kept as they were in the file unless one is given ('' for the default step or style).
 function writeMap(map, home, starting, step, style, selection, speakerBar, volume) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
@@ -1041,7 +1065,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (speakerBar === undefined) speakerBar = readStoredSpeakerBar();
   if (volume === undefined) volume = readStoredVolume();
   if (!Object.keys(map).length && !home && !starting && !step && !style && selection.mode === 'auto' && !speakerBar &&
-      !volume.style && volume.hdrDim) {
+      !volume.style && volume.hdrDim && !volume.muteDim) {
     try { fs.unlinkSync(mapFile()); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     return;
   }
@@ -1054,6 +1078,7 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
   if (speakerBar) j.speakerVolumeBar = true;
   if (volume.style) j.volumeStyle = volume.style;
   if (!volume.hdrDim) j.volumeHdrDim = false;
+  if (volume.muteDim) j.muteDim = true;
   fs.writeFileSync(mapFile(), JSON.stringify(j, null, 2) + '\n', 'utf8');
 }
 
@@ -1090,6 +1115,7 @@ function filterSource() {
     'var glasshouseChannelCodes = {};',
     'var glasshousePiccapRun = 0;',
     voiceCard.filterSource(serverPort, INPUT_BAR),
+    muteDim.filterSource(),
     '',
     '// Key code by name; a name this firmware lacks is left out.',
     'function glasshouseKeyCodes() {',
@@ -1124,6 +1150,7 @@ function filterSource() {
     '        glasshouseStarting = typeof value.starting === "string" ? value.starting : "";',
     levelBar.filterConfig(),
     voiceCard.filterConfig(),
+    muteDim.filterConfig(),
     '        glasshouseBrightnessServer = value.serverHolds === true;',
     '        glasshouseBrightnessStep = typeof value.brightnessStep === "number" && value.brightnessStep >= 1 ? value.brightnessStep : ' + BRIGHTNESS_DEFAULT_STEP + ';',
     '    } catch (e) {',
@@ -1527,6 +1554,7 @@ function writeKeys(map, cb, home, starting) {
   if (speakerBarOn()) value.speakerBar = true;
   if (volumeDisplayOn()) value.volumeStyle = volumeStyle();
   if (!readStoredVolume().hdrDim) value.volumeHdrDim = false;
+  if (muteDimOn()) value.muteDim = true;
   if (serverHolds()) value.serverHolds = true;
   if (Object.keys(value.keys).some(function (k) { return value.keys[k] === HA_VOICE; })) {
     value.voiceLabels = {
@@ -1633,7 +1661,7 @@ function apply(cb) {
     var inChain = list.some(ours);
     // Nothing set and nothing installed: configd is not written, as it can
     // never forget the value again, and a TV that never sets a key keeps none.
-    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn()) {
+    if (!Object.keys(map).length && !home && !starting && !inChain && !speakerBarOn() && !volumeDisplayOn() && !muteDimOn()) {
       followScreenshotKeys(map);
       return applyFilterTable(function () { cb(true); });
     }
@@ -3149,6 +3177,8 @@ function describeKeys(keys, inChain, cb, native) {
           volumeStyle: volumeStyle(),
           volumeHdrDim: readStoredVolume().hdrDim,
           volumeStyleOffered: !native && volumeStyleOffered(),
+          muteDim: readStoredVolume().muteDim,
+          muteDimOffered: !native && volumeStyleOffered(),
           choices: switchers.concat(media, guide, inputs, homeChoices(native), barChoices(native), native ? [] : addons, appChoices(apps)),
           inChain: inChain,
           remotes: {
@@ -3729,6 +3759,7 @@ module.exports = {
   keyAction: keyAction,
   HA_VOICE: HA_VOICE,
   setVolumeHdrDim: setVolumeHdrDim,
+  setMuteDim: setMuteDim,
   volumeDisplayOn: volumeDisplayOn,
   speakerBarOn: speakerBarOn,
   speakerOverlayOn: speakerOverlayOn,

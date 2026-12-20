@@ -4075,6 +4075,11 @@ function handleRequest(req, res) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
         });
       }
+      if (body && body.muteDim !== undefined) {
+        return remoteKeysModule.setMuteDim(body.muteDim, function (r) {
+          send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
+        });
+      }
       if (body && body.speakerVolumeBar !== undefined) {
         return remoteKeysModule.setSpeakerVolumeBar(body.speakerVolumeBar, function (r) {
           send(res, r && r.ok ? 200 : 400, JSON.stringify(r));
