@@ -1864,6 +1864,64 @@ step('a webOS 3 wake logs a missing input once, even after a screen saver', func
   });
 });
 
+step('a webOS 3 wake with Home named in front from before the switch-off opens Home over the input the TV puts back (#2138)', function (done) {
+  start(null, { webosVersion: '3.5.0', allowExperimental: function () { return true; },
+    readsHomeKey: function () { return true; }, wakeSettleMs: 40 });
+  tv.settings.quickStartMode = 'on';
+  tv.settings.homeAutoLaunch = 'on';
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    powerState('Active');
+    foreground(OLD_APP);
+    powerState('Suspend');
+    power(false);
+    tv.launched = [];
+    powerState('Active');
+    power(true);
+    foreground('com.webos.app.hdmi1');
+    wait(120, function () {
+      assert.deepEqual(tv.launched, [OLD_APP], 'opened over HDMI 1, which the B7 put back');
+      // Home really in front after the wake: nothing is opened, and the skip says why.
+      foreground(OLD_APP);
+      powerState('Suspend');
+      power(false);
+      tv.launched = [];
+      var log = console.log, prefix = 'home: wake skipped ', lines = [];
+      console.log = function (line) {
+        if (line.indexOf(prefix) === 0) lines.push(JSON.parse(line.slice(prefix.length)));
+      };
+      powerState('Active');
+      power(true);
+      wait(120, function () {
+        console.log = log;
+        assert.deepEqual(tv.launched, [], 'Home stayed in front');
+        assert.strictEqual(lines.length, 1);
+        assert.strictEqual(lines[0].why, 'Home already in front');
+        home.disable(function () { done(); });
+      });
+    });
+  });
+});
+
+step('on webOS 9, Home in front at a wake is skipped at once, and leaving it is the owner\'s move', function (done) {
+  start(null, { wakeSettleMs: 40 });
+  tv.settings.homeAutoLaunch = 'on';
+  tv.settings.quickStartMode = 'on';
+  home.enable(function (r) {
+    assert.ok(r.ok, r.error);
+    foreground(LG_HOME);
+    powerState('Active');
+    powerState('Active Standby');
+    tv.launched = [];
+    powerState('Active');
+    foreground('com.webos.app.hdmi1');
+    wait(120, function () {
+      assert.deepEqual(tv.launched, [], 'not reopened over the input the owner chose');
+      home.disable(function () { done(); });
+    });
+  });
+});
+
 step('woken from Active Standby with auto launch held off, Glasshouse Home opens over the input, as LG would have', function (done) {
   start(null);
   tv.settings.homeAutoLaunch = 'on';
