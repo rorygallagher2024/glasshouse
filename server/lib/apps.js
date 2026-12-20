@@ -799,7 +799,12 @@ function getIconPath(appId, cb) {
   else if (fs.existsSync(cryptoAppPath)) appDir = cryptoAppPath;
   else appDir = findAppDir(appId);
 
-  if (!appDir) return cb(null);
+  /*
+   * Glasshouse's own TV app, which the dashboards show beside its IPTV guide
+   * and bars: a Homebrew Channel install has it under another id, and the
+   * owner can remove it, so its icon comes from the server's own copy.
+   */
+  if (!appDir) return cb(LAUNCHER_APP_IDS.indexOf(appId) !== -1 && fs.existsSync(OWN_ICON) ? OWN_ICON : null);
 
   var appinfoPath = path.join(appDir, 'appinfo.json');
   fs.readFile(appinfoPath, 'utf8', function (err, raw) {
@@ -1594,6 +1599,7 @@ function uninstallApp(appId, cb) {
  */
 var LAUNCHER_APP_IDS = ['com.tvweb.dashboard', 'io.github.rorygallagher2024.lg-webos-dashboard'];
 var LAUNCHER_APP_ROOT = '/media/developer/apps/usr/palm/applications';
+var OWN_ICON = path.join(__dirname, '..', 'assets', 'dashboard-app', 'assets', 'icon130.png');
 var LAUNCHER_PORT_LINE = /(var PORT = )\d+(;\s*\/\/ tvweb:port)/;
 
 /** Ensures installed launcher apps declare resolution 1920x1080 so 4K TVs scale the canvas. */
