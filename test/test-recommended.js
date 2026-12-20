@@ -38,24 +38,27 @@ function makeOpts(overrides) {
       setScreensaver: function (mode, level, cb) { calls.push('saver:' + mode + ':' + level); cb({ ok: true }); }
     },
     controls: {
-      doControl: function (action, val, cb) { calls.push('ctl:' + action); cb({ ok: true }); }
+      doControl: function (action, val, cb) { calls.push('ctl:' + action + (val !== null && val !== undefined ? ':' + val : '')); cb({ ok: true }); }
     },
     onDone: function () { doneCount++; }
   };
 }
 
-// 1. Fresh webOS 4-10 TV gets all 5 recommended items and is eligible.
+// 1. Fresh webOS 4-10 TV gets all 5 base recommended items, plus alwaysReady when supported.
 recommended.init(makeOpts());
-var st = recommended.status(false);
+var st = recommended.status(false, false);
 assert.strictEqual(st.eligible, true);
 assert.deepEqual(st.items.map(function (i) { return i.id; }), ['homeBar', 'inputBar', 'settingsBar', 'privacy', 'screensaver']);
-console.log('  ✓ webOS 4-10 fresh install offers all 5 recommended items');
+var stAR = recommended.status(false, true);
+assert.deepEqual(stAR.items.map(function (i) { return i.id; }), ['homeBar', 'inputBar', 'settingsBar', 'privacy', 'screensaver', 'alwaysReady']);
+assert.strictEqual(stAR.items[5].checked, true);
+console.log('  ✓ webOS 4-10 fresh install offers base 5 items, plus alwaysReady when supported');
 
-// 2. webOS 11 (native homebar / no JS key filter bars) offers only privacy + clock screensaver.
+// 2. webOS 11 (native homebar / no JS key filter bars) offers privacy + clock screensaver (+ alwaysReady if supported).
 recommended.init(makeOpts({ hbNative: true, inputAllowed: false, settingsAllowed: false }));
-var st11 = recommended.status(false);
+var st11 = recommended.status(false, true);
 assert.strictEqual(st11.eligible, true);
-assert.deepEqual(st11.items.map(function (i) { return i.id; }), ['privacy', 'screensaver']);
+assert.deepEqual(st11.items.map(function (i) { return i.id; }), ['privacy', 'screensaver', 'alwaysReady']);
 console.log('  ✓ webOS 11 omits key-filter overlay bars from one-click setup');
 
 // 3. Already customised via web dashboard skips recommended setup automatically.
@@ -86,15 +89,16 @@ console.log('  ✓ demo mode previews without side effects');
 // 5. Real apply executes sequentially, records dismissal, and calls onDone.
 recommended.init(makeOpts());
 var applyRes = null;
-recommended.apply(['homeBar', 'inputBar', 'settingsBar', 'privacy', 'screensaver'], function (r) { applyRes = r; });
+recommended.apply(['homeBar', 'inputBar', 'settingsBar', 'privacy', 'screensaver', 'alwaysReady'], function (r) { applyRes = r; }, false, true);
 assert.strictEqual(applyRes.ok, true);
-assert.deepEqual(applyRes.applied, ['homeBar', 'inputBar', 'settingsBar', 'privacy', 'screensaver']);
+assert.deepEqual(applyRes.applied, ['homeBar', 'inputBar', 'settingsBar', 'privacy', 'screensaver', 'alwaysReady']);
 assert.deepEqual(calls, [
   'homeBar',
   'key:input:com.tvweb.inputbar',
   'key:settings:com.tvweb.settingsbar',
   'ctl:privacyAllOff',
-  'saver:clock:dim'
+  'saver:clock:dim',
+  'ctl:alwaysReady:true'
 ]);
 assert.strictEqual(doneCount, 1);
 assert.strictEqual(recommended.status(false).eligible, false, 'not eligible again after apply');

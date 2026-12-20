@@ -22,7 +22,7 @@ body{font-family:'Manrope',sans-serif;
 #stage{position:relative;height:100vh;padding:9vh 7vw 11vh}
 .split{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;-webkit-justify-content:space-between;justify-content:space-between}
 .left{width:54vw;min-width:0}
-.right{width:30vw;margin-top:4vh}
+.right{width:31vw;margin-top:2vh}
 .topbar{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-bottom:2.6vh}
 .step{font-weight:600;font-size:1.6vh;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.48)}
 .badge{margin-left:1.6vw;padding:.5vh 1.1vw;border-radius:99px;font-size:1.5vh;font-weight:600;color:#c7d4e6;
@@ -51,19 +51,19 @@ body{font-family:'Manrope',sans-serif;
 .btn{display:inline-block;margin-top:4vh;font-size:2.4vh;font-weight:600;color:#101820;background:#fafbfd;
   padding:1.8vh 3vw;border-radius:1.8vh;cursor:pointer;box-shadow:0 14px 36px rgba(0,0,0,.45)}
 .btn.accent{background:#30d158;color:#08160d}
-.card{border-radius:2.6vh;padding:2.8vh 2.2vw;
+.card{border-radius:2.6vh;padding:2.2vh 2vw;
   background:linear-gradient(160deg,rgba(42,48,58,.78),rgba(18,21,27,.86));
   border:2px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.4)}
-.card-h{font-family:'Outfit',sans-serif;font-weight:400;font-size:3vh;margin-bottom:1.4vh;color:#fff}
+.card-h{font-family:'Outfit',sans-serif;font-weight:400;font-size:2.9vh;margin-bottom:1.1vh;color:#fff}
 .card-b{font-size:2vh;line-height:1.6;color:rgba(255,255,255,.68)}
-.card-note{font-size:1.75vh;line-height:1.5;color:#9cc8ff;margin-top:2vh;padding-top:1.6vh;border-top:1px solid rgba(255,255,255,.1)}
-.chk-list{margin-top:1.4vh}
-.chk{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;margin-bottom:1.3vh}
+.card-note{font-size:1.7vh;line-height:1.45;color:#9cc8ff;margin-top:1.4vh;padding-top:1.2vh;border-top:1px solid rgba(255,255,255,.1)}
+.chk-list{margin-top:1.1vh}
+.chk{display:-webkit-flex;display:flex;-webkit-align-items:flex-start;align-items:flex-start;margin-bottom:1vh}
 .chk:last-child{margin-bottom:0}
-.chk-i{width:2.4vh;height:2.4vh;border-radius:50%;background:rgba(48,209,88,.18);color:#30d158;
-  font-size:1.5vh;font-weight:600;line-height:2.4vh;text-align:center;margin-right:1vw;margin-top:.2vh;flex-shrink:0;-webkit-flex-shrink:0}
-.chk-t{font-size:2vh;font-weight:600;color:#eef3fa;line-height:1.25}
-.chk-d{font-size:1.65vh;color:rgba(255,255,255,.55);line-height:1.4;margin-top:.2vh}
+.chk-i{width:2.3vh;height:2.3vh;border-radius:50%;background:rgba(48,209,88,.18);color:#30d158;
+  font-size:1.45vh;font-weight:600;line-height:2.3vh;text-align:center;margin-right:1vw;margin-top:.2vh;flex-shrink:0;-webkit-flex-shrink:0}
+.chk-t{font-size:1.95vh;font-weight:600;color:#eef3fa;line-height:1.25}
+.chk-d{font-size:1.58vh;color:rgba(255,255,255,.55);line-height:1.38;margin-top:.15vh}
 .qr-card{text-align:center}
 .qr-box{display:inline-block;padding:1.4vh;background:#fff;border-radius:1.8vh;margin:1.6vh 0}
 .qr-box svg{width:27vh;height:27vh;display:block}
@@ -107,7 +107,7 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
   var stage = document.getElementById('stage');
   var state = null;
   var screen = null, rows = [], sel = 0, busy = false, poll = null;
-  var recApplied = false, recSkipped = false;
+  var recApplied = false, recSkipped = false, recAppliedAR = false;
 
   var MARK = '<svg class="mark" viewBox="124 104 264 302" role="img" aria-label="Glasshouse" translate="no"><path d="M358 214 L256 134 L154 214 V342 A34 34 0 0 0 188 376 H324 A34 34 0 0 0 358 342 V286 H272" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -150,17 +150,18 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
     return !!(state && state.recommended && state.recommended.eligible && state.recommended.items && state.recommended.items.length);
   }
   function hasAR() { return !!state && state.alwaysReady !== undefined; }
+  function needsStandby() { return hasAR() && !recAppliedAR; }
 
   function flowOrder() {
     var list = ['welcome'];
     if (hasRec()) list.push('recommended');
-    if (hasAR()) list.push('standby');
+    if (needsStandby()) list.push('standby');
     list.push('ha');
     list.push('summary');
     return list;
   }
   function totalChoiceSteps() {
-    return (hasRec() ? 1 : 0) + (hasAR() ? 1 : 0) + 1;
+    return (hasRec() ? 1 : 0) + (needsStandby() ? 1 : 0) + 1;
   }
   function stepIndex(name) {
     var list = flowOrder();
@@ -170,7 +171,7 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
   function choiceStepNum(name) {
     var n = 0;
     if (hasRec()) { n++; if (name === 'recommended') return n; }
-    if (hasAR()) { n++; if (name === 'standby') return n; }
+    if (needsStandby()) { n++; if (name === 'standby') return n; }
     return n + 1;
   }
 
@@ -340,7 +341,7 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
           sub: t('setup.standby.off.sub', 'Uses almost no power when switched off.'),
           hint: t('setup.standby.off.hint', 'Switched off, the TV sleeps as normal and uses almost no power. The dashboard and Home Assistant wait until it is switched back on.') }
       ];
-      sel = state.alwaysReady ? 0 : 1;
+      sel = 0;
       render(
         '<div class="split">' +
           '<div class="left">' +
@@ -509,7 +510,7 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
     return show('ha');
   }
   function afterRec() {
-    return show(hasAR() ? 'standby' : 'ha');
+    return show(needsStandby() ? 'standby' : 'ha');
   }
 
   function next() {
@@ -528,6 +529,8 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
         return api('POST', { action: 'recommended', demo: !!(state && (state.demo || IS_DEMO)) }, function (r) {
           busy = false;
           recApplied = !!(r && r.applied && r.applied.length) || !!(r && r.ok);
+          recAppliedAR = !!(r && r.applied && r.applied.indexOf('alwaysReady') !== -1);
+          if (recAppliedAR && state) state.alwaysReady = true;
           afterRec();
         });
       }
@@ -576,7 +579,7 @@ html[lang="vi"] .title,html[lang="vi"] .row .val,html[lang="vi"] .card-h{font-fa
     if (FROM_SETTINGS) return location.replace(DONE_URL);
     if (screen === 'recommended') return show('welcome');
     if (screen === 'standby') return show(hasRec() ? 'recommended' : 'welcome');
-    if (screen === 'ha') return show(hasAR() ? 'standby' : (hasRec() ? 'recommended' : 'welcome'));
+    if (screen === 'ha') return show(needsStandby() ? 'standby' : (hasRec() ? 'recommended' : 'welcome'));
     if (screen === 'handoff') return show('ha');
     if (screen === 'summary') return show('ha');
     if (window.PalmSystem && typeof window.PalmSystem.platformBack === 'function') {

@@ -61,7 +61,7 @@ function init(opts) {
   onDoneFn = typeof opts.onDone === 'function' ? opts.onDone : function () {};
 }
 
-function availableItems() {
+function availableItems(hasAlwaysOn) {
   var out = [];
   var hb = homebarModule ? homebarModule.status() : null;
   // Exclude native webOS 11 binary patches from one-click onboarding (35 s compositor restart).
@@ -110,6 +110,14 @@ function availableItems() {
       });
     }
   }
+  if (hasAlwaysOn && controlsModule) {
+    out.push({
+      id: 'alwaysReady',
+      title: msg('setup.rec.alwaysReady', 'Stay connected when off'),
+      desc: msg('setup.rec.alwaysReady.desc', 'Keeps the dashboard and Home Assistant reachable while off (~12 W). Sleeps fully for five hours each night.'),
+      checked: true
+    });
+  }
   return out;
 }
 
@@ -122,8 +130,8 @@ function alreadyCustomised() {
   return false;
 }
 
-function status(demo) {
-  var items = availableItems();
+function status(demo, hasAlwaysOn) {
+  var items = availableItems(!!hasAlwaysOn);
   if (demo) {
     return { ok: true, eligible: items.length > 0, dismissed: false, customised: false, items: items, demo: true };
   }
@@ -168,11 +176,15 @@ function applyOne(id, cb) {
     if (!screensaversModule) return cb({ ok: false, error: 'unavailable' });
     return screensaversModule.setScreensaver('clock', 'dim', cb);
   }
+  if (id === 'alwaysReady') {
+    if (!controlsModule) return cb({ ok: false, error: 'unavailable' });
+    return controlsModule.doControl('alwaysReady', true, cb);
+  }
   cb({ ok: false, error: 'unknown item' });
 }
 
-function apply(ids, cb, demo) {
-  var supported = availableItems().map(function (it) { return it.id; });
+function apply(ids, cb, demo, hasAlwaysOn) {
+  var supported = availableItems(!!hasAlwaysOn).map(function (it) { return it.id; });
   var wanted = Array.isArray(ids)
     ? ids.filter(function (id) { return supported.indexOf(id) !== -1; })
     : supported.slice();
