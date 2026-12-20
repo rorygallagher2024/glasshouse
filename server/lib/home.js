@@ -4651,6 +4651,18 @@ function wakeFront() {
   return isInputApp(foreground) ? foreground : '';
 }
 
+/*
+ * Where Glasshouse Home is an app of its own and the TV puts the last input
+ * back at a wake (webOS 2 to 4), the app named in front as the wake begins can
+ * be Home from before the switch-off: on a B7 (webOS 3.5) the wake was decided
+ * 1 ms in, with Home still named, and the TV then showed HDMI 1 (#2138). The
+ * wake waits for the input the TV puts back, as for one named at once. Home
+ * opened from a tile since standby still skips it.
+ */
+function homeFrontStaleAtWake() {
+  return isStandalone() && !lgHomeOpensOnClose();
+}
+
 function wakeAfter(request, ms) {
   clearTimeout(wakeTimer);
   wakeTimer = setTimeout(request.settle, ms);
@@ -4696,7 +4708,8 @@ function foregroundChanged(id) {
   // (except on webOS 5/6 when LG's Home is what the wake is waiting to cover,
   // and getForegroundAppInfo kept naming Glasshouse Home from before standby).
   if (id !== was) {
-    if (was === homeId && !(wakeRequest && lgHomeAtWake(wakeRequest.input))) cancelWake('left Home');
+    if (was === homeId && !(wakeRequest && (lgHomeAtWake(wakeRequest.input) ||
+        (wakeRequest.homeAtWake && !wakeRequest.input)))) cancelWake('left Home');
     else wakeSeen(id);
   }
   if (legacyAppPending) tryRemoveLegacyApp();
@@ -5075,14 +5088,18 @@ function powerStateChanged(raw) {
     autoLaunch: null, reason: null
   };
   if (viewOpenedSinceStandby) return logSkippedWake(request, 'tile already opened');
-  if (!over && foreground === homeId) return logSkippedWake(request, 'Home already in front');
+  if (!over && foreground === homeId) {
+    if (!homeFrontStaleAtWake()) return logSkippedWake(request, 'Home already in front');
+    request.homeAtWake = true;
+  }
   wakeRequest = request;
   function canOpen() {
     if (wakeRequest !== request) return false;
     var why = !readConfig().enabled ? 'Home disabled' :
       !names.powerState(powerState).systemOn ? 'TV off' :
       !powerActive ? 'screen off' : escaped ? 'LG Home requested' :
-      !isHomeInPlace() ? 'Home unavailable' : !request.input ? 'no input' :
+      !isHomeInPlace() ? 'Home unavailable' :
+      !request.input ? (request.homeAtWake ? 'Home already in front' : 'no input') :
       wakeFront() !== request.input ? 'input changed' : '';
     if (why) cancelWake(why);
     return !why;
