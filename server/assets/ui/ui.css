@@ -3218,7 +3218,7 @@ button.home-look:where(:enabled):active{background:none}
 .home-look.picked .home-look-name{opacity:1;font-weight:600}
 .home-look:disabled{cursor:default;opacity:.6}
 .home-custom{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:4px 0 8px}
-#home-surface{font-size:14px;max-width:100%}
+#home-surface,#iptv-guideView,#iptv-guidePreview{font-size:14px;max-width:100%}
 .home-custom label{display:flex;align-items:center;gap:8px}
 .home-custom input[type=color]{width:40px;height:28px;padding:0;border:1px solid var(--edge);border-radius:var(--r-md);background:none}
 

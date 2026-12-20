@@ -4765,13 +4765,14 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
+  let guidePreview = 'home', guideView = 'home';
   let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, previewSize: 'large', picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -5005,6 +5006,8 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     if (await page.locator('#srcTitle').evaluate(el => el.clientWidth) < 500) fail('the guide reserved space for hidden picture details');
     if (await page.locator('.tile #preview').count() || !await page.locator('#now #preview').isVisible()) fail('the guide left its preview in a hidden tile');
+    guideView = 'alternative';
+    guidePreview = 'off';
     favourites = false;
     const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/iptv/lineup');
     await page.goto(base + '/assets/home.html');
@@ -5012,13 +5015,33 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile');
     if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
     await key(13);
-    await page.waitForSelector('#stage.guiding .gr');
+    await page.waitForSelector('#stage.guiding.alternative .gr');
+    if (await page.locator('#preview.on').count()) fail('an independent guide preview set to Off followed Home');
     await key(13);
     await page.waitForSelector('#stage.playing');
     if (!(await page.locator('#bdNow').textContent()).includes('The World This Weekend')) fail('an unstarred channel has no now-and-next band');
     await page.evaluate(() => document.dispatchEvent(new Event('webOSRelaunch')));
     await page.waitForTimeout(300);
     if (/playing/.test(await page.locator('#stage').getAttribute('class'))) fail('pressing Home did not close the player');
+
+    // Preview the guide without enabling previews on the Home row.
+    guideView = 'home';
+    guidePreview = 'on';
+    livePreview = false;
+    favourites = true;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
+    await key(457);
+    await page.waitForSelector('#stage.guiding:not(.alternative) #preview.on');
+    const hiddenWidgets = await page.evaluate(() => ['weather', 'info', 'board', 'news'].every(id => {
+      const el = document.getElementById(id);
+      el.classList.remove('none');
+      return getComputedStyle(el).display === 'none';
+    }));
+    if (!hiddenWidgets) fail('Home widgets took space from the programme details');
+    await key(461);
+    await page.waitForSelector('#stage:not(.guiding)');
+    if (await page.locator('#preview.on').count()) fail('the guide preview stayed on after returning to Home');
 
     // The B5 report opens a channel with the clock centred and live previews off.
     clockPosition = 'center';
