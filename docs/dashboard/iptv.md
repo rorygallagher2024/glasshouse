@@ -120,8 +120,12 @@ Multiple channels and groups can be selected across searches and filters:
 
 Opening a channel from the IPTV row or a live preview fills the screen in every clock position, including the centred clock in the **Bottom Dock** layout.
 
+The playback banner shows the current programme, its progress and what’s next. Without listings, the channel or station name takes the lead. The bottom line shows the channel’s position in its group, the stream format and available remote shortcuts. The banner uses the same graphite or blue-grey finish as the guide.
+
+![IPTV playback banner showing Wild Atlantic and the next programme on a sample channel](../screenshots/iptv-playback-banner.jpg)
+
 * **Remote navigation:**
-    * **OK:** Shows the programme band at the bottom, and hides it again. It has the channel's logo, number and name, the programme on now with its times above its progress bar, what is next under it, and one line along the screen's bottom with the channel's place in its group, the stream's format and the keys' hints, each as the key and what it does ("Green: Sound track").
+    * **OK:** Shows or hides the playback banner.
     * **Left:** Opens the channel list, seven channels of one section running down the left side of the screen with the focus on the middle one. The programme band is hidden while the list is open. **Up** / **Down** scroll the list under the focus, which moves only when the list reaches the first or last channel. **OK** tunes the focused channel, **Right** or **Back** closes the list, and **CH+** / **CH−** switch sections.
     * **Up / Down / CH+ / CH−:** Steps through the channels of the group the channel was picked from: the section or list chosen in the channel list or the guide, or the favourites when it was opened from Home's row. The band's "3 of 12" counts within that group. A channel reached by its number, the search or Sport now is outside it, and the keys then step through the entire lineup. With the channel list open, CH+ and CH− switch sections.
     * **Number keys:** Directly jumps to a channel by its lineup number.

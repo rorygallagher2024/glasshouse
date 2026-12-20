@@ -4759,7 +4759,9 @@ async function visitHomeInternetTv(browser, base, problems) {
     Object.defineProperty(HTMLMediaElement.prototype, 'onerror', { set: function () {}, get: function () { return null; } });
   });
   const tv = [
-    { id: 'p1:x1', pl: 'p1', key: 'x1', name: 'VIP: BBC NEWS \u1d34\u1d30', group: 'UK| NEWS \u1d34\u1d30', number: '1' },
+    { id: 'p1:x1', pl: 'p1', key: 'x1',
+      logo: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><rect width="120" height="60" fill="white"/></svg>'),
+      name: 'VIP: BBC NEWS \u1d34\u1d30', group: 'UK| NEWS \u1d34\u1d30', number: '1' },
     { id: 'p1:x2', pl: 'p1', key: 'x2', name: 'VIP: BBC WORLD NEWS \u1d34\u1d30', group: 'UK| NEWS \u1d34\u1d30', number: '2' }
   ];
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
@@ -4892,12 +4894,14 @@ async function visitHomeInternetTv(browser, base, problems) {
 
     // OK shows and hides the band, whichever it was.
     const bandUp = async () => /band/.test(await page.locator('#player').getAttribute('class'));
+    const logo = await page.waitForSelector('#bdGlyph img', { state: 'attached' });
     const wasUp = await bandUp();
     await key(13);
     await page.waitForSelector(wasUp ? '#player:not(.band)' : '#player.band');
     if (/list/.test(await page.locator('#player').getAttribute('class'))) fail('OK in the player opened the channel list, not the band');
     await key(13);
     await page.waitForSelector(wasUp ? '#player.band' : '#player:not(.band)');
+    if (!await logo.evaluate(img => img === document.querySelector('#bdGlyph img') && img.naturalWidth > 0)) fail('toggling the banner lost its loaded logo');
     if (await bandUp()) await key(13);
     await page.waitForSelector('#player:not(.band)');
     await key(37);
@@ -4917,6 +4921,10 @@ async function visitHomeInternetTv(browser, base, problems) {
     const releasedAt = trace.slice(0, asked).lastIndexOf('release'), lastOld = trace.slice(0, asked).lastIndexOf('play http://s.test/x1.m3u8');
     if (!(releasedAt > lastOld && asked > releasedAt && playedNext > asked)) fail('the channel change did not release, then ask, then play: ' + trace.slice(-6).join(', '));
     await page.waitForSelector('#player.band');
+    if (!await page.locator('#band.station').count() || await page.locator('#bdGlyph').isVisible() ||
+        await page.locator('#bdBar').isVisible() || (await page.locator('#bdName').textContent()) !== 'BBC World News') {
+      fail('a channel without listings or a logo kept the previous banner');
+    }
     await key(461);
     await page.waitForSelector('#player:not(.band)');
     if (!/playing/.test(await page.locator('#stage').getAttribute('class'))) fail('Back with the band up left the player');
