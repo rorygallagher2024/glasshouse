@@ -429,6 +429,33 @@ step('the TV\'s own volume: a dial or slim bar in LG\'s bar\'s place only while 
   done();
 });
 
+step('the custom volume looks follow LG\'s WOW Orchestra badge', function (done) {
+  var qml = levelBar.COMPOSITOR_BAR_QML;
+  var badgeBinding = /property bool showOrchestra: ([\s\S]+?)\n\s*\/\//.exec(qml)[1];
+  var state = { kind: 'volume', mode: 'dial', volumeBar: { harmony: true, volumeBarVisible: true } };
+  state.lgBarShowsLevel = function () { return state.volumeBar.volumeBarVisible; };
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
+  state.mode = 'slim';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), true);
+  state.volumeBar.volumeBarVisible = false;
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'no badge when LG is hiding the level');
+  state.volumeBar = { volumeBarVisible: true };
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'older volume bars have no harmony flag');
+  state.volumeBar.harmony = false;
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'ordinary volume has no badge');
+  state.volumeBar.harmony = true;
+  state.kind = 'brightness';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'brightness has no badge');
+  state.kind = 'volume';
+  state.mode = 'lg';
+  assert.strictEqual(vm.runInNewContext(badgeBinding, state), false, 'LG draws its own badge');
+  var badge = /\n    Rectangle \{\n        id: orchestraBadge\n([\s\S]*?)\n    \}/.exec(qml);
+  assert.ok(badge, 'the badge is drawn directly on the overlay');
+  assert.ok(/visible: bar\.showOrchestra/.test(badge[1]), 'the badge follows the stock flag');
+  assert.ok(/color: bar\.mode === "dial" \? dialFace\.color : slimFace\.color/.test(badge[1]), 'the badge uses the selected look\'s background');
+  done();
+});
+
 step('the filter reads the volume look and dimming, and finds LG\'s audio service only for a look of Glasshouse\'s', function (done) {
   var made = [];
   var bar = { volumeBar: null, hideLg: function () {}, destroy: function () {} };
