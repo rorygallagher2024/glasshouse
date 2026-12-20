@@ -271,25 +271,44 @@
 #player.band #radioArt.on,#player.list #radioArt.on{display:none}
 #radioArt .soft{position:absolute;left:50%;top:50%;width:520px;margin:-140px 0 0 -260px;text-align:center;
   -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
-#radioArt .rlogo-img{width:340px;height:204px;margin:0 auto;background:center/contain no-repeat;opacity:.92}
-#radioArt .rtxt-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:52px;line-height:1.15;letter-spacing:.01em;
-  color:rgba(255,255,255,.88);text-align:center}
-#radioArt .rsub{margin-top:20px;font-size:24px;line-height:1.35;color:rgba(255,255,255,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radioArt .rlogo-wrap{height:204px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+#radioArt .rlogo-wrap img{display:block;max-width:340px;max-height:204px;width:auto;height:auto;opacity:.92}
+#radioArt .rtxt-name{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:56px;line-height:1.15;letter-spacing:-.01em;
+  color:#ece7df;text-align:center}
+#radioArt .rsub{margin-top:22px;font-size:25px;line-height:1.35;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #radioArt .rsub:empty{display:none}
-#radioArt .soft.rnp{width:860px;margin:-190px 0 0 -430px;text-align:center}
-#radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:200;font-size:132px;line-height:1;letter-spacing:-.02em;
-  font-variant-numeric:tabular-nums;color:rgba(255,255,255,.86)}
-#radioArt .rnp-station{margin-top:26px;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
-#radioArt .rnp-logo{display:inline-block;width:44px;height:44px;margin-right:16px;background:center/contain no-repeat;opacity:.88;flex-shrink:0;-webkit-flex-shrink:0}
-#radioArt .rnp-name{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:30px;line-height:1.2;color:rgba(255,255,255,.74);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:740px}
-#radioArt .rnp-track{margin-top:22px}
-#radioArt .rnp-track:empty{display:none}
-#radioArt .rnp-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:32px;line-height:1.25;color:rgba(255,255,255,.92);
+/* Architectural two-column Now Playing (clock + live radio) composition */
+#radioArt .soft.rnp{width:1180px;margin:-170px 0 0 -590px;text-align:left;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center}
+#radioArt .rnp-time{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:360px;padding-right:56px;text-align:right}
+#radioArt .rnp-clock{font-family:'Outfit','Onest',sans-serif;font-weight:300;font-size:144px;line-height:.88;letter-spacing:-4px;
+  font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum";color:#ece7df;white-space:nowrap}
+#radioArt .rnp-date{margin-top:18px;font-size:24px;line-height:1.25;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radioArt .rnp-date:empty{display:none}
+#radioArt .rnp-rule{-webkit-flex:0 0 auto;flex:0 0 auto;width:1px;-webkit-align-self:stretch;align-self:stretch;min-height:180px;
+  background:-webkit-linear-gradient(top,rgba(236,231,223,0) 0%,rgba(236,231,223,.18) 20%,rgba(236,231,223,.18) 80%,rgba(236,231,223,0) 100%);
+  background:linear-gradient(180deg,rgba(236,231,223,0) 0%,rgba(236,231,223,.18) 20%,rgba(236,231,223,.18) 80%,rgba(236,231,223,0) 100%)}
+#radioArt .rnp-info{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding-left:54px}
+#radioArt .rnp-station{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-height:36px}
+#radioArt .rnp-eq{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:flex-end;align-items:flex-end;height:16px;margin-right:16px;-webkit-flex:0 0 auto;flex:0 0 auto}
+#radioArt .rnp-eq i{display:block;width:3px;height:16px;margin-right:3px;border-radius:2px;background:#e9ad55;
+  -webkit-transform-origin:50% 100%;transform-origin:50% 100%;
+  -webkit-animation:rnpEq 1.3s ease-in-out infinite;animation:rnpEq 1.3s ease-in-out infinite}
+#radioArt .rnp-eq i:nth-child(2){-webkit-animation-delay:-.45s;animation-delay:-.45s;-webkit-animation-duration:1.05s;animation-duration:1.05s}
+#radioArt .rnp-eq i:nth-child(3){margin-right:0;-webkit-animation-delay:-.85s;animation-delay:-.85s;-webkit-animation-duration:1.5s;animation-duration:1.5s}
+@-webkit-keyframes rnpEq{0%,100%{-webkit-transform:scaleY(.28)}50%{-webkit-transform:scaleY(1)}}
+@keyframes rnpEq{0%,100%{transform:scaleY(.28)}50%{transform:scaleY(1)}}
+#radioArt .rnp-logo{-webkit-flex:0 0 auto;flex:0 0 auto;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;margin-right:16px;max-width:120px;max-height:38px}
+#radioArt .rnp-logo:empty{display:none}
+#radioArt .rnp-logo img{display:block;max-width:120px;max-height:38px;width:auto;height:auto;opacity:.92}
+#radioArt .rnp-name{font-size:24px;line-height:1.25;font-weight:500;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#radioArt .rnp-track{margin-top:16px}
+#radioArt .rnp-title{font-family:'Outfit','Onest',sans-serif;font-weight:400;font-size:44px;line-height:1.16;letter-spacing:-.01em;color:#ece7df;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#radioArt .rnp-artist{margin-top:8px;font-size:26px;line-height:1.3;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radioArt .rnp-artist:empty{display:none}
+#radioArt .rnp-meta{margin-top:18px;font-size:17px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6b665e;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#radioArt .rnp-artist{margin-top:6px;font-size:23px;line-height:1.3;color:rgba(255,255,255,.56);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#radioArt .rnp-meta{margin-top:16px;font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.36)}
 #radioArt .rnp-meta:empty{display:none}
 #tvsubs{position:absolute;left:0;right:0;bottom:84px;text-align:center;pointer-events:none;display:none;z-index:2}
 #tvsubs.on{display:block}

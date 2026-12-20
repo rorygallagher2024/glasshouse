@@ -713,6 +713,8 @@
       var box = $('radioArt');
       var el = box && box.querySelector('.rnp-clock');
       if (el) el.textContent = hm(new Date());
+      var dt = box && box.querySelector('.rnp-date');
+      if (dt) dt.textContent = $('date') ? $('date').textContent : '';
     }
     function scheduleRadioClock() {
       stopRadioClock();
@@ -724,13 +726,21 @@
     function updateRadioMetaDom() {
       var box = $('radioArt');
       if (!box || !box.getAttribute('data-for')) return;
+      var it = playerChannel();
       var trk = box.querySelector('.rnp-track');
+      var stName = box.querySelector('.rnp-name');
       if (trk) {
         if (radioMeta.title) {
+          if (stName) stName.style.display = '';
           trk.innerHTML = '<div class="rnp-title">' + esc(radioMeta.title) + '</div>' +
             (radioMeta.artist ? '<div class="rnp-artist">' + esc(radioMeta.artist) + '</div>' : '');
         } else {
-          trk.innerHTML = '';
+          // Promote station name to hero slot when no live track is reported so the layout stays balanced.
+          if (stName) stName.style.display = 'none';
+          var hero = it ? (it.name || '') : '';
+          var sub = it && it.group ? it.group : '';
+          trk.innerHTML = (hero ? '<div class="rnp-title">' + esc(hero) + '</div>' : '') +
+            (sub ? '<div class="rnp-artist">' + esc(sub) + '</div>' : '');
         }
       }
       var metaEl = box.querySelector('.rnp-meta');
@@ -841,20 +851,26 @@
         stopRadioClock();
         box.setAttribute('data-for', key);
         if (mode === 'nowPlaying') {
-          var logoHtml = withLogo ? '<span class="rnp-logo"></span>' : '';
+          var logoHtml = withLogo ? '<span class="rnp-logo glyph">' + glyphHtml(it) + '</span>' : '';
           box.innerHTML = '<div class="soft rnp">' +
-            '<div class="rnp-clock"></div>' +
-            '<div class="rnp-station">' + logoHtml + '<span class="rnp-name">' + esc(it.name || '') + '</span></div>' +
-            '<div class="rnp-track"></div>' +
-            '<div class="rnp-meta"></div>' +
+            '<div class="rnp-time">' +
+              '<div class="rnp-clock"></div>' +
+              '<div class="rnp-date"></div>' +
+            '</div>' +
+            '<div class="rnp-rule"></div>' +
+            '<div class="rnp-info">' +
+              '<div class="rnp-station"><span class="rnp-eq"><i></i><i></i><i></i></span>' + logoHtml + '<span class="rnp-name">' + esc(it.name || '') + '</span></div>' +
+              '<div class="rnp-track"></div>' +
+              '<div class="rnp-meta"></div>' +
+            '</div>' +
           '</div>';
-          if (withLogo) box.querySelector('.rnp-logo').style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          if (withLogo) wireGlyphs(box);
           scheduleRadioClock();
           updateRadioMetaDom();
-          startRadioRoam(box.firstChild, 420, 220);
+          startRadioRoam(box.firstChild, 280, 220);
         } else if (withLogo) {
-          box.innerHTML = '<div class="soft"><div class="rlogo-img"></div><div class="rsub"></div></div>';
-          box.querySelector('.rlogo-img').style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
+          box.innerHTML = '<div class="soft"><div class="rlogo-wrap glyph">' + glyphHtml(it) + '</div><div class="rsub"></div></div>';
+          wireGlyphs(box);
           updateRadioMetaDom();
           startRadioRoam(box.firstChild, 560, 300);
         } else {
