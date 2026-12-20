@@ -2204,7 +2204,7 @@ feature off, or `tvwebctl restore-home` before uninstalling, deletes the webOS
 ## Glasshouse Home
 
 `lib/home.js` runs a home screen of Glasshouse's own in place of LG's, opt-in
-from the dashboard's Home tab on every webOS version, standalone on webOS 2 to 6, on webOS 7 "webOS TV Lite" builds, whose compositor closes a web app launched under `com.webos.app.home` before it loads, and on webOS 7 where `sam` can be made to read its apps again only by restarting it (an OLED55A26LA on 7.3.0: no `profile.blockedAppList` in its binary and no `blockSystemApp`), since after that restart LG's video output service stops applying each input's picture settings until a reboot (#1698). Elsewhere from webOS 7 it is laid over LG's Home. `lib/compat.js` says where it has been reported working; elsewhere the dashboard warns and links to a report. The view is `assets/home.html`,
+from the dashboard's Home tab on every webOS version, standalone on webOS 2 to 6, on webOS 7 and 10 "webOS TV Lite" builds (on webOS 7 the compositor closes a web app launched under `com.webos.app.home` before it loads; on webOS 10.3.0 the view did not open, for a reason not found), and on webOS 7 where `sam` can be made to read its apps again only by restarting it (an OLED55A26LA on 7.3.0: no `profile.blockedAppList` in its binary and no `blockSystemApp`), since after that restart LG's video output service stops applying each input's picture settings until a reboot (#1698). Elsewhere from webOS 7 it is laid over LG's Home. `lib/compat.js` says where it has been reported working; elsewhere the dashboard warns and links to a report. The view is `assets/home.html`,
 opened by a small web app whose files are `assets/home-app/index.html` and its
 icons.
 
