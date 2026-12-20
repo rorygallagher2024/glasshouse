@@ -673,27 +673,135 @@
 
     /*
      * A radio station plays with a black picture. While neither the band nor
-     * the list is open, Home's Glow fills the screen in the colour of its logo
-     * (the mean of its opaque pixels, read once on a small canvas), with the
-     * logo softly blurred in the middle. Nothing on it is sharp or still: the
-     * logo drifts slowly, so an OLED panel does not keep it.
+     * the list is open, #radioArt shows a drifting Clock + Now Playing view
+     * (or the station logo / name alone) on true #000 black for OLED wear
+     * levelling, polling /api/iptv/radiometa for live ICY StreamTitle updates.
      */
-    var RADIO_DEFAULT = '#3a4f78';
     var RADIO_ROAM_MS = 75000;
-    var radioRoamTimer = null;
-    var radioRoamPos = { x: 0, y: 0 };
+    var RADIO_META_MS = 15000;
+    var radioRoamTimer = null, radioRoamPos = null;
+    var radioClockTimer = null;
+    var radioMeta = { id: '', artist: '', title: '', raw: '', supported: true, timer: null, seq: 0 };
+
     function stopRadioRoam() {
       clearTimeout(radioRoamTimer);
       radioRoamTimer = null;
+      radioRoamPos = null;
     }
-    function pickRadioSpot(prev) {
+    function stopRadioClock() {
+      clearTimeout(radioClockTimer);
+      radioClockTimer = null;
+    }
+    function stopRadioMeta() {
+      clearTimeout(radioMeta.timer);
+      radioMeta.timer = null;
+      radioMeta.seq++;
+    }
+    function radioNowLine() {
+      var it = playerChannel();
+      if (!it || radioMeta.id !== it.id) return '';
+      if (radioMeta.artist && radioMeta.title) return radioMeta.artist + ' \u00b7 ' + radioMeta.title;
+      return radioMeta.title || radioMeta.raw || '';
+    }
+    function radioMetaLine() {
+      var parts = [];
+      if (tvStream.codec) parts.push(tvStream.codec.toUpperCase());
+      if (tvStream.bitrate > 0) parts.push(tvStream.bitrate + ' kbps');
+      return parts.join(' \u00b7 ');
+    }
+    function updateRadioClockDom() {
+      var box = $('radioArt');
+      var el = box && box.querySelector('.rnp-clock');
+      if (el) el.textContent = hm(new Date());
+      var dt = box && box.querySelector('.rnp-date');
+      if (dt) dt.textContent = $('date') ? $('date').textContent : '';
+    }
+    function scheduleRadioClock() {
+      stopRadioClock();
+      updateRadioClockDom();
+      var now = new Date();
+      var wait = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+      radioClockTimer = setTimeout(scheduleRadioClock, wait > 200 ? wait : 1000);
+    }
+    function updateRadioMetaDom() {
+      var box = $('radioArt');
+      if (!box || !box.getAttribute('data-for')) return;
+      var it = playerChannel();
+      var trk = box.querySelector('.rnp-track');
+      var stName = box.querySelector('.rnp-name');
+      if (trk) {
+        if (radioMeta.title) {
+          if (stName) stName.style.display = '';
+          trk.innerHTML = '<div class="rnp-title">' + esc(radioMeta.title) + '</div>' +
+            (radioMeta.artist ? '<div class="rnp-artist">' + esc(radioMeta.artist) + '</div>' : '');
+        } else {
+          // Promote station name to hero slot when no live track is reported so the layout stays balanced.
+          if (stName) stName.style.display = 'none';
+          var hero = it ? (it.name || '') : '';
+          var sub = it && it.group ? it.group : '';
+          trk.innerHTML = (hero ? '<div class="rnp-title">' + esc(hero) + '</div>' : '') +
+            (sub ? '<div class="rnp-artist">' + esc(sub) + '</div>' : '');
+        }
+      }
+      var metaEl = box.querySelector('.rnp-meta');
+      if (metaEl) metaEl.textContent = radioMetaLine();
+      var subEl = box.querySelector('.rsub');
+      if (subEl) subEl.textContent = radioNowLine();
+    }
+    function syncRadioMeta(it, active) {
+      if (!active || !it || !it.pl || !it.key) {
+        stopRadioMeta();
+        if (!it || radioMeta.id !== it.id) {
+          radioMeta.id = ''; radioMeta.artist = ''; radioMeta.title = ''; radioMeta.raw = ''; radioMeta.supported = true;
+        }
+        return;
+      }
+      if (radioMeta.id !== it.id) {
+        stopRadioMeta();
+        radioMeta.id = it.id;
+        radioMeta.artist = '';
+        radioMeta.title = '';
+        radioMeta.raw = '';
+        radioMeta.supported = true;
+      }
+      if (!radioMeta.supported || radioMeta.timer) return;
+      var mySeq = ++radioMeta.seq;
+      var myId = it.id;
+      function poll() {
+        radioMeta.timer = null;
+        if (mySeq !== radioMeta.seq || radioMeta.id !== myId) return;
+        getJson('/api/iptv/radiometa?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + '&t=' + Date.now(), function (r) {
+          if (mySeq !== radioMeta.seq || radioMeta.id !== myId) return;
+          if (!r || r.supported === false) {
+            radioMeta.supported = false;
+            return;
+          }
+          var changed = false;
+          if (r.bitrate > 0 && !tvStream.bitrate) { tvStream.bitrate = r.bitrate; changed = true; }
+          var a = String(r.artist || ''), ti = String(r.title || ''), raw = String(r.raw || '');
+          if (a !== radioMeta.artist || ti !== radioMeta.title || raw !== radioMeta.raw) {
+            radioMeta.artist = a;
+            radioMeta.title = ti;
+            radioMeta.raw = raw;
+            changed = true;
+          }
+          if (changed) {
+            updateRadioMetaDom();
+            if (/\bband\b/.test($('player').className)) renderBand();
+          }
+          radioMeta.timer = setTimeout(poll, RADIO_META_MS);
+        });
+      }
+      poll();
+    }
+    function pickRadioSpot(prev, maxX, maxY) {
       var x = 0, y = 0;
       for (var tries = 0; tries < 8; tries++) {
-        x = Math.round((Math.random() * 2 - 1) * 660);
-        y = Math.round((Math.random() * 2 - 1) * 340);
+        x = Math.round((Math.random() * 2 - 1) * maxX);
+        y = Math.round((Math.random() * 2 - 1) * maxY);
         if (!prev) break;
         var dx = x - prev.x, dy = y - prev.y;
-        if (dx * dx + dy * dy >= 350 * 350) break;
+        if (dx * dx + dy * dy >= 300 * 300) break;
       }
       return { x: x, y: y };
     }
@@ -702,10 +810,10 @@
       el.style.webkitTransform = tr;
       el.style.transform = tr;
     }
-    function startRadioRoam(el) {
+    function startRadioRoam(el, maxX, maxY) {
       stopRadioRoam();
       if (!el) return;
-      radioRoamPos = pickRadioSpot(null);
+      radioRoamPos = pickRadioSpot(null, maxX, maxY);
       el.style.webkitTransition = 'none';
       el.style.transition = 'none';
       applyRadioPos(el, radioRoamPos);
@@ -714,7 +822,7 @@
       el.style.webkitTransition = '';
       el.style.transition = '';
       function step() {
-        radioRoamPos = pickRadioSpot(radioRoamPos);
+        radioRoamPos = pickRadioSpot(radioRoamPos, maxX, maxY);
         applyRadioPos(el, radioRoamPos);
         radioRoamTimer = setTimeout(step, RADIO_ROAM_MS);
       }
@@ -722,71 +830,56 @@
     }
     function radioArt() {
       var box = $('radioArt'), it = playerChannel();
-      var mode = (h.layout() && h.layout().radioScreen) || 'glow';
-      var on = mode !== 'black' && player.open && !guide.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var rawMode = (h.layout() && h.layout().radioScreen) || 'nowPlaying';
+      var mode = rawMode === 'glow' ? 'nowPlaying' : rawMode;
+      var playingRadio = player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      syncRadioMeta(it, playingRadio && mode !== 'black');
+      var on = mode !== 'black' && playingRadio && !guide.open;
       if (!on) {
         if (!box.getAttribute('data-for')) return;
         stopRadioRoam();
-        h.radioGlow.stop();
+        stopRadioClock();
         box.className = '';
         box.innerHTML = '';
         box.removeAttribute('data-for');
         return;
       }
       var withLogo = mode !== 'text' && hasRadioLogo(it);
-      var withText = !withLogo && (mode === 'text' || mode === 'logo' || mode === 'glow');
       var key = mode + ':' + it.id + (withLogo ? ':' + it.logo : ':' + (it.name || ''));
       if (box.getAttribute('data-for') !== key) {
         stopRadioRoam();
-        if (box.getAttribute('data-for')) h.radioGlow.stop();
+        stopRadioClock();
         box.setAttribute('data-for', key);
-        var inner = mode === 'glow' ? '<canvas class="glow"></canvas>' : '';
-        if (withLogo) inner += '<div class="soft"></div>';
-        else if (withText) inner += '<div class="soft rtxt">' + esc(it.name || '') + '</div>';
-        box.innerHTML = inner;
-        if (mode === 'glow') {
-          var canvas = box.firstChild;
-          h.radioGlow.start(canvas, RADIO_DEFAULT);
-          if (withLogo) {
-            box.lastChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
-            startRadioRoam(box.lastChild);
-            logoColour(it.logo, function (hex) {
-              if (hex && box.getAttribute('data-for') === key) h.radioGlow.start(canvas, hex);
-            });
-          } else if (withText) {
-            startRadioRoam(box.lastChild);
-          }
+        if (mode === 'nowPlaying') {
+          var logoHtml = withLogo ? '<span class="rnp-logo glyph">' + glyphHtml(it) + '</span>' : '';
+          box.innerHTML = '<div class="soft rnp">' +
+            '<div class="rnp-time">' +
+              '<div class="rnp-clock"></div>' +
+              '<div class="rnp-date"></div>' +
+            '</div>' +
+            '<div class="rnp-rule"></div>' +
+            '<div class="rnp-info">' +
+              '<div class="rnp-station"><span class="rnp-eq"><i></i><i></i><i></i></span>' + logoHtml + '<span class="rnp-name">' + esc(it.name || '') + '</span></div>' +
+              '<div class="rnp-track"></div>' +
+              '<div class="rnp-meta"></div>' +
+            '</div>' +
+          '</div>';
+          if (withLogo) wireGlyphs(box);
+          scheduleRadioClock();
+          updateRadioMetaDom();
+          startRadioRoam(box.firstChild, 280, 220);
         } else if (withLogo) {
-          box.firstChild.style.backgroundImage = 'url("' + String(it.logo).replace(/"/g, '%22') + '")';
-          startRadioRoam(box.firstChild);
-        } else if (withText) {
-          startRadioRoam(box.firstChild);
+          box.innerHTML = '<div class="soft"><div class="rlogo-wrap glyph">' + glyphHtml(it) + '</div><div class="rsub"></div></div>';
+          wireGlyphs(box);
+          updateRadioMetaDom();
+          startRadioRoam(box.firstChild, 560, 300);
+        } else {
+          box.innerHTML = '<div class="soft"><div class="rtxt-name">' + esc(it.name || '') + '</div><div class="rsub"></div></div>';
+          updateRadioMetaDom();
+          startRadioRoam(box.firstChild, 500, 300);
         }
       }
       box.className = 'on';
-    }
-
-    // The mean colour of a logo's opaque pixels as #rrggbb, or null.
-    function logoColour(src, cb) {
-      var img = new Image();
-      img.onload = function () {
-        try {
-          var c = document.createElement('canvas'), w = 40, hgt = 24;
-          c.width = w;
-          c.height = hgt;
-          var g = c.getContext('2d');
-          g.drawImage(img, 0, 0, w, hgt);
-          var d = g.getImageData(0, 0, w, hgt).data, r = 0, gr = 0, b = 0, n = 0;
-          for (var i = 0; i < d.length; i += 4) {
-            if (d[i + 3] < 128) continue;
-            r += d[i]; gr += d[i + 1]; b += d[i + 2]; n++;
-          }
-          if (!n) return cb(null);
-          cb('#' + [r, gr, b].map(function (x) { return ('0' + Math.round(x / n).toString(16)).slice(-2); }).join(''));
-        } catch (e) { cb(null); }
-      };
-      img.onerror = function () { cb(null); };
-      img.src = src;
     }
 
     function playerState(s, why) {
@@ -990,7 +1083,7 @@
       if (player.catchup) return renderCatchupBand(it);
       var now = tvNow(it.id), next = tvNext(it.id);
       bandChannel(it, !!now);
-      bandText('bdNow', now ? now.title : it.group || '');
+      bandText('bdNow', now ? now.title : (radioNowLine() || it.group || ''));
       bandText('bdTime', now ? hm(new Date(now.start)) + '\u2013' + hm(new Date(now.end)) : '');
       bandHtml('bdNext', next ? '<span class="nx"><b>' + esc(t('home.tv.next', 'Next')) + '</b>' + esc(next.title) + '</span><span class="at">' + esc(hm(new Date(next.start))) + '</span>' : '');
       $('bdBar').style.width = now ? Math.round(pctOf(now) * 10) / 10 + '%' : '0';

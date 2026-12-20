@@ -5006,8 +5006,6 @@
   "ha.voice.briefDesc": {"text": "Piilottaa kortin näytöltä muutaman sekunnin kuluttua, kun kaiutin lukee vastauksen loppuun.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Mediasoitin ei kelpaa", "from": "That media player is not valid"},
   "home.tv.radioScreen": {"text": "Radion näyttö", "from": "Radio screen"},
-  "home.tv.radioScreenDesc": {"text": "Mitä televisio näyttää radiota kuunneltaessa. Logo liikkuu näytöllä OLED-paneelin suojaamiseksi; Musta näyttö pitää ruudun pimeänä.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
-  "home.tv.radioScreenGlow": {"text": "Hehku ja logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Vain logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Musta näyttö", "from": "Black screen"},
   "srv.iptv.unplayableChannel": {"text": "Tätä kanavaa ei voi toistaa televisiossa", "from": "This channel cannot be played on the TV"},
@@ -5247,5 +5245,7 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Skannaa säätääksesi käynnistimiä, IPTV:tä, kuvaa, ääntä ja yksityisyyttä puhelimella tai tietokoneella."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Suositeltu"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG:n oletukset"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Selkeät peitepalkit, yksityisyysasetukset, omat näytönsäästäjät, IPTV ja Home Assistant televisioosi."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Selkeät peitepalkit, yksityisyysasetukset, omat näytönsäästäjät, IPTV ja Home Assistant televisioosi."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Mitä televisio näyttää radiota kuunneltaessa. Liikkuu aidolla mustalla OLED-paneelin suojaamiseksi ja näyttää kappaletiedot aseman lähettäessä ne; Musta ruutu pitää näytön pimeänä."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Nyt soi (kello ja radio)"}
 }

@@ -5029,8 +5029,6 @@
   "ha.voice.briefDesc": {"text": "Ukrywa kartę na ekranie po kilku sekundach, gdy głośnik kończy czytać odpowiedź.", "from": "Hide the on-screen card after a few seconds while the speaker finishes reading the reply."},
   "srv.haVoice.badMediaPlayer": {"text": "Ten odtwarzacz multimediów jest nieprawidłowy", "from": "That media player is not valid"},
   "home.tv.radioScreen": {"text": "Ekran radia", "from": "Radio screen"},
-  "home.tv.radioScreenDesc": {"text": "Co telewizor wyświetla podczas słuchania radia. Logo przesuwa się po ekranie, aby chronić matrycę OLED; Czarny ekran utrzymuje wyświetlacz ciemny.", "from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark."},
-  "home.tv.radioScreenGlow": {"text": "Poświata i logo", "from": "Glow and logo"},
   "home.tv.radioScreenLogo": {"text": "Tylko logo", "from": "Logo only"},
   "home.tv.radioScreenBlack": {"text": "Czarny ekran", "from": "Black screen"},
   "srv.iptv.unplayableChannel": {"text": "Tego kanału nie można odtworzyć na telewizorze", "from": "This channel cannot be played on the TV"},
@@ -5270,5 +5268,7 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Zeskanuj, aby dostosować launchery, IPTV, obraz, dźwięk i prywatność z telefonu lub komputera."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Zalecane"},
  "setup.summary.stock": {"from": "LG defaults", "text": "Domyślne LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Przejrzyste nakładki, kontrola prywatności, własne wygaszacze, IPTV i Home Assistant dla Twojego telewizora."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Przejrzyste nakładki, kontrola prywatności, własne wygaszacze, IPTV i Home Assistant dla Twojego telewizora."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Co telewizor wyświetla podczas słuchania radia. Powoli przesuwa się po czystej czerni dla ochrony matryc OLED, z informacją o utworze, gdy stacja ją wysyła; Czarny ekran utrzymuje wygaszony obraz."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Teraz odtwarzane (zegar i radio)"}
 }

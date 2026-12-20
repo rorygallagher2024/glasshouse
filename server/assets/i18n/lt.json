@@ -1755,8 +1755,6 @@
  "home.tv.radioCountry": {"from": "Country", "text": "Šalis"},
  "home.tv.radioScreen": {"from": "Radio screen", "text": "Radijo ekranas"},
  "home.tv.radioScreenBlack": {"from": "Black screen", "text": "Juodas ekranas"},
- "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. The logo roams the screen to protect OLED panels; Black screen keeps the display dark.", "text": "Ką televizorius rodo klausantis radijo stoties. Logotipas keliauja ekranu, kad apsaugotų OLED ekranus; „Juodas ekranas“ palieka ekraną tamsų."},
- "home.tv.radioScreenGlow": {"from": "Glow and logo", "text": "Švytėjimas ir logotipas"},
  "home.tv.radioScreenLogo": {"from": "Logo only", "text": "Tik logotipas"},
  "home.tv.radioScreenText": {"from": "Station name", "text": "Stoties pavadinimas"},
  "home.tv.radioSearch": {"from": "Search radio stations…", "text": "Ieškoti radijo stočių…"},
@@ -5272,5 +5270,7 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Nuskaitykite, kad suderintumėte paleidiklius, IPTV, vaizdą, garsą ir privatumą iš telefono ar kompiuterio."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Rekomenduojama"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG numatytieji"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Tvarkingos perdangos, privatumo valdymas, tinkintos ekrano užsklandos, IPTV ir Home Assistant jūsų televizoriui."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Tvarkingos perdangos, privatumo valdymas, tinkintos ekrano užsklandos, IPTV ir Home Assistant jūsų televizoriui."},
+ "home.tv.radioScreenDesc": {"from": "What the TV shows while listening to a radio station. Drifts across true black to protect OLED panels, with live track info where the station sends it; Black screen keeps the display dark.", "text": "Ką televizorius rodo klausantis radijo stoties. Lėtai juda grynai juodame fone OLED ekranui apsaugoti, rodant kūrinio pavadinimą, jei stotis jį siunčia; Juodas ekranas palieka ekraną tamsų."},
+ "home.tv.radioScreenNowPlaying": {"from": "Now playing (clock and radio)", "text": "Dabar groja (laikrodis ir radijas)"}
 }

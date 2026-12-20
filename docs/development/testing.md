@@ -906,6 +906,12 @@ several, only from the lineup, through a restart, a moved key and a removed
 playlist, with an empty list going and no number moving. A lock follows its
 channel through a restart and a moved key, and goes with its playlist.
 
+`test-iptv-icy.js` checks ICY Now Playing metadata extraction (`lib/iptv-icy.js`):
+`parseIcyMeta` parsing `Artist - Track`, apostrophes, HTML entities and blank
+values, and `probe` sending `Icy-MetaData: 1`, following redirects, reading a
+single `icy-metaint` block, caching supported and unsupported stations, and
+skipping HLS streams.
+
 `scripts/fake-iptv.js` is a provider to drive IPTV by hand or in the
 emulator (it is not deployed). It serves an M3U and an Xtream panel with
 the quirks above, logos in the styles real ones come in (and dead links), an
