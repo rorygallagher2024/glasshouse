@@ -2816,6 +2816,17 @@ compositor a new chain destroys the loader, not what it made.
   was in `/var/log/reports/librdx` after the restart that loaded the copy; the
   compositor came back and kept running.
 
+## The Guide key on a C2 (webOS 11.2.0, firmware 11.2.0-3704)
+
+- **The OLED65C35LA's code, 0x13c on.** From a copy of `libappLaunch.so.1`
+  an owner shared (#1615), 392,300 bytes, SHA-256 `a4ebfa7d…`. The `bne` after
+  `isForegroundApp` is at 0x2fbaa, the `bne` on `isInputAppId` at 0x2fb68 and
+  the Guide launch's literal at 0x303a0, read by an `add r1, pc` at 0x2fc82, all
+  with the C35's bytes. `.eh_frame` ends at 0x5d538, where the first `PT_LOAD`
+  ends too, and the rest of its last page is zeros, so the text goes there.
+- **Not yet tried on the TV.** The four changes are the C35's, found by its
+  bytes and checked by disassembly, not run.
+
 ## The Input key's launch, native key filters (OLED48C31LA, webOS 11.2.0, firmware 44.00.92)
 
 - **The Input key reads no value.** In `libappLaunch.so` its handler
