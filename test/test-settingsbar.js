@@ -35,6 +35,7 @@ var fakeLgs = {
         { id: 'contrast', title: 'Contrast', type: 'number', value: 85, min: 0, max: 100 },
         { id: 'energySaving', title: 'Energy saving', type: 'choice', value: 'off',
           choices: [{ value: 'off', label: 'Off' }, { value: 'auto', label: 'Auto' }] },
+        { id: 'eyeComfortMode', title: 'Reduce blue light', type: 'switch', on: false },
         { id: 'soundOutput', title: 'Sound out', type: 'choice', value: 'external_arc',
           choices: [{ value: 'tv_speaker', label: 'TV Speaker' }, { value: 'external_arc', label: 'HDMI ARC' }] }
       ]
@@ -94,8 +95,11 @@ settingsBar.init({
 var st = null;
 settingsBar.state(function (r) { st = r; });
 assert.ok(st && st.ok);
-assert.deepEqual(st.rows.map(function (r) { return r.id; }), ['pictureMode', 'backlight', 'energySaving', 'soundOutput']);
+assert.deepEqual(st.rows.map(function (r) { return r.id; }), ['pictureMode', 'backlight', 'energySaving', 'eyeComfortMode', 'soundOutput']);
 assert.strictEqual(st.rows[1].step, 5);
+assert.strictEqual(st.rows[3].type, 'choice');
+assert.strictEqual(st.rows[3].value, false);
+assert.strictEqual(st.rows[3].choices.length, 2);
 assert.strictEqual(st.context, 'Apple TV · HDR');
 assert.strictEqual(st.sleepTimer.value, '30');
 assert.strictEqual(st.sleepTimer.values.indexOf('15'), -1, 'LG rejects 15 min sleep timer');
@@ -111,9 +115,12 @@ settingsBar.act({ id: 'pictureMode', value: 'filmMaker' }, function (r) { res = 
 assert.strictEqual(res.ok, true);
 settingsBar.act({ id: 'backlight', value: 75 }, function (r) { res = r; });
 assert.strictEqual(res.ok, true);
+settingsBar.act({ id: 'eyeComfortMode', value: true }, function (r) { res = r; });
+assert.strictEqual(res.ok, true);
 assert.deepEqual(lgsCalls, [
   { id: 'pictureMode', value: 'filmMaker' },
-  { id: 'backlight', value: 75 }
+  { id: 'backlight', value: 75 },
+  { id: 'eyeComfortMode', value: true }
 ]);
 
 settingsBar.act({ id: 'sleepTimer', value: '60' }, function (r) { res = r; });
