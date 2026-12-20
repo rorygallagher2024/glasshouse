@@ -5281,5 +5281,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Skanna för att finjustera hemskärmar, IPTV, bild, ljud och integritet från en mobil eller dator."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Rekommenderad"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG:s standard"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Rena överlägg, integritetskontroller, egna skärmsläckare, IPTV och Home Assistant för din TV."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Rena överlägg, integritetskontroller, egna skärmsläckare, IPTV och Home Assistant för din TV."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Musikmottagare (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Låter Music Assistant, Home Assistant och DLNA-appar spela ljud på TV:n med en OLED-säker vy. Väcker kompatibla TV-apparater ur viloläge när Alltid ansluten är aktiverat."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA-musikmottagare"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Av. Slå på för att göra TV:n synlig i nätverket."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Spelarnamn"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Namn som visas i Music Assistant och andra DLNA-kontroller."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Spelar: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Pausad: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Redo som {name} på {ip}. Synlig i Music Assistant och DLNA-appar."}
 }

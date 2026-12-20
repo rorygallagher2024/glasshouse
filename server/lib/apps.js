@@ -147,6 +147,7 @@ var PROTECTED_APP_IDS = {
   'com.tvweb.inputbar': true,
   'com.tvweb.ask': true,
   'com.tvweb.hacamera': true,
+  'com.tvweb.dlna': true,
   'com.tvweb.habar': true,
   'com.tvweb.settingsbar': true,
   'com.tvweb.iptv': true,

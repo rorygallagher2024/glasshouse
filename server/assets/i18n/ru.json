@@ -5250,5 +5250,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Отсканируйте для настройки лаунчеров, IPTV, изображения, звука и приватности с телефона или компьютера."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Рекомендуемый"},
  "setup.summary.stock": {"from": "LG defaults", "text": "По умолчанию LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Удобные панели, приватность, свои заставки, IPTV и Home Assistant для вашего телевизора."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Удобные панели, приватность, свои заставки, IPTV и Home Assistant для вашего телевизора."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Музыкальный приёмник (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Позволяет Music Assistant, Home Assistant и DLNA-приложениям воспроизводить звук на телевизоре с безопасным для OLED экраном. Пробуждает поддерживаемые телевизоры из режима ожидания при включённой постоянной связи."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA-приёмник музыки"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Выключен. Включите, чтобы телевизор стал виден в сети."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Имя плеера"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Имя, отображаемое в Music Assistant и других контроллерах DLNA."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Воспроизведение: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Пауза: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Готов как {name} на {ip}. Виден в Music Assistant и приложениях DLNA."}
 }

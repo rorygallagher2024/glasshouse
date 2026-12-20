@@ -144,6 +144,8 @@ var inputBannerModule = null;
 var askModule = null;
 /** @type {typeof import('./hacamera')} */
 var haCameraModule = null;
+/** @type {typeof import('./dlna-renderer') | null} */
+var dlnaRendererModule = null;
 /** @type {typeof import('./updater')} */
 var updaterModule = null;
 /** @type {typeof import('./logs')} */
@@ -2223,6 +2225,10 @@ function handleRequest(req, res) {
   var readOnly = false;
   /** @type {any} */ (res).glasshouseLang = say.langOf(req);
 
+  if (pathname.indexOf('/dlna/') === 0 && dlnaRendererModule) {
+    if (dlnaRendererModule.handleHttp(pathname, req, res)) return;
+  }
+
   if (pathname === '/' || pathname === '/index.html') {
     if (UI_HTML || UI_HTML_GZ) {
       var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
@@ -3978,6 +3984,42 @@ function handleRequest(req, res) {
     });
   }
 
+  // DLNA MediaRenderer (lib/dlna-renderer.js): player endpoints are TV-only;
+  // status and config are for the Audio tab.
+  if (pathname.indexOf('/api/dlna/') === 0 && dlnaRendererModule) {
+    if (pathname === '/api/dlna/player') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+      return send(res, 200, JSON.stringify(dlnaRendererModule.playerState()));
+    }
+    if (pathname === '/api/dlna/art') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+      return dlnaRendererModule.proxyArt(req, res);
+    }
+    if (pathname === '/api/dlna/report' && req.method === 'POST') {
+      if (!fromTV(req)) return send(res, 403, JSON.stringify({ ok: false, error: 'only from the TV' }));
+      return readJsonBody(req, res, function (body) {
+        send(res, 200, JSON.stringify(dlnaRendererModule.report(body)));
+      });
+    }
+    if (pathname === '/api/dlna/status') {
+      if (!authed(u.query, req) && !fromTV(req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+      return send(res, 200, JSON.stringify({ ok: true, status: dlnaRendererModule.status(), writable: !!config.allowControl }));
+    }
+    if (pathname === '/api/dlna/config' && req.method === 'POST') {
+      if (!authed(u.query, req) && !fromTV(req)) return send(res, 401, JSON.stringify({ ok: false, error: 'unauthorized' }));
+      if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: 'control disabled' }));
+      var dorigin = req.headers.origin;
+      if (dorigin && String(dorigin).replace(/^https?:\/\//, '') !== String(req.headers.host || '')) {
+        return send(res, 403, JSON.stringify({ ok: false, error: 'cross-origin request refused' }));
+      }
+      return readJsonBody(req, res, function (body) {
+        dlnaRendererModule.configure(body || {}, function (st) {
+          send(res, 200, JSON.stringify({ ok: true, status: st }));
+        });
+      });
+    }
+  }
+
   // The camera app (lib/hacamera.js), only from the TV and only with the
   // card's token. The stream is Home Assistant's, asked for with the token
   // in config.json, which the page never sees.
@@ -4460,6 +4502,7 @@ function init(opts) {
   if (opts.inputBanner) inputBannerModule = opts.inputBanner;
   if (opts.ask) askModule = opts.ask;
   if (opts.haCamera) haCameraModule = opts.haCamera;
+  if (opts.dlnaRenderer) dlnaRendererModule = opts.dlnaRenderer;
   if (opts.updater) updaterModule = opts.updater;
   if (opts.logs) logsModule = opts.logs;
   debugConfigured = !!opts.debugConfigured;

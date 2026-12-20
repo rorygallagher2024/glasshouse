@@ -5224,5 +5224,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Başlatıcıları, IPTV’yi, görüntüyü, sesi ve gizliliği telefon veya bilgisayardan ince ayarlamak için tarayın."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Önerilen"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG varsayılanları"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "TV’niz için sade katmanlar, gizlilik kontrolleri, özel ekran koruyucular, IPTV ve Home Assistant."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "TV’niz için sade katmanlar, gizlilik kontrolleri, özel ekran koruyucular, IPTV ve Home Assistant."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Müzik alıcısı (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Music Assistant, Home Assistant ve DLNA uygulamalarının OLED güvenli ekranla TV’de ses çalmasını sağlar. Her zaman bağlı açıkken desteklenen TV’leri beklemeden uyandırır."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA müzik alıcısı"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Kapalı. TV’nin ağınızda görünmesi için açın."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Oynatıcı adı"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Music Assistant ve diğer DLNA denetleyicilerinde görünen ad."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Çalıyor: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Duraklatıldı: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "{ip} üzerinde {name} olarak hazır. Music Assistant ve DLNA uygulamalarında görünür."}
 }

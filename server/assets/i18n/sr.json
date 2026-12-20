@@ -20344,5 +20344,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Skenirajte da podesite pokretače, IPTV, sliku, zvuk i privatnost sa telefona ili računara."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Preporučeno"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG podrazumevano"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čiste trake, kontrola privatnosti, prilagođeni čuvari ekrana, IPTV i Home Assistant za vaš TV."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čiste trake, kontrola privatnosti, prilagođeni čuvari ekrana, IPTV i Home Assistant za vaš TV."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Музички пријемник (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Омогућава апликацијама Music Assistant, Home Assistant и DLNA да пуштају звук на телевизору са OLED-безбедним екраном. Буди подржане телевизоре из стања приправности када је укључена стална веза."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA музички пријемник"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Искључено. Укључите да би телевизор био видљив на мрежи."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Назив плејера"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Назив приказан у апликацији Music Assistant и другим DLNA контролерима."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Репродукује се: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Паузирано: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Спремно као {name} на {ip}. Видљиво у Music Assistant и DLNA апликацијама."}
 }

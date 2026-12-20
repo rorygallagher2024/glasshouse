@@ -5117,5 +5117,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "امسح الرمز لضبط الواجهات وIPTV والصورة والصوت والخصوصية من هاتف أو حاسوب."},
  "setup.summary.recommended": {"from": "Recommended", "text": "موصى به"},
  "setup.summary.stock": {"from": "LG defaults", "text": "إعدادات LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "أشرطة أنيقة وتحكم بالخصوصية وشاشات توقف مخصصة وIPTV وHome Assistant لتلفازك."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "أشرطة أنيقة وتحكم بالخصوصية وشاشات توقف مخصصة وIPTV وHome Assistant لتلفازك."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "مستقبل الموسيقى (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "يتيح لتطبيقات Music Assistant وHome Assistant وDLNA تشغيل الصوت على التلفاز مع شاشة عرض آمنة لـ OLED. يوقظ أجهزة التلفاز المدعومة من وضع الاستعداد عند تفعيل الاتصال الدائم."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "مستقبل موسيقى DLNA"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "متوقف. قم بتشغيله لجعل التلفاز قابلاً للاكتشاف على شبكتك."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "اسم المشغل"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "الاسم الظاهر في Music Assistant ووحدات تحكم DLNA الأخرى."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "قيد التشغيل: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "متوقف مؤقتاً: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "جاهز باسم {name} على {ip}. قابل للاكتشاف في Music Assistant وتطبيقات DLNA."}
 }

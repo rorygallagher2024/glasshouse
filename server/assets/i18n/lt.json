@@ -5272,5 +5272,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Nuskaitykite, kad suderintumėte paleidiklius, IPTV, vaizdą, garsą ir privatumą iš telefono ar kompiuterio."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Rekomenduojama"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG numatytieji"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Tvarkingos perdangos, privatumo valdymas, tinkintos ekrano užsklandos, IPTV ir Home Assistant jūsų televizoriui."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Tvarkingos perdangos, privatumo valdymas, tinkintos ekrano užsklandos, IPTV ir Home Assistant jūsų televizoriui."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Muzikos imtuvas (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Leidžia Music Assistant, Home Assistant ir DLNA programoms leisti garsą televizoriuje su OLED saugiu ekranu. Pažadina palaikomus televizorius iš budėjimo režimo, kai įjungtas nuolatinis ryšys."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA muzikos imtuvas"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Išjungta. Įjunkite, kad televizorius būtų matomas tinkle."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Grotuvo pavadinimas"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Pavadinimas, rodomas Music Assistant ir kituose DLNA valdikliuose."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Grojama: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Pristabdyta: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Paruošta kaip {name} adresu {ip}. Matoma Music Assistant ir DLNA programose."}
 }

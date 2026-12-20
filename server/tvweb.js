@@ -77,6 +77,7 @@ var volumeOverlay = require('./lib/volumeoverlay');
 var inputBar = require('./lib/inputbar');
 var askQuestion = require('./lib/ask');
 var haCamera = require('./lib/hacamera');
+var dlnaRenderer = require('./lib/dlna-renderer');
 var updateAsk = require('./lib/updateask');
 var inputBanner = require('./lib/inputbanner');
 var compat = require('./lib/compat');
@@ -891,6 +892,44 @@ haCamera.init({
   }
 });
 
+dlnaRenderer.init({
+  config: CONFIG.dlnaRenderer || {},
+  luna: luna,
+  tvApp: function (action, cb) { tvApp(action, cb, 'dlna-app'); },
+  saveConfig: function (next) {
+    CONFIG.dlnaRenderer = next;
+    try {
+      var raw = readJson(CONFIG_FILE, {}) || {};
+      raw.dlnaRenderer = next;
+      writeJsonAtomic(CONFIG_FILE, raw, parseInt('600', 8));
+    } catch (e) {}
+  },
+  getPort: function () { return CONFIG.port || 8080; },
+  getDefaultName: function () {
+    var m = (compatTv && compatTv().model) || '';
+    return m && m !== 'webOS TV' ? ('Glasshouse (' + m + ')') : 'Glasshouse TV';
+  },
+  getVolume: function (cb) {
+    var snap = liveState ? liveState.state.snapshot() : {};
+    var vol = snap.audio && typeof snap.audio.volume === 'number' ? snap.audio.volume : 25;
+    var muted = !!(snap.audio && snap.audio.muted);
+    cb(vol, muted);
+  },
+  setVolume: function (vol, cb) {
+    controls.doControl('volume', vol, function () { if (cb) cb(true); });
+  },
+  setMute: function (muted, cb) {
+    controls.doControl('mute', !!muted, function () { if (cb) cb(true); });
+  },
+  isStandby: function () {
+    var snap = liveState ? liveState.state.snapshot() : {};
+    return !!(snap.power && snap.power.systemOn === false);
+  },
+  wake: function (cb) {
+    controls.doControl('powerOn', true, function () { if (cb) cb(true); });
+  }
+});
+
 inputBar.init({
   luna: luna,
   webosVersion: telemetry.detectWebosVersion(),
@@ -1531,6 +1570,7 @@ routes.init({
   inputBanner: inputBanner,
   ask: askQuestion,
   haCamera: haCamera,
+  dlnaRenderer: dlnaRenderer,
   audio: audioCapabilities,
   btAudio: btAudio,
   clock: clockFormat,

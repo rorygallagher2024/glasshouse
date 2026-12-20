@@ -25,6 +25,14 @@ and balance apply to the TV speakers only. Pass Through and Bitstream request
 encoded audio; PCM requests decoded audio. As in LG's menu, only the input on
 screen can have its audio format changed.
 
+## Music receiver (DLNA)
+
+Off by default. Turn on **DLNA music receiver** to advertise the TV on the local network as a UPnP/DLNA MediaRenderer so Music Assistant, Home Assistant, and DLNA apps can play audio directly to the TV.
+
+While audio plays, Glasshouse opens a dedicated OLED-safe Now playing view (`com.tvweb.dlna`, installed only when the receiver is enabled and closed when idle) showing album art or the clock and date, the current track and artist, a progress bar, and the audio format on pure black. Volume and mute sync directly with the TV. On TVs that stay connected in Active Standby (webOS 5 and later with Always-on enabled), pressing Play in Music Assistant wakes the TV automatically before starting playback.
+
+Use **Player name** to set the name shown in Music Assistant and other DLNA controllers (defaults to `Glasshouse (<model>)`).
+
 ## Bluetooth audio
 
 ![Bluetooth audio on a B8: a paired pair of headphones, with Find devices, Connect and Remove](../screenshots/audio-bluetooth.png)

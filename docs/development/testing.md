@@ -194,6 +194,11 @@ and a failed named read leaves the category's values.
 Bluetooth. `test-names.js` checks its label and `test-ha.js` checks that the
 one Bluetooth choice still sends the setting key `bt_soundbar`.
 
+`test-dlna-renderer.js` checks DIDL-Lite metadata and duration parsing,
+UPnP device and SCPD XML responses, AVTransport and RenderingControl SOAP
+actions, standby wake on Play, NextURI auto-advance, and 404 gating when
+the receiver is disabled.
+
 The TV dashboard check adjusts two picture sliders before the first write
 answers. Both changes must be sent, including when the first write is refused
 or its connection fails. With no picture settings offered, neither dashboard

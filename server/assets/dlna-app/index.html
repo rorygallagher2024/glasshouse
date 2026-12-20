@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Glasshouse Music</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;color:#ece7df;overflow:hidden;font-family:sans-serif;cursor:none}
+</style>
+</head>
+<body>
+<script>
+/*
+ * Standalone Glasshouse DLNA music player wrapper (com.tvweb.dlna): opens the
+ * OLED-safe Now Playing view from the local Glasshouse server and stays closed
+ * when nothing is playing. Strict ES5: the TV's own browser runs it.
+ */
+(function () {
+  var PORT = 8080;                // tvweb:port
+  var BASE = 'http://localhost:' + PORT;
+  var tries = 0;
+  var done = false;
+
+  function openView() {
+    if (done) return;
+    done = true;
+    location.replace(BASE + '/assets/dlna.html?t=' + Date.now());
+  }
+
+  function probe() {
+    if (done) return;
+    tries++;
+    var x = new XMLHttpRequest();
+    x.open('GET', BASE + '/api/dlna/player?t=' + Date.now(), true);
+    x.timeout = 2000;
+    x.onload = function () {
+      if (x.status >= 200 && x.status < 400) openView();
+      else if (tries < 15) setTimeout(probe, 400);
+      else window.close();
+    };
+    x.onerror = x.ontimeout = function () {
+      if (tries < 15) setTimeout(probe, 400);
+      else window.close();
+    };
+    x.send();
+  }
+
+  probe();
+})();
+</script>
+</body>
+</html>

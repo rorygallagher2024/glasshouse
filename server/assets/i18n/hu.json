@@ -5271,5 +5271,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Olvasd be indítók, IPTV, kép, hang és adatvédelem finomhangolásához telefonról vagy számítógépről."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Ajánlott"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG alapértelmezett"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Letisztult sávok, adatvédelem, egyedi képernyővédők, IPTV és Home Assistant a tévédhez."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Letisztult sávok, adatvédelem, egyedi képernyővédők, IPTV és Home Assistant a tévédhez."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Zenevevő (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Lehetővé teszi, hogy a Music Assistant, a Home Assistant és DLNA-alkalmazások hangot játsszanak le a tévén OLED-kímélő képernyővel. Felébreszti a támogatott tévéket készenlétből, ha a Folyamatos kapcsolat be van kapcsolva."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA zenevevő"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Kikapcsolva. Kapcsold be, hogy a tévé látható legyen a hálózaton."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Lejátszó neve"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "A Music Assistantban és más DLNA-vezérlőkben megjelenő név."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Lejátszás: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Szüneteltetve: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Készen áll {name} néven ({ip}). Felfedezhető a Music Assistantban és DLNA-alkalmazásokban."}
 }

@@ -5111,5 +5111,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Quét để tinh chỉnh trình khởi chạy, IPTV, hình ảnh, âm thanh và quyền riêng tư từ điện thoại hoặc máy tính."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Đề xuất"},
  "setup.summary.stock": {"from": "LG defaults", "text": "Mặc định LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Thanh nổi gọn gàng, kiểm soát quyền riêng tư, trình bảo vệ màn hình tùy chỉnh, IPTV và Home Assistant cho TV của bạn."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Thanh nổi gọn gàng, kiểm soát quyền riêng tư, trình bảo vệ màn hình tùy chỉnh, IPTV và Home Assistant cho TV của bạn."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Bộ nhận nhạc (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Cho phép Music Assistant, Home Assistant và các ứng dụng DLNA phát âm thanh lên TV với màn hình an toàn cho OLED. Tự đánh thức các TV hỗ trợ từ chế độ chờ khi bật Luôn kết nối."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "Bộ nhận nhạc DLNA"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Tắt. Bật để TV hiển thị trong mạng của bạn."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Tên trình phát"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Tên hiển thị trong Music Assistant và các trình điều khiển DLNA khác."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Đang phát: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Tạm dừng: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Sẵn sàng với tên {name} tại {ip}. Hiển thị trong Music Assistant và ứng dụng DLNA."}
 }

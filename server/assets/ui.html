@@ -796,6 +796,33 @@
   <div id="audio-settings" data-reload="loadAudio" aria-busy="true"></div>
   <div class="prot-table" id="audio-output-preference" hidden></div>
 
+  <div id="audio-dlna">
+    <div class="pv-sec adv-sec" data-t="audio.dlna.title">Music receiver (DLNA)</div>
+    <div class="pv-sub" data-t="audio.dlna.desc">Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.</div>
+    <div class="prot-table">
+      <div class="prot-row">
+        <div class="prot-main">
+          <div class="prot-title" data-t="audio.dlna.enableTitle">DLNA music receiver</div>
+          <div class="prot-desc" id="audio-dlna-status" data-t="audio.dlna.off">Off. Turn on to make the TV discoverable on your network.</div>
+        </div>
+        <div class="prot-status">
+          <button type="button" class="pill pill-toggle idle" id="audio-dlna-toggle" aria-pressed="false" onclick="audioDlnaToggle()" data-t="common.off">Off</button>
+        </div>
+      </div>
+      <div class="prot-row" id="audio-dlna-name-row" hidden>
+        <div class="prot-main">
+          <div class="prot-title" data-t="audio.dlna.nameTitle">Player name</div>
+          <div class="prot-desc" data-t="audio.dlna.nameDesc">Name shown in Music Assistant and other DLNA controllers.</div>
+        </div>
+        <div class="prot-status" style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="audio-dlna-name" maxlength="60" style="width:200px" aria-label="Player name" data-t-aria-label="audio.dlna.nameTitle">
+          <button type="button" class="pill idle" id="audio-dlna-save" onclick="audioDlnaSaveName()" data-t="common.save">Save</button>
+        </div>
+      </div>
+    </div>
+    <div class="err-note audio-error" id="audio-dlna-error" role="alert" hidden></div>
+  </div>
+
   <div id="audio-bt" hidden>
     <div class="pv-sec adv-sec" data-t="audio.bt.title">Bluetooth audio</div>
     <div class="audio-head">

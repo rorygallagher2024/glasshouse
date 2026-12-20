@@ -5224,5 +5224,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Naskenujte pro doladění launcherů, IPTV, obrazu, zvuku a soukromí z telefonu nebo počítače."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Doporučené"},
  "setup.summary.stock": {"from": "LG defaults", "text": "Výchozí LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čisté překryvné lišty, ochrana soukromí, vlastní spořiče, IPTV a Home Assistant pro vaši televizi."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Čisté překryvné lišty, ochrana soukromí, vlastní spořiče, IPTV a Home Assistant pro vaši televizi."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Hudební přijímač (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Umožňuje aplikacím Music Assistant, Home Assistant a DLNA přehrávat zvuk v televizi na obrazovce šetrné k OLED. Podporované televize probudí z pohotovostního režimu při zapnutém trvalém připojení."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "Hudební přijímač DLNA"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Vypnuto. Zapněte, aby byla televize viditelná ve vaší síti."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Název přehrávače"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Název zobrazený v Music Assistant a dalších ovladačích DLNA."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Přehrává se: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Pozastaveno: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Připraveno jako {name} na {ip}. Viditelné v Music Assistant a aplikacích DLNA."}
 }

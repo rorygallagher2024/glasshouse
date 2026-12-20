@@ -5247,5 +5247,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Skannaa säätääksesi käynnistimiä, IPTV:tä, kuvaa, ääntä ja yksityisyyttä puhelimella tai tietokoneella."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Suositeltu"},
  "setup.summary.stock": {"from": "LG defaults", "text": "LG:n oletukset"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Selkeät peitepalkit, yksityisyysasetukset, omat näytönsäästäjät, IPTV ja Home Assistant televisioosi."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Selkeät peitepalkit, yksityisyysasetukset, omat näytönsäästäjät, IPTV ja Home Assistant televisioosi."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Musiikkivastaanotin (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Antaa Music Assistantin, Home Assistantin ja DLNA-sovellusten toistaa ääntä televisiossa OLED-turvallisella näytöllä. Herättää tuetut televisiot valmiustilasta, kun Aina päällä on käytössä."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "DLNA-musiikkivastaanotin"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Pois päältä. Ota käyttöön, jotta televisio näkyy verkossasi."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Soittimen nimi"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Nimi, joka näkyy Music Assistantissa ja muissa DLNA-ohjaimissa."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Toistetaan: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Tauolla: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Valmis nimellä {name} osoitteessa {ip}. Löytyy Music Assistantista ja DLNA-sovelluksista."}
 }

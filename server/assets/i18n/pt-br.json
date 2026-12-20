@@ -5117,5 +5117,14 @@
  "setup.summary.qrSub": {"from": "Scan to fine-tune launchers, IPTV, picture, audio and privacy from a phone or computer.", "text": "Escaneie para ajustar launchers, IPTV, imagem, som e privacidade pelo celular ou computador."},
  "setup.summary.recommended": {"from": "Recommended", "text": "Recomendado"},
  "setup.summary.stock": {"from": "LG defaults", "text": "Padrão da LG"},
- "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Barras limpas, controles de privacidade, protetores de tela personalizados, IPTV e Home Assistant para sua TV."}
+ "setup.welcome.modern": {"from": "Clean overlays, privacy controls, custom screen savers, IPTV and Home Assistant for your TV.", "text": "Barras limpas, controles de privacidade, protetores de tela personalizados, IPTV e Home Assistant para sua TV."},
+  "audio.dlna.title": {"from": "Music receiver (DLNA)", "text": "Receptor de música (DLNA)"},
+  "audio.dlna.desc": {"from": "Lets Music Assistant, Home Assistant, and DLNA apps play audio on the TV with an OLED-safe Now playing screen. Wakes supported TVs from standby when Always-on is enabled.", "text": "Permite que o Music Assistant, o Home Assistant e aplicativos DLNA reproduzam áudio na TV com uma tela segura para OLED. Desperta TVs compatíveis em espera quando Sempre conectado está ativado."},
+  "audio.dlna.enableTitle": {"from": "DLNA music receiver", "text": "Receptor de música DLNA"},
+  "audio.dlna.off": {"from": "Off. Turn on to make the TV discoverable on your network.", "text": "Desligado. Ative para tornar a TV visível na sua rede."},
+  "audio.dlna.nameTitle": {"from": "Player name", "text": "Nome do reprodutor"},
+  "audio.dlna.nameDesc": {"from": "Name shown in Music Assistant and other DLNA controllers.", "text": "Nome exibido no Music Assistant e em outros controladores DLNA."},
+  "audio.dlna.playing": {"from": "Playing: {track}", "text": "Reproduzindo: {track}"},
+  "audio.dlna.paused": {"from": "Paused: {track}", "text": "Pausado: {track}"},
+  "audio.dlna.ready": {"from": "Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.", "text": "Pronto como {name} em {ip}. Visível no Music Assistant e em aplicativos DLNA."}
 }

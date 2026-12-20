@@ -168,7 +168,8 @@ async function loadAudio(fromPoll) {
     // diagnostics. Some TVs let the ARC read reach its timeout in standby.
     await Promise.all([
       loadAudioSettings(revision, fromPoll === true),
-      fromPoll === true ? null : loadAudioBluetooth()
+      fromPoll === true ? null : loadAudioBluetooth(),
+      loadAudioDlna()
     ]);
     if (revision !== audioRevision || activeTab !== 'audio') return;
     const st = await audioRequest();
@@ -458,4 +459,84 @@ async function audioOverride() {
     renderAudio();
   } catch (e) { audioError(e.message); }
   finally { audioChanging = false; renderAudioOverride(); loadAudio(true); }
+}
+
+let audioDlnaState = null;
+let audioDlnaWritable = true;
+let audioDlnaBusy = false;
+
+function renderAudioDlna() {
+  const st = audioDlnaState;
+  const btn = q('audio-dlna-toggle');
+  const statusEl = q('audio-dlna-status');
+  const nameRow = q('audio-dlna-name-row');
+  const nameInput = q('audio-dlna-name');
+  const saveBtn = q('audio-dlna-save');
+  if (!st || !btn) return;
+  const on = !!st.enabled;
+  btn.disabled = audioDlnaBusy || !audioDlnaWritable;
+  btn.setAttribute('aria-pressed', String(on));
+  btn.className = 'pill pill-toggle ' + (on ? 'good' : 'idle');
+  btn.textContent = audioDlnaBusy ? t('audio.changing', 'Changing…') : (on ? t('common.on', 'On') : t('common.off', 'Off'));
+  nameRow.hidden = !on;
+  if (nameInput && document.activeElement !== nameInput) {
+    nameInput.value = st.customName || '';
+    nameInput.placeholder = st.defaultName || 'Glasshouse TV';
+  }
+  if (saveBtn) saveBtn.disabled = audioDlnaBusy || !audioDlnaWritable;
+  if (!on) {
+    statusEl.textContent = t('audio.dlna.off', 'Off. Turn on to make the TV discoverable on your network.');
+  } else if (st.state === 'PLAYING' && (st.title || st.artist)) {
+    const label = [st.artist, st.title].filter(Boolean).join(' - ');
+    statusEl.textContent = t('audio.dlna.playing', 'Playing: {track}', { track: label });
+  } else if (st.state === 'PAUSED_PLAYBACK' && (st.title || st.artist)) {
+    const label = [st.artist, st.title].filter(Boolean).join(' - ');
+    statusEl.textContent = t('audio.dlna.paused', 'Paused: {track}', { track: label });
+  } else {
+    statusEl.textContent = t('audio.dlna.ready', 'Ready as {name} on {ip}. Discoverable in Music Assistant and DLNA apps.', {
+      name: st.name || 'Glasshouse TV', ip: st.ip || ''
+    });
+  }
+}
+
+async function loadAudioDlna() {
+  try {
+    const res = await fetch(api('/api/dlna/status'), { cache: 'no-store' });
+    const r = await res.json();
+    if (!res.ok || !r || !r.ok) return;
+    audioDlnaState = r.status;
+    audioDlnaWritable = r.writable !== false;
+    renderAudioDlna();
+    showAudioError('audio-dlna-error', t('audio.dlna.title', 'Music receiver (DLNA)'), '');
+  } catch (e) {}
+}
+
+async function audioDlnaUpdate(body) {
+  audioDlnaBusy = true;
+  renderAudioDlna();
+  showAudioError('audio-dlna-error', t('audio.dlna.title', 'Music receiver (DLNA)'), '');
+  try {
+    const res = await fetch(api('/api/dlna/config'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    });
+    const r = await res.json();
+    if (!res.ok || !r || !r.ok) throw new Error((r && r.error) || t('common.unknownError', 'unknown error'));
+    audioDlnaState = r.status;
+  } catch (e) {
+    showAudioError('audio-dlna-error', t('audio.dlna.title', 'Music receiver (DLNA)'), e.message);
+  } finally {
+    audioDlnaBusy = false;
+    renderAudioDlna();
+  }
+}
+
+function audioDlnaToggle() {
+  if (!audioDlnaState || audioDlnaBusy) return;
+  audioDlnaUpdate({ enabled: !audioDlnaState.enabled });
+}
+
+function audioDlnaSaveName() {
+  if (!audioDlnaState || audioDlnaBusy) return;
+  const input = q('audio-dlna-name');
+  audioDlnaUpdate({ name: input ? input.value.trim() : '' });
 }

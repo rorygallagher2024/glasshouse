@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920,initial-scale=1,user-scalable=no">
+<title>Glasshouse Music</title>
+<style>
+@font-face{font-family:'Outfit';font-weight:300;src:url('/assets/fonts/Outfit-Light.ttf') format('truetype')}
+@font-face{font-family:'Outfit';font-weight:400;src:url('/assets/fonts/Outfit-Regular.ttf') format('truetype')}
+@font-face{font-family:'Manrope';font-weight:400;src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype')}
+@font-face{font-family:'Manrope';font-weight:500;src:url('/assets/fonts/Manrope-Regular.ttf') format('truetype')}
+@font-face{font-family:'Manrope';font-weight:600;src:url('/assets/fonts/Manrope-SemiBold.ttf') format('truetype')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;background:#000;color:#ece7df;overflow:hidden;
+  font-family:'Manrope',sans-serif;-webkit-font-smoothing:antialiased;cursor:none}
+#aud{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+#stage{position:absolute;left:50%;top:50%;width:1240px;margin:-185px 0 0 -620px;
+  display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;
+  -webkit-transition:-webkit-transform 75s ease-in-out;transition:transform 75s ease-in-out}
+#left{-webkit-flex:0 0 auto;flex:0 0 auto;min-width:360px;padding-right:56px;text-align:right}
+#artWrap{display:none;margin-left:auto;width:264px;text-align:center}
+#stage.has-art #artWrap{display:block}
+#stage.has-art #bigTime{display:none}
+#art{display:block;width:264px;height:264px;border-radius:14px;object-fit:cover;background:#111;
+  box-shadow:0 16px 48px rgba(0,0,0,.7)}
+#smallTime{margin-top:20px;display:-webkit-flex;display:flex;-webkit-align-items:baseline;align-items:baseline;
+  -webkit-justify-content:center;justify-content:center}
+#smallClock{font-family:'Outfit',sans-serif;font-weight:300;font-size:36px;line-height:1;letter-spacing:-1px;
+  font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum";color:#ece7df}
+#smallDate{margin-left:14px;font-size:18px;color:#a39d93;white-space:nowrap}
+#bigClock{font-family:'Outfit',sans-serif;font-weight:300;font-size:144px;line-height:.88;letter-spacing:-4px;
+  font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum";color:#ece7df;white-space:nowrap}
+#bigDate{margin-top:18px;font-size:24px;line-height:1.25;color:#a39d93;white-space:nowrap}
+#rule{-webkit-flex:0 0 auto;flex:0 0 auto;width:1px;-webkit-align-self:stretch;align-self:stretch;min-height:200px;
+  background:-webkit-linear-gradient(top,rgba(236,231,223,0) 0%,rgba(236,231,223,.18) 20%,rgba(236,231,223,.18) 80%,rgba(236,231,223,0) 100%);
+  background:linear-gradient(180deg,rgba(236,231,223,0) 0%,rgba(236,231,223,.18) 20%,rgba(236,231,223,.18) 80%,rgba(236,231,223,0) 100%)}
+#right{-webkit-flex:1 1 auto;flex:1 1 auto;min-width:0;padding-left:56px;text-align:left}
+#eyebrow{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;min-height:28px}
+#eq{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:flex-end;align-items:flex-end;height:16px;margin-right:16px;-webkit-flex:0 0 auto;flex:0 0 auto}
+#eq i{display:block;width:3px;height:16px;margin-right:3px;border-radius:2px;background:#e9ad55;
+  -webkit-transform-origin:50% 100%;transform-origin:50% 100%;
+  -webkit-animation:dlnaEq 1.3s ease-in-out infinite;animation:dlnaEq 1.3s ease-in-out infinite}
+#eq i:nth-child(2){-webkit-animation-delay:-.45s;animation-delay:-.45s;-webkit-animation-duration:1.05s;animation-duration:1.05s}
+#eq i:nth-child(3){margin-right:0;-webkit-animation-delay:-.85s;animation-delay:-.85s;-webkit-animation-duration:1.5s;animation-duration:1.5s}
+#stage.paused #eq i{-webkit-animation-play-state:paused;animation-play-state:paused;opacity:.45}
+@-webkit-keyframes dlnaEq{0%,100%{-webkit-transform:scaleY(.28)}50%{-webkit-transform:scaleY(1)}}
+@keyframes dlnaEq{0%,100%{transform:scaleY(.28)}50%{transform:scaleY(1)}}
+#album{font-size:23px;line-height:1.25;font-weight:500;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#title{margin-top:16px;font-family:'Outfit',sans-serif;font-weight:400;font-size:48px;line-height:1.14;letter-spacing:-.01em;color:#ece7df;
+  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#artist{margin-top:10px;font-size:27px;line-height:1.3;color:#a39d93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#artist:empty{display:none}
+#progWrap{margin-top:26px;max-width:620px;display:none}
+#progWrap.on{display:block}
+#progTrack{height:3px;border-radius:2px;background:rgba(236,231,223,.15);overflow:hidden}
+#progFill{height:100%;width:0;border-radius:2px;background:#e9ad55}
+#progTimes{margin-top:10px;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between;
+  font-size:17px;font-weight:500;color:#7d776e;font-variant-numeric:tabular-nums;-webkit-font-feature-settings:"tnum";font-feature-settings:"tnum"}
+#meta{margin-top:20px;font-size:17px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6b665e;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#meta:empty{display:none}
+</style>
+</head>
+<body>
+<video id="aud" playsinline></video>
+<div id="stage">
+  <div id="left">
+    <div id="artWrap">
+      <img id="art" alt="">
+      <div id="smallTime"><span id="smallClock"></span><span id="smallDate"></span></div>
+    </div>
+    <div id="bigTime">
+      <div id="bigClock"></div>
+      <div id="bigDate"></div>
+    </div>
+  </div>
+  <div id="rule"></div>
+  <div id="right">
+    <div id="eyebrow"><span id="eq"><i></i><i></i><i></i></span><span id="album"></span></div>
+    <div id="title"></div>
+    <div id="artist"></div>
+    <div id="progWrap">
+      <div id="progTrack"><div id="progFill"></div></div>
+      <div id="progTimes"><span id="posText">0:00</span><span id="durText">0:00</span></div>
+    </div>
+    <div id="meta"></div>
+  </div>
+</div>
+<script>
+/*
+ * OLED-safe DLNA Now Playing view (lib/dlna-renderer.js).
+ * Polls /api/dlna/player, plays the active audio stream, reports live
+ * position/state back to the server, and closes cleanly when stopped.
+ * Strict ES5: runs on webOS 4+ (Chrome 38+).
+ */
+(function () {
+  var aud = document.getElementById('aud');
+  var stage = document.getElementById('stage');
+  var artImg = document.getElementById('art');
+  var bigClock = document.getElementById('bigClock');
+  var bigDate = document.getElementById('bigDate');
+  var smallClock = document.getElementById('smallClock');
+  var smallDate = document.getElementById('smallDate');
+  var albumEl = document.getElementById('album');
+  var titleEl = document.getElementById('title');
+  var artistEl = document.getElementById('artist');
+  var progWrap = document.getElementById('progWrap');
+  var progFill = document.getElementById('progFill');
+  var posText = document.getElementById('posText');
+  var durText = document.getElementById('durText');
+  var metaEl = document.getElementById('meta');
+
+  var curSeq = -1;
+  var curCmdSeq = -1;
+  var curSeekSeq = 0;
+  var curState = 'STOPPED';
+  var curDuration = 0;
+  var curCodec = '';
+  var curName = 'Glasshouse Music';
+  var stoppedSince = 0;
+  var roamPos = null;
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function fmtTime(secs) {
+    var s = Math.max(0, Math.floor(Number(secs) || 0));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var r = s % 60;
+    return h > 0 ? (h + ':' + pad(m) + ':' + pad(r)) : (m + ':' + pad(r));
+  }
+
+  function updateClock() {
+    var d = new Date();
+    var hm = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    bigClock.textContent = hm;
+    smallClock.textContent = hm;
+    var dateStr = '';
+    try {
+      dateStr = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    } catch (e) {
+      dateStr = d.getDate() + '/' + (d.getMonth() + 1);
+    }
+    bigDate.textContent = dateStr;
+    try {
+      smallDate.textContent = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    } catch (e) {
+      smallDate.textContent = dateStr;
+    }
+    var wait = (60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 50;
+    setTimeout(updateClock, wait > 200 ? wait : 1000);
+  }
+
+  function pickSpot(prev) {
+    var x = 0, y = 0;
+    for (var i = 0; i < 8; i++) {
+      x = Math.round((Math.random() * 2 - 1) * 240);
+      y = Math.round((Math.random() * 2 - 1) * 200);
+      if (!prev) break;
+      var dx = x - prev.x, dy = y - prev.y;
+      if (dx * dx + dy * dy >= 220 * 220) break;
+    }
+    return { x: x, y: y };
+  }
+
+  function applyPos(p) {
+    var tr = 'translate(' + p.x + 'px,' + p.y + 'px)';
+    stage.style.webkitTransform = tr;
+    stage.style.transform = tr;
+  }
+
+  function startRoam() {
+    roamPos = pickSpot(null);
+    stage.style.webkitTransition = 'none';
+    stage.style.transition = 'none';
+    applyPos(roamPos);
+    void stage.offsetWidth;
+    stage.style.webkitTransition = '';
+    stage.style.transition = '';
+    function step() {
+      roamPos = pickSpot(roamPos);
+      applyPos(roamPos);
+      setTimeout(step, 75000);
+    }
+    setTimeout(step, 50);
+  }
+
+  function setStageClasses(hasArt, paused) {
+    var cls = '';
+    if (hasArt) cls += ' has-art';
+    if (paused) cls += ' paused';
+    stage.className = cls.trim();
+  }
+
+  function updateProgress() {
+    var dur = (isFinite(aud.duration) && aud.duration > 0) ? aud.duration : curDuration;
+    var pos = isFinite(aud.currentTime) ? aud.currentTime : 0;
+    if (dur > 0) {
+      progWrap.className = 'on';
+      var pct = Math.max(0, Math.min(100, (pos / dur) * 100));
+      progFill.style.width = pct.toFixed(1) + '%';
+      posText.textContent = fmtTime(pos);
+      durText.textContent = fmtTime(dur);
+    } else {
+      progWrap.className = '';
+    }
+  }
+
+  function updateMeta() {
+    var parts = [];
+    if (curCodec) parts.push(curCodec);
+    if (curState === 'PAUSED_PLAYBACK') parts.push('PAUSED');
+    metaEl.textContent = parts.join(' \u00b7 ');
+  }
+
+  function postReport(payload) {
+    var x = new XMLHttpRequest();
+    x.open('POST', '/api/dlna/report', true);
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.send(JSON.stringify(payload));
+  }
+
+  function reportNow(extra) {
+    var dur = (isFinite(aud.duration) && aud.duration > 0) ? Math.floor(aud.duration) : curDuration;
+    var pos = isFinite(aud.currentTime) ? Math.floor(aud.currentTime) : 0;
+    var p = { state: curState, position: pos, duration: dur };
+    if (extra) {
+      for (var k in extra) if (extra.hasOwnProperty(k)) p[k] = extra[k];
+    }
+    postReport(p);
+  }
+
+  artImg.onload = function () { setStageClasses(true, curState !== 'PLAYING'); };
+  artImg.onerror = function () { setStageClasses(false, curState !== 'PLAYING'); };
+
+  aud.addEventListener('playing', function () {
+    curState = 'PLAYING';
+    stoppedSince = 0;
+    setStageClasses(stage.className.indexOf('has-art') !== -1, false);
+    updateMeta();
+    reportNow();
+  });
+
+  aud.addEventListener('pause', function () {
+    if (curState === 'STOPPED') return;
+    curState = 'PAUSED_PLAYBACK';
+    setStageClasses(stage.className.indexOf('has-art') !== -1, true);
+    updateMeta();
+    reportNow();
+  });
+
+  aud.addEventListener('ended', function () {
+    curState = 'STOPPED';
+    stoppedSince = Date.now();
+    reportNow({ ended: true });
+  });
+
+  aud.addEventListener('timeupdate', updateProgress);
+
+  function applyServerState(s) {
+    if (!s || !s.enabled) return window.close();
+    curName = s.name || curName;
+    if (s.seq !== curSeq) {
+      curSeq = s.seq;
+      curDuration = s.duration || 0;
+      curCodec = s.codec || '';
+      albumEl.textContent = s.album || curName;
+      titleEl.textContent = s.title || curName;
+      artistEl.textContent = s.artist || '';
+      if (s.hasArt) {
+        artImg.src = '/api/dlna/art?seq=' + s.seq + '&t=' + Date.now();
+      } else {
+        artImg.removeAttribute('src');
+        setStageClasses(false, s.state !== 'PLAYING');
+      }
+      if (s.uri) {
+        aud.src = s.uri;
+        aud.load();
+      } else {
+        aud.removeAttribute('src');
+        aud.load();
+      }
+      updateProgress();
+      updateMeta();
+    }
+
+    if (s.seekTo !== null && s.seekSeq !== curSeekSeq) {
+      curSeekSeq = s.seekSeq;
+      try { aud.currentTime = s.seekTo; } catch (e) {}
+      reportNow({ clearSeek: true, seekSeq: s.seekSeq });
+    }
+
+    if (s.cmdSeq !== curCmdSeq) {
+      curCmdSeq = s.cmdSeq;
+      if (s.state === 'PLAYING') {
+        stoppedSince = 0;
+        curState = 'PLAYING';
+        setStageClasses(stage.className.indexOf('has-art') !== -1, false);
+        updateMeta();
+        try {
+          var pr = aud.play();
+          if (pr && pr.catch) pr.catch(function () {});
+        } catch (e) {}
+      } else if (s.state === 'PAUSED_PLAYBACK') {
+        stoppedSince = 0;
+        curState = 'PAUSED_PLAYBACK';
+        setStageClasses(stage.className.indexOf('has-art') !== -1, true);
+        updateMeta();
+        try { aud.pause(); } catch (e) {}
+      } else if (s.state === 'STOPPED') {
+        curState = 'STOPPED';
+        try { aud.pause(); aud.removeAttribute('src'); aud.load(); } catch (e) {}
+        if (!stoppedSince) stoppedSince = Date.now();
+      }
+    }
+
+    if (s.state === 'STOPPED') {
+      if (!stoppedSince) stoppedSince = Date.now();
+      // Grace period so track-to-track transitions don't flicker the window closed.
+      if (Date.now() - stoppedSince > 8000) window.close();
+    } else {
+      stoppedSince = 0;
+    }
+  }
+
+  function poll() {
+    var x = new XMLHttpRequest();
+    x.open('GET', '/api/dlna/player?t=' + Date.now(), true);
+    x.timeout = 2500;
+    x.onload = function () {
+      if (x.status === 200) {
+        try { applyServerState(JSON.parse(x.responseText)); } catch (e) {}
+      }
+    };
+    x.send();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (k === 461 || k === 8 || k === 27 || k === 413) {
+      e.preventDefault();
+      curState = 'STOPPED';
+      try { aud.pause(); } catch (err) {}
+      reportNow({ state: 'STOPPED' });
+      setTimeout(function () { window.close(); }, 120);
+    } else if (k === 13 || k === 32 || k === 415 || k === 19) {
+      e.preventDefault();
+      if (aud.paused) {
+        curState = 'PLAYING';
+        try { aud.play(); } catch (err2) {}
+      } else {
+        curState = 'PAUSED_PLAYBACK';
+        try { aud.pause(); } catch (err3) {}
+      }
+      reportNow();
+    } else if (k === 37 || k === 412) {
+      e.preventDefault();
+      try { aud.currentTime = Math.max(0, (aud.currentTime || 0) - 10); } catch (err4) {}
+      reportNow();
+    } else if (k === 39 || k === 417) {
+      e.preventDefault();
+      try { aud.currentTime = (aud.currentTime || 0) + 10; } catch (err5) {}
+      reportNow();
+    }
+  });
+
+  updateClock();
+  startRoam();
+  poll();
+  setInterval(poll, 1000);
+  setInterval(function () {
+    if (curState === 'PLAYING') reportNow();
+  }, 1000);
+})();
+</script>
+</body>
+</html>
