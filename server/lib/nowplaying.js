@@ -31,7 +31,7 @@ var FRESH_MS = 15000;
 var SAME_MS = 15000;
 var COVER_WAIT_MS = 4000;
 // How long a new song must stay playing, its position moving, before it is shown.
-var CONFIRM_MS = 4000;
+var CONFIRM_MS = 2000;
 
 var ha = null;
 var settingsFile = '';
