@@ -35,6 +35,12 @@
 var monotonicMs = require('./util').monotonicMs;
 
 var APPS = { 'com.tvweb.homebar': true, 'com.tvweb.habar': true, 'com.tvweb.settingsbar': true };
+var OVERLAY_APP = 'com.tvweb.overlay';
+var MODE_FOR = {
+  'com.tvweb.homebar': 'homebar',
+  'com.tvweb.habar': 'habar',
+  'com.tvweb.settingsbar': 'settingsbar'
+};
 // After the press: about when a page preloaded after a close is loading, and
 // past it. A press later than that would surprise.
 var RETRY_AT_MS = [700, 1500, 2500];
@@ -71,7 +77,7 @@ function own(map, app) { return Object.prototype.hasOwnProperty.call(map, app); 
 function valid(app, n) { return own(APPS, app) && typeof n === 'number' && n > 0; }
 
 function launch(app, n) {
-  if (lunaFn) lunaFn('com.webos.applicationManager/launch', { id: app, params: { glasshouse: 'bar', press: n } }, function () {});
+  if (lunaFn) lunaFn('com.webos.applicationManager/launch', { id: OVERLAY_APP, params: { glasshouse: MODE_FOR[app] || 'bar', press: n } }, function () {});
 }
 
 function schedule(app, p) {
@@ -148,6 +154,15 @@ function exited(app) {
   return true;
 }
 
+// The shared overlay app stopped running: check whichever bar was shown.
+function exitedOverlay() {
+  var any = false;
+  Object.keys(shown).forEach(function (app) {
+    if (exited(app)) any = true;
+  });
+  return any;
+}
+
 function waiting(app) {
   return own(pending, app) ? pending[app].press : null;
 }
@@ -162,6 +177,7 @@ module.exports = {
   seen: seen,
   closed: closed,
   exited: exited,
+  exitedOverlay: exitedOverlay,
   waiting: waiting,
   anyShown: anyShown
 };

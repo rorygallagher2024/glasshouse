@@ -94,6 +94,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=2">
+<script src="/assets/overlay-nav.js"></script>
 </head>
 <body>
 <div id="shade"></div>
@@ -607,6 +608,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     });
   }
   function launchInfo() {
+    if (window.GlasshouseOverlay) return window.GlasshouseOverlay.readParams();
     try { return JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || '{}') || {}; } catch (e) { return {}; }
   }
   function hidden() { return document.hidden === true || document.webkitHidden === true; }
@@ -648,6 +650,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
   document.addEventListener('webOSRelaunch', function (ev) {
     var detail = (ev && ev.detail) || {};
     if (detail.preload) return;
+    if (window.GlasshouseOverlay && window.GlasshouseOverlay.route(detail, 'habar')) return;
     var at = Date.now();
     if (detail.press) {
       if (detail.press === seenPress) {

@@ -29,7 +29,7 @@ function reopening() {
   barPress.seen('com.tvweb.homebar', 20);
   barPress.exited('com.tvweb.homebar');
   after(400, function () {
-    assert.deepEqual(launched.map(function (l) { return [l.payload.id, l.payload.params.press]; }), [['com.tvweb.homebar', 20]]);
+    assert.deepEqual(launched.map(function (l) { return [l.payload.id, l.payload.params.glasshouse, l.payload.params.press]; }), [['com.tvweb.overlay', 'homebar', 20]]);
     // Opened again and closed by the TV again: left closed.
     barPress.seen('com.tvweb.homebar', 20);
     barPress.exited('com.tvweb.homebar');
@@ -117,7 +117,7 @@ after(400, function () {
   barPress.pressed('com.tvweb.homebar', 5);
   after(150, function () {
     assert.deepEqual(launched, [{ uri: 'com.webos.applicationManager/launch',
-                                  payload: { id: 'com.tvweb.homebar', params: { glasshouse: 'bar', press: 5 } } }]);
+                                  payload: { id: 'com.tvweb.overlay', params: { glasshouse: 'homebar', press: 5 } } }]);
     after(250, function () {
       assert.strictEqual(launched.length, 3);
       assert.strictEqual(barPress.waiting('com.tvweb.homebar'), null, 'given up');
@@ -129,7 +129,8 @@ after(400, function () {
       barPress.pressed('com.tvweb.habar', 6);
       after(150, function () {
         assert.strictEqual(launched.length, 1);
-        assert.strictEqual(launched[0].payload.id, 'com.tvweb.habar');
+        assert.strictEqual(launched[0].payload.id, 'com.tvweb.overlay');
+        assert.strictEqual(launched[0].payload.params.glasshouse, 'habar');
         barPress.seen('com.tvweb.habar', 6);
         after(300, function () {
           assert.strictEqual(launched.length, 1);
