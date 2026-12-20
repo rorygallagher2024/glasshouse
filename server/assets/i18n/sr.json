@@ -3651,6 +3651,8 @@
     "text": "Promeni ulaz",
     "from": "Switch input"
   },
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Додатни водич {n}"},
+ "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Додатни водичи за канале који недостају"},
   "home.alternative": {
     "text": "Alternativni prikaz",
     "from": "Alternative View"

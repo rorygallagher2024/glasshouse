@@ -295,6 +295,14 @@ for listings every 30 minutes. If all those requests fail, it uses the full
 guide and retries the individual requests after six hours. When a channel won't play, the server reads that stream's playlist,
 and its first variant's, once an hour at most, to see whether it is protected.
 
+For a source with extra XMLTV guides, the TV reads those links in order.
+It saves them with the playlist, outside settings backups. The Now and next
+cache keeps the previous hour separately from upcoming listings and trims
+history first when space runs low. For channels
+without a playlist logo, the TV can fetch an image from an address in
+the guide. Only numeric image cache paths on the same Tvheadend server
+can receive the guide login, and those requests cannot follow redirects.
+
 With Glasshouse Home's **Weather** set to **From the internet**, the server
 connects to Open-Meteo: `geocoding-api.open-meteo.com` for each place search on
 the Home tab, and `api.open-meteo.com` for the chosen place's current weather,
