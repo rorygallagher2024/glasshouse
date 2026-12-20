@@ -3551,7 +3551,7 @@ function handleRequest(req, res) {
 
   if (pathname === '/api/local-connectivity') {
     var localCheck = localConnectivityModule;
-    if (!localCheck || !localCheck.supported) return send(res, req.method === 'GET' ? 200 : 405, '{"supported":false}');
+    if (!localCheck || !localCheck.supported) return send(res, req.method === 'GET' ? 200 : 405, JSON.stringify({ supported: false, dnsOnly: !!(localCheck && localCheck.dnsOnly) }));
     if (req.method === 'GET' && u.query.details === '1') {
       return localCheck.connectionDetails().then(function (service) {
         send(res, 200, JSON.stringify({service:service}));

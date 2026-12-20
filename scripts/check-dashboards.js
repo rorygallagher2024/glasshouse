@@ -6111,6 +6111,15 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     await page.locator('#local-check-info').filter({ hasText: 'HTTP 200' }).waitFor();
     assert.deepStrictEqual(writes.shift(), { enabled: true });
     assert(!await page.locator('#local-check-dns-warning').isVisible());
+    Object.assign(state, { last: false, network: { state: 'online', http: null, internet: true } });
+    await page.evaluate(() => loadLocalCheck());
+    assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'online without a local response is not confirmed');
+    state.last = true;
+    await page.evaluate(() => loadLocalCheck());
+    assert(/OK/.test(await page.locator('#local-check-result').innerText()), 'general internet status can confirm a local response');
+    state.network.http = false;
+    await page.evaluate(() => loadLocalCheck());
+    assert(!/OK/.test(await page.locator('#local-check-result').innerText()), 'explicit HTTP failure takes precedence');
     Object.assign(state, { ready: false, last: false, starting: true, network: { state: 'ready', http: false } });
     await page.evaluate(() => loadLocalCheck());
     const preparing = lang === 'en' ? 'Preparing simulation'
@@ -6135,6 +6144,16 @@ async function checkConnectionLanguage(browser, base, problems, lang) {
     }
     await select('tvCheckNow');
     assert.deepStrictEqual(writes.shift(), { check: true });
+    state.network = { state: 'online', http: null, internet: true };
+    state.last = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert.notStrictEqual(await page.evaluate(() => tvCheckRows()[1].cls), 'st good');
+    state.last = true;
+    await page.evaluate(() => refreshTvCheck());
+    assert.strictEqual(await page.evaluate(() => tvCheckRows()[1].cls), 'st good');
+    state.network.http = false;
+    await page.evaluate(() => refreshTvCheck());
+    assert.notStrictEqual(await page.evaluate(() => tvCheckRows()[1].cls), 'st good');
     state.writable = false;
     await page.evaluate(() => refreshTvCheck());
     assert(!await page.evaluate(() => rows.some(r => r.act === 'tvCheckMode' || r.act === 'tvCheckNow')));

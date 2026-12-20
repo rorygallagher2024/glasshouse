@@ -400,6 +400,10 @@ redirects local HTTP traffic for the LG probe addresses to that listener.
 A DNS answer of `0.0.0.0` maps to the TV's own address. The listener checks
 socket ownership and relays other identified clients to their original
 destinations. It drops connections whose owner it cannot identify.
+The ownership check uses the first executable `pidof` in `/usr/bin`, `/bin`,
+`/usr/sbin` or `/sbin`, without changing system files.
+ConnMan queries respect a configured system bus address and otherwise look
+for the D-Bus socket under `/run/dbus` or `/var/run/dbus`.
 
 Selecting **LG check** removes the redirect and closes the listener. The
 custom URL stays saved. `tvwebctl stop` also removes `GH_LG_ONLINE` if the

@@ -782,6 +782,7 @@
  "pv.connectivity.dns": {"text": "DNS-kiszolgálók", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "Nem sikerült lekérni az LG tesztkiszolgálójának címét.", "from": "Unable to resolve the LG test address."},
  "pv.connectivity.dnsWarning": {"text": "Ha a Pi-hole vagy más DNS-szűrő blokkolja a lgtvonline.lge.com tartományt, a szimulációhoz engedélyezze a név DNS-feloldását. A tévé internetelérését továbbra is letilthatja az útválasztón.", "from": "If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router."},
+ "pv.connectivity.dnsOnly": {"text": "Ez a tévé már akkor online-nak tekinti magát, amikor fel tudja oldani az LG tesztcímét, betöltés nélkül, így nincs szüksége más ellenőrzésre. Ha az AirPlay nem csatlakozik, győződj meg róla, hogy a routered továbbra is válaszol a tévé DNS-lekérdezéseire.", "from": "This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups."},
  "pv.connectivity.error": {"text": "A szimuláció nem érhető el. Ellenőrizze a hálózati kapcsolatot.", "from": "Simulation unavailable. Check your network connection."},
  "pv.connectivity.failed": {"text": "Sikertelen", "from": "Failed"},
  "pv.connectivity.failure": {"text": "Kapcsolódási hiba", "from": "Connection error"},

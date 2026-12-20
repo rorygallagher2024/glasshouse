@@ -2414,6 +2414,7 @@
  "pv.connectivity.dns": {"text": "DNS-palvelimet", "from": "DNS servers"},
  "pv.connectivity.dnsError": {"text": "LG:n testipalvelimen osoitetta ei saatu selville.", "from": "Unable to resolve the LG test address."},
  "pv.connectivity.dnsWarning": {"text": "Jos Pi-hole tai muu DNS-suodatin estää verkkotunnuksen lgtvonline.lge.com, salli sen DNS-kyselyt, jotta simulointi toimii. Voit pitää internetyhteyden estettynä reitittimessä.", "from": "If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router."},
+ "pv.connectivity.dnsOnly": {"text": "Tämä televisio katsoo olevansa verkossa heti, kun se voi hakea LG:n testiosoitteen lataamatta sitä, joten se ei tarvitse toista tarkistusta. Jos AirPlay ei yhdistä, varmista, että reititin vastaa yhä television DNS-kyselyihin.", "from": "This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups."},
  "pv.connectivity.error": {"text": "Simulointi ei ole käytettävissä. Tarkista verkkoyhteys.", "from": "Simulation unavailable. Check your network connection."},
  "pv.connectivity.failed": {"text": "Epäonnistui", "from": "Failed"},
  "pv.connectivity.failure": {"text": "Yhteysvirhe", "from": "Connection error"},

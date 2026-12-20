@@ -11018,6 +11018,10 @@
     "text": "Ako Pi-hole ili drugi DNS filter blokira lgtvonline.lge.com, dozvolite DNS upite za ovaj domen kako bi simulacija mogla da radi. Pristup internetu možete i dalje držati blokiranim na ruteru.",
     "from": "If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router."
   },
+  "pv.connectivity.dnsOnly": {
+    "text": "Ovaj televizor smatra da je na mreži čim može da pronađe LG-ovu probnu adresu, bez učitavanja, pa mu nije potrebna druga provera. Ako se AirPlay ne povezuje, proverite da ruter i dalje odgovara na DNS upite televizora.",
+    "from": "This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups."
+  },
   "pv.connectivity.error": {
     "text": "Simulacija nije dostupna. Proverite mrežnu vezu.",
     "from": "Simulation unavailable. Check your network connection."
