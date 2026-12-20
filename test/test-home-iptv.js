@@ -281,11 +281,11 @@ setTimeout(function () {
     var pure = sandbox.swapColours(iptvCss, { text: '#ffffff', accent: '#ffffff' }, '');
     assert.strictEqual(pure.indexOf('#e9ad55'), -1, 'Pure white theme replaces every hardcoded amber #e9ad55 in home-iptv.css');
     assert.ok(pure.indexOf('#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#ffffff;') !== -1, '#gNow line uses white accent');
-    assert.ok(pure.indexOf('#gTabs.focus span.on{color:#ffffff;border-bottom-color:#ffffff}') !== -1, 'focused guide tab uses white accent');
+    assert.ok(pure.indexOf('#gTabs.focus span.on{color:#ffffff;border-bottom-color:#ffffff;') !== -1, 'focused guide tab uses white accent');
     assert.ok(pure.indexOf('#d8443a') !== -1, 'recording red indicator stays red');
     var green = sandbox.swapColours(iptvCss, { text: '#ece7df', accent: '#30de61' }, '');
     assert.strictEqual(green.indexOf('#e9ad55'), -1, 'Green accent replaces every #e9ad55 in home-iptv.css');
-    assert.ok(green.indexOf('.gc.focus{background:rgba(20,19,16,.86);outline-color:#30de61}') !== -1, 'guide cell focus outline takes chosen accent');
+    assert.ok(green.indexOf('.gc.focus{z-index:1;background:#f5f6f7;color:#111214;box-shadow:inset 0 0 0 2px #30de61}') !== -1, 'guide cell focus outline takes chosen accent');
     console.log('  \u2713 home.html applies chosen accent and text colours to home-iptv.css');
   })();
 

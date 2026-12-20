@@ -127,7 +127,7 @@
 
 /* The guide: IPTV's channels against time, in the rows' place, with
    Home's top strip above it naming the programme in focus and previewing its
-   channel. The playlist's groups are its tabs; the green line is now. */
+   channel. The playlist's groups are its tabs; the line marks the current time. */
 #guide{position:absolute;left:0;right:0;top:282px;bottom:0;padding:0 112px;background:#000;display:none}
 .guiding #guide{display:block}
 
@@ -238,8 +238,8 @@
 #lmenu.typing #lmWrap{display:none}
 #lmName{width:100%;height:84px;border:0;outline:0;background:transparent;padding:0;font-family:'Outfit',sans-serif;font-size:44px;font-weight:300;color:#ece7df;caret-color:#ece7df}
 /* Behind the titles so the marker never obscures a letter. */
-#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:rgba(90,244,172,.65);pointer-events:none;display:none}
-#gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#5af4ac}
+#gNow{position:absolute;top:96px;bottom:24px;width:2px;margin-left:-1px;background:#e9ad55;opacity:.7;pointer-events:none;display:none}
+#gNow:before{content:"";position:absolute;left:-5px;top:-6px;width:12px;height:12px;border-radius:50%;background:#e9ad55}
 #srcDesc{font-size:22px;color:#bbb7b1;margin-top:8px;max-height:58px;overflow:hidden;display:none;max-width:680px;line-height:1.3}
 .guiding #srcDesc{display:block}
 .guiding #srcTitle{font-size:58px;line-height:64px}
