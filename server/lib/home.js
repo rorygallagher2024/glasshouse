@@ -5254,28 +5254,42 @@ function scheduleRemoteWakeFix() {
   var since = nowMs();
   wake11Timer = setTimeout(function () {
     wake11Timer = null;
-    if (!powerActive || escaped || switchBusy || recovering || !readConfig().enabled || !takeover.mounted()) return;
+    if (!powerActive || escaped || switchBusy || recovering || !readConfig().enabled) return;
     if (foreground !== LG_HOME || otherOpenedAt > since || viewOpenedAt > since) return;
     if (readConfig().remoteWakeFix !== fix) return;
     /*
-     * A card already up, as from an automation that switches the TV on and
-     * shows a doorbell's camera, is kept: on a C2 (webOS 9.2) the blank window
-     * closed a question or camera card that was showing, and Home Assistant
-     * heard nothing until its timeout. The card is an overlay too, and hands
-     * the remote control back as it closes.
+     * Glasshouse Home is in LG's Home's place mounted, or, hidden while the TV
+     * starts on webOS 11, as the copy sam started with, where nothing is
+     * mounted. A C2 on webOS 11.2.0 with the copy kept the arrow keys from
+     * Home after every wake, as no fix ran (#2228).
      */
-    if (fix === 'focus' && cardShowingFn()) return console.log('home: no blank window after the wake, as a card is showing');
-    if (fix === 'focus') return openWakeFocus();
-    console.log('home: opening Glasshouse Home again after the wake, as webOS 11 leaves it without the remote control; ' +
-                'the view last said ' + describeViewFocus());
-    luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
-      setTimeout(function () {
-        launch(LG_HOME, null, function (res) {
-          if (!res.ok) console.error('home: could not open Glasshouse Home again after the wake');
-        });
-      }, WAKE11_CLOSED_MS);
+    if (takeover.mounted()) return remoteWakeFixNow(fix);
+    takeover.runsStartCopy(function (runsCopy) {
+      if (!runsCopy || !powerActive || foreground !== LG_HOME || readConfig().remoteWakeFix !== fix) return;
+      remoteWakeFixNow(fix);
     });
   }, fix === 'focus' ? wakeFocusMs : WAKE11_REOPEN_MS);
+}
+
+function remoteWakeFixNow(fix) {
+  /*
+   * A card already up, as from an automation that switches the TV on and
+   * shows a doorbell's camera, is kept: on a C2 (webOS 9.2) the blank window
+   * closed a question or camera card that was showing, and Home Assistant
+   * heard nothing until its timeout. The card is an overlay too, and hands
+   * the remote control back as it closes.
+   */
+  if (fix === 'focus' && cardShowingFn()) return console.log('home: no blank window after the wake, as a card is showing');
+  if (fix === 'focus') return openWakeFocus();
+  console.log('home: opening Glasshouse Home again after the wake, as webOS 11 leaves it without the remote control; ' +
+              'the view last said ' + describeViewFocus());
+  luna('com.webos.applicationManager/closeByAppId', { id: LG_HOME }, function () {
+    setTimeout(function () {
+      launch(LG_HOME, null, function (res) {
+        if (!res.ok) console.error('home: could not open Glasshouse Home again after the wake');
+      });
+    }, WAKE11_CLOSED_MS);
+  });
 }
 
 /*
