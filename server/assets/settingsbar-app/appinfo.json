@@ -12,5 +12,6 @@
   "transparent": true,
   "disableBackHistoryAPI": true,
   "noSplashOnLaunch": true,
-  "spinnerOnLaunch": false
+  "spinnerOnLaunch": false,
+  "visible": false
 }
