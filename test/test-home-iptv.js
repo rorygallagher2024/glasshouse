@@ -76,6 +76,20 @@ var mockStorage = {
   console.log('  \u2713 sound and subtitle tracks are chosen from a list, and the languages chosen carry to the next stream');
 })();
 
+// The sound track chosen for a channel, kept for the last 300.
+(function () {
+  var deu = { pid: 101, lang: 'deu', codec: 'AAC' }, eng51 = { pid: 103, lang: 'eng', codec: 'AC-3' };
+  var store = {}, st = { getItem: function (k) { return store[k] || null; }, setItem: function (k, v) { store[k] = String(v); } };
+  var tr = homeIptv.createTracks(st);
+  tr.setChannelSound('pl:x1', eng51);
+  assert.deepEqual(homeIptv.createTracks(st).channelSound('pl:x1'), { pid: 103, lang: 'eng', codec: 'AC-3' }, 'kept on the TV');
+  assert.strictEqual(tr.channelSound('pl:x2'), null);
+  for (var n = 0; n < 305; n++) tr.setChannelSound('pl:n' + n, deu);
+  assert.strictEqual(tr.channelSound('pl:x1'), null, 'the oldest go past 300');
+  assert.ok(tr.channelSound('pl:n304'));
+  console.log('  \u2713 the sound track chosen for a channel is kept for the last 300');
+})();
+
 var memo = homeIptv.createCushionMemo(mockStorage, { saveDelayMs: 5 });
 assert.strictEqual(memo.prebuffer('pl1'), 2, 'learning provider starts at 2 s');
 memo.started('pl1'); memo.started('pl1'); memo.started('pl1');

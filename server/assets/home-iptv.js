@@ -242,6 +242,8 @@
    * for no subtitles.
    */
   var TRACKS_KEY = 'gh-iptv-tracks';
+  // The sound track chosen for each channel, the most recent SOUND_KEEP kept.
+  var SOUND_KEY = 'gh-iptv-sound', SOUND_KEEP = 300;
   function createTracks(storage) {
     function getStore() {
       if (storage !== undefined) return storage;
@@ -256,6 +258,11 @@
       var d = prefs();
       d[kind] = lang;
       try { var st = getStore(); if (st) st.setItem(TRACKS_KEY, JSON.stringify(d)); } catch (e) {}
+    }
+    function soundStore() {
+      var d = null;
+      try { var st = getStore(); d = JSON.parse((st && st.getItem(SOUND_KEY)) || 'null'); } catch (e) {}
+      return d && typeof d === 'object' && d.order ? d : { order: [], by: {} };
     }
     function audioList(v) {
       var out = [], at = v && v.audioTracks;
@@ -303,6 +310,16 @@
         pickText(list, i);
         setPref('text', i === -1 ? 'off' : langOf(list[i]));
         return true;
+      },
+      // The track chosen for a channel ({ pid, lang, codec }), or null; and kept.
+      channelSound: function (id) { var d = soundStore(); return d.by[id] || null; },
+      setChannelSound: function (id, sound) {
+        var d = soundStore(), at = d.order.indexOf(id);
+        if (at !== -1) d.order.splice(at, 1);
+        d.order.push(id);
+        d.by[id] = { pid: sound.pid, lang: sound.lang || '', codec: sound.codec || '' };
+        while (d.order.length > SOUND_KEEP) delete d.by[d.order.shift()];
+        try { var st = getStore(); if (st) st.setItem(SOUND_KEY, JSON.stringify(d)); } catch (e) {}
       },
       // The languages last chosen, where this stream has them.
       applyPreferred: function (v) {
@@ -455,6 +472,7 @@
       tvStream.audioPick = sa.audio[next].pid;
       sa.chosen = tvStream.audioPick;
       tracks.setAudioPref(next === 0 ? '' : list[next].lang);
+      tracks.setChannelSound(it.pl + ':' + it.key, sa.audio[next]);
       streamEvent('sound', { detail: (list[next].lang || 'und') + '.' + tvStream.audioPick });
       var cb = tvStream.onState;
       clearInterval(tvStream.watch);
@@ -699,7 +717,10 @@
       var it = tvStream.item;
       var say = function (s, d) { if (gen === tvStream.gen && tvStream.onState) tvStream.onState(s, d); };
       // The sound track picked in this visit, else the language chosen last (a tuner's channel, lib/iptv-tsaudio).
-      var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
+      // Then the track chosen for this channel before. Not the one with the most channels: Home's player refuses E-AC-3.
+      var kept = tracks.channelSound(it.pl + ':' + it.key);
+      var sound = tvStream.audioPick ? '&audio=' + tvStream.audioPick : kept && kept.pid ? '&audio=' + kept.pid :
+        tracks.preferredAudio() ? '&lang=' + encodeURIComponent(tracks.preferredAudio()) : '';
       deps.getJson('/api/iptv/stream?pl=' + encodeURIComponent(it.pl) + '&key=' + encodeURIComponent(it.key) + (tvStream.full ? '&full=1' : '') + (tvStream.as ? '&as=' + tvStream.as : '') + (tvStream.tries ? '&retry=1' : '') + sound, function (r, status, no) {
         if (gen !== tvStream.gen) return;
         // no: a refusal's body, for its reason.
