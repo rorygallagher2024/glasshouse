@@ -535,7 +535,7 @@ The setting is not offered with no remote paired, or once the remote's battery h
 
 #### Live preview
 
-When enabled, resting on an input or a TV channel for a moment shows it live in the top right, with its name and programme beside it. Off by default.
+Rest on an input or TV channel for a moment to see it live. With the small preview, the name and programme appear beside the picture, above any picture details. A green dot appears when playback starts. With a centred clock, the name stays to the left of the clock and the picture to the right. Live preview is off by default.
 
 * **Picture details plate:** With [Picture details](#badges-and-labels) also enabled, the plate moves beside the preview window, level with its foot, and describes what it shows: incoming HDMI resolution, refresh rate, HDR, chroma, picture preset, and backlight/OLED light levels. Changing Picture details updates the plate during a preview without restarting video playback.
 * **AV receiver handling:** Devices connected behind an AV receiver share its HDMI input, so each shows what that input shows. Moving to another input takes the TV's HDMI receiver off the active input without sending CEC commands.

@@ -361,7 +361,7 @@ broadcast's HDR context being ignored. `test-home.js` checks that Live preview
 defaults to off and saves its choice. The browser check changes Picture details
 during HDMI and channel previews, without restarting playback, rejects a late
 reply after the details are disabled, and checks that switching Live preview
-off releases its media source. Desktop media methods are stubbed; webOS
+off releases its media source. Both Home layouts are checked for the source and details beside a small preview and below medium and large previews. Desktop media methods are stubbed; webOS
 decoding, sound and CEC still need a real TV.
 Delayed guide and catalogue replies cannot reopen a preview after **OK**;
 a refused launch or returning to Home allows it again.
