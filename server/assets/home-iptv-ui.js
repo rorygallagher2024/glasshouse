@@ -2060,6 +2060,8 @@
      * it is a group added whole or the owner named it: the channels added one
      * by one are no group anyone chose, and are found under All.
      */
+    function guideTabConfigKey(key) { return key === '' ? '~all' : key; }
+
     function guideGroupsOf(all) {
       var groups = [''];
       if (tvLineup && all.some(function (it) { return it.fav; }) && all.some(function (it) { return !it.fav; })) groups.push('*');
@@ -2074,6 +2076,22 @@
       if (groups.length === 2 && !ownList(groups[1]) && guideTabList(groups[1]).length === all.length) groups.pop();
       // Last: what is recorded, or set to be.
       if (recs.length) groups.push(REC_TAB);
+      var lay = h.layout() || {};
+      var hidden = lay.guideTabHidden || [];
+      if (hidden.length) {
+        var shown = groups.filter(function (k) { return hidden.indexOf(guideTabConfigKey(k)) === -1; });
+        if (shown.length) groups = shown;
+      }
+      var order = lay.guideTabOrder || [];
+      if (order.length) {
+        var ordered = [];
+        order.forEach(function (tok) {
+          var k = tok === '~all' ? '' : tok;
+          if (groups.indexOf(k) !== -1 && ordered.indexOf(k) === -1) ordered.push(k);
+        });
+        groups.forEach(function (k) { if (ordered.indexOf(k) === -1) ordered.push(k); });
+        groups = ordered;
+      }
       return groups;
     }
 
@@ -2115,6 +2133,7 @@
     function openGuide(fromId, keepRead) {
       var all = guideAll();
       if (!all.length) return;
+      var explicitFrom = !!fromId;
       // Opened on no channel in particular: on the one last watched.
       if (!fromId && player.lastId) fromId = player.lastId;
       stopPreview();
@@ -2122,8 +2141,24 @@
       guide.tabs = false;
       guide.groups = guideGroupsOf(all);
       guide.group = 0;
-      guide.list = all;
-      guide.row = Math.max(0, fromId ? indexIn(all, fromId) : 0);
+      guide.list = guideTabList(guide.groups[0]);
+      var row = fromId ? indexIn(guide.list, fromId) : -1;
+      if (explicitFrom && row === -1) {
+        var fallback = guide.groups.indexOf('');
+        if (fallback !== -1) {
+          var allList = guideTabList('');
+          var allRow = indexIn(allList, fromId);
+          if (allRow !== -1) { guide.group = fallback; guide.list = allList; row = allRow; }
+        }
+        if (row === -1) {
+          for (var gi = 1; gi < guide.groups.length; gi++) {
+            if (guide.groups[gi] === REC_TAB) continue;
+            var gl = guideTabList(guide.groups[gi]), gr = indexIn(gl, fromId);
+            if (gr !== -1) { guide.group = gi; guide.list = gl; row = gr; break; }
+          }
+        }
+      }
+      guide.row = Math.max(0, row);
       guide.top = 0;
       guide.start = Math.floor(Date.now() / HALF_HOUR) * HALF_HOUR;
       guide.at = Date.now();
@@ -2448,15 +2483,15 @@
       for (var d in days) if (days.hasOwnProperty(d) && days[d].length) return true;
       return tvShows(it.id).length > 0;
     }
-    function guideTabName(key, i) {
-      return i === 0 ? t('home.tv.guideAll', 'All') : key === '*' ? t('tv.iptv.onHome', 'On Home') : key === RADIO_TAB ? t('home.tvm.bandRadio', 'Radio') : key === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(key);
+    function guideTabName(key) {
+      return key === '' ? t('home.tv.guideAll', 'All') : key === '*' ? t('tv.iptv.onHome', 'On Home') : key === RADIO_TAB ? t('home.tvm.bandRadio', 'Radio') : key === REC_TAB ? t('home.tv.recordings', 'Recordings') : sectionName(key);
     }
 
     function renderGuideRows(body, visible, now, k) {
       var tabs = $('gTabs');
       tabs.className = guide.tabs ? 'focus' : '';
       tabs.innerHTML = guide.groups.map(function (g, i) {
-        return '<span data-gt="' + i + '"' + (i === guide.group ? ' class="on"' : '') + '>' + esc(guideTabName(g, i)) + '</span>';
+        return '<span data-gt="' + i + '"' + (i === guide.group ? ' class="on"' : '') + '>' + esc(guideTabName(g)) + '</span>';
       }).join('');
       // A lineup of many sections runs past the edge: the chosen tab is kept in view.
       var onTab = tabs.children[guide.group];
@@ -2798,7 +2833,7 @@
       guide.open = false; stopLongTitles();
       clearGuideDom();
       stageClass();
-      openPlayer(it, archived ? p : null, guide.group > 0 ? guide.groups[guide.group] : null);
+      openPlayer(it, archived ? p : null, guide.groups[guide.group] || null);
       player.fromGuide = back;
     }
 
@@ -2971,7 +3006,7 @@
           var count = g === REC_TAB ? -1 : guideTabList(g).length;
           return { kind: 'group', group: i, on: i === guide.group,
             sub: count < 0 ? ' ' : count === 1 ? t('home.tv.oneChannel', '1 channel') : t('home.tv.channels', '{n} channels', { n: count }),
-            label: guideTabName(g, i) };
+            label: guideTabName(g) };
         });
       }
       // First: another group, without going up to the tabs.
@@ -3036,7 +3071,7 @@
       return '<svg viewBox="0 0 24 24" aria-hidden="true">' + drawing + '</svg>';
     }
     function listMenuPicture(r) {
-      if (r.kind === 'group') return groupPicture(guide.groups[r.group], r.group === 0);
+      if (r.kind === 'group') return groupPicture(guide.groups[r.group], guide.groups[r.group] === '');
       if (r.kind === 'sport') return glyphHtml(r.item);
       var drawing = r.kind === 'move' ? LM_PICTURES.move[String(r.dir)] : r.kind === 'sports' ? PICK_MENU.sport
         : r.kind === 'list' ? PICK_MENU.list : r.kind === 'rec-play' ? PICK_MENU.play : LM_PICTURES[r.kind];
@@ -3445,6 +3480,8 @@
       okHold: okHold,
       okRelease: okRelease,
       openAdder: channelFinder.openFind,
+      guideGroupsOf: guideGroupsOf,
+      guideTabName: guideTabName,
       openGuide: openGuide,
       keepBehindGuide: keepBehindGuide,
       togglePlayerGuide: togglePlayerGuide,

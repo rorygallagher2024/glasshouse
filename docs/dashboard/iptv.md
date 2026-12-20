@@ -169,6 +169,8 @@ Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layou
 
 To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
+The filter tabs at the top of the guide (**All**, **On Home**, **Radio**, custom lists, sections, and **Recordings**) can be reordered or hidden under **IPTV & Radio → Settings → Guide and playback → Guide filters**. The first visible tab is the one the guide opens on by default.
+
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling one channel at a time keeps the other rows and their logos in place while new listings load.
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
