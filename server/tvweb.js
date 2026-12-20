@@ -98,6 +98,7 @@ var homebar = require('./lib/homebar');
 var barPress = require('./lib/barpress');
 var haBar = require('./lib/habar');
 var settingsBar = require('./lib/settingsbar');
+var overlayRetire = require('./lib/overlay-retire');
 var recommended = require('./lib/recommended');
 var clockFormat = require('./lib/clock');
 var homeScreen = require('./lib/homescreen');
@@ -1752,6 +1753,14 @@ if (CLI_MODE) {
                   tvApp('refresh', function (r8) {
                     if (r8 && r8.refreshed && r8.ok) console.log('settingsbar: app refreshed to current release');
                     settingsBar.poke();
+                    // Where a build put the bars in one shared app, theirs come back.
+                    overlayRetire.run({ luna: luna, app: tvApp, haBarWanted: remoteKeys.opensHaBar }, function (r) {
+                      if (!r.installed.length) return;
+                      inputBar.poke();
+                      homebar.poke();
+                      haBar.poke();
+                      settingsBar.poke();
+                    });
                   }, 'settingsbar-app');
                 }, 'iptv-app');
               }, 'wakefocus-app');
