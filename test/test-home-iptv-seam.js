@@ -77,8 +77,9 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
     Object.defineProperty(holder, 'firstChild', { configurable: true, get: function () { return left[0]; } });
     body.insertBefore = function (c) { inserted.push(c); left.shift(); };
   } });
+  var fakeStream = { state: { radio: false }, stop: function () {}, release: function () {} };
   var win = {
-    TVWebHomeIptv: { create: function () { return { stop: function () {}, release: function () {} }; },
+    TVWebHomeIptv: { create: function () { return fakeStream; },
       bufferedAhead: function () { return 0; }, createCushionMemo: function () { return {}; } },
     localStorage: { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} },
     addEventListener: function () {}
@@ -196,6 +197,28 @@ console.log('  ✓ home.html carries none of IPTV\'s markup, styles or scripts')
   assert.deepEqual(guide.days, {});
   assert.ok(guide.loadedAt && guide.loadedAt !== start);
   assert.strictEqual(renders, 1, 'the open guide refreshes');
+
+  // Radio always keeps playing behind the guide; TV follows layout.guideOverlay.
+  var lay = { guideOverlay: false };
+  h.layout = function () { return lay; };
+  api.player.open = false;
+  assert.strictEqual(api.keepBehindGuide(), false, 'closed player does not keep behind guide');
+  api.player.open = true;
+  api.player.items = [{ id: 'tv:1', name: 'TV 1' }, { id: 'rad:1', name: 'Radio 1', radio: true }];
+  api.player.idx = 0;
+  fakeStream.state.radio = false;
+  assert.strictEqual(api.keepBehindGuide(), false, 'TV respects guideOverlay off');
+  lay.guideOverlay = true;
+  assert.strictEqual(api.keepBehindGuide(), true, 'TV keeps playing when guideOverlay is on');
+  lay.guideOverlay = false;
+  api.player.idx = 1;
+  assert.strictEqual(api.keepBehindGuide(), true, 'tagged radio keeps playing with guideOverlay off');
+  api.player.idx = 0;
+  fakeStream.state.radio = true;
+  assert.strictEqual(api.keepBehindGuide(), true, 'audio-only stream detected as radio keeps playing with guideOverlay off');
+  api.player.open = false;
+  fakeStream.state.radio = false;
+  console.log('  ✓ keepBehindGuide keeps radio playing even when guideOverlay is off');
 })();
 
 console.log('ALL test-home-iptv-seam.js assertions passed!\n');

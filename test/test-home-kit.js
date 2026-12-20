@@ -75,7 +75,7 @@ sandbox.window = sandbox;
 vm.runInNewContext(src, sandbox);
 
 var G = sandbox.Glasshouse;
-assert.strictEqual(G.version, 6);
+assert.strictEqual(G.version, 7);
 assert.strictEqual(sent[0].url, '/api/home/beat');
 assert.strictEqual('iptv' in sent[0].body, false, 'no IPTV flag until the launcher sets one');
 
@@ -339,5 +339,39 @@ nextBeat();
 assert.strictEqual(changes, 1);
 assert.strictEqual(units, 'f', 'read again before the launcher is told');
 console.log('  ✓ Glasshouse.storage.onChange follows settings saved on the dashboard');
+
+// 10. setHidden and setOrder: write to Glasshouse Home's shared layout.
+sent.length = 0;
+routes['POST /api/home/hidden'] = { body: { ok: true } };
+routes['POST /api/home/layout'] = { body: { ok: true } };
+
+G.setHidden('app', 'youtube.leanback.v4', true, function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[0].url, sent[0].body], ['/api/home/hidden', { kind: 'app', id: 'youtube.leanback.v4', hidden: true }]);
+
+G.setHidden('input', 'hdmi2', false, function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[1].url, sent[1].body], ['/api/home/hidden', { kind: 'dev', id: 'hdmi2', hidden: false }]);
+
+G.setHidden('channel', 'ch1', true, function (err) { got = { err: err }; });
+assert.ok(/app or input/.test(got.err.message));
+
+G.setHidden('app', '', true, function (err) { got = { err: err }; });
+assert.ok(/id is required/.test(got.err.message));
+
+G.setOrder('app', ['netflix', '', 42, 'youtube.leanback.v4'], function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[2].url, sent[2].body], ['/api/home/layout', { order: { app: ['netflix', 'youtube.leanback.v4'] }, sort: { app: 'custom' } }]);
+
+G.setOrder('input', ['hdmi2', 'hdmi1'], function (err) { got = { err: err }; });
+assert.strictEqual(got.err, null);
+assert.deepEqual([sent[3].url, sent[3].body], ['/api/home/layout', { order: { dev: ['hdmi2', 'hdmi1'] }, sort: { dev: 'custom' } }]);
+
+G.setOrder('channel', ['ch1'], function (err) { got = { err: err }; });
+assert.ok(/app or input/.test(got.err.message));
+
+G.setOrder('app', 'netflix', function (err) { got = { err: err }; });
+assert.ok(/array/.test(got.err.message));
+console.log('  ✓ Glasshouse.setHidden and setOrder write to the shared Home layout');
 
 console.log('test-home-kit.js: all passed');

@@ -3056,6 +3056,9 @@ step('on webOS 5 and 6, a close while another app starts, the TV switches off or
 
     front('com.webos.app.screensaver');
     assert.ok(!closeOpens('com.webos.app.screensaver'), 'not for the screen saver ending');
+    front('com.webos.app.livetv');
+    front('com.webos.app.livehbbtv');
+    assert.ok(!closeOpens('com.webos.app.livehbbtv'), 'not for LG\'s HbbTV layer, which closes back to Live TV (#2224)');
     front('netflix');
     powerState('Screen Saver');
     assert.ok(!closeOpens('netflix'), 'not while the screen saver is up');
@@ -4826,13 +4829,16 @@ step('last watched, the app count, CEC addresses and channel logos show until sw
   start(null);
   var l = home.layout();
   assert.deepEqual([l.showLastOn, l.showAppCount, l.showAppLabels, l.showCec, l.showTvLogos], [true, true, true, true, true]);
-  home.setLayout({ showCec: false, showTvLogos: false, showAppLabels: false }, function (r) {
+  assert.strictEqual(home.normalise({}).guideOverlay, false);
+  home.setLayout({ guideOverlay: true, showCec: false, showTvLogos: false, showAppLabels: false }, function (r) {
     assert.deepEqual([r.layout.showLastOn, r.layout.showAppCount, r.layout.showAppLabels, r.layout.showCec, r.layout.showTvLogos], [true, true, false, false, false]);
     home.setLayout({ showLastOn: false, showAppCount: 'no', showAppLabels: 'no' }, function (r2) {
       assert.deepEqual([r2.layout.showLastOn, r2.layout.showAppCount, r2.layout.showAppLabels, r2.layout.showCec, r2.layout.showTvLogos], [false, true, false, false, false]);
       var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+      assert.strictEqual(saved.guideOverlay, true);
       assert.deepEqual([saved.showLastOn, saved.showAppCount, saved.showAppLabels, saved.showCec, saved.showTvLogos], [false, true, false, false, false]);
       home.setLayout({ showAppCount: false }, function (r3) {
+        assert.strictEqual(r3.layout.guideOverlay, true);
         assert.deepEqual([r3.layout.showLastOn, r3.layout.showAppCount, r3.layout.showAppLabels, r3.layout.showCec, r3.layout.showTvLogos], [false, false, false, false, false]);
         home.setLayout({ showLastOn: true, showAppCount: true, showAppLabels: true, showCec: true, showTvLogos: true }, function (r4) {
           assert.deepEqual([r4.layout.showLastOn, r4.layout.showAppCount, r4.layout.showAppLabels, r4.layout.showCec, r4.layout.showTvLogos], [true, true, true, true, true]);
@@ -5130,6 +5136,7 @@ step('only #rrggbb colours are kept, since the view writes them into its stylesh
 step('tile highlight accepts #rrggbb only, stays independent of colours presets, and resets to null', function (done) {
   start(null);
   home.status(function (st) {
+    assert.strictEqual(st.layout.surfaceTone, 'graphite');
     assert.strictEqual(st.layout.tileHighlight, null, 'default is view fill');
     assert.ok(Array.isArray(st.highlightPresets) && st.highlightPresets[0].id === 'default' && st.highlightPresets[0].colour === null);
     var bad = ['red;}body{display:none', '#12345', 123, { toString: {} }];
@@ -5140,11 +5147,14 @@ step('tile highlight accepts #rrggbb only, stays independent of colours presets,
           nextBad();
         });
       }
-      home.setLayout({ tileHighlight: '#1A2B3C' }, function (r2) {
+      home.setLayout({ tileHighlight: '#1A2B3C', surfaceTone: 'blue-grey' }, function (r2) {
         assert.strictEqual(r2.layout.tileHighlight, '#1a2b3c');
         home.setLayout({ colours: { text: '#d4e6f4', accent: '#5fc4ee' } }, function (r3) {
+          assert.strictEqual(r3.layout.surfaceTone, 'blue-grey');
+          assert.strictEqual(home.surfaceTone(), 'blue-grey');
           assert.strictEqual(r3.layout.tileHighlight, '#1a2b3c', 'kept when colours preset changes');
-          home.setLayout({ tileHighlight: null }, function (r4) {
+          home.setLayout({ tileHighlight: null, surfaceTone: 'unknown' }, function (r4) {
+            assert.strictEqual(r4.layout.surfaceTone, 'graphite');
             assert.strictEqual(r4.layout.tileHighlight, null);
             done();
           });
@@ -6291,6 +6301,8 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
   var icons = path.join(dir, 'home-icons');
   fs.mkdirSync(icons);
   ['netflix', 'plex', 'youtube_music', 'shahid', 'lgapp'].forEach(function (n) { fs.writeFileSync(path.join(icons, n + '.png'), 'png'); });
+  fs.writeFileSync(path.join(icons, 'tile-cdp-30.png'), 'png');
+  assert.strictEqual(home.cardIconPath('tile-../cdp-30'), null);
   fs.writeFileSync(path.join(icons, 'Not An Icon.png'), 'png');
   assert.deepEqual(home.cardIconNames(), ['lgapp', 'netflix', 'plex', 'shahid', 'youtube_music'], 'only names an app title can match');
   assert.strictEqual(home.cardIconFor('net.mbc.shahid-lgapp', ['MBC Shahid']), 'shahid', 'a part of its id its title has');
@@ -6307,6 +6319,8 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
     return out;
   }
   home.catalogue(function (c) {
+    var tile = c.apps.filter(function (a) { return a.id === 'cdp-30'; })[0];
+    assert.ok(tile.customIcon && tile.icon.indexOf('/api/home/card-icon?name=tile-cdp-30&v=') === 0);
     var by = cards(c);
     assert.strictEqual(by.netflix, '/api/home/card-icon?name=netflix', 'by its title');
     assert.strictEqual(by['cdp-30'], '/api/home/card-icon?name=plex', 'by its title, not its id');
@@ -6324,6 +6338,7 @@ step('apps take card icons from the folder by title, or the one chosen, and the 
       assert.strictEqual(r.layout.cardFade, 20, 'the cards fade a fifth by default');
       assert.deepEqual(r.layout.appIcons, { 'youtube.leanback.v4': 'youtube_music' }, 'a name no pack uses is dropped');
       home.catalogue(function (c2) {
+        assert.ok(!c2.apps.some(function (a) { return a.customIcon; }), 'wide cards keep their original fallback');
         assert.strictEqual(cards(c2)['youtube.leanback.v4'], '/api/home/card-icon?name=youtube_music', 'the one chosen');
         home.setLayout({ appIcons: { 'youtube.leanback.v4': '' }, cardFade: 0 }, function (r2) {
           assert.deepEqual(r2.layout.appIcons, {}, 'an empty choice goes back to matching by name');
@@ -6633,6 +6648,38 @@ step('catalogueReply({ iptvOnly: true }) skips apps, inputs, channels, wallpaper
     assert.deepEqual(tv.calls, [], 'no Luna calls needed for standalone IPTV catalogue');
     done();
   }, { iptvOnly: true });
+});
+
+step('setHidden toggles one app or input without disturbing other rows, and strips a hidden app from More apps', function (done) {
+  start({ hidden: { app: ['com.promo.app'], dev: ['hdmi3'] }, folder: ['youtube.leanback.v4', 'netflix'] });
+  home.setHidden({ kind: 'app', id: 'youtube.leanback.v4', hidden: true }, function (r1) {
+    assert.strictEqual(r1.ok, true);
+    assert.deepEqual(r1.layout.hidden.app, ['com.promo.app', 'youtube.leanback.v4']);
+    assert.deepEqual(r1.layout.hidden.dev, ['hdmi3'], 'other rows kept');
+    assert.deepEqual(r1.layout.folder, ['netflix'], 'hidden app removed from More apps');
+    // Hiding again is a no-op (no duplicate).
+    home.setHidden({ kind: 'app', id: 'youtube.leanback.v4', hidden: true }, function (r2) {
+      assert.strictEqual(r2.ok, true);
+      assert.deepEqual(r2.layout.hidden.app, ['com.promo.app', 'youtube.leanback.v4']);
+      // Showing removes only that id.
+      home.setHidden({ kind: 'app', id: 'youtube.leanback.v4', hidden: false }, function (r3) {
+        assert.strictEqual(r3.ok, true);
+        assert.deepEqual(r3.layout.hidden.app, ['com.promo.app']);
+        // Inputs work via kind 'dev'.
+        home.setHidden({ kind: 'dev', id: 'hdmi3', hidden: false }, function (r4) {
+          assert.strictEqual(r4.ok, true);
+          assert.deepEqual(r4.layout.hidden.dev, []);
+          home.setHidden({ kind: 'ch', id: 'x', hidden: true }, function (badKind) {
+            assert.strictEqual(badKind.ok, false);
+            home.setHidden({ kind: 'app', id: '', hidden: true }, function (badId) {
+              assert.strictEqual(badId.ok, false);
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
 });
 
 next();

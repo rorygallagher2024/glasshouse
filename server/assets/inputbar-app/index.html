@@ -17,14 +17,18 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 /* Opening is at once: only closing fades. */
 .on #shade,.on #bar{-webkit-transition:none;transition:none}
 #tiles{display:inline-block;white-space:nowrap;font-size:0;padding:14px 16px;border-radius:52px;
-  background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
+  background:linear-gradient(160deg,#303236,#111214 58%,#18191b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)}
 .tile{display:inline-block;vertical-align:top;position:relative;width:322px;height:120px;margin:10px;padding:0 20px;
-  border-radius:28px;text-align:left;background:#252e39;color:#fff;border:2px solid rgba(255,255,255,.08);
+  border-radius:28px;text-align:left;background:#232528;color:#fff;border:2px solid rgba(255,255,255,.08);
   -webkit-transition:-webkit-transform .1s ease-out;transition:transform .1s ease-out}
+.blue-grey #tiles{background:linear-gradient(160deg,#2a3540,#0c121b 58%,#181f29)}
+.blue-grey .tile{background:#252e39}
 .tile.focus{background:#fafbfd;color:#101820;border-color:#fff;-webkit-transform:scale(1.04);transform:scale(1.04)}
 #tiles.fast .tile{-webkit-transition:none;transition:none}
-.transparent #tiles{background:rgba(12,18,27,.38)}
-.transparent .tile:not(.focus){background:rgba(37,46,57,.72)}
+.transparent #tiles{background:rgba(17,18,20,.38)}
+.transparent .tile:not(.focus){background:rgba(35,37,40,.72)}
+.blue-grey .transparent #tiles{background:rgba(12,18,27,.38)}
+.blue-grey .transparent .tile:not(.focus){background:rgba(37,46,57,.72)}
 .tile .head{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;height:100%}
 .dico{-webkit-flex:0 0 auto;flex:0 0 auto;width:52px;height:52px;margin-right:18px}
 .dico svg{display:block;width:100%;height:100%}
@@ -602,10 +606,12 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     var port = now && now.kind === 'input' ? now.port : (now && now.kind === 'channel' ? 'tuner' : null);
     var devs = now && now.kind === 'input' && Array.isArray(now.devices) ? now.devices : null;
     var under = !!now && now.behindHome === true;
+    var blueGrey = !!cat.layout && cat.layout.surfaceTone === 'blue-grey';
+    document.documentElement.classList.toggle('blue-grey', blueGrey);
     var trans = !!(cat.layout && cat.layout.inputBarTransparent);
     switchOnOk = !!(cat.layout && cat.layout.inputBarSwitchOnOk);
     var same = JSON.stringify(fresh) === JSON.stringify(list) && port === onPort && JSON.stringify(devs) === JSON.stringify(onDevs) && under === underHome && trans === isTransparent;
-    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, switchOnOk: switchOnOk })); } catch (e) {}
+    try { window.localStorage.setItem(CACHE, JSON.stringify({ list: fresh, onPort: port, onDevs: devs, underHome: under, transparent: trans, blueGrey: blueGrey, switchOnOk: switchOnOk })); } catch (e) {}
     if (same && /\bon\b/.test(document.body.className)) return;
     // Moved already: the focus stays on the same input where it is still there.
     var keepId = moved && list[focus] ? list[focus].id : null;
@@ -645,6 +651,7 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
           onPort = kept.onPort;
           onDevs = Array.isArray(kept.onDevs) ? kept.onDevs : null;
           underHome = kept.underHome === true;
+          document.documentElement.classList.toggle('blue-grey', kept.blueGrey === true);
           isTransparent = kept.transparent === true;
           switchOnOk = kept.switchOnOk === true;
           focusOn();
