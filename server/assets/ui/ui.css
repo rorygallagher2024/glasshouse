@@ -3086,13 +3086,13 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .hm-inpbar-tile.now::after{content:'';position:absolute;left:50%;bottom:-6px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#30de61}
 #home-rows{margin-top:14px}
 .home-row{border-top:1px solid var(--edge);padding:10px 0}
-.home-row summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
+.home-row>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:6px 0}
 .home-row-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 24px 6px 0}
 /* Folds as the dashboard's other sections do: a plus that turns to a minus. */
-.home-row summary::-webkit-details-marker{display:none}
-.home-row summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
-.home-row[open] summary::after{content:'\2212'}
-.home-row summary:hover::after{color:var(--w90)}
+.home-row>summary::-webkit-details-marker{display:none}
+.home-row>summary::after{content:'+';font-size:17px;line-height:1;color:var(--w60);width:12px;text-align:center;flex:none}
+.home-row[open]>summary::after{content:'\2212'}
+.home-row>summary:hover::after{color:var(--w90)}
 /* Pushed right, beside the fold's plus, rather than spread to the middle. */
 .home-row-move{display:flex;gap:6px;margin-left:auto}
 .home-row-move button.pill{min-width:96px}
@@ -3100,17 +3100,35 @@ input.inp-name-in:disabled{border-bottom-color:transparent;cursor:default}
 .home-tile .prot-title{display:flex;align-items:center;gap:10px}
 .home-tile .prot-status{display:flex;gap:6px;align-items:center}
 .home-tile .rk-ico{width:28px;height:28px;border-radius:var(--r-sm);flex:none}
-#homepane input.home-app-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90)}
-.home-hidden .prot-main{opacity:.45}
-.home-tile .home-move{min-width:0;width:36px;padding:0}
+#homepane input.home-app-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--w90);border-bottom-color:transparent;padding-bottom:2px}
+#homepane input.home-app-name:where(:not(:disabled)):hover{border-bottom-color:var(--w35)}
+#homepane input.home-app-name:focus{border-bottom-color:var(--w90)}
+.home-hidden .prot-main{opacity:.52}
+.home-tile .home-move{min-width:0;width:32px;height:32px;min-height:0;padding:0}
+#home-rows .home-tile .pill-sel{min-width:142px}
 #home-rows .prot-table,#home-recents .prot-table,#home-ch-list{
   display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px 14px;margin-top:10px}
 #home-rows .prot-table>.prot-row:not(.home-tile),#home-rows .prot-table>.sub,#home-recents .prot-table>.sub,#home-ch-list>.sub{grid-column:1/-1}
-#home-rows .prot-table>.prot-row:not(.home-tile),.home-ch-add>.prot-row,.home-dark .vol-row{max-width:540px}
+.home-ch-add>.prot-row,.home-dark .vol-row{max-width:540px}
 #home-rows .prot-row.home-tile,#home-recents .prot-row.home-tile,#home-ch-list .prot-row{
-  padding:12px 14px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
-#home-rows .prot-row.home-tile{position:relative;flex-direction:column;align-items:stretch;justify-content:space-between;gap:10px}
-#home-rows .prot-row.home-tile .prot-status{justify-content:flex-end;padding-top:10px;border-top:1px solid var(--w06)}
+  padding:10px 12px;border:1px solid var(--w12);border-radius:var(--r-md);background:rgba(var(--fg),.025)}
+#home-rows .prot-row.home-tile{position:relative;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px}
+#home-rows .prot-row.home-tile .prot-status{justify-content:flex-end;padding-top:8px;border-top:1px solid var(--w06)}
+#home-rows .prot-row.home-tile.home-tile-compact{flex-direction:row;align-items:center;gap:10px;padding:8px 12px}
+#home-rows .prot-row.home-tile.home-tile-compact .prot-main{flex:1;min-width:0}
+#home-rows .prot-row.home-tile.home-tile-compact .prot-status{padding-top:0;border-top:0;flex:none}
+.home-app-group-head{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:10px;padding:2px 2px 0;
+  font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
+.home-app-group-head b,.home-app-group-head-inline b{font-weight:600;font-size:11px;padding:2px 7px;border-radius:999px;
+  background:var(--w08);color:var(--w70);letter-spacing:0}
+.home-app-hidden-fold{grid-column:1/-1;margin-top:12px;border-top:1px solid var(--w10);padding-top:8px}
+.home-app-hidden-fold>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;padding:6px 2px}
+.home-app-hidden-fold>summary::-webkit-details-marker{display:none}
+.home-app-hidden-fold>summary::after{content:'+';font-size:16px;line-height:1;color:var(--w60);width:12px;text-align:center}
+.home-app-hidden-fold[open]>summary::after{content:'\2212'}
+.home-app-group-head-inline{display:inline-flex;align-items:center;gap:8px;
+  font:600 11.5px/1.2 'Manrope';letter-spacing:.1em;text-transform:uppercase;color:var(--w55)}
+.home-app-hidden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px 14px;margin-top:8px}
 /* The grip sits at the card's bottom left, the arrows at its right. */
 .home-grip{display:flex;align-items:center;margin-inline-end:auto;padding-inline-end:8px;color:var(--w35);
   cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}

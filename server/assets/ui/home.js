@@ -1055,7 +1055,8 @@ function renderHomeRows() {
   const usable = homeWritable();
   const editable = !homeStatus || homeStatus.writable !== false;
   // Redrawing after each change keeps the rows that were open, and what was typed in the channel search.
-  const open = box.children.length ? [...box.querySelectorAll('details[open]')].map(d => d.dataset.kind) : [];
+  const open = box.children.length ? [...box.querySelectorAll('details.home-row[open]')].map(d => d.dataset.kind) : [];
+  const hiddenAppsOpen = !!box.querySelector('details.home-app-hidden-fold[open]');
   const filter = q('home-ch-filter') ? q('home-ch-filter').value : '';
   const haAvail = !!(homeStatus && homeStatus.haBarAvailable);
   const visibleRows = homeLayout.rows.map((kind, ri) => ({ kind, ri })).filter(x => x.kind !== 'ha' || haAvail);
@@ -1093,33 +1094,81 @@ function renderHomeRows() {
     // A Last opened row is in the order the server sends; moving a tile means choosing Your order first.
     const recent = homeSort(kind) !== 'custom';
     const movable = usable && !recent;
-    const tiles = order.map((id, i) => {
-      const it = homeItem(kind, id);
-      if (!it) return '';
-      // A custom launcher offers LG's Home in its own way, not as a tile from this row.
-      if (id === 'lg-home' && homeLauncherOn()) return '';
-      const hidden = kind !== 'ch' && homeLayout.hidden[kind].includes(id);
-      const folded = kind === 'app' && (homeLayout.folder || []).includes(id);
-      const cardButton = kind === 'app' && it.lg !== true && (homeLayout.appCards || /^[a-zA-Z0-9._-]{1,128}$/.test(id));
-      const icon = cardButton ? homeCardIconButton(id, it, editable)
-        : it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
-      const titleHtml = kind === 'app'
-        ? `<input type="text" class="inp-name inp-name-in home-app-name" translate="no" maxlength="60" value="${esc(it.title)}" placeholder="${esc(it.defTitle)}" data-app-name="${esc(id)}" data-cur="${esc(it.title)}" data-def="${esc(it.defTitle)}" aria-label="${esc(t('home.appNameLabel', 'App name'))}" ${editable ? '' : 'disabled'} onkeydown="homeAppNameKey(event, this)" onblur="homeRenameApp(this)">`
-        : `<span translate="no">${esc(it.title)}</span>`;
-      return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}"${kind === 'app' ? ` data-home-app="${esc(id)}"` : ''}>
-        <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
-          ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
-        <div class="prot-status">
-          ${kind === 'app' ? homeAppGrip(movable) : ''}
-          <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
-          <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
-          ${kind === 'app' ? homePlaceSelect(id, hidden, folded, usable) :
-            kind === 'iptv' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
-            kind === 'ch' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeToggleChannel('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
-            renderToggle({ cls: hidden ? 'idle' : 'good', label: hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'),
-              disabled: !usable, onclick: `homeToggleTile('${kind}', '${jsq(id)}')` })}
-        </div></div>`;
-    }).join('');
+    let tiles = '';
+    if (kind === 'app') {
+      const shownIds = [];
+      const folderIds = [];
+      const hiddenIds = [];
+      for (const id of order) {
+        const it = homeItem(kind, id);
+        if (!it) continue;
+        // A custom launcher offers LG's Home in its own way, not as a tile from this row.
+        if (id === 'lg-home' && homeLauncherOn()) continue;
+        if (homeLayout.hidden.app.includes(id)) hiddenIds.push(id);
+        else if ((homeLayout.folder || []).includes(id)) folderIds.push(id);
+        else shownIds.push(id);
+      }
+      const renderAppTile = (id, idx, groupIds, groupName, compact) => {
+        const it = homeItem(kind, id);
+        const hidden = groupName === 'hidden';
+        const folded = groupName === 'folder';
+        const cardButton = it.lg !== true && (homeLayout.appCards || /^[a-zA-Z0-9._-]{1,128}$/.test(id));
+        const icon = cardButton ? homeCardIconButton(id, it, editable)
+          : it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
+        const titleHtml = `<input type="text" class="inp-name inp-name-in home-app-name" translate="no" maxlength="60" value="${esc(it.title)}" placeholder="${esc(it.defTitle)}" data-app-name="${esc(id)}" data-cur="${esc(it.title)}" data-def="${esc(it.defTitle)}" aria-label="${esc(t('home.appNameLabel', 'App name'))}" ${editable ? '' : 'disabled'} onkeydown="homeAppNameKey(event, this)" onblur="homeRenameApp(this)">`;
+        if (compact) {
+          return `<div class="prot-row home-tile home-hidden home-tile-compact">
+            <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div></div>
+            <div class="prot-status">${homePlaceSelect(id, hidden, folded, usable)}</div></div>`;
+        }
+        const prevId = idx > 0 ? groupIds[idx - 1] : null;
+        const nextId = idx < groupIds.length - 1 ? groupIds[idx + 1] : null;
+        return `<div class="prot-row home-tile" data-home-app="${esc(id)}" data-home-group="${groupName}">
+          <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
+            ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
+          <div class="prot-status">
+            ${homeAppGrip(movable)}
+            <button type="button" class="pill idle home-move" ${movable && prevId ? '' : 'disabled'} onclick="homeSwapApps('${jsq(id)}', '${prevId ? jsq(prevId) : ''}')" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
+            <button type="button" class="pill idle home-move" ${movable && nextId ? '' : 'disabled'} onclick="homeSwapApps('${jsq(id)}', '${nextId ? jsq(nextId) : ''}')" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
+            ${homePlaceSelect(id, hidden, folded, usable)}
+          </div></div>`;
+      };
+      const parts = [];
+      if (shownIds.length) {
+        parts.push(`<div class="home-app-group-head">${esc(t('home.shown', 'Shown'))} <b>${shownIds.length}</b></div>`);
+        parts.push(shownIds.map((id, i) => renderAppTile(id, i, shownIds, 'shown', false)).join(''));
+      }
+      if (folderIds.length) {
+        parts.push(`<div class="home-app-group-head">${esc(t('home.folder.title', 'More apps'))} <b>${folderIds.length}</b></div>`);
+        parts.push(folderIds.map((id, i) => renderAppTile(id, i, folderIds, 'folder', false)).join(''));
+      }
+      if (hiddenIds.length) {
+        parts.push(`<details class="home-app-hidden-fold"${hiddenAppsOpen ? ' open' : ''}>
+          <summary><span class="home-app-group-head-inline">${esc(t('home.hidden', 'Hidden'))} <b>${hiddenIds.length}</b></span></summary>
+          <div class="home-app-hidden-grid">${hiddenIds.map((id, i) => renderAppTile(id, i, hiddenIds, 'hidden', true)).join('')}</div>
+        </details>`);
+      }
+      tiles = parts.join('');
+    } else {
+      tiles = order.map((id, i) => {
+        const it = homeItem(kind, id);
+        if (!it) return '';
+        const hidden = kind !== 'ch' && homeLayout.hidden[kind].includes(id);
+        const icon = it.icon ? `<img class="rk-ico" src="${esc(api(it.icon))}" alt="">` : '';
+        const titleHtml = `<span translate="no">${esc(it.title)}</span>`;
+        return `<div class="prot-row home-tile${hidden ? ' home-hidden' : ''}">
+          <div class="prot-main"><div class="prot-title">${icon}${titleHtml}</div>
+            ${it.sub ? `<div class="prot-desc">${esc(it.sub)}</div>` : ''}</div>
+          <div class="prot-status">
+            <button type="button" class="pill idle home-move" ${movable && i > 0 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, -1)" aria-label="${esc(t('home.earlier', 'Earlier'))}">↑</button>
+            <button type="button" class="pill idle home-move" ${movable && i < order.length - 1 ? '' : 'disabled'} onclick="homeMoveTile('${kind}', ${i}, 1)" aria-label="${esc(t('home.later', 'Later'))}">↓</button>
+            ${kind === 'iptv' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeTvRemoveFromRow('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
+              kind === 'ch' ? `<button type="button" class="pill idle" ${usable ? '' : 'disabled'} onclick="homeToggleChannel('${jsq(id)}')">${esc(t('home.ch.remove', 'Remove'))}</button>` :
+              renderToggle({ cls: hidden ? 'idle' : 'good', label: hidden ? t('home.hidden', 'Hidden') : t('home.shown', 'Shown'),
+                disabled: !usable, onclick: `homeToggleTile('${kind}', '${jsq(id)}')` })}
+          </div></div>`;
+      }).join('');
+    }
     return `<details class="home-row" data-kind="${kind}"${open.includes(kind) ? ' open' : ''}>
       <summary><span class="prot-title">${esc(HOME_ROWS[kind]())}</span>
         ${rowMove}</summary>
@@ -1226,6 +1275,16 @@ function homeMoveTile(kind, i, d) {
   homeSaveLayout({ order: { [kind]: order } });
 }
 
+function homeSwapApps(id, targetId) {
+  if (!homeWritable() || !targetId) return;
+  const order = homeCat.order.app.slice();
+  const i = order.indexOf(id);
+  const j = order.indexOf(targetId);
+  if (i < 0 || j < 0) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  homeSaveLayout({ order: { app: order } });
+}
+
 // The grip at an app card's bottom left: a pointer drag works with a mouse and
 // a finger alike, where the native drag events would leave a phone behind.
 const HOME_APP_GRIP = '<svg viewBox="0 0 16 16" width="12" height="16" aria-hidden="true"><circle cx="5" cy="4" r="1.1" fill="currentColor"/><circle cx="11" cy="4" r="1.1" fill="currentColor"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/><circle cx="5" cy="12" r="1.1" fill="currentColor"/><circle cx="11" cy="12" r="1.1" fill="currentColor"/></svg>';
@@ -1272,7 +1331,7 @@ function homeAppDragHover() {
   drag.target = null;
   const el = document.elementFromPoint(drag.x, drag.y);
   const card = el && el.closest ? el.closest('.home-tile[data-home-app]') : null;
-  if (!card || card === drag.card) return;
+  if (!card || card === drag.card || card.dataset.homeGroup !== drag.card.dataset.homeGroup) return;
   const rect = card.getBoundingClientRect();
   drag.after = (drag.x > rect.left + rect.width / 2) !== (getComputedStyle(card).direction === 'rtl');
   drag.target = card.dataset.homeApp;
