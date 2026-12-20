@@ -4771,7 +4771,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -4937,6 +4937,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(457);
     await page.waitForSelector('#guide .gc b');
     if (await page.locator('#guide .gc b').first().textContent() !== 'The World This Weekend') fail('the guide did not show the schedule');
+    await page.waitForSelector('#stage.guiding #preview.on');
+    if (!await page.evaluate(() => {
+      const preview = document.getElementById('preview').getBoundingClientRect();
+      return preview.bottom <= document.getElementById('guide').getBoundingClientRect().top &&
+        getComputedStyle(document.getElementById('source')).visibility === 'visible';
+    })) fail('large Home preview covered the guide or hid the programme details');
     const guideFocus = await page.locator('#gBody .gc.focus').evaluate(el => ({
       fill: getComputedStyle(el).backgroundColor, title: getComputedStyle(el.querySelector('b')).color,
       time: getComputedStyle(el.querySelector('i')).color, lane: el.parentElement.offsetWidth
@@ -4964,6 +4970,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(461);
     await page.waitForTimeout(200);
     if (/guiding/.test(await page.locator('#stage').getAttribute('class'))) fail('Back did not close the guide');
+    if (!await page.locator('#stage.pv-large').count()) fail('Back did not restore the large Home preview');
     await key(37); await key(37); await key(37);
     const down = () => page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 13, bubbles: true })));
     await down();

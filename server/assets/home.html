@@ -3484,9 +3484,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Medium or Large beside the clock; in the tile, the tile sets its size.
   function previewSizeClass() {
     if (!layout || layout.livePreview !== true || layout.previewInTile === true) return '';
+    // The guide's header has room for the 356 x 200 preview beside its synopsis.
+    if (iptv.guide.open) return '';
     if (layout.previewSize === 'medium') return ' pv-medium';
     if (layout.previewSize === 'large') return ' pv-large';
-    return layout.clockPosition === 'center' || iptv.guide.open || iptv.player.open ? '' : ' pv-small';
+    return layout.clockPosition === 'center' || iptv.player.open ? '' : ' pv-small';
   }
 
   function clockPositionClass() {
