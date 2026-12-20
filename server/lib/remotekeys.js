@@ -826,6 +826,14 @@ function readMap() {
   }
 }
 
+// The app associated with each colour button's optional remoteKey parameter.
+function readLaunchKeys() {
+  try {
+    var j = JSON.parse(fs.readFileSync(mapFile(), 'utf8'));
+    return j && j.launchKeys || {};
+  } catch (e) { return {}; }
+}
+
 // The toast for Home while Glasshouse Home is not yet in place, or ''.
 function readStarting() {
   try {
@@ -1033,7 +1041,7 @@ function readRemoteSelection() {
 }
 
 // step, style, selection, speakerBar and volume ({ style, hdrDim }) are kept as they were in the file unless one is given ('' for the default step or style).
-function writeMap(map, home, starting, step, style, selection, speakerBar, volume) {
+function writeMap(map, home, starting, step, style, selection, speakerBar, volume, launchKeys) {
   levelBar.forgetStyle();
   if (step === undefined) step = readStoredBrightnessStep();
   if (style === undefined) style = readStoredBarStyle();
@@ -1046,6 +1054,13 @@ function writeMap(map, home, starting, step, style, selection, speakerBar, volum
     return;
   }
   var j = { keys: map, updated: new Date().toISOString() };
+  var savedLaunchKeys = launchKeys || readLaunchKeys();
+  Object.keys(COLOR_CODES).forEach(function (name) {
+    if (map[name] && map[name] === savedLaunchKeys[name]) {
+      if (!j.launchKeys) j.launchKeys = {};
+      j.launchKeys[name] = map[name];
+    }
+  });
   if (home) j.home = home;
   if (starting) j.starting = starting;
   if (step) j.brightnessStep = step;
@@ -1069,6 +1084,7 @@ function filterSource() {
     ' * configd value ' + MAP_KEY + '. First in ' + CONFIG_KEY + ',',
     ' * so a key set there never reaches LG\'s filters. */',
     'var glasshouseKeyIds = {};',
+    'var glasshouseLaunchKeys = {};',
     '// Glasshouse Home: the toast for Home until it is in place, and whether it is.',
     'var glasshouseStarting = "";',
     'var glasshouseHomeReady = false;',
@@ -1115,6 +1131,11 @@ function filterSource() {
     '        // Home, only while Glasshouse Home sets it.',
     '        if (typeof value.home === "string" && value.home) ids[Qt.Key_Super_L] = value.home;',
     '        glasshouseKeyIds = ids;',
+    '        var launch = value.launchKeys || {};',
+    '        glasshouseLaunchKeys = {};',
+    '        ["red", "green", "yellow", "blue"].forEach(function (name) {',
+    '            if (launch[name] && codes[name] !== undefined && ids[codes[name]] === launch[name]) glasshouseLaunchKeys[codes[name]] = name;',
+    '        });',
     '        glasshouseHomeAdjust = value.homeAdjust === true;',
     '        glasshouseGuideApp = typeof value.guideApp === "string" ? value.guideApp : "";',
     '        glasshouseChannelCodes = {};',
@@ -1487,7 +1508,7 @@ function filterSource() {
     '            var glasshouseBar = id === ' + JSON.stringify(HOME_BAR) + ' || id === ' + JSON.stringify(HA_BAR) + ';',
     '            applicationManager.launch(id, id === ' + JSON.stringify(HOME_APP),
     '                ? JSON.stringify({ "activateType": "home", "launchType": "homeKey" })',
-    '                : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : "{}"));',
+    '                : (glasshouseBar ? JSON.stringify({ "glasshouse": "bar", "press": ++glasshouseBarPress }) : (glasshouseLaunchKeys[key] ? JSON.stringify({ "remoteKey": glasshouseLaunchKeys[key] }) : "{}")));',
     '            if (glasshouseBar) glasshouseTellBarPress(id, glasshouseBarPress);',
     '        }',
     '        return KeyPolicy.Accepted;',
@@ -1513,6 +1534,8 @@ function writeKeys(map, cb, home, starting) {
   var configs = {};
   // The whole value is replaced on each write, so leaving one out clears it.
   var value = { keys: inEffect(map) };
+  var launchKeys = readLaunchKeys();
+  if (Object.keys(launchKeys).length) value.launchKeys = launchKeys;
   if (home) value.home = home;
   if (starting) value.starting = starting;
   var step = readStoredBrightnessStep();
@@ -3068,12 +3091,14 @@ function describeKeys(keys, inChain, cb, native) {
   switcherChoices(function (switchers) {
     listApps(function (apps) {
       var map = readMap();
+      var launchKeys = readLaunchKeys();
       var guide = nativeChoices({ key: 'guide' }, native).concat(nativeChoices({ key: 'input' }, native));
       var loggedBar = loggedBarChoices({ key: 'ai' }, native);
       if (loggedBar.length && !guide.some(function (c) { return c.id === INPUT_BAR; })) guide = guide.concat(loggedBar);
       var titles = {};
       (apps || []).forEach(function (a) { if (a && a.id) titles[a.id] = a.title || a.id; });
-      appChoices(apps).forEach(function (c) { titles[c.id] = c.title; });
+      var appTargets = appChoices(apps);
+      appTargets.forEach(function (c) { titles[c.id] = c.title; });
       var inputs = inputChoices();
       var media = native ? loggedActionChoices() : actionChoices().concat(mediaChoices(), captureChoices());
       var cc = country();
@@ -3096,6 +3121,9 @@ function describeKeys(keys, inChain, cb, native) {
           opens: id ? (titles[id] || id) : '',
           elsewhere: !!(cc && k.regions && k.regions.indexOf(cc) === -1)
         };
+        if (!native && k.color && id && appTargets.some(function (c) { return c.id === id; })) {
+          key.passKey = launchKeys[k.key] === id;
+        }
         if (k.noNothing && native) key.noNothing = true;
         if (k.turnsOffVoice) key.turnsOffVoice = true;
         // Set, a number key no longer types its digit or opens its Quick Access.
@@ -3183,18 +3211,18 @@ function describeKeys(keys, inChain, cb, native) {
  * effect at once, through the filter's configd subscription or, on webOS 11,
  * LG's own values. cb({ ok, error }).
  */
-function setRemoteKey(key, action, id, cb) {
+function setRemoteKey(key, action, id, cb, passKey) {
   if (!lunaFn) return cb({ ok: false, error: 'no luna wrapper' });
   var def = keyByName(String(key || ''));
   offeredKeys(function (onTv, kind) {
     if (!def || !onTv || onTv.indexOf(def) === -1) {
       return cb({ ok: false, error: msg('srv.remoteKeys.badKey', 'This TV does not have that key') });
     }
-    setOfferedKey(def, action, String(id || '').trim(), kind, cb);
+    setOfferedKey(def, action, String(id || '').trim(), kind, cb, passKey);
   });
 }
 
-function setOfferedKey(def, action, id, kind, cb) {
+function setOfferedKey(def, action, id, kind, cb, passKey) {
   var map = readMap();
   var hadBar = needsBarApp(map[def.key]), hadHomeBar = map[def.key] === HOME_BAR, hadHaBar = map[def.key] === HA_BAR;
   function saved(r) {
@@ -3243,9 +3271,18 @@ function setOfferedKey(def, action, id, kind, cb) {
           : msg('srv.remoteKeys.unknownAddon', 'That add-on is not on this TV') });
       }
       if (!allowed) return cb({ ok: false, error: msg('srv.remoteKeys.unknownApp', 'That app is not on this TV') });
+      if (passKey === true && !(def.color && kind === 'filter' && appChoices(apps).some(function (c) { return c.id === id; }))) {
+        return cb({ ok: false, error: msg('srv.remoteKeys.passKeyUnsupported', 'Only colour keys opening an app support this launch option on this TV') });
+      }
       // The bar's app also shows the level a Brightness key has set, where the filter can open it.
       var wantsBar = id === INPUT_BAR || (isBrightnessAction(id) && kind === 'filter' && barAvailable() && levelBarShown());
       function store() {
+        var launchKeys;
+        if (typeof passKey === 'boolean') {
+          launchKeys = readLaunchKeys();
+          if (passKey) launchKeys[def.key] = id;
+          else delete launchKeys[def.key];
+        }
         map[def.key] = id;
         save(map, function (r) {
           if (r && r.ok && wantsBar && keySetFn) keySetFn();
@@ -3255,7 +3292,7 @@ function setOfferedKey(def, action, id, kind, cb) {
           if (id === HOME_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHaBarIfUnused(hadHaBar); } return cb(r); }
           if (id === HA_BAR) { if (r && r.ok) { dropBarIfUnused(hadBar); dropHomeBarIfUnused(hadHomeBar); } return cb(r); }
           saved(r);
-        });
+        }, undefined, undefined, launchKeys);
       }
       // A bar's app goes on first, so a key is never set to an app that is not there.
       if (wantsBar) {
@@ -3288,9 +3325,10 @@ function setOfferedKey(def, action, id, kind, cb) {
   });
 }
 
-function save(map, cb, home, starting) {
+function save(map, cb, home, starting, launchKeys) {
   try {
-    writeMap(map, home === undefined ? readHome() : home, starting === undefined ? readStarting() : starting);
+    writeMap(map, home === undefined ? readHome() : home, starting === undefined ? readStarting() : starting,
+      undefined, undefined, undefined, undefined, undefined, launchKeys);
   } catch (e) {
     return cb({ ok: false, error: msg('srv.remoteKeys.saveFailed', 'Could not save the change: {error}', { error: e.message }) });
   }
