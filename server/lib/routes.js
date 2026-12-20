@@ -2225,12 +2225,9 @@ function barAsks(u, res) {
   return locale;
 }
 
-function handleRequest(req, res) {
-  var u = parseUrl(req.url);
-  var pathname = u.pathname;
-  var readOnly = false;
-  /** @type {any} */ (res).glasshouseLang = say.langOf(req);
+var NOT_HANDLED = {};
 
+function handleStaticRoute(req, res, u, pathname) {
   if (pathname === '/' || pathname === '/index.html') {
     if (UI_HTML || UI_HTML_GZ) {
       var gzip = !!UI_HTML_GZ && acceptsGzip(req.headers && req.headers['accept-encoding']);
@@ -2403,52 +2400,10 @@ function handleRequest(req, res) {
     }));
   }
 
-  if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
-    if (!readAuthed(u.query, req)) {
-      return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
-    }
-    if ((req.method !== 'GET' && req.method !== 'HEAD') ||
-        !Object.prototype.hasOwnProperty.call(READ_ROUTES, pathname)) {
-      return send(res, 403, JSON.stringify({ ok: false, error: 'read-only token' }));
-    }
-    readOnly = true;
-    // The read token never sees unredacted logs.
-    if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
-  }
+  return NOT_HANDLED;
+}
 
-  if (pathname === '/api/caps') {
-    // Glasshouse Home's page waiting for the server (lib/home.js watchStart).
-    if (u.query && u.query.from === 'home' && fromTV(req) && homeModule) homeModule.pageAlive();
-    var caps = {
-      ok: true, allowControl: config.allowControl, allowPower: config.allowPower,
-      // Bare: the Homebrew Channel app's launch page compares it with its own.
-      origin: lanOrigin(), version: versionStr,
-      fromHomebrewChannel: fromHomebrewChannel(), setupNeeded: setupPending(),
-      // The hour cycle the dashboard's own clock draws.
-      clockHour12: clockHour12(),
-      pointer: !!(pointerModule && pointerModule.isEnabled()),
-      pointerSupported: !!(pointerModule && pointerModule.isSupported()),
-      pointerTransport: config.pointer && config.pointer.transport || 'websocket',
-      pointerRate: config.pointer && config.pointer.updatesPerSecond || 120
-    };
-    // The token goes into the TV's QR codes, so a phone that scans one can use
-    // what it opens. Only to the TV itself: whoever sees the screen holds the
-    // remote, and the remote needs no token.
-    if (config.token && fromTV(req)) caps.key = config.token;
-    return send(res, 200, JSON.stringify(caps));
-  }
-
-  if (pathname === '/api/pointer') {
-    if (!pointerModule || !pointerModule.isEnabled()) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
-    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
-    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
-    return readJsonBody(req, res, function (body) {
-      pointerModule.send(body, function (r) {
-        send(res, r.ok ? 200 : 400, JSON.stringify(r));
-      });
-    });
-  }
-
+function handleAudioAndMediaRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/audio/sonos') return handleSonos(req, res);
   if (pathname === '/api/audio/soundbar') return handleSoundbar(req, res);
   if (pathname === '/api/audio/soundbar/events') return soundbarEvents(req, res);
@@ -2781,6 +2736,10 @@ function handleRequest(req, res) {
     }, 16384);
   }
 
+  return NOT_HANDLED;
+}
+
+function handleHaAndBarsRoute(req, res, u, pathname) {
   /* Everything the staged screen saver declared, in one answer. The saver is
      handed this one address instead of a URL per value, so a saver with eight
      readings makes one request. Only what that saver declared is served, and
@@ -3119,6 +3078,10 @@ function handleRequest(req, res) {
     });
   }
 
+  return NOT_HANDLED;
+}
+
+function handleDiagnosticsAndSetupRoute(req, res, u, pathname) {
   if (pathname === '/api/hdmi') {
     return telemetryModule.hdmiInputs(function (r) { send(res, 200, JSON.stringify(r)); });
   }
@@ -3584,6 +3547,10 @@ function handleRequest(req, res) {
     return telemetryModule.collectProcesses(allProcesses, function (r) { send(res, 200, JSON.stringify(r)); });
   }
 
+  return NOT_HANDLED;
+}
+
+function handlePictureAndPrivacyRoute(req, res, u, pathname) {
   // LG's Game Optimizer settings, for the game input and genre in use, and
   // the picture mode, since LG applies them only in its Game Optimizer mode.
   if (pathname === '/api/game') {
@@ -3726,8 +3693,10 @@ function handleRequest(req, res) {
     return privacyModule.collectPrivacy(function (pv) { send(res, 200, JSON.stringify(pv)); });
   }
 
-  if (isInstallRoute(pathname)) return handleInstallRoute(req, res, u, pathname);
+  return NOT_HANDLED;
+}
 
+function handleAppsAndOverlaysRoute(req, res, u, pathname) {
   if (pathname === '/api/apps' && req.method === 'GET') {
     return appsModule.getApps(function (d) {
       d.tileHidingAvailable = tileHidingAvailable();
@@ -4115,12 +4084,10 @@ function handleRequest(req, res) {
     }
   }
 
-  if (pathname.indexOf('/api/home/') === 0 || pathname === '/api/home') {
-    if (homeModule) return handleHomeRoute(req, res, u, pathname);
-  }
+  return NOT_HANDLED;
+}
 
-  if (pathname.indexOf('/api/iptv/') === 0 && iptvModule) return handleIptvRoute(req, res, u, pathname);
-
+function handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) {
   if (pathname === '/api/quickaccess' && req.method === 'POST') {
     if (!config.allowControl) {
       return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
@@ -4421,6 +4388,80 @@ function handleRequest(req, res) {
     });
     return;
   }
+
+  return NOT_HANDLED;
+}
+
+function handleRequest(req, res) {
+  var u = parseUrl(req.url);
+  var pathname = u.pathname;
+  var readOnly = false;
+  /** @type {any} */ (res).glasshouseLang = say.langOf(req);
+
+  if (handleStaticRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+
+  if (pathname.indexOf('/api/') === 0 && !authed(u.query, req)) {
+    if (!readAuthed(u.query, req)) {
+      return send(res, 401, JSON.stringify({ ok: false, error: 'bad or missing token' }));
+    }
+    if ((req.method !== 'GET' && req.method !== 'HEAD') ||
+        !Object.prototype.hasOwnProperty.call(READ_ROUTES, pathname)) {
+      return send(res, 403, JSON.stringify({ ok: false, error: 'read-only token' }));
+    }
+    readOnly = true;
+    // The read token never sees unredacted logs.
+    if (pathname === '/api/logs' || pathname === '/api/logs/power-timeouts') u.query.redact = '1';
+  }
+
+  if (pathname === '/api/caps') {
+    // Glasshouse Home's page waiting for the server (lib/home.js watchStart).
+    if (u.query && u.query.from === 'home' && fromTV(req) && homeModule) homeModule.pageAlive();
+    var caps = {
+      ok: true, allowControl: config.allowControl, allowPower: config.allowPower,
+      // Bare: the Homebrew Channel app's launch page compares it with its own.
+      origin: lanOrigin(), version: versionStr,
+      fromHomebrewChannel: fromHomebrewChannel(), setupNeeded: setupPending(),
+      // The hour cycle the dashboard's own clock draws.
+      clockHour12: clockHour12(),
+      pointer: !!(pointerModule && pointerModule.isEnabled()),
+      pointerSupported: !!(pointerModule && pointerModule.isSupported()),
+      pointerTransport: config.pointer && config.pointer.transport || 'websocket',
+      pointerRate: config.pointer && config.pointer.updatesPerSecond || 120
+    };
+    // The token goes into the TV's QR codes, so a phone that scans one can use
+    // what it opens. Only to the TV itself: whoever sees the screen holds the
+    // remote, and the remote needs no token.
+    if (config.token && fromTV(req)) caps.key = config.token;
+    return send(res, 200, JSON.stringify(caps));
+  }
+
+  if (pathname === '/api/pointer') {
+    if (!pointerModule || !pointerModule.isEnabled()) return send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
+    if (req.method !== 'POST') return send(res, 405, JSON.stringify({ ok: false, error: 'method not allowed' }));
+    if (!config.allowControl) return send(res, 403, JSON.stringify({ ok: false, error: msg('srv.controlsOff', 'controls disabled in config') }));
+    return readJsonBody(req, res, function (body) {
+      pointerModule.send(body, function (r) {
+        send(res, r.ok ? 200 : 400, JSON.stringify(r));
+      });
+    });
+  }
+
+  if (handleAudioAndMediaRoute(req, res, u, pathname, readOnly) !== NOT_HANDLED) return;
+  if (handleHaAndBarsRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+  if (handleDiagnosticsAndSetupRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+  if (handlePictureAndPrivacyRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+
+  if (isInstallRoute(pathname)) return handleInstallRoute(req, res, u, pathname);
+
+  if (handleAppsAndOverlaysRoute(req, res, u, pathname) !== NOT_HANDLED) return;
+
+  if (pathname.indexOf('/api/home/') === 0 || pathname === '/api/home') {
+    if (homeModule) return handleHomeRoute(req, res, u, pathname);
+  }
+
+  if (pathname.indexOf('/api/iptv/') === 0 && iptvModule) return handleIptvRoute(req, res, u, pathname);
+
+  if (handleRemotesAndSystemRoute(req, res, u, pathname, readOnly) !== NOT_HANDLED) return;
 
   send(res, 404, JSON.stringify({ ok: false, error: 'not found' }));
 }
