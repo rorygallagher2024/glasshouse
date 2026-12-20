@@ -709,6 +709,7 @@ function defaults() {
     showAppLabels: true,
     showCec: true,
     showTvLogos: true,
+    guideOverlay: false,
     radioScreen: 'glow',
     // The Magic Remote's pointer on the view (#1212).
     showPointer: true,
@@ -776,6 +777,7 @@ function defaults() {
     haBarInHomeBar: false,
     // Clock above the right end of Glasshouse Bar: on by default.
     homeBarClock: true,
+    surfaceTone: 'graphite',
     // The view fading in as it comes on screen, and out as a tile opens.
     fade: false,
     // One of SNOW_MODES.
@@ -912,6 +914,7 @@ function normalise(raw) {
   d.centerRows = raw.centerRows === true;
   d.clockPosition = CLOCK_POSITIONS.indexOf(raw.clockPosition) !== -1 ? raw.clockPosition : 'auto';
   d.iconShape = ICON_SHAPES.indexOf(raw.iconShape) !== -1 ? raw.iconShape : 'auto';
+  d.guideOverlay = raw.guideOverlay === true;
   d.radioScreen = typeof raw.radioScreen === 'string' && RADIO_SCREENS[raw.radioScreen] ? raw.radioScreen : 'glow';
   /*
    * Before 0.164.0 every save stored the switch before it, reopenAfterWake,
@@ -941,6 +944,7 @@ function normalise(raw) {
   d.haRow = raw.haRow === true;
   d.haBarInHomeBar = raw.haBarInHomeBar === true;
   d.homeBarClock = raw.homeBarClock !== false;
+  if (raw.surfaceTone === 'blue-grey') d.surfaceTone = 'blue-grey';
   // Its cards come and go with the apps' lists, so it keeps no order of its own.
   d.order.rec = [];
   d.sort.rec = 'custom';
@@ -1131,6 +1135,25 @@ function hideApps(ids) {
   if (add.length) setLayout({ hidden: { app: have.concat(add) } }, function () {});
 }
 
+// Hide or show one app or input in the shared Home layout (Glasshouse.setHidden).
+function setHidden(body, cb) {
+  if (!body || typeof body !== 'object') return cb({ ok: false, error: msg('srv.home.layoutExpected', 'layout expected') });
+  var row = body.kind === 'app' || body.kind === 'dev' ? body.kind : null;
+  var id = typeof body.id === 'string' ? body.id : '';
+  if (!row || !id) return cb({ ok: false, error: msg('srv.home.unknownTile', 'that is not on Glasshouse Home') });
+  var c = readConfig();
+  var list = (c.hidden[row] || []).slice();
+  var idx = list.indexOf(id);
+  if (body.hidden) {
+    if (idx === -1) list.push(id);
+  } else {
+    if (idx !== -1) list.splice(idx, 1);
+  }
+  var patch = {};
+  patch[row] = list;
+  setLayout({ hidden: patch }, cb);
+}
+
 // The layout the dashboard and the view's arrange mode send.
 function setLayout(body, cb) {
   var c = readConfig();
@@ -1180,6 +1203,7 @@ function setLayout(body, cb) {
     showAppLabels: typeof body.showAppLabels === 'boolean' ? body.showAppLabels : c.showAppLabels,
     showCec: typeof body.showCec === 'boolean' ? body.showCec : c.showCec,
     showTvLogos: typeof body.showTvLogos === 'boolean' ? body.showTvLogos : c.showTvLogos,
+    guideOverlay: typeof body.guideOverlay === 'boolean' ? body.guideOverlay : c.guideOverlay,
     radioScreen: typeof body.radioScreen === 'string' && RADIO_SCREENS[body.radioScreen] ? body.radioScreen : c.radioScreen,
     wheelDirection: ['horizontal', 'vertical'].indexOf(body.wheelDirection) !== -1 ? body.wheelDirection : c.wheelDirection,
     showPointer: typeof body.showPointer === 'boolean' ? body.showPointer : c.showPointer,
@@ -1212,6 +1236,7 @@ function setLayout(body, cb) {
     recommended: typeof body.recommended === 'boolean' ? body.recommended : c.recommended,
     haRow: typeof body.haRow === 'boolean' ? body.haRow : c.haRow,
     haBarInHomeBar: typeof body.haBarInHomeBar === 'boolean' ? body.haBarInHomeBar : c.haBarInHomeBar,
+    surfaceTone: body.surfaceTone === undefined ? c.surfaceTone : body.surfaceTone,
     homeBarClock: typeof body.homeBarClock === 'boolean' ? body.homeBarClock : c.homeBarClock,
     fade: typeof body.fade === 'boolean' ? body.fade : c.fade,
     snow: SNOW_MODES.indexOf(body.snow) !== -1 ? body.snow : c.snow,
@@ -1358,9 +1383,10 @@ function layoutOf(c) {
     haRow: c.haRow === true, haBarInHomeBar: c.haBarInHomeBar === true, homeBarClock: c.homeBarClock !== false,
     fade: c.fade, snow: c.snow, snowSettle: c.snowSettle, wallDrift: c.wallDrift, wallCrossfade: c.wallCrossfade, smoothScroll: c.smoothScroll, slidePanels: c.slidePanels,
     darkening: c.darkening, hideUnused: c.hideUnused, showMediaServers: c.showMediaServers, deviceNames: devNamesNow(c.deviceNames), appNames: c.appNames, appCards: c.appCards, focusPulse: c.focusPulse, navSound: c.navSound, pointerSound: c.pointerSound, ownSound: ownSoundInfo(), cardFade: c.cardFade, appIcons: c.appIcons, inputBarTransparent: c.inputBarTransparent, inputBarSwitchOnOk: c.inputBarSwitchOnOk, showClock: c.showClock, rowsBottom: c.rowsBottom, centerRows: c.centerRows, clockPosition: c.clockPosition, iconShape: c.iconShape, view: c.view,
-    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
+    showLastOn: c.showLastOn, showAppCount: c.showAppCount, showAppLabels: c.showAppLabels, showCec: c.showCec, showTvLogos: c.showTvLogos, guideOverlay: c.guideOverlay, radioScreen: c.radioScreen, showPointer: c.showPointer, wheelDirection: c.wheelDirection, remoteWakeFix: c.remoteWakeFix, weather: c.weather, weatherPlace: c.weatherPlace, info: c.info, infoLines: c.infoLines, board: c.board, topOrder: c.topOrder, boardStrip: c.boardStrip, news: c.news, newsFeeds: c.newsFeeds, newsSpeed: c.newsSpeed, newsStyle: c.newsStyle, previewAlways: c.previewAlways, previewInTile: c.previewInTile, previewSize: c.previewSize, previewSound: c.previewSound, wallAnim: c.wallAnim,
     remoteBattery: c.remoteBattery,
     animTheme: c.animTheme, animSky: c.animSky, animLight: c.animLight, animThemes: ANIM_THEMES,
+    surfaceTone: c.surfaceTone,
     wallShuffleMinutes: c.wallShuffleMinutes, shuffleMinutes: SHUFFLE_MINUTES, colours: c.colours,
     tileHighlight: c.tileHighlight,
     // Not saved: { host, by } while the ad blocker blocks LG's search (lib/home-search).
@@ -1375,21 +1401,24 @@ function layoutOf(c) {
  * 320 by 180 with a light logo on a clear background suits them best.
  */
 function cardIconDir() { return path.join(stateDir, 'home-icons'); }
-var cardIconCache = { mtime: -1, names: [] };
+// A hyphen keeps per-app tiles out of the title-matched card library.
+var TILE_ICON_NAME = /^tile-[a-zA-Z0-9._-]{1,128}$/;
+var cardIconCache = { mtime: -1, names: [], tiles: [] };
 function cardIconNames() {
   var mtime = 0;
   try { mtime = fs.statSync(cardIconDir()).mtime.getTime(); } catch (e) { mtime = 0; }
   if (mtime === cardIconCache.mtime) return cardIconCache.names;
-  var names = [];
+  var names = [], tiles = [];
   if (mtime) {
     try {
       names = fs.readdirSync(cardIconDir()).map(function (f) {
+        if (/\.png$/.test(f) && TILE_ICON_NAME.test(f.slice(0, -4))) tiles.push(f.slice(0, -4));
         var m = /^([a-z0-9_]{1,80})\.png$/.exec(f);
         return m ? m[1] : null;
       }).filter(Boolean).sort();
     } catch (e2) { names = []; }
   }
-  cardIconCache = { mtime: mtime, names: names };
+  cardIconCache = { mtime: mtime, names: names, tiles: tiles };
   return names;
 }
 
@@ -1449,7 +1478,7 @@ function navSoundFile(name) {
 // The file for a card icon by name, or null.
 function cardIconPath(name) {
   name = String(name || '');
-  if (!CARD_ICON_NAME.test(name) || cardIconNames().indexOf(name) === -1) return null;
+  if (cardIconNames().indexOf(name) === -1 && cardIconCache.tiles.indexOf(name) === -1) return null;
   return path.join(cardIconDir(), name + '.png');
 }
 
@@ -1510,7 +1539,7 @@ function writeUpload(dir, file, buf, cb) {
 // The card icons' size on the TV, less the one an upload of that name replaces.
 function cardIconBytes(except) {
   var total = 0;
-  cardIconNames().forEach(function (n) {
+  cardIconNames().concat(cardIconCache.tiles).forEach(function (n) {
     if (n === except) return;
     try { total += fs.statSync(path.join(cardIconDir(), n + '.png')).size; } catch (e) {}
   });
@@ -1534,7 +1563,7 @@ function validCardPng(buf) {
  */
 function uploadCardIcon(name, req, cb) {
   name = String(name || '');
-  if (!CARD_ICON_NAME.test(name)) return cb({ ok: false, error: 'invalid card icon name' });
+  if (!CARD_ICON_NAME.test(name) && !TILE_ICON_NAME.test(name)) return cb({ ok: false, error: 'invalid card icon name' });
   receiveUpload(req, MAX_CARD_ICON_BYTES, function (kind, buf) {
     if (kind === 'aborted') return;
     if (kind === 'timeout') return cb({ ok: false, status: 408, error: msg('srv.home.uploadTimeout', 'The upload timed out.') });
@@ -2251,12 +2280,18 @@ function build(c, apps, devs, chans, recs, tv) {
     return order.app.indexOf(a.app) - order.app.indexOf(b.app) || all.indexOf(a) - all.indexOf(b);
   });
   order.rec = cards.map(function (r) { return r.id; });
+  cardIconNames();
   return {
     apps: appList.map(function (a) {
       var custom = c.appNames && c.appNames[a.id];
       var app = { id: a.id, title: custom || a.title, icon: a.icon ? '/api/home/icon?id=' + encodeURIComponent(a.id) : null };
       var card = cardIconFor(a.id, [custom, a.title], c.appIcons && c.appIcons[a.id]);
       if (card) app.card = cardIconUrl(card);
+      var tile = 'tile-' + a.id;
+      if (!c.appCards && cardIconCache.tiles.indexOf(tile) !== -1) {
+        app.icon = cardIconUrl(tile);
+        app.customIcon = true;
+      }
       if (custom && custom !== a.title) {
         app.defaultTitle = a.title;
         app.renamed = true;
@@ -5736,6 +5771,8 @@ function init(opts) {
  * switching off. The app in front is taken from these events, as
  * getForegroundAppInfo can name the one before for a moment.
  */
+var OVER_LIVE_TV = { 'com.webos.app.livehbbtv': true };
+
 function appLifeEvent(r) {
   var id = r && r.appId;
   if (!id) return;
@@ -5753,6 +5790,13 @@ function appLifeEvent(r) {
   }
   if (ev !== 'close' || overlays[id] || id !== (lifeFront || foreground)) return;
   if (id === HOME_APP || isLgHome(id) || id === SAVER_APP) return;
+  /*
+   * LG's HbbTV layer over Live TV is put in front as a channel's red-button
+   * app, and closes back to Live TV, not LG's Home. On a 43UP80006LA (webOS
+   * 6.5.3) holding Info closed it as LG's guide opened, and Glasshouse Home
+   * opened over the guide (#2224).
+   */
+  if (OVER_LIVE_TV[id]) return;
   if (r.reason === 'powerOff' || switchingOff() || powerState === 'Screen Saver') return;
   if (escaped || !powerActive || otherStarting() || !readConfig().enabled) return;
   console.log('home: ' + id + ' closed (' + (r.reason || 'no reason') + '); opening Glasshouse Home before LG\'s Home');
@@ -6049,7 +6093,10 @@ module.exports = {
   },
   normalise: normalise,
   hideApps: hideApps,
+  setHidden: setHidden,
   layout: function () { return layoutOf(readConfig()); },
+  // The Home Assistant bar polls every second. Avoid a file stat and a full layout on each poll.
+  surfaceTone: function () { return (config || readConfig()).surfaceTone; },
   programme: programme,
   enabled: function () { return readConfig().enabled; },
   isStandalone: isStandalone,

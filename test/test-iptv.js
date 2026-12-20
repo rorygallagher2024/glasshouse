@@ -66,6 +66,24 @@ var provider = http.createServer(function (req, res) {
       { stationuuid: '00000000-0000-0000-0000-000000000001', name: 'Bad URL', url_resolved: 'rtsp://radio.test/bad', favicon: '', tags: 'rock' }
     ]));
   }
+  if (u === '/imagecache/7') {
+    assert.equal(req.headers.authorization, 'Basic ' + toBuffer('guide:secret', 'utf8').toString('base64'));
+    return res.end(PNG);
+  }
+  if (u === '/first.xml' || u === '/second.xml' || u === '/broken.xml') {
+    var first = u === '/first.xml';
+    if (!first) assert.ok(!req.headers.authorization);
+    function time(ms) { return new Date(ms).toISOString().slice(0, 19).replace(/[^0-9]/g, '') + ' +0000'; }
+    function show(id, title, start, end) {
+      return '<programme channel="' + id + '" start="' + time(Date.now() + (start || -60000)) + '" stop="' + time(Date.now() + (end || 600000)) + '"><title>' + title + '</title></programme>';
+    }
+    return res.end('<tv>' + (first ?
+      '<channel id="one"><display-name>HDHR One</display-name><icon src="' + base + '/imagecache/7"/></channel>' +
+      '<channel id="hd"><display-name>HDHR One HD</display-name></channel>' + show('one', 'Primary') + show('one', 'Evening', 1800000, 2400000) + show('hd', 'Other') :
+      '<channel id="two"><display-name>HDHR One</display-name></channel><channel id="one"><display-name>HDHR SD</display-name></channel>' +
+      show('two', 'Duplicate') + show('two', 'Overlaps', 300000, 900000) +
+      show('two', u === '/broken.xml' ? 'Truncated' : 'Gap', 660000, 1740000) + show('one', u === '/broken.xml' ? 'Partial' : 'Fallback')) + (u === '/broken.xml' ? '' : '</tv>'));
+  }
   if (u === '/lineup.json') return res.end(JSON.stringify([
     { GuideNumber: '1.2', GuideName: 'HDHR One', VideoCodec: 'H264', URL: base + '/auto/v1.2' },
     { GuideNumber: '4', GuideName: 'HDHR SD', VideoCodec: 'MPEG2', URL: base + '/auto/v4' },
@@ -827,7 +845,13 @@ step('a channel locks only with the PIN, set once, checked with a limit on tries
 });
 
 step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a fresh tune', function (done) {
-  iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base }, function (r) {
+  var guide = base.replace('://', '://guide:secret@') + '/first.xml';
+  iptv.playlistsAction({ action: 'add', kind: 'hdhomerun', server: base, guide: guide, extraGuides: [base + '/broken.xml', base + '/second.xml'] }, function (r) {
+    assert.ok(JSON.stringify(r).indexOf('secret') === -1);
+    assert.deepEqual(r.playlist.extraGuides, [true, true]);
+    iptv.playlistsAction({ action: 'edit', id: r.id, extraGuides: ['file:///invalid'] }, function (bad) {
+      assert.strictEqual(bad.error, 'guide');
+    });
     assert.ok(r.ok);
     var id = r.id;
     wait(function () { return playlistOf(id).ready && idle(); }, function () {
@@ -838,7 +862,14 @@ step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a f
         iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }] }, function (selected) {
           assert.ok(selected.ok);
           wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
+            var listings = iptv.nowNext().guide;
+            assert.equal(listings[id + ':' + c.key][0].title, 'Primary');
+            assert.equal(listings[id + ':' + c.key][1].title, 'Gap', 'only the complete programme between primary listings fits');
+            assert.equal(listings[id + ':' + sd.key][0].title, 'Fallback');
+            var item = iptv.lineup().channels.filter(function (x) { return x.pl === id && x.key === c.key; })[0];
+            assert.ok(iptv.logoPath(id, urlLib.parse(item.logo, true).query.id));
             iptv.playUrl(id, c.key, false, function (stream) {
+              assert.strictEqual(stream.hdhomerun, true);
               assert.strictEqual(stream.format, 'ts');
               var relay = '/api/iptv/relay?pl=' + id + '&key=';
               assert.strictEqual(stream.url, relay + c.key + '&audio=42');

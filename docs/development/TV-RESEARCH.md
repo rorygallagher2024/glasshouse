@@ -34,6 +34,23 @@ Pass-Through with eARC on. An Atmos sample retained the Atmos flag at the
 ARC node, and a DTS:X sample showed DTS-HD MA there on repeat. These are
 TV observations. The receiver's active decoding mode remains unknown.
 
+## DNS-only connectivity checks (webOS 9 and 10)
+
+ConnMan 1.35 on an OLED55C22LB (webOS 10.3.1, executable build ID
+`23cc9b42236b20dcb07b3a74f2bc1f56088d30f6`) selects a DNS-only online check
+when `TakeDnsIpResolutionAsOnline=true` is set under `[General]` in
+`/etc/connman/main.conf`. Disassembly showed separate DNS-only and HTTP paths,
+with the setting read at daemon startup. The Luna `checkinternetstatus`
+request sets the service's `RunOnlineCheck` property, but in DNS-only mode no
+HTTP request is sent. An OLED42C24LA (webOS 9.2.2) has the same setting.
+
+Bind-mounting a copy of `main.conf` with the setting false and restarting
+ConnMan brings the HTTP check back, and simulation then confirmed within 5
+seconds on the OLED42C24LA. The mount does not survive a reboot, so it would
+need a ConnMan restart, and a few seconds offline, at every start. As these
+TVs already count themselves online whenever the lookup succeeds, which the
+alternatives need anyway, Glasshouse does not offer the check on them.
+
 ## AirPlay and the ConnMan probe (OLED65C68LA, webOS 11)
 
 On this TV, ConnMan 1.35 uses `http://lgtvonline.lge.com/` for the IPv4
@@ -1612,6 +1629,10 @@ Measured with `scripts/tv.sh <tv> frames` (testing.md), in Alternative View:
 - **The TV's storage manager lists media servers in a new order at each
   read** (`attachedstoragemanager/listDevices`, eight Sonos speakers on the
   office network, G3, webOS 9.2.2).
+- **Home can be visible before the server hears it is in front.** On an
+  OLED55CX6LA (webOS 5.6.2), the first heartbeat on three returns from Plex
+  said Home was still covered. The selector worked but Aquarium resumed
+  only at the next heartbeat, 5.00 to 5.02 seconds after the page became visible.
 - **Closing Home does not reload it.** `applicationManager/closeByAppId` for
   `com.webos.app.home` on the G3, then a launch, reached the page as a
   `webOSRelaunch`: the page was not loaded again. `tv.sh frames cold` reloads
@@ -2815,6 +2836,17 @@ compositor a new chain destroys the loader, not what it made.
   segmentation fault in `libweston-10.so.0` (`surface-manager`, the boot's pid)
   was in `/var/log/reports/librdx` after the restart that loaded the copy; the
   compositor came back and kept running.
+
+## The Guide key on a C2 (webOS 11.2.0, firmware 11.2.0-3704)
+
+- **The OLED65C35LA's code, 0x13c on.** From a copy of `libappLaunch.so.1`
+  an owner shared (#1615), 392,300 bytes, SHA-256 `a4ebfa7d…`. The `bne` after
+  `isForegroundApp` is at 0x2fbaa, the `bne` on `isInputAppId` at 0x2fb68 and
+  the Guide launch's literal at 0x303a0, read by an `add r1, pc` at 0x2fc82, all
+  with the C35's bytes. `.eh_frame` ends at 0x5d538, where the first `PT_LOAD`
+  ends too, and the rest of its last page is zeros, so the text goes there.
+- **Not yet tried on the TV.** The four changes are the C35's, found by its
+  bytes and checked by disassembly, not run.
 
 ## The Input key's launch, native key filters (OLED48C31LA, webOS 11.2.0, firmware 44.00.92)
 

@@ -235,6 +235,14 @@
     "text": "Isključivanje stavlja TV u lagani režim mirovanja umesto potpunog gašenja, tako da se brže ponovo uključuje. LG ovu funkciju naziva „Quick Start+“.",
     "from": "Switching off puts the TV into a light sleep rather than shutting it down, so it comes back on faster. LG calls this Quick Start+."
   },
+  "adv.btStandby": {
+    "text": "Bluetooth isključen dok je TV isključen (eksperimentalno)",
+    "from": "Bluetooth off while the TV is off (experimental)"
+  },
+  "adv.btStandby.desc": {
+    "text": "Za televizore koji se, kada je Brzo pokretanje uključeno, ponovo pokreću umesto da odu u stanje mirovanja. Zaustavlja LG-jev Bluetooth dok je TV isključen i ponovo ga pokreće kada se TV uključi. Bluetooth slušalice, saundbarovi i gejmpedovi se prekidaju dok je TV isključen, i ne mogu da ga uključe.",
+    "from": "For TVs that restart instead of sleeping with Quick Boot on. Stops LG's Bluetooth while the TV is off, and starts it again when the TV comes on. Bluetooth headphones, soundbars and gamepads disconnect while the TV is off, and can't switch it on."
+  },
   "adv.screenTime": {
     "text": "Vreme ispred ekrana",
     "from": "Screen time"
@@ -3643,6 +3651,9 @@
     "text": "Promeni ulaz",
     "from": "Switch input"
   },
+ "home.tv.extraGuide": {"from": "Extra guide {n}", "text": "Додатни водич {n}"},
+ "home.tv.fallbackGuides": {"from": "More guides for missing channels", "text": "Додатни водичи за канале који недостају"},
+ "home.tv.guideOverlay": {"from": "Keep the channel playing behind the guide", "text": "Настави репродукцију канала у позадини водича"},
   "home.alternative": {
     "text": "Alternativni prikaz",
     "from": "Alternative View"
@@ -3983,6 +3994,7 @@
     "text": "Promeni ikonicu kartice",
     "from": "Change the card icon"
   },
+ "home.appIconEditFor": {"text": "Икона за {app}", "from": "Icon for {app}"},
   "home.cardIconEditFor": {
     "text": "Ikonica kartice za {app}",
     "from": "Card icon for {app}"
@@ -4174,6 +4186,18 @@
   "home.colours.rose": {
     "text": "Ružičasta",
     "from": "Rose"
+  },
+  "home.surface": {
+    "text": "Pločice početnog ekrana i trake",
+    "from": "Home tiles and bars"
+  },
+  "home.surface.graphite": {
+    "text": "Grafitna",
+    "from": "Graphite"
+  },
+  "home.surface.blueGrey": {
+    "text": "Plavosiva",
+    "from": "Blue-grey"
   },
   "home.colours.text": {
     "text": "Tekst",
@@ -11009,6 +11033,10 @@
   "pv.connectivity.dnsWarning": {
     "text": "Ako Pi-hole ili drugi DNS filter blokira lgtvonline.lge.com, dozvolite DNS upite za ovaj domen kako bi simulacija mogla da radi. Pristup internetu možete i dalje držati blokiranim na ruteru.",
     "from": "If Pi-hole or another DNS filter blocks lgtvonline.lge.com, allow DNS lookups for this domain so simulation can work. You can keep internet access blocked on your router."
+  },
+  "pv.connectivity.dnsOnly": {
+    "text": "Ovaj televizor smatra da je na mreži čim može da pronađe LG-ovu probnu adresu, bez učitavanja, pa mu nije potrebna druga provera. Ako se AirPlay ne povezuje, proverite da ruter i dalje odgovara na DNS upite televizora.",
+    "from": "This TV counts itself online as soon as it can look up LG's test address, without loading it, so it doesn't need a different check. If AirPlay won't connect, make sure your router still answers the TV's DNS lookups."
   },
   "pv.connectivity.error": {
     "text": "Simulacija nije dostupna. Proverite mrežnu vezu.",
