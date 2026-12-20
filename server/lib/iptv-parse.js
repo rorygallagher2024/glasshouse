@@ -886,7 +886,16 @@ function safeDerivedUrl(u) {
   return !/^https?:\/\/[^\/?#]*@/i.test(u);
 }
 
+/*
+ * Image hosts' "not available" pictures, sent with a 200 in place of a logo:
+ * imgur's "Content not viewable in your region" in the UK, 336 x 478, the same
+ * for every channel. By size and SHA-1, so a saved file is hashed only when its
+ * size matches (lib/iptv-worker drops them as it fetches, lib/iptv as it serves).
+ */
+var PLACEHOLDER_LOGOS = [{ bytes: 34641, sha1: '00fbf8d23d0e9549798383179c9b0eae5d653f9f' }];
+
 module.exports = {
+  PLACEHOLDER_LOGOS: PLACEHOLDER_LOGOS,
   LIMITS: LIMITS,
   LimitError: LimitError,
   LineSplitter: LineSplitter,

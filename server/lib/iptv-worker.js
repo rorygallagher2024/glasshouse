@@ -1061,7 +1061,7 @@ var LOGO_RETRY_MS = 24 * 3600000;
  * more. They are not kept, so the channel shows its name, and are asked for
  * again after LOGO_RETRY_MS, as a logo that failed.
  */
-var PLACEHOLDERS = ['00fbf8d23d0e9549798383179c9b0eae5d653f9f'];
+var PLACEHOLDERS = parse.PLACEHOLDER_LOGOS.map(function (p) { return p.sha1; });
 var PLACEHOLDER_REPEATS = 5;
 
 // A receiver's picons are behind its login, sent to its own address only.
