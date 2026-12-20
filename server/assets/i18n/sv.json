@@ -1040,6 +1040,8 @@
  "home.showPointerDesc": {"from": "With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.", "text": "När pekaren är avstängd använder du pilarna eller hjulet för att navigera och OK för att öppna den markerade rutan."},
  "home.showTvLogos": {"from": "Channel logos", "text": "Kanallogotyper"},
  "home.showTvLogosDescName": {"from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.", "text": "På IPTV: spellistans logotyp för varje kanal. Av visar kanalens namn i stället."},
+ "home.tvLogoColours": {"text": "Logotyper i egna färger", "from": "Logos in their own colours"},
+ "home.tvLogoColoursDesc": {"text": "Av ritar varje logotyp i en ljus färg så att de passar ihop. På behåller deras egna färger. En mörk logotyp förblir ljus i båda fallen, eftersom den inte skulle synas mot svart.", "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."},
  "home.shown": {"from": "Shown", "text": "Visas"},
  "home.sort": {"from": "Order", "text": "Ordning"},
  "home.sortCustom": {"from": "Your order", "text": "Din ordning"},

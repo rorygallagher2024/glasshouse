@@ -1370,6 +1370,8 @@
  "home.showPointerDesc": {"from": "With the pointer off, use the arrows or wheel to move and OK to open the highlighted tile.", "text": "Kun osoitin on pois käytöstä, liiku nuolilla tai rullalla ja avaa korostettu ruutu OK-painikkeella."},
  "home.showTvLogos": {"from": "Channel logos", "text": "Kanavalogot"},
  "home.showTvLogosDescName": {"from": "On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.", "text": "IPTV:ssä: soittolistan logo kullekin kanavalle. Pois näyttää sen tilalla kanavan nimen."},
+ "home.tvLogoColours": {"text": "Logot omissa väreissään", "from": "Logos in their own colours"},
+ "home.tvLogoColoursDesc": {"text": "Pois piirtää jokaisen logon yhdellä vaalealla värillä, jotta ne sopivat yhteen. Päällä säilyttää niiden omat värit. Tumma logo pysyy vaaleana kummassakin tapauksessa, koska se ei näkyisi mustalla.", "from": "Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black."},
  "home.shown": {"from": "Shown", "text": "Näkyvissä"},
  "home.sort": {"from": "Order", "text": "Järjestys"},
  "home.sortCustom": {"from": "Your order", "text": "Oma järjestys"},

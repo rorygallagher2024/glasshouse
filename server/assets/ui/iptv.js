@@ -486,6 +486,24 @@ function renderIptvLogos() {
   const on = !homeLayout || homeLayout.showTvLogos !== false;
   updateToggle(btn, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
   btn.disabled = !iptvWritable();
+  const row = q('home-tv-logo-colours-row'), cb = q('home-tv-logo-colours');
+  if (row) row.hidden = !on;
+  if (cb) {
+    const colours = !!(homeLayout && homeLayout.tvLogoColours);
+    updateToggle(cb, { cls: colours ? 'good' : 'idle', label: colours ? t('common.on', 'On') : t('common.off', 'Off'), on: colours });
+    cb.disabled = !iptvWritable();
+  }
+}
+
+async function homeTvLogoColours() {
+  if (!iptvWritable()) return;
+  const next = !(homeLayout && homeLayout.tvLogoColours);
+  try {
+    const r = await homePost('/api/home/layout', { tvLogoColours: next });
+    if (r && r.layout) homeLayout = r.layout;
+    else if (homeLayout) homeLayout.tvLogoColours = next;
+  } catch (e) { showErr(e.message); }
+  renderIptvLogos();
 }
 
 async function homeShowTvLogos() {
@@ -608,6 +626,11 @@ function homeTvLogosHtml() {
     <div class="prot-main"><div class="prot-title">${esc(t('home.showTvLogos', 'Channel logos'))}</div>
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
+  </div>
+  <div class="prot-row" id="home-tv-logo-colours-row"${on ? '' : ' hidden'}>
+    <div class="prot-main"><div class="prot-title">${esc(t('home.tvLogoColours', 'Logos in their own colours'))}</div>
+      <div class="prot-desc">${esc(t('home.tvLogoColoursDesc', 'Off draws each logo in one light colour, so they match. On keeps their own colours. A dark logo stays light either way, as it would not show on black.'))}</div></div>
+    <div class="prot-status"><button type="button" class="pill pill-toggle ${homeLayout && homeLayout.tvLogoColours ? 'good' : 'idle'}" id="home-tv-logo-colours" ${iptvWritable() ? '' : 'disabled'} onclick="homeTvLogoColours()">${esc(homeLayout && homeLayout.tvLogoColours ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
 }
 
