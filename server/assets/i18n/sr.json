@@ -15881,6 +15881,10 @@
     "text": "Zvučnik TV-a + slušalice",
     "from": "TV Speaker + Headphone"
   },
+  "srv.lgs.soundOutput.tvSpeakerWowCast": {
+    "text": "Zvučnik TV-a + WOWCAST",
+    "from": "TV Speaker + WOWCAST"
+  },
   "srv.lgs.soundOutputDigital": {
     "text": "Digitalni izlaz zvuka",
     "from": "Digital sound output"

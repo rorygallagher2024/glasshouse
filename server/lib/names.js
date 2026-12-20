@@ -356,6 +356,7 @@ var SOUND_OUTPUTS = {
   tv_speaker_bt_surround: 'TV Speaker + Bluetooth',
   tv_speaker_external_arc: 'TV Speaker + HDMI ARC',
   wow_cast: 'LG WOWCAST',
+  tv_speaker_wow_cast: 'TV Speaker + WOWCAST',
   mobile_phone: 'Mobile Phone',
   wisa_speaker: 'WiSA Speakers',
   external_speaker: 'External Speaker',

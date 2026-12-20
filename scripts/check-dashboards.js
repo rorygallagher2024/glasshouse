@@ -4403,8 +4403,15 @@ async function visitAudioOverride(browser, base, problems) {
   page.on('pageerror', e => problems.push('Web audio: ' + e.message));
   try {
     const state = await page.request.get(base + '/api/audio?with=settings').then(r => r.json());
-    // Reported, and still not listed.
-  state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
+    const output = state.lgSettings.find(row => row.id === 'soundOutput');
+    output.value = 'tv_speaker_external_arc';
+    output.badge = 'WOW Orchestra';
+    output.choices = [{ value: output.value, label: 'TV Speaker + HDMI ARC' }, { value: 'tv_speaker', label: 'TV Speaker' }];
+    state.settings.soundOutput = output.value;
+    state.outputName = output.choices[0].label;
+    state.live.output = 'PCM';
+    state.live.tvDelayMs = null;
+    state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
     state.override = Object.assign({}, state.override, { available: true, verified: true, installed: true,
       enabled: false, running: true, canDisable: true, offered: true });
     const writes = [];
@@ -4438,6 +4445,11 @@ async function visitAudioOverride(browser, base, problems) {
     await page.goto(base + '/?tab=audio');
     await diagnosticsStarted;
     await page.locator('#audio-settings [data-lgs]').first().waitFor();
+    const combined = page.locator('#audio-settings select[data-lgs="soundOutput"]');
+    if (await combined.count() !== 1 ||
+        await combined.evaluate(el => el.value !== 'tv_speaker_external_arc' ||
+          el.selectedOptions[0].textContent !== 'TV Speaker + HDMI ARC'))
+      problems.push('Web audio: Sound output did not keep its regular selector');
     // The audio path holds its place at the top, with no readings until the response.
     if (!await page.locator('#audio-now').isVisible()) problems.push('Web audio: the audio path did not hold its place while reading');
     if (await page.locator('#audio-path li:not(.pending)').count()) problems.push('Web audio: receiver readings showed before the response');
@@ -4447,11 +4459,28 @@ async function visitAudioOverride(browser, base, problems) {
     })) problems.push('Web audio: the audio path is not above the sound settings');
     await releaseRead();
     await page.waitForFunction(() => audioState);
+    const outputDetail = page.locator('#audio-path li').filter({
+      has: page.locator('.audio-label').filter({ hasText: /^Sound output$/ })
+    }).locator('.prot-desc');
+    const desktop = page.viewportSize();
+    for (const viewport of [desktop, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      if (await outputDetail.count() !== 1 || !await outputDetail.evaluate(el => {
+        const value = el.previousElementSibling;
+        return el.textContent === 'WOW Orchestra · PCM' && value.textContent === 'TV Speaker + HDMI ARC' &&
+          el.getBoundingClientRect().top >= value.getBoundingClientRect().bottom;
+      })) problems.push('Web audio: WOW Orchestra was missing from the sound output detail at width ' + viewport.width);
+    }
+    await page.setViewportSize(desktop);
+    if (await page.locator('#audio-settings').getByText('WOW Orchestra', { exact: true }).count())
+      problems.push('Web audio: WOW Orchestra is duplicated in settings');
     if (!await page.locator('#audio-forwarding').evaluate(el => el.hidden)) problems.push('Web audio: a TV with no forwarding helper shows the override');
+    delete output.badge;
     state.override = offered;
     await page.goto(base + '/?tab=audio');
     await page.waitForFunction(() => audioState && audioState.override.running);
     if (!await page.locator('#audio-settings [data-lgs]').count()) problems.push('Audio tab: LG sound settings missing');
+    if (await outputDetail.textContent() !== 'PCM') problems.push('Web audio: WOW Orchestra shown for regular combined output');
     if (!/HDMI channel information[\s\S]*6 channels/.test(await page.locator('#audio-path').textContent()))
       problems.push('Web audio: source channel metadata missing');
     // The readings, refresh button and override are folded below the settings.
@@ -4991,6 +5020,10 @@ async function visitTvAudio(browser, base, problems) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on('pageerror', e => problems.push('TV audio: ' + e.message));
   const state = await page.request.get(base + '/api/audio?with=settings').then(r => r.json());
+  const output = state.lgSettings.find(row => row.id === 'soundOutput');
+  output.value = 'tv_speaker_wow_cast';
+  output.badge = 'WOW Orchestra';
+  output.choices = [{ value: output.value, label: 'TV Speaker + WOWCAST' }, { value: 'tv_speaker', label: 'TV Speaker' }];
   const posts = [];
   state.live.hdmi = { channels: 6, channelAllocation: 11, sampleRate: null };
   let failed = false;
@@ -5015,13 +5048,18 @@ async function visitTvAudio(browser, base, problems) {
   try {
     await open();
     if (await selected() !== 'Sound output') problems.push('TV audio: did not open on the Sound settings');
+    const value = page.locator('#rows .row.sel .val');
+    if (await value.locator('.value-badge').count() !== 1 || await value.textContent() !== 'WOW Orchestra TV Speaker + WOWCAST')
+      problems.push('TV audio: WOW Orchestra badge and sound output name did not appear together');
     if (await page.locator('#rows .row').filter({ hasText: /HDMI channel information|Return channel|TV playback/ }).count())
       problems.push('TV audio: lists readings, which only the web dashboard does');
     if (await forwarding().count() || await page.locator('#rows .row').filter({ hasText: 'DTS forwarding' }).count())
       problems.push('TV audio: a TV with no forwarding helper shows the override');
+    delete output.badge;
     // Installed but not verified: shown, and refused.
     state.override = { ...state.override, offered: true };
     await open();
+    if (await page.locator('#rows .value-badge').count()) problems.push('TV audio: WOW Orchestra badge shown for regular combined output');
     await forwarding().click();
     await page.keyboard.press('Enter');
     if (posts.length) problems.push('TV audio: unsupported helper offered an override');

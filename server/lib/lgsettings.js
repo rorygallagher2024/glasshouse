@@ -682,12 +682,15 @@ var util = require('./util');
 var luna = null;
 var lunaCached = null;
 var clearLunaCache = null;
+/** @type {typeof import('./telemetry').masterVolume | null} */
+var masterVolume = null;
 var heldFile = null;
 
 function init(opts) {
   luna = opts.luna;
   lunaCached = opts.lunaCached;
   clearLunaCache = opts.clearLunaCache;
+  masterVolume = opts.masterVolume || null;
   heldFile = path.join(opts.stateDir || '/var/lib/tvweb', 'lgsettings-held.json');
 }
 
@@ -822,6 +825,8 @@ function choicesFor(r, desc) {
 function labelFor(r, v) {
   if (r.labelOf) return r.labelOf(v);
   for (var i = 0; i < r.choices.length; i++) if (r.choices[i].value === v) return r.choices[i].label;
+  if (r.id === 'soundOutput' && v === 'wow_cast') return msg('srv.lgs.soundOutput.wowCast', 'LG WOWCAST');
+  if (r.id === 'soundOutput' && v === 'tv_speaker_wow_cast') return msg('srv.lgs.soundOutput.tvSpeakerWowCast', 'TV Speaker + WOWCAST');
   if (r.section !== 'picture') return String(v);
   if (LEVELS.hasOwnProperty(v)) return LEVELS[v];
   var text = String(v).replace(/_/g, ' ').replace(/([a-z])([A-Z0-9])/g, '$1 $2').toLowerCase();
@@ -1034,7 +1039,7 @@ function collect(section, cb, ttl, descTtl, only) {
     if (sections.indexOf('picture') !== -1 && !(descs.picture && Object.keys(descs.picture).length)) {
       out = out.filter(function (x) { return x.section !== 'picture'; });
     }
-    return cb({ ok: true, rows: out, dimensions: dims });
+    markWowOrchestra(out, function () { cb({ ok: true, rows: out, dimensions: dims }); });
   }
 
   function readStore() {
@@ -1096,6 +1101,24 @@ function collect(section, cb, ttl, descTtl, only) {
       next();
     });
   }
+}
+
+// LG's volume display uses these live routes for WOW Orchestra. Match the
+// configured transport too, so a change of output can drop the old label.
+var WOW_ORCHESTRA_ROUTES = {
+  tv_speaker_external_arc: 'tv_speaker_external_arc_harmony',
+  wow_cast: 'tv_speaker_wow_cast',
+  tv_speaker_wow_cast: 'tv_speaker_wow_cast'
+};
+
+function markWowOrchestra(rows, done) {
+  var output = rows.filter(function (row) { return row.id === 'soundOutput'; })[0];
+  var route = output && WOW_ORCHESTRA_ROUTES[output.value];
+  if (typeof route !== 'string' || !masterVolume) return done();
+  masterVolume(function (status) {
+    if (status && status.soundOutput === route) output.badge = msg('srv.lgs.soundOutput.wowOrchestra', 'WOW Orchestra');
+    done();
+  });
 }
 
 /*

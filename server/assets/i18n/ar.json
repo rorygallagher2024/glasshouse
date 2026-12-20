@@ -1635,6 +1635,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "مكبر صوت التلفاز + بلوتوث", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "مكبر صوت التلفاز + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "مكبر صوت التلفاز + سماعة الرأس", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "مكبر صوت التلفاز + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "مخرج الصوت الرقمي", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "تلقائي", "from": "Auto"},
  "srv.lgs.soundOutputDigital.desc": {"text": "نوع الصوت المرسل إلى مكبر الصوت أو الرسيفر عبر HDMI ARC/eARC أو المخرج البصري. خيار «تمرير» (Pass Through) يرسل الصوت المشفر كما هو، وPCM يرسله مفكوك الترميز.", "from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio."},

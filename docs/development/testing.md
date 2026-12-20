@@ -195,7 +195,12 @@ that a TV which describes none of its picture settings is offered none, and
 that colour management follows Colour adjustment where the TV offers User
 Selection and is greyed out in Game mode. Sound settings read again by name
 win over the whole category's, only keys the whole read returned are named,
-and a failed named read leaves the category's values.
+and a failed named read leaves the category's values. HDMI ARC and WOWCAST
+carry a WOW Orchestra badge only when the live audio service confirms the
+mode. The browser checks that the TV app shows the badge before the output
+name and that the web dashboard lists the mode with the sound output
+details at desktop and phone widths. `test-names.js` covers the combined
+WOWCAST output name.
 
 `test-picture-times.js` checks picture profiles used at a time of day: from one's time to the next, on each input as it comes on screen, after the TV was off, and never over a picture that is not a saved one or one chosen by hand.
 

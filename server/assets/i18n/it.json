@@ -1690,6 +1690,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "Altoparlanti TV + Bluetooth", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "Altoparlanti TV + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "Altoparlanti TV + cuffie", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "Altoparlanti TV + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "Uscita audio digitale", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "Automatico", "from": "Auto"},
  "srv.lgs.soundOutputDigital.desc": {"text": "L'audio inviato a una soundbar o a un sintoamplificatore via HDMI ARC/eARC o ottica. Pass Through richiede audio codificato; PCM invia audio decodificato.", "from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio."},

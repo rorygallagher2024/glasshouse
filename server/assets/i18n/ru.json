@@ -1497,6 +1497,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "Динамики ТВ + Bluetooth", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "Динамики ТВ + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "Динамики ТВ + наушники", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "Динамики ТВ + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "Цифровой аудиовыход", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "Авто", "from": "Auto"},
  "srv.lgs.soundOutputDigital.passThrough": {"text": "Сквозное использование", "from": "Pass Through"},

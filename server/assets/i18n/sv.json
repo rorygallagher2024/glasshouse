@@ -3068,6 +3068,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"from": "TV Speaker + Bluetooth", "text": "TV-högtalare + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"from": "TV Speaker + HDMI ARC", "text": "TV-högtalare + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"from": "TV Speaker + Headphone", "text": "TV-högtalare + hörlurar"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"from": "TV Speaker + WOWCAST", "text": "TV-högtalare + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"from": "Digital sound output", "text": "Digital ljudutgång"},
  "srv.lgs.soundOutputDigital.auto": {"from": "Auto", "text": "Auto"},
  "srv.lgs.soundOutputDigital.desc": {"from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio.", "text": "Ljudet som skickas till en soundbar eller receiver via HDMI ARC/eARC eller optiskt. Pass Through begär kodat ljud; PCM skickar avkodat ljud."},

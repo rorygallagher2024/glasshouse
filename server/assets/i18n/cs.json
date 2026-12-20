@@ -3674,6 +3674,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"from": "TV Speaker + Bluetooth", "text": "TV + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"from": "TV Speaker + HDMI ARC", "text": "TV + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"from": "TV Speaker + Headphone", "text": "TV + sluchátka"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"from": "TV Speaker + WOWCAST", "text": "TV + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"from": "Digital sound output", "text": "Digitální zvukový výstup"},
  "srv.lgs.soundOutputDigital.auto": {"from": "Auto", "text": "Automaticky"},
  "srv.lgs.soundOutputDigital.desc": {"from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio.", "text": "Určuje, jaký zvuk televize odesílá do soundbaru nebo přijímače přes HDMI ARC/eARC či optický výstup. Průchod požaduje kódovaný zvuk, PCM odesílá dekódovaný zvuk."},

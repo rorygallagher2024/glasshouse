@@ -3021,6 +3021,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "Loa TV + Bluetooth", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "Loa TV + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "Loa TV + Tai nghe", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "Loa TV + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "Đầu ra âm thanh kỹ thuật số", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "Tự động", "from": "Auto"},
  "srv.lgs.soundOutputDigital.desc": {"text": "Âm thanh gửi tới loa thanh hoặc amply qua HDMI ARC/eARC hoặc Optical. Truyền qua (Pass-through) yêu cầu âm thanh đã mã hóa; PCM gửi âm thanh đã giải mã.", "from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio."},

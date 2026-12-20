@@ -1497,6 +1497,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "TV-hangszóró + Bluetooth", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "TV-hangszóró + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "TV-hangszóró + fejhallgató", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "TV-hangszóró + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "Digitális hangkimenet", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "Automatikus", "from": "Auto"},
  "srv.lgs.soundOutputDigital.passThrough": {"text": "Áteresztés", "from": "Pass Through"},

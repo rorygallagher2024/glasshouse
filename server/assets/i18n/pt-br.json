@@ -2025,6 +2025,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "Alto-falantes da TV + Bluetooth", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "Alto-falantes da TV + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "Alto-falantes da TV + Fones de ouvido", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "Alto-falantes da TV + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "Saída de som digital", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "Automático", "from": "Auto"},
  "srv.lgs.soundOutputDigital.desc": {"text": "O áudio enviado a uma soundbar ou receiver por HDMI ARC/eARC ou óptico. Pass Through pede áudio codificado; PCM envia áudio decodificado.", "from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio."},

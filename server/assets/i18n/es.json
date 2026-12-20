@@ -1244,6 +1244,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"text": "Altavoz de la TV + Bluetooth", "from": "TV Speaker + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"text": "Altavoz de la TV + HDMI ARC", "from": "TV Speaker + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"text": "Altavoz de la TV + Auriculares", "from": "TV Speaker + Headphone"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"text": "Altavoz de la TV + WOWCAST", "from": "TV Speaker + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"text": "Salida de sonido digital", "from": "Digital sound output"},
  "srv.lgs.soundOutputDigital.auto": {"text": "Automático", "from": "Auto"},
  "srv.lgs.soundOutputDigital.passThrough": {"text": "Pass Through", "from": "Pass Through"},

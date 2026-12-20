@@ -3463,6 +3463,7 @@
  "srv.lgs.soundOutput.tvSpeakerBluetooth": {"from": "TV Speaker + Bluetooth", "text": "TV:n kaiutin + Bluetooth"},
  "srv.lgs.soundOutput.tvSpeakerExternalArc": {"from": "TV Speaker + HDMI ARC", "text": "TV:n kaiutin + HDMI ARC"},
  "srv.lgs.soundOutput.tvSpeakerHeadphone": {"from": "TV Speaker + Headphone", "text": "TV:n kaiutin + kuulokkeet"},
+ "srv.lgs.soundOutput.tvSpeakerWowCast": {"from": "TV Speaker + WOWCAST", "text": "TV:n kaiutin + WOWCAST"},
  "srv.lgs.soundOutputDigital": {"from": "Digital sound output", "text": "Digitaalinen äänilähtö"},
  "srv.lgs.soundOutputDigital.auto": {"from": "Auto", "text": "Automaattinen"},
  "srv.lgs.soundOutputDigital.desc": {"from": "The audio sent to a soundbar or receiver over HDMI ARC/eARC or optical. Pass Through requests encoded audio; PCM sends decoded audio.", "text": "Soundbarille tai vahvistimelle HDMI ARC/eARC- tai optisen liitännän kautta lähetettävä ääni. Pass Through pyytää koodattua ääntä; PCM lähettää purettua ääntä."},

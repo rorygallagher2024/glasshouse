@@ -16,6 +16,7 @@ var stored = {
 var reads = 0, writes = [], cleared = 0;
 var described = {};
 var greyed = {};
+var liveVolume = null;
 lgs.init({
   lunaCached: function (uri, payload, ttl, cb) {
     if (/Desc$/.test(uri)) return cb({ returnValue: true, results: described[payload.category] || [] });
@@ -27,6 +28,7 @@ lgs.init({
     writes.push(payload);
     cb({ returnValue: true });
   },
+  masterVolume: function (cb) { cb(liveVolume); },
   clearLunaCache: function () { cleared++; }
 });
 
@@ -140,6 +142,30 @@ lgs.ROWS.filter(function (x) { return x.id === 'soundOutput'; })[0].choices.forE
 });
 console.log('  ✓ the sound outputs have the names module\'s English');
 
+(function () {
+  var previous = stored.sound;
+  function checkLabel(setting, liveRoute, expected, badge) {
+    stored.sound = { soundOutput: setting };
+    liveVolume = liveRoute ? { soundOutput: liveRoute } : null;
+    lgs.collect('sound', function (result) {
+      var row = result.rows.filter(function (r) { return r.id === 'soundOutput'; })[0];
+      assert.strictEqual(row.value, setting);
+      assert.strictEqual(row.choices.filter(function (choice) { return choice.value === setting; })[0].label, expected);
+      assert.strictEqual(row.badge, badge);
+    });
+  }
+  checkLabel('tv_speaker_external_arc', 'tv_speaker_external_arc_harmony', 'TV Speaker + HDMI ARC', 'WOW Orchestra');
+  checkLabel('tv_speaker_external_arc', 'tv_speaker_external_arc', 'TV Speaker + HDMI ARC');
+  checkLabel('tv_speaker_external_arc', 'tv_speaker_wow_cast', 'TV Speaker + HDMI ARC');
+  checkLabel('tv_speaker_external_arc', null, 'TV Speaker + HDMI ARC');
+  checkLabel('tv_speaker_wow_cast', 'tv_speaker_wow_cast', 'TV Speaker + WOWCAST', 'WOW Orchestra');
+  checkLabel('wow_cast', 'tv_speaker_wow_cast', 'LG WOWCAST', 'WOW Orchestra');
+  checkLabel('wow_cast', 'wow_cast', 'LG WOWCAST');
+  checkLabel('wow_cast', 'tv_speaker_external_arc_harmony', 'LG WOWCAST');
+  stored.sound = previous;
+  liveVolume = null;
+  console.log('  ✓ the WOW Orchestra badge follows the live mode and preserves the output label and setting key');
+})();
 
 // 6. Picture: what the TV describes decides the rows, their values and ranges
 var pic = {
