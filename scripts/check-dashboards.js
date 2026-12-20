@@ -4765,13 +4765,14 @@ async function visitHomeInternetTv(browser, base, problems) {
   const now = Date.now(), half = 30 * 60000, at = Math.floor(now / half) * half;
   const leases = [], streams = [], outputs = {};
   let refuseOutput = false, holdOutput = false, finishOutput = null;
+  let guidePreview = 'home', guideView = 'compact';
   let favourites = true, previewInTile = false, livePreview = true, guideOverlay = false, clockPosition = 'left';
   await page.route('**/api/home/**', route => {
     const url = new URL(route.request().url());
     const reply = body => route.fulfill({ json: body });
     if (url.pathname.endsWith('/catalogue')) return reply({ ok: true, layoutVersion: 1,
       layout: { rows: ['iptv', 'app'], order: { app: [], dev: [], ch: [], iptv: [] }, sort: {}, hidden: { app: [], dev: [], ch: [], iptv: [] },
-        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, guideOverlay, picture: true },
+        channels: [], hintSeen: true, searchHintSeen: true, livePreview, previewInTile, clockPosition, showClock: !tv[0].radio, guideOverlay, guideView, guidePreview, previewSize: 'large', picture: true },
       apps: [], devices: [], channels: [], iptv: favourites ? tv : [], iptvStatus: { count: favourites ? 2 : 0, lineup: 2, lineupRevision: 1, label: 'Home IPTV' },
       sources: { channels: 0, iptv: true }, order: { app: ['lg-home'], dev: [], ch: [], iptv: favourites ? ['p1:x1', 'p1:x2'] : [] } });
     if (url.pathname.endsWith('/now')) return reply({ kind: null });
@@ -4825,8 +4826,9 @@ async function visitHomeInternetTv(browser, base, problems) {
   };
   const playing = () => page.locator('#pvVideo').dispatchEvent('playing');
   // The player can have the full class and still inherit a preview's width (#2104).
-  const checkFullScreen = async () => {
-    const video = page.locator('#stage.clock-' + clockPosition + '.playing #preview.full #pvVideo');
+  const checkFullScreen = async (guiding = false) => {
+    const stage = guiding ? '#stage.guiding' : '#stage.clock-' + clockPosition;
+    const video = page.locator(stage + '.playing #preview.full #pvVideo');
     const screen = await page.locator('#stage').boundingBox();
     let frame;
     const filled = await waitUntil(page, async () => {
@@ -4937,6 +4939,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(457);
     await page.waitForSelector('#guide .gc b');
     if (await page.locator('#guide .gc b').first().textContent() !== 'The World This Weekend') fail('the guide did not show the schedule');
+    await page.waitForSelector('#stage.guiding #preview.on');
+    if (!await page.evaluate(() => {
+      const preview = document.getElementById('preview').getBoundingClientRect();
+      return preview.bottom <= document.getElementById('guide').getBoundingClientRect().top &&
+        getComputedStyle(document.getElementById('source')).visibility === 'visible';
+    })) fail('large Home preview covered the guide or hid the programme details');
     const guideRow = () => page.locator('#gBody .gr.focus').getAttribute('data-g');
     await key(34);
     await waitUntil(page, async () => await guideRow() === '1');
@@ -4944,6 +4952,12 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(33);
     await waitUntil(page, async () => await guideRow() === '0');
     if (await guideRow() !== '0') fail('Channel up did not turn the guide back a page');
+    const guideFocus = await page.locator('#gBody .gc.focus[data-s]').evaluate(el => ({
+      fill: getComputedStyle(el).backgroundColor, title: getComputedStyle(el.querySelector('b')).color,
+      time: getComputedStyle(el.querySelector('i')).color, lane: el.parentElement.offsetWidth
+    }));
+    if (guideFocus.fill !== 'rgb(245, 246, 247)' || guideFocus.title !== 'rgb(17, 18, 20)' ||
+        guideFocus.time !== 'rgb(64, 67, 73)' || guideFocus.lane !== 1324) fail('guide selection or timeline changed: ' + JSON.stringify(guideFocus));
     // A channel picked in the guide: Back goes back to the guide, on it.
     await key(40);
     await waitUntil(page, async () => await guideRow() === '1');
@@ -4958,6 +4972,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     await key(461);
     await page.waitForTimeout(200);
     if (/guiding/.test(await page.locator('#stage').getAttribute('class'))) fail('Back did not close the guide');
+    if (!await page.locator('#stage.pv-large').count()) fail('Back did not restore the large Home preview');
     await key(37); await key(37); await key(37);
     const down = () => page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: 13, bubbles: true })));
     await down();
@@ -4992,6 +5007,8 @@ async function visitHomeInternetTv(browser, base, problems) {
     await playing();
     if (await page.locator('#srcTitle').evaluate(el => el.clientWidth) < 500) fail('the guide reserved space for hidden picture details');
     if (await page.locator('.tile #preview').count() || !await page.locator('#now #preview').isVisible()) fail('the guide left its preview in a hidden tile');
+    guideView = 'detailed';
+    guidePreview = 'off';
     favourites = false;
     const loaded = page.waitForResponse(r => new URL(r.url()).pathname === '/api/iptv/lineup');
     await page.goto(base + '/assets/home.html');
@@ -4999,13 +5016,33 @@ async function visitHomeInternetTv(browser, base, problems) {
     await page.waitForSelector('.row[data-key="iptv"] .tile');
     if (await page.locator('.row[data-key="iptv"] .tile .nm').first().textContent() !== 'IPTV Guide') fail('a lineup without favourites has no IPTV Guide tile');
     await key(13);
-    await page.waitForSelector('#stage.guiding .gr');
+    await page.waitForSelector('#stage.guide-detailed .gr');
+    if (await page.locator('#preview.on').count()) fail('an independent guide preview set to Off followed Home');
     await key(13);
     await page.waitForSelector('#stage.playing');
     if (!(await page.locator('#bdNow').textContent()).includes('The World This Weekend')) fail('an unstarred channel has no now-and-next band');
     await page.evaluate(() => document.dispatchEvent(new Event('webOSRelaunch')));
     await page.waitForTimeout(300);
     if (/playing/.test(await page.locator('#stage').getAttribute('class'))) fail('pressing Home did not close the player');
+
+    // Preview the guide without enabling previews on the Home row.
+    guideView = 'compact';
+    guidePreview = 'on';
+    livePreview = false;
+    favourites = true;
+    await page.goto(base + '/assets/home.html');
+    await page.waitForSelector('.row[data-key="iptv"] .tile.focus');
+    await key(457);
+    await page.waitForSelector('#stage.guide-compact #preview.on');
+    const hiddenWidgets = await page.evaluate(() => ['weather', 'info', 'board', 'news'].every(id => {
+      const el = document.getElementById(id);
+      el.classList.remove('none');
+      return getComputedStyle(el).display === 'none';
+    }));
+    if (!hiddenWidgets) fail('Home widgets took space from the programme details');
+    await key(461);
+    await page.waitForSelector('#stage:not(.guiding)');
+    if (await page.locator('#preview.on').count()) fail('the guide preview stayed on after returning to Home');
 
     // The B5 report opens a channel with the clock centred and live previews off.
     clockPosition = 'center';
@@ -5033,7 +5070,7 @@ async function visitHomeInternetTv(browser, base, problems) {
     });
     await page.waitForTimeout(250);
     await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 3000 });
-    await checkFullScreen();
+    await checkFullScreen(true);
     await key(40);
     if (await guideRow() !== '1') fail('Down did not browse over the playing channel');
     await key(461);
@@ -5049,6 +5086,32 @@ async function visitHomeInternetTv(browser, base, problems) {
     await guideKey();
     await checkFullScreen();
     if (await page.locator('#guide').isVisible()) fail('Guide did not return to the player');
+
+    // The standalone app also draws the guide over radio with the TV overlay off.
+    // A hidden Home clock must not hide an independent guide clock.
+    guideOverlay = false;
+    guidePreview = 'off';
+    // The last channel from the previous playback can be either station.
+    tv.forEach(station => { station.radio = true; });
+    for (const view of ['compact', 'detailed']) {
+      guideView = view;
+      await page.goto(base + '/assets/home.html?mode=iptv');
+      await page.waitForSelector('#stage.guiding .gr.focus', { timeout: 4000 });
+      await key(13);
+      await page.waitForSelector('#stage.playing:not(.guiding)', { timeout: 4000 });
+      await playing();
+      await guideKey();
+      await page.waitForSelector('#stage.playing.guiding .gr.focus', { timeout: 4000 });
+      const header = await page.evaluate(() => {
+        const clock = document.getElementById('gClock'), body = document.getElementById('gBody');
+        const c = clock.getBoundingClientRect();
+        return { visible: !!c.width && !!clock.textContent && c.bottom <= body.getBoundingClientRect().top,
+          rows: Math.floor(body.clientHeight / 79) };
+      });
+      if (!header.visible || header.rows !== (view === 'compact' ? 9 : 8)) fail('wrong guide header over radio in ' + view);
+      await key(461);
+      if (await page.locator('#gClock').isVisible()) fail('the guide clock remained over playback');
+    }
   } finally {
     await page.close();
   }

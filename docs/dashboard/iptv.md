@@ -152,15 +152,23 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
+Under **IPTV & Radio → Settings → Guide and playback**, choose **Guide layout**. **Compact** shows nine channels with the description beside the programme title. **Detailed** shows eight channels with more room for the title, description and live preview. Both show the current time and date beside the timeline, whichever launcher is active.
+
+![Guide layout set to Compact and Guide live preview set to Follow Glasshouse Home](../screenshots/iptv-guide-options.png)
+
+**Guide live preview** can preview the highlighted channel silently (**On**) or wait until you select it (**Off**). **Follow Glasshouse Home** is available when Glasshouse Home is the active launcher. If you switch launchers, linked previews stay off until you switch back.
+
 To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling brings the next channels into view.
 
 Whenever the lineup contains channels, an **IPTV Guide** tile remains accessible on the IPTV row (even if none are on it):
 
-![The guide on a C2: BBC News on BBC Two in focus and previewing at the top, and the lineup's channels with their logos down the left over two and a half hours](../screenshots/iptv-home-guide.jpg)
+![Compact guide with nine sample channels and Wild Atlantic selected](../screenshots/iptv-home-guide.jpg)
 
-* **EPG grid view:** Selecting **IPTV Guide** (or pressing **Info** while on the IPTV row) displays a 2.5-hour programme timeline starting 30 minutes before the current time, marked with an amber vertical line at the current time. A channel without listings says **No listings**. Under each channel's name are its number and picture quality, which tell two copies of a channel apart. Where none of a tab's channels has listings, such as radio stations or pay-per-view events, the guide hides the time ruler and lists the channels alone, full width. A title too long for its cell or for the top strip runs along to its end and back once its programme has stood in focus for a moment.
+![Detailed guide with the programme description below the title and eight sample channels](../screenshots/iptv-guide-detailed.jpg)
+
+* **EPG grid view:** Select **IPTV Guide** or press **Info** on the IPTV row to see two and a half hours of programmes. The preview fits above the timeline while the guide is open. Closing the guide restores the preview size chosen for Home. A vertical line in the chosen accent colour marks the current time. Programmes on now have a brighter background. A light selection highlights the programme in focus, with a matching mark beside its channel. The guide follows **Home tiles and bars** and any custom **Tile highlight** set on the Home tab.
 * **Navigation:**
     * **Up / Down:** Moves through channels at the current time slot. The Magic Remote's wheel does the same, a row a notch.
     * **Left / Right:** Scrolls horizontally through time (from 2 hours in the past up to 24 hours ahead, or further back where a channel has an archive, below).

@@ -2608,7 +2608,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     $('mer').textContent = p[1];
     $('mer').hidden = !p[1];
     $('dateText').textContent = dateText(d);
-    if (iptv.guide.open) return iptv.renderGuideStrip();
+    if (iptv.guide.open) {
+      var time = hm(d), date = $('dateText').textContent;
+      if ($('gClock').textContent !== time) $('gClock').textContent = time;
+      if ($('gDate').textContent !== date) $('gDate').textContent = date;
+      return iptv.renderGuideStrip();
+    }
     var kind = '', title = '', via = '', pv = $('preview').className && !inTile() ? tilePreview.target : null;
     if (pv) {
       // The source names what the preview shows, and is Last watched again once it closes.
@@ -3484,12 +3489,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // Medium or Large beside the clock; in the tile, the tile sets its size.
   function previewSizeClass() {
     if (!layout || layout.livePreview !== true || layout.previewInTile === true) return '';
+    // Each guide layout sizes its own preview.
+    if (iptv.guide.open) return '';
     if (layout.previewSize === 'medium') return ' pv-medium';
     if (layout.previewSize === 'large') return ' pv-large';
-    return layout.clockPosition === 'center' || iptv.guide.open || iptv.player.open ? '' : ' pv-small';
+    return layout.clockPosition === 'center' || iptv.player.open ? '' : ' pv-small';
   }
 
   function clockPositionClass() {
+    if (iptv.guide.open) return '';
     var pos = layout && layout.clockPosition;
     return pos === 'left' || pos === 'center' || pos === 'right' ? ' clock-' + pos : '';
   }
@@ -3506,8 +3514,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * so there the inline order is taken off.
    */
   var TOP_ITEMS = ['weather', 'info', 'board'];
-  function applyTopOrder() {
-    var alt = !!layout && layout.view === 'alternative';
+  function applyTopOrder(alt) {
     var order = layout && layout.topOrder && layout.topOrder.length ? layout.topOrder : TOP_ITEMS;
     for (var i = 0; i < TOP_ITEMS.length; i++) {
       var el = $(TOP_ITEMS[i]), at = order.indexOf(TOP_ITEMS[i]);
@@ -3597,19 +3604,20 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   function stageClass() {
-    applyTopOrder();
+    var alt = !!layout && !iptv.guide.open && layout.view === 'alternative';
+    applyTopOrder(alt);
     document.documentElement.classList.toggle('blue-grey', !!layout && layout.surfaceTone === 'blue-grey');
     $('stage').className = (state.arranging ? 'arranging' : '') + (recents.open ? ' recents' : '') +
       (finder.open ? ' finding' : '') + (finder.typing ? ' typing' : '') + (searchOn() ? '' : ' no-search') + (folder.open ? ' folder' : '') +
       (haCard.isOpen() ? ' hacard' : '') +
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
       (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
-      (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
-      (layout && layout.view === 'alternative' && !layout.tileHighlight && !state.arranging &&
+      (alt ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
+      (alt && !layout.tileHighlight && !state.arranging &&
         !recents.open && !finder.open && !folder.open && !iptv.adder.open ? ' alt-tiles' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
-      (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
+      (iptv.guide.open ? (layout && layout.guideView === 'detailed' ? ' guiding guide-detailed' : ' guiding guide-compact') : '') + previewSizeClass() +
       (newsShown ? ' has-news' : '') + snowClass();
     // Home Assistant's media player shows IPTV while the guide or a player is up: told at once, not at the next heartbeat.
     var iptvUp = !!(iptv.player.open || iptv.guide.open);
@@ -3696,7 +3704,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // What the tile in focus would preview: a connected input or a TV channel.
   // Devices on one input share its key, so moving between them keeps the picture.
   function previewTarget() {
-    if (!layout || layout.livePreview !== true || document.hidden || opening) return null;
+    if (!layout || document.hidden || opening) return null;
+    if (iptv.guide.open && (layout.guidePreview === 'on' || layout.guidePreview === 'off')) {
+      if (layout.guidePreview === 'off') return null;
+    } else if (layout.livePreview !== true) return null;
     if (document.documentElement.classList.contains('resting')) return null;
     if (iptv.guide.open) {
       var gi = iptv.guide.list[iptv.guide.row];
@@ -3772,7 +3783,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
 
   // The preview is silent unless Preview sound is on. The player always has sound.
-  function previewMuted() { return !layout || layout.previewSound !== true; }
+  function previewMuted() {
+    return !layout || (iptv.guide.open && layout.guidePreview === 'on') || layout.previewSound !== true;
+  }
 
   // A preview already playing takes Preview sound switched on a dashboard.
   function applyPreviewSound() {

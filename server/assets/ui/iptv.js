@@ -465,16 +465,15 @@ function renderIptvOpenBtn() {
 }
 
 async function loadIptvTab() {
-  if (!homeLayout || iptvAvailable === null) {
-    try {
-      const st = await homeGet('/api/home');
-      if (st) {
-        if (st.layout) homeLayout = st.layout;
-        setHomeAvailable(st);
-        if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
-      }
-    } catch (e) {}
-  }
+  // The launcher can change while another dashboard has this tab closed.
+  try {
+    const st = await homeGet('/api/home');
+    if (st) {
+      if (st.layout) homeLayout = st.layout;
+      setHomeAvailable(st);
+      if (!iptvAvailable && activeTab === 'iptv') return showTab('control');
+    }
+  } catch (e) {}
   await homeTvLoad();
   renderHomeTv();
   renderIptvLogos();
@@ -610,6 +609,37 @@ function homeTvLogosHtml() {
       <div class="prot-desc">${esc(t('home.showTvLogosDescName', 'On IPTV: the playlist’s logo for each channel. Off shows the channel’s name in its place.'))}</div></div>
     <div class="prot-status"><button type="button" class="pill pill-toggle ${on ? 'good' : 'idle'}" id="home-show-tv-logos" ${iptvWritable() ? '' : 'disabled'} onclick="homeShowTvLogos()">${esc(on ? t('common.on', 'On') : t('common.off', 'Off'))}</button></div>
   </div>`;
+}
+
+function iptvGuideChoices() {
+  if (!homeLayout) return '';
+  const follow = homeLayout.guideHome ? [['home', t('home.tv.followHome', 'Follow Glasshouse Home')]] : [];
+  function row(field, label, options) {
+    const id = 'iptv-' + field;
+    const choices = field === 'guidePreview' ? follow.concat(options) : options;
+    return `<div class="prot-row iptv-guide-choice">
+      <div class="prot-main"><div class="prot-title"><label for="${id}">${esc(label)}</label></div></div>
+      <div class="prot-status"><select id="${id}" class="pill-sel" ${iptvWritable() ? '' : 'disabled'} onchange="saveIptvGuideChoice('${field}', this)">
+        ${choices.map(([value, name]) => `<option value="${value}" ${homeLayout[field] === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+      </select></div>
+    </div>`;
+  }
+  return row('guideView', t('home.tv.guideView', 'Guide layout'), [
+    ['compact', t('home.tv.compact', 'Compact')], ['detailed', t('home.tv.detailed', 'Detailed')]
+  ]) + row('guidePreview', t('home.tv.guidePreview', 'Guide live preview'), [
+    ['off', t('common.off', 'Off')], ['on', t('common.on', 'On')]
+  ]);
+}
+
+async function saveIptvGuideChoice(field, select) {
+  if (!iptvWritable() || !homeLayout) return;
+  select.disabled = true;
+  try {
+    const r = await homePost('/api/home/layout', { [field]: select.value });
+    homeLayout = r.layout;
+  } catch (e) { showErr(e.message); }
+  select.value = homeLayout[field];
+  select.disabled = !iptvWritable();
 }
 
 function homeGuideOverlayHtml() {
@@ -793,7 +823,7 @@ function renderHomeTv() {
     ${homeOffNote}
   </div>` : '';
 
-  const playbackRows = hasReady && lineupCount ? (homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvLogosHtml() + homeGuideOverlayHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
+  const playbackRows = hasReady && lineupCount ? (iptvGuideChoices() + homeGuideOverlayHtml() + homeTvLogosHtml() + homeTvHealthRowHtml() + homeTvPauseHtml() + homeTvPinHtml() + homeTvRadioScreenHtml() + homeTvZoneHtml()) : '';
   const playbackSec = playbackRows ? `<div class="tab-grp iptv-sec">
     <div class="pv-sec">${esc(t('home.tv.secPlayback', 'Guide and playback'))}</div>
     <div class="prot-table">${playbackRows}</div>

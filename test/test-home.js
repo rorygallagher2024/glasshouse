@@ -2665,6 +2665,9 @@ step('with Minimal or a custom launcher chosen in Home\'s place, IPTV opens in c
     iptvApp: function (action, cb) { cb({ ok: true, supported: true, installed: true }); },
     launcherChosen: function () { return chosen; }
   });
+  assert.strictEqual(home.layout().guideHome, false);
+  assert.strictEqual(home.layout().guidePreview, 'off');
+  assert.strictEqual(home.layout().guideView, 'compact');
   assert.strictEqual(home.homeViewInUse(), false, 'a chosen launcher holds Home\'s place');
   home.openInternetTv(function (r) {
     assert.strictEqual(r.ok, true);
@@ -2673,6 +2676,9 @@ step('with Minimal or a custom launcher chosen in Home\'s place, IPTV opens in c
       assert.strictEqual(rp.ok, true);
       assert.strictEqual(launched[1].id, 'com.tvweb.iptv', 'a channel plays in the IPTV app');
       chosen = false;
+      assert.strictEqual(home.layout().guideHome, true);
+      assert.strictEqual(home.layout().guidePreview, 'home');
+      assert.strictEqual(home.layout().guideView, 'compact');
       assert.strictEqual(home.homeViewInUse(), true, 'Glasshouse Home\'s own view is back in its place');
       home.openInternetTv(function (r2) {
         assert.strictEqual(r2.ok, true);
@@ -5043,6 +5049,24 @@ step('icons keep Home\'s own shape until another is chosen, which is saved, and 
         assert.strictEqual(r3.layout.iconShape, 'auto');
         done();
       });
+    });
+  });
+});
+
+step('IPTV guide choices are independent of Home and survive a launcher change', function (done) {
+  start({ enabled: false, livePreview: true, view: 'alternative' });
+  assert.strictEqual(home.layout().guideView, 'compact');
+  assert.strictEqual(home.layout().guidePreview, 'off');
+  assert.strictEqual(home.normalise({ guideView: 'home' }).guideView, 'compact');
+  home.setLayout({ guideView: 'detailed', guidePreview: 'on' }, function (r) {
+    assert.strictEqual(r.layout.guidePreview, 'on');
+    home.setLayout({ view: 'standard', livePreview: false }, function (updated) {
+      assert.strictEqual(updated.layout.guideView, 'detailed');
+      assert.strictEqual(updated.layout.guidePreview, 'on');
+      var saved = home.normalise(JSON.parse(fs.readFileSync(path.join(dir, 'home.json'), 'utf8')));
+      assert.strictEqual(saved.guideView, 'detailed');
+      assert.strictEqual(saved.guidePreview, 'on');
+      done();
     });
   });
 });
