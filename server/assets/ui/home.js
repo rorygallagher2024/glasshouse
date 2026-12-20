@@ -722,6 +722,9 @@ function renderHome() {
     updateToggle(barLabels, { cls: on ? 'good' : 'idle', label: on ? t('common.on', 'On') : t('common.off', 'Off'), on });
     barLabels.disabled = !homeWritable();
   }
+  const surface = q('home-surface');
+  surface.value = st.layout?.surfaceTone || 'graphite';
+  surface.disabled = !homeWritable();
   const barClockRow = q('home-bar-clock-row');
   if (barClockRow) barClockRow.hidden = !barUsed;
   const barClockBtn = q('home-bar-clock');
@@ -972,7 +975,7 @@ function renderHomeColours() {
   const reset = q('home-col-reset');
   const fresh = homeDefaultLook(), cur = homeLayout && homeLayout.colours;
   const hasHl = !!(homeLayout && homeLayout.tileHighlight);
-  if (reset) reset.disabled = !can || (!hasHl && !!(cur && cur.text === fresh.text && cur.accent === fresh.accent));
+  if (reset) reset.disabled = !can || (!hasHl && homeLayout?.surfaceTone !== 'blue-grey' && !!(cur && cur.text === fresh.text && cur.accent === fresh.accent));
 }
 
 // The animated background's colour presets, each as a small screen with a

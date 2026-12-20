@@ -135,7 +135,11 @@ The **Home** tab chooses what opens when you press **Home** on the remote, descr
 
     ---
 
-    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the built-in charcoal fill, and can also be stepped through presets on the TV app.
+    **Home tiles and bars** switches between **Graphite** (the default) and **Blue-grey**. It colours the tiles in Alternative View, app cards without artwork, the Home Assistant row and all three bars. Find it under **Appearance & wallpaper**, or above the bar settings when Glasshouse Bar is the launcher. **Use the default colours** also restores Graphite.
+
+    ![Graphite in Alternative View with app labels, inputs and channels](../screenshots/home-graphite.jpg)
+
+    Seven built-in colour presets (starting with **Pure white**), plus custom **Text**, **Accent** and **Tile highlight** colour pickers. The accent colour frames focused tiles and marks active sources; **Tile highlight** sets the fill behind focused tiles (and, in **Alternative View**, a shaded fill behind unfocused tiles) in place of the default fill, and can also be stepped through presets on the TV app.
 
 </div>
 
@@ -381,7 +385,7 @@ The **Layout** section configures the on-screen placement of rows and status ele
 
     ![Glasshouse Home with the clock off and the rows along the bottom](../screenshots/home-bottom.jpg)
 
-* **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
+* **Alternative View:** A compact layout with a smaller clock on the right, status badges to its left, and rounded, translucent tiles. The selected app icon, input or channel has a light background and dark text unless a custom **Tile highlight** is set. Row titles show only while arranging, so **App count** is greyed out. Off by default, and works with **Rows along the bottom** and the other switches:
 
     ![Glasshouse Home in Alternative View with the rows along the bottom](../screenshots/home-alternative.jpg)
 

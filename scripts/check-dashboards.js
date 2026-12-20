@@ -338,7 +338,7 @@ async function visitInputBarBehindHome(browser, base, problems) {
       const url = new URL(route.request().url());
       if (url.pathname === '/assets/devicons.js') return route.continue({ url: base + '/assets/devicons.js' });
       if (url.pathname === '/api/home/now') return route.fulfill({ json: { kind: 'input', port: 2, devices: ['hdmi2'], behindHome } });
-      if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: behindHome ? {} : { inputBarTransparent: true }, order: { dev: ['TV', 'hdmi1', 'hdmi2'] },
+      if (url.pathname === '/api/home/catalogue') return route.fulfill({ json: { ok: true, layout: behindHome ? {} : { inputBarTransparent: true, surfaceTone: 'blue-grey' }, order: { dev: ['TV', 'hdmi1', 'hdmi2'] },
         devices: [{ id: 'TV', name: 'Live TV', tuner: true }, { id: 'hdmi1', name: 'HDMI 1', input: 'hdmi1', port: 1 }, { id: 'hdmi2', name: 'Mac', input: 'hdmi2', port: 2 }] } });
       return route.fulfill({ json: {} });
     });
@@ -354,7 +354,7 @@ async function visitInputBarBehindHome(browser, base, problems) {
         return { transparent: document.body.classList.contains('transparent'), opacity: style.opacity,
           tile: style.backgroundColor, dock: dock.backgroundColor, gradient: dock.backgroundImage !== 'none' };
       });
-      if (behindHome && (visual.transparent || visual.opacity !== '1' || !visual.gradient || visual.tile !== 'rgb(37, 46, 57)')) problems.push(name + 'default tiles were not opaque (' + JSON.stringify(visual) + ')');
+      if (behindHome && (visual.transparent || visual.opacity !== '1' || !visual.gradient || visual.tile !== 'rgb(35, 37, 40)')) problems.push(name + 'default tiles were not opaque (' + JSON.stringify(visual) + ')');
       if (!behindHome && (!visual.transparent || visual.opacity !== '1' || visual.gradient || visual.tile !== 'rgba(37, 46, 57, 0.72)' || visual.dock !== 'rgba(12, 18, 27, 0.38)')) problems.push(name + 'transparent tiles were not enabled (' + JSON.stringify(visual) + ')');
       const focused = await page.textContent('.tile.focus .nm');
       if (focused !== 'Mac') problems.push(name + 'the bar opened on ' + focused + ', not the input last watched');
@@ -621,10 +621,11 @@ async function visitHomeBarScroll(browser, base, problems) {
     if (await shift() !== stopped) fail('the row kept moving after the pointer left the end');
     // Smooth scrolling switched off on the Home tab: the row jumps rather than glides.
     if (await page.evaluate(() => document.getElementById('row').style.transition) === 'none') fail('the row does not glide with Smooth scrolling on');
-    layout = { smoothScroll: false };
+    layout = { smoothScroll: false, surfaceTone: 'blue-grey' };
     await page.goto(base + '/assets/homebar-app/index.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 16 && document.body.className.indexOf('on') !== -1);
     if (await page.evaluate(() => document.getElementById('row').style.transition) !== 'none') fail('the row still glides with Smooth scrolling off');
+    if (!await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundImage.includes('42, 53, 64'))) fail('blue-grey dock was not applied');
     // Focus wraps from the first tile to the last and from the last back to the first.
     await page.keyboard.press('ArrowLeft');
     const wrappedEnd = await page.evaluate(() => {
@@ -961,6 +962,7 @@ async function visitHaBar(browser, base, problems) {
           ok: true,
           configured: true,
           hour12: false,
+          surfaceTone: 'blue-grey',
           showHints: showHints,
           tiles: [
             { id: 'light.desk', domain: 'light', label: 'Desk Lamp', state: 'on', active: true, adjustable: true, pct: pct, valueText: pct + '%', subText: '' },
@@ -1022,6 +1024,7 @@ async function visitHaBar(browser, base, problems) {
     await page.evaluate(() => { window.__closed = false; });
     await page.goto(base + '/assets/habar.html');
     await page.waitForFunction(() => document.querySelectorAll('#row .tile').length === 3 && document.body.className === 'on');
+    if (!await page.locator('#bar').evaluate(el => getComputedStyle(el).backgroundImage.includes('42, 53, 64'))) fail('blue-grey dock was not applied');
     const hintOff = await page.textContent('#hint');
     const clockOff = await page.textContent('#clock');
     if (hintOff !== '') fail('expected empty #hint when showHints=false, got ' + JSON.stringify(hintOff));
@@ -2857,8 +2860,20 @@ async function visitHomeColours(browser, base, problems) {
     layout.tileHighlight = null;
     version++;
     await page.clock.fastForward(5000);
-    await page.waitForFunction(expected => getComputedStyle(document.querySelector('.tile.focus')).backgroundColor === expected, 'rgba(20, 19, 16, 0.86)');
-    await check('#d4e6f4', '#5fc4ee', 'rgba(20, 19, 16, 0.86)', 'rgba(12, 11, 10, 0.45)');
+    await page.waitForFunction(expected => getComputedStyle(document.querySelector('.tile.focus')).backgroundColor === expected, rgb('#f5f7fa'));
+    await check('#d4e6f4', '#5fc4ee', rgb('#f5f7fa'));
+    const restored = await page.evaluate(() => ({
+      ring: getComputedStyle(document.querySelector('.tile.focus')).boxShadow,
+      label: getComputedStyle(document.querySelector('.tile.focus .nm')).color,
+      idle: getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundImage
+    }));
+    if (!restored.ring.includes(rgb('#5fc4ee'))) problems.push('Home colours: Alternative View lost the accent ring');
+    if (restored.label !== rgb('#111921') || !restored.idle.includes('54, 56, 60')) problems.push('Home colours: Alternative View did not restore dark labels and idle shading');
+    layout.surfaceTone = 'blue-grey';
+    version++;
+    await page.clock.fastForward(5000);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.row .tile:not(.focus)')).backgroundImage.includes('52, 65, 80'));
+    await check('#d4e6f4', '#5fc4ee', rgb('#f5f7fa'));
   } finally { await page.close(); }
 }
 

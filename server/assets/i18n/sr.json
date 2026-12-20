@@ -4185,6 +4185,18 @@
     "text": "Ružičasta",
     "from": "Rose"
   },
+  "home.surface": {
+    "text": "Pločice početnog ekrana i trake",
+    "from": "Home tiles and bars"
+  },
+  "home.surface.graphite": {
+    "text": "Grafitna",
+    "from": "Graphite"
+  },
+  "home.surface.blueGrey": {
+    "text": "Plavosiva",
+    "from": "Blue-grey"
+  },
   "home.colours.text": {
     "text": "Tekst",
     "from": "Text"

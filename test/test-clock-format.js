@@ -301,6 +301,7 @@ function statsBody() {
       },
       document: {
         hidden: false,
+        documentElement: { classList: { toggle: function () {}, contains: function () { return false; } } },
         body: { className: '' },
         head: { appendChild: function (el) { if (el.onload) el.onload(); } },
         createElement: function () { return {}; },
