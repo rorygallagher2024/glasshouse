@@ -152,14 +152,15 @@ natProbeOk = false;
 assert.strictEqual(ctx.supported(), false, 'kernel without iptable_nat is unsupported');
 natProbeOk = true;
 assert.strictEqual(ctx.supported(), true, 'loadable iptable_nat succeeds when probe works');
-// A DNS-only ConnMan check sends no HTTP request, so the check is not offered (#2244).
+// TakeDnsIpResolutionAsOnline=true sets dnsOnly as a note without disabling the HTTP checks (#2361).
 assert.strictEqual(ctx.dnsOnly, false);
 statusLine = '[General]\nIpv4StatusUrl=http://lgtvonline.lge.com/\nTakeDnsIpResolutionAsOnline=true\n';
-assert.strictEqual(ctx.supported(), false, 'DNS-only check is unsupported');
-assert.strictEqual(ctx.dnsOnly, true, 'and says why');
+assert.strictEqual(ctx.supported(), true, 'DNS-only flag still allows simulation and custom checks');
+assert.strictEqual(ctx.dnsOnly, true, 'and records dnsOnly note');
 ctx.dnsOnly = false;
 statusLine = '[General]\nIpv4StatusUrl=http://lgtvonline.lge.com/\nTakeDnsIpResolutionAsOnline=false\n';
 assert.strictEqual(ctx.supported(), true, 'switched off, the HTTP check is used');
+assert.strictEqual(ctx.dnsOnly, false);
 statusLine = '[General]\nIpv4StatusUrl=http://lgtvonline.lge.com/\n[Other]\nTakeDnsIpResolutionAsOnline=true\n';
 assert.strictEqual(ctx.supported(), true, 'only [General] counts');
 assert.strictEqual(ctx.dnsOnly, false);
