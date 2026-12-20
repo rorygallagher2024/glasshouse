@@ -1324,6 +1324,20 @@ function guideJob(cb) {
   });
   var map = null, byGuide, anyOk = false, lastErr = null, i = 0;
   var dirty = true, sourceStarts = {};
+  // A channel's other entries in the feed, read in case its own has no programmes.
+  var variants = {}, byVariant = Object.create(null), variantProgs = Object.create(null), capStart = {};
+  Object.keys(caps).forEach(function (k) { capStart[k] = Object.assign({}, caps[k]); });
+  function keep(cap, p) {
+    if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return false;
+    if (p.stop !== null && p.stop <= now) {
+      if (cap.past <= 0) return false;
+      cap.past--;
+    } else {
+      if (cap.n <= 0) return false;
+      cap.n--;
+    }
+    return true;
+  }
   function rollback(k) {
     var list = progs[k], cap = caps[k];
     while (list.length > sourceStarts[k]) {
@@ -1346,6 +1360,25 @@ function guideJob(cb) {
     Object.keys(map).forEach(function (k) {
       (byGuide[map[k]] = byGuide[map[k]] || []).push(k);
     });
+    variants = parse.guideVariants(wanted, guideIds, map);
+    byVariant = Object.create(null);
+    Object.keys(variants).forEach(function (k) {
+      variants[k].forEach(function (id) { (byVariant[id] = byVariant[id] || []).push(k); });
+    });
+  }
+  // A channel whose entry gave nothing from this feed takes the first variant that has programmes.
+  function useVariant(k) {
+    if (progs[k].length > sourceStarts[k] || !variants[k]) return null;
+    for (var v = 0; v < variants[k].length; v++) {
+      var got = variantProgs[variants[k][v]];
+      if (!got || !got.list.length) continue;
+      got.list.forEach(function (p) {
+        if (sourceStarts[k] && p.stop !== null && overlaps(progs[k], sourceStarts[k], p)) return;
+        if (keep(caps[k], p)) progs[k].push({ start: p.start, stop: p.stop, title: p.title, desc: p.desc, descMax: caps[k].desc });
+      });
+      return variants[k][v];
+    }
+    return null;
   }
   (function nextUrl() {
     if (i >= urls.length) {
@@ -1372,6 +1405,9 @@ function guideJob(cb) {
     images = Object.create(null);
     map = null;
     dirty = true;
+    variants = {};
+    byVariant = Object.create(null);
+    variantProgs = Object.create(null);
     Object.keys(progs).forEach(function (k) { sourceStarts[k] = progs[k].length; });
     var reader = new parse.XmltvReader(function (c) {
       if (!c.id) return;
@@ -1407,10 +1443,15 @@ function guideJob(cb) {
       if (relevant && c.icon) images[c.id] = c.icon;
     }, function (p) {
       if (dirty) resolve();
-      var keys = byGuide[p.channel];
-      if (!keys || p.start === null) return;
+      var keys = byGuide[p.channel], also = byVariant[p.channel];
+      if ((!keys && !also) || p.start === null) return;
       if (p.start > to || (p.stop !== null && p.stop < from)) return;
       var title = p.title + (p.sub && p.sub !== p.title ? ': ' + p.sub : '');
+      if (also) {
+        var held = variantProgs[p.channel] = variantProgs[p.channel] || { cap: Object.assign({}, capStart[also[0]]), list: [] };
+        if (keep(held.cap, p)) held.list.push({ start: p.start, stop: p.stop, title: title, desc: p.desc });
+      }
+      if (!keys) return;
       keys.forEach(function (k) {
         var cap = caps[k];
         if (p.start > cap.to || (p.stop !== null && p.stop < cap.from)) return;
@@ -1429,13 +1470,14 @@ function guideJob(cb) {
     });
     download(g.url, { maxBytes: CEIL.downloadBytes, timeoutS: 1200, auth: g.auth }, reader, function (err) {
       if (err) {
+        variantProgs = Object.create(null);
         Object.keys(progs).forEach(rollback);
         lastErr = err;
         return nextUrl();
       }
       if (dirty) resolve();
       wanted.forEach(function (w) {
-        var k = w.key, id = map[k];
+        var k = w.key, id = useVariant(k) || map[k];
         if (!id) return;
         matches[k] = true;
         if (!w.logo && !icons[k] && images[id]) icons[k] = guideLogo(g, k, images[id]);

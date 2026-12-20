@@ -79,7 +79,10 @@ var provider = http.createServer(function (req, res) {
     }
     return res.end('<tv>' + (first ?
       '<channel id="one"><display-name>HDHR One</display-name><icon src="' + base + '/imagecache/7"/></channel>' +
-      '<channel id="hd"><display-name>HDHR One HD</display-name></channel>' + show('one', 'Primary') + show('one', 'Evening', 1800000, 2400000) + show('hd', 'Other') :
+      '<channel id="hd"><display-name>HDHR One HD</display-name></channel>' +
+      // A channel listed twice, as epgshare01's UK guide has Channel 5: only the HD entry has programmes.
+      '<channel id="twin.uk"><display-name>HDHR Twin</display-name></channel><channel id="twin.HD.uk"><display-name>HDHR Twin HD</display-name></channel>' +
+      show('twin.HD.uk', 'Twin in HD') + show('one', 'Primary') + show('one', 'Evening', 1800000, 2400000) + show('hd', 'Other') :
       '<channel id="two"><display-name>HDHR One</display-name></channel><channel id="one"><display-name>HDHR SD</display-name></channel>' +
       show('two', 'Duplicate') + show('two', 'Overlaps', 300000, 900000) +
       show('two', u === '/broken.xml' ? 'Truncated' : 'Gap', 660000, 1740000) + show('one', u === '/broken.xml' ? 'Partial' : 'Fallback')) + (u === '/broken.xml' ? '' : '</tv>'));
@@ -87,6 +90,7 @@ var provider = http.createServer(function (req, res) {
   if (u === '/lineup.json') return res.end(JSON.stringify([
     { GuideNumber: '1.2', GuideName: 'HDHR One', VideoCodec: 'H264', URL: base + '/auto/v1.2' },
     { GuideNumber: '4', GuideName: 'HDHR SD', VideoCodec: 'MPEG2', URL: base + '/auto/v4' },
+    { GuideNumber: '5', GuideName: 'HDHR Twin', VideoCodec: 'H264', URL: base + '/auto/v5' },
     { GuideNumber: '2', GuideName: 'Protected', URL: base + '/auto/v2', DRM: 1 },
     { GuideNumber: '3', GuideName: 'Other host', URL: 'http://example.invalid:5004/auto/v3' }
   ]));
@@ -856,16 +860,17 @@ step('HDHomeRun relays HD and native MPEG-2, reports a busy tuner and allows a f
     var id = r.id;
     wait(function () { return playlistOf(id).ready && idle(); }, function () {
       iptv.browse(id, null, 0, function (found) {
-        assert.strictEqual(found.channels.length, 2);
-        var c = found.channels[0], sd = found.channels[1];
+        assert.strictEqual(found.channels.length, 3);
+        var c = found.channels[0], sd = found.channels[1], twin = found.channels[2];
         assert.strictEqual(c.number, '1.2');
-        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }] }, function (selected) {
+        iptv.setSelection({ action: 'add', channels: [{ pl: id, key: c.key }, { pl: id, key: sd.key }, { pl: id, key: twin.key }] }, function (selected) {
           assert.ok(selected.ok);
           wait(function () { return idle() && iptv.streamUrl(id, c.key); }, function () {
             var listings = iptv.nowNext().guide;
             assert.equal(listings[id + ':' + c.key][0].title, 'Primary');
             assert.equal(listings[id + ':' + c.key][1].title, 'Gap', 'only the complete programme between primary listings fits');
             assert.equal(listings[id + ':' + sd.key][0].title, 'Fallback');
+            assert.equal(listings[id + ':' + twin.key][0].title, 'Twin in HD', 'an entry with no programmes gives way to its HD one');
             var item = iptv.lineup().channels.filter(function (x) { return x.pl === id && x.key === c.key; })[0];
             assert.ok(iptv.logoPath(id, urlLib.parse(item.logo, true).query.id));
             iptv.playUrl(id, c.key, false, function (stream) {

@@ -175,6 +175,18 @@ assert.deepEqual(parse.matchGuide([
 ], guide), { a: 'hs1.uk', b: 'wt.uk' });
 console.log('  ✓ a guide id is matched exactly, or loosely only where one guide channel matches');
 
+// epgshare01's UK guide lists Channel.5.uk with no programmes and Channel.5.HD.uk with them.
+var twins = { ids: { 'S4C.uk': true },
+  byNorm: { channel5uk: ['Channel.5.uk', 'Channel.5.HD.uk'], s4cuk: ['S4C.uk', 'S4C.HD.uk'], news: ['news.a', 'news.b'] } };
+var twinWanted = [
+  { key: 'a', epgId: 'Channel5.uk', name: 'Channel 5' },
+  { key: 'b', epgId: 'S4C.uk', name: 'S4C' },
+  { key: 'c', epgId: '', name: 'News' }
+];
+assert.deepEqual(parse.guideVariants(twinWanted, twins, parse.matchGuide(twinWanted, twins)),
+  { a: ['Channel.5.uk', 'Channel.5.HD.uk'], b: ['S4C.HD.uk'] });
+console.log('  ✓ a channel\'s other entries in a guide are the same ID apart from HD, never two channels that share a name');
+
 var variants = { ids: {}, names: {}, aliases: {}, byNorm: {} };
 variants.aliases[parse.guideAlias('Channel 5 HD')] = ['hd'];
 variants.aliases[parse.guideAlias('Channel 5+1')] = ['later'];
