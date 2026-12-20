@@ -352,12 +352,29 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 /* The Sport row's tiles carry no channel's name or logo, so its heading stays to say what they are. */
 .alternative:not(.arranging) .row[data-key=sport] > h2{display:block;padding:0 112px;font-size:21px;margin-bottom:6px}
 .alternative .row{margin-bottom:10px}
-.alternative .tile{border-radius:18px;margin-right:12px;background:rgba(12,11,10,.45)}
+.alternative .tile{border-radius:24px;margin-right:12px;background:rgba(12,11,10,.45)}
 .alternative .tile.focus{background:rgba(20,19,16,.86)}
+/* Wide cards and Home Assistant have their own surfaces. A shadow follows
+   rounded corners on TVs that draw square outlines. */
+.alt-tiles:not(.cards) .row .app,.alt-tiles .row .dev,.alt-tiles .row .ch,.alt-tiles .row .rec{
+  background:linear-gradient(140deg,rgba(52,65,80,.72),rgba(18,25,35,.81));
+  box-shadow:inset 0 0 0 1px rgba(244,249,255,.11)}
+.alt-tiles:not(.cards) .row .app.focus,.alt-tiles .row .dev.focus:not(.live),
+.alt-tiles .row .ch.focus:not(.live),.alt-tiles .row .rec.focus{
+  background:#f5f7fa;color:#111921;text-shadow:none;outline-style:none;box-shadow:0 0 0 2px #ece7df}
+.alt-tiles .dev.focus:not(.live) .dico,.alt-tiles .dev.focus:not(.live) .path,
+.alt-tiles .dev.focus:not(.live) .st,.alt-tiles .ch.focus:not(.live) .nm,
+.alt-tiles .ch.focus:not(.live) .next,.alt-tiles .rec.focus .cat{color:#334455}
+.alt-tiles .dev.last.focus:not(.live) .st em,.alt-tiles .sp.onnow.focus .when{color:#805009}
+.alt-tiles .ch.focus:not(.live) .bar{background:#c5cfda}
+.alt-tiles .ch.focus:not(.live) .bar i{background:#334455}
+.alt-tiles .tv.focus:not(.live) .glyph img.mark{-webkit-filter:brightness(0);filter:brightness(0)}
+.alt-tiles .tv.focus:not(.live) .glyph svg,.alt-tiles .tv.focus:not(.live) .glyph .mono,
+.alt-tiles .sp.focus .when{color:#334455}
 .alternative .app{width:160px;padding:12px}
-.alternative .app img,.alternative .app .mono{width:100px;height:100px;border-radius:16px}
+.alternative .app img,.alternative .app .mono{width:100px;height:100px;border-radius:20px}
 .alternative .app .mono{line-height:100px}
-.alternative .app .nm{font-size:18px;margin-top:8px}
+.alternative .app .nm{font-size:20px;line-height:24px;margin-top:6px}
 .alternative .app .fold{width:100px;height:100px;padding:9px}
 .alternative .app .fold i,.alternative .app .fold i img{width:37px;height:37px}
 .alternative .app .fold i{line-height:37px;font-size:18px}
@@ -429,7 +446,7 @@ body{font-size:16px;font-family:'Manrope',sans-serif;color:#ece7df;-webkit-font-
 .recents.no-app-labels.shaped #rows .tile.app.focus,.finding.no-app-labels.shaped #rows .tile.app.focus,.adding.no-app-labels.shaped #rows .tile.app.focus{box-shadow:none}
 /* In Alternative View the tile's own translucent backing would take the
    shape too, a faint larger copy behind the icon: only the icon stays. */
-.alternative.no-app-labels.shaped .tile.app:not(.focus){background:none}
+.alternative.no-app-labels.shaped .tile.app:not(.focus){background:none;box-shadow:none}
 .row{-webkit-flex:0 0 auto;flex:0 0 auto}
 .row.empty,.row[data-unavail="1"]{display:none}
 .arranging .row.empty{display:block}
@@ -3579,6 +3596,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       (!layout || layout.showClock === false ? ' no-clock' : '') + (layout && layout.rowsBottom === true ? ' rows-bottom' : '') +
       (layout && layout.centerRows === true ? ' center-rows' : '') + clockPositionClass() + iconShapeClass() +
       (layout && layout.view === 'alternative' ? ' alternative' : '') + (layout && layout.showAppLabels === false ? ' no-app-labels' : '') +
+      (layout && layout.view === 'alternative' && !layout.tileHighlight && !state.arranging &&
+        !recents.open && !finder.open && !folder.open && !iptv.adder.open ? ' alt-tiles' : '') +
       (cardsOn() ? ' cards' : '') + (layout && layout.focusPulse === true ? ' pulse' : '') +
       (iptv.player.open ? ' playing' : '') + (iptv.adder.open ? ' adding' : '') +
       (iptv.guide.open ? ' guiding' : '') + previewSizeClass() +
@@ -6482,7 +6501,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       '@-webkit-keyframes ringPulse' + ringFrames + '@keyframes ringPulse' + ringFrames +
       '.pulse.cards .app.focus .card:after{-webkit-animation:cardPulse' + breathe + 'animation:cardPulse' + breathe + '}' +
       '.pulse:not(.cards) .tile.app.focus,.pulse .cl.focus:after,.pulse .gc.focus{-webkit-animation:tilePulse' + breathe + 'animation:tilePulse' + breathe + '}' +
-      '.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
+      '.pulse.alt-tiles:not(.cards) .tile.app.focus,.pulse.no-app-labels.shaped .tile.app.focus:not(.held){-webkit-animation:ringPulse' + breathe + 'animation:ringPulse' + breathe + '}';
   }
 
   function swapColours(src, c, highlight) {
