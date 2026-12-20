@@ -1009,6 +1009,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     okRelease: noop,
     openAdder: noop,
     openGuide: noop,
+    keepBehindGuide: function () { return false; },
     togglePlayerGuide: noop,
     openPlayer: noop,
     openPlayerMenu: noop,
@@ -7177,7 +7178,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     guideLaunch();
     // A Guide press over the player belongs to this session. The normal
     // Home relaunch resets the view and gives up the decoder.
-    if (guideAsked && iptv.player.open && layout && layout.guideOverlay) {
+    if (guideAsked && iptv.keepBehindGuide()) {
       guideAsked = false;
       if (!iptv.pinpad.open && !iptv.lmenu.open) iptv.togglePlayerGuide();
       return;
