@@ -636,7 +636,7 @@
       var mode = (h.layout() && h.layout().radioScreen) || 'glow';
       var withLogo = mode !== 'text' && hasRadioLogo(it);
       var withText = !withLogo && (mode === 'text' || mode === 'logo' || mode === 'glow');
-      var on = mode !== 'black' && player.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
+      var on = mode !== 'black' && player.open && !guide.open && !player.catchup && tvStream.radio && tvStream.playing && it && tvStream.item === it;
       if (!on) {
         stopRadioRoam();
         if (box.getAttribute('data-for')) h.radioGlow.stop();
@@ -1228,7 +1228,7 @@
         if (/\bband\b/.test($('player').className)) return toggleBand();
         if (tsBehindLive()) return askLive();
         if (player.catchup && player.catchup.prog.over) return backToLive();
-        if (player.fromGuide && h.layout().guideOverlay && guideAll().length) return togglePlayerGuide();
+        if (player.fromGuide && keepBehindGuide() && guideAll().length) return togglePlayerGuide();
         return closePlayer(true);
       }
       if (k >= 48 && k <= 57) return digit(k - 48);
@@ -1864,6 +1864,15 @@
       renderGuide();
     }
 
+    // Keep the player's stream open behind the guide when the owner turned that
+    // on, or always for radio (audio-only, no video decoder or preview conflict).
+    function keepBehindGuide() {
+      if (!player.open) return false;
+      if (h.layout() && h.layout().guideOverlay) return true;
+      var cur = playerChannel();
+      return !!((tvStream && tvStream.radio) || (cur && cur.radio));
+    }
+
     // The player keeps the full-screen video and its lease. Only the
     // controls change while the guide has focus.
     function togglePlayerGuide() {
@@ -1875,6 +1884,7 @@
       $('player').className = '';
       if (player.fromGuide) guideReturn(player.fromGuide, playerChannel());
       else openGuide(playerChannel().id);
+      radioArt();
     }
 
     function openGuide(fromId, keepRead) {
@@ -2119,6 +2129,7 @@
       clearGuideDom();
       if (player.open) {
         stageClass();
+        radioArt();
         if (player.failed || tvStream.paused) showBand(true);
         return;
       }
@@ -3174,6 +3185,7 @@
       okRelease: okRelease,
       openAdder: channelFinder.openFind,
       openGuide: openGuide,
+      keepBehindGuide: keepBehindGuide,
       togglePlayerGuide: togglePlayerGuide,
       openPlayer: openPlayer,
       openPlayerMenu: openPlayerMenu,

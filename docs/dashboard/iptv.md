@@ -152,7 +152,7 @@ The row can be moved above or below IPTV's, or hidden, with the others under [Ro
 
 ## Electronic Programme Guide (EPG)
 
-To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
+To keep watching while browsing, turn on **IPTV & Radio → Settings → Guide and playback → Keep the channel playing behind the guide**. It is off by default. Radio stations always keep playing while the guide is open, even with the toggle off. With the remote's **Guide** button mapped to Glasshouse, press it during playback to browse over the full-screen picture. Moving the highlight leaves the current channel and sound alone. **Back**, **Guide** or **OK** on the current live channel returns to the picture. **OK** on another live channel tunes to it. After choosing a channel from the guide, **Back** with the playback controls closed brings the guide back over the channel.
 
 Moving the highlight within the visible rows updates the programme and preview in place. Scrolling brings the next channels into view.
 
